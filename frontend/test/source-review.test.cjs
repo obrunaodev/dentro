@@ -69,3 +69,12 @@ test('automatic repair explains an unsuccessful replacement without presenting i
   assert.match(html, /continua fora da coleta/);
   assert.match(html, /exige configuração de consulta/);
 });
+
+test('agent failures expose their concrete reason without claiming a working reader', () => {
+  const source = { id: 'fixture', automatic_repair: { status: 'failed', model: 'local-model', checked_at: 1,
+    candidates: [], pages: [], errors: [{ type: 'ValueError', message: 'Source agent returned an incomplete response' }] } };
+  const html = renderToStaticMarkup(React.createElement(review().TechnicalResult, { source }));
+  assert.match(html, /Falha na investigação/);
+  assert.match(html, /incomplete response/);
+  assert.match(html, /continua fora da coleta/);
+});

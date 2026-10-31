@@ -62,7 +62,9 @@ class SourceAgentTest(unittest.TestCase):
         self.assertIsNone(current['definition'])
         self.assertEqual(assessment['model'], 'qwen3:30b-a3b')
         self.assertTrue(Path(os.environ['DENTRO_SOURCE_ARCHIVE'], assessment['evidence']['archive_key']).exists())
-        self.assertEqual(self.server.request['format'], 'json')
+        self.assertIn('Judiciário e Legislativo não precisam de chancela do Executivo', self.server.request['messages'][0]['content'])
+        self.assertEqual(self.server.request['format']['type'], 'object')
+        self.assertEqual(self.server.request['format']['properties']['evidence_quote']['maxLength'], 200)
 
     def test_fabricated_quote_cannot_approve_source(self):
         self.server.decision['evidence_quote'] = 'This sentence is not on the page'

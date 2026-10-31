@@ -4,6 +4,7 @@ import hashlib
 import os
 import tempfile
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -16,7 +17,7 @@ from app.bootstrap_discovery import initialize_discovery
 from app.job_queue import JobQueue
 from app.repository import LocalRepository
 from app.source_registry import SourceRegistry
-from app.source_repair import repair_source
+from app.source_repair import repair_source, request_source_repair
 from app.reader_templates import install_reader_templates
 from app.source_validation import validate_candidate
 from app.worker import execute_job
@@ -25,7 +26,7 @@ from platform_fixtures import seed_registry
 
 class RepairModelHandler(BaseHTTPRequestHandler):
     def do_POST(self):
-        self.rfile.read(int(self.headers['Content-Length']))
+        self.server.request = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         decision = self.server.decisions.pop(0)
         self.send_response(200)
         self.end_headers()
@@ -100,9 +101,25 @@ class SourceRepairTest(unittest.TestCase):
 
     def test_model_cannot_supply_an_unobserved_url(self):
         self.server.decisions[0]['candidate_index'] = 30
-        with self.assertRaisesRegex(ValueError, 'unobserved URL'):
-            self.repair()
+        result = self.repair()
+        self.assertEqual(result['status'], 'failed')
+        self.assertIn('unobserved URL', result['errors'][-1]['message'])
+        self.assertEqual(self.server.request['format']['properties']['candidate_index']['enum'], [0, None])
         self.assertIsNone(self.registry.get(self.source_id)['definition'])
+
+    def test_exhausted_repair_is_retried_after_a_daily_cooldown(self):
+        queue = JobQueue(self.repo)
+        key = 'source_repair:' + self.source_id
+        queue.enqueue('source_repair', key, {'source_id': self.source_id}, max_attempts=1)
+        job = queue.claim(['source_repair'])
+        queue.finish(job, 'Temporary model failure')
+        request_source_repair(self.repo, self.source_id)
+        self.assertEqual(queue.get(key)['state'], 'dead')
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET updated_at=? WHERE id=?', (int(time.time()) - 86401, job['id']))
+        request_source_repair(self.repo, self.source_id)
+        self.assertEqual(queue.get(key)['state'], 'queued')
+        self.assertEqual(queue.get(key)['attempts'], 0)
 
     def test_fabricated_identity_quote_prevents_activation(self):
         self.server.decisions[1]['evidence_quote'] = 'An invented official identity'

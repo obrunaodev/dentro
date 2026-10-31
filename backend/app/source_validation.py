@@ -13,7 +13,7 @@ from collectors.publication_links import publication_resources, excluded_publica
 from collectors.registry import validate_source, collect_target
 from collectors.sources import PDF_LIMIT, archive_response, fetch
 from .discovery_provider import public_https
-from .job_queue import JobQueue, verify_lease
+from .job_queue import verify_lease
 from .pdf_text import ExtractionError, extract_pdf
 from .source_registry import SourceRegistry
 
@@ -40,8 +40,8 @@ def validate_candidate(repo, source_id, lease):
         db.execute('UPDATE source_validation_tasks SET next_check_at=? WHERE source_id=?',
                    (int(time.time()) + retry, source_id))
     if entry.get('definition') is None:
-        JobQueue(repo).enqueue('source_repair', 'source_repair:' + source_id, {'source_id': source_id},
-                               priority=40 if lease.get('priority', 0) > 0 else -10)
+        from .source_repair import request_source_repair
+        request_source_repair(repo, source_id, priority=40 if lease.get('priority', 0) > 0 else -10)
     return {'source': source_id, 'status': result['status']}
 
 

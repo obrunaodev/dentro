@@ -171,7 +171,7 @@ export interface RegistrySource {
     errors: (string | { url: string; type: string; message?: string; http_status: number | null })[] };
   automatic_repair?: { status: string; model: string; checked_at: number; decision?: { reason: string };
     candidates: { url: string; label: string; observed_on: string }[];
-    pages: { url: string; archive_key: string }[] };
+    pages: { url: string; archive_key: string }[]; errors?: { type: string; message?: string }[] };
   discovery_evidence?: { official_link?: { url: string; archive_key: string }; website_lookup?: { url: string; provenance_url: string } };
   agent_assessment?: { model: string; official: boolean; scope_matches: boolean; reason: string; evidence_quote: string; observed_link: boolean; checked_at: number; evidence: { url: string; archive_key: string } };
   authority_review?: { reviewer: string; note: string; evidence_url: string; reviewed_at: string };
