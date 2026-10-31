@@ -2,6 +2,8 @@
 
 Catálogo de concursos e espaço privado de consulta a documentos, com pesquisa e fontes configuradas por conta.
 
+O projeto usa um monorepo com serviços implantados separadamente. A estrutura e os limites de cada serviço estão em [docs/architecture.md](docs/architecture.md).
+
 ## Configuração da pesquisa
 
 Cada usuário informa esferas de governo, poderes, até três estados, até três cidades por estado, termos para encontrar publicações e cargos de interesse. Estados e municípios vêm do diretório oficial do IBGE; o código não contém localidades preferidas. A lotação comprovada delimita concursos federais. Autorizações podem permanecer com cargo e lotação não confirmados.
@@ -45,13 +47,13 @@ As fases são **Autorizado**, **Edital publicado**, **Inscrições abertas**, **
 
 ## Infraestrutura e operação
 
-O Compose mantém PostgreSQL, inicialização do registro, agendador, trabalhador de coleta e trabalhador de cobertura no bare metal. O agendador não consulta publicadores. A API aceita pedidos de atualização e histórico com HTTP 202; a coleta acontece nos trabalhadores. Nenhuma dependência Redis foi adicionada.
+O Compose mantém PostgreSQL, inicialização do registro, agendador e trabalhadores separados de coleta, cobertura, descoberta e validação no bare metal. O agendador não consulta publicadores. A API aceita pedidos de atualização e histórico com HTTP 202; a coleta acontece nos trabalhadores. Nenhuma dependência Redis foi adicionada.
 
-`registry-init` importa fontes, localidades, vocabulário e política de cobertura em uma transação. Reinícios ignoram os arquivos quando a base já está inicializada. `--merge-seed` permite acrescentar referências explicitamente, sem substituir fontes revisadas nem vocabulários existentes. Correções operacionais pertencem ao banco e sobrevivem à troca da imagem.
+`registry-init` importa fontes, localidades, vocabulário e política de cobertura em uma transação; depois inicializa a política de descoberta e seus alvos de pesquisa, sem substituir revisões existentes. Reinícios ignoram os arquivos quando a base já está inicializada. `--merge-seed` permite acrescentar referências explicitamente, sem substituir fontes revisadas nem vocabulários existentes. Correções operacionais pertencem ao banco e sobrevivem à troca da imagem.
 
 A fila usa `FOR UPDATE SKIP LOCKED`, chaves de deduplicação, concessões de 120 segundos e renovação durante a execução. Resultados exigem uma concessão válida na mesma transação da gravação. Uma interrupção permite retomada após expiração; a execução é pelo menos uma vez, não exatamente uma vez. Falhas recebem até cinco tentativas com espera crescente. Trabalhos esgotados ficam `dead`; `GET /api/admin/jobs` mostra estado e tentativas, e `POST /api/admin/jobs/{id}/retry` permite retomada administrativa. Cursores da coleta continuam persistidos separadamente.
 
-O trabalhador de cobertura verifica endpoints existentes e arquiva evidências; links observados viram candidatos pendentes. Ele não certifica extração, não atribui autoridade automaticamente e não resolve sozinho todas as localidades sem canal conhecido. `GET /api/admin/registry/pending` lista candidatos. `PUT /api/admin/registry/{id}` recebe `{expected_revision, entry}` para corrigir metadados ou aprovar explicitamente `authority_status: "approved"`, sempre com proveniência pública. A definição do protocolo precisa corresponder à geografia e ao poder revisados. Candidatos pendentes não entram no catálogo de fontes nem na fila de verificação.
+O trabalhador de cobertura verifica endpoints existentes e arquiva evidências; links observados viram candidatos pendentes. Ele não certifica extração nem atribui autoridade automaticamente. O novo trabalhador de descoberta pesquisa localidades sem canal conhecido usando provedores configurados e navegação limitada em sites observados. O trabalhador de validação testa PDFs publicados e propõe configurações de coleta; amostras legíveis não comprovam cobertura histórica completa. `GET /api/admin/registry/pending` lista candidatos. `PUT /api/admin/registry/{id}` recebe `{expected_revision, entry}` para corrigir metadados ou aprovar explicitamente `authority_status: "approved"`, sempre com proveniência pública. A definição do protocolo precisa corresponder à geografia e ao poder revisados. Candidatos pendentes não entram no catálogo de fontes nem na fila de verificação.
 
 `DENTRO_COLLECTION_CONCURRENCY` configura de uma a oito tarefas por contêiner. Outros contêineres de coleta podem compartilhar a mesma fila e o volume privado. PostgreSQL não publica portas no Compose. Backups precisam incluir o dump do banco e o volume `app_data`, que contém documentos e evidências; uma cópia no mesmo NVMe não protege contra perda do disco.
 
