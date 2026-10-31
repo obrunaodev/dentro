@@ -1,0 +1,221 @@
+{
+  "url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-24T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331265%2C%22paginaSelecionada%22%3A29%2C%22textoPesquisa%22%3A%22concurso%22%7D#ato-2273161",
+  "title": "EXTRATO DA DECISÃO DOS RECURSOS CONTRA O — Edital 01/2026",
+  "diary_origin": {
+    "parent_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-24T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331265%2C%22paginaSelecionada%22%3A29%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+    "edition_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-24T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331265%2C%22paginaSelecionada%22%3A29%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+    "published_at": "2026-10-24",
+    "page": 29,
+    "notice_identifiers": [
+      {
+        "identifier": "01/2026",
+        "literal": "CONCURSO PÚBLICO Nº 01/2026"
+      }
+    ],
+    "institution": "Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais – EMATER-MG",
+    "source": "mg",
+    "act_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-24T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331265%2C%22paginaSelecionada%22%3A29%2C%22textoPesquisa%22%3A%22concurso%22%7D#ato-2273161",
+    "act_isolated": true,
+    "url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-24T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331265%2C%22paginaSelecionada%22%3A29%2C%22textoPesquisa%22%3A%22concurso%22%7D#ato-2273161",
+    "source_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterArquivoCadernoPorId?id=331265&pagina=3",
+    "sha256": "989b17b0f919c0699b4e3793bc3b0855e4ce258de2671191a4891cd5f5b9bac1",
+    "archive_key": "mg/989b17b0f919c0699b4e3793bc3b0855e4ce258de2671191a4891cd5f5b9bac1",
+    "original_sha256": "41714066a6f9bd2878d1b5dafff4890a603d760b146eda9be74d5bb0388498f8",
+    "original_archive_key": "mg/41714066a6f9bd2878d1b5dafff4890a603d760b146eda9be74d5bb0388498f8",
+    "act_sha256": "149d7ae7de9d21d4b2bb151cbcbbb2bf5ebed97aa31398749ef9cbd1ff99adc5",
+    "boundary_evidence": {
+      "method": "mg_publication_marker",
+      "start_confirmed": true,
+      "end_confirmed": true
+    },
+    "download_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-24T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331265%2C%22paginaSelecionada%22%3A29%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+    "edition_sha256": "989b17b0f919c0699b4e3793bc3b0855e4ce258de2671191a4891cd5f5b9bac1"
+  },
+  "notice_identifiers": [
+    {
+      "identifier": "01/2026",
+      "literal": "CONCURSO PÚBLICO Nº 01/2026"
+    }
+  ],
+  "documents": [
+    {
+      "url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-24T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331265%2C%22paginaSelecionada%22%3A29%2C%22textoPesquisa%22%3A%22concurso%22%7D#ato-2273161",
+      "sha256": "989b17b0f919c0699b4e3793bc3b0855e4ce258de2671191a4891cd5f5b9bac1",
+      "kind": "gazette_act",
+      "pages": [
+        {
+          "page": 29,
+          "text": "EXTRATO DA DECISÃO DOS RECURSOS CONTRA O\nRESULTADO DOS PEDIDOS DE ISENÇÃO DA TAXA\nDE INSCRIÇÃO - CONCURSO PÚBLICO Nº 01/2026\nA Empresa de Assistência Técnica e Extensão Rural do Estado de Minas\nGerais – EMATER-MG, no uso de suas atribuições legais, torna pública\na decisão dos recursos contra o Resultado dos Pedidos de Isenção da\nTaxa de Inscrição, referente ao Edital nº 01/2026 do Concurso Público .\nA íntegra do resultado será divulgada no dia 26/10/2026, a partir\ndas 14h, nos endereços eletrônicos www  .emater .mg .gov .br e www  .\ngestaodeconcursos .com .br ."
+        }
+      ]
+    },
+    {
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/7f2b78b6-e84c-406f-bbee-2d4962e9c979.pdf",
+      "sha256": "c9780f72c31b4ee1d4cd2ecfca65fb0bc24326eacdd3801b69946cb5d70ae193",
+      "kind": "edital",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "1  \nEDITAL DO CONCURSO PÚBLICO N° 01/2026, 29 DE JULHO DE 2026 \nA Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais – EMATER-MG, em conformidade com os preceitos \nconstitucionais da Administração Pública, em especial com o disposto no artigo 37, inciso II, da Constituição Federal de 1988 , na \nConstituição do Estado de Minas Gerais, na Lei Estadual nº 6.704, de 28 de novembro de 1975, na Lei Estadual nº 22.807, de 29  de \ndezembro de 2017 , bem como nas demais normas aplicáveis, estabelece as normas para a realização de Concurso Público destinad o \nà admissão de candidatos para o preenchimento de vagas do Quadro de Empregos Públicos da Empresa, sob o regime da Consolidação \ndas Leis do Trabalho – CLT, mediante as condições estabelecidas neste edital e em seus Anexos. \n1. DAS DISPOSIÇÕES PRELIMINARES  \n1.1. O Concurso Público será regido por este edital, por seus Anexos, avisos, atos complementares e eventuais retificações, sendo \nsua execução de responsabilidade da Fundep até a homologação do resultado final.  \n1.2. O Concurso Público de que trata este edital destina-se à admissão de candidatos para o preenchimento de vagas do Quadro de \nEmpregos Públicos da"
+        }
+      ]
+    },
+    {
+      "url": "https://www.emater.mg.gov.br/download.do?id=93386",
+      "sha256": "a9652ad6908191c1f3766b20386bcfb732de1b646fb22d68312feb00ef3c9316",
+      "kind": "edital",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "1 \nEDITAL DO CONCURSO PÚBLICO N° 01/2026, 29 DE JULHO DE 2026\nA Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais – EMATER-MG, em conformidade com os preceitos  \nconstitucionais da Administração Pública, em especial com o disposto no artigo 37, inciso II, da Constituição Federal de 1988, na  \nConstituição do Estado de Minas Gerais, na Lei Estadual nº 6.704, de 28 de novembro de 1975, na Lei Estadual nº 22.807, de 29 de  \ndezembro de 2017 , bem como nas demais normas aplicáveis, estabelece as normas para a realização de Concurso Público destinado  \nà admissão de candidatos para o preenchimento de vagas do Quadro de Empregos Públicos da Empresa, sob o regime da Consolidação \ndas Leis do Trabalho – CLT, mediante as condições estabelecidas neste edital e em seus Anexos.\n1. DAS DISPOSIÇÕES PRELIMINARES \n1.1. O Concurso Público será regido por este edital, por seus Anexos, avisos, atos complementares e eventuais retificações, sendo  \nsua execução de responsabilidade da Fundep até a homologação do resultado final. \n1.2. O Concurso Público de que trata este edital destina-se à admissão de candidatos para o preenchimento de vagas do Quadro de \nEmpregos Públicos da EM"
+        }
+      ]
+    },
+    {
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/5552a0a7-51fc-4dc8-8b7d-e7bd29ca1d37.pdf",
+      "sha256": "b710f37d0c0157b0355fa44aa1cbf1358d499d3197ac84ba6b4c1cc319cc92ae",
+      "kind": "edital",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "EDITAL DO CONCURSO PÚBLICO N° 01/2026, 29 DE JULHO DE 2026. \nANEXO VI – Conteúdo Programático e Referências Bibliográficas \nENSINO MÉDIO E TÉCNICO \nLÍNGUA PORTUGUESA \n1. Leitura e produção de sentidos. \n1.1. Leitura e interpretação de textos. \n1.2. Informações explícitas e implícitas. \n1.3. Compreensão leitora e atividade inferencial. \n1.4. Significação contextual de palavras e expressões. \n1.5. Ponto de vista do autor. \n1.6. Denotação e conotação. \n1.7. Sentido próprio e sentido figurado. \n1.8. Sinonímia, antonímia, homonímia e polissemia. \n1.9. Linguagem verbal, não verbal e mista. \n2. Linguagem e discurso. \n2.1. Funções da linguagem. \n2.2. Texto e discurso. \n2.3. Intertextualidade. \n2.4. Metalinguagem. \n2.5. Dialogismo e polifonia. \n2.6. Variação linguística e heterogeneidade da língua. \n2.7. Aspectos culturais, históricos, sociais e regionais da Língua Portuguesa. \n2.8. Registros formal e informal da escrita padrão. \n3. Textualidade e gêneros discursivos. \n3.1. Tipologia textual e gêneros discursivos de circulação social. \n3.2. Estrutura composicional dos gêneros. \n3.3. Objetivos discursivos do texto. \n3.4. Contexto de circulação e aspectos linguísticos. \n3.5. Coesão e coerênci"
+        }
+      ]
+    },
+    {
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/b92f002f-72cf-4a1f-9b9f-82c8d95999e4.pdf",
+      "sha256": "ce18966c93a0629f2d2d07734535855f61882b5192a1cfaab65cbfb21878fccd",
+      "kind": "edital",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "EDITAL DO CONCURSO PÚBLICO N° 01/2026, 29 DE JULHO DE 2026 \nANEXO III – Quadro de Provas \nQuadro de Provas I – Nível Médio e Médio Técnico \nCódigo Emprego Público \nConteúdo \nTotal de \nQuestões / \nTotal de Pontos Língua Portuguesa Matemática e Raciocínio Lógico Conhecimentos Gerais Conhecimentos Específicos \n301 a 307 ASSISTENTE ADMINISTRATIVO II \n10 questões \n1 ponto cada \n10 questões \n1 ponto cada \n10 questões \n1 ponto cada \n10 questões \n2 pontos cada \n40 questões \n50 pontos \n401 EXTENSIONISTA AGROPECUÁRIO I 10 questões 2 pontos cada 40 questões 50 pontos \nCRITÉRIO DE APROVAÇÃO: não zerar nenhum dos conteúdos da Prova Objetiva e obter no mínimo 30 (trinta) pontos do total da prova. \n \nQuadro de Provas II – Nível Superior \nCódigo Emprego Público \nConteúdo \nTotal de \nQuestões / \nTotal de Pontos Língua Portuguesa Matemática e Raciocínio Lógico Conhecimentos Gerais Conhecimentos Específicos \n501 ANALISTA DE SISTEMAS I \n15 questões \n1 ponto cada \n10 questões \n1 ponto cada \n10 questões \n1 ponto cada \n15 questões \n2 pontos cada \n50 questões \n65 pontos \n502 ASSISTENTE TÉCNICO I – Administração de Empresas 15 questões 2 pontos cada 50 questões 65 pontos \n503 ASSISTENTE TÉCNICO I  – Ciência"
+        }
+      ]
+    },
+    {
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/14de0a6a-f200-4560-9c6a-cf708edbc823.pdf",
+      "sha256": "baf96af95e443c2d52bd79e27675aae2cc0d7189321836b03d7a4d49b34473dd",
+      "kind": "edital",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "EDITAL DO CONCURSO PÚBLICO N° 01/2026, 29 DE JULHO DE 2026 \nANEXO II – Empregos Públicos e Locais das Vagas \nAnexo II – Empregos Públicos e Locais das Vagas \nCódigo Emprego Público Local das Vagas \n301 \nASSISTENTE ADMINISTRATIVO II \nAlmenara \n302 Belo Horizonte \n303 Guaxupé \n304 Manhuaçu \n305 Passos \n306 Sete Lagoas \n307 Uberlândia \n401 EXTENSIONISTA AGROPECUÁRIO I Qualquer cidade do estado de Minas Gerais a ser definida no ato da convocação. \n501 ANALISTA DE SISTEMAS I Belo Horizonte \n502 ASSISTENTE TÉCNICO I – Administração de Empresas Belo Horizonte \n503 ASSISTENTE TÉCNICO I – Ciências Contábeis Belo Horizonte \n504 AUDITOR Belo Horizonte \n505 EXTENSIONISTA AGROPECUÁRIO II – Engenharia Agronômica Qualquer cidade do estado de Minas Gerais a ser definida no ato da convocação. \n506 EXTENSIONISTA AGROPECUÁRIO II – Medicina Veterinária Qualquer cidade do estado de Minas Gerais a ser definida no ato da convocação. \n507 EXTENSIONISTA AGROPECUÁRIO II – Zootecnia Qualquer cidade do estado de Minas Gerais a ser definida no ato da convocação. \n508 EXTENSIONISTA DE BEM-ESTAR SOCIAL II Qualquer cidade do estado de Minas Gerais a ser definida no ato da convocação. \n509 RELAÇÕES PÚBLICAS Belo H"
+        }
+      ]
+    },
+    {
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/fdf51203-43e5-44dc-9a88-658480df48fb.pdf",
+      "sha256": "85dbd3530e0907c988600ebb782ba8c6e026671fc8e8729968b2495adc95dab5",
+      "kind": "edital",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "EDITAL DO CONCURSO PÚBLICO N° 01/2026, 29 DE JULHO DE 2026. \nANEXO I – Atribuições Sumárias dos Empregos Públicos \nEMPREGOS PÚBLICOS DE NÍVEL MÉDIO \n301 a 307 – ASSISTENTE ADMINISTRATIVO II \nAtribuição sumária: Exercer atividades de suporte administrativo às unidades organizacionais, contribuindo para a organização, o funcionamento, a  \nmanutenção e o controle de rotinas relacionadas a patrimônio, transporte, finanças, pessoal, contratos, convênios, materiais e áreas afins; e executar \noutras atividades correlatas compatíveis com a natureza do emprego público. \nEMPREGOS PÚBLICOS DE NÍVEL MÉDIO TÉCNICO \n401 – EXTENSIONISTA AGROPECUÁRIO I \nAtribuição sumária: Exercer, de acordo com sua habilitação legal de nível técnico, atividades de assistência técnica e extensão rural voltadas aos públicos \natendidos pela Empresa; participar da elaboração, execução e acompanhamento de programas, projetos e ações de assistência téc nica e extensão \nrural nos municípios atendidos pela EMATER-MG; auxiliar na realização de levantamentos, orçamentos, avaliações e demais procedimentos técnicos \nnecessários à elaboração e à execução de projetos; prestar orientação técnica e acompanhar a implementação das"
+        }
+      ]
+    },
+    {
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/926ff5bb-951b-4145-be85-731498c4ab32.pdf",
+      "sha256": "e90a87a41d91ba4e95b8d2a8cacc437f01eca5dcbe1c2b46a4efee3b3320bec8",
+      "kind": "amendment",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "GOVERNO DO ESTADO DE MINAS GERAIS \nEMATER EMPRESA DE ASSISTÊNCIA TÉCNICA E EXTENSÃO RURAL DO ESTADO DE MINAS\nGERAIS\nGerência do DEPRH\nProcesso SEI nº 3040.01.0007682/2026-58\nSEGUNDA RETIFICAÇÃO DO EDITAL DO CONCURSO PÚBLICO EMATER-MG Nº\n01/2026\n \nA Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais - EMATER-MG, no uso\ndas suas atribuições, torna pública a Segunda Retificação do Edital do Concurso Público EMATER-MG nº\n01/2026, abaixo especificada.\n \nI - No edital;\nOnde se lê:\n2.1. Os empregos públicos, os requisitos de escolaridade e habilitação, o número de vagas, a jornada de\ntrabalho, a localidade de exercício e a remuneração inicial constam do \nQuadro II \ndeste edital.\nQuadro II – \nDistribuição dos empregos públicos, requisitos, vagas, jornada, local da vaga e\nremuneração\nEmprego Público\nRequisitos\nVagas\nJornada\nLocal da Vaga\nRemuneração\nAC\nPCD\nPPP\n \nEmprego Público de Nível Médio\nEmprego Público\nRequisito\nAC\nPCD\nPPP\nJornada\nLocal da Vaga\nRemuneração\nAssistente Administrativo\nII\nEnsino médio completo, com\ncertificado de conclusão\nexpedido por instituição de\nensino reconhecida pelo\nórgão competente.\n-\n-\n1\n40 h/s\nAlmenara\nR$ 3.008,66\n-\n1\n-\nBelo Horizonte\n1\n-"
+        }
+      ]
+    },
+    {
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/88b3a8b1-678f-47df-9b07-982d98bcd36d.pdf",
+      "sha256": "e0fd8af070193412be273f6c72c0846128f591bcbf233d54add67cbdad79dae8",
+      "kind": "amendment",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "GOVERNO DO ESTADO DE MINAS GERAIS \nEMATER EMPRESA DE ASSISTÊNCIA TÉCNICA E EXTENSÃO RURAL DO ESTADO DE MINAS\nGERAIS\nGerência do DEPRH\nProcesso SEI nº 3040.01.0007682/2026-58\nPRIMEIRA RETIFICAÇÃO DO EDITAL DO CONCURSO PÚBLICO EMATER-MG Nº\n01/2026\n \nA Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais - EMATER-MG, no uso\ndas suas atribuições, torna pública a Primeira Retificação do Edital do Concurso Público EMATER-MG nº\n01/2026, abaixo especificada.\n \nonde se lê:\n5.3.1. O valor da taxa de inscrição será devolvido ao candidato em casos de:\na) suspensão ou cancelamento de empregos públicos previstos neste edital ou do Concurso Público;\nb) adiamento que implique alteração da data da prova objetiva;\nc) pagamento da inscrição realizado em duplicidade, fora do prazo ou em valor divergente do estabelecido\nneste edital;\nd) ocorrência de situações imprevistas que impossibilitem a Fundep de realizar a prova na data prevista.\n \nleia-se:\n \n5.3.1. O valor da taxa de inscrição será devolvido ao candidato em casos de:\na) suspensão, exclusão ou cancelamento de emprego público previsto neste Edital;\nb) anulação, cancelamento ou não realização do Concurso Público;\nc) adiamento "
+        }
+      ]
+    },
+    {
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/a310e0b5-5c17-4aed-8b3c-f42c29a0c7b5.pdf",
+      "sha256": "d11fa016ac31965f42b8cbc5d78e7fee9f7367724107750dd9281b3e51599ce5",
+      "kind": "amendment",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "EDITAL DO CONCURSO PÚBLICO N° 01/2026, 29 DE JULHO DE 2026 \nANEXO VII – Cronograma Previsto \nQuadro I – Cronograma Previsto \nEmprego Público Datas previstas \nPeríodo de solicitação de isenção de taxa de inscrição \n30/09 a 04/10/2026 \nDas 9 horas do primeiro dia às 17 horas do último dia \n(horário oficial de Brasília/DF) \nPublicação do resultado preliminar dos pedidos de isenção da \ntaxa de inscrição 13/10/2026 \nPrazo para a interposição de recursos contra o indeferimento da \nsolicitação de isenção de taxa de inscrição \n14 a 16/10/2026 \nDas 9 horas do primeiro dia às 18 horas do último dia \n(horário oficial de Brasília/DF) \nPublicação da decisão dos recursos contra o indeferimento do \npedido de isenção, e resultado definitivo dos pedidos de isenção 23/10/2026 \nPeríodo de solicitação de inscrições \n30/09 a 30/10/2026 \nDas 9 horas do primeiro dia às 17 horas do último dia \n(horário oficial de Brasília/DF) \nPublicação das listas preliminar das inscrições deferidas, reserva de \nvagas para negros (pretos e pardos), pessoas com deficiência (PcD), \ne atendimento especial para realização da prova \n06/11/2026 \nPrazo para a interposição de recursos contra o indeferimento da \ninscrição, reserv"
+        }
+      ]
+    },
+    {
+      "url": "https://www.emater.mg.gov.br/download.do?id=19315",
+      "sha256": "fb95d90a714c0ef7801bdcfe3cfd69d833204731912cf60e25a24f69cce8aa7c",
+      "kind": "edital",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "EMATER-MG PUBLICA NOVO EDITAL DO CONCURSO PÚBLICO\nO Tribunal de Contas do Estado (TCE) aprovou a realização do concurso,\nsuspenso há quase dois anos, determinando abertura de novas\ninscrições, devolução de valores a quem desistir do certame e\nrepublicação do edital.\nBELO  HORIZONTE  (05/06/2018)  -  O  novo  edital  para  o  tão  aguardado\nconcurso público da Emater-MG foi publicado nesta terça-feira, 5 de junho, no\nDiário Oficial do Estado, no site da Emater-MG e no Jornal Hoje em Dia. O\nprazo para novas inscrições é de 4 de julho a 10 de agosto de 2018, e as\nprovas estão previstas para o dia 23 de setembro de 2018.\nLançado em 2015, o concurso estava suspenso desde abril de 2016 pelo TCE\nsob  a  alegação,  especialmente,  de  inexistência  de  uma  lei  aprovada  pela\nAssembleia Legislativa do Estado (ALMG), instituindo o Quadro de Pessoal e\nVagas  da  empresa.  Desde  então,  a  Diretoria  Executiva  da  Emater-MG\ntrabalhou incessantemente para resolver todas as questões apontadas pelo\nTribunal.\nO esforço culminou na aprovação pela ALMG, em 19 de dezembro de 2017, do\nProjeto de Lei 4.851/2017, de iniciativa do Governador Fernando Pimentel, que\ninstituiu o referido Quadro de Pesso"
+        }
+      ]
+    },
+    {
+      "url": "https://www.emater.mg.gov.br/download.do?id=19312",
+      "sha256": "d464ae9b40ce3ae7d00e1536201567105c530e6be14f1ae1d3aa59ed6f0de940",
+      "kind": "edital",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "1 \n \nRETIFICAÇÃO DO EDITAL DE CONCURSO PÚBLICO \nEMATER-MG nº 001/2015 - PÓS-SUSPENSÃO \n \nA Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais - EMATER-MG, no uso das suas atribuições, \ntorna pública a realização de Concurso Público para provimento de vagas e a formação de cadastro de reserva para \ncontratação pela Empresa, sob regime da CLT, mediante as condições estabelecidas neste Edital e nos seus Anexos.  \n \n1. DAS DISPOSIÇÕES PRELIMINARES  \n1.1. O presente Concurso Público destina ao preenchi mento das vagas existentes nos empregos públicos : Assistente \nAdministrativo II, Auxi liar Técnico – Suporte em Informática, Produtor de VT e Audiovisuais, Extensionista Agropecuário I, \nExtensionista Agropecuário II, Extensionista de Bem Estar Social II, Assistente Técnico I, Analista de Sistemas I, Auditor e \nAssessor Jurídico, bem como à formação de cadastro de reserva de vagas que vierem a surgir ou que forem criadas dentro do \nprazo de validade deste certame.  \n1.2. O concurso será regido por este Edital e executado pela Fundação de Apoio e Desenvolvimento da Educação, Ciência e \nTecnologia de Minas Gerais – FADECIT/Gestão Concurso, localizada à Rua das Tan ge"
+        }
+      ]
+    },
+    {
+      "url": "https://www.emater.mg.gov.br/download.do?id=19359",
+      "sha256": "96adc066673ecf0dab2e11e19f01ae1d6662c81d8b6bc910236e22cf94a0b132",
+      "kind": "amendment",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "1 \n \nPRIMEIRA RETIFICAÇÃO – RETIFICAÇÃO DO EDITAL DE CONCURSO PÚBLICO EMATER-MG nº 001/2015 – PÓS-SUSPENSÃO \n \nA Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais - EMATER-MG, no uso das suas atribuições, torna pública a Primeira Retificação da \nRetificação do Edital de Concurso Público EMATER-MG nº001/2015 – Pós Suspensão, abaixo especificadas: \n \n1. Alteração dos salários após celebração do acordo coletivo de trabalho - ACT 2017/2019. \n2. Reinclusão das 03 vagas de Emprego Público de Extensionista Agropecuário II – Função Medicina Veterinária. \n \n \n             Onde se lê:  \n \n \nANEXO I - EMPREGOS PÚBLICOS, FUNÇÕES, SALÁRIO, CARGA HORÁRIA, REQUISITOS BÁSICOS, ATRIBUIÇÕES  \n \nEmprego Público Função Salário Carga Horária Requisitos básicos Atribuições do Emprego Público/função \nAssistente Administrativo II   R$ 2.330,61 40 horas Ensino Médio Completo. \nExercer atividade de suporte administrativo às unidades organizacionais, \nelaborando e controlando prestação de contas, balancetes e demais \natividades admin istrativas da Unidade, promovendo a organização, \nfuncionamento, manutenção e controle na área de material, patrimônio, \ntransporte, finanças, pessoal e "
+        }
+      ]
+    },
+    {
+      "url": "https://www.emater.mg.gov.br/download.do?id=16859",
+      "sha256": "e945d52d1f5995356c95100707a1679fb2e170b46fabc48792611e9ba064c993",
+      "kind": "amendment",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "SÉTIMA RETIFICAÇÃO - RETIFICAÇÃO DO EDITAL EMATER-MG Nº 001/2015 \n \nA Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais - \nEMATER-MG, no uso das suas atribuições, torna pública a Sétima Retificação – \nRetificação do Edital 001/2015, abaixo especificada. \n \n1. EXCLUSÃO DO CARGO EXTENSIONISTA AGROPECUÁRIO II - FUNÇÃO \nMEDICINA VETERINÁRIA, NO EDITAL 001/2015 E  EM SEUS RESPECTIVOS \nANEXOS. \n \n2. ALTERAÇÃO DO ITEM 1.6 DO EDITAL 001/2015 \nOnde lê-se:  \n“1.6. As Provas Objetivas serão realizadas, simultanea mente, em Belo Horizonte, \nAlfenas, Curvelo, Governador Valadares, Juiz de Fora, Montes Claros, Patos de Minas, \nPouso Alegre, Teófilo Otoni, Uberaba e Viçosa. ” \nLeia-se:  \n“1.6. As Provas Objetivas serão realizadas, simultaneamente, em Belo Horizonte, \nAlfenas, Curvelo, Governador Valadares, Juiz de Fora, Montes Claros, Patos de Minas, \nPouso Alegre, Teófilo Otoni, Uberaba e Viçosa, de acordo com a disposição de Local de \nprova por cargo conforme o ANEXO II deste Edital. ” \n \n3. ALTERAÇÃO DO ITEM 1.8 DO EDITAL 001/2015 \nOnde lê-se:  \n“1.8. O local de trabalho será de acordo com a opção de cargo, macrorregião e cidade \nescolhida pelo candidato no ato da inscr"
+        }
+      ]
+    },
+    {
+      "url": "https://www.emater.mg.gov.br/download.do?id=16801",
+      "sha256": "33b0d08710c70935d6096e7241997bab7ef24e36e3386d9740ee9ef81f03c46f",
+      "kind": "amendment",
+      "relationship": "observed_link",
+      "pages": [
+        {
+          "page": 1,
+          "text": "QUARTA RETIFICAÇÃO DO EDITAL EMATER-MG Nº 001/2015 \n \nA Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais - EMATER-MG, no \nuso das suas atribuições, torna pública a Quarta Retificação – Retificação do Edital 001/2015,  \nabaixo especificada. \n \n1. ALTERAÇÃO DO ITEM 11. DA CLASSIFICAÇÃO - 11.5: LETRAS E, F, G (Página 18): \nOnde lê-se:  \n“11.5. Persistindo ainda o empate, o desempate será dado para quem obtiver o maior número de \npontos nas disciplinas na seguinte sequência: (...) \ne) Para os cargos de Extensionista Agropecuário II; Extensionista de Bem Estar Social II; Auditor; \nAssistente Técnico I: Conhecimentos Específicos (P5); Português (P1); Raciocínio Lógico (P3) e \nInformática (P4); \nf) Para os cargos de Assessor Jurídico e Assis tente Técnico I – Comunicação Social/Jornalismo: \nConhecimentos Específicos (P5); Português (P1) e Raciocínio Lógico (P3). \ng) Para o cargo de Analista de Sistemas I: Conhecimentos Específicos (P5); Português (P1) e \nRaciocínio Lógico (P3).” \n \nLeia-se:  \n“11.5. Persistindo ainda o empate, o desempate será dado para quem obtiver o maior número de \npontos nas disciplinas na seguinte sequência: (...) \ne) Para os cargos de Extens"
+        }
+      ]
+    }
+  ]
+}

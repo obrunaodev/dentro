@@ -1,0 +1,750 @@
+{
+  "schema_version": 1,
+  "states_file": "states.json",
+  "cities_file": "cities.json",
+  "upstreams": [
+    {
+      "file": "states.json",
+      "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados?orderBy=nome",
+      "label": "IBGE · Unidades da Federação"
+    },
+    {
+      "file": "cities.json",
+      "url": "https://servicodados.ibge.gov.br/api/v1/localidades/municipios?orderBy=nome",
+      "label": "IBGE · Municípios"
+    },
+    {
+      "file": "occupations.csv",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/cbo/servicos/downloads/cbo2002-ocupacao.csv",
+      "label": "MTE · CBO ocupações"
+    },
+    {
+      "file": "synonyms.csv",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/cbo/servicos/downloads/cbo2002-sinonimo.csv",
+      "label": "MTE · CBO sinônimos"
+    },
+    {
+      "file": "mpm.html",
+      "url": "https://www.mpm.mp.br/diarios-online",
+      "label": "MPM · Diretório de diários"
+    },
+    {
+      "file": "legislatures.html",
+      "url": "https://www2.camara.leg.br/a-camara/estruturaadm/mesa/segundavice/interacao-legislativa/links-relacionados-1/legislativos-estaduais",
+      "label": "Câmara dos Deputados · Legislativos estaduais"
+    },
+    {
+      "file": "tribunais.html",
+      "url": "https://www.cnj.jus.br/tribunais/",
+      "label": "CNJ · Tribunais"
+    },
+    {
+      "file": "fundacentro.html",
+      "url": "https://www.gov.br/fundacentro/pt-br/sistemas/concurso-publico",
+      "label": "Fundacentro · Tecnologista em TI"
+    },
+    {
+      "file": "saude.html",
+      "url": "https://www.gov.br/saude/pt-br/acesso-a-informacao/concursos-e-selecoes/concursos/edital-cpnu-2024",
+      "label": "Ministério da Saúde · CPNU"
+    },
+    {
+      "file": "querido-diario-tree.json",
+      "url": "https://github.com/okfn-brasil/querido-diario/tree/c865658114970927df95ce3baa7ae99e833a2ab4",
+      "label": "Querido Diário · índice municipal (MIT)",
+      "download_url": "https://api.github.com/repos/okfn-brasil/querido-diario/git/trees/c865658114970927df95ce3baa7ae99e833a2ab4?recursive=1"
+    },
+    {
+      "file": "municipal-platform.html",
+      "url": "https://www.diariomunicipal.com.br/",
+      "label": "SIGPub · diretório de diários municipais"
+    },
+    {
+      "file": "association-pages/0.html",
+      "url": "https://www.diariomunicipal.com.br/aam/pesquisar",
+      "label": "Entidades publicadoras · AM"
+    },
+    {
+      "file": "association-pages/1.html",
+      "url": "https://www.diariomunicipal.com.br/aprece/pesquisar",
+      "label": "Entidades publicadoras · CE"
+    },
+    {
+      "file": "association-pages/3.html",
+      "url": "https://www.diariomunicipal.com.br/amm-mg/pesquisar",
+      "label": "Entidades publicadoras · MG"
+    },
+    {
+      "file": "association-pages/4.html",
+      "url": "https://www.diariomunicipal.com.br/amm-mt/pesquisar",
+      "label": "Entidades publicadoras · MT"
+    },
+    {
+      "file": "association-pages/5.html",
+      "url": "https://www.diariomunicipal.com.br/ms/pesquisar",
+      "label": "Entidades publicadoras · MS"
+    },
+    {
+      "file": "association-pages/6.html",
+      "url": "https://www.diariomunicipal.com.br/famep/pesquisar",
+      "label": "Entidades publicadoras · PA"
+    },
+    {
+      "file": "association-pages/7.html",
+      "url": "https://www.diariomunicipal.com.br/famup/pesquisar",
+      "label": "Entidades publicadoras · PB"
+    },
+    {
+      "file": "association-pages/8.html",
+      "url": "https://www.diariomunicipal.com.br/amp/pesquisar",
+      "label": "Entidades publicadoras · PR"
+    },
+    {
+      "file": "association-pages/9.html",
+      "url": "https://www.diariomunicipal.com.br/amupe/pesquisar",
+      "label": "Entidades publicadoras · PE"
+    },
+    {
+      "file": "association-pages/10.html",
+      "url": "https://www.diariomunicipal.com.br/appm/pesquisar",
+      "label": "Entidades publicadoras · PI"
+    },
+    {
+      "file": "association-pages/11.html",
+      "url": "https://www.diariomunicipal.com.br/aemerj/pesquisar",
+      "label": "Entidades publicadoras · RJ"
+    },
+    {
+      "file": "association-pages/12.html",
+      "url": "https://www.diariomunicipal.com.br/femurn/pesquisar",
+      "label": "Entidades publicadoras · RN"
+    },
+    {
+      "file": "association-pages/13.html",
+      "url": "https://www.diariomunicipal.com.br/amr/pesquisar",
+      "label": "Entidades publicadoras · RR"
+    },
+    {
+      "file": "association-pages/14.html",
+      "url": "https://www.diariomunicipal.com.br/arom/pesquisar",
+      "label": "Entidades publicadoras · RO"
+    },
+    {
+      "file": "association-pages/15.html",
+      "url": "https://www.diariomunicipal.com.br/famurs/pesquisar",
+      "label": "Entidades publicadoras · RS"
+    },
+    {
+      "file": "association-pages/16.html",
+      "url": "https://www.diariomunicipal.com.br/sergipe/pesquisar",
+      "label": "Entidades publicadoras · SE"
+    },
+    {
+      "file": "association-pages/17.html",
+      "url": "https://www.diariomunicipal.com.br/apm/pesquisar",
+      "label": "Entidades publicadoras · SP"
+    },
+    {
+      "file": "association-pages/18.html",
+      "url": "https://www.diariomunicipal.com.br/ama/pesquisar",
+      "label": "Entidades publicadoras · AL"
+    },
+    {
+      "file": "association-pages/19.html",
+      "url": "https://www.diariomunicipal.com.br/agm/pesquisar",
+      "label": "Entidades publicadoras · GO"
+    },
+    {
+      "file": "association-pages/20.html",
+      "url": "https://www.diariomunicipal.com.br/fgm/pesquisar",
+      "label": "Entidades publicadoras · GO"
+    },
+    {
+      "file": "association-pages/21.html",
+      "url": "https://www.diariomunicipal.com.br/bahia/pesquisar",
+      "label": "Entidades publicadoras · BA"
+    },
+    {
+      "file": "association-pages/22.html",
+      "url": "https://www.diariomunicipal.com.br/amurc/pesquisar",
+      "label": "Entidades publicadoras · BA"
+    }
+  ],
+  "state_directories": [
+    {
+      "file": "mpm.html",
+      "url": "https://www.mpm.mp.br/diarios-online",
+      "branch": "executive",
+      "kind": "gazette",
+      "label_terms": [
+        "Diário Oficial do Estado",
+        "Diário Oficial do Distrito"
+      ],
+      "rejected_labels": [
+        "Diário Oficial do Estado de Mato Grosso"
+      ]
+    },
+    {
+      "file": "legislatures.html",
+      "url": "https://www2.camara.leg.br/a-camara/estruturaadm/mesa/segundavice/interacao-legislativa/links-relacionados-1/legislativos-estaduais",
+      "branch": "legislative",
+      "kind": "institution",
+      "label_terms": [
+        "Assembleia Legislativa",
+        "Câmara Legislativa"
+      ]
+    }
+  ],
+  "municipal_directory": {
+    "folder": "querido-diario/querido_diario_raspadores/gazette/spiders",
+    "blob_root": "https://github.com/okfn-brasil/querido-diario/blob/c865658114970927df95ce3baa7ae99e833a2ab4/querido_diario_raspadores/gazette/spiders/",
+    "commit": "c865658114970927df95ce3baa7ae99e833a2ab4",
+    "license": "MIT",
+    "url_fields": [
+      "start_urls",
+      "base_url",
+      "CALENDAR_URL",
+      "BASE_URL",
+      "GAZETTE_URL",
+      "url"
+    ],
+    "tree_file": "querido-diario-tree.json",
+    "tree_prefix": "querido_diario_raspadores/gazette/spiders/",
+    "raw_root": "https://raw.githubusercontent.com/okfn-brasil/querido-diario/c865658114970927df95ce3baa7ae99e833a2ab4/"
+  },
+  "court_directory": {
+    "folder": "courts",
+    "index": "court-links.json",
+    "url": "https://www.cnj.jus.br/tribunais/",
+    "file": "tribunais.html",
+    "profile_prefix": "https://www.cnj.jus.br/poder-judiciario/",
+    "label_terms": [
+      "Tribunal",
+      "Conselho"
+    ]
+  },
+  "additional_sources": [
+    {
+      "id": "e134c408fb689217275d5732",
+      "label": "Diário Oficial da União",
+      "url": "https://www.in.gov.br/consulta",
+      "jurisdiction": "federal",
+      "branch": "executive",
+      "kind": "gazette",
+      "geography": {
+        "jurisdiction": "federal",
+        "state": null,
+        "municipality_id": null
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://www.gov.br/pt-br/servicos/acessar-o-diario-oficial-da-uniao",
+      "definition": null
+    },
+    {
+      "id": "0546b0ce19732fc42ec64be7",
+      "label": "Diário da Câmara dos Deputados",
+      "url": "https://imagem.camara.leg.br/pesquisa_diario_basica.asp",
+      "jurisdiction": "federal",
+      "branch": "legislative",
+      "kind": "gazette",
+      "geography": {
+        "jurisdiction": "federal",
+        "state": null,
+        "municipality_id": null
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://imagem.camara.leg.br/pesquisa_diario_basica.asp",
+      "definition": null
+    },
+    {
+      "id": "e784e9f6a6201d37212868d7",
+      "label": "Diário da Justiça · CNJ",
+      "url": "https://www.cnj.jus.br/dje/",
+      "jurisdiction": "federal",
+      "branch": "judiciary",
+      "kind": "gazette",
+      "geography": {
+        "jurisdiction": "federal",
+        "state": null,
+        "municipality_id": null
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://www.cnj.jus.br/dje/",
+      "definition": null
+    },
+    {
+      "id": "94f2e9d14ca9b9e24e966d00",
+      "label": "Diário Oficial do Estado de Mato Grosso",
+      "url": "https://iomat.mt.gov.br/",
+      "jurisdiction": "state",
+      "branch": "executive",
+      "kind": "gazette",
+      "geography": {
+        "jurisdiction": "state",
+        "state": "MT",
+        "municipality_id": null
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://iomat.mt.gov.br/",
+      "definition": null
+    },
+    {
+      "id": "cc1018390dfe3202f3d3e893",
+      "label": "Diário do Senado Federal e Congresso Nacional",
+      "url": "https://legis.senado.leg.br/diarios/ver",
+      "jurisdiction": "federal",
+      "branch": "legislative",
+      "kind": "gazette",
+      "geography": {
+        "jurisdiction": "federal",
+        "state": null,
+        "municipality_id": null
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://www12.senado.leg.br/publicacoes/conteudo-home/publicacoes-oficiais/diario-do-senado-federal",
+      "definition": null
+    },
+    {
+      "id": "d10371d2d7e92ab6126264cf",
+      "label": "Diário do Legislativo · ALMG",
+      "url": "https://www.almg.gov.br/transparencia/diario-do-legislativo/",
+      "jurisdiction": "state",
+      "branch": "legislative",
+      "kind": "gazette",
+      "geography": {
+        "jurisdiction": "state",
+        "state": "MG",
+        "municipality_id": null
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://www.almg.gov.br/transparencia/diario-do-legislativo/index.html?pagina=28",
+      "definition": null
+    },
+    {
+      "id": "32f607d533eb336f2f7a7d1a",
+      "label": "Diário Oficial do Município · Belo Horizonte",
+      "url": "https://dom-web.pbh.gov.br/",
+      "jurisdiction": "municipal",
+      "branch": "executive",
+      "kind": "gazette",
+      "geography": {
+        "jurisdiction": "municipal",
+        "state": "MG",
+        "municipality_id": "3106200"
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/smasac/2022/3158d5828b22346991b554abd3687bdd686aae13b7751623155b2a4897f096dc.pdf",
+      "definition": null
+    },
+    {
+      "id": "1fb397418178dcd1d4760eae",
+      "label": "Boletim do Tribunal de Contas da União",
+      "url": "https://portal.tcu.gov.br/btcu",
+      "jurisdiction": "federal",
+      "branch": "independent",
+      "kind": "gazette",
+      "geography": {
+        "jurisdiction": "federal",
+        "state": null,
+        "municipality_id": null
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://portal.tcu.gov.br/btcu",
+      "definition": null
+    },
+    {
+      "id": "1464df41df105a4562355db7",
+      "label": "Diário do Judiciário · TJMG",
+      "url": "https://www.dje.tjmg.jus.br/",
+      "jurisdiction": "state",
+      "branch": "judiciary",
+      "kind": "gazette",
+      "geography": {
+        "jurisdiction": "state",
+        "state": "MG",
+        "municipality_id": null
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://ejef.tjmg.jus.br/diario-do-judiciario-eletronico/",
+      "definition": null
+    },
+    {
+      "id": "e5923e2dbfcf6154071a0394",
+      "label": "Jornal Minas Gerais · Diário Oficial",
+      "url": "https://www.jornalminasgerais.mg.gov.br/",
+      "jurisdiction": "state",
+      "branch": "executive",
+      "kind": "gazette",
+      "geography": {
+        "jurisdiction": "state",
+        "state": "MG",
+        "municipality_id": null
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://www.governo.mg.gov.br/Noticias/Detalhe/5188",
+      "definition": null
+    },
+    {
+      "id": "66a41d4e7fde758536c0f09f",
+      "label": "Câmara Municipal · Concursos e publicações oficiais",
+      "url": "https://www.cmbh.mg.gov.br/transparencia/concursos",
+      "jurisdiction": "municipal",
+      "branch": "legislative",
+      "kind": "institution",
+      "geography": {
+        "jurisdiction": "municipal",
+        "state": "MG",
+        "municipality_id": "3106200"
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://www.cmbh.mg.gov.br/transparencia/concursos/2023/decisoes-administrativas",
+      "definition": null
+    },
+    {
+      "id": "9e81fef0c85f73cccb938b5a",
+      "label": "Diário Oficial do Município · atos do Legislativo",
+      "url": "https://dom-web.pbh.gov.br/",
+      "jurisdiction": "municipal",
+      "branch": "legislative",
+      "kind": "gazette",
+      "geography": {
+        "jurisdiction": "municipal",
+        "state": "MG",
+        "municipality_id": "3106200"
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://www.cmbh.mg.gov.br/sites/default/files/licitacao/2023/11/07_comunicado_de_alteracao_do_cronograma_do_concurso_para_portal.pdf",
+      "definition": null
+    }
+  ],
+  "it_policy": {
+    "label": "Tecnologia da Informação · todos os cargos específicos de TI",
+    "occupation_file": "occupations.csv",
+    "synonym_file": "synonyms.csv",
+    "occupation_codes": [
+      "123605",
+      "142505",
+      "142510",
+      "142515",
+      "142520",
+      "142525",
+      "142530",
+      "142535",
+      "203105",
+      "211220",
+      "212205",
+      "212210",
+      "212215",
+      "212305",
+      "212310",
+      "212315",
+      "212320",
+      "212405",
+      "212410",
+      "212415",
+      "212420",
+      "212425",
+      "212430",
+      "234120",
+      "313220",
+      "313305",
+      "317105",
+      "317110",
+      "317120",
+      "317205",
+      "317210"
+    ],
+    "publication_terms": [
+      "concurso público",
+      "concurso publico",
+      "edital",
+      "autorização",
+      "autorizacao",
+      "autoriza",
+      "retificação",
+      "homologação"
+    ],
+    "ambiguous_aliases": [
+      "Diretor de tecnologia",
+      "Gerente de rede",
+      "Analista de infraestrutura",
+      "Analista de rede",
+      "Analista de telecomunicação",
+      "Analista de suporte",
+      "Analista de suporte técnico",
+      "Analista de suporte de sistema",
+      "Gerente de programas de ti"
+    ],
+    "specialties": [
+      "tecnologia da informação",
+      "tecnologia de informação",
+      "tecnologia da informacao",
+      "informática",
+      "informatica",
+      "computação",
+      "computacao",
+      "processamento de dados",
+      "sistemas de informação",
+      "sistemas de informacao",
+      "desenvolvimento de sistemas",
+      "desenvolvimento de software",
+      "engenharia de software",
+      "banco de dados",
+      "bancos de dados",
+      "redes de computadores",
+      "infraestrutura de TI",
+      "segurança da informação",
+      "seguranca da informacao",
+      "segurança cibernética",
+      "cibersegurança",
+      "ciência de dados",
+      "ciencia de dados",
+      "engenharia de dados",
+      "inteligência artificial",
+      "governança de TI",
+      "gestão de TI",
+      "suporte computacional",
+      "sistemas computacionais",
+      "sistemas de computação",
+      "TI",
+      "TIC",
+      "T.I.",
+      "T.I.C.",
+      "tecnologia da informação e comunicação"
+    ],
+    "additional_titles": [
+      "Analista de TI",
+      "Técnico de TI",
+      "Técnico em TI",
+      "Especialista em TI",
+      "Analista em TI",
+      "Programador de computador",
+      "Engenheiro de software",
+      "Engenheiro de computação",
+      "Analista de dados",
+      "Analista de segurança cibernética",
+      "Administrador de redes de computadores",
+      "Técnico em informática",
+      "Técnico de informática",
+      "Analista de informática",
+      "Analista em informática",
+      "Analista judiciário - apoio especializado - tecnologia da informação",
+      "Analista legislativo - informática",
+      "Auditor de controle externo - tecnologia da informação"
+    ],
+    "generic_role_families": [
+      "Analista",
+      "Técnico",
+      "Especialista",
+      "Tecnologista",
+      "Pesquisador",
+      "Auditor",
+      "Consultor",
+      "Assistente",
+      "Auxiliar",
+      "Agente",
+      "Administrador",
+      "Engenheiro",
+      "Professor",
+      "Instrutor",
+      "Desenvolvedor",
+      "Programador",
+      "Operador",
+      "Perito",
+      "Oficial",
+      "Gestor",
+      "Coordenador",
+      "Diretor",
+      "Gerente",
+      "Arquiteto",
+      "Tecnólogo"
+    ],
+    "matching_policy": "Famílias genéricas nunca são interesses por si sós. Exigir TI no título/especialidade da vaga. Formação, informática básica no conteúdo programático e atribuições incidentais não comprovam cargo de TI. Autorizações sem cargos permanecem não confirmadas. Vínculo estatutário/celetista e concurso público precisam de evidência própria.",
+    "excluded_examples": [
+      "Programador de máquinas-ferramenta CNC",
+      "Programador visual gráfico",
+      "Digitador",
+      "Agente administrativo com informática básica",
+      "Analista de informações em saúde sem especialidade TI",
+      "DPO jurídico sem especialidade TI"
+    ],
+    "provenance_files": [
+      "occupations.csv",
+      "synonyms.csv",
+      "fundacentro.html",
+      "saude.html"
+    ]
+  },
+  "entity_directory": {
+    "discovery_url": "https://www.diariomunicipal.com.br/",
+    "entity_field": "busca_avancada[entidade]",
+    "providers": [
+      {
+        "url": "https://www.diariomunicipal.com.br/aam/pesquisar",
+        "state": "AM",
+        "file": "association-pages/0.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/aprece/pesquisar",
+        "state": "CE",
+        "file": "association-pages/1.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/amm-mg/pesquisar",
+        "state": "MG",
+        "file": "association-pages/3.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/amm-mt/pesquisar",
+        "state": "MT",
+        "file": "association-pages/4.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/ms/pesquisar",
+        "state": "MS",
+        "file": "association-pages/5.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/famep/pesquisar",
+        "state": "PA",
+        "file": "association-pages/6.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/famup/pesquisar",
+        "state": "PB",
+        "file": "association-pages/7.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/amp/pesquisar",
+        "state": "PR",
+        "file": "association-pages/8.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/amupe/pesquisar",
+        "state": "PE",
+        "file": "association-pages/9.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/appm/pesquisar",
+        "state": "PI",
+        "file": "association-pages/10.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/aemerj/pesquisar",
+        "state": "RJ",
+        "file": "association-pages/11.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/femurn/pesquisar",
+        "state": "RN",
+        "file": "association-pages/12.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/amr/pesquisar",
+        "state": "RR",
+        "file": "association-pages/13.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/arom/pesquisar",
+        "state": "RO",
+        "file": "association-pages/14.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/famurs/pesquisar",
+        "state": "RS",
+        "file": "association-pages/15.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/sergipe/pesquisar",
+        "state": "SE",
+        "file": "association-pages/16.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/apm/pesquisar",
+        "state": "SP",
+        "file": "association-pages/17.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/ama/pesquisar",
+        "state": "AL",
+        "file": "association-pages/18.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/agm/pesquisar",
+        "state": "GO",
+        "file": "association-pages/19.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/fgm/pesquisar",
+        "state": "GO",
+        "file": "association-pages/20.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/bahia/pesquisar",
+        "state": "BA",
+        "file": "association-pages/21.html"
+      },
+      {
+        "url": "https://www.diariomunicipal.com.br/amurc/pesquisar",
+        "state": "BA",
+        "file": "association-pages/22.html"
+      }
+    ],
+    "prefix_rules": [
+      {
+        "prefix": "Prefeitura Municipal de",
+        "branch": "executive"
+      },
+      {
+        "prefix": "Prefeitura de",
+        "branch": "executive"
+      },
+      {
+        "prefix": "Município de",
+        "branch": "executive"
+      },
+      {
+        "prefix": "Câmara Municipal de",
+        "branch": "legislative"
+      }
+    ],
+    "query": {
+      "busca_avancada[texto]": "{search_terms}",
+      "busca_avancada[dataInicio]": "{from_date}",
+      "busca_avancada[dataFim]": "{to_date}",
+      "busca_avancada[ordenacao]": "recente"
+    },
+    "protocol": {
+      "include_root": false,
+      "include_terms": [
+        "/materia/"
+      ],
+      "pagination": {
+        "parameter": "busca_avancada[pagina]",
+        "start": 1
+      },
+      "search_mode": "each",
+      "backfill": true,
+      "document": {
+        "html_class": "materia",
+        "isolated": true,
+        "kind": "gazette_act"
+      },
+      "exclude_terms": [
+        "/download/"
+      ]
+    }
+  }
+}

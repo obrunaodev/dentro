@@ -1,0 +1,152 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const ts = require('typescript');
+const React = require('react');
+const { renderToStaticMarkup } = require('react-dom/server');
+
+function loadTypeScript(filename) {
+  const source = fs.readFileSync(filename, 'utf8').replace('import.meta.env.VITE_API_BASE_URL', "''");
+  const code = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2021, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText;
+  const exported = {};
+  const load = dependency => {
+    if (!dependency.startsWith('.')) return require(dependency);
+    const target = path.resolve(path.dirname(filename), dependency);
+    return loadTypeScript(fs.existsSync(`${target}.ts`) ? `${target}.ts` : `${target}.tsx`);
+  };
+  new Function('require', 'exports', code)(load, exported);
+  return exported;
+}
+
+const state = (code, cities = []) => ({ code, name: code, cities });
+const city = id => ({ id, name: `Cidade ${id}` });
+const research = { branches: ['legislative', 'judiciary'], search_terms: ['expressão de busca'], role_terms: ['cargo escolhido'] };
+
+test('bounds geography to three distinct states and three cities in each state', () => {
+  const { regionalError } = loadTypeScript(path.join(__dirname, '../src/regions.ts'));
+  const valid = { scopes: ['federal', 'state', 'municipal'], states: [state('MG', [city('3106200'), city('3170206'), city('3136702')]), state('DF'), state('SP')] };
+  assert.equal(regionalError(valid), '');
+  assert.match(regionalError({ ...valid, states: [...valid.states, state('RJ')] }), /máximo 3 estados/);
+  assert.match(regionalError({ ...valid, states: [state('MG', [...valid.states[0].cities, city('3118601')])] }), /máximo 3 cidades por estado/);
+  assert.match(regionalError({ ...valid, states: [state('MG'), state('MG')] }), /Cada estado/);
+  assert.match(regionalError({ ...valid, states: [state('MG', [city('3106200'), city('3106200')])] }), /Cada cidade/);
+  assert.match(regionalError({ ...valid, states: [state('MG')] }), /ao menos uma cidade/);
+  assert.equal(regionalError({ scopes: ['federal'], states: [state('DF')] }), '');
+  assert.match(regionalError({ scopes: [], states: [] }), /ao menos uma esfera/);
+});
+
+test('renders saved account geography and an explicit crawler refresh action', () => {
+  const { RegionalSettings } = loadTypeScript(path.join(__dirname, '../src/regional-settings.tsx'));
+  const value = { ...research, scopes: ['state', 'municipal'], states: [state('RS', [city('4314902')])], configured: true, updated_at: '2026-10-31T12:00:00Z' };
+  const markup = renderToStaticMarkup(React.createElement(RegionalSettings, { value, onSaved() {} }));
+  assert.match(markup, /Estadual · Municipal \/ RS/);
+  assert.match(markup, /Buscar atualizações/);
+  assert.match(markup, /Alterar pesquisa/);
+  assert.match(markup, /Legislativo · Judiciário/);
+  assert.match(markup, /Publicações: 1 expressões/);
+  assert.match(markup, /Cargos e áreas: 1 termos/);
+  assert.match(markup, /INVENTÁRIO DE REFERÊNCIA/);
+  assert.doesNotMatch(markup, /Federal · MG · BH|Belo Horizonte/);
+});
+
+test('requires explicit powers and research expressions without supplying presets', () => {
+  const { researchError, researchTerms } = loadTypeScript(path.join(__dirname, '../src/regions.ts'));
+  const value = { ...research, scopes: ['federal'], states: [state('RS')], configured: true, updated_at: null };
+  assert.equal(researchError(value), '');
+  assert.match(researchError({ ...value, branches: [] }), /ao menos um poder/);
+  assert.match(researchError({ ...value, search_terms: [] }), /termo para a pesquisa/);
+  assert.match(researchError({ ...value, role_terms: [] }), /cargo ou área/);
+  assert.deepEqual(researchTerms(' cargo escolhido \n\n cargo escolhido\nOutra área '), ['cargo escolhido', 'Outra área']);
+  const { RegionalSettings } = loadTypeScript(path.join(__dirname, '../src/regional-settings.tsx'));
+  const markup = renderToStaticMarkup(React.createElement(RegionalSettings, { value: { ...value, scopes: [], states: [], configured: false, branches: [], search_terms: [], role_terms: [] }, onSaved() {} }));
+  assert.match(markup, /Executivo/);
+  assert.match(markup, /Legislativo/);
+  assert.match(markup, /Judiciário/);
+  assert.match(markup, /Órgãos autônomos/);
+  assert.match(markup, /Termos para buscar publicações/);
+  assert.match(markup, /Usar termos de TI/);
+  assert.doesNotMatch(markup, /checked=""/);
+});
+
+test('builds source definitions from account research and preserves declarative protocol configuration', () => {
+  const { sourceFromForm } = loadTypeScript(path.join(__dirname, '../src/research-sources.tsx'));
+  const preferences = { ...research, scopes: ['municipal'], states: [state('RS', [city('4314902')])], configured: true, updated_at: null };
+  const config = { items_path: 'response.publications', fields: { title: 'heading', url: 'document' }, pagination: { parameter: 'cursor', start: 1 }, backfill: true };
+  const form = new FormData();
+  Object.entries({ label: 'Fonte escolhida', url: 'https://publisher.example/publications', jurisdiction: 'municipal', branch: 'judiciary', role: 'gazette',
+    adapter: 'json', state: 'RS', municipality_id: '4314902', path_prefix: '/publications', config: JSON.stringify(config), enabled: 'on' }).forEach(([key, value]) => form.set(key, value));
+  const source = sourceFromForm(form, preferences, '');
+  assert.deepEqual(source, { id: '', label: 'Fonte escolhida', url: 'https://publisher.example/publications', jurisdiction: 'municipal', branch: 'judiciary', role: 'gazette', adapter: 'json',
+    geography: { jurisdiction: 'municipal', state: 'RS', municipality_id: '4314902' }, allowed_hosts: ['publisher.example'], path_prefix: '/publications', config, enabled: true });
+  form.set('allowed_hosts', 'publisher.example\ndocuments.example');
+  form.delete('enabled');
+  assert.deepEqual(sourceFromForm(form, preferences, 'saved-id').allowed_hosts, ['publisher.example', 'documents.example']);
+  assert.equal(sourceFromForm(form, preferences, 'saved-id').enabled, false);
+  assert.throws(() => sourceFromForm(form, { ...preferences, states: [state('SC', [city('4205407')])] }, ''), /estado salvo/);
+  form.set('municipality_id', '4205407');
+  assert.throws(() => sourceFromForm(form, preferences, ''), /cidade salva/);
+  form.set('municipality_id', '4314902'); form.set('branch', 'executive');
+  assert.throws(() => sourceFromForm(form, preferences, ''), /poder salvo/);
+  form.set('branch', 'judiciary'); form.set('config', '[]');
+  assert.throws(() => sourceFromForm(form, preferences, ''), /objeto JSON/);
+  form.set('config', '{}'); form.set('url', 'javascript:alert(1)');
+  assert.throws(() => sourceFromForm(form, preferences, ''), /endereço público/);
+  form.set('url', 'http://publisher.example/publications');
+  assert.throws(() => sourceFromForm(form, preferences, ''), /HTTPS/);
+});
+
+test('keeps official chat available without offering profile context for closed contests', () => {
+  const { ProfileContext } = loadTypeScript(path.join(__dirname, '../src/profile-context.tsx'));
+  const markup = renderToStaticMarkup(React.createElement(ProfileContext, { allowed: false, checked: true, onChange() {} }));
+  assert.match(markup, /documentos e dados oficiais, sem análise do seu perfil/);
+  assert.doesNotMatch(markup, /checkbox|Incluir meu perfil/);
+  const allowed = renderToStaticMarkup(React.createElement(ProfileContext, { allowed: true, checked: true, onChange() {} }));
+  assert.match(allowed, /type="checkbox" checked=""/);
+});
+
+test('refreshes catalog data only when a known published revision changes', () => {
+  const { catalogRevisionChanged } = loadTypeScript(path.join(__dirname, '../src/collection-coverage.tsx'));
+  assert.equal(catalogRevisionChanged(undefined, 'revision-1'), false);
+  assert.equal(catalogRevisionChanged('revision-1', 'revision-1'), false);
+  assert.equal(catalogRevisionChanged('revision-1', undefined), false);
+  assert.equal(catalogRevisionChanged(null, null), false);
+  assert.equal(catalogRevisionChanged(null, 'revision-1'), true);
+  assert.equal(catalogRevisionChanged('revision-1', 'revision-2'), true);
+});
+
+test('describes missing coverage for each selected power using saved geographic identities', () => {
+  const { missingSourceLabel } = loadTypeScript(path.join(__dirname, '../src/collection-coverage.tsx'));
+  const preferences = { states: [{ code: 'SC', name: 'Santa Catarina', cities: [{ id: '4205407', name: 'Florianópolis' }] }] };
+  assert.equal(missingSourceLabel('missing:federal:judiciary', preferences), 'Federal · Judiciário');
+  assert.equal(missingSourceLabel('missing:state:executive:SC', preferences), 'Estadual · Executivo · Santa Catarina');
+  assert.equal(missingSourceLabel('missing:municipal:legislative:SC:4205407', preferences), 'Municipal · Legislativo · Santa Catarina · Florianópolis');
+  assert.equal(missingSourceLabel('missing:state:independent:PR', preferences), 'Estadual · Órgãos autônomos · PR');
+});
+
+test('labels declared judiciary and legislative powers and marks unknown catalog powers explicitly', () => {
+  const { GovernmentBranchLabel } = loadTypeScript(path.join(__dirname, '../src/government-branch.tsx'));
+  for (const [branch, label] of [['executive', 'Executivo'], ['judiciary', 'Judiciário'], ['legislative', 'Legislativo'], ['independent', 'Órgãos autônomos']]) {
+    const markup = renderToStaticMarkup(React.createElement(GovernmentBranchLabel, { item: { details: { branch } } }));
+    assert.match(markup, new RegExp(label));
+    assert.doesNotMatch(markup, /a confirmar/);
+  }
+  const uncertain = renderToStaticMarkup(React.createElement(GovernmentBranchLabel, { item: { branch_unconfirmed: true } }));
+  assert.match(uncertain, /Poder a confirmar/);
+});
+
+test('renders geography-only authorizations without inventing edital evidence or crashing on absent roles', () => {
+  const { ContestEvidence } = loadTypeScript(path.join(__dirname, '../src/contest-evidence.tsx'));
+  const authorization = { status: 'authorized', details: { geography: { jurisdiction: 'federal' } } };
+  assert.equal(renderToStaticMarkup(React.createElement(ContestEvidence, { item: authorization })), '');
+  const notice = { details: { notice_id: '1/2026', notice_url: 'https://official.example/edital.pdf', banca: null,
+    it_roles: [{ title: 'Analista de TI', source_url: 'https://official.example/edital.pdf', page: 2 }],
+    diary_origin: { act_url: 'https://official.example/diario/ato', page: 1 } } };
+  const markup = renderToStaticMarkup(React.createElement(ContestEvidence, { item: notice }));
+  assert.match(markup, /Edital 1\/2026/);
+  assert.match(markup, /Analista de TI/);
+  assert.match(markup, /href="https:\/\/official.example\/diario\/ato"/);
+  assert.match(markup, /Conferir no edital/);
+});

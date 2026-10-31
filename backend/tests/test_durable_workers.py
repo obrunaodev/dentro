@@ -1,0 +1,113 @@
+import tempfile
+import time
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from pathlib import Path
+from threading import Event
+from unittest.mock import patch
+from urllib.error import URLError
+
+from app.collection import configured_targets
+from app.coverage_worker import check_source
+from app.dispatcher import dispatch
+from app.job_queue import JobQueue
+from app.repository import LocalRepository
+from app.source_registry import SourceRegistry
+from app.worker import process_job
+from platform_fixtures import seed_registry, configure_owner
+
+
+class DurableWorkerTest(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.repo = LocalRepository(str(Path(self.directory.name) / 'workers.sqlite'))
+        self.entry = seed_registry(self.repo, self.directory.name)
+        self.owner = configure_owner(self.repo, self.entry['definition'])
+        self.queue = JobQueue(self.repo)
+        self.snapshot = str(Path(self.directory.name) / 'catalog.json')
+
+    def result(self, source, **options):
+        return {'source': source, 'status': 'partial', 'checked_at': datetime.now(timezone.utc).isoformat(),
+                'sweep_complete': True, 'observations': [], 'document_batch': {'next_offset': 0}}
+
+    def collection_job(self):
+        source = configured_targets(self.repo, self.owner)[0]['id']
+        self.queue.enqueue('collection', 'collection:' + source, {'source_id': source, 'mode': 'daily'})
+        return self.queue.claim(['collection'])
+
+    def test_producer_and_consumer_share_only_persistent_job_state(self):
+        self.assertEqual(len(dispatch(self.repo)), 3)
+        self.assertEqual(dispatch(self.repo), [])
+        job = JobQueue(LocalRepository(self.repo.path)).claim(['collection'])
+        self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot, self.result), 'succeeded')
+        self.assertEqual(self.repo.source_runs()[0]['source_id'], job['payload']['source_id'])
+        self.assertTrue(Path(self.snapshot).exists())
+        self.assertEqual(dispatch(self.repo), [])
+
+    def test_removed_account_source_cancels_queued_work_before_any_network_access(self):
+        job = self.collection_job()
+        self.repo.set_collection_sources(self.owner, [])
+        with patch('app.worker.collect_configured', side_effect=AssertionError('Unexpected network call')):
+            self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot,
+                lambda *args, **kwargs: self.fail('Unexpected collection')), 'cancelled')
+        self.assertEqual(self.queue.get(job['job_key'])['state'], 'cancelled')
+        self.assertEqual(self.repo.source_runs(), [])
+
+    def test_worker_exceptions_are_retried_without_discarding_the_job(self):
+        job = self.collection_job()
+        def failure(*args, **kwargs):
+            raise URLError('Publisher is unavailable')
+        self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot, failure), 'retry')
+        current = self.queue.get(job['job_key'])
+        self.assertEqual(current['state'], 'queued')
+        self.assertEqual(current['last_error'], 'URLError')
+
+    def test_heartbeat_keeps_long_io_owned_while_other_workers_poll(self):
+        self.collection_job()
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET state='queued',lease_token=NULL,lease_until=NULL,attempts=0")
+        job = self.queue.claim(['collection'], lease_seconds=2)
+        entered, release = Event(), Event()
+        def slow(source, **options):
+            entered.set()
+            release.wait(8)
+            return self.result(source)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            running = pool.submit(process_job, self.repo, self.queue, job, self.snapshot, slow, 2)
+            self.assertTrue(entered.wait(2))
+            try:
+                time.sleep(2.2)
+                self.assertIsNone(self.queue.claim(['collection']))
+            finally:
+                release.set()
+            self.assertEqual(running.result(timeout=5), 'succeeded')
+
+    def test_coverage_verification_archives_evidence_and_does_not_approve_discovered_channels(self):
+        self.queue.enqueue('coverage', 'coverage', {'source_id': self.entry['id']})
+        job = self.queue.claim(['coverage'])
+        html = b'<a href="https://publisher.example.org/diary">Diario Oficial</a>'
+        with patch('app.coverage_worker.fetch', return_value=html), patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
+            result = check_source(self.repo, self.entry['id'], job)
+        self.assertEqual(result['status'], 'reachable')
+        self.assertEqual(result['discovered'], 1)
+        entry = SourceRegistry(self.repo).get(self.entry['id'])
+        self.assertEqual(entry['collection_status'], 'unvalidated')
+        self.assertGreater(entry['next_check_at'], int(time.time()))
+        self.assertTrue((Path(self.directory.name) / entry['endpoint_verification']['archive_key']).exists())
+        with self.repo.connection() as db:
+            import json
+            candidate = json.loads(db.execute('SELECT payload FROM registry_sources WHERE id<>?', (entry['id'],)).fetchone()[0])
+        self.assertIsNone(candidate['definition'])
+        self.assertEqual(candidate['authority_status'], 'pending')
+
+    def test_coverage_network_failure_is_persisted_and_scheduled_for_recheck(self):
+        self.queue.enqueue('coverage', 'coverage', {})
+        job = self.queue.claim(['coverage'])
+        with patch('app.coverage_worker.fetch', side_effect=URLError('Offline')):
+            result = check_source(self.repo, self.entry['id'], job)
+        self.assertEqual(result['status'], 'unavailable')
+        current = SourceRegistry(self.repo).get(self.entry['id'])
+        self.assertEqual(current['endpoint_verification']['error'], 'URLError')
+        self.assertGreater(current['next_check_at'], int(time.time()))

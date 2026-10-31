@@ -1,0 +1,101 @@
+"""Validate declarative source protocols at their user-input boundary."""
+import re
+
+_FIELDS = {'title', 'url', 'published_at', 'excerpt', 'institution', 'page', 'journal_id', 'document_url'}
+
+
+def _field_mapping(adapter, config):
+    fields = config.get('fields', {})
+    if not isinstance(fields, dict) or set(fields) - _FIELDS or any(not isinstance(path, str) or not path or len(path) > 500 for path in fields.values()):
+        raise ValueError('Invalid field mapping')
+    if adapter in ('json', 'spreadsheet') and not {'title', 'url'} <= set(fields) and not ('title' in fields and 'url_template' in config):
+        raise ValueError('Structured listings require title and URL mappings')
+    for path, choices in config.get('filters', {}).items():
+        if not isinstance(path, str) or not isinstance(choices, list) or not choices or len(choices) > 100 or any(not isinstance(value, str) for value in choices):
+            raise ValueError('Invalid configured row filter')
+
+
+def _public_request(config):
+    request = config.get('request', {})
+    if set(request) - {'method', 'query', 'body', 'url'} or request.get('method', 'GET') not in ('GET', 'POST'):
+        raise ValueError('Invalid public request configuration')
+    if 'query' in request and (not isinstance(request['query'], dict) or any(not isinstance(key, str) or not key for key in request['query'])):
+        raise ValueError('Invalid request query')
+    if 'body' in request and not isinstance(request['body'], (dict, list)):
+        raise ValueError('Invalid request body')
+    if 'url' in request and not isinstance(request['url'], str):
+        raise ValueError('Invalid request URL')
+    pagination = config.get('pagination', {})
+    if set(pagination) - {'parameter', 'start', 'step', 'page_size_parameter', 'page_size', 'total_path', 'next_path'}:
+        raise ValueError('Invalid pagination configuration')
+    for key in ('parameter', 'page_size_parameter', 'total_path', 'next_path'):
+        if key in pagination and (not isinstance(pagination[key], str) or not pagination[key] or len(pagination[key]) > 500):
+            raise ValueError('Invalid pagination field')
+    for key in ('start', 'step', 'page_size'):
+        if key in pagination and (type(pagination[key]) is not int or not 0 <= pagination[key] <= 10000 or key != 'start' and pagination[key] == 0):
+            raise ValueError('Invalid pagination number')
+    if 'page_size_parameter' in pagination and 'page_size' not in pagination:
+        raise ValueError('Pagination page size is required')
+
+
+def _safe_boundary_pattern(pattern):
+    if not isinstance(pattern, str) or not pattern or len(pattern) > 300:
+        raise ValueError('Invalid act boundary pattern')
+    # User rules are a regular subset: no backreferences, lookarounds or repeated groups.
+    if re.search(r'\\[1-9]|\(\?(?!:|P<|[aimsu]+\))', pattern) or re.search(r'\)[*+?{]', pattern):
+        raise ValueError('Act boundary pattern contains unsupported backtracking constructs')
+    try:
+        re.compile(pattern)
+    except re.error as exc:
+        raise ValueError('Invalid act boundary pattern') from exc
+
+
+def _document_mapping(config):
+    boundary = config.get('act_boundary', {})
+    if set(boundary) - {'start_pattern', 'end_pattern', 'ignore_pattern'}:
+        raise ValueError('Invalid act boundary configuration')
+    for pattern in boundary.values():
+        _safe_boundary_pattern(pattern)
+    document = config.get('document', {})
+    if set(document) - {'html_class', 'text_path', 'title_path', 'institution_path', 'isolated', 'kind', 'container', 'page_field'}:
+        raise ValueError('Invalid document mapping')
+    for key, value in document.items():
+        if key == 'isolated':
+            if type(value) is not bool:
+                raise ValueError('Invalid isolated document flag')
+        elif not isinstance(value, str) or not value or len(value) > 500:
+            raise ValueError('Invalid document mapping value')
+    if document.get('container') not in (None, 'cms'):
+        raise ValueError('Unsupported document container')
+    if document.get('kind') not in (None, 'gazette_page', 'gazette_edition', 'gazette_act', 'edital', 'amendment', 'later_act', 'exam', 'answer_key'):
+        raise ValueError('Unsupported document kind')
+
+
+def validate_config(adapter, config):
+    """Reject executable configuration and malformed protocol mappings before persistence."""
+    if not isinstance(config, dict):
+        raise ValueError('Adapter configuration must be an object')
+    allowed = {'fields', 'items_path', 'embedded_json_id', 'url_template', 'request', 'pagination',
+               'include_terms', 'exclude_terms', 'include_root', 'sheet', 'header_row', 'filters',
+               'document', 'act_boundary', 'next_label', 'search_joiner', 'backfill', 'children_path', 'search_mode'}
+    if set(config) - allowed:
+        raise ValueError('Unknown adapter configuration field')
+    if config.get('search_mode', 'combined') not in ('combined', 'each'):
+        raise ValueError('Invalid search mode')
+    for key in ('request', 'pagination', 'document', 'act_boundary', 'filters'):
+        if key in config and not isinstance(config[key], dict):
+            raise ValueError('Invalid adapter ' + key)
+    for key in ('backfill', 'include_root'):
+        if key in config and type(config[key]) is not bool:
+            raise ValueError('Invalid adapter ' + key)
+    for key in ('include_terms', 'exclude_terms'):
+        if key in config and (not isinstance(config[key], list) or len(config[key]) > 50 or any(not isinstance(term, str) or not term or len(term) > 160 for term in config[key])):
+            raise ValueError('Invalid listing terms')
+    for key in ('items_path', 'embedded_json_id', 'url_template', 'sheet', 'next_label', 'search_joiner', 'children_path'):
+        if key in config and (not isinstance(config[key], str) or len(config[key]) > 4000):
+            raise ValueError('Invalid adapter ' + key)
+    if 'header_row' in config and (type(config['header_row']) is not int or not 1 <= config['header_row'] <= 1000):
+        raise ValueError('Invalid spreadsheet header row')
+    _field_mapping(adapter, config)
+    _public_request(config)
+    _document_mapping(config)

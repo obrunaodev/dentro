@@ -1,0 +1,809 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-10-31T20:27:10.105817+00:00",
+  "label": "Tecnologia da Informação · todos os cargos específicos de TI",
+  "search_terms": [
+    "concurso público",
+    "concurso publico",
+    "edital",
+    "autorização",
+    "autorizacao",
+    "autoriza",
+    "retificação",
+    "homologação"
+  ],
+  "role_terms": [
+    "Administrador de banco de dados",
+    "Administrador de rede e de sistemas computacionais",
+    "Administrador de redes",
+    "Administrador de redes de computadores",
+    "Administrador de sistema operacional de rede",
+    "Administrador de sistemas computacionais",
+    "Administrador de sistemas operacionais",
+    "Administrador de sistemas operacionais de rede",
+    "Administrador em segurança da informação",
+    "Analista de aplicativo básico (software)",
+    "Analista de comunicação (teleprocessamento)",
+    "Analista de dados",
+    "Analista de desenvolvimento de sistemas",
+    "Analista de desenvolvimento de software",
+    "Analista de informática",
+    "Analista de qualidade de ti",
+    "Analista de redes e de comunicação de dados",
+    "Analista de segurança cibernética",
+    "Analista de service desk",
+    "Analista de sistemas",
+    "Analista de sistemas de automação",
+    "Analista de sistemas web",
+    "Analista de suporte computacional",
+    "Analista de suporte de banco de dados",
+    "Analista de testes automatizados de ti",
+    "Analista de testes de tecnologia da informação",
+    "Analista de TI",
+    "Analista em informática",
+    "Analista em segurança da informação",
+    "Analista em TI",
+    "Analista judiciário - apoio especializado - tecnologia da informação",
+    "Analista legislativo - informática",
+    "Arquiteto de sistemas de ti",
+    "Arquiteto de soluções de tecnologia da informação",
+    "Assistente de service desk",
+    "Auditor de controle externo - tecnologia da informação",
+    "banco de dados",
+    "bancos de dados",
+    "cibersegurança",
+    "ciência de dados",
+    "ciencia de dados",
+    "Cientista de dados",
+    "computacao",
+    "computação",
+    "Consultor de sistemas de ti",
+    "Consultor de tecnologia da informação",
+    "Coordenador de desenvolvimento de ti",
+    "Coordenador de infraestrutura de tecnologia da informação",
+    "Coordenador de operação de tecnologia da informação",
+    "Coordenador de projetos de tecnologia da informação",
+    "Coordenador de segurança da informação",
+    "Coordenador de suporte técnico de tecnologia da informação",
+    "Dba",
+    "Desenvolvedor de games",
+    "Desenvolvedor de internet (técnico)",
+    "Desenvolvedor de jogos",
+    "Desenvolvedor de jogos para computador",
+    "Desenvolvedor de multimídia",
+    "Desenvolvedor de plataforma web (técnico)",
+    "Desenvolvedor de sistemas de tecnologia da informação (técnico)",
+    "Desenvolvedor de sustentação de ti (técnico)",
+    "Desenvolvedor de ti",
+    "Desenvolvedor web (técnico)",
+    "desenvolvimento de sistemas",
+    "desenvolvimento de software",
+    "Diretor de informática",
+    "Diretor de infraestrutura de tecnologia da informação",
+    "Diretor de processos de tecnologia da informação",
+    "Diretor de serviços de informática",
+    "Diretor de serviços de tecnologia da informação",
+    "Diretor de tecnologia da informação",
+    "engenharia de dados",
+    "engenharia de software",
+    "Engenheiro de aplicativos em computação",
+    "Engenheiro de computação",
+    "Engenheiro de equipamentos em computação",
+    "Engenheiro de hardware computacional",
+    "Engenheiro de sistemas computacionais - aplicativos",
+    "Engenheiro de sistemas computacionais - equipamentos",
+    "Engenheiro de software",
+    "Engenheiro de software computacional básico",
+    "Engenheiro de softwares computacionais",
+    "Engenheiro de suporte de sistemas operacionais em computação",
+    "Engenheiros de sistemas operacionais em computação",
+    "Especialista de sistemas de ti",
+    "Especialista em segurança da informação",
+    "Especialista em TI",
+    "Game designer",
+    "Gerente de atendimento de tecnologia da informação",
+    "Gerente de cyber security",
+    "Gerente de desenvolvimento de aplicações",
+    "Gerente de desenvolvimento de sistemas",
+    "Gerente de desenvolvimento de software",
+    "Gerente de desenvolvimento de ti",
+    "Gerente de infraestrutura de tecnologia da informação",
+    "Gerente de operação de suporte de tecnologia da informação",
+    "Gerente de operação de tecnologia da informação",
+    "Gerente de produção de tecnologia da informação",
+    "Gerente de projetos de tecnologia da informação",
+    "Gerente de segurança da informação",
+    "Gerente de sistemas de ti",
+    "Gerente de suporte técnico de tecnologia da informação",
+    "Gerente executivo de infraestrutura de ti",
+    "gestão de TI",
+    "governança de TI",
+    "informatica",
+    "informática",
+    "infraestrutura de TI",
+    "inteligência artificial",
+    "Operador de computador",
+    "Operador de computador (inclusive microcomputador",
+    "Operador de sistema de computador",
+    "Operador de sistemas computacionais em rede",
+    "Pesquisador em ciências da computação e informática",
+    "processamento de dados",
+    "Professor de computação (no ensino superior)",
+    "Professor de informática (no ensino superior)",
+    "Programador de aplicativos educacionais e de entretenimento",
+    "Programador de computador",
+    "Programador de comunicação de sistemas",
+    "Programador de comunicação visual e sonora de sistemas",
+    "Programador de internet",
+    "Programador de multimídia",
+    "Programador de sistemas de computador",
+    "Programador de sistemas de informação",
+    "redes de computadores",
+    "segurança cibernética",
+    "seguranca da informacao",
+    "segurança da informação",
+    "sistemas computacionais",
+    "sistemas de computação",
+    "sistemas de informacao",
+    "sistemas de informação",
+    "suporte computacional",
+    "T.I.",
+    "T.I.C.",
+    "Técnico de apoio ao usuário de informática (helpdesk)",
+    "Técnico de comunicação de dados",
+    "Técnico de desenvolvimento de sistemas (ti)",
+    "Técnico de desenvolvimento de software",
+    "Técnico de informática",
+    "Técnico de suporte ao usuário de tecnologia da informação",
+    "Técnico de suporte de ti",
+    "Técnico de teleprocessamento",
+    "Técnico de TI",
+    "Técnico em informática",
+    "Técnico em manutenção de equipamentos de informática",
+    "Técnico em programação de computador",
+    "Técnico em TI",
+    "tecnologia da informacao",
+    "tecnologia da informação",
+    "tecnologia da informação e comunicação",
+    "tecnologia de informação",
+    "Tecnólogo em análise de desenvolvimento de sistema",
+    "Tecnólogo em banco de dados",
+    "Tecnólogo em gestão da tecnologia da informação",
+    "Tecnólogo em gestão de sistema de informação",
+    "Tecnólogo em processamento de dados",
+    "Tecnólogo em redes de computadores",
+    "Tecnólogo em segurança da informação",
+    "Tecnólogo em sistemas para internet",
+    "TI",
+    "TIC"
+  ],
+  "occupations": [
+    {
+      "CODIGO": "123605",
+      "TITULO": "Diretor de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142505",
+      "TITULO": "Gerente de infraestrutura de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142510",
+      "TITULO": "Gerente de desenvolvimento de sistemas"
+    },
+    {
+      "CODIGO": "142515",
+      "TITULO": "Gerente de operação de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142520",
+      "TITULO": "Gerente de projetos de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142525",
+      "TITULO": "Gerente de segurança da informação"
+    },
+    {
+      "CODIGO": "142530",
+      "TITULO": "Gerente de suporte técnico de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142535",
+      "TITULO": "Tecnólogo em gestão da tecnologia da informação"
+    },
+    {
+      "CODIGO": "203105",
+      "TITULO": "Pesquisador em ciências da computação e informática"
+    },
+    {
+      "CODIGO": "211220",
+      "TITULO": "Cientista de dados"
+    },
+    {
+      "CODIGO": "212205",
+      "TITULO": "Engenheiro de aplicativos em computação"
+    },
+    {
+      "CODIGO": "212210",
+      "TITULO": "Engenheiro de equipamentos em computação"
+    },
+    {
+      "CODIGO": "212215",
+      "TITULO": "Engenheiros de sistemas operacionais em computação"
+    },
+    {
+      "CODIGO": "212305",
+      "TITULO": "Administrador de banco de dados"
+    },
+    {
+      "CODIGO": "212310",
+      "TITULO": "Administrador de redes"
+    },
+    {
+      "CODIGO": "212315",
+      "TITULO": "Administrador de sistemas operacionais"
+    },
+    {
+      "CODIGO": "212320",
+      "TITULO": "Administrador em segurança da informação"
+    },
+    {
+      "CODIGO": "212405",
+      "TITULO": "Analista de desenvolvimento de sistemas"
+    },
+    {
+      "CODIGO": "212410",
+      "TITULO": "Analista de redes e de comunicação de dados"
+    },
+    {
+      "CODIGO": "212415",
+      "TITULO": "Analista de sistemas de automação"
+    },
+    {
+      "CODIGO": "212420",
+      "TITULO": "Analista de suporte computacional"
+    },
+    {
+      "CODIGO": "212425",
+      "TITULO": "Arquiteto de soluções de tecnologia da informação"
+    },
+    {
+      "CODIGO": "212430",
+      "TITULO": "Analista de testes de tecnologia da informação"
+    },
+    {
+      "CODIGO": "234120",
+      "TITULO": "Professor de computação (no ensino superior)"
+    },
+    {
+      "CODIGO": "313220",
+      "TITULO": "Técnico em manutenção de equipamentos de informática"
+    },
+    {
+      "CODIGO": "313305",
+      "TITULO": "Técnico de comunicação de dados"
+    },
+    {
+      "CODIGO": "317105",
+      "TITULO": "Desenvolvedor web (técnico)"
+    },
+    {
+      "CODIGO": "317110",
+      "TITULO": "Desenvolvedor de sistemas de tecnologia da informação (técnico)"
+    },
+    {
+      "CODIGO": "317120",
+      "TITULO": "Desenvolvedor de multimídia"
+    },
+    {
+      "CODIGO": "317205",
+      "TITULO": "Operador de computador"
+    },
+    {
+      "CODIGO": "317210",
+      "TITULO": "Técnico de suporte ao usuário de tecnologia da informação"
+    }
+  ],
+  "synonyms": [
+    {
+      "CODIGO": "123605",
+      "TITULO": "Diretor de informática"
+    },
+    {
+      "CODIGO": "123605",
+      "TITULO": "Diretor de infraestrutura de tecnologia da informação"
+    },
+    {
+      "CODIGO": "123605",
+      "TITULO": "Diretor de processos de tecnologia da informação"
+    },
+    {
+      "CODIGO": "123605",
+      "TITULO": "Diretor de serviços de informática"
+    },
+    {
+      "CODIGO": "123605",
+      "TITULO": "Diretor de serviços de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142505",
+      "TITULO": "Coordenador de infraestrutura de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142505",
+      "TITULO": "Gerente executivo de infraestrutura de ti"
+    },
+    {
+      "CODIGO": "142510",
+      "TITULO": "Coordenador de desenvolvimento de ti"
+    },
+    {
+      "CODIGO": "142510",
+      "TITULO": "Gerente de desenvolvimento de aplicações"
+    },
+    {
+      "CODIGO": "142510",
+      "TITULO": "Gerente de desenvolvimento de software"
+    },
+    {
+      "CODIGO": "142510",
+      "TITULO": "Gerente de desenvolvimento de ti"
+    },
+    {
+      "CODIGO": "142510",
+      "TITULO": "Gerente de sistemas de ti"
+    },
+    {
+      "CODIGO": "142515",
+      "TITULO": "Coordenador de operação de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142515",
+      "TITULO": "Gerente de produção de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142520",
+      "TITULO": "Coordenador de projetos de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142525",
+      "TITULO": "Coordenador de segurança da informação"
+    },
+    {
+      "CODIGO": "142525",
+      "TITULO": "Gerente de cyber security"
+    },
+    {
+      "CODIGO": "142530",
+      "TITULO": "Coordenador de suporte técnico de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142530",
+      "TITULO": "Gerente de atendimento de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142530",
+      "TITULO": "Gerente de operação de suporte de tecnologia da informação"
+    },
+    {
+      "CODIGO": "142535",
+      "TITULO": "Tecnólogo em gestão de sistema de informação"
+    },
+    {
+      "CODIGO": "212205",
+      "TITULO": "Engenheiro de sistemas computacionais - aplicativos"
+    },
+    {
+      "CODIGO": "212205",
+      "TITULO": "Engenheiro de softwares computacionais"
+    },
+    {
+      "CODIGO": "212210",
+      "TITULO": "Engenheiro de hardware computacional"
+    },
+    {
+      "CODIGO": "212210",
+      "TITULO": "Engenheiro de sistemas computacionais - equipamentos"
+    },
+    {
+      "CODIGO": "212215",
+      "TITULO": "Engenheiro de software computacional básico"
+    },
+    {
+      "CODIGO": "212215",
+      "TITULO": "Engenheiro de suporte de sistemas operacionais em computação"
+    },
+    {
+      "CODIGO": "212305",
+      "TITULO": "Dba"
+    },
+    {
+      "CODIGO": "212305",
+      "TITULO": "Tecnólogo em banco de dados"
+    },
+    {
+      "CODIGO": "212310",
+      "TITULO": "Administrador de rede e de sistemas computacionais"
+    },
+    {
+      "CODIGO": "212310",
+      "TITULO": "Administrador de sistema operacional de rede"
+    },
+    {
+      "CODIGO": "212310",
+      "TITULO": "Tecnólogo em redes de computadores"
+    },
+    {
+      "CODIGO": "212315",
+      "TITULO": "Administrador de sistemas computacionais"
+    },
+    {
+      "CODIGO": "212315",
+      "TITULO": "Administrador de sistemas operacionais de rede"
+    },
+    {
+      "CODIGO": "212315",
+      "TITULO": "Analista de aplicativo básico (software)"
+    },
+    {
+      "CODIGO": "212320",
+      "TITULO": "Analista em segurança da informação"
+    },
+    {
+      "CODIGO": "212320",
+      "TITULO": "Especialista em segurança da informação"
+    },
+    {
+      "CODIGO": "212320",
+      "TITULO": "Tecnólogo em segurança da informação"
+    },
+    {
+      "CODIGO": "212405",
+      "TITULO": "Analista de desenvolvimento de software"
+    },
+    {
+      "CODIGO": "212405",
+      "TITULO": "Analista de sistemas"
+    },
+    {
+      "CODIGO": "212405",
+      "TITULO": "Analista de sistemas web"
+    },
+    {
+      "CODIGO": "212405",
+      "TITULO": "Consultor de sistemas de ti"
+    },
+    {
+      "CODIGO": "212405",
+      "TITULO": "Consultor de tecnologia da informação"
+    },
+    {
+      "CODIGO": "212405",
+      "TITULO": "Desenvolvedor de ti"
+    },
+    {
+      "CODIGO": "212405",
+      "TITULO": "Especialista de sistemas de ti"
+    },
+    {
+      "CODIGO": "212405",
+      "TITULO": "Tecnólogo em análise de desenvolvimento de sistema"
+    },
+    {
+      "CODIGO": "212405",
+      "TITULO": "Tecnólogo em processamento de dados"
+    },
+    {
+      "CODIGO": "212405",
+      "TITULO": "Tecnólogo em sistemas para internet"
+    },
+    {
+      "CODIGO": "212410",
+      "TITULO": "Analista de comunicação (teleprocessamento)"
+    },
+    {
+      "CODIGO": "212420",
+      "TITULO": "Analista de suporte de banco de dados"
+    },
+    {
+      "CODIGO": "212425",
+      "TITULO": "Arquiteto de sistemas de ti"
+    },
+    {
+      "CODIGO": "212430",
+      "TITULO": "Analista de qualidade de ti"
+    },
+    {
+      "CODIGO": "212430",
+      "TITULO": "Analista de testes automatizados de ti"
+    },
+    {
+      "CODIGO": "234120",
+      "TITULO": "Professor de informática (no ensino superior)"
+    },
+    {
+      "CODIGO": "313305",
+      "TITULO": "Técnico de teleprocessamento"
+    },
+    {
+      "CODIGO": "317105",
+      "TITULO": "Desenvolvedor de internet (técnico)"
+    },
+    {
+      "CODIGO": "317105",
+      "TITULO": "Desenvolvedor de plataforma web (técnico)"
+    },
+    {
+      "CODIGO": "317105",
+      "TITULO": "Programador de internet"
+    },
+    {
+      "CODIGO": "317110",
+      "TITULO": "Desenvolvedor de sustentação de ti (técnico)"
+    },
+    {
+      "CODIGO": "317110",
+      "TITULO": "Programador de sistemas de computador"
+    },
+    {
+      "CODIGO": "317110",
+      "TITULO": "Programador de sistemas de informação"
+    },
+    {
+      "CODIGO": "317110",
+      "TITULO": "Técnico de desenvolvimento de sistemas (ti)"
+    },
+    {
+      "CODIGO": "317110",
+      "TITULO": "Técnico de desenvolvimento de software"
+    },
+    {
+      "CODIGO": "317110",
+      "TITULO": "Técnico em programação de computador"
+    },
+    {
+      "CODIGO": "317120",
+      "TITULO": "Desenvolvedor de games"
+    },
+    {
+      "CODIGO": "317120",
+      "TITULO": "Desenvolvedor de jogos"
+    },
+    {
+      "CODIGO": "317120",
+      "TITULO": "Desenvolvedor de jogos para computador"
+    },
+    {
+      "CODIGO": "317120",
+      "TITULO": "Game designer"
+    },
+    {
+      "CODIGO": "317120",
+      "TITULO": "Programador de aplicativos educacionais e de entretenimento"
+    },
+    {
+      "CODIGO": "317120",
+      "TITULO": "Programador de comunicação de sistemas"
+    },
+    {
+      "CODIGO": "317120",
+      "TITULO": "Programador de comunicação visual e sonora de sistemas"
+    },
+    {
+      "CODIGO": "317120",
+      "TITULO": "Programador de multimídia"
+    },
+    {
+      "CODIGO": "317205",
+      "TITULO": "Operador de computador (inclusive microcomputador"
+    },
+    {
+      "CODIGO": "317205",
+      "TITULO": "Operador de sistema de computador"
+    },
+    {
+      "CODIGO": "317205",
+      "TITULO": "Operador de sistemas computacionais em rede"
+    },
+    {
+      "CODIGO": "317210",
+      "TITULO": "Analista de service desk"
+    },
+    {
+      "CODIGO": "317210",
+      "TITULO": "Assistente de service desk"
+    },
+    {
+      "CODIGO": "317210",
+      "TITULO": "Técnico de apoio ao usuário de informática (helpdesk)"
+    },
+    {
+      "CODIGO": "317210",
+      "TITULO": "Técnico de suporte de ti"
+    }
+  ],
+  "policy": {
+    "label": "Tecnologia da Informação · todos os cargos específicos de TI",
+    "occupation_file": "occupations.csv",
+    "synonym_file": "synonyms.csv",
+    "occupation_codes": [
+      "123605",
+      "142505",
+      "142510",
+      "142515",
+      "142520",
+      "142525",
+      "142530",
+      "142535",
+      "203105",
+      "211220",
+      "212205",
+      "212210",
+      "212215",
+      "212305",
+      "212310",
+      "212315",
+      "212320",
+      "212405",
+      "212410",
+      "212415",
+      "212420",
+      "212425",
+      "212430",
+      "234120",
+      "313220",
+      "313305",
+      "317105",
+      "317110",
+      "317120",
+      "317205",
+      "317210"
+    ],
+    "publication_terms": [
+      "concurso público",
+      "concurso publico",
+      "edital",
+      "autorização",
+      "autorizacao",
+      "autoriza",
+      "retificação",
+      "homologação"
+    ],
+    "ambiguous_aliases": [
+      "Diretor de tecnologia",
+      "Gerente de rede",
+      "Analista de infraestrutura",
+      "Analista de rede",
+      "Analista de telecomunicação",
+      "Analista de suporte",
+      "Analista de suporte técnico",
+      "Analista de suporte de sistema",
+      "Gerente de programas de ti"
+    ],
+    "specialties": [
+      "tecnologia da informação",
+      "tecnologia de informação",
+      "tecnologia da informacao",
+      "informática",
+      "informatica",
+      "computação",
+      "computacao",
+      "processamento de dados",
+      "sistemas de informação",
+      "sistemas de informacao",
+      "desenvolvimento de sistemas",
+      "desenvolvimento de software",
+      "engenharia de software",
+      "banco de dados",
+      "bancos de dados",
+      "redes de computadores",
+      "infraestrutura de TI",
+      "segurança da informação",
+      "seguranca da informacao",
+      "segurança cibernética",
+      "cibersegurança",
+      "ciência de dados",
+      "ciencia de dados",
+      "engenharia de dados",
+      "inteligência artificial",
+      "governança de TI",
+      "gestão de TI",
+      "suporte computacional",
+      "sistemas computacionais",
+      "sistemas de computação",
+      "TI",
+      "TIC",
+      "T.I.",
+      "T.I.C.",
+      "tecnologia da informação e comunicação"
+    ],
+    "additional_titles": [
+      "Analista de TI",
+      "Técnico de TI",
+      "Técnico em TI",
+      "Especialista em TI",
+      "Analista em TI",
+      "Programador de computador",
+      "Engenheiro de software",
+      "Engenheiro de computação",
+      "Analista de dados",
+      "Analista de segurança cibernética",
+      "Administrador de redes de computadores",
+      "Técnico em informática",
+      "Técnico de informática",
+      "Analista de informática",
+      "Analista em informática",
+      "Analista judiciário - apoio especializado - tecnologia da informação",
+      "Analista legislativo - informática",
+      "Auditor de controle externo - tecnologia da informação"
+    ],
+    "generic_role_families": [
+      "Analista",
+      "Técnico",
+      "Especialista",
+      "Tecnologista",
+      "Pesquisador",
+      "Auditor",
+      "Consultor",
+      "Assistente",
+      "Auxiliar",
+      "Agente",
+      "Administrador",
+      "Engenheiro",
+      "Professor",
+      "Instrutor",
+      "Desenvolvedor",
+      "Programador",
+      "Operador",
+      "Perito",
+      "Oficial",
+      "Gestor",
+      "Coordenador",
+      "Diretor",
+      "Gerente",
+      "Arquiteto",
+      "Tecnólogo"
+    ],
+    "matching_policy": "Famílias genéricas nunca são interesses por si sós. Exigir TI no título/especialidade da vaga. Formação, informática básica no conteúdo programático e atribuições incidentais não comprovam cargo de TI. Autorizações sem cargos permanecem não confirmadas. Vínculo estatutário/celetista e concurso público precisam de evidência própria.",
+    "excluded_examples": [
+      "Programador de máquinas-ferramenta CNC",
+      "Programador visual gráfico",
+      "Digitador",
+      "Agente administrativo com informática básica",
+      "Analista de informações em saúde sem especialidade TI",
+      "DPO jurídico sem especialidade TI"
+    ],
+    "provenance_files": [
+      "occupations.csv",
+      "synonyms.csv",
+      "fundacentro.html",
+      "saude.html"
+    ]
+  },
+  "provenance": [
+    {
+      "file": "occupations.csv",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/cbo/servicos/downloads/cbo2002-ocupacao.csv",
+      "label": "MTE · CBO ocupações",
+      "sha256": "ad6d51d5d139125b15ea746464b2a39fa832ae295cdb6aa63dc7eddf2d2bed00"
+    },
+    {
+      "file": "synonyms.csv",
+      "url": "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/cbo/servicos/downloads/cbo2002-sinonimo.csv",
+      "label": "MTE · CBO sinônimos",
+      "sha256": "d49e700161106e0da7e69083db97d0a94ec6d7feed3ab874da5a0cd175a1ace1"
+    },
+    {
+      "file": "fundacentro.html",
+      "url": "https://www.gov.br/fundacentro/pt-br/sistemas/concurso-publico",
+      "label": "Fundacentro · Tecnologista em TI",
+      "sha256": "3aabb59b4aa8c2182e5e30599e6ae7bf465022279045214efdf57b420749b25c"
+    },
+    {
+      "file": "saude.html",
+      "url": "https://www.gov.br/saude/pt-br/acesso-a-informacao/concursos-e-selecoes/concursos/edital-cpnu-2024",
+      "label": "Ministério da Saúde · CPNU",
+      "sha256": "0d74c38ab1c1213dabd43962a8e8b38da055d068ed38f11a78e49958aff90d51"
+    }
+  ],
+  "limitation": "Vocabulário expansível; CBO não é uma lista exaustiva de cargos públicos. Títulos genéricos exigem especialidade de TI no cargo; conteúdo programático e escolaridade não comprovam vaga de TI."
+}

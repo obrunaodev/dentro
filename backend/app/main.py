@@ -1,0 +1,669 @@
+"""Private development API and public catalog; do not expose without hardening."""
+import os
+import secrets
+import hashlib
+import json
+from datetime import date
+from pathlib import Path
+from urllib.parse import unquote
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from agent_service import AssistantError, answer_question
+from .collection import configured_targets
+from .domain import Opportunity, publication_category
+from .postgres import open_repository
+from .pdf_text import ExtractionError, extract_pdf
+from .official_context import document_metadata, official_documents
+from .review_pages import observation_page
+from .snapshot import export_snapshot, read_snapshot
+from .lifecycle import refresh_lifecycle, profile_analysis_allowed
+from .catalog_window import catalog_window, contest_age, within_catalog_window
+from .regions import IBGEDirectory, RegionDirectoryError, region_match
+from .coverage_cache import CollectionCoverageCache
+from .catalog_search import personalized_catalog
+from .history_context import history_research
+from reference_data import research_terms
+from .source_registry import SourceRegistry, RegistryNotInitialized
+from .job_queue import JobQueue
+
+
+DATA_DIR = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
+SNAPSHOT_PATH = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(DATA_DIR / 'public' / 'catalog.json'))
+REPO = open_repository(DATA_DIR, os.environ.get('DATABASE_URL'))
+REGION_DIRECTORY = IBGEDirectory(DATA_DIR / 'region-directory')
+COVERAGE_CACHE = CollectionCoverageCache()
+BOOTSTRAP_PASSWORD = os.environ.get('DENTRO_BOOTSTRAP_PASSWORD')
+if BOOTSTRAP_PASSWORD and not REPO.user_exists('admin'):
+    REPO.create_user('admin', BOOTSTRAP_PASSWORD, role='admin')
+
+ALLOWED_ORIGINS = [s for s in os.environ.get('DENTRO_ALLOWED_ORIGINS', 'http://localhost:5173').split(',') if s]
+SECURE_COOKIE = os.environ.get('DENTRO_SECURE_COOKIE', '1') == '1'
+app = FastAPI(title='Dentro development API')
+app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credentials=True,
+                   allow_methods=['GET', 'POST', 'PUT', 'DELETE'],
+                   allow_headers=['Content-Type', 'X-Document-Title'])
+
+
+@app.middleware('http')
+async def reject_untrusted_origins(request: Request, call_next):
+    origin = request.headers.get('origin')
+    if request.method in ('POST', 'PUT', 'DELETE') and origin and origin not in ALLOWED_ORIGINS:
+        return Response(status_code=403)
+    return await call_next(request)
+
+
+class Login(BaseModel):
+    username: str = Field(min_length=1, max_length=128)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class Profile(BaseModel):
+    profile_text: str = Field(max_length=50000)
+
+
+class RegionCity(BaseModel):
+    id: str = Field(pattern=r'^\d{7}$')
+
+
+class RegionState(BaseModel):
+    code: str = Field(pattern=r'^[A-Z]{2}$')
+    cities: list[RegionCity] = Field(default_factory=list, max_length=3)
+
+
+class RegionPreferences(BaseModel):
+    scopes: list[Literal['federal', 'state', 'municipal']] = Field(max_length=3)
+    states: list[RegionState] = Field(max_length=3)
+    branches: list[Literal['executive', 'legislative', 'judiciary', 'independent']] = Field(default_factory=list, max_length=4)
+    search_terms: list[str] = Field(default_factory=list, max_length=30)
+    role_terms: list[str] = Field(default_factory=list, max_length=500)
+
+
+class SourcePreferences(BaseModel):
+    items: list[dict] = Field(max_length=100)
+
+
+class SaveTarget(BaseModel):
+    opportunity_id: str = Field(min_length=1, max_length=200)
+
+
+class RefreshRequest(BaseModel):
+    source_id: str
+    lookback_days: int = Field(default=7, ge=1, le=1461)
+
+
+class RegistryUpdate(BaseModel):
+    expected_revision: int = Field(ge=1)
+    entry: dict
+
+
+class HistoryRequest(BaseModel):
+    opportunity_id: str = Field(min_length=1, max_length=200)
+
+
+class ReviewRequest(BaseModel):
+    observation_id: int
+    opportunity_id: str | None = Field(default=None, min_length=1, max_length=200)
+    expected_revision: int | None = Field(default=None, ge=0)
+    evidence_document_url: str | None = Field(default=None, max_length=2048)
+    title: str = Field(min_length=1, max_length=300)
+    institution: str = Field(min_length=1, max_length=300)
+    jurisdiction: Literal['federal', 'state', 'municipal']
+    state_code: str | None = Field(default=None, pattern=r'^[A-Z]{2}$')
+    municipality_id: str | None = Field(default=None, pattern=r'^\d{7}$')
+    status: Literal['authorized', 'published', 'closed']
+    role_status: Literal['confirmed_it', 'unconfirmed', 'other']
+    workplace: str | None = Field(default=None, max_length=200)
+    regime: Literal['statutory', 'clt', 'unknown']
+    selection_kind: Literal['concurso', 'simplified', 'unknown']
+    registration_deadline: date | None = None
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=4000)
+    document_ids: list[str] = Field(default_factory=list, max_length=100)
+    include_profile: bool = False
+    opportunity_id: str | None = None
+    official_document_ids: list[str] | None = Field(default=None, max_length=100)
+
+
+def current_user(request: Request) -> dict:
+    token = request.cookies.get('dentro_session', '')
+    user = REPO.session_user(token) if token else None
+    if not user:
+        raise HTTPException(status_code=401, detail='Autenticação necessária.')
+    return user
+
+
+@app.get('/api/health')
+def health():
+    return {'status': 'ok', 'storage': 'postgresql' if os.environ.get('DATABASE_URL') else 'development-sqlite'}
+
+
+@app.get('/api/catalog')
+def catalog(request: Request = None):
+    try:
+        snapshot = read_snapshot(SNAPSHOT_PATH)
+        snapshot['catalog_window'] = catalog_window()
+        snapshot['items'] = [item for item in snapshot['items']
+                             if within_catalog_window(item.get('catalog_age') or contest_age(item, []))]
+        for item in snapshot['items']:
+            item['lifecycle'] = refresh_lifecycle(item)
+            item['profile_analysis_allowed'] = profile_analysis_allowed(item)
+        user = optional_user(request)
+        if user is not None:
+            preferences = REPO.get_region_preferences(user['id'])
+            snapshot['items'] = personalized_catalog(snapshot['items'], preferences)
+            snapshot['regions_configured'] = preferences['configured']
+        phases = [(item['id'], item['lifecycle']['stage']) for item in snapshot['items']]
+        snapshot['catalog_revision'] = hashlib.sha256(json.dumps(
+            [snapshot['last_published_at'], snapshot['catalog_window'], phases], sort_keys=True).encode()).hexdigest()
+        return snapshot
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=503, detail='Snapshot indisponível.') from exc
+
+
+@app.get('/api/coverage')
+def collection_coverage(request: Request = None):
+    """Expose unique collection counts and historical progress without internal cursors."""
+    coverage, statuses = COVERAGE_CACHE.read(REPO)
+    published = catalog(request)
+    coverage['published_contests'] = len(published['items'])
+    coverage['catalog_revision'] = published['catalog_revision']
+    user = optional_user(request)
+    definitions = configured_targets(REPO, user['id']) if user else []
+    selected = {item['id'] for item in definitions}
+    coverage['sources'] = [item for item in coverage['sources'] if item['source_id'] in selected]
+    coverage['configured_sources'] = len(definitions)
+    coverage['gaps'] = collection_gaps(definitions, statuses)
+    if user is not None:
+        preferences = REPO.get_region_preferences(user['id'])
+        coverage['gaps'].extend(missing_source_coverage(preferences, definitions))
+    progress_fields = ('from_date', 'to_date', 'window_start', 'window_end', 'start_date', 'end_date', 'windows_completed',
+                       'windows_total', 'complete', 'last_checked_at', 'last_status')
+    for source in coverage['sources']:
+        if source['backfill'] is not None:
+            source['backfill'] = {key: value for key, value in source['backfill'].items() if key in progress_fields}
+    return coverage
+
+
+def optional_user(request):
+    if request is None:
+        return None
+    token = request.cookies.get('dentro_session', '')
+    return REPO.session_user(token) if token else None
+
+
+def collection_gaps(definitions, statuses):
+    latest = {item['source_id']: item['last_attempt'] for item in statuses}
+    gaps = []
+    for item in definitions:
+        attempt = latest.get(item['id'])
+        if attempt is None:
+            status, limitation = 'pending', 'Aguardando a primeira coleta desta fonte.'
+        elif attempt['status'] in ('failed', 'partial'):
+            status = attempt['status']
+            limitation = attempt.get('limitation', 'Coleta incompleta; consulte o estado da fonte.')
+        else:
+            continue
+        gaps.append({'source_id': item['id'], 'label': item['label'], 'status': status, 'limitation': limitation})
+    return gaps
+
+
+def missing_source_coverage(preferences, definitions):
+    gaps = []
+    for scope in preferences['scopes']:
+        regions = ([{'state': None, 'municipality_id': None}] if scope == 'federal' else
+                   [{'state': state['code'], 'municipality_id': None} for state in preferences['states']]
+                   if scope == 'state' else [{'state': state['code'], 'municipality_id': city['id']}
+                   for state in preferences['states'] for city in state['cities']])
+        for region in regions:
+            for branch in preferences['branches']:
+                covered = any(source['jurisdiction'] == scope and source['branch'] == branch
+                              and all(source['geography'].get(key) == value for key, value in region.items())
+                              and source['role'] == 'gazette' for source in definitions)
+                if not covered:
+                    identity = ':'.join(str(value) for value in (scope, branch, *region.values()) if value)
+                    gaps.append({'source_id': 'missing:' + identity, 'label': identity, 'status': 'missing',
+                                 'limitation': 'Nenhum diário oficial configurado para esta esfera, poder e região. Fontes institucionais isoladas não comprovam cobertura.'})
+    return gaps
+
+
+@app.get('/api/catalog/{opportunity_id}')
+def catalog_item(opportunity_id: str):
+    opportunity_id = REPO.canonical_opportunity_id(opportunity_id)
+    item = next((item for item in catalog()['items'] if item['id'] == opportunity_id), None)
+    if item is None:
+        raise HTTPException(status_code=404, detail='Concurso não encontrado.')
+    return item
+
+
+@app.get('/api/catalog/{opportunity_id}/documents')
+def catalog_documents(opportunity_id: str):
+    catalog_item(opportunity_id)
+    return {'items': document_metadata(official_documents(REPO.opportunity_observations(opportunity_id)))}
+
+
+@app.post('/api/auth/login')
+def login(body: Login, response: Response):
+    token = REPO.login(body.username, body.password)
+    if not token:
+        raise HTTPException(status_code=401, detail='Credenciais inválidas.')
+    response.set_cookie('dentro_session', token, max_age=86400, httponly=True,
+                        secure=SECURE_COOKIE, samesite='none' if SECURE_COOKIE else 'lax', path='/')
+    return {'username': body.username}
+
+
+@app.get('/api/auth/me')
+def me(request: Request):
+    return {'username': current_user(request)['username']}
+
+
+@app.post('/api/auth/logout')
+def logout(request: Request, response: Response):
+    token = request.cookies.get('dentro_session', '')
+    if token:
+        REPO.logout(token)
+    response.delete_cookie('dentro_session', path='/')
+    return {'ok': True}
+
+
+@app.get('/api/profile')
+def profile(request: Request):
+    return {'profile_text': REPO.get_profile(current_user(request)['id'])}
+
+
+@app.put('/api/profile')
+def update_profile(body: Profile, request: Request):
+    REPO.set_profile(current_user(request)['id'], body.profile_text)
+    return {'profile_text': body.profile_text}
+
+
+@app.get('/api/saved')
+def saved(request: Request):
+    return {'items': REPO.saved(current_user(request)['id'])}
+
+
+@app.get('/api/regions/states')
+def region_states():
+    try:
+        return {'items': REGION_DIRECTORY.states()}
+    except (OSError, RegionDirectoryError) as exc:
+        raise HTTPException(status_code=503, detail='O diretório do IBGE está indisponível. Tente novamente.') from exc
+
+
+@app.get('/api/regions/states/{state_code}/cities')
+def region_cities(state_code: str):
+    try:
+        return {'items': REGION_DIRECTORY.cities(state_code)}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (OSError, RegionDirectoryError) as exc:
+        raise HTTPException(status_code=503, detail='O diretório do IBGE está indisponível. Tente novamente.') from exc
+
+
+@app.get('/api/preferences/regions')
+def get_region_preferences(request: Request):
+    return REPO.get_region_preferences(current_user(request)['id'])
+
+
+@app.get('/api/reference/research')
+def get_research_reference(request: Request):
+    current_user(request)
+    try:
+        return research_terms(REPO)
+    except RegistryNotInitialized as exc:
+        raise HTTPException(status_code=503, detail='O registro de fontes ainda não foi inicializado.') from exc
+
+
+@app.get('/api/reference/sources')
+def get_source_reference(request: Request):
+    preferences = REPO.get_region_preferences(current_user(request)['id'])
+    try:
+        return SourceRegistry(REPO).directory(preferences)
+    except RegistryNotInitialized as exc:
+        raise HTTPException(status_code=503, detail='O registro de fontes ainda não foi inicializado.') from exc
+
+
+@app.put('/api/preferences/regions')
+def update_region_preferences(body: RegionPreferences, request: Request):
+    user = current_user(request)
+    try:
+        canonical = REGION_DIRECTORY.preferences(body.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except (OSError, RegionDirectoryError) as exc:
+        raise HTTPException(status_code=503, detail='O diretório do IBGE está indisponível. Tente novamente.') from exc
+    return REPO.set_region_preferences(user['id'], canonical)
+
+
+@app.get('/api/preferences/sources')
+def get_source_preferences(request: Request):
+    return {'items': REPO.get_collection_sources(current_user(request)['id'])}
+
+
+@app.put('/api/preferences/sources')
+def update_source_preferences(body: SourcePreferences, request: Request):
+    try:
+        return {'items': REPO.set_collection_sources(current_user(request)['id'], body.items)}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post('/api/saved')
+def save(body: SaveTarget, request: Request):
+    user = current_user(request)
+    require_profile_opportunity(body.opportunity_id)
+    if not REPO.save(user['id'], body.opportunity_id):
+        raise HTTPException(status_code=404, detail='Concurso não encontrado.')
+    return {'ok': True}
+
+
+def require_profile_opportunity(opportunity_id):
+    canonical_id = REPO.canonical_opportunity_id(opportunity_id)
+    item = next((record for record in REPO.public_records() if record['id'] == canonical_id), None)
+    if item is None:
+        raise HTTPException(status_code=404, detail='Concurso não encontrado.')
+    if not profile_analysis_allowed(item):
+        raise HTTPException(status_code=409, detail='Inscrições encerradas: consulte os dados oficiais e o chatbot sem análise de perfil.')
+    return item
+
+
+@app.delete('/api/saved/{opportunity_id}')
+def unsave(opportunity_id: str, request: Request):
+    REPO.unsave(current_user(request)['id'], opportunity_id)
+    return {'ok': True}
+
+
+@app.get('/api/documents')
+def documents(request: Request):
+    return {'items': [{'id': doc['id'], 'title': doc['title'],
+                       'extracted_pages': len(doc['pages']), 'status': doc['extraction_status']}
+                      for doc in REPO.documents(current_user(request)['id'])]}
+
+
+@app.post('/api/documents', status_code=201)
+async def upload_document(request: Request):
+    user = current_user(request)
+    if request.headers.get('content-type', '').split(';')[0] != 'application/pdf':
+        raise HTTPException(status_code=415, detail='Envie um PDF como application/pdf.')
+    title = unquote(request.headers.get('x-document-title', '')).strip()
+    if not title or len(title) > 200:
+        raise HTTPException(status_code=422, detail='Informe um título de até 200 caracteres.')
+    chunks = bytearray()
+    async for chunk in request.stream():
+        chunks.extend(chunk)
+        if len(chunks) > 25 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail='PDF excede 25 MiB.')
+    if not chunks.startswith(b'%PDF-'):
+        raise HTTPException(status_code=422, detail='O arquivo não tem cabeçalho PDF válido.')
+    document_id = secrets.token_hex(16)
+    folder = DATA_DIR / 'private-documents' / str(user['id'])
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path = folder / f'{document_id}.pdf'
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    with os.fdopen(fd, 'wb') as output:
+        output.write(chunks)
+    REPO.add_document(user['id'], document_id, title, str(path))
+    return {'id': document_id, 'title': title, 'extracted_pages': 0, 'status': 'awaiting_extraction'}
+
+
+@app.post('/api/documents/{document_id}/extract')
+def extract_document(document_id: str, request: Request):
+    user = current_user(request)
+    path = REPO.document_path(user['id'], document_id)
+    if path is None:
+        raise HTTPException(status_code=404, detail='Documento não encontrado.')
+    try:
+        status, pages = extract_pdf(path)
+    except ExtractionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    REPO.set_pages(user['id'], document_id, pages, status)
+    return {'id': document_id, 'status': status, 'extracted_pages': len(pages)}
+
+
+@app.delete('/api/documents/{document_id}')
+def delete_document(document_id: str, request: Request):
+    user = current_user(request)
+    path = REPO.document_path(user['id'], document_id)
+    if path is None:
+        raise HTTPException(status_code=404, detail='Documento não encontrado.')
+    Path(path).unlink(missing_ok=True)
+    REPO.delete_document(user['id'], document_id)
+    return {'ok': True}
+
+
+@app.post('/api/chat')
+def chat(body: ChatRequest, request: Request):
+    user = current_user(request)
+    owned = REPO.documents(user['id'])
+    selected = [doc for doc in owned if doc['id'] in body.document_ids]
+    if len(selected) != len(set(body.document_ids)):
+        raise HTTPException(status_code=404, detail='Documento não encontrado.')
+    official_sources = {}
+    context_notice = None
+    if body.opportunity_id:
+        canonical_id = REPO.canonical_opportunity_id(body.opportunity_id)
+        opportunity = next((item for item in REPO.catalog() if item['id'] == canonical_id), None)
+        if opportunity is None:
+            raise HTTPException(status_code=404, detail='Concurso não encontrado.')
+        if body.include_profile:
+            require_profile_opportunity(canonical_id)
+        official = official_documents(REPO.opportunity_observations(body.opportunity_id))
+        if body.official_document_ids is not None:
+            available = {document['id'] for document in official}
+            if not set(body.official_document_ids).issubset(available):
+                raise HTTPException(status_code=404, detail='Documento oficial não pertence a este concurso.')
+            official = [document for document in official if document['id'] in body.official_document_ids]
+        selected.extend(document for document in official if document.get('pages'))
+        official_sources = {document['id']: document['url'] for document in official}
+        if not any(document.get('pages') for document in official):
+            context_notice = 'Os documentos oficiais selecionados ainda não possuem texto extraído.'
+    profile_text = REPO.get_profile(user['id'])
+    if body.include_profile and profile_text:
+        selected.append({'id': 'profile', 'title': 'Perfil privado',
+                         'pages': [{'page': 1, 'text': profile_text}]})
+    try:
+        result = answer_question(body.question, selected,
+                                 ollama_url=os.environ.get('DENTRO_OLLAMA_URL', 'http://localhost:11434'),
+                                 model=os.environ.get('DENTRO_OLLAMA_MODEL', 'qwen3:30b-a3b'))
+        for citation in result['citations']:
+            if citation['document_id'] in official_sources:
+                citation['source_url'] = official_sources[citation['document_id']]
+        result['context_notice'] = context_notice
+        return result
+    except AssistantError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def admin_user(request: Request) -> dict:
+    user = current_user(request)
+    if user['role'] != 'admin':
+        raise HTTPException(status_code=403, detail='Acesso restrito a administradores.')
+    return user
+
+
+@app.get('/api/admin/source-runs')
+def source_runs(request: Request):
+    admin_user(request)
+    return {'items': REPO.source_runs()}
+
+
+@app.get('/api/admin/sources')
+def source_definitions(request: Request):
+    user = admin_user(request)
+    return {'items': configured_targets(REPO, user['id'])}
+
+
+@app.get('/api/admin/registry/pending')
+def pending_registry_sources(request: Request):
+    admin_user(request)
+    return {'items': SourceRegistry(REPO).pending()}
+
+
+@app.put('/api/admin/registry/{source_id}')
+def review_registry_source(source_id: str, body: RegistryUpdate, request: Request):
+    admin_user(request)
+    registry = SourceRegistry(REPO)
+    if registry.get(source_id) is None:
+        raise HTTPException(status_code=404, detail='Fonte não encontrada.')
+    if body.entry.get('id') != source_id:
+        raise HTTPException(status_code=422, detail='Identidade da fonte divergente.')
+    try:
+        registry.revise(body.entry, body.expected_revision, 'admin_review')
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return registry.get(source_id)
+
+
+@app.get('/api/admin/jobs')
+def worker_jobs(request: Request):
+    admin_user(request)
+    queue = JobQueue(REPO)
+    return {'items': queue.list(), 'summary': queue.summary()}
+
+
+@app.post('/api/admin/jobs/{job_id}/retry')
+def retry_worker_job(job_id: str, request: Request):
+    admin_user(request)
+    if not JobQueue(REPO).retry(job_id):
+        raise HTTPException(status_code=409, detail='Somente trabalhos esgotados podem ser retomados.')
+    return {'queued': True}
+
+
+@app.get('/api/admin/source-status')
+def source_status(request: Request):
+    admin_user(request)
+    return {'items': REPO.source_status()}
+
+
+@app.get('/api/admin/source-changes')
+def source_changes(request: Request):
+    admin_user(request)
+    return {'items': REPO.source_changes()}
+
+
+@app.get('/api/admin/observations')
+def observations(request: Request, run_id: int | None = None, before_id: int | None = None, limit: int = 100):
+    admin_user(request)
+    try:
+        return observation_page(REPO, before_id=before_id, limit=limit, run_id=run_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail='Cursor ou limite de publicações inválido.') from exc
+
+
+@app.get('/api/admin/opportunities')
+def review_targets(request: Request):
+    admin_user(request)
+    return {'items': REPO.review_targets()}
+
+
+@app.post('/api/admin/refresh', status_code=202)
+def refresh(body: RefreshRequest, request: Request):
+    user = admin_user(request)
+    if body.source_id not in {item['id'] for item in configured_targets(REPO, user['id'])}:
+        raise HTTPException(status_code=422, detail='Fonte desconhecida.')
+    REPO.queue_collection_refresh(user['id'], [body.source_id])
+    queue = JobQueue(REPO)
+    key = 'collection:' + body.source_id
+    payload = {'source_id': body.source_id, 'mode': 'daily', 'lookback_days': body.lookback_days}
+    previous = queue.get(key)
+    if previous and previous['state'] == 'dead':
+        queue.retry(previous['id'])
+    queue.enqueue('collection', key, payload, priority=100)
+    queue.promote(key, payload)
+    return {'queued': True, 'limitation': 'Verificação enfileirada; acompanhe o histórico de coletas.'}
+
+
+@app.post('/api/collection/refresh', status_code=202)
+def refresh_configured_regions(request: Request):
+    user = current_user(request)
+    sources = configured_targets(REPO, user['id'])
+    if not sources:
+        raise HTTPException(status_code=422, detail='Salve a pesquisa e cadastre ao menos uma fonte oficial ativa antes de buscar atualizações.')
+    REPO.queue_collection_refresh(user['id'], [item['id'] for item in sources])
+    return {'queued': True, 'source_count': len(sources)}
+
+
+@app.post('/api/admin/snapshot')
+def snapshot(request: Request):
+    admin_user(request)
+    try:
+        result = export_snapshot(REPO, SNAPSHOT_PATH)
+    except OSError as exc:
+        raise HTTPException(status_code=503, detail='Não foi possível gerar o snapshot.') from exc
+    return {'last_published_at': result['last_published_at'], 'item_count': len(result['items'])}
+
+
+@app.post('/api/admin/history', status_code=202)
+def fetch_exam_history(body: HistoryRequest, request: Request):
+    user = admin_user(request)
+    canonical_id = REPO.canonical_opportunity_id(body.opportunity_id)
+    item = require_profile_opportunity(canonical_id)
+    if canonical_id not in REPO.saved(user['id']):
+        raise HTTPException(status_code=403, detail='Acompanhe este concurso antes de solicitar a análise histórica.')
+    research = history_research(REPO, item, user['id'])
+    if research is None:
+        raise HTTPException(status_code=409, detail='Configure a pesquisa e uma fonte ativa vinculada ao concurso antes de buscar o histórico.')
+    queue = JobQueue(REPO)
+    key = 'history-request:' + str(user['id']) + ':' + canonical_id
+    previous = queue.get(key)
+    if previous and previous['state'] == 'dead':
+        queue.retry(previous['id'])
+    queue.enqueue('history', key, {'opportunity_id': canonical_id, 'owner_id': user['id']}, priority=100)
+    return {'queued': True, 'limitation': 'Busca de provas enfileirada; os documentos aparecerão após a coleta.'}
+
+
+@app.post('/api/admin/review', status_code=201)
+def review(body: ReviewRequest, request: Request, response: Response):
+    admin_user(request)
+    observation = REPO.observation(body.observation_id)
+    if observation is None:
+        raise HTTPException(status_code=404, detail='Observação não encontrada.')
+    if body.opportunity_id and REPO.opportunity(body.opportunity_id) is None:
+        raise HTTPException(status_code=404, detail='Concurso não encontrado.')
+    allowed_urls = {observation['url']}
+    if observation.get('workbook_url'):
+        allowed_urls.add(observation['workbook_url'])
+    allowed_urls.update(document['url'] for document in observation.get('documents', []))
+    evidence_url = body.evidence_document_url or observation['url']
+    if evidence_url not in allowed_urls:
+        raise HTTPException(status_code=422, detail='A fonte não pertence à observação selecionada.')
+    details = (REPO.opportunity(body.opportunity_id).get('details') if body.opportunity_id
+               else observation.get('assessment', {}).get('details'))
+    if body.jurisdiction in ('state', 'municipal'):
+        if body.state_code is None or body.jurisdiction == 'municipal' and body.municipality_id is None:
+            raise HTTPException(status_code=422, detail='Informe o estado e, na esfera municipal, o código IBGE da cidade.')
+        try:
+            selected = REGION_DIRECTORY.preferences({'scopes': [body.jurisdiction], 'states': [
+                {'code': body.state_code, 'cities': [{'id': body.municipality_id}] if body.municipality_id else []}]},
+                require_research=False)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except (OSError, RegionDirectoryError) as exc:
+            raise HTTPException(status_code=503, detail='Não foi possível verificar a região no IBGE.') from exc
+        details = {**(details if details is not None else {}), 'geography': {
+            'jurisdiction': body.jurisdiction, 'state': selected['states'][0]['code'],
+            'municipality_id': body.municipality_id}}
+    item = Opportunity(id=body.opportunity_id or secrets.token_hex(16), title=body.title, institution=body.institution,
+                       jurisdiction=body.jurisdiction, status=body.status, role_status=body.role_status,
+                       workplace=body.workplace, regime=body.regime, selection_kind=body.selection_kind,
+                       source_url=evidence_url, observation_id=body.observation_id,
+                       registration_deadline=body.registration_deadline.isoformat() if body.registration_deadline else None,
+                       details=details)
+    if publication_category(item) not in ('confirmed', 'unconfirmed'):
+        raise HTTPException(status_code=422, detail='Dados insuficientes ou fora do escopo para publicação.')
+    if not REPO.put_reviewed_opportunity(item, expected_revision=body.expected_revision):
+        raise HTTPException(status_code=409, detail='A observação já foi publicada ou o concurso foi atualizado; recarregue e revise novamente.')
+    try:
+        published = export_snapshot(REPO, SNAPSHOT_PATH)
+    except OSError as exc:
+        raise HTTPException(status_code=503, detail='Revisão salva, mas snapshot indisponível; tente gerá-lo novamente.') from exc
+    if body.opportunity_id:
+        response.status_code = 200
+    return {**REPO.opportunity(item.id), 'catalog_included': any(record['id'] == item.id for record in published['items'])}

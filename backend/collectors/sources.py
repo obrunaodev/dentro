@@ -1,0 +1,280 @@
+"""Fetch user-configured public sources in archived, resumable bounded batches."""
+
+import hashlib
+import json
+import os
+import re
+import tempfile
+from datetime import date, datetime, timedelta, timezone
+from http.client import HTTPException
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlparse
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+from .protocols import parse_html, parse_json, parse_spreadsheet, request_for
+from .transport import transport_url, PublicHTTPSHandler
+from .catalog_scope import excluded_observation, outside_catalog_window
+
+LIMIT = 5 * 1024 * 1024
+PDF_LIMIT = 25 * 1024 * 1024
+
+class SafeRedirect(HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, msg, headers, new_url):
+        new_url = transport_url(new_url)
+        old, new = urlparse(request.full_url), urlparse(new_url)
+        from .banks import public_url
+        # Redirects are observed links too; the connection handler rejects private DNS answers.
+        if (new.scheme != "https" or new.port != old.port
+                or not public_url(new_url)
+                or (new.hostname != old.hostname and request.has_header('Authorization'))):
+            raise ValueError("Source attempted a cross-origin or insecure redirect")
+        return super().redirect_request(request, fp, code, msg, headers, new_url)
+
+
+def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT):
+    """Download an HTTPS response within an explicitly supported size limit."""
+    if limit not in (LIMIT, PDF_LIMIT):
+        raise ValueError("Unsupported download limit")
+    url = transport_url(url)
+    request = Request(url, data=data, headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html,application/json,application/pdf;q=0.9,*/*;q=0.8", **(headers or {})})
+    from .banks import public_url
+    if not public_url(url):
+        raise ValueError('Source URL is not public HTTPS')
+    handlers = [SafeRedirect(), PublicHTTPSHandler()]
+    try:
+        with build_opener(*handlers).open(request, timeout=timeout) as response:
+            if urlparse(response.geturl()).scheme != "https":
+                raise ValueError("Source redirected away from HTTPS")
+            body = response.read(limit + 1)
+            if len(body) > limit:
+                raise ValueError("Source exceeded the download limit")
+            return body
+    except HTTPException as exc:
+        raise URLError(exc) from exc
+
+
+def archive_response(source_id, body, digest):
+    """Atomically retain a source response in private, content-addressed storage."""
+    if not isinstance(source_id,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,128}',source_id):
+        raise ValueError('Invalid source archive identity')
+    if not isinstance(body,bytes) or len(body)>PDF_LIMIT or hashlib.sha256(body).hexdigest()!=digest:
+        raise ValueError('Invalid source archive content')
+    default = Path(os.environ.get("DENTRO_DATA_DIR", "./data")) / "source-archive"
+    root = Path(os.environ.get("DENTRO_SOURCE_ARCHIVE", str(default)))
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    root.chmod(0o700)
+    folder = root / source_id
+    folder.mkdir(mode=0o700, exist_ok=True)
+    folder.chmod(0o700)
+    key = f"{source_id}/{digest}"
+    fd, temporary = tempfile.mkstemp(dir=folder, prefix=".pending-")
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(body)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, root / key)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+    return key
+
+
+def enrich_batch(source_id, observations, offset, limit, retry_after=None, linked_offsets=None, discovery_cursors=None):
+    """Visit a finite listing batch while deferring failed URLs until their retry time."""
+    from .documents import enrich_observation, permitted_url
+    eligible = []
+    for index, item in enumerate(observations):
+        url = item.get('document_url', item['url'])
+        if outside_catalog_window(source_id, url, item.get('title', '')):
+            observations[index] = excluded_observation(item)
+            continue
+        if permitted_url(source_id, url) and not urlparse(url).path.lower().endswith('.xlsx'):
+            eligible.append(index)
+    count = len(eligible)
+    start = offset % count if count else 0
+    processed = min(count - start, limit)
+    deferred = 0
+    for index in range(processed):
+        observation_index = eligible[start + index]
+        item = observations[observation_index]
+        due = retry_after.get(item['url']) if retry_after else None
+        if due and datetime.fromisoformat(due) > datetime.now(timezone.utc):
+            item['document_retry_after'] = due
+            deferred += 1
+            continue
+        options = {'linked_document_offset': linked_offsets.get(item['url'], 0)} if linked_offsets else {}
+        if retry_after:
+            options['document_retry_after'] = retry_after
+        if discovery_cursors:
+            options['discovery_cursor'] = discovery_cursors.get(item['url'])
+        observations[observation_index] = enrich_observation(source_id, item, **options)
+    return {'offset': start, 'processed': processed, 'total_candidates': count,
+            'deferred': deferred, 'next_offset': (start + processed) % count if count else 0}
+
+
+def _cached_listing(source_id, cursor):
+    key = cursor.get('listing_cache')
+    if key is None:
+        return None
+    if not isinstance(key, str) or not re.fullmatch(re.escape(source_id) + r'/[0-9a-f]{64}', key):
+        raise ValueError('Invalid archived listing cache')
+    default = Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'source-archive'
+    root = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(default)))
+    body = (root / key).read_bytes()
+    if hashlib.sha256(body).hexdigest() != key.split('/')[1] or len(body) > LIMIT:
+        raise ValueError('Archived listing cache failed integrity validation')
+    cached = json.loads(body)
+    age = datetime.now(timezone.utc) - datetime.fromisoformat(cached['checked_at'])
+    expected = {name: value for name, value in cursor.items() if name != 'listing_cache'}
+    if cached['source'] != source_id or cached['entry_cursor'] != expected:
+        raise ValueError('Archived listing cache does not match the query')
+    return cached if timedelta() <= age <= timedelta(hours=6) else None
+
+
+def _retain_listing_batch(source_id, result, observations, entry_cursor):
+    record = {key: result[key] for key in ('url', 'sha256', 'archive_key', 'checked_at')}
+    record.update(source=source_id, observations=observations,
+                  entry_cursor={key: value for key, value in entry_cursor.items() if key != 'listing_cache'},
+                  search_batch=result['search_batch'])
+    body = json.dumps(record, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    if len(body) > LIMIT:
+        raise ValueError('Listing cache exceeded the download limit')
+    return archive_response(source_id, body, hashlib.sha256(body).hexdigest())
+
+
+
+def search_window(source, cursor, lookback_days):
+    """Freeze a configured search interval and validate persisted public pagination state."""
+    if type(lookback_days) is not int or not 1 <= lookback_days <= 1462:
+        raise ValueError('Invalid search lookback')
+    if cursor is None:
+        end = date.today()
+        return {'source': source['id'], 'start_date': (end - timedelta(days=lookback_days)).isoformat(),
+                'end_date': end.isoformat(), 'page': source['config'].get('pagination', {}).get('start', 1)}
+    if not isinstance(cursor, dict) or cursor.get('source') != source['id']:
+        raise ValueError('Invalid source search cursor')
+    start, end = date.fromisoformat(cursor['start_date']), date.fromisoformat(cursor['end_date'])
+    if start > end or (end - start).days > 1462 or type(cursor['page']) is not int or cursor['page'] < 0:
+        raise ValueError('Invalid source search range')
+    return dict(cursor)
+
+
+def _next_cursor(source, cursor, metadata, page_observations):
+    config = source['config'].get('pagination', {})
+    following = {key: value for key, value in cursor.items() if key not in ('listing_cache', 'next_url')}
+    if metadata.get('next_url'):
+        return {**following, 'page': cursor['page'] + 1, 'next_url': metadata['next_url']}
+    if source['adapter'] != 'json' or not config or 'next_path' in config:
+        return None
+    if not metadata['count']:
+        return None
+    start, step = config.get('start', 1), config.get('step', 1)
+    total = metadata.get('total')
+    if total is not None:
+        consumed = ((cursor['page'] - start) // step + 1) * config.get('page_size', metadata['count'])
+        if consumed >= total:
+            return None
+    elif metadata['count'] < config.get('page_size', metadata['count']):
+        return None
+    return {**following, 'page': cursor['page'] + step}
+
+
+def _listing(source, result, cursor, page_limit):
+    cached = _cached_listing(source['id'], cursor)
+    if cached is not None:
+        result.update({key: cached[key] for key in ('url', 'sha256', 'archive_key', 'search_batch')})
+        result['search_batch']['cached_listing'] = True
+        return cached['observations']
+    parser = {'html': parse_html, 'json': parse_json, 'spreadsheet': parse_spreadsheet}[source['adapter']]
+    pages, observations, seen, failure, current = [], [], set(), None, dict(cursor)
+    current.pop('listing_cache', None)
+    for _ in range(page_limit):
+        request_cursor = {**current, 'from_date': current['start_date'], 'to_date': current['end_date']}
+        try:
+            url, data, headers = request_for(source, request_cursor)
+            body = fetch(url, data=data, headers=headers)
+            digest = hashlib.sha256(body).hexdigest()
+            key = archive_response(source['id'], body, digest)
+            parsed, metadata = parser(body, source, url)
+            following = _next_cursor(source, current, metadata, parsed)
+        except (HTTPError, URLError, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+            if isinstance(exc, HTTPError):
+                exc.close()
+            if not pages:
+                raise
+            failure = 'Página ' + str(current['page']) + ': ' + type(exc).__name__
+            break
+        pages.append({'url': url, 'sha256': digest, 'archive_key': key, 'page': current['page']})
+        if result['archive_key'] is None:
+            result.update(url=url, sha256=digest, archive_key=key)
+        for item in parsed:
+            if item['url'] not in seen:
+                item.update(source_definition={key: value for key, value in source.items() if key != 'research_context'},
+                            research_context=source.get('research_context', {}), geography=source['geography'],
+                            jurisdiction_hint=source['jurisdiction'])
+                observations.append(item)
+                seen.add(item['url'])
+        current = following
+        if current is None:
+            break
+    result['search_batch'] = {'pages': pages, 'pages_processed': len(pages), 'next_cursor': current,
+                              'listing_complete': current is None, 'start_date': cursor['start_date'],
+                              'end_date': cursor['end_date'], 'failure': failure, 'listing_checked_at': result['checked_at']}
+    return observations
+
+
+def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, page_limit=20,
+            lookback_days=7, document_retry_after=None, linked_document_offsets=None, force_refresh=False,
+            discovery_cursors=None, pending_observations=None):
+    """Collect one registered source with explicit progress, provenance and deferred retry work."""
+    from .registry import target
+    source = target(source_id)
+    if source is None:
+        raise ValueError('Unknown source')
+    if type(document_offset) is not int or document_offset < 0 or type(document_limit) is not int or not 0 <= document_limit <= 10:
+        raise ValueError('Invalid document batch')
+    if type(page_limit) is not int or not 1 <= page_limit <= 100 or type(force_refresh) is not bool:
+        raise ValueError('Invalid collection options')
+    retained_offsets, retained_cursors = linked_document_offsets, discovery_cursors
+    retained_retries = None if force_refresh else document_retry_after
+    if force_refresh:
+        search_cursor, document_offset = None, 0
+        discovery_cursors, linked_document_offsets, document_retry_after = None, None, None
+    result = {'source': source_id, 'status': 'failed', 'checked_at': datetime.now(timezone.utc).isoformat(),
+              'url': source['url'], 'sha256': None, 'archive_key': None, 'observations': [],
+              'geography': source['geography'], 'source_definition': source, 'sweep_complete': False,
+              'limitation': 'Somente fontes e termos configurados; conclusão do lote não comprova cobertura de todas as instituições.'}
+    try:
+        cursor = search_window(source, search_cursor, lookback_days)
+        observations = _listing(source, result, cursor, page_limit)
+        if document_limit and len(observations) > document_limit and 'listing_cache' not in cursor:
+            cursor['listing_cache'] = _retain_listing_batch(source_id, result, observations, cursor)
+        result['document_batch'] = enrich_batch(source_id, observations, document_offset, document_limit,
+                                                 document_retry_after, linked_document_offsets, discovery_cursors)
+        batch = result['document_batch']
+        if batch['next_offset']:
+            result['search_batch']['next_cursor'] = cursor
+        result['search_batch']['documents_complete'] = batch['next_offset'] == 0
+        result.update(status='partial', observations=observations)
+        result['sweep_complete'] = not (batch['next_offset'] or result['search_batch']['next_cursor']
+            or any(item.get('discovery_cursor') or item.get('linked_document_batch', {}).get('next_offset', 0) for item in observations))
+        if source['role'] == 'gazette':
+            from .lead_pipeline import enrich_gazette_leads
+            enrich_gazette_leads(source_id, result, document_limit, document_retry_after, linked_document_offsets, discovery_cursors)
+    except HTTPError as exc:
+        result['limitation'] = 'Fonte retornou HTTP ' + str(exc.code) + '.'
+        exc.close()
+    except (URLError, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
+        result['limitation'] = 'Falha ao consultar ou interpretar a fonte: ' + type(exc).__name__
+    from .pending import drain_pending
+    drain_pending(source_id, result, pending_observations, retained_retries, retained_offsets,
+                  retained_cursors, document_limit, document_offset)
+    return result
+
+
+def collect_all(preferences=None):
+    """Collect only explicit, enabled sources from saved research preferences."""
+    from .registry import collection_targets, collect_target
+    return [collect_target(item) for item in collection_targets([] if preferences is None else preferences)]

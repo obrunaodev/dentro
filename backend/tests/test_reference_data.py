@@ -1,0 +1,108 @@
+import json
+import unittest
+from pathlib import Path
+
+from app.assessment import normalized
+from app.evidence_text import role_is_job
+from app.regions import validate_preferences
+from app.research_context import interest_pattern
+from collectors.registry import collection_targets, validate_source
+from reference_data import research_terms, source_directory
+
+
+def preferences():
+    vocabulary = research_terms()
+    return {'scopes': ['federal', 'state', 'municipal'],
+            'branches': ['executive', 'legislative', 'judiciary', 'independent'],
+            'states': [{'code': 'MG', 'name': 'Minas Gerais', 'cities': [{'id': '3106200', 'name': 'Belo Horizonte'}]}],
+            'search_terms': vocabulary['search_terms'], 'role_terms': vocabulary['role_terms']}
+
+
+class ReferenceDataTest(unittest.TestCase):
+    def test_seeded_terms_fit_persistence_and_remain_independent_copies(self):
+        value = preferences()
+        self.assertEqual(validate_preferences(value, require_research=True), value)
+        self.assertGreater(len(value['role_terms']), 100)
+        vocabulary = research_terms()
+        vocabulary['role_terms'].clear()
+        self.assertGreater(len(research_terms()['role_terms']), 100)
+        self.assertTrue(all(len(item['sha256']) == 64 for item in vocabulary['provenance']))
+        with self.assertRaises(ValueError):
+            validate_preferences({**value, 'role_terms': ['role ' + str(index) for index in range(501)]})
+
+    def test_any_job_family_can_qualify_but_generic_roles_and_syllabi_do_not(self):
+        pattern = interest_pattern({'research_context': preferences()}, normalized)
+        for title in ('Tecnologista – Tecnologia da Informação', 'Perito – Computação',
+                      'Auditor de Controle Externo – Segurança da Informação', 'Assistente – Informática', 'Tecnologista – TI',
+                      'Professor – Ciência da Computação', 'Administrador de banco de dados',
+                      'Pesquisador em ciências da computação e informática', 'Engenheiro de software'):
+            with self.subTest(title=title):
+                self.assertTrue(role_is_job({'passage': 'Cargo: ' + title + '. Vagas: 2.'}, pattern, normalized))
+        for text in ('Cargo: Analista administrativo. Conteúdo programático: informática básica.',
+                     'Cargo: Técnico administrativo. Requisitos: graduação em informática.',
+                     'Cargo: Analista. Vagas: 2.', 'Cargo: Programador visual gráfico.',
+                     'Cargo: Administrador. Atribuições: utilizar sistemas de informação.'):
+            with self.subTest(text=text):
+                self.assertFalse(role_is_job({'passage': text}, pattern, normalized))
+        self.assertTrue(role_is_job({'passage': 'Cargo anterior: requisitos: graduação em direito. '
+                                    '010 Perito – Computação. Vagas: 2.'}, pattern, normalized))
+        generic = interest_pattern({'research_context': {'role_terms': ['Analista', 'Técnico', 'Perito']}}, normalized)
+        self.assertFalse(role_is_job({'passage': 'Cargo: Analista administrativo. Vagas: 2.'}, generic, normalized))
+
+    def test_directory_is_region_and_power_scoped_without_claiming_complete_coverage(self):
+        value = preferences()
+        result = source_directory(value)
+        self.assertFalse(result['national_summary']['complete'])
+        self.assertEqual(result['national_summary']['states'], 27)
+        self.assertGreater(result['national_summary']['municipalities'], 5500)
+        for item in result['items']:
+            if item['jurisdiction'] != 'federal':
+                self.assertEqual(item['geography']['state'], 'MG')
+            if item['jurisdiction'] == 'municipal':
+                self.assertEqual(item['geography']['municipality_id'], '3106200')
+            self.assertEqual(item['collection_status'], 'unvalidated')
+        unresolved = [item for item in result['coverage'] if item['status'] == 'unresolved']
+        self.assertTrue(unresolved)
+        self.assertTrue(all(not item['verified_collection'] for item in result['coverage']))
+        limited = source_directory({**value, 'branches': ['legislative']})
+        self.assertTrue(limited['items'])
+        self.assertTrue(all(item['branch'] == 'legislative' for item in limited['items']))
+        preview = source_directory({**value, 'branches': []})
+        self.assertEqual(len(preview['items']), len(result['items']))
+        self.assertEqual(collection_targets([{**value, 'branches': [], 'sources': [
+            item['definition'] for item in preview['items'] if item['definition']]}]), [])
+
+    def test_imported_definitions_use_existing_crawler_and_require_explicit_account_selection(self):
+        value = preferences()
+        self.assertEqual(collection_targets([value]), [])
+        definitions = [item['definition'] for item in source_directory(value)['items'] if item['definition']]
+        self.assertTrue(definitions)
+        for definition in definitions:
+            self.assertEqual(validate_source(definition), definition)
+        targets = collection_targets([{**value, 'sources': definitions}])
+        self.assertTrue(targets)
+        self.assertTrue(all(item['research_context']['role_terms'] == sorted(set(value['role_terms'])) for item in targets))
+
+    def test_each_query_is_a_separate_resumable_job_instead_of_an_accidental_and_search(self):
+        value = preferences()
+        definition = next(item['definition'] for item in source_directory(value)['items'] if item['definition'])
+        definition['config']['search_mode'] = 'each'
+        targets = collection_targets([{**value, 'sources': [definition]}])
+        self.assertEqual(len(targets), len(value['search_terms']))
+        self.assertEqual({tuple(item['research_context']['search_terms']) for item in targets},
+                         {(term,) for term in value['search_terms']})
+        self.assertEqual(len({item['id'] for item in targets}), len(targets))
+        with self.assertRaises(ValueError):
+            validate_source({**definition, 'config': {'search_mode': 'unsupported'}})
+
+    def test_every_inventory_entry_has_provenance_and_valid_canonical_geography(self):
+        dataset = json.loads((Path(__file__).resolve().parents[1] / 'reference_data/official_sources.json').read_text())
+        cities = {item['id']: item for item in dataset['municipalities']}
+        for source in dataset['sources']:
+            self.assertTrue(source['provenance_url'].startswith('https://'))
+            if source['definition']:
+                validate_source(source['definition'])
+                self.assertTrue('protocol' in source or 'text/html' in source['http_check']['content_type'])
+            if source['jurisdiction'] == 'municipal':
+                city = cities[source['geography']['municipality_id']]
+                self.assertEqual(city['state'], source['geography']['state'])

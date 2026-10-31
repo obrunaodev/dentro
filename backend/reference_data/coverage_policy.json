@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "gazette_terms": ["diário oficial", "diario oficial", "diário da justiça", "diario da justica", "diário do judiciário", "diario do judiciario", "diário do legislativo", "diario do legislativo", "boletim oficial"],
+  "verify_after_seconds": 86400,
+  "failure_after_seconds": 21600,
+  "max_discovered_links": 10
+}

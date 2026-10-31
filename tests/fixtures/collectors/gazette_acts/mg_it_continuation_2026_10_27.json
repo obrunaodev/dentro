@@ -1,0 +1,213 @@
+{
+  "source": "mg",
+  "observation": {
+    "title": "Diário do Executivo — página 2",
+    "url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+    "published_at": "2026-10-27",
+    "excerpt": " Nao SA 2228 TORNA SEM EFEITO o(s) ato(s) de nomeacao do(s) seguinte(s) candidato(s) aprovado(s) no concurso publico de que trata o EDITAL HEMOMINAS N 01/2024, para o(s) cargo(s) de provimento efetivo do(a) F",
+    "page": 2,
+    "journal_id": 331268,
+    "institution": null,
+    "caderno": "Diário do Executivo",
+    "jurisdiction_hint": "MG",
+    "documents": [
+      {
+        "source_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterArquivoCadernoPorId?id=331268&pagina=2",
+        "sha256": "8be0a60626d26bb8908a5de036b6a9bbac106bccd7e7eb2d613528e3ad4f6e04",
+        "archive_key": "mg/8be0a60626d26bb8908a5de036b6a9bbac106bccd7e7eb2d613528e3ad4f6e04",
+        "original_sha256": "c21896baf990dd5ad9e10e8d321e1329f7fcc31b93d06e5153a7e7ded4bc0925",
+        "original_archive_key": "mg/c21896baf990dd5ad9e10e8d321e1329f7fcc31b93d06e5153a7e7ded4bc0925",
+        "content_format": "cms_signed_data_signature_unverified",
+        "status": "extracted",
+        "pages": [
+          {
+            "page": 2,
+            "text": "2 – terça-feira, 27 De  Outubr O De 2026 DiáriO  DO executiv O MiNaS GeraiS \nDECRETO NE Nº 1 .047, DE 26 DE OUTUBRO DE 2026 .\n \n \nDeclara de utilidade pública, para constituição de servidão, \nterreno necessário à construção da Linha de Distribuição \nBetim 6 – Neves 1, de 138 kV , do Sistema Cemig, nos \nMunicípios de Betim, Contagem e Ribeirão das Neves .\n \n \nO GOVERNADOR DO ESTADO DE MINAS GERAIS, no uso de atribuição que lhe confere \no inciso VII do art . 90 da Constituição do Estado e tendo em vista o disposto no Decreto-lei Federal nº 3 .365, \nde 21 de junho de 1941,\n \nDECRETA:\n \nArt . 1º – Fica declarado de utilidade pública, para constituição de servidão, o terreno situado nos \nMunicípios de Betim, Contagem e Ribeirão das Neves, conforme a descrição perimétrica constante no Anexo .\nParágrafo único – A declaração de utilidade pública de que trata o caput se estende às benfeitorias \nporventura existentes no terreno .\nArt . 2º – O terreno descrito no Anexo é necessário à construção da Linha de Distribuição Betim 6 \n– Neves 1, de 138 kV , do Sistema Cemig, nos Municípios de Betim, Contagem e Ribeirão das Neves .\nArt. 3º – A Cemig Distribuição S.A. fica autorizada a promover a constituição de servidão no \nterreno descrito no Anexo e eventuais benfeitorias, podendo, para efeito de imissão na posse, alegar a urgência \nde que trata o art . 15 do Decreto-lei Federal nº 3 .365, de 21 de junho de 1941 .\nArt . 4º – Este decreto entra em vigor na data de sua publicação .\nBelo Horizonte, aos 26 de outubro de 2026; 238º da Inconfidência Mineira e 205º da Independência \ndo Brasil .\nMATEUS SIMÕES DE ALMEIDA\n \n ANEXO\n(a que se refere o art . 1º do Decreto NE nº 1 .047, de 26 de outubro de 2026)\n \nA descrição perimétrica do terreno de que trata este decreto é a seguinte: partindo do pórtico da \nSubestação Betim 6, o caminhamento toma o rumo de 3°09’28”SE, atingindo o vértice MV01, distanciado \nde 84,03 m do pórtico da Subestação Betim 6. No vértice MV01, defletido de 89°33’28” para esquerda, o \ncaminhamento toma o rumo de 87°17’03”NE, atingindo o vértice MV02, distanciado de 315,24 m do vértice \nMV01. No vértice MV02, defletido de 32°30’00” para esquerda, o caminhamento toma o rumo de 54°47’03”NE, \natingindo o vértice MV03, distanciado de 263,10 m do vértice MV02. No vértice MV03, defletido de 16°17’29” \npara esquerda, o caminhamento toma o rumo de 38°29’34”NE, atingindo o vértice MV04, distanciado de \n480,69 m do vértice MV03. No vértice MV04, defletido de 36°48’19” para esquerda, o caminhamento toma \no rumo de 1°41’15”NE, atingindo o vértice MV05, distanciado de 1 .382,30 m do vértice MV04 . No vértice \nMV05, defletido de 18°05’37” para direita, o caminhamento toma o rumo de 19°46’52”NE, atingindo o vértice \nMV06, distanciado de 271,41 m do vértice MV05. No vértice MV06, defletido de 50°56’21” para direita, o \ncaminhamento toma o rumo de 70°43’13”NE, atingindo o vértice MV07, distanciado de 3 .075,59 m do vértice \nMV06. No vértice MV07, defletido de 26°36’20” para direita, o caminhamento toma o rumo de 82°40’27”SE, \natingindo o vértice MV08, distanciado de 3.446,47 m do vértice MV07. No vértice MV08, defletido de 12°08’45” \npara esquerda, o caminhamento toma o rumo de 85°10’48”NE, atingindo o vértice MV09, distanciado de \n1.561,41 m do vértice MV08. No vértice MV09, defletido de 36°21’43” para esquerda, o caminhamento toma \no rumo de 48°49’06”NE, atingindo o vértice MV10, distanciado de 977,26 m do vértice MV09 . No vértice \nMV10, defletido de 56°38’09” para direita, o caminhamento toma o rumo de 74°32’46”SE, atingindo o vértice \nMV11, distanciado de 1.545,86 m do vértice MV10. No vértice MV11, defletido de 37°55’59” para esquerda, \no caminhamento toma o rumo de 67°31’15”NE, atingindo o vértice MV12, distanciado de 69,94 m do vértice \nMV11, encerrando então o caminhamento da linha que totaliza 13 .473,28 m de extensão, perfazendo uma área \nde 1 .077 .862,40 m² .\n26 2273964 - 1\nAtos do Governador\nArea: Saúde - Enfermagem\nLote de Vaga: Nível Central (Belo Horizonte)\nInscrição Nome Reserva Legal Vaga\n00016268085 Monica Sena De Carvalho Barbosa Não SA 2152\n00016293685 Anna Luisa Marques Mariano Roque Não SA 2151\n00016288185 Gabriel Soares Damaceno Não SA 2147\nLote de Vaga: Urs Patos De Minas\nInscrição Nome Reserva Legal Vaga\n00016287501 Aline Geisy De Almeida Silva Não SA 2093\nArea: Tecnologia Da Informação - Sistemas De Informação\nLote de Vaga: Nível Central (Belo Horizonte)\nInscrição Nome Reserva Legal Vaga\n00016298884 Joao Carlos Rodrigues Couto Não SA 2228\n \nTORNA SEM EFEITO o(s) ato(s) de nomeação do(s) seguinte(s) \ncandidato(s) aprovado(s) no concurso público de que trata o EDITAL \nHEMOMINAS Nº 01/2024, para o(s) cargo(s) de provimento \nefetivo do(a) FUNDACAO CENTRO DE HEMATOLOGIA E \nHEMOTERAPIA DO ESTADO DE MINAS GERAIS abaixo \nrelacionado(s) por não terem tomado posse em tempo hábil .\nAnalista De Hematologia E Hemoterapia - Nível I - Grau A\nArea: Biomédico / Biólogo / Farmacêutico / Bioquímico - 40h\nLote de Vaga: Belo Horizonte\nInscrição Nome Reserva Legal Vaga\n00490029194 Camila Campos Sales Não CH 375\nArea: Farmacêutico - 40h\nLote de Vaga: Belo Horizonte\nInscrição Nome Reserva Legal Vaga\n00490013609 Juliana Almeida Rocha Não CH 395\nAssistente Tecnico De Hematologia E Hemoterapia - Nível I - \nGrau A\nArea: Auxiliar Administrativo - 40h\nLote de Vaga: Belo Horizonte\nInscrição Nome Reserva Legal Vaga\n00490002754 Polliany Christina De Freitas Grope Aquino Não CH 922\nLote de Vaga: Juiz De Fora\nInscrição Nome Reserva Legal Vaga\n00490022880 Joao Ricardo Do Nascimento Da Silva Não CH 701\nLote de Vaga: Pouso Alegre\nInscrição Nome Reserva Legal Vaga\n00490018596 Thales Eduardo Barros Cobra Não CH 698\nAssistente Tecnico De Hematologia E Hemoterapia - Nível II - \nGrau A\nArea: Técnico De Enfermagem - 30h\nLote de Vaga: Belo Horizonte\nInscrição Nome Reserva Legal Vaga\n00490005573 Maria Soares Beraba Lei 11 .867/1995 CH 881\nLote de Vaga: Juiz De Fora\nInscrição Nome Reserva Legal Vaga\n00490003084 Fernanda De Oliveira Mazzoni Não CH 853\n00490026901 Guilherme Souza Bernardino Da Silva Não CH 692\n00490006016 Peterson Luiz Barbosa Da Silva Não CH 691\nLote de Vaga: Uberaba\nInscrição Nome Reserva Legal Vaga\n00490010515 Keila Sousa Amancio Não CH 842\nArea: Técnico De Patologia Clínica - 30h\nLote de Vaga: Belo Horizonte\nInscrição Nome Reserva Legal Vaga\n00490012265 Rosemeire Dos Santos Campos Não CH 803\n00490000130 Aline Poliana Silva Batista Não CH 800\nArea: Técnico Em Eletrônica / Eletromecânica - 30h\nLote de Vaga: Belo Horizonte\nInscrição Nome Reserva Legal Vaga\n00490008449 Fernando Dias De Souza Não CH 716\nMedico Da Area De Hematologia E Hemoterapia - Nível III - Grau \nA\nArea: Médico Com Qualquer Especialidade - 24h\nLote de Vaga: Pouso Alegre\nInscrição Nome Reserva Legal Vaga\n00490018402 Ana Carolina Couto Pereira Não CH 125\nArea: Médico Do Trabalho - 24h\nLote de Vaga: Belo Horizonte\nInscrição Nome Reserva Legal Vaga\n00490000904 Vanessa Maria Moreira E Silva Não CH 198\nArea: Médico Hematologista - 24h\nLote de Vaga: Belo Horizonte\nInscrição Nome Reserva Legal Vaga\n00490029749 Ludmila Rezende Salles Não CH 76\nLote de Vaga: Governador Valadares\nInscrição Nome Reserva Legal Vaga\n00490021259 Bruna Froede Neumann Não CH 53\nLote de Vaga: Montes Claros\nInscrição Nome Reserva Legal Vaga\n00490012024 Mariana Silva Magalhaes Não CH 50\n \nTORNA SEM EFEITO o(s) ato(s) de nomeação do(s) seguinte(s) \ncandidato(s) aprovado(s) no concurso público de que trata o EDITAL \nFHEMIG Nº 01/2023, para o(s) cargo(s) de provimento efetivo do(a) \nFUNDACAO HOSPITALAR DO ESTADO DE MINAS GERAIS \nabaixo relacionado(s) por não terem tomado posse em tempo hábil .\nAnalista De Gestao E Assistencia A Saude - Nível I - Grau A\nArea: Administrador/Gestor Público/Gestor De Serviços De \nSaúde/Gestor Hospitalar - 40 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509003396 Walquiria Lopes Pereira Não HO 1938\n00509059080 Joao Vitor Aguiar Santos Não HO 1871\nArea: Assistente Social - 40 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509045131 Rayane Cristina Luz De Oliveira Não HO 135\nArea: Bacharel Em Direito - 40 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509048629 Mariana D Olne Não HO 1173\nArea: Psicólogo Clínico - 40 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509065904 Debora Maranhes De Araujo Vaz Não HO 1111\nMedico - Nível III - Grau A\nArea: Neurologia - 24 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509044947 Camila Emanuele Peixoto Avelar Não HO 824\nATOS ASSINADOS PELO SENHOR GOVERNADOR DO \nESTADO, EM DATA DE ONTEM:\n \nretifica o ato de concessão da Medalha Santos Dumont, publicado em \n24/10/2026:\nonde se lê:\n “Flávia de Araújo e Silva, Auditora de Controle Externo do TJMG”\n “Heliane da Costa Ravaiani Brum, Auditora de Controle Externo do \nTJMG”\n “Rachel Campos Pereira de Carvalho, Auditora de Controle Externo \ndo TJMG”\nleia-se:\n “Flávia de Araújo e Silva, Auditora de Controle Externo do TCE-MG”\n “Heliane da Costa Ravaiani Brum, Auditora de Controle Externo do \nTCE-MG”\n “Rachel Campos Pereira de Carvalho, Auditora de Controle Externo \ndo TCE-MG”\n \nPELA SECRETARIA DE ESTADO DE PLANEJAMENTO E \nGESTÃO\n \nno uso de suas atribuições, declara extinta, a partir de 31/7/2026, a \ndisposição de ISABELA GONTIJO TOLENTINO, MASP 752 .934-\n0, lotado(a) no(a) Secretaria de Estado de Planejamento e Gestão, à(ao) \nMGS - MINAS GERAIS ADMINISTRAÇÃO E SERVIÇOS S .A ., \npelo período de 1/1/2026 a 31/12/2026 .\n \nautoriza, nos termos do art . 76 da Lei nº 869, de 5 de julho de 1952, \ne do Decreto nº 48 .176, de 15 de abril de 2021, o(s) servidor(es) \nabaixo relacionado(s), em exercício na(o) Secretaria de Estado de \nPlanejamento e Gestão, a ausentar(em)-se integralmente do país, \nno período de 25/10/2026 a 30/10/2026, para participar(em) do(a) \n5th Annual Power Platform Community Conference, em Las Vegas, \nNevada, Estados Unidos, com ônus para o Estado:\nYAN VIEIRA DO CARMO, MASP 752777-3, ESPECIALISTA EM \nPOLÍTICAS PÚBLICAS E GESTÃO GOVERNAMENTAL - EPPGG .\n \nautoriza, nos termos do art . 76 da Lei nº 869, de 5 de julho de 1952, \ne do Decreto nº 48 .176, de 15 de abril de 2021, o(s) servidor(es) \nabaixo relacionado(s), em exercício na(o) Secretaria de Estado de \nPlanejamento e Gestão, a ausentar(em)-se integralmente do país, \nno período de 25/10/2026 a 30/10/2026, para participar(em) do(a) \n5th Annual Power Platform Community Conference, em Las Vegas, \nNevada, Estados Unidos, com ônus para o Estado:\nBRENO MARQUES SANTOS FERREIRA, MASP 753339-\n1, ESPECIALISTA EM POLÍTICAS PÚBLICAS E GESTÃO \nGOVERNAMENTAL - EPPGG .\n \nNOMEIA, em caráter efetivo, em virtude de aprovação em concurso \npúblico de que trata o EDITAL UEMG Nº 02/2024, o(s) seguinte(s) \ncandidato(s) para o(s) cargo(s) do(a) UNIVERSIDADE DO ESTADO \nDE MINAS GERAIS abaixo relacionado(s) .* O exame admissional \nserá realizado pela Superintendência Central de Perícia Médica e \nSaúde Ocupacional - SCPMSO/SEPLAG, mediante agendamento a \nser efetuado pelo próprio candidato, por meio do Portal do Servidor \n- www  .portaldoservidor .mg .gov .br (selecionar a opção \"Sou novo \nservidor\" e, em seguida, \"Exame Admissional\") . O login deverá ser \nfeito utilizando as credenciais do Portal do Servidor, caso já tenha \ncadastro, ou do portal Gov .br .\nPROFESSOR DE EDUCACAO SUPERIOR - NÍVEL IV - GRAU \nA\n6 - ADMINISTRAÇÃO DA PRODUÇÃO (40 HORAS)\nABAETÉ\nInscrição Nome Classificação Reserva Legal Vaga\n476 GIOV ANI MOREIRA DOS SANTOS 3°  UM 260\n*Candidato nomeado em substituição a exoneração .\n \nNOMEIA, em caráter efetivo, em virtude de aprovação em concurso \npúblico de que trata o EDITAL FCS Nº 01/2024, o(s) seguinte(s) \ncandidato(s) para o(s) cargo(s) do(a) FUNDACAO CLOVIS \nSALGADO abaixo relacionado(s) . O exame admissional será \nrealizado pela Superintendência Central de Perícia Médica e Saúde \nOcupacional - SCPMSO/SEPLAG, mediante agendamento a ser \nefetuado pelo próprio candidato, por meio do Portal do Servidor \n- www  .portaldoservidor .mg .gov .br (selecionar a opção \"Sou novo \nservidor\" e, em seguida, \"Exame Admissional\") . O login deverá ser \nfeito utilizando as credenciais do Portal do Servidor, caso já tenha \ncadastro, ou do portal Gov .br .\nTECNICO DE GESTAO ARTISTICA - NÍVEL I - GRAU A\nAUXILIAR DE SECRETARIA ESCOLAR\nBELO HORIZONTE\nInscrição Nome Classificação Reserva Legal Vaga\n910490 SERGIO MILTON ALENCAR JUNIOR 4°  CS 2\n \nNOMEIA, em caráter efetivo, em virtude de aprovação em concurso \npúblico de que trata o EDITAL UEMG Nº 05/2024, o(s) seguinte(s) \ncandidato(s) para o(s) cargo(s) do(a) UNIVERSIDADE DO ESTADO \nDE MINAS GERAIS abaixo relacionado(s) .* O exame admissional \nserá realizado pela Superintendência Central de Perícia Médica e \nSaúde Ocupacional - SCPMSO/SEPLAG, mediante agendamento a \nser efetuado pelo próprio candidato, por meio do Portal do Servidor \n- www  .portaldoservidor .mg .gov .br (selecionar a opção \"Sou novo \nservidor\" e, em seguida, \"Exame Admissional\") . O login deverá ser \nfeito utilizando as credenciais do Portal do Servidor, caso já tenha \ncadastro, ou do portal Gov .br .\nPROFESSOR DE EDUCACAO SUPERIOR - NÍVEL VI - GRAU \nA\n1 - ANÁLISE ESTRUTURAL E ESTRUTURAS DE CONCRETO \n(40 HORAS)\nPASSOS\nInscrição Nome Classificação Reserva Legal Vaga\n229 LIVIA RAMOS SANTOS PEREIRA 4°  UM 236\n*Candidata nomeada em substituição a torna sem efeito .\n \nTORNA SEM EFEITO, o(s) ato(s) de nomeação do(s) seguinte(s) \ncandidato(s) aprovado(s) no concurso público de que trata o Edital \nSES Nº 01/2026, para o(s) cargo(s) de provimento efetivo do(a) \nSECRETARIA DE ESTADO DE SAUDE abaixo relacionado(s) por \nnão terem tomado posse em tempo hábil .\nEspecialista Em Politicas E Gestao Da Saude - Nível I - Grau A\nArea: Direito - Direito\nLote de Vaga: Nível Central (Belo Horizonte)\nInscrição Nome Reserva Legal Vaga\n00016265697 Thais Miranda Nascimento Gomes Não SA 2019\nArea: Gestão - Administração/Administração Pública/Gestão \nPública/Ciências Do Estado\nLote de Vaga: Nível Central (Belo Horizonte)\nInscrição Nome Reserva Legal Vaga\n00016260937 Luciana Cristina Fortes Não SA 1928\nArea: Gestão - Gestão De Serviços De Saúde\nLote de Vaga: Nível Central (Belo Horizonte)\nInscrição Nome Reserva Legal Vaga\n00016292667 Ananda Jessyla Felix Oliveira Não SA 2190\nArea: Oftalmologia - 24 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509010134 Lohana De Carvalho Ferreira Não HO 797\nArea: Pediatria - 24 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509014133 Isadora Estevam Silva Não HO 788\nArea: Psiquiatria - 24 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509017127 Rodrigo D Ascencao Maia Não HO 721\n00509037862 Samuel Andreata Prates Não HO 710\nMedico - Nível VI - Grau A\nArea: Cirurgia Pediátrica - 24 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509016955 Julia Bianchi Brito Não HO 1557\nArea: Cirurgia Torácica - 24 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509032534 Ivan Barbosa Gerken Não HO 1338\nArea: Hematologia E Hemoterapia - 24 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509051241 Wilson Sebastiao Valente Junior Não HO 889\nArea: Neonatologia - 24 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509001409 Clarisse Silva Freitas Souza Não HO 860\n00509066407 Ana Luiza De Castro Fonseca Não HO 837\nArea: Neurologia Pediátrica - 24 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509033476 Daniela Rodrigues De Oliveira Não HO 822\nArea: Pneumologia - 24 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509055518 Isabela Lage Alves De Brito Não HO 730\nArea: Urologia - 24 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509041945 Tulio Correa Silva Não HO 519\nProfissional De Enfermagem - Nível VI - Grau A\nArea: Enfermeiro De Terapia Intensiva - 40 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509057539 Denize Rodrigues Freitas Não HO 6724\nArea: Enfermeiro Obstetra - 40 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509052403 Amanda Lais Goncalves Gama Pereira Não HO 2347\nTecnico Operacional Da Saude - Nível II - Grau A\nArea: Técnico Em Radiologia - 30 Horas\nLote de Vaga: Lote Único\nInscrição Nome Reserva Legal Vaga\n00509024147 Janderson Da Silva Ribeiro Não HO 227\n00509055155 Fabio Tavares Pereira Não HO 1324\n \nTORNA SEM EFEITO o(s) ato(s) de nomeação do(s) seguinte(s) \ncandidato(s) aprovado(s) no concurso público de que trata o EDITAL \nSEPLAG/IMA Nº 01/2023, para o(s) cargo(s) de provimento efetivo \ndo(a) INSTITUTO MINEIRO DE AGROPECUARIA abaixo \nrelacionado(s) por não terem tomado posse em tempo hábil .\nFiscal Agropecuario - Nível I - Grau A\nArea: Engenheiro Agrônomo\nLote de Vaga: Coordenadoria Regional De Pouso Alegre\nInscrição Nome Reserva Legal Vaga\n1988323 Pedro Henrique Assis Sousa Não IM 627\nLote de Vaga: Coordenadoria Regional De Unaí\nInscrição Nome Reserva Legal Vaga\n1973548 Patrick Luis Tavares De Oliveira Não IM 622\nLote de Vaga: Coordenadoria Regional De Viçosa\nInscrição Nome Reserva Legal Vaga\n1995440 Romildo Callian Soldati Não IM 620\n \n RETIFICA o ato que retificou a nomeação ordinária de RIANE \nAPARECIDA AGUIAR - Inscrição n .º 5345030, publicado em 15 de \noutubro de 2026, na carreira de ANALISTA AMBIENTAL, no que se \nrefere ao concurso público regido pelo Edital SEPLAG n .º 04/2013, \nda Fundação Estadual do Meio Ambiente, em razão de erro material .\nONDE SE LÊ: caráter definitivo\n LEIA-SE: caráter precário .\n \nem cumprimento à sentença proferida na Ação Ordinária n .º 5035976-\n05 .2023 .8 .13 .0433, RETIFICA o ato publicado em 25 de agosto \nde 2026, referente à nomeação ordinária de VERÔNICA SANTOS \nMORAIS - Inscrição n .º 9925, por erro material .\nONDE SE LÊ: 28 de novembro de 2018\n LEIA-SE: 25 de novembro de 2009\n \nTORNA SEM EFEITO o ato que tornou sem efeito a nomeação \nordinária de NAYDE IRENE VITALINO DE MELO MATTOS - \nInscrição n.º 251625, publicado no Diário Oficial do Estado de 05 de \njulho de 2022, no que se refere ao concurso público regido pelo Edital \nEDITAL SEE n .º 07/2017, da Secretaria de Estado de Educação, em \ncumprimento à sentença proferida na Ação Ordinária n .º 5000005-\n54 .2023 .8 .13 .0175, que determinou sua posse .\n \nTORNA SEM EFEITO o ato que tornou sem efeito a nomeação \nordinária de ALAN CASSIO DE ALMEIDA SILV A - Inscrição n .º \n550003328, publicado no Diário Oficial do Estado de 15 de novembro \nde 2024, no que se refere ao concurso público regido pelo EDITAL \nSEPLAG/SEE n .º 03/2023, da Secretaria de Estado de Educação, em \ncumprimento ao acórdão proferido na Ação Ordinária n .º 5008225-\n17 .2024 .8 .13 .0301, que determinou sua posse .\n \nTORNA SEM EFEITO o ato que tornou sem efeito a nomeação \nordinária de Patrícia Regina do Carmo - Inscrição n .º 24254, publicado \nno Diário Oficial do Estado de 17 de novembro de 2021, no que se \nrefere ao concurso público regido pelo Edital SEPLAG/SEE n .º \n01/2011, da Secretaria de Estado de Educação, em cumprimento à \nsentença proferida na Ação Ordinária n .º 5182832-45 .2016 .8 .13 .0024, \nque determinou sua posse .\n \nPELA SECRETARIA DE ESTADO DE SAÚDE\n \nPela Fundação Hospitalar do Estado de Minas Gerais\n \nno uso de suas atribuições, declara extinta, a partir de 10/08/2026, \na prorrogação da disposição de VIVIANE BEATRIZ PORTO \nSILVEIRA, MASP 13892393, lotado(a) no(a) Fundação Hospitalar \ndo Estado de Minas Gerais, à(ao) FUNDAÇÃO DE ASSISTÊNCIA, \nESTUDO E PESQUISA DE UBERLÂNDIA - FAEPU, pelo período de \n25/05/2026 a 25/05/2031, para regularizar situação funcional .\n \nDocumento assinado eletronicamente com fundamento no art. 6º do Decreto nº 47.222, de 26 de julho de 2017.\nA autenticidade deste documento pode ser verificada no endereço http://www.jornalminasgerais.mg.gov.br/Autenticidade, sob o número 320261026344171262."
+          }
+        ],
+        "url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+        "evidence": [
+          {
+            "kind": "authorization",
+            "page": 2,
+            "passage": "Art. 3º – A Cemig Distribuição S.A. fica autorizada a promover a constituição de servidão no"
+          },
+          {
+            "kind": "workplace",
+            "page": 2,
+            "passage": "Atos do Governador\nArea: Saúde - Enfermagem\nLote de Vaga: Nível Central (Belo Horizonte)"
+          },
+          {
+            "kind": "selection",
+            "page": 2,
+            "passage": "candidato(s) aprovado(s) no concurso público de que trata o EDITAL"
+          },
+          {
+            "kind": "workplace",
+            "page": 2,
+            "passage": "Analista De Hematologia E Hemoterapia - Nível I - Grau A\nArea: Biomédico / Biólogo / Farmacêutico / Bioquímico - 40h\nLote de Vaga: Belo Horizonte"
+          },
+          {
+            "kind": "selection",
+            "page": 2,
+            "passage": "candidato(s) aprovado(s) no concurso público de que trata o EDITAL"
+          },
+          {
+            "kind": "amendment",
+            "page": 2,
+            "passage": "retifica o ato de concessão da Medalha Santos Dumont, publicado em"
+          },
+          {
+            "kind": "selection",
+            "page": 2,
+            "passage": "candidato(s) aprovado(s) no concurso público de que trata o Edital"
+          },
+          {
+            "kind": "selection",
+            "page": 2,
+            "passage": "candidato(s) aprovado(s) no concurso público de que trata o EDITAL"
+          },
+          {
+            "kind": "amendment",
+            "page": 2,
+            "passage": "RETIFICA o ato que retificou a nomeação ordinária de RIANE"
+          },
+          {
+            "kind": "dates",
+            "page": 2,
+            "passage": "RETIFICA o ato que retificou a nomeação ordinária de RIANE\nAPARECIDA AGUIAR - Inscrição n .º 5345030, publicado em 15 de\noutubro de 2026, na carreira de ANALISTA AMBIENTAL, no que se"
+          },
+          {
+            "kind": "selection",
+            "page": 2,
+            "passage": "refere ao concurso público regido pelo Edital SEPLAG n .º 04/2013,"
+          },
+          {
+            "kind": "amendment",
+            "page": 2,
+            "passage": "05 .2023 .8 .13 .0433, RETIFICA o ato publicado em 25 de agosto"
+          },
+          {
+            "kind": "dates",
+            "page": 2,
+            "passage": "de 2026, referente à nomeação ordinária de VERÔNICA SANTOS\nMORAIS - Inscrição n .º 9925, por erro material .\nONDE SE LÊ: 28 de novembro de 2018"
+          },
+          {
+            "kind": "dates",
+            "page": 2,
+            "passage": "MORAIS - Inscrição n .º 9925, por erro material .\nONDE SE LÊ: 28 de novembro de 2018\nLEIA-SE: 25 de novembro de 2009"
+          },
+          {
+            "kind": "selection",
+            "page": 2,
+            "passage": "julho de 2022, no que se refere ao concurso público regido pelo Edital"
+          },
+          {
+            "kind": "dates",
+            "page": 2,
+            "passage": "ordinária de NAYDE IRENE VITALINO DE MELO MATTOS -\nInscrição n.º 251625, publicado no Diário Oficial do Estado de 05 de\njulho de 2022, no que se refere ao concurso público regido pelo Edital"
+          },
+          {
+            "kind": "selection",
+            "page": 2,
+            "passage": "de 2024, no que se refere ao concurso público regido pelo EDITAL"
+          },
+          {
+            "kind": "dates",
+            "page": 2,
+            "passage": "ordinária de ALAN CASSIO DE ALMEIDA SILV A - Inscrição n .º\n550003328, publicado no Diário Oficial do Estado de 15 de novembro\nde 2024, no que se refere ao concurso público regido pelo EDITAL"
+          },
+          {
+            "kind": "dates",
+            "page": 2,
+            "passage": "TORNA SEM EFEITO o ato que tornou sem efeito a nomeação\nordinária de Patrícia Regina do Carmo - Inscrição n .º 24254, publicado\nno Diário Oficial do Estado de 17 de novembro de 2021, no que se"
+          },
+          {
+            "kind": "selection",
+            "page": 2,
+            "passage": "refere ao concurso público regido pelo Edital SEPLAG/SEE n .º"
+          }
+        ],
+        "links": [],
+        "kind": "gazette_page"
+      }
+    ],
+    "document_errors": [],
+    "assessment": {
+      "fields": {
+        "jurisdiction": "mg",
+        "status": "published",
+        "role_status": "unconfirmed",
+        "workplace": null,
+        "regime": "unknown",
+        "selection_kind": "concurso",
+        "registration_deadline": null
+      },
+      "evidence": {
+        "selection_kind": [
+          {
+            "passage": "candidato(s) aprovado(s) no concurso público de que trata o EDITAL",
+            "source_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+            "page": 2
+          },
+          {
+            "passage": "candidato(s) aprovado(s) no concurso público de que trata o EDITAL",
+            "source_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+            "page": 2
+          },
+          {
+            "passage": "candidato(s) aprovado(s) no concurso público de que trata o Edital",
+            "source_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+            "page": 2
+          },
+          {
+            "passage": "candidato(s) aprovado(s) no concurso público de que trata o EDITAL",
+            "source_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+            "page": 2
+          },
+          {
+            "passage": "refere ao concurso público regido pelo Edital SEPLAG n .º 04/2013,",
+            "source_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+            "page": 2
+          },
+          {
+            "passage": "julho de 2022, no que se refere ao concurso público regido pelo Edital",
+            "source_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+            "page": 2
+          },
+          {
+            "passage": "ordinária de NAYDE IRENE VITALINO DE MELO MATTOS -\nInscrição n.º 251625, publicado no Diário Oficial do Estado de 05 de\njulho de 2022, no que se refere ao concurso público regido pelo Edital",
+            "source_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+            "page": 2
+          },
+          {
+            "passage": "de 2024, no que se refere ao concurso público regido pelo EDITAL",
+            "source_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+            "page": 2
+          },
+          {
+            "passage": "ordinária de ALAN CASSIO DE ALMEIDA SILV A - Inscrição n .º\n550003328, publicado no Diário Oficial do Estado de 15 de novembro\nde 2024, no que se refere ao concurso público regido pelo EDITAL",
+            "source_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+            "page": 2
+          },
+          {
+            "passage": "refere ao concurso público regido pelo Edital SEPLAG/SEE n .º",
+            "source_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+            "page": 2
+          }
+        ]
+      },
+      "missing": [
+        "act_boundary",
+        "single_contest_document",
+        "role_status",
+        "regime",
+        "registration_deadline"
+      ],
+      "category": "review",
+      "auto_publish": false,
+      "source_url": "https://www.jornalminasgerais.mg.gov.br/edicao-do-dia?dados=%7B%22dataPublicacao%22%3A%222026-10-27T00%3A00%3A00%22%2C%22idCadernoEdicaoSelecionado%22%3A331268%2C%22paginaSelecionada%22%3A2%2C%22textoPesquisa%22%3A%22concurso%22%7D",
+      "version": 1
+    }
+  }
+}

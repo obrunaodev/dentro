@@ -1,0 +1,78 @@
+x-worker: &worker
+  image: ${DENTRO_IMAGE:-dentro-runtime:local}
+  init: true
+  environment: &worker_environment
+    DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the PostgreSQL connection URI}
+  volumes:
+    - app_data:/data
+  depends_on:
+    registry-init:
+      condition: service_completed_successfully
+  stop_grace_period: 120s
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dentro
+      POSTGRES_USER: dentro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dentro -d dentro"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  registry-init:
+    image: ${DENTRO_IMAGE:-dentro-runtime:local}
+    command: ["python", "-m", "app.bootstrap_registry"]
+    environment: *worker_environment
+    volumes:
+      - app_data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    image: ${DENTRO_IMAGE:-dentro-runtime:local}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the PostgreSQL connection URI}
+      DENTRO_BOOTSTRAP_PASSWORD: ${DENTRO_BOOTSTRAP_PASSWORD:-}
+      DENTRO_ALLOWED_ORIGINS: ${DENTRO_ALLOWED_ORIGINS:-http://localhost:5173}
+      DENTRO_SECURE_COOKIE: ${DENTRO_SECURE_COOKIE:-1}
+      DENTRO_OLLAMA_URL: ${DENTRO_OLLAMA_URL:-http://host.docker.internal:11434}
+      DENTRO_OLLAMA_MODEL: ${DENTRO_OLLAMA_MODEL:-qwen3:30b-a3b}
+    ports:
+      - "127.0.0.1:${DENTRO_API_PORT:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - app_data:/data
+    depends_on:
+      registry-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  scheduler:
+    <<: *worker
+    command: ["python", "-m", "app.dispatcher"]
+
+  collection-worker:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "collection", "--concurrency", "${DENTRO_COLLECTION_CONCURRENCY:-2}"]
+
+  coverage-worker:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "coverage", "--concurrency", "1"]
+
+volumes:
+  postgres_data:
+  app_data:

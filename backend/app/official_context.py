@@ -1,0 +1,52 @@
+"""Expose collected official evidence without exposing private study documents."""
+import hashlib
+
+from .notice_details import document_notice_matches
+
+
+def _belongs_to_contest(observation, document):
+    if document.get('relationship') == 'unassociated':
+        return False
+    if (observation.get('relationship') in ('same_contest', 'similar')
+            or document.get('relationship') in ('same_contest', 'similar')):
+        return True
+    return document_notice_matches(observation, document) is not False
+
+
+def official_documents(observations: list[dict]) -> list[dict]:
+    """Merge collected versions by URL, retaining the latest successfully extracted pages."""
+    documents = {}
+    for observation in observations:
+        for document in observation.get('documents', []):
+            if not _belongs_to_contest(observation, document):
+                documents.pop(document['url'], None)
+                continue
+            url = document['url']
+            previous = documents.get(url)
+            if (previous and previous.get('pages') and not document.get('pages')
+                    and previous.get('sha256') == document.get('sha256')):
+                continue
+            documents[url] = {**document, 'id': 'official-' + hashlib.sha256(url.encode()).hexdigest()[:24],
+                              'title': document.get('title') or document.get('label') or observation['title'],
+                              'relationship': document.get('relationship') or observation.get('relationship'),
+                              'observation_url': observation['url']}
+        if observation.get('excerpt') and not observation.get('documents'):
+            url = observation.get('workbook_url') or observation['url']
+            if url in documents and documents[url].get('pages'):
+                continue
+            location = observation.get('page') or 'trecho'
+            if observation.get('sheet') and observation.get('row'):
+                location = f"{observation['sheet']}, linha {observation['row']}"
+            documents[url] = {'id': 'official-' + hashlib.sha256(url.encode()).hexdigest()[:24],
+                              'url': url, 'title': observation['title'], 'kind': 'publication',
+                              'status': 'excerpt_only', 'pages': [{'page': location,
+                                                                   'text': observation['excerpt']}],
+                              'observation_url': observation['url']}
+    return list(documents.values())
+
+
+def document_metadata(documents: list[dict]) -> list[dict]:
+    """Return source links and extraction status while keeping full text server-side."""
+    keys = ('id', 'url', 'title', 'kind', 'status', 'sha256', 'observation_url', 'relationship', 'text_normalization')
+    return [{**{key: document[key] for key in keys if key in document},
+             'extracted_pages': len(document.get('pages', []))} for document in documents]

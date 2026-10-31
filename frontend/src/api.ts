@@ -1,0 +1,399 @@
+import type { LifecycleStage } from './catalog-lifecycle';
+
+export interface LifecycleEvidence {
+  source_url: string; page: number | string | null; passage: string;
+  value?: string; precision?: 'day' | 'minute';
+}
+
+export type LifecycleBasis = 'official_authorization' | 'official_opening_notice' | 'official_registration_dates' | 'official_registration_deadline' | 'reviewed_status' | 'elapsed_exam_date' | 'official_exam_completion' | 'official_final_homologation';
+
+export interface ContestLifecycle {
+  stage: LifecycleStage | 'exam_completed'; as_of: string; basis: LifecycleBasis;
+  registration_opens_at: string | null; registration_closes_at: string | null; exam_date: string | null;
+  exam_dates?: string[];
+  evidence?: { registration_opening: LifecycleEvidence[]; registration_deadline: LifecycleEvidence[]; exam_schedule: LifecycleEvidence[]; exam_completion: LifecycleEvidence[]; finalization: LifecycleEvidence[] };
+  unknown_fields: string[];
+  exam_completion_unconfirmed?: boolean;
+  schedule_interrupted?: boolean;
+  interruption_evidence?: LifecycleEvidence[];
+  conflicts?: string[];
+}
+
+export interface CatalogItem {
+  catalog_included?: boolean;
+  profile_analysis_allowed?: boolean;
+  location_unconfirmed?: boolean;
+  branch_unconfirmed?: boolean;
+  branch?: GovernmentBranch;
+  id: string;
+  title: string;
+  institution: string;
+  jurisdiction: RegionalScope;
+  status: string;
+  role_status: string;
+  workplace: string | null;
+  regime: string | null;
+  source_url: string;
+  selection_kind?: string;
+  revision?: number;
+  registration_deadline?: string | null;
+  history?: { title: string; status: string; registration_deadline: string | null; source_url: string; recorded_at: string }[];
+  source_checked_at?: string | null;
+  source_published_at?: string | null;
+  source_location?: { page?: number | string; sheet?: string; row?: number | string; workbook_url?: string };
+  verification?: string;
+  category?: string;
+  search_aliases?: string[];
+  lifecycle?: ContestLifecycle;
+  details?: {
+    branch?: GovernmentBranch;
+    geography?: { jurisdiction?: RegionalScope; state?: string | null; state_code?: string | null; municipality_id?: string | null };
+    notice_id?: string | null; notice_url?: string; notice_sha256?: string | null;
+    banca?: { name: string; source_url: string; page: number | string | null; passage: string } | null;
+    it_roles?: { title: string; source_url: string; page: number | string | null; passage: string }[];
+    diary_origin?: { source?: string; act_url?: string; edition_url?: string; published_at?: string; page?: number | string } | null;
+  } | null;
+}
+
+export interface CollectionCoverage {
+  catalog_revision?: string | null;
+  configured_sources?: number;
+  gaps?: { source_id: string; label: string; status: 'pending' | 'failed' | 'partial' | 'missing'; limitation: string }[];
+  unique_publications: number; isolated_acts: number; unique_documents: number; extracted_documents: number;
+  identified_contests: number; confirmed_it_leads: number; published_contests: number; pending_review_contests: number;
+  review_reasons: Record<string, number>;
+  sources: { source_id: string; unique_publications: number; unique_documents: number; extracted_documents: number;
+    pending_parents: number; last_checked_at: string | null;
+    backfill: { windows_completed?: number; windows_total?: number; complete?: boolean } | null }[];
+}
+
+export type RegionalScope = 'federal' | 'state' | 'municipal';
+export type GovernmentBranch = 'executive' | 'legislative' | 'judiciary' | 'independent';
+
+export interface RegionalState {
+  code: string; name: string; cities: { id: string; name: string }[];
+}
+
+export interface RegionalPreferences {
+  scopes: RegionalScope[]; states: RegionalState[]; branches: GovernmentBranch[];
+  search_terms: string[]; role_terms: string[]; configured: boolean; updated_at: string | null;
+}
+
+export interface ResearchReference {
+  label: string; generated_at: string; search_terms: string[]; role_terms: string[]; limitation: string;
+  provenance: { label: string; url: string; sha256: string }[];
+}
+
+export interface SourceReference {
+  generated_at: string;
+  national_summary: { states: number; municipalities: number; sources: number; municipalities_with_discovered_sources: number; complete: boolean };
+  items: { id: string; label: string; url: string; branch: GovernmentBranch; kind: string;
+    provenance_url: string; status: string; collection_status: string; definition: SourceDefinition | null }[];
+  coverage: { jurisdiction: RegionalScope; territory: string | null; branch: GovernmentBranch; status: string; source_count: number; verified_collection: boolean }[];
+}
+
+export interface StateDirectoryEntry { id: string; code: string; name: string }
+export interface CityDirectoryEntry { id: string; name: string; state_code: string }
+
+export interface OfficialDocument {
+  id: string; url: string; title: string; kind?: string; status: string; extracted_pages: number;
+  relationship?: 'same_contest' | 'similar' | null;
+  text_normalization?: { code: string; nul_replacements: number; unpaired_surrogate_replacements: number; surrogate_pairs_decoded: number };
+}
+
+export interface SourceDefinition {
+  registry_id?: string;
+  id: string; label: string; url: string; adapter: 'html' | 'json' | 'spreadsheet';
+  jurisdiction: RegionalScope; branch: GovernmentBranch; role: 'gazette' | 'institution' | 'authorization';
+  geography: { jurisdiction: RegionalScope; state: string | null; municipality_id: string | null; state_name?: string };
+  allowed_hosts: string[]; path_prefix: string; config: Record<string, unknown>; enabled: boolean; coverage?: string;
+}
+
+export interface StudyDocument {
+  id: string;
+  title: string;
+  extracted_pages: number;
+  status: string;
+}
+
+export interface ChatReply {
+  answer: string;
+  citations: { document_id: string; title: string; page: number | string | null; source_url?: string }[];
+  context_notice?: string | null;
+  unsupported_citations: boolean;
+}
+
+export interface SourceRun {
+  id: number; source_id: string; source: string; status: string; checked_at: string; url: string; sha256: string | null; limitation: string | null;
+  sweep_complete?: boolean;
+  search_batch?: { pages_processed: number; total_pages: number | null; listing_complete: boolean };
+  document_batch?: { offset: number; processed: number; total_candidates: number; next_offset: number };
+}
+
+export interface SourceStatus {
+  source_id: string;
+  last_attempt: SourceRun | null;
+  last_success: SourceRun | null;
+  document_retries?: { url: string; attempts: number; next_retry_at: string }[];
+}
+
+export interface SourceChange {
+  id: number; source_id: string; run_id: number; url: string; change: 'new' | 'changed';
+  previous_sha256: string | null; sha256: string; checked_at: string;
+}
+
+export interface Observation {
+  id: number; run_id: number; title: string; url: string; published_at: string | null; excerpt: string; page: number | null; institution: string | null;
+  sheet?: string; row?: number | string; workbook_url?: string;
+  documents?: { url: string; status: string; error?: string; text_normalization?: OfficialDocument['text_normalization']; evidence: { kind: string; page: number | null; passage: string }[] }[];
+  document_errors?: { url: string; error: string }[];
+  assessment?: { category: string; missing: string[]; fields: Record<string, unknown>; auto_publish: boolean };
+}
+
+export interface Catalog {
+  items: CatalogItem[];
+  last_published_at: string | null;
+  catalog_revision?: string;
+  catalog_window?: { years: 4; from_date: string; as_of: string };
+}
+
+const base = import.meta.env.VITE_API_BASE_URL || '';
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await fetch(`${base}${path}`, { credentials: 'include', ...options });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    const detail = body && typeof body.detail === 'string' ? body.detail : `Não foi possível concluir a operação (${response.status}).`;
+    throw new Error(detail);
+  }
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
+}
+
+function validateCatalog(value: unknown): Catalog {
+  if (!value || typeof value !== 'object') throw new Error('Catálogo inválido.');
+  const catalog = value as Record<string, unknown>;
+  if (!Array.isArray(catalog.items) || !(catalog.last_published_at === null || typeof catalog.last_published_at === 'string')) {
+    throw new Error('Catálogo inválido.');
+  }
+  if (catalog.catalog_revision !== undefined && typeof catalog.catalog_revision !== 'string') throw new Error('Revisão do catálogo inválida.');
+  if (catalog.catalog_window !== undefined) {
+    const window = catalog.catalog_window as Record<string, unknown>;
+    if (!window || typeof window !== 'object' || window.years !== 4 ||
+        typeof window.from_date !== 'string' || typeof window.as_of !== 'string') throw new Error('Período do catálogo inválido.');
+  }
+  for (const entry of catalog.items) {
+    if (!entry || typeof entry !== 'object') throw new Error('Item de catálogo inválido.');
+    const item = entry as Record<string, unknown>;
+    for (const field of ['profile_analysis_allowed', 'location_unconfirmed', 'branch_unconfirmed']) {
+      if (item[field] !== undefined && typeof item[field] !== 'boolean') throw new Error('Elegibilidade do concurso inválida.');
+    }
+    if (item.branch !== undefined && !['executive', 'legislative', 'judiciary', 'independent'].includes(String(item.branch))) throw new Error('Poder do concurso inválido.');
+    if (!['id', 'title', 'institution', 'jurisdiction', 'status', 'role_status', 'source_url'].every(key => typeof item[key] === 'string') ||
+        !['federal', 'state', 'municipal'].includes(String(item.jurisdiction)) || !['workplace', 'regime'].every(key => item[key] === null || typeof item[key] === 'string')) {
+      throw new Error('Item de catálogo inválido.');
+    }
+    if (item.registration_deadline !== undefined && item.registration_deadline !== null && typeof item.registration_deadline !== 'string') throw new Error('Prazo inválido.');
+    if (item.revision !== undefined && (!Number.isSafeInteger(item.revision) || (item.revision as number) < 0)) throw new Error('Revisão inválida.');
+    if (item.history !== undefined && (!Array.isArray(item.history) || item.history.some(entry =>
+      !entry || typeof entry !== 'object' || !['title', 'status', 'source_url', 'recorded_at'].every(key => typeof entry[key] === 'string') ||
+      !(entry.registration_deadline === null || typeof entry.registration_deadline === 'string')))) throw new Error('Histórico inválido.');
+    if (item.details !== undefined && item.details !== null) validateNoticeDetails(item.details);
+    if (item.search_aliases !== undefined && (!Array.isArray(item.search_aliases) || item.search_aliases.some(alias => typeof alias !== 'string'))) throw new Error('Siglas de busca inválidas.');
+    if (item.lifecycle !== undefined) validateLifecycle(item.lifecycle);
+  }
+  return value as Catalog;
+}
+
+function validSource(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  try { return ['https:', 'http:'].includes(new URL(value).protocol); }
+  catch { return false; }
+}
+
+function validateLifecycle(value: unknown): void {
+  if (!value || typeof value !== 'object') throw new Error('Situação do concurso inválida.');
+  const lifecycle = value as Record<string, unknown>;
+  if (!['authorized', 'published', 'registration_open', 'registration_closed', 'exam_completed', 'finalized'].includes(String(lifecycle.stage)) ||
+      typeof lifecycle.as_of !== 'string' || !['official_authorization', 'official_opening_notice', 'official_registration_dates', 'official_registration_deadline', 'reviewed_status', 'elapsed_exam_date', 'official_exam_completion', 'official_final_homologation'].includes(String(lifecycle.basis)) ||
+      !['registration_opens_at', 'registration_closes_at', 'exam_date'].every(key => lifecycle[key] === null || typeof lifecycle[key] === 'string') ||
+      (lifecycle.exam_dates !== undefined && (!Array.isArray(lifecycle.exam_dates) || lifecycle.exam_dates.some(value => typeof value !== 'string'))) ||
+      !Array.isArray(lifecycle.unknown_fields) || lifecycle.unknown_fields.some(field => typeof field !== 'string') ||
+      (lifecycle.exam_completion_unconfirmed !== undefined && typeof lifecycle.exam_completion_unconfirmed !== 'boolean') ||
+      (lifecycle.schedule_interrupted !== undefined && typeof lifecycle.schedule_interrupted !== 'boolean') ||
+      (lifecycle.conflicts !== undefined && (!Array.isArray(lifecycle.conflicts) || lifecycle.conflicts.some(field => typeof field !== 'string')))) throw new Error('Situação do concurso inválida.');
+  const groups: unknown[] = [];
+  if (lifecycle.evidence !== undefined) {
+    if (!lifecycle.evidence || typeof lifecycle.evidence !== 'object') throw new Error('Evidência da situação inválida.');
+    const evidence = lifecycle.evidence as Record<string, unknown>;
+    groups.push(...['registration_opening', 'registration_deadline', 'exam_schedule', 'exam_completion', 'finalization'].map(key => evidence[key]));
+  }
+  if (lifecycle.interruption_evidence !== undefined) groups.push(lifecycle.interruption_evidence);
+  for (const passages of groups) {
+    if (!Array.isArray(passages) || passages.some(passage => !passage || typeof passage !== 'object' ||
+        !validSource(passage.source_url) || typeof passage.passage !== 'string' ||
+        !(passage.page === null || typeof passage.page === 'number' || typeof passage.page === 'string') ||
+        (passage.value !== undefined && typeof passage.value !== 'string') ||
+        (passage.precision !== undefined && !['day', 'minute'].includes(passage.precision)))) throw new Error('Evidência da situação inválida.');
+  }
+}
+
+function validateNoticeDetails(value: unknown): void {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Evidência do edital inválida.');
+  const details = value as Record<string, unknown>;
+  if (details.branch !== undefined && !['executive', 'legislative', 'judiciary', 'independent'].includes(String(details.branch))) throw new Error('Poder do concurso inválido.');
+  if (details.geography !== undefined) validateGeographicEvidence(details.geography);
+  // Regional classification also exists before an opening notice has been published.
+  if (!['notice_id', 'notice_url', 'notice_sha256', 'banca', 'it_roles', 'diary_origin'].some(field => field in details)) return;
+  if (!(details.notice_id === null || typeof details.notice_id === 'string') || !validSource(details.notice_url) ||
+      !Array.isArray(details.it_roles) || details.it_roles.some(role => !role || typeof role !== 'object' ||
+        typeof role.title !== 'string' || !validSource(role.source_url))) throw new Error('Evidência do edital inválida.');
+  if (details.banca !== null && (!details.banca || typeof details.banca !== 'object' ||
+      typeof (details.banca as Record<string, unknown>).name !== 'string' ||
+      !validSource((details.banca as Record<string, unknown>).source_url))) throw new Error('Banca inválida.');
+  if (details.diary_origin !== null && (!details.diary_origin || typeof details.diary_origin !== 'object')) throw new Error('Origem no diário inválida.');
+  const origin = details.diary_origin as Record<string, unknown> | null;
+  if (origin?.act_url !== undefined && !validSource(origin.act_url)) throw new Error('Origem no diário inválida.');
+}
+
+function validateGeographicEvidence(value: unknown): void {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Geografia do concurso inválida.');
+  const geography = value as Record<string, unknown>;
+  if (geography.jurisdiction !== undefined && !['federal', 'state', 'municipal'].includes(String(geography.jurisdiction))) throw new Error('Geografia do concurso inválida.');
+  for (const field of ['state', 'state_code']) {
+    const code = geography[field];
+    if (code !== undefined && code !== null && (typeof code !== 'string' || !/^[A-Z]{2}$/.test(code))) throw new Error('Geografia do concurso inválida.');
+  }
+  const municipality = geography.municipality_id;
+  if (municipality !== undefined && municipality !== null && (typeof municipality !== 'string' || !/^\d{7}$/.test(municipality))) throw new Error('Geografia do concurso inválida.');
+}
+
+function validateRegions(value: unknown): RegionalPreferences {
+  if (!value || typeof value !== 'object') throw new Error('Configuração regional inválida.');
+  const preferences = value as Record<string, unknown>;
+  if (!Array.isArray(preferences.scopes) || preferences.scopes.some(scope => !['federal', 'state', 'municipal'].includes(String(scope))) ||
+      new Set(preferences.scopes).size !== preferences.scopes.length || !Array.isArray(preferences.states) || preferences.states.length > 3 ||
+      typeof preferences.configured !== 'boolean' || !(preferences.updated_at === null || typeof preferences.updated_at === 'string')) throw new Error('Configuração regional inválida.');
+  if (!Array.isArray(preferences.branches) || preferences.branches.some(branch => !['executive', 'legislative', 'judiciary', 'independent'].includes(String(branch))) ||
+      new Set(preferences.branches).size !== preferences.branches.length ||
+      !['search_terms', 'role_terms'].every(field => Array.isArray(preferences[field]) &&
+        (preferences[field] as unknown[]).every(term => typeof term === 'string' && term.trim().length > 0))) throw new Error('Configuração de pesquisa inválida.');
+  for (const entry of preferences.states) {
+    if (!entry || typeof entry !== 'object' || !/^[A-Z]{2}$/.test(entry.code) || typeof entry.name !== 'string' ||
+        !Array.isArray(entry.cities) || entry.cities.length > 3 || entry.cities.some((city: { id?: unknown; name?: unknown } | null) =>
+          !city || typeof city.id !== 'string' || !/^\d{7}$/.test(city.id) || typeof city.name !== 'string')) throw new Error('Configuração regional inválida.');
+  }
+  return value as RegionalPreferences;
+}
+
+function validateSources(value: unknown): { items: SourceDefinition[] } {
+  if (!value || typeof value !== 'object' || !Array.isArray((value as { items?: unknown }).items)) throw new Error('Fontes de pesquisa inválidas.');
+  for (const source of (value as { items: Record<string, unknown>[] }).items) {
+    if (!source || typeof source !== 'object' || !['id', 'label', 'path_prefix'].every(field => typeof source[field] === 'string') || !validSource(source.url) ||
+        !['html', 'json', 'spreadsheet'].includes(String(source.adapter)) || !['federal', 'state', 'municipal'].includes(String(source.jurisdiction)) ||
+        !['executive', 'legislative', 'judiciary', 'independent'].includes(String(source.branch)) || !['gazette', 'institution', 'authorization'].includes(String(source.role)) ||
+        typeof source.enabled !== 'boolean' || !Array.isArray(source.allowed_hosts) || source.allowed_hosts.some(host => typeof host !== 'string') ||
+        !source.config || typeof source.config !== 'object' || Array.isArray(source.config)) throw new Error('Fonte de pesquisa inválida.');
+    validateGeographicEvidence(source.geography);
+    const geography = source.geography as Record<string, unknown>;
+    if (geography.jurisdiction !== source.jurisdiction || !('state' in geography) || !('municipality_id' in geography)) throw new Error('Geografia da fonte inválida.');
+  }
+  return value as { items: SourceDefinition[] };
+}
+
+function validateResearchReference(value: unknown): ResearchReference {
+  if (!value || typeof value !== 'object') throw new Error('Vocabulário de referência inválido.');
+  const data = value as Record<string, unknown>;
+  if (!['label', 'generated_at', 'limitation'].every(key => typeof data[key] === 'string') ||
+      !['search_terms', 'role_terms'].every(key => Array.isArray(data[key]) && (data[key] as unknown[]).every(term => typeof term === 'string' && term.trim())) ||
+      !Array.isArray(data.provenance) || data.provenance.some(item => !item || typeof item !== 'object' ||
+        typeof item.label !== 'string' || !validSource(item.url) || typeof item.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(item.sha256))) throw new Error('Vocabulário de referência inválido.');
+  return value as ResearchReference;
+}
+
+function validateSourceReference(value: unknown): SourceReference {
+  if (!value || typeof value !== 'object') throw new Error('Inventário de referência inválido.');
+  const data = value as Record<string, unknown>;
+  if (!Array.isArray(data.items) || !Array.isArray(data.coverage) || !data.national_summary || typeof data.national_summary !== 'object' || typeof data.generated_at !== 'string') throw new Error('Inventário de referência inválido.');
+  for (const item of data.items) {
+    if (!item || typeof item !== 'object' || !['id', 'label', 'url', 'kind', 'branch', 'collection_status'].every(key => typeof item[key] === 'string') ||
+        !/^https?:\/\//.test(item.url) || !validSource(item.provenance_url)) throw new Error('Canal de referência inválido.');
+    if (item.definition !== null) validateSources({ items: [item.definition] });
+  }
+  return value as SourceReference;
+}
+
+export const api = {
+  coverage: () => request<CollectionCoverage>('/api/coverage'),
+  refreshRegions: () => request<{ queued: boolean; source_count: number }>('/api/collection/refresh', { method: 'POST' }),
+  catalog: async () => validateCatalog(await request<unknown>('/api/catalog', { cache: 'no-store' })),
+  regions: async () => validateRegions(await request<unknown>('/api/preferences/regions')),
+  saveRegions: async (preferences: Pick<RegionalPreferences, 'scopes' | 'states' | 'branches' | 'search_terms' | 'role_terms'>) => validateRegions(
+    await request<unknown>('/api/preferences/regions', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ scopes: preferences.scopes, branches: preferences.branches, search_terms: preferences.search_terms, role_terms: preferences.role_terms,
+        states: preferences.states.map(state => ({ code: state.code, cities: state.cities.map(city => ({ id: city.id })) })) }) })),
+  researchSources: async () => validateSources(await request<unknown>('/api/preferences/sources')),
+  researchReference: async () => validateResearchReference(await request<unknown>('/api/reference/research')),
+  sourceReference: async () => validateSourceReference(await request<unknown>('/api/reference/sources')),
+  saveResearchSources: async (items: SourceDefinition[]) => validateSources(await request<unknown>('/api/preferences/sources', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items }),
+  })),
+  states: async () => {
+    const value = await request<{ items: unknown[] }>('/api/regions/states');
+    if (!Array.isArray(value?.items) || value.items.some(entry => !entry || typeof entry !== 'object' ||
+      !['id', 'code', 'name'].every(key => typeof (entry as Record<string, unknown>)[key] === 'string'))) throw new Error('Lista de estados inválida.');
+    return value as { items: StateDirectoryEntry[] };
+  },
+  cities: async (state: string) => {
+    const value = await request<{ items: unknown[] }>(`/api/regions/states/${encodeURIComponent(state)}/cities`);
+    if (!Array.isArray(value?.items) || value.items.some(entry => !entry || typeof entry !== 'object' ||
+      !['id', 'name', 'state_code'].every(key => typeof (entry as Record<string, unknown>)[key] === 'string'))) throw new Error('Lista de cidades inválida.');
+    return value as { items: CityDirectoryEntry[] };
+  },
+  detail: (id: string) => request<CatalogItem>(`/api/catalog/${encodeURIComponent(id)}`),
+  officialDocuments: (id: string) => request<{ items: OfficialDocument[] }>(`/api/catalog/${encodeURIComponent(id)}/documents`),
+  saved: async () => {
+    const value = await request<unknown>('/api/saved');
+    if (!value || typeof value !== 'object' || !Array.isArray((value as { items?: unknown }).items) ||
+        (value as { items: unknown[] }).items.some(item => typeof item !== 'string')) throw new Error('Concursos acompanhados inválidos.');
+    return value as { items: string[] };
+  },
+  save: (opportunity_id: string) => request<{ ok: boolean }>('/api/saved', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ opportunity_id }),
+  }),
+  unsave: (opportunity_id: string) => request<{ ok: boolean }>(`/api/saved/${encodeURIComponent(opportunity_id)}`, { method: 'DELETE' }),
+  fetchHistory: (opportunity_id: string) => request<{ queued: boolean; limitation: string }>('/api/admin/history', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ opportunity_id }),
+  }),
+  login: (username: string, password: string) => request<{ username: string }>('/api/auth/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }),
+  }),
+  logout: () => request<unknown>('/api/auth/logout', { method: 'POST' }),
+  sourceRuns: () => request<{ items: SourceRun[] }>('/api/admin/source-runs'),
+  sources: () => request<{ items: SourceDefinition[] }>('/api/admin/sources'),
+  sourceStatus: () => request<{ items: SourceStatus[] }>('/api/admin/source-status'),
+  sourceChanges: () => request<{ items: SourceChange[] }>('/api/admin/source-changes'),
+  observations: (before_id?: number) => request<{ items: Observation[]; next_cursor: number | null }>(
+    '/api/admin/observations' + (before_id === undefined ? '' : `?before_id=${before_id}`)),
+  reviewTargets: () => request<{ items: CatalogItem[] }>('/api/admin/opportunities'),
+  review: (data: { observation_id: number; evidence_document_url: string; opportunity_id?: string; expected_revision?: number; title: string; institution: string; jurisdiction: string; state_code?: string | null; municipality_id?: string | null; status: string; role_status: string; workplace: string | null; regime: string; selection_kind: string; registration_deadline?: string | null }) => request<CatalogItem>('/api/admin/review', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+  }),
+  refresh: (source_id: string, lookback_days = 7) => request<{ queued: boolean; limitation: string }>('/api/admin/refresh', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ source_id, lookback_days }),
+  }),
+  me: () => request<{ username: string }>('/api/auth/me'),
+  profile: () => request<{ profile_text: string }>('/api/profile'),
+  documents: () => request<{ items: StudyDocument[] }>('/api/documents'),
+  upload: (file: File) => request<StudyDocument & { status: string }>('/api/documents', {
+    method: 'POST', headers: { 'Content-Type': 'application/pdf', 'X-Document-Title': encodeURIComponent(file.name) }, body: file,
+  }),
+  extract: (id: string) => request<{ id: string; status: string; extracted_pages: number }>(`/api/documents/${encodeURIComponent(id)}/extract`, { method: 'POST' }),
+  deleteDocument: (id: string) => request<{ ok: boolean }>(`/api/documents/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  chat: (question: string, document_ids: string[], include_profile: boolean, opportunity_id: string | null, official_document_ids: string[] | null = null) => request<ChatReply>('/api/chat', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, document_ids, include_profile, opportunity_id, official_document_ids }),
+  }),
+  saveProfile: (profile_text: string) => request<{ profile_text: string }>('/api/profile', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile_text }),
+  }),
+};

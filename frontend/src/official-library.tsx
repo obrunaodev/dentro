@@ -1,0 +1,105 @@
+import React, { useEffect, useState } from 'react';
+import { api, type OfficialDocument } from './api';
+
+const kinds: Record<string, string> = {
+  notice: 'Edital', edital: 'Edital', amendment: 'Retificação', exam: 'Prova',
+  answer_key: 'Gabarito', schedule: 'Cronograma', publication: 'Publicação oficial',
+};
+
+/** Show collected official documents and optionally select their chat context. */
+export function OfficialLibrary({ opportunityId, onSelection, allowHistory = false }: {
+  opportunityId: string; onSelection?: (ids: string[]) => void; allowHistory?: boolean;
+}) {
+  const [documents, setDocuments] = useState<OfficialDocument[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true); setError('');
+    void api.officialDocuments(opportunityId).then(result => {
+      if (!active) return;
+      const ids = result.items.filter(item => item.extracted_pages > 0).map(item => item.id);
+      setDocuments(result.items); setSelected(ids); onSelection?.(ids);
+    }).catch(() => { if (active) setError('Não foi possível consultar os documentos oficiais.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [opportunityId, version]);
+
+  function toggle(id: string, checked: boolean) {
+    const ids = checked ? [...selected, id] : selected.filter(item => item !== id);
+    setSelected(ids); onSelection?.(ids);
+  }
+
+  return <div className="document-list" aria-label="Documentos oficiais coletados">
+    <div className="eyebrow">EDITAIS, PROVAS E GABARITOS</div>
+    {allowHistory && <ContestHistory key={opportunityId} opportunityId={opportunityId} onCollected={() => setVersion(value => value + 1)} />}
+    {loading ? <p role="status">Consultando documentos coletados…</p> : error ? <p role="alert">{error}</p> :
+      !documents.length ? <p>Ainda não há documentos coletados para este concurso.</p> : documents.map(document =>
+        <div className="run-row" key={document.id}>
+          <strong>{kinds[document.kind || ''] || 'Documento oficial'} · {document.title}</strong>
+          {document.relationship === 'similar' && <span>Prova de outro órgão · confira a banca, o cargo e o conteúdo antes de comparar</span>}
+          <span>{document.extracted_pages ? `${document.extracted_pages} páginas disponíveis para consulta` : 'Texto ainda indisponível para o assistente'}</span>
+          {document.text_normalization && <span>Texto normalizado após extração · arquivo original preservado</span>}
+          <a className="text-button" href={document.url} target="_blank" rel="noreferrer">Abrir na fonte ↗</a>
+          {onSelection && <label className="check"><input type="checkbox" checked={selected.includes(document.id)} disabled={!document.extracted_pages}
+            onChange={event => toggle(document.id, event.target.checked)} /> Incluir na conversa</label>}
+        </div>)}
+  </div>;
+}
+
+function ContestHistory({ opportunityId, onCollected }: { opportunityId: string; onCollected: () => void }) {
+  const [followed, setFollowed] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [collecting, setCollecting] = useState(false);
+  const [message, setMessage] = useState('');
+  const [loadError, setLoadError] = useState(false);
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setFollowed(null); setLoadError(false);
+    void api.saved().then(result => {
+      if (active) setFollowed(result.items.includes(opportunityId));
+    }).catch(() => { if (active) setLoadError(true); });
+    return () => { active = false; };
+  }, [opportunityId, version]);
+
+  async function toggleFollowing() {
+    if (followed === null) return;
+    setSaving(true); setMessage('');
+    try {
+      if (followed) await api.unsave(opportunityId);
+      else await api.save(opportunityId);
+      setFollowed(!followed);
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível alterar os concursos acompanhados.'); }
+    finally { setSaving(false); }
+  }
+
+  async function fetchHistory() {
+    if (!followed || saving || collecting) return;
+    setCollecting(true); setMessage('');
+    try {
+      const result = await api.fetchHistory(opportunityId);
+      setMessage(result.limitation); onCollected();
+    } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível consultar o histórico.'); }
+    finally { setCollecting(false); }
+  }
+
+  return <div>
+    <div className="refresh-actions">
+      <button type="button" className="outline-button" disabled={followed === null || saving || collecting}
+        aria-pressed={followed === true} onClick={() => void toggleFollowing()}>
+        {saving ? 'Salvando…' : followed ? 'Deixar de acompanhar' : 'Acompanhar concurso'}</button>
+      <button type="button" className="outline-button" disabled={!followed || saving || collecting}
+        onClick={() => void fetchHistory()}>{collecting ? 'Buscando provas e gabaritos…' : 'Buscar provas anteriores e similares'} ↗</button>
+    </div>
+    <p>{followed === null && !loadError ? 'Consultando concursos acompanhados…' :
+      'A busca de provas anteriores e similares fica disponível para os concursos que você acompanha.'}</p>
+    {loadError && <p role="alert">Não foi possível consultar os concursos acompanhados. <button type="button" className="text-button"
+      onClick={() => setVersion(value => value + 1)}>Tentar novamente ↗</button></p>}
+    {message && <p role="status">{message}</p>}
+  </div>;
+}

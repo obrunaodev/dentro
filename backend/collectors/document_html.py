@@ -1,0 +1,74 @@
+"""Extract visible document text and source-local link context from HTML."""
+from html.parser import HTMLParser
+
+class DocumentHTML(HTMLParser):
+    def __init__(self, scoped_class=None):
+        super().__init__(convert_charrefs=True)
+        self.parts, self.links, self.labeled_links = [], [], []
+        self.ignored = 0
+        self.anchor, self.anchor_text = None, []
+        self.scoped_class, self.scope_depth, self.scope_found = scoped_class, 0, False
+        self.blocks, self.link_contexts = [], {}
+        self.headings, self.heading_parts = [], None
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if self.scoped_class:
+            if tag == 'div' and self.scoped_class in dict(attrs).get('class', '').split():
+                self.scope_depth, self.scope_found = 1, True
+            elif not self.scope_depth:
+                return
+            elif tag == 'div':
+                self.scope_depth += 1
+        if tag in ('iframe', 'embed', 'object'):
+            href = attributes.get('data' if tag == 'object' else 'src')
+            if href:
+                self.labeled_links.append((href, attributes.get('title', 'Documento oficial')))
+        if tag in ('script', 'style', 'noscript'):
+            self.ignored += 1
+        if tag in ('h1', 'h2', 'h3'):
+            self.heading_parts = []
+        if tag in ('div', 'article', 'li', 'tr'):
+            self.blocks.append({'tag': tag, 'text': [], 'links': []})
+        if tag == 'a':
+            href = dict(attrs).get('href')
+            if href:
+                self.links.append(href)
+                self.anchor, self.anchor_text = href, []
+        if tag in ('p', 'div', 'br', 'tr', 'li', 'h1', 'h2', 'h3'):
+            self.parts.append('\n')
+
+    def handle_endtag(self, tag):
+        if self.scoped_class and not self.scope_depth:
+            return
+        if tag == 'a' and self.anchor is not None:
+            self.labeled_links.append((self.anchor, ' '.join(''.join(self.anchor_text).split())))
+            for block in self.blocks:
+                block['links'].append(len(self.labeled_links) - 1)
+            self.anchor, self.anchor_text = None, []
+        if tag in ('script', 'style', 'noscript') and self.ignored:
+            self.ignored -= 1
+        if tag in ('h1', 'h2', 'h3') and self.heading_parts is not None:
+            self.headings.append(' '.join(''.join(self.heading_parts).split()))
+            self.heading_parts = None
+        if tag in ('p', 'div', 'tr', 'li', 'h1', 'h2', 'h3'):
+            self.parts.append('\n')
+        if self.blocks and tag == self.blocks[-1]['tag']:
+            block = self.blocks.pop()
+            context = ' '.join(' '.join(block['text']).split())
+            if 20 <= len(context) <= 1800:
+                for index in block['links']:
+                    self.link_contexts.setdefault(index, context)
+        if self.scoped_class and tag == 'div':
+            self.scope_depth -= 1
+
+    def handle_data(self, text):
+        if not self.ignored and (not self.scoped_class or self.scope_depth):
+            self.parts.append(text)
+            if self.heading_parts is not None:
+                self.heading_parts.append(text)
+            for block in self.blocks:
+                block['text'].append(text)
+            if self.anchor is not None:
+                self.anchor_text.append(text)
+

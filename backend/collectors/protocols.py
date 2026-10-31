@@ -1,0 +1,199 @@
+"""Interpret declarative public listing protocols without publisher-specific routes."""
+
+import json
+import re
+import string
+from html.parser import HTMLParser
+from urllib.parse import urlencode, urljoin, urlsplit, urlunsplit, parse_qsl
+
+from .banks import normalized, public_url
+from .source_config import validate_config
+from .spreadsheet import workbook_rows, parse_spreadsheet
+
+
+
+
+
+
+def field_at(value, path, required=False):
+    """Read a dotted object/array path without executing expressions."""
+    current = value
+    for part in path.split('.') if path else []:
+        if isinstance(current, dict) and part in current:
+            current = current[part]
+        elif isinstance(current, list) and part.isdigit() and int(part) < len(current):
+            current = current[int(part)]
+        else:
+            if required:
+                raise ValueError('Configured data path was not found: ' + path)
+            return None
+    return current
+
+
+def render(value, context):
+    """Substitute scalar template fields while rejecting attribute/index expression evaluation."""
+    if isinstance(value, dict):
+        return {key: render(item, context) for key, item in value.items()}
+    if isinstance(value, list):
+        return [render(item, context) for item in value]
+    if not isinstance(value, str):
+        return value
+    for _, key, specification, conversion in string.Formatter().parse(value):
+        if key is not None and (not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', key) or specification or conversion or key not in context):
+            raise ValueError('Unknown or unsafe template field')
+    return value.format_map(context)
+
+
+def permitted_listing(source, url):
+    """Keep configured listing requests within their explicit source origins."""
+    parsed = urlsplit(url)
+    return public_url(url) and parsed.hostname in source['allowed_hosts'] and parsed.path.startswith(source['path_prefix'])
+
+
+def request_for(source, cursor):
+    """Build a public request entirely from the source definition and frozen search cursor."""
+    config = source['config']
+    request = config.get('request', {})
+    context = {**cursor, 'search_terms': config.get('search_joiner', ' ').join(source.get('research_context', {}).get('search_terms', []))}
+    url = render(request.get('url', source['url']), context)
+    query = render(request.get('query', {}), context)
+    pagination = config.get('pagination', {})
+    if 'parameter' in pagination:
+        query[pagination['parameter']] = cursor['page']
+    if 'page_size_parameter' in pagination:
+        query[pagination['page_size_parameter']] = pagination['page_size']
+    if cursor.get('next_url'):
+        url, query = cursor['next_url'], {}
+    parsed = urlsplit(url)
+    query = [(key,value) for key,value in parse_qsl(parsed.query,keep_blank_values=True) if key not in query] + list(query.items())
+    url = urlunsplit(parsed._replace(query=urlencode(query, doseq=True)))
+    if not permitted_listing(source, url):
+        raise ValueError('Listing URL is outside configured source origins')
+    method = request.get('method', 'GET')
+    data = json.dumps(render(request.get('body', {}), context), ensure_ascii=False).encode() if method == 'POST' else None
+    return url, data, {'Content-Type': 'application/json'} if data is not None else {}
+
+
+class Links(HTMLParser):
+    def __init__(self, script_id=None):
+        super().__init__(convert_charrefs=True)
+        self.current, self.parts, self.links = None, [], []
+        self.script_id, self.in_script, self.script = script_id, False, []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'a' and attrs.get('href'):
+            self.current, self.parts = attrs, []
+        if tag == 'script' and self.script_id and attrs.get('id') == self.script_id:
+            self.in_script = True
+
+    def handle_data(self, data):
+        if self.current is not None:
+            self.parts.append(data)
+        if self.in_script:
+            self.script.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == 'a' and self.current is not None:
+            self.links.append((self.current['href'], ' '.join(''.join(self.parts).split()), self.current))
+            self.current = None
+        if tag == 'script':
+            self.in_script = False
+
+
+def parse_html(body, source, url):
+    """Extract configured relevant public links and explicitly observed continuation links."""
+    parser = Links()
+    parser.feed(body.decode('utf-8', errors='replace'))
+    config, observations, seen, next_url = source['config'], [], set(), None
+    terms = config.get('include_terms', source.get('research_context', {}).get('search_terms', []))
+    if config.get('include_root', True):
+        observations.append({'title': source['label'], 'url': url, 'published_at': None, 'excerpt': '', 'page': None, 'institution': None})
+        seen.add(url)
+    for href, label, attrs in parser.links:
+        link = urljoin(url, href).split('#')[0]
+        is_next = 'next' in attrs.get('rel', '').split() or bool(config.get('next_label') and normalized(label) == normalized(config['next_label']))
+        if is_next:
+            if not permitted_listing(source, link):
+                raise ValueError('Unsafe continuation URL')
+            next_url = link
+            continue
+        if link in seen or not permitted_listing(source, link) or not label:
+            continue
+        text = normalized(label + ' ' + urlsplit(link).path)
+        if terms and not any(normalized(term) in text for term in terms):
+            continue
+        if any(normalized(term) in text for term in config.get('exclude_terms', [])):
+            continue
+        observations.append({'title': label, 'url': link, 'published_at': None, 'excerpt': '', 'page': None, 'institution': None})
+        seen.add(link)
+    return observations, {'next_url': next_url, 'count': len(observations)}
+
+
+def _mapped_row(row, source, listing_url):
+    config = source['config']
+    if any(str(field_at(row, key)) not in allowed for key, allowed in config.get('filters', {}).items()):
+        return None
+    result = {key: field_at(row, path) for key, path in config['fields'].items()}
+    if 'url_template' in config:
+        context = {key: value for key, value in row.items() if isinstance(value, (str, int, float))} if isinstance(row, dict) else {}
+        result['url'] = render(config['url_template'], context)
+    if not isinstance(result.get('title'), str) or not result['title'].strip():
+        raise ValueError('Structured publication has no title')
+    if not isinstance(result.get('url'), str):
+        raise ValueError('Structured publication has no URL')
+    result['url'] = urljoin(listing_url, result['url'])
+    if not permitted_listing(source, result['url']):
+        raise ValueError('Publication URL is outside configured source origins')
+    for key in ('published_at', 'excerpt', 'institution'):
+        result.setdefault(key, '' if key == 'excerpt' else None)
+        if result[key] is not None and not isinstance(result[key], str):
+            raise ValueError('Invalid publication ' + key)
+    result.setdefault('page', None)
+    if 'document_url' in result and result['document_url'] is not None:
+        result['document_url'] = urljoin(listing_url, str(result['document_url']))
+        if not permitted_listing(source, result['document_url']):
+            raise ValueError('Unsafe configured document URL')
+    return result
+
+
+def parse_json(body, source, url):
+    """Read configured JSON rows, totals and continuations without publisher-specific fields."""
+    config = source['config']
+    if 'embedded_json_id' in config:
+        parser = Links(config['embedded_json_id'])
+        parser.feed(body.decode('utf-8'))
+        body = ''.join(parser.script)
+        if not body:
+            raise ValueError('Configured embedded JSON was not found')
+    payload = json.loads(body)
+    rows = field_at(payload, config.get('items_path', ''), required=True)
+    if not isinstance(rows, list):
+        raise ValueError('Configured listing items are not an array')
+    flattened = []
+    pending = list(reversed(rows))
+    while pending:
+        row = pending.pop()
+        if not isinstance(row, dict):
+            raise ValueError('Listing row must be an object')
+        flattened.append(row)
+        if len(flattened) > 20000:
+            raise ValueError('Listing tree exceeds traversal limit')
+        if 'children_path' in config:
+            children = field_at(row, config['children_path'])
+            if children is not None:
+                if not isinstance(children, list):
+                    raise ValueError('Listing children must be an array')
+                pending.extend(reversed(children))
+    observations = [result for row in flattened if (result := _mapped_row(row, source, url)) is not None]
+    pagination = config.get('pagination', {})
+    total = field_at(payload, pagination['total_path'], required=True) if 'total_path' in pagination else None
+    if total is not None and (type(total) is not int or total < 0):
+        raise ValueError('Invalid listing total')
+    next_value = field_at(payload, pagination['next_path']) if 'next_path' in pagination else None
+    next_url = urljoin(url, next_value) if isinstance(next_value, str) and next_value else None
+    if next_url and not permitted_listing(source, next_url):
+        raise ValueError('Unsafe continuation URL')
+    return observations, {'next_url': next_url, 'total': total, 'count': len(rows)}
+
+

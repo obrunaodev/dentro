@@ -1,0 +1,99 @@
+import tempfile
+import time
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from app.job_queue import JobQueue, LeaseLost, verify_lease
+from app.repository import LocalRepository
+
+
+class JobQueueTest(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.repo = LocalRepository(str(Path(self.directory.name) / 'jobs.sqlite'))
+        self.now = 1000
+        self.queue = JobQueue(self.repo, lambda: self.now)
+
+    def test_queued_and_running_work_is_deduplicated_and_completed_work_can_run_again(self):
+        identifier = self.queue.enqueue('collection', 'shared', {'source': 'first'})
+        self.assertIsNone(self.queue.enqueue('collection', 'shared', {'source': 'second'}))
+        job = self.queue.claim(['collection'])
+        self.assertEqual(job['id'], identifier)
+        self.assertEqual(job['payload'], {'source': 'first'})
+        self.assertIsNone(self.queue.claim(['collection']))
+        self.assertIsNone(self.queue.enqueue('collection', 'shared', {'source': 'third'}))
+        self.queue.finish(job)
+        self.assertEqual(self.queue.enqueue('collection', 'shared', {'source': 'new'}), identifier)
+        self.assertEqual(self.queue.claim(['collection'])['attempts'], 1)
+
+    def test_expired_lease_can_be_reclaimed_and_old_owner_cannot_finish_or_renew(self):
+        self.queue.enqueue('coverage', 'shared', {})
+        previous = self.queue.claim(['coverage'], lease_seconds=2)
+        self.now += 2
+        current = self.queue.claim(['coverage'])
+        self.assertNotEqual(previous['lease_token'], current['lease_token'])
+        self.assertEqual(current['attempts'], 2)
+        for action in (self.queue.finish, self.queue.renew, self.queue.cancel):
+            with self.subTest(action=action.__name__), self.assertRaises(LeaseLost):
+                action(previous)
+        self.queue.finish(current)
+        self.assertEqual(self.queue.get('shared')['state'], 'succeeded')
+
+    def test_delayed_retries_exhaust_and_require_explicit_retry(self):
+        self.queue.enqueue('coverage', 'shared', {}, max_attempts=2)
+        first = self.queue.claim(['coverage'])
+        self.queue.finish(first, 'Network failure')
+        self.assertIsNone(self.queue.claim(['coverage']))
+        self.now += 30
+        second = self.queue.claim(['coverage'])
+        self.queue.finish(second, 'Network failure')
+        self.assertEqual(self.queue.get('shared')['state'], 'dead')
+        self.assertIsNone(self.queue.enqueue('coverage', 'shared', {}))
+        self.assertTrue(self.queue.retry(second['id']))
+        self.assertEqual(self.queue.claim(['coverage'])['attempts'], 1)
+
+    def test_crashed_worker_at_retry_limit_becomes_dead_without_being_claimed(self):
+        self.queue.enqueue('coverage', 'shared', {}, max_attempts=1)
+        self.queue.claim(['coverage'], lease_seconds=1)
+        self.now += 1
+        self.assertIsNone(self.queue.claim(['coverage']))
+        self.assertEqual(self.queue.get('shared')['state'], 'dead')
+
+    def test_kind_priority_due_time_and_manual_promotion_are_respected(self):
+        self.queue.enqueue('coverage', 'coverage', {}, priority=100)
+        self.queue.enqueue('collection', 'delayed', {'mode': 'backfill'}, available_at=2000)
+        self.queue.enqueue('collection', 'daily', {}, priority=20)
+        self.assertEqual(self.queue.claim(['collection'])['job_key'], 'daily')
+        self.queue.promote('delayed', {'mode': 'daily'})
+        promoted = self.queue.claim(['collection'])
+        self.assertEqual(promoted['payload']['mode'], 'daily')
+        self.assertEqual(promoted['priority'], 100)
+
+    def test_separate_connections_claim_each_job_only_once(self):
+        for index in range(20):
+            self.queue.enqueue('coverage', str(index), {})
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            jobs = list(pool.map(lambda _: self.queue.claim(['coverage']), range(20)))
+        self.assertEqual(len({job['id'] for job in jobs}), 20)
+
+    def test_operational_listing_does_not_expose_tokens_or_payloads(self):
+        self.queue.enqueue('coverage', 'private', {'private': 'research'})
+        self.queue.claim(['coverage'])
+        self.assertNotIn('lease_token', self.queue.list()[0])
+        self.assertNotIn('payload', self.queue.list()[0])
+
+    def test_result_persistence_rejects_an_expired_worker_inside_the_write_transaction(self):
+        queue = JobQueue(self.repo)
+        queue.enqueue('collection', 'fenced', {})
+        stale = queue.claim(['collection'])
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (stale['id'],))
+        current = queue.claim(['collection'])
+        result = {'status': 'partial', 'checked_at': '2026-10-31T00:00:00Z', 'observations': []}
+        with self.assertRaises(LeaseLost):
+            self.repo.record_source_run('source', result, job_lease=stale)
+        self.assertEqual(self.repo.source_runs(), [])
+        self.repo.record_source_run('source', result, job_lease=current)
+        self.assertEqual(len(self.repo.source_runs()), 1)

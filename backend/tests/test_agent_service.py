@@ -1,0 +1,76 @@
+import json
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+from agent_service import AssistantError, answer_question
+
+
+class AssistantHandler(BaseHTTPRequestHandler):
+    response = {"message": {"content": "A inscrição termina em 10 de maio [1]."}}
+
+    def do_POST(self):
+        length = int(self.headers["Content-Length"])
+        self.server.received = json.loads(self.rfile.read(length))
+        data = json.dumps(self.response).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, format, *args):
+        pass
+
+
+class AssistantTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = HTTPServer(("127.0.0.1", 0), AssistantHandler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.thread.join()
+        cls.server.server_close()
+
+    def setUp(self):
+        AssistantHandler.response = {"message": {"content": "Inscrição até 10 de maio [1]."}}
+        self.url = f"http://127.0.0.1:{self.server.server_port}"
+        self.documents = [{"id": "edital-1", "title": "Edital", "pages": [
+            {"page": 3, "text": "A inscrição encerra em 10 de maio."},
+            {"page": 4, "text": "Os candidatos farão uma prova objetiva."},
+        ]}]
+
+    def test_answer_references_authorized_page(self):
+        result = answer_question("Quando termina a inscrição?", self.documents,
+                                 ollama_url=self.url, model="test")
+        self.assertEqual(result["citations"], [{"document_id": "edital-1", "title": "Edital", "page": 3}])
+        self.assertFalse(result["unsupported_citations"])
+        self.assertEqual(self.server.received["model"], "test")
+        self.assertFalse(self.server.received["think"])
+
+    def test_model_cannot_cite_missing_source(self):
+        AssistantHandler.response = {"message": {"content": "Texto [9]."}}
+        result = answer_question("Qual o prazo?", self.documents, ollama_url=self.url, model="test")
+        self.assertTrue(result["unsupported_citations"])
+        self.assertEqual(result["citations"], [])
+
+    def test_truncated_model_response_is_not_presented_as_complete(self):
+        AssistantHandler.response = {"done_reason": "length", "message": {"content": "Resposta parcial [1]."}}
+        with self.assertRaises(AssistantError):
+            answer_question("Qual o prazo?", self.documents, ollama_url=self.url, model="test")
+
+    def test_empty_extracted_documents_do_not_reach_model(self):
+        with self.assertRaises(AssistantError):
+            answer_question("Qual o prazo?", [], ollama_url=self.url, model="test")
+
+    def test_invalid_question_rejected(self):
+        with self.assertRaises(ValueError):
+            answer_question(" ", self.documents, ollama_url=self.url, model="test")
+
+
+if __name__ == "__main__":
+    unittest.main()

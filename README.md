@@ -1,0 +1,88 @@
+# Dentro
+
+Catálogo de concursos e espaço privado de consulta a documentos, com pesquisa e fontes configuradas por conta.
+
+## Configuração da pesquisa
+
+Cada usuário informa esferas de governo, poderes, até três estados, até três cidades por estado, termos para encontrar publicações e cargos de interesse. Estados e municípios vêm do diretório oficial do IBGE; o código não contém localidades preferidas. A lotação comprovada delimita concursos federais. Autorizações podem permanecer com cargo e lotação não confirmados.
+
+O botão **Usar termos de TI** carrega títulos, sinônimos e especialidades pesquisados na CBO/MTE e em publicações oficiais, com links e hashes das referências. O vocabulário aceita qualquer família de cargo com especialidade de TI comprovada; Analista ou Técnico isoladamente não bastam. A pesquisa aceita até 30 expressões de publicação e 500 interesses de cargos/áreas.
+
+Em **Fontes oficiais da sua pesquisa**, o registro PostgreSQL resolve os canais para as regiões e poderes salvos e mostra seus links de origem. O usuário adiciona esses canais à conta ou cadastra outros. Fontes podem ser editadas, desativadas ou removidas. Os JSONs em `backend/reference_data` inicializam o registro uma única vez; a operação consulta o banco, sem despacho por nomes no código. Fontes importadas mantêm `registry_id` e recebem correções do registro; editar a definição manualmente cria uma configuração independente. O inventário distingue diários de portais institucionais e informa canais não identificados; URL acessível não comprova coleta completa.
+
+As configurações ficam no banco privado e sobrevivem a reinícios e recargas. Contas existentes conservam suas regiões e podem aplicar o vocabulário e importar fontes pesquisadas para retomar a coleta. Esses valores não são inventados a partir da primeira conta.
+
+## Organização
+
+| Camada | Responsabilidade |
+| --- | --- |
+| `app/regions.py` | Validação da pesquisa e diretório de localidades |
+| `app/repository.py`, `app/postgres.py` | Persistência e isolamento por usuário |
+| `app/dispatcher.py`, `app/job_queue.py`, `app/worker.py` | Agendamento, fila durável e execução |
+| `app/source_registry.py`, `app/coverage_worker.py` | Registro, revisões e verificação contínua |
+| `collectors/registry.py`, `source_config.py` | Contrato, configuração e identidade das fontes |
+| `collectors/protocols.py`, `spreadsheet.py` | Protocolos declarativos |
+| `collectors/documents.py`, `document_html.py`, `transport.py` | Documentos, descoberta e transporte |
+| `app/research_context.py`, `assessment.py` | Interesses explícitos e classificação por evidência |
+| `app/catalog_search.py`, `publication_facts.py`, `snapshot.py` | Fatos compartilhados e seleção individual |
+| `frontend/src/regional-settings.tsx`, `research-sources.tsx` | Configuração da pesquisa e dos publicadores |
+
+Os adaptadores interpretam HTML, JSON e planilhas. URLs, parâmetros de busca, campos, paginação e limites de atos pertencem à configuração da fonte. Não existe despacho por cidade, banca ou órgão. Um protocolo incompatível precisa de configuração ou suporte adicional; o sistema não afirma compreender qualquer API automaticamente. Consulte `backend/collectors/README.md` para o contrato.
+
+Fontes e pesquisas idênticas podem compartilhar trabalho. Pesquisas diferentes recebem identidades distintas, mesmo usando a mesma URL, para não misturar termos ou cursores. A identidade pública de uma publicação independe do usuário que a encontrou. Evidências de cargos e lotações podem ser combinadas somente quando identificam os mesmos bytes do edital; documentos alterados não herdam cargos antigos automaticamente. O catálogo individual verifica regiões, poderes e cargos de interesse.
+
+## Coleta e evidências
+
+O crawler consulta fontes cadastradas e segue links públicos observados para atos, instituições, organizadoras e PDFs. Não constrói URLs de bancas por suposição. Downloads usam HTTPS verificado, recusam destinos privados e têm limites de tamanho. Arquivos originais, SHA-256, URL, página, data e origem dos links ficam preservados em armazenamento privado.
+
+PDFs com texto são extraídos com `pdftotext` ou `pypdf`; digitalizações sem texto são sinalizadas como necessitando OCR. A classificação exige evidências de concurso, cargo, vínculo e escopo. Documentos ausentes, limites de ato incertos e contradições mantêm registros em revisão. Termos de cargos são tratados como texto literal. Uma preferência individual sem correspondência não invalida fatos comprovados para outra conta.
+
+O agendador grava trabalhos no PostgreSQL; contêineres separados executam lotes limitados com duas tarefas simultâneas de coleta por padrão. Fontes concluídas são verificadas diariamente; pendências retomam em rodadas menores e falhas têm nova tentativa. **Buscar atualizações** grava uma solicitação persistente. A interface preserva filtros e detalhes durante atualizações; não há recarga periódica da página.
+
+Fontes com `config.backfill: true` podem percorrer a janela de quatro anos em intervalos retomáveis, desde que o protocolo configurado aceite datas. A janela é contada da publicação original; retificações e novas consultas não reiniciam o prazo. Progresso parcial não representa cobertura histórica concluída.
+
+As fases são **Autorizado**, **Edital publicado**, **Inscrições abertas**, **Inscrições encerradas** e **Concurso finalizado**. Finalização exige homologação oficial. Concursos com inscrições encerradas ou finalizados conservam documentos e chatbot, mas não permitem análise com perfil ou exploração histórica pessoal. Não há planejamento automático de estudos nesta versão.
+
+## Infraestrutura e operação
+
+O Compose mantém PostgreSQL, inicialização do registro, agendador, trabalhador de coleta e trabalhador de cobertura no bare metal. O agendador não consulta publicadores. A API aceita pedidos de atualização e histórico com HTTP 202; a coleta acontece nos trabalhadores. Nenhuma dependência Redis foi adicionada.
+
+`registry-init` importa fontes, localidades, vocabulário e política de cobertura em uma transação. Reinícios ignoram os arquivos quando a base já está inicializada. `--merge-seed` permite acrescentar referências explicitamente, sem substituir fontes revisadas nem vocabulários existentes. Correções operacionais pertencem ao banco e sobrevivem à troca da imagem.
+
+A fila usa `FOR UPDATE SKIP LOCKED`, chaves de deduplicação, concessões de 120 segundos e renovação durante a execução. Resultados exigem uma concessão válida na mesma transação da gravação. Uma interrupção permite retomada após expiração; a execução é pelo menos uma vez, não exatamente uma vez. Falhas recebem até cinco tentativas com espera crescente. Trabalhos esgotados ficam `dead`; `GET /api/admin/jobs` mostra estado e tentativas, e `POST /api/admin/jobs/{id}/retry` permite retomada administrativa. Cursores da coleta continuam persistidos separadamente.
+
+O trabalhador de cobertura verifica endpoints existentes e arquiva evidências; links observados viram candidatos pendentes. Ele não certifica extração, não atribui autoridade automaticamente e não resolve sozinho todas as localidades sem canal conhecido. `GET /api/admin/registry/pending` lista candidatos. `PUT /api/admin/registry/{id}` recebe `{expected_revision, entry}` para corrigir metadados ou aprovar explicitamente `authority_status: "approved"`, sempre com proveniência pública. A definição do protocolo precisa corresponder à geografia e ao poder revisados. Candidatos pendentes não entram no catálogo de fontes nem na fila de verificação.
+
+`DENTRO_COLLECTION_CONCURRENCY` configura de uma a oito tarefas por contêiner. Outros contêineres de coleta podem compartilhar a mesma fila e o volume privado. PostgreSQL não publica portas no Compose. Backups precisam incluir o dump do banco e o volume `app_data`, que contém documentos e evidências; uma cópia no mesmo NVMe não protege contra perda do disco.
+
+A implantação atual conserva a API no bare metal. A separação futura coloca a interface no Cloudflare Pages e a API na Oracle, com acesso privado ao PostgreSQL e aos documentos; esse transporte entre hosts ainda não foi implantado. Não exponha a porta do banco à Internet para realizar essa separação.
+
+## Executar
+
+Requisitos: Docker com Compose, Node.js e npm. Configure no ambiente ou em `.env`: `POSTGRES_PASSWORD`, `DATABASE_URL`, `DENTRO_BOOTSTRAP_PASSWORD`, `DENTRO_ALLOWED_ORIGINS` e `DENTRO_SECURE_COOKIE`. A senha de bootstrap cria o administrador somente se ele ainda não existir. A API escuta em loopback; os volumes conservam os dados.
+
+```sh
+docker compose up --build
+```
+
+Em outro terminal, dentro de `frontend`:
+
+```sh
+npm ci
+DENTRO_DEV_BACKEND=http://127.0.0.1:8000 npm run dev
+```
+
+Abra `http://127.0.0.1:5179/`. Para HTTP local, a origem permitida deve corresponder à interface e `DENTRO_SECURE_COOKIE=0`. O assistente requer servidor Ollama e modelo configurados por `DENTRO_OLLAMA_URL` e `DENTRO_OLLAMA_MODEL`.
+
+## Dados existentes e verificação
+
+Faça backup antes de atualizar uma instalação. `python -m app.migrate_research` normaliza abreviações antigas de jurisdição usando somente estados e municípios já salvos pelas contas. Conserva IDs e histórico, recusa inferências ambíguas e pode ser repetido sem duplicar alterações. Não cadastra fontes nem altera perfis privados. Não é necessário reclassificar todo o arquivo sem os interesses que deram origem às coletas.
+
+`app/migrate_sqlite.py` conserva usuários, fontes, preferências, documentos e cursores ao copiar uma base SQLite para um PostgreSQL vazio. Arquivos privados precisam ser copiados separadamente.
+
+```sh
+PYTHONPATH=backend python -m unittest discover -s backend/tests -v
+PYTHONPATH=backend python -m unittest discover -s tests -v
+```
+
+Testes de PostgreSQL usam uma base separada em `DENTRO_TEST_DATABASE_URL`. Dentro de `frontend`, execute `npm test`, `npm run build` e `npx tsc --noEmit`. Instituições reais nos testes são entradas históricas de regressão, não fontes ativas do produto.

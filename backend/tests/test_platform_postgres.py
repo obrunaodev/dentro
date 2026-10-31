@@ -1,0 +1,79 @@
+import os
+import tempfile
+import unittest
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest.mock import patch
+
+from app.job_queue import JobQueue, LeaseLost
+from platform_fixtures import seed_registry
+
+
+@unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
+class PlatformPostgresTest(unittest.TestCase):
+    def setUp(self):
+        import psycopg
+        from psycopg.conninfo import make_conninfo
+        from app.postgres import PostgresRepository
+        schema = 'platform_' + uuid.uuid4().hex
+        base = os.environ['DENTRO_TEST_DATABASE_URL']
+        with psycopg.connect(base, autocommit=True) as db:
+            db.execute(f'CREATE SCHEMA {schema}')
+        self.url = make_conninfo(base, options=f'-csearch_path={schema}')
+        self.repo = PostgresRepository(self.url)
+        self.queue = JobQueue(self.repo)
+
+    def test_parallel_consumers_claim_distinct_rows(self):
+        for index in range(30):
+            self.queue.enqueue('coverage', str(index), {})
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            jobs = list(pool.map(lambda _: self.queue.claim(['coverage']), range(30)))
+        self.assertEqual(len({job['id'] for job in jobs}), 30)
+        self.assertEqual(len({job['lease_token'] for job in jobs}), 30)
+
+    def test_skip_locked_does_not_wait_for_a_job_locked_by_another_transaction(self):
+        self.queue.enqueue('coverage', 'locked', {}, priority=100)
+        self.queue.enqueue('coverage', 'available', {})
+        with self.repo.connection() as db:
+            db.execute("SELECT id FROM worker_jobs WHERE job_key='locked' FOR UPDATE")
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                job = pool.submit(self.queue.claim, ['coverage']).result(timeout=3)
+        self.assertEqual(job['job_key'], 'available')
+
+    def test_expired_owner_cannot_commit_evidence_after_reclamation(self):
+        self.queue.enqueue('collection', 'fenced', {})
+        old = self.queue.claim(['collection'])
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (old['id'],))
+        current = self.queue.claim(['collection'])
+        result = {'status': 'partial', 'checked_at': '2026-10-31T00:00:00Z', 'observations': []}
+        with self.assertRaises(LeaseLost):
+            self.repo.record_source_run('fixture', result, job_lease=old)
+        self.assertEqual(self.repo.source_runs(), [])
+        self.repo.record_source_run('fixture', result, job_lease=current)
+        self.queue.finish(current)
+
+    def test_registry_candidates_require_review_on_postgres(self):
+        from app.source_registry import SourceRegistry
+        with tempfile.TemporaryDirectory() as folder:
+            entry = seed_registry(self.repo, folder)
+        registry = SourceRegistry(self.repo)
+        candidate = {**entry, 'id': 'candidate', 'url': 'https://publisher.example.org/other'}
+        self.assertTrue(registry.discover(candidate))
+        self.assertNotIn('candidate', registry.due())
+        self.assertEqual(registry.summary()['pending_candidates'], 1)
+        current = registry.pending()[0]
+        current['authority_status'] = 'approved'
+        registry.revise(current, 1, 'review')
+        self.assertIn('candidate', registry.due())
+        self.assertEqual(registry.get('candidate')['revision'], 2)
+
+    def test_production_vocabulary_and_registry_read_database_without_json_files(self):
+        from app.source_registry import SourceRegistry
+        from reference_data import generic_role_terms
+        with tempfile.TemporaryDirectory() as folder:
+            seed_registry(self.repo, folder)
+        with patch.dict('os.environ', {'DATABASE_URL': self.url}), patch.object(Path, 'read_text', side_effect=AssertionError('Seed read')):
+            self.assertIn('Analista', generic_role_terms())
+            self.assertEqual(SourceRegistry(self.repo).summary()['sources'], 1)
