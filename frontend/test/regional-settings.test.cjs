@@ -48,7 +48,7 @@ test('renders saved account geography and an explicit crawler refresh action', (
   assert.match(markup, /Legislativo · Judiciário/);
   assert.match(markup, /Publicações: 1 expressões/);
   assert.match(markup, /Cargos e áreas: 1 termos/);
-  assert.match(markup, /INVENTÁRIO DE REFERÊNCIA/);
+  assert.match(markup, /FONTES OFICIAIS · INVENTÁRIO COMPARTILHADO/);
   assert.doesNotMatch(markup, /Federal · MG · BH|Belo Horizonte/);
 });
 

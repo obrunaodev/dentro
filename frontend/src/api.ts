@@ -88,7 +88,8 @@ export interface SourceReference {
   generated_at: string;
   national_summary: { states: number; municipalities: number; sources: number; municipalities_with_discovered_sources: number; complete: boolean };
   items: { id: string; label: string; url: string; branch: GovernmentBranch; kind: string;
-    provenance_url: string; status: string; collection_status: string; definition: SourceDefinition | null }[];
+    provenance_url: string; status: string; collection_status: string; definition: SourceDefinition | null;
+    authority_status?: string; protocol_validation?: { status: string; validator_version?: number } }[];
   coverage: { jurisdiction: RegionalScope; territory: string | null; branch: GovernmentBranch; status: string; source_count: number; verified_collection: boolean }[];
 }
 
@@ -155,6 +156,29 @@ export interface Catalog {
   last_published_at: string | null;
   catalog_revision?: string;
   catalog_window?: { years: 4; from_date: string; as_of: string };
+}
+
+export interface RegistrySource {
+  id: string; revision: number; label: string; url: string; provenance_url: string;
+  authority_status: 'pending' | 'seeded' | 'approved' | 'rejected';
+  jurisdiction: RegionalScope; branch: GovernmentBranch; location_name?: string; collector_ready?: boolean;
+  geography: { jurisdiction: RegionalScope; state: string | null; municipality_id: string | null };
+  definition: SourceDefinition | null; proposed_definition?: SourceDefinition;
+  protocol_validation?: { status: string; reason?: string; validator_version?: number; checked_at?: number;
+    historical_coverage_verified: boolean; listing_archive?: string; pages?: { url: string; archive_key: string }[];
+    samples: { url: string; status: string; excerpt?: string; archive_key: string }[];
+    errors: (string | { url: string; type: string; http_status: number | null })[] };
+  discovery_evidence?: { official_link?: { url: string; archive_key: string }; website_lookup?: { url: string; provenance_url: string } };
+  authority_review?: { reviewer: string; note: string; evidence_url: string; reviewed_at: string };
+}
+
+export interface SourceDecisionBody {
+  expected_revision: number; action: 'approve' | 'reject'; note: string; institution?: string; evidence_url?: string;
+  identity_confirmed?: boolean; jurisdiction?: RegionalScope; branch?: GovernmentBranch; state?: string | null; municipality_id?: string | null;
+}
+
+export interface RegistryPage {
+  items: RegistrySource[]; next_cursor: string | null; summary: { authority_status: string; count: number }[];
 }
 
 const base = import.meta.env.VITE_API_BASE_URL || '';
@@ -324,6 +348,19 @@ function validateSourceReference(value: unknown): SourceReference {
 }
 
 export const api = {
+  registryPage: async (authority: string, validation: string, after: string | null, query: string) => {
+    const params = new URLSearchParams({ authority, validation, q: query });
+    if (after !== null) params.set('after', after);
+    const value = await request<RegistryPage>('/api/admin/registry?' + params);
+    if (!value || !Array.isArray(value.items) || !Array.isArray(value.summary) || !(value.next_cursor === null || typeof value.next_cursor === 'string') ||
+      value.items.some(item => !item || typeof item.id !== 'string' || typeof item.revision !== 'number' || typeof item.url !== 'string' || !item.geography)) throw new Error('Resposta de revisão de fontes inválida.');
+    return value;
+  },
+  decideSource: (id: string, decision: SourceDecisionBody) => request<RegistrySource>(`/api/admin/registry/${encodeURIComponent(id)}/decision`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(decision),
+  }),
+  revalidateSource: (id: string) => request<{ queued: boolean; message: string }>(`/api/admin/registry/${encodeURIComponent(id)}/revalidate`, { method: 'POST' }),
+  sourceEvidenceUrl: (id: string, key: string) => `${base}/api/admin/registry/${encodeURIComponent(id)}/evidence?${new URLSearchParams({ key })}`,
   coverage: () => request<CollectionCoverage>('/api/coverage'),
   refreshRegions: () => request<{ queued: boolean; source_count: number }>('/api/collection/refresh', { method: 'POST' }),
   catalog: async () => validateCatalog(await request<unknown>('/api/catalog', { cache: 'no-store' })),

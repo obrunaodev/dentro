@@ -195,6 +195,52 @@ class ResearchApiTest(ResearchAccountCase):
             self.main.review_registry_source(entry['id'], self.main.RegistryUpdate(expected_revision=2, entry=updated), request)
         self.assertEqual(registry.get(entry['id'])['revision'], 2)
 
+    def test_source_decisions_enforce_auth_evidence_and_revision(self):
+        from platform_fixtures import seed_registry
+        from app.bootstrap_discovery import initialize_discovery
+        from app.source_registry import SourceRegistry
+        from fastapi import HTTPException
+        entry = seed_registry(self.repo, self.directory.name)
+        initialize_discovery(self.repo, Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json')
+        SourceRegistry(self.repo).discover({**entry, 'id': 'candidate', 'url': 'https://publisher.example.org/new'})
+        request = self.admin_request()
+        body = self.main.SourceDecision(expected_revision=1, action='approve', note='Confirmed official link',
+            institution='Publisher', identity_confirmed=True, evidence_url='https://publisher.example.org/official',
+            jurisdiction='state', branch='executive', state='AA')
+        with self.assertRaises(HTTPException) as denied:
+            self.main.decide_registry_source('candidate', body, self.request('alice'))
+        self.assertEqual(denied.exception.status_code, 403)
+        self.assertEqual(self.main.registry_review_page(request)['items'][0]['id'], 'candidate')
+        approved = self.main.decide_registry_source('candidate', body, request)
+        self.assertEqual(approved['authority_status'], 'approved')
+        self.assertIsNone(approved['definition'])
+        with self.assertRaises(HTTPException) as conflict:
+            self.main.decide_registry_source('candidate', body, request)
+        self.assertEqual(conflict.exception.status_code, 409)
+        self.assertTrue(self.main.revalidate_registry_source('candidate', request)['queued'])
+
+    def test_archived_source_evidence_is_bound_to_the_reviewed_source(self):
+        from platform_fixtures import seed_registry
+        from app.source_registry import SourceRegistry
+        from fastapi import HTTPException
+        entry = seed_registry(self.repo, self.directory.name)
+        registry = SourceRegistry(self.repo)
+        current = registry.get(entry['id'])
+        current['protocol_validation'] = {'samples': [], 'pages': [{'url': entry['url'], 'archive_key': 'proof/body'}]}
+        registry.revise(current, 1, 'validation')
+        archive = Path(self.directory.name) / 'proof'
+        archive.mkdir()
+        (archive / 'body').write_bytes(b'<h1>Official evidence</h1><script>alert(1)</script>')
+        with patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
+            request = self.admin_request()
+            response = self.main.registry_evidence(entry['id'], 'proof/body', request)
+            self.assertIn(b'Official evidence', response.body)
+            self.assertNotIn(b'alert', response.body)
+            self.assertEqual(response.media_type, 'text/plain')
+            with self.assertRaises(HTTPException) as rejected:
+                self.main.registry_evidence(entry['id'], '../unrelated', request)
+            self.assertEqual(rejected.exception.status_code, 404)
+
     def test_sources_api_uses_authenticated_ownership_and_returns_validated_data(self):
         self.repo.set_region_preferences(self.alice, preferences())
         saved = self.main.update_source_preferences(self.main.SourcePreferences(items=[source()]), self.request('alice'))

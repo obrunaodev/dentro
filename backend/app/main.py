@@ -30,6 +30,7 @@ from reference_data import research_terms
 from .source_registry import SourceRegistry, RegistryNotInitialized
 from .job_queue import JobQueue
 from .discovery_registry import DiscoveryRegistry
+from .source_review import review_page, decide_source, ReviewConflict
 
 
 DATA_DIR = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
@@ -99,6 +100,19 @@ class RefreshRequest(BaseModel):
 class RegistryUpdate(BaseModel):
     expected_revision: int = Field(ge=1)
     entry: dict
+
+
+class SourceDecision(BaseModel):
+    expected_revision: int = Field(ge=1)
+    action: Literal['approve', 'reject']
+    note: str = Field(min_length=1, max_length=2000)
+    institution: str = Field(default='', max_length=160)
+    evidence_url: str = Field(default='', max_length=2048)
+    identity_confirmed: bool = False
+    jurisdiction: Literal['federal', 'state', 'municipal'] | None = None
+    branch: Literal['executive', 'legislative', 'judiciary', 'independent'] | None = None
+    state: str | None = Field(default=None, max_length=2)
+    municipality_id: str | None = Field(default=None, max_length=7)
 
 
 class HistoryRequest(BaseModel):
@@ -505,6 +519,70 @@ def source_definitions(request: Request):
 def pending_registry_sources(request: Request):
     admin_user(request)
     return {'items': SourceRegistry(REPO).pending()}
+
+
+@app.get('/api/admin/registry')
+def registry_review_page(request: Request, authority: str = 'pending', validation: str = 'all', after: str | None = None, q: str = ''):
+    admin_user(request)
+    try:
+        return review_page(REPO, authority, validation, after, q)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get('/api/admin/registry/{source_id}/evidence')
+def registry_evidence(source_id: str, key: str, request: Request):
+    admin_user(request)
+    entry = SourceRegistry(REPO).get(source_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail='Fonte não encontrada.')
+    validation = entry.get('protocol_validation', {})
+    proof = entry.get('discovery_evidence', {}).get('official_link', {})
+    allowed = {item.get('archive_key') for item in validation.get('pages', []) + validation.get('samples', [])}
+    allowed.update([validation.get('listing_archive'), proof.get('archive_key')])
+    root = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(DATA_DIR / 'source-archive'))).resolve()
+    target = (root / key).resolve()
+    if key not in allowed or not target.is_relative_to(root):
+        raise HTTPException(status_code=404, detail='Evidência não vinculada a esta fonte.')
+    try:
+        body = target.read_bytes()
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail='Arquivo de evidência indisponível.') from exc
+    if body.startswith(b'%PDF-'):
+        return Response(body, media_type='application/pdf', headers={'Content-Disposition': 'inline', 'X-Content-Type-Options': 'nosniff'})
+    from collectors.document_html import DocumentHTML
+    parser = DocumentHTML()
+    parser.feed(body.decode('utf-8', errors='replace'))
+    return Response(''.join(parser.parts), media_type='text/plain', headers={'X-Content-Type-Options': 'nosniff'})
+
+
+@app.post('/api/admin/registry/{source_id}/decision')
+def decide_registry_source(source_id: str, body: SourceDecision, request: Request):
+    user = admin_user(request)
+    try:
+        return decide_source(REPO, source_id, body.expected_revision, body.model_dump(), user)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ReviewConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.post('/api/admin/registry/{source_id}/revalidate', status_code=202)
+def revalidate_registry_source(source_id: str, request: Request):
+    admin_user(request)
+    entry = SourceRegistry(REPO).get(source_id)
+    if entry is None or entry['authority_status'] == 'rejected':
+        raise HTTPException(status_code=404, detail='Fonte não disponível para verificação.')
+    queue = JobQueue(REPO)
+    key, payload = 'source_validation:' + source_id, {'source_id': source_id}
+    previous = queue.get(key)
+    if previous and previous['state'] == 'dead':
+        queue.retry(previous['id'])
+    queue.enqueue('source_validation', key, payload, priority=100)
+    queue.promote(key, payload)
+    return {'queued': True, 'message': 'Teste solicitado ao trabalhador de validação. Use Atualizar lista para consultar o resultado.'}
 
 
 @app.put('/api/admin/registry/{source_id}')

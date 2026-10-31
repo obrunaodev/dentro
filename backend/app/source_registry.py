@@ -19,7 +19,7 @@ def validate_entry(value):
         raise ValueError('Invalid registry identity')
     if not {'url', 'label', 'provenance_url', 'kind', 'geography', 'jurisdiction', 'branch'} <= value.keys():
         raise ValueError('Incomplete registry source')
-    if value.get('authority_status', 'seeded') not in ('pending', 'seeded', 'approved'):
+    if value.get('authority_status', 'seeded') not in ('pending', 'seeded', 'approved', 'rejected'):
         raise ValueError('Invalid publisher authority status')
     if not isinstance(value.get('url'), str) or not isinstance(value.get('label'), str) or not value['label'].strip():
         raise ValueError('Invalid registry publisher')
@@ -113,7 +113,7 @@ class SourceRegistry:
         if type(limit) is not int or not 1 <= limit <= 1000:
             raise ValueError('Invalid registry batch size')
         with self.repo.connection() as db:
-            return [row['id'] for row in db.execute('''SELECT id FROM registry_sources WHERE next_check_at<=? AND authority_status<>'pending'
+            return [row['id'] for row in db.execute('''SELECT id FROM registry_sources WHERE next_check_at<=? AND authority_status IN ('seeded','approved')
                 ORDER BY next_check_at,id LIMIT ?''', (int(time.time()) if now is None else int(now), limit))]
 
     def identity_for(self, entry):
@@ -140,7 +140,7 @@ class SourceRegistry:
                 values.extend([scope, *identities])
         with self.repo.connection() as db:
             entries = [json.loads(row['payload']) for row in db.execute(
-                "SELECT payload FROM registry_sources WHERE authority_status<>'pending' AND (" + ' OR '.join(filters) + ')', tuple(values))]
+                "SELECT payload FROM registry_sources WHERE authority_status IN ('seeded','approved') AND (" + ' OR '.join(filters) + ')', tuple(values))]
         from reference_data import source_directory
         metadata = self.dataset('official_sources.json')
         result = source_directory(preferences, dataset={**metadata, 'sources': entries, 'summary': self.summary()})
@@ -159,7 +159,7 @@ class SourceRegistry:
         slots = ','.join('?' for _ in identifiers)
         with self.repo.connection() as db:
             entries = {row['id']: json.loads(row['payload']) for row in db.execute(
-                f"SELECT id,payload FROM registry_sources WHERE authority_status<>'pending' AND id IN ({slots})", tuple(identifiers))}
+                f"SELECT id,payload FROM registry_sources WHERE authority_status IN ('seeded','approved') AND id IN ({slots})", tuple(identifiers))}
         resolved = []
         for source in sources:
             if 'registry_id' not in source:
@@ -179,7 +179,7 @@ class SourceRegistry:
         with self.repo.connection() as db:
             places = {row['kind']: row['count'] for row in db.execute('SELECT kind,COUNT(*) AS count FROM registry_territories GROUP BY kind')}
             row = db.execute('''SELECT COUNT(*) AS total,COUNT(DISTINCT municipality_id) AS cities FROM registry_sources
-                WHERE authority_status<>'pending' ''').fetchone()
+                WHERE authority_status IN ('seeded','approved') ''').fetchone()
             pending = db.execute("SELECT COUNT(*) AS count FROM registry_sources WHERE authority_status='pending'").fetchone()['count']
         municipalities = places.get('municipal', 0)
         return {'states': places.get('state', 0), 'municipalities': municipalities, 'sources': row['total'],

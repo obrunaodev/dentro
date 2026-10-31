@@ -101,6 +101,7 @@ class DurableWorkerTest(unittest.TestCase):
             candidate = json.loads(db.execute('SELECT payload FROM registry_sources WHERE id<>?', (entry['id'],)).fetchone()[0])
         self.assertIsNone(candidate['definition'])
         self.assertEqual(candidate['authority_status'], 'pending')
+        self.assertTrue(candidate['discovery_evidence']['official_link']['archive_key'])
 
     def test_coverage_network_failure_is_persisted_and_scheduled_for_recheck(self):
         self.queue.enqueue('coverage', 'coverage', {})

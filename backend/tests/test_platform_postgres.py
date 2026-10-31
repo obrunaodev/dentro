@@ -69,6 +69,24 @@ class PlatformPostgresTest(unittest.TestCase):
         self.assertIn('candidate', registry.due())
         self.assertEqual(registry.get('candidate')['revision'], 2)
 
+    def test_source_review_pagination_and_authority_decisions_use_postgres(self):
+        from app.source_registry import SourceRegistry
+        from app.source_review import review_page, decide_source
+        with tempfile.TemporaryDirectory() as folder:
+            entry = seed_registry(self.repo, folder)
+        registry = SourceRegistry(self.repo)
+        registry.discover({**entry, 'id': 'candidate', 'url': 'https://publisher.example.org/new'})
+        page = review_page(self.repo, query='publisher')
+        self.assertEqual(page['items'][0]['id'], 'candidate')
+        decision = {'action': 'approve', 'note': 'Official link checked', 'institution': 'Publisher',
+            'identity_confirmed': True, 'evidence_url': 'https://publisher.example.org/official',
+            'jurisdiction': 'state', 'branch': 'executive', 'state': 'AA', 'municipality_id': None}
+        actor = {'id': self.repo.create_user('reviewer', 'testing', 'admin'), 'username': 'reviewer'}
+        current = decide_source(self.repo, 'candidate', 1, decision, actor)
+        self.assertEqual(current['authority_status'], 'approved')
+        self.assertIsNone(current['definition'])
+        self.assertFalse(review_page(self.repo, authority='approved')['items'][0]['collector_ready'])
+
     def test_production_vocabulary_and_registry_read_database_without_json_files(self):
         from app.source_registry import SourceRegistry
         from reference_data import generic_role_terms

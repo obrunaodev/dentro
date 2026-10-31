@@ -19,7 +19,7 @@ def check_source(repo, source_id, lease):
     entry = registry.get(source_id)
     if entry is None:
         raise ValueError('Unknown registry source')
-    if entry['authority_status'] == 'pending':
+    if entry['authority_status'] not in ('seeded', 'approved'):
         return None
     policy = registry.dataset('coverage_policy.json')
     checked = datetime.now(timezone.utc).isoformat()
@@ -41,6 +41,8 @@ def check_source(repo, source_id, lease):
         entry['status'] = 'unavailable'
         delay = policy['failure_after_seconds']
     registry.revise(entry, entry['revision'], 'endpoint_verification', int(time.time()) + delay, lease=lease)
+    for candidate in candidates:
+        candidate['discovery_evidence'] = {'official_link': {'url': url, 'archive_key': archive, 'sha256': digest}}
     inserted = sum(registry.discover(candidate, lease=lease) for candidate in candidates)
     return {'source': source_id, 'status': entry['status'], 'discovered': inserted}
 
