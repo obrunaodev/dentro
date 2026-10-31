@@ -17,7 +17,7 @@ from app.bootstrap_discovery import initialize_discovery
 from app.job_queue import JobQueue
 from app.repository import LocalRepository
 from app.source_registry import SourceRegistry
-from app.source_repair import repair_source, request_source_repair
+from app.source_repair import repair_source, request_source_repair, _observed_candidates
 from app.reader_templates import install_reader_templates
 from app.source_validation import validate_candidate
 from app.worker import execute_job
@@ -98,6 +98,15 @@ class SourceRepairTest(unittest.TestCase):
         self.assertIsNotNone(entry['definition'])
         self.assertEqual(entry['protocol_validation']['status'], 'sample_validated')
         self.assertTrue(Path(os.environ['DENTRO_SOURCE_ARCHIVE'], result['pages'][0]['archive_key']).exists())
+
+    def test_repair_does_not_mistake_the_evidence_page_self_link_for_a_replacement(self):
+        entry = self.registry.get(self.source_id)
+        body = ('<a href="' + entry['provenance_url'] + '">Diario Oficial</a>'
+                '<a href="/editions">Diario Oficial</a>').encode()
+        result = {'pages': [], 'errors': []}
+        with patch('app.source_repair.fetch', return_value=body):
+            candidates = _observed_candidates(entry, self.registry.dataset('discovery_policy.json'), result)
+        self.assertEqual([item['url'] for item in candidates], ['https://publisher.example.org/editions'])
 
     def test_model_cannot_supply_an_unobserved_url(self):
         self.server.decisions[0]['candidate_index'] = 30

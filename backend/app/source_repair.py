@@ -18,7 +18,7 @@ from .source_registry import SourceRegistry
 from .source_validation import probe_source, _failure
 from .job_queue import JobQueue
 
-REPAIR_VERSION = 2
+REPAIR_VERSION = 3
 
 
 def request_source_repair(repo, source_id, priority=0):
@@ -63,8 +63,10 @@ def repair_source(repo, source_id, lease):
 
 
 def _observed_candidates(entry, policy, result):
-    candidates, seen = [], {entry['url'].rstrip('/')}
-    for page_url in dict.fromkeys([entry['url'], entry['provenance_url']]):
+    origins = list(dict.fromkeys([entry['url'], entry['provenance_url']]))
+    candidates = []
+    seen = {url.rstrip('/') for page in origins if (url := public_https(page))}
+    for page_url in origins:
         url = public_https(page_url)
         if not url:
             continue
