@@ -29,6 +29,7 @@ from .history_context import history_research
 from reference_data import research_terms
 from .source_registry import SourceRegistry, RegistryNotInitialized
 from .job_queue import JobQueue
+from .discovery_registry import DiscoveryRegistry
 
 
 DATA_DIR = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
@@ -526,6 +527,28 @@ def worker_jobs(request: Request):
     admin_user(request)
     queue = JobQueue(REPO)
     return {'items': queue.list(), 'summary': queue.summary()}
+
+
+@app.get('/api/admin/discovery')
+def discovery_progress(request: Request):
+    admin_user(request)
+    registry = DiscoveryRegistry(REPO)
+    return {'summary': registry.summary(), 'items': registry.page()}
+
+
+@app.post('/api/admin/discovery/{target_id}/retry', status_code=202)
+def retry_discovery(target_id: str, request: Request):
+    admin_user(request)
+    if not DiscoveryRegistry(REPO).retry(target_id):
+        raise HTTPException(status_code=404, detail='Alvo de descoberta não encontrado.')
+    queue = JobQueue(REPO)
+    previous = queue.get('discovery:' + target_id)
+    if previous and previous['state'] == 'dead':
+        queue.retry(previous['id'])
+    payload = {'target_id': target_id}
+    queue.enqueue('discovery', 'discovery:' + target_id, payload, priority=100)
+    queue.promote('discovery:' + target_id, payload)
+    return {'queued': True}
 
 
 @app.post('/api/admin/jobs/{job_id}/retry')

@@ -1,0 +1,188 @@
+import json
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+from urllib.error import URLError
+
+from app.bootstrap_discovery import initialize_discovery
+from app.discovery_provider import provider_websites
+from app.discovery_registry import DiscoveryRegistry
+from app.dispatcher import dispatch_discovery
+from app.job_queue import JobQueue, LeaseLost
+from app.repository import LocalRepository
+from app.source_discovery import discover_target
+from app.source_registry import SourceRegistry
+from app.source_validation import validate_candidate
+from platform_fixtures import seed_registry
+
+
+class SourceDiscoveryTest(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.repo = LocalRepository(str(Path(self.directory.name) / 'discovery.db'))
+        seed_registry(self.repo, self.directory.name)
+        policy = json.loads((Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json').read_text())
+        policy['request_interval_seconds'] = 0
+        self.policy_path = Path(self.directory.name) / 'discovery_policy.json'
+        self.policy_path.write_text(json.dumps(policy))
+        initialize_discovery(self.repo, self.policy_path)
+        self.policy = policy
+        self.targets = DiscoveryRegistry(self.repo)
+        self.registry = SourceRegistry(self.repo)
+        self.queue = JobQueue(self.repo)
+        self.target_id = 'municipal:1100001:executive'
+        self.target = self.targets.get(self.target_id)['payload']
+        archive = patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': self.directory.name})
+        archive.start()
+        self.addCleanup(archive.stop)
+
+    def job(self, kind='discovery', payload=None):
+        self.queue.enqueue(kind, 'test-job', {'target_id': self.target_id} if payload is None else payload)
+        return self.queue.claim([kind])
+
+    def provider_body(self, url='https://city.example.org'):
+        return json.dumps({'results': {'bindings': [{'website': {'value': url},
+            'institution': {'value': 'http://www.wikidata.org/entity/Q1'}}]}}).encode()
+
+    def discover(self):
+        pages = {'https://city.example.org': b'<a href="/transparency">Transparencia</a>',
+                 'https://city.example.org/transparency': b'<a href="https://diary.example.org">Diario Oficial</a>',
+                 'https://diary.example.org': b'<a href="/edition.pdf">Edicao atual</a>'}
+        with patch('app.discovery_provider.fetch', return_value=self.provider_body()), \
+                patch('app.source_discovery.fetch', side_effect=lambda url, **kwargs: pages[url]):
+            result = discover_target(self.repo, self.target_id, self.job())
+        self.queue.finish(self.queue.get('test-job'))
+        return result
+
+    def test_bootstrap_is_additive_and_does_not_require_seed_files_after_first_import(self):
+        original = self.targets.get(self.target_id)
+        self.assertEqual(sum(row['count'] for row in self.targets.summary()), 5)
+        self.assertEqual(self.targets.get('state:11:executive')['status'], 'source_known')
+        initialize_discovery(self.repo, '/absent/discovery-policy.json')
+        self.assertEqual(self.targets.get(self.target_id), original)
+        self.assertEqual(len(self.targets.due(int(time.time()))), 4)
+
+    def test_unresolved_locality_is_researched_without_a_preexisting_publisher_url(self):
+        self.assertEqual(self.target['initial_urls'], [])
+        result = self.discover()
+        self.assertEqual(result['status'], 'needs_review')
+        stored = self.targets.get(self.target_id)
+        self.assertEqual(stored['attempts'], 1)
+        self.assertGreater(stored['next_check_at'], int(time.time()))
+        self.assertTrue(stored['result']['provider_evidence'][0]['archive_key'])
+        candidate = self.registry.get(stored['result']['candidate_ids'][0])
+        self.assertEqual(candidate['url'], 'https://diary.example.org')
+        self.assertEqual(candidate['geography']['municipality_id'], '1100001')
+        self.assertEqual(candidate['authority_status'], 'pending')
+        self.assertIsNone(candidate['definition'])
+        self.assertEqual(self.registry.summary()['sources'], 1)
+        self.assertTrue(candidate['discovery_evidence']['official_link']['archive_key'])
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM source_validation_tasks').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_attempts').fetchone()[0], 1)
+
+    def test_repeated_discovery_keeps_attempt_history_without_duplicate_candidates(self):
+        self.discover()
+        self.discover()
+        self.assertEqual(self.targets.get(self.target_id)['attempts'], 2)
+        self.assertEqual(len(self.registry.pending()), 1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_attempts').fetchone()[0], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM source_validation_tasks').fetchone()[0], 1)
+
+    def test_failed_pages_count_toward_the_request_budget(self):
+        policy = {**self.policy, 'max_pages': 2}
+        with self.repo.connection() as db:
+            db.execute('UPDATE reference_datasets SET payload=? WHERE name=?', (json.dumps(policy), 'discovery_policy.json'))
+        def website(url, **kwargs):
+            if url == 'https://city.example.org':
+                return b'<a href="/one">Transparencia</a><a href="/two">Transparencia</a>'
+            raise URLError('Unavailable')
+        with patch('app.discovery_provider.fetch', return_value=self.provider_body()), \
+                patch('app.source_discovery.fetch', side_effect=website) as fetcher:
+            discover_target(self.repo, self.target_id, self.job())
+        self.assertEqual(fetcher.call_count, 2)
+        self.assertEqual(len(self.targets.get(self.target_id)['result']['visited_urls']), 2)
+
+    def test_no_search_results_remain_unresolved_without_constructed_urls(self):
+        with patch('app.discovery_provider.fetch', return_value=b'{"results":{"bindings":[]}}'), \
+                patch('app.source_discovery.fetch', side_effect=AssertionError('Unexpected website request')):
+            result = discover_target(self.repo, self.target_id, self.job())
+        self.assertEqual(result['status'], 'unresolved')
+        self.assertEqual(self.targets.get(self.target_id)['result']['candidate_ids'], [])
+        self.assertEqual(self.registry.pending(), [])
+
+    def test_provider_failure_is_observable_and_retried_later(self):
+        with patch('app.discovery_provider.fetch', side_effect=URLError('Unavailable')):
+            result = discover_target(self.repo, self.target_id, self.job())
+        self.assertEqual(result['status'], 'blocked')
+        stored = self.targets.get(self.target_id)
+        self.assertEqual(stored['result']['errors'][0]['error'], 'URLError')
+        self.assertGreater(stored['next_check_at'], int(time.time()))
+
+    def test_provider_rejects_private_urls_and_invalid_identifiers(self):
+        with patch('app.discovery_provider.fetch', return_value=self.provider_body('https://127.0.0.1/private')):
+            websites, _ = provider_websites(self.target, self.policy['providers'][0], 15)
+        self.assertEqual(websites, [])
+        with self.assertRaises(ValueError), patch('app.discovery_provider.fetch', side_effect=AssertionError('Unexpected I/O')):
+            provider_websites({**self.target, 'municipality_id': '" } UNION {'}, self.policy['providers'][0], 15)
+
+    def test_malformed_provider_response_is_not_treated_as_empty_success(self):
+        with patch('app.discovery_provider.fetch', return_value=b'{"results":{"bindings":{}}}'):
+            result = discover_target(self.repo, self.target_id, self.job())
+        self.assertEqual(result['status'], 'blocked')
+        self.assertEqual(self.targets.get(self.target_id)['result']['errors'][0]['error'], 'ValueError')
+
+    def test_expired_job_cannot_persist_discovery_results(self):
+        job = self.job()
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (job['id'],))
+        with patch('app.discovery_provider.fetch', return_value=b'{"results":{"bindings":[]}}'), self.assertRaises(LeaseLost):
+            discover_target(self.repo, self.target_id, job)
+        self.assertEqual(self.targets.get(self.target_id)['attempts'], 0)
+
+    def test_dispatcher_enqueues_missing_targets_and_validation_as_separate_job_kinds(self):
+        self.discover()
+        jobs = dispatch_discovery(self.repo, self.queue, int(time.time()))
+        self.assertEqual(len(jobs), 4)
+        self.assertIsNotNone(self.queue.claim(['source_validation']))
+        self.assertIsNotNone(self.queue.claim(['discovery']))
+        self.assertEqual(dispatch_discovery(self.repo, self.queue, int(time.time())), [])
+
+    def test_sample_validation_proposes_a_mapping_without_approving_the_publisher(self):
+        self.discover()
+        candidate = self.registry.pending()[0]
+        job = self.job('source_validation', {'source_id': candidate['id']})
+        def response(url, **kwargs):
+            return b'%PDF-1.4 sample' if url.endswith('.pdf') else b'<a href="/edition.pdf">Edicao</a>'
+        text = 'Diario Oficial 31/10/2026. ' + 'Publicacao oficial com atos administrativos. ' * 6
+        with patch('app.source_validation.fetch', side_effect=response), \
+                patch('app.source_validation.extract_pdf', return_value=('extracted', [{'page': 1, 'text': text}])):
+            result = validate_candidate(self.repo, candidate['id'], job)
+        self.assertEqual(result['status'], 'sample_validated')
+        current = self.registry.get(candidate['id'])
+        self.assertEqual(current['authority_status'], 'pending')
+        self.assertIsNone(current['definition'])
+        self.assertEqual(current['proposed_definition']['adapter'], 'html')
+        self.assertIn('.pdf', current['proposed_definition']['config']['include_terms'])
+        self.assertFalse(current['protocol_validation']['historical_coverage_verified'])
+
+    def test_javascript_only_portal_remains_unsupported(self):
+        self.discover()
+        candidate = self.registry.pending()[0]
+        with patch('app.source_validation.fetch', return_value=b'<div id="app"></div><script src="main.js"></script>'):
+            result = validate_candidate(self.repo, candidate['id'], self.job('source_validation', {'source_id': candidate['id']}))
+        self.assertEqual(result['status'], 'unsupported')
+        self.assertNotIn('proposed_definition', self.registry.get(candidate['id']))
+
+    def test_scanned_document_is_flagged_for_ocr(self):
+        self.discover()
+        candidate = self.registry.pending()[0]
+        with patch('app.source_validation.fetch', side_effect=[b'<a href="/edition.pdf">Edicao</a>', b'%PDF-1.4 scanned']), \
+                patch('app.source_validation.extract_pdf', return_value=('needs_ocr', [])):
+            result = validate_candidate(self.repo, candidate['id'], self.job('source_validation', {'source_id': candidate['id']}))
+        self.assertEqual(result['status'], 'needs_ocr')
+        self.assertIsNone(self.registry.get(candidate['id'])['definition'])

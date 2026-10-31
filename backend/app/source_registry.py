@@ -105,6 +105,7 @@ class SourceRegistry:
                 (entry['id'], entry['jurisdiction'], entry['branch'], geo['state'], geo['municipality_id'], entry['url'], encoded, now, 'pending')).fetchone()
             if row:
                 db.execute('INSERT INTO registry_source_revisions VALUES (?,?,?,?,?)', (entry['id'], 1, encoded, 'discovery', now))
+                db.execute('INSERT INTO source_validation_tasks(source_id) VALUES (?) ON CONFLICT(source_id) DO NOTHING', (entry['id'],))
         return row is not None
 
     def due(self, now=None, limit=100):
@@ -114,6 +115,16 @@ class SourceRegistry:
         with self.repo.connection() as db:
             return [row['id'] for row in db.execute('''SELECT id FROM registry_sources WHERE next_check_at<=? AND authority_status<>'pending'
                 ORDER BY next_check_at,id LIMIT ?''', (int(time.time()) if now is None else int(now), limit))]
+
+    def identity_for(self, entry):
+        """Resolve a discovered URL to the stored identity for that exact jurisdiction and power."""
+        entry = validate_entry(entry)
+        geo = entry['geography']
+        with self.repo.connection() as db:
+            row = db.execute('''SELECT id FROM registry_sources WHERE url=? AND jurisdiction=? AND branch=?
+                AND state IS NOT DISTINCT FROM ? AND municipality_id IS NOT DISTINCT FROM ? LIMIT 1''',
+                (entry['url'], entry['jurisdiction'], entry['branch'], geo['state'], geo['municipality_id'])).fetchone()
+        return row['id'] if row else None
 
     def directory(self, preferences):
         """Resolve the live database registry for the account's selected geography and powers."""

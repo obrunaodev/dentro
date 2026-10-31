@@ -34,4 +34,18 @@ CREATE TABLE IF NOT EXISTS worker_jobs (
 );
 CREATE INDEX IF NOT EXISTS worker_job_dispatch ON worker_jobs(kind,state,available_at,priority);
 CREATE INDEX IF NOT EXISTS worker_job_expiry ON worker_jobs(state,lease_until);
+CREATE TABLE IF NOT EXISTS discovery_targets (
+    id TEXT PRIMARY KEY, payload TEXT NOT NULL, status TEXT NOT NULL,
+    next_check_at BIGINT NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0,
+    result TEXT, updated_at BIGINT NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS discovery_target_due ON discovery_targets(next_check_at,status);
+CREATE TABLE IF NOT EXISTS discovery_attempts (
+    id TEXT PRIMARY KEY, target_id TEXT NOT NULL REFERENCES discovery_targets(id),
+    result TEXT NOT NULL, recorded_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS source_validation_tasks (
+    source_id TEXT PRIMARY KEY REFERENCES registry_sources(id),
+    next_check_at BIGINT NOT NULL DEFAULT 0
+);
 '''

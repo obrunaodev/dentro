@@ -153,6 +153,26 @@ class ResearchApiTest(ResearchAccountCase):
             self.main.worker_jobs(self.request('alice'))
         self.assertEqual(error.exception.status_code, 403)
 
+    def test_discovery_progress_and_retry_require_admin_and_queue_work(self):
+        from app.bootstrap_discovery import initialize_discovery
+        from app.job_queue import JobQueue
+        from fastapi import HTTPException
+        from platform_fixtures import seed_registry
+        seed_registry(self.repo, self.directory.name)
+        initialize_discovery(self.repo, Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json')
+        request = self.admin_request()
+        progress = self.main.discovery_progress(request)
+        self.assertEqual(sum(row['count'] for row in progress['summary']), 5)
+        with self.assertRaises(HTTPException) as denied:
+            self.main.discovery_progress(self.request('alice'))
+        self.assertEqual(denied.exception.status_code, 403)
+        target = 'municipal:1100001:executive'
+        self.assertTrue(self.main.retry_discovery(target, request)['queued'])
+        self.assertEqual(JobQueue(self.repo).get('discovery:' + target)['state'], 'queued')
+        with self.assertRaises(HTTPException) as missing:
+            self.main.retry_discovery('missing', request)
+        self.assertEqual(missing.exception.status_code, 404)
+
     def test_registry_review_is_authorized_validated_and_revision_checked(self):
         from platform_fixtures import seed_registry
         from app.source_registry import SourceRegistry

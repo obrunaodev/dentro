@@ -11,6 +11,7 @@ from .job_queue import JobQueue
 from .postgres import open_repository
 from .scheduler import due_sources, _backfill_due
 from .source_registry import SourceRegistry
+from .discovery_registry import DiscoveryRegistry
 
 
 def dispatch(repo, now=None):
@@ -53,7 +54,26 @@ def dispatch(repo, now=None):
         job = queue.enqueue('coverage', 'coverage:' + source_id, {'source_id': source_id}, priority=-20)
         if job:
             enqueued.append(job)
-    return enqueued
+    return enqueued + dispatch_discovery(repo, queue, int(now.timestamp()))
+
+
+def dispatch_discovery(repo, queue, now):
+    """Keep unresolved geographic research and pending protocol checks on a separate consumer queue."""
+    jobs = []
+    for target_id in DiscoveryRegistry(repo).due(now):
+        job = queue.enqueue('discovery', 'discovery:' + target_id, {'target_id': target_id}, priority=-30)
+        if job:
+            jobs.append(job)
+    with repo.connection() as db:
+        sources = [row['source_id'] for row in db.execute('''SELECT task.source_id FROM source_validation_tasks task
+            JOIN registry_sources source ON source.id=task.source_id
+            WHERE task.next_check_at<=? AND source.authority_status='pending'
+            ORDER BY task.next_check_at,task.source_id LIMIT 20''', (now,))]
+    for source_id in sources:
+        job = queue.enqueue('source_validation', 'source_validation:' + source_id, {'source_id': source_id}, priority=0)
+        if job:
+            jobs.append(job)
+    return jobs
 
 
 def main():

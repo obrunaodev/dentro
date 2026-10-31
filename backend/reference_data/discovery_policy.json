@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "provenance": [
+    "https://www.mediawiki.org/wiki/Wikidata_Query_Service/User_Manual",
+    "https://www.wikidata.org/wiki/Property:P1585",
+    "https://www.wikidata.org/wiki/Property:P300",
+    "https://www.wikidata.org/wiki/Property:P194",
+    "https://www.wikidata.org/wiki/Property:P209",
+    "https://www.wikidata.org/wiki/Property:P856"
+  ],
+  "territory_branches": {"municipal": ["executive", "legislative"], "state": ["executive", "legislative", "judiciary"]},
+  "providers": [{
+    "id": "wikidata-official-websites",
+    "url": "https://query.wikidata.org/sparql",
+    "query": "SELECT DISTINCT ?website ?institution WHERE { $locality_pattern $institution_pattern ?institution wdt:P856 ?website. } LIMIT 5",
+    "locality_patterns": {"municipal": "?locality wdt:P1585 \"$municipality_id\".", "state": "?locality wdt:P300 \"BR-$state\"."},
+    "institution_patterns": {"executive": "BIND(?locality AS ?institution)", "legislative": "?locality wdt:P194 ?institution.", "judiciary": "?locality wdt:P209 ?institution."},
+    "results_path": "results.bindings", "website_path": "website.value", "entity_path": "institution.value"
+  }],
+  "navigation_terms": ["diário", "diario", "publicações", "publicacoes", "transparência", "transparencia", "legislação", "legislacao", "imprensa oficial"],
+  "publication_terms": ["diário", "diario", "edição", "edicao", "boletim", "publicação", "publicacao"],
+  "max_websites": 3,
+  "max_pages": 5,
+  "max_depth": 2,
+  "max_candidates": 5,
+  "max_sample_documents": 2,
+  "minimum_sample_characters": 100,
+  "request_timeout_seconds": 15,
+  "request_interval_seconds": 3,
+  "unresolved_retry_seconds": 86400,
+  "review_retry_seconds": 604800,
+  "failure_retry_seconds": 21600
+}

@@ -77,3 +77,35 @@ class PlatformPostgresTest(unittest.TestCase):
         with patch.dict('os.environ', {'DATABASE_URL': self.url}), patch.object(Path, 'read_text', side_effect=AssertionError('Seed read')):
             self.assertIn('Analista', generic_role_terms())
             self.assertEqual(SourceRegistry(self.repo).summary()['sources'], 1)
+
+    def test_discovery_targets_attempt_history_and_validation_use_postgres(self):
+        import json
+        from app.bootstrap_discovery import initialize_discovery
+        from app.discovery_registry import DiscoveryRegistry
+        from app.source_discovery import discover_target
+        from app.source_registry import SourceRegistry
+        from app.source_validation import validate_candidate
+        with tempfile.TemporaryDirectory() as folder:
+            entry = seed_registry(self.repo, folder)
+            policy = json.loads((Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json').read_text())
+            policy['request_interval_seconds'] = 0
+            path = Path(folder) / 'discovery_policy.json'
+            path.write_text(json.dumps(policy))
+            initialize_discovery(self.repo, path)
+            target_id = 'municipal:1100001:executive'
+            self.queue.enqueue('discovery', 'discovery', {'target_id': target_id})
+            job = self.queue.claim(['discovery'])
+            with patch('app.discovery_provider.fetch', return_value=b'{"results":{"bindings":[]}}'), \
+                    patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder}):
+                self.assertEqual(discover_target(self.repo, target_id, job)['status'], 'unresolved')
+            self.queue.finish(job)
+            self.assertEqual(DiscoveryRegistry(self.repo).get(target_id)['attempts'], 1)
+            registry = SourceRegistry(self.repo)
+            registry.discover({**entry, 'id': 'new-candidate', 'url': 'https://publisher.example.org/new'})
+            self.queue.enqueue('source_validation', 'validation', {'source_id': 'new-candidate'})
+            job = self.queue.claim(['source_validation'])
+            with patch('app.source_validation.fetch', return_value=b'<script src="app.js"></script>'), \
+                    patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder}):
+                self.assertEqual(validate_candidate(self.repo, 'new-candidate', job)['status'], 'unsupported')
+            self.queue.finish(job)
+            self.assertIsNone(registry.get('new-candidate')['definition'])

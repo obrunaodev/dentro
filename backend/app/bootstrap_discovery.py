@@ -1,0 +1,94 @@
+"""Initialize discovery policy and missing-source targets without replacing operational decisions."""
+import json
+from pathlib import Path
+
+from collectors.banks import public_url
+from .bootstrap_registry import main as bootstrap_registry_main
+from .source_registry import SourceRegistry
+
+
+def initialize_discovery(repo, policy_path):
+    """Import discovery policy once and derive locality targets from the operational registry."""
+    with repo.connection() as db:
+        present = db.execute("SELECT 1 FROM reference_datasets WHERE name='discovery_policy.json'").fetchone()
+        if not present:
+            policy = validate_policy(json.loads(Path(policy_path).read_bytes()))
+            db.execute('INSERT INTO reference_datasets VALUES (?,?,?) ON CONFLICT(name) DO NOTHING',
+                       ('discovery_policy.json', json.dumps(policy, ensure_ascii=False), 'bootstrap'))
+    policy = SourceRegistry(repo).dataset('discovery_policy.json')
+    with repo.connection() as db:
+        places = [dict(row) for row in db.execute('SELECT * FROM registry_territories')]
+        sources = [json.loads(row['payload']) for row in db.execute("SELECT payload FROM registry_sources WHERE authority_status<>'pending'")]
+        known = {(item['jurisdiction'], item['branch'], item['geography']['state'], item['geography']['municipality_id'])
+                 for item in sources if item['kind'] == 'gazette'}
+        rows = [_territory_target(place, branch, known) for place in places
+                for branch in policy['territory_branches'][place['kind']]]
+        rows.extend(_institution_target(source) for source in sources if source['kind'] == 'institution')
+        db.executemany('''INSERT INTO discovery_targets(id,payload,status) VALUES (?,?,?)
+            ON CONFLICT(id) DO NOTHING''', rows)
+        db.execute('''INSERT INTO source_validation_tasks(source_id) SELECT id FROM registry_sources
+            WHERE authority_status='pending' ON CONFLICT(source_id) DO NOTHING''')
+    return {'targets': len(rows)}
+
+
+def validate_policy(policy):
+    """Validate discovery configuration before it can schedule external requests."""
+    if not isinstance(policy, dict) or policy.get('schema_version') != 1:
+        raise ValueError('Invalid discovery policy')
+    limits = {'max_websites': (1, 10), 'max_pages': (1, 20), 'max_depth': (0, 3),
+              'max_candidates': (1, 20), 'max_sample_documents': (1, 3),
+              'minimum_sample_characters': (1, 10000), 'request_timeout_seconds': (1, 30),
+              'request_interval_seconds': (0, 30), 'unresolved_retry_seconds': (60, 2592000),
+              'review_retry_seconds': (60, 2592000), 'failure_retry_seconds': (60, 2592000)}
+    for key, (minimum, maximum) in limits.items():
+        if type(policy.get(key)) is not int or not minimum <= policy[key] <= maximum:
+            raise ValueError('Invalid discovery limit: ' + key)
+    for key in ('navigation_terms', 'publication_terms'):
+        if not isinstance(policy.get(key), list) or not policy[key] or any(not isinstance(term, str) or not term for term in policy[key]):
+            raise ValueError('Invalid discovery terms: ' + key)
+    branches = policy.get('territory_branches')
+    if not isinstance(branches, dict) or set(branches) != {'municipal', 'state'}:
+        raise ValueError('Invalid discovery territory kinds')
+    for kind, powers in branches.items():
+        if not isinstance(powers, list) or not powers or not set(powers) <= {'executive', 'legislative', 'judiciary'} or kind == 'municipal' and 'judiciary' in powers:
+            raise ValueError('Invalid discovery powers')
+    if not isinstance(policy.get('providers'), list) or not policy['providers']:
+        raise ValueError('Discovery requires a provider')
+    for provider in policy['providers']:
+        fields = ('id', 'url', 'query', 'results_path', 'website_path', 'entity_path')
+        if not isinstance(provider, dict) or any(not isinstance(provider.get(key), str) or not provider[key] for key in fields):
+            raise ValueError('Invalid discovery provider fields')
+        if not public_url(provider['url']) or not isinstance(provider.get('locality_patterns'), dict) or not isinstance(provider.get('institution_patterns'), dict):
+            raise ValueError('Invalid discovery provider configuration')
+    return policy
+
+
+def _territory_target(place, branch, known):
+    value = json.loads(place['payload'])
+    municipal = place['kind'] == 'municipal'
+    payload = {'kind': place['kind'], 'jurisdiction': place['kind'], 'branch': branch,
+               'state': place['state'], 'municipality_id': place['id'] if municipal else None,
+               'label': value['name'] if municipal else value['nome'], 'initial_urls': []}
+    scope = (payload['jurisdiction'], branch, payload['state'], payload['municipality_id'])
+    return (place['kind'] + ':' + place['id'] + ':' + branch, json.dumps(payload, ensure_ascii=False),
+            'source_known' if scope in known else 'unresolved')
+
+
+def _institution_target(source):
+    payload = {'kind': 'institution', 'jurisdiction': source['jurisdiction'], 'branch': source['branch'],
+               **source['geography'], 'label': source['label'], 'initial_urls': [source['url']],
+               'registry_id': source['id']}
+    return ('institution:' + source['id'], json.dumps(payload, ensure_ascii=False), 'unresolved')
+
+
+def main():
+    """Run registry bootstrap followed by additive discovery initialization in the init container."""
+    import os
+    from .postgres import open_repository
+    bootstrap_registry_main()
+    repo = open_repository(Path(os.environ.get('DENTRO_DATA_DIR', './data')), os.environ.get('DATABASE_URL'))
+    print(json.dumps(initialize_discovery(repo, Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json')))
+
+
+if __name__ == '__main__':
+    main()

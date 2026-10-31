@@ -29,7 +29,7 @@ services:
 
   registry-init:
     image: ${DENTRO_IMAGE:-dentro-runtime:local}
-    command: ["python", "-m", "app.bootstrap_registry"]
+    command: ["python", "-m", "app.bootstrap_discovery"]
     environment: *worker_environment
     volumes:
       - app_data:/data
@@ -72,6 +72,14 @@ services:
   coverage-worker:
     <<: *worker
     command: ["python", "-m", "app.worker", "--kind", "coverage", "--concurrency", "1"]
+
+  discovery-worker:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "discovery", "--concurrency", "1"]
+
+  validation-worker:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "validation", "--concurrency", "1"]
 
 volumes:
   postgres_data:

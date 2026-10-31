@@ -1,0 +1,98 @@
+"""Find publication channels starting from unresolved localities rather than known diary URLs."""
+import hashlib
+import time
+from collections import deque
+from urllib.error import URLError
+from urllib.parse import urljoin
+
+from collectors.banks import normalized
+from collectors.protocols import Links
+from collectors.sources import archive_response, fetch
+from .coverage_worker import _diary_links
+from .discovery_provider import provider_websites, public_https
+from .discovery_registry import DiscoveryRegistry
+from .source_registry import SourceRegistry
+
+
+def discover_target(repo, target_id, lease):
+    """Research one missing source and persist candidates, evidence, failures, and the next attempt."""
+    targets, registry = DiscoveryRegistry(repo), SourceRegistry(repo)
+    stored = targets.get(target_id)
+    if stored is None:
+        return None
+    target = stored['payload']
+    policy = registry.dataset('discovery_policy.json')
+    websites, evidence, errors = _find_websites(target, policy)
+    result = {'provider_evidence': evidence, 'pages': [], 'visited_urls': [], 'candidate_ids': [], 'errors': errors}
+    for website in websites[:policy['max_websites']]:
+        _explore_website(registry, target_id, target, website, policy, lease, result)
+        if len(result['visited_urls']) >= policy['max_pages']:
+            break
+    status = 'needs_review' if result['candidate_ids'] else 'blocked' if result['errors'] and not result['pages'] else 'unresolved'
+    delay = policy['review_retry_seconds'] if status == 'needs_review' else policy['failure_retry_seconds'] if status == 'blocked' else policy['unresolved_retry_seconds']
+    targets.record(target_id, status, result, int(time.time()) + delay, lease)
+    return {'status': status, 'target': target_id, 'candidates': len(result['candidate_ids'])}
+
+
+def _find_websites(target, policy):
+    websites = [{'url': public_https(url), 'provenance_url': public_https(url)} for url in target['initial_urls']]
+    websites = [site for site in websites if site['url']]
+    evidence, errors = [], []
+    for provider in policy['providers']:
+        try:
+            found, trace = provider_websites(target, provider, policy['request_timeout_seconds'])
+            websites.extend(found)
+            if trace is not None:
+                evidence.append(trace)
+        except (OSError, URLError, ValueError, KeyError, TypeError) as exc:
+            errors.append({'stage': 'provider', 'provider': provider['id'], 'error': type(exc).__name__})
+        finally:
+            time.sleep(policy['request_interval_seconds'])
+    unique = {site['url']: site for site in websites}
+    return list(unique.values()), evidence, errors
+
+
+def _explore_website(registry, target_id, target, website, policy, lease, result):
+    pending, seen = deque([(website['url'], 0)]), set(result['visited_urls'])
+    coverage = registry.dataset('coverage_policy.json')
+    while pending and len(result['visited_urls']) < policy['max_pages']:
+        url, depth = pending.popleft()
+        if url in seen:
+            continue
+        seen.add(url)
+        result['visited_urls'].append(url)
+        try:
+            body = fetch(url, timeout=policy['request_timeout_seconds'])
+            digest = hashlib.sha256(body).hexdigest()
+            archive = archive_response('discovery_pages', body, digest)
+            trace = {'url': url, 'sha256': digest, 'archive_key': archive}
+            result['pages'].append(trace)
+            parent = {'id': target_id, 'url': url, 'jurisdiction': target['jurisdiction'],
+                      'branch': target['branch'], 'geography': {key: target[key] for key in ('jurisdiction', 'state', 'municipality_id')}}
+            _register_candidates(registry, parent, body, coverage, target_id, website, trace, lease, result, policy)
+            if depth < policy['max_depth']:
+                pending.extend((link, depth + 1) for link in _navigation(url, body, policy))
+        except (OSError, URLError, ValueError) as exc:
+            result['errors'].append({'stage': 'website', 'url': url, 'error': type(exc).__name__})
+        time.sleep(policy['request_interval_seconds'])
+
+
+def _register_candidates(registry, parent, body, coverage, target_id, website, trace, lease, result, policy):
+    for candidate in _diary_links(parent, body, coverage):
+        if len(result['candidate_ids']) >= policy['max_candidates']:
+            break
+        candidate['discovery_target_id'] = target_id
+        candidate['discovery_evidence'] = {'website_lookup': website, 'official_link': trace}
+        registry.discover(candidate, lease=lease)
+        identity = registry.identity_for(candidate)
+        if identity not in result['candidate_ids']:
+            result['candidate_ids'].append(identity)
+
+
+def _navigation(url, body, policy):
+    parser = Links()
+    parser.feed(body.decode('utf-8', errors='replace'))
+    terms = [normalized(term) for term in policy['navigation_terms']]
+    return [link for href, label, _ in parser.links
+            if any(term in normalized(label) for term in terms)
+            and (link := public_https(urljoin(url, href))) is not None][:policy['max_pages']]
