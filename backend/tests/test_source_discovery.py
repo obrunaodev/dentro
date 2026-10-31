@@ -179,7 +179,7 @@ class SourceDiscoveryTest(unittest.TestCase):
             result = validate_candidate(self.repo, candidate['id'], self.job('source_validation', {'source_id': candidate['id']}))
         entry = self.registry.get(candidate['id'])
         self.assertEqual(result['status'], 'sample_validated')
-        self.assertEqual(entry['protocol_validation']['validator_version'], 3)
+        self.assertEqual(entry['protocol_validation']['validator_version'], 4)
         self.assertTrue(entry['proposed_definition']['config']['publication_links'])
         self.assertIn('files.example.org', entry['proposed_definition']['allowed_hosts'])
 

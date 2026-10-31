@@ -33,7 +33,8 @@ class CatalogCollectionScopeTest(unittest.TestCase):
         for url, label in ((self.old, 'Concurso de 2004'), (self.old_pdf, 'Edital'),
                            (self.root + '/concurso-2017/editais', ''),
                            (self.root + '/arquivo?id=1', 'EDITAL 01/2019 DE ABERTURA'),
-                           (self.root + '/prova-ti-2019.pdf', 'Prova de TI')):
+                           (self.root + '/prova-ti-2019.pdf', 'Prova de TI'),
+                           (self.root + '/EditaldeAberturadoConcursoPublicoTRF2011.pdf', 'PDF')):
             with self.subTest(url=url):
                 self.assertTrue(outside_catalog_window(self.source, url, label, now=date(2026, 10, 31)))
                 self.assertFalse(outside_catalog_window('history', url, label, now=date(2026, 10, 31)))

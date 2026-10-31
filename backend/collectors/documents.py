@@ -133,12 +133,13 @@ def _contest_page(parent, url, label, context):
 
 
 def publication_link_rank(link, terms):
-    """Prioritize observed links that match more of the configured publication vocabulary."""
+    """Prioritize recent explicit publication years, then the configured publication vocabulary."""
     if (not isinstance(link, dict) or any(not isinstance(link.get(key), str) for key in ('label', 'url'))
             or not isinstance(terms, (list, tuple)) or any(not isinstance(term, str) for term in terms)):
         raise ValueError('Invalid publication navigation evidence')
     text = normalized(link['label'] + ' ' + unquote(link['url']).replace('-', ' ').replace('_', ' '))
-    return sum(normalized(term) in text for term in terms)
+    years = [int(year) for year in re.findall(r'(?<!\d)(?:19|20)\d{2}(?!\d)', text)]
+    return (max(years) if years else 0, sum(normalized(term) in text for term in terms))
 
 
 def _matches_contest_context(link, context):

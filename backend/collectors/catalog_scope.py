@@ -37,8 +37,9 @@ def outside_catalog_window(source, url, label='', kind=None, now=None):
         return False
     years = set(YEAR.findall(caption)) if TARGET.search(caption) else set()
     filename = path.rsplit('/', 1)[-1]
-    if TARGET.search(filename):
-        years.update(YEAR.findall(filename))
+    if re.search(r'concursos?|edital|provas?|gabaritos?|caderno', filename):
+        # Publisher filenames often join the notice name and year without separators.
+        years.update(re.findall(r'(?<!\d)(?:19|20)\d{2}(?!\d)', filename))
     for match in re.finditer(r'\bconcursos?(?:[- /]+publicos?)?[- /]+(?:de[- /]+)?((?:19|20)\d{2})\b', path):
         years.add(match[1])
     return bool(years) and all(int(year) < today.year - 4 for year in years)

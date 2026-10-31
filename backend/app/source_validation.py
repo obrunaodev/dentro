@@ -17,7 +17,7 @@ from .job_queue import verify_lease
 from .pdf_text import ExtractionError, extract_pdf
 from .source_registry import SourceRegistry
 
-VALIDATOR_VERSION = 3
+VALIDATOR_VERSION = 4
 
 
 def validate_candidate(repo, source_id, lease):
@@ -94,7 +94,9 @@ def _probe_configured(entry, policy, coverage, result):
 def _configured_samples(batch, template, policy, coverage, result):
     from collectors.documents import read_document, publication_link_rank
     from collectors.catalog_scope import outside_catalog_window
-    pending, visited = list(batch['observations']), set()
+    terms = template['config'].get('include_terms', [])
+    pending = sorted(batch['observations'], key=lambda item: publication_link_rank({'url': item['url'], 'label': item['title']}, terms), reverse=True)
+    visited = set()
     while pending and len(visited) < policy['max_pages'] and len(result['samples']) < policy['max_sample_documents']:
         item = pending.pop(0)
         url = item.get('document_url', item['url'])

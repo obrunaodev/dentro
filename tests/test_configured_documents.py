@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from backend.collectors.documents import read_document,enrich_observation
+from backend.collectors.documents import publication_link_rank, read_document,enrich_observation
 from tests.collector_config import register_source
 
 
@@ -14,6 +14,14 @@ class ConfiguredDocumentTest(unittest.TestCase):
         env=patch.dict(os.environ,{'DENTRO_SOURCE_ARCHIVE':directory.name});env.start();self.addCleanup(env.stop)
         self.source=register_source('https://publisher.org.br/acts/1',adapter='html',role='gazette',
             config={'document':{'text_path':'data.content','isolated':True,'html_class':'user-act'}})
+
+    def test_navigation_prioritizes_current_publications_before_old_notice_matches(self):
+        current = {'url': 'https://publisher.org/concurso-2024', 'label': 'Concurso de servidores 2024'}
+        old = {'url': 'https://publisher.org/EditaldeAberturaConcurso2011.pdf', 'label': 'Edital de abertura'}
+        self.assertGreater(publication_link_rank(current, ['edital', 'concurso']),
+                           publication_link_rank(old, ['edital', 'concurso']))
+        unrelated = {'url': 'https://publisher.org/2024/contato', 'label': 'Contato'}
+        self.assertGreater(publication_link_rank(current, ['concurso']), publication_link_rank(unrelated, ['concurso']))
 
     def test_json_act_uses_declared_content_field(self):
         body=json.dumps({'data':{'content':'<h1>EDITAL 01/2026</h1><p>Concurso público</p>'}}).encode()
