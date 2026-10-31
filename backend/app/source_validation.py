@@ -90,12 +90,13 @@ def _probe_configured(entry, policy, coverage, result):
 
 
 def _configured_samples(batch, template, policy, coverage, result):
-    from collectors.documents import read_document
+    from collectors.documents import read_document, publication_link_rank
+    from collectors.catalog_scope import outside_catalog_window
     pending, visited = list(batch['observations']), set()
     while pending and len(visited) < policy['max_pages'] and len(result['samples']) < policy['max_sample_documents']:
         item = pending.pop(0)
         url = item.get('document_url', item['url'])
-        if url in visited:
+        if url in visited or outside_catalog_window(batch['source'], url, item.get('title', '')):
             continue
         visited.add(url)
         try:
@@ -103,9 +104,12 @@ def _configured_samples(batch, template, policy, coverage, result):
             isolated = template['config'].get('document', {}).get('isolated')
             if template['role'] == 'institution' and document['media_type'] != 'application/pdf' and not isolated:
                 result['pages'].append({'url': url, 'archive_key': document['archive_key']})
-                for child in document['linked_documents'] + document['related_pages']:
-                    pending.append({**{key: value for key, value in item.items() if key != 'document_url'},
-                                    'url': child['url'], 'title': child['label'], 'discovered_from': url})
+                children = document['linked_documents'] + document['related_pages']
+                terms = item.get('research_context', {}).get('search_terms', []) + template['config'].get('include_terms', [])
+                children.sort(key=lambda child: publication_link_rank(child, terms), reverse=True)
+                pending = [{**{key: value for key, value in item.items() if key != 'document_url'},
+                            'url': child['url'], 'title': child['label'], 'discovered_from': url}
+                           for child in children] + pending
                 continue
             result['samples'].append(_configured_sample(document, item, template, policy, coverage))
         except (OSError, URLError, ValueError, ExtractionError) as exc:

@@ -6,7 +6,7 @@ import re
 import tempfile
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
-from urllib.parse import urldefrag, urljoin, urlparse
+from urllib.parse import urldefrag, unquote, urljoin, urlparse
 
 from .document_html import DocumentHTML
 from .evidence import candidate_evidence
@@ -52,10 +52,17 @@ def extract_pdf(body):
         os.unlink(path)
 
 
-def discovered_links(source, url, links, context=None):
-    documents, banks, related = {}, {}, {}
-    parent = urlparse(url)
+def _relevant_links(source, url, links, context):
+    from .registry import target
+    from .publication_links import excluded_publication
+    definition = context.get('source_definition') if context else None
+    if definition is None:
+        definition = target(source)
+    excluded = definition['config'].get('exclude_terms', []) if definition is not None else []
+    literal_urls = {item['url'] for item in context.get('literal_links', [])} if context else set()
     for href, label in links:
+        if not expected_notices(context) and excluded_publication(unquote(href) + ' ' + label, excluded):
+            continue
         if link_association(label, context):
             continue
         try:
@@ -70,27 +77,35 @@ def discovered_links(source, url, links, context=None):
             continue
         kind = document_kind(link, label)
         bank = bank_link(href) if kind is None and not permitted_url(source, link) else None
-        relevant = bool(document_kind(link, label) or _contest_page(url, link, label, context)
+        relevant = bool(kind or _contest_page(url, link, label, context)
                         or re.search(r'banca|organizadora|organizacao|informa[cç][oõ]es', label, re.I)
-                        or not label)
+                        or not label and href in literal_urls)
         if not relevant:
             continue
         if bank:
             link = bank['url']
-            banks[link] = {**bank, 'discovered_from': url}
         if not permitted_url(source, link, discovered_from=url):
             continue
+        yield link, label, kind, bank
+
+
+def discovered_links(source, url, links, context=None):
+    """Follow contest and document evidence without treating navigation icons as organizers."""
+    if (not isinstance(source, str) or not isinstance(url, str) or not isinstance(links, (list, tuple))
+            or any(not isinstance(item, (list, tuple)) or len(item) != 2
+                   or any(not isinstance(value, str) for value in item) for item in links)
+            or context is not None and not isinstance(context, dict)):
+        raise ValueError('Invalid observed publication links')
+    documents, banks, related = {}, {}, {}
+    parent = urlparse(url)
+    for link, label, kind, bank in _relevant_links(source, url, links, context):
+        if bank:
+            banks[link] = {**bank, 'discovered_from': url}
         if kind:
             documents.setdefault(link, {'url': link, 'label': label, 'kind': kind,
                                         'discovered_from': url})
-        elif bank and bank['contest_page']:
-            related.setdefault(link, {'url': link, 'label': label, 'discovered_from': url})
-        elif bank and bank['landing_page']:
-            related.setdefault(link, {'url': link, 'label': label, 'discovered_from': url})
-        elif permitted_url(source, link) and _contest_page(url, link, label, context):
-            related.setdefault(link, {'url': link, 'label': label, 'discovered_from': url})
-        elif (urlparse(link).hostname == parent.hostname
-              and _contest_page(url, link, label, context)):
+        elif bank or ((permitted_url(source, link) or urlparse(link).hostname == parent.hostname)
+                      and _contest_page(url, link, label, context)):
             related.setdefault(link, {'url': link, 'label': label, 'discovered_from': url})
     root_bank = bank_link(url) if not permitted_url(source, url) else None
     if root_bank and root_bank['landing_page']:
@@ -114,9 +129,16 @@ def _contest_page(parent, url, label, context):
         return False
     if re.search(r'concurso|edital|retific|comunicado|provas|gabaritos|homologac|resultado|processo-seletivo', text):
         return url != parent
-    # A configured gazette act may identify an institution only by its literal homepage URL.
-    return bool(not label and context and context.get('source_definition', {}).get('role') == 'gazette'
-                and public_url(url) and urlparse(url).path in ('', '/'))
+    return False
+
+
+def publication_link_rank(link, terms):
+    """Prioritize observed links that match more of the configured publication vocabulary."""
+    if (not isinstance(link, dict) or any(not isinstance(link.get(key), str) for key in ('label', 'url'))
+            or not isinstance(terms, (list, tuple)) or any(not isinstance(term, str) for term in terms)):
+        raise ValueError('Invalid publication navigation evidence')
+    text = normalized(link['label'] + ' ' + unquote(link['url']).replace('-', ' ').replace('_', ' '))
+    return sum(normalized(term) in text for term in terms)
 
 
 def _matches_contest_context(link, context):
@@ -257,11 +279,11 @@ def read_document(source, url, context=None, discovered_from=None):
     else:
         if urlparse(url).path.lower().endswith('.pdf'):
             raise ValueError('Expected PDF but source returned another format')
-        parser = DocumentHTML(config.get('html_class'))
+        parser = DocumentHTML(config.get('html_class'), config.get('html_tag'))
         html, decoding_warning = decode_html(body)
         parser.feed(html)
         headings = parser.headings
-        if config.get('html_class') and not parser.scope_found:
+        if (config.get('html_class') or config.get('html_tag')) and not parser.scope_found:
             raise ValueError('Configured document body was not found')
         text = ''.join(parser.parts)
         if 'acesso bloqueado' in text.casefold():
@@ -284,7 +306,11 @@ def read_document(source, url, context=None, discovered_from=None):
         pages = [page for page in pages if page['page'] == selected_page]
         if not pages:
             raise ValueError('Configured publication page was not found')
-    linked, banks, related = discovered_links(source, url, links, context)
+    linked, banks, related = discovered_links(source, url, links, {**(context or {}), 'literal_links': literal_links})
+    if definition is not None:
+        terms = definition['config'].get('include_terms', [])
+        research = context.get('research_context', {}) if context else definition.get('research_context', {})
+        related.sort(key=lambda link: publication_link_rank(link, terms + research.get('search_terms', [])), reverse=True)
     gaps = unresolved_links(source, url, links, act_context=is_act)
     return {'url': url, 'sha256': digest, 'archive_key': archive_key, 'status': status,
             'media_type': 'application/pdf' if body.startswith(b'%PDF-') else media_type,

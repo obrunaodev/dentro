@@ -5,7 +5,8 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from backend.collectors.protocols import parse_json, request_for
+from backend.collectors.protocols import parse_json, parse_html, request_for
+from backend.collectors.document_html import DocumentHTML
 from backend.collectors.sources import collect
 from tests.collector_config import register_source
 
@@ -70,3 +71,33 @@ class SourceWindowTest(unittest.TestCase):
         with patch('backend.collectors.sources.fetch') as network:
             self.assertEqual(collect(source['id'], search_cursor=cursor, document_limit=0)['status'], 'failed')
         network.assert_not_called()
+
+    def test_main_scope_excludes_navigation_and_footer_from_links_and_document_text(self):
+        source = register_source('https://publisher.org.br/concursos', config={
+            'include_root': False, 'listing_tag': 'main', 'include_terms': ['edital']})
+        body = b'<nav><a href="/wrong.pdf">Edital antigo</a></nav><main><h1>Publicacoes</h1><a href="/actual.pdf">Edital atual</a></main><footer>Unrelated institution</footer>'
+        rows, _ = parse_html(body, source, source['url'])
+        self.assertEqual([row['url'] for row in rows], ['https://publisher.org.br/actual.pdf'])
+        parser = DocumentHTML(scoped_tag='main')
+        parser.feed(body.decode())
+        self.assertNotIn('Edital antigo', ''.join(parser.parts))
+        self.assertNotIn('Unrelated institution', ''.join(parser.parts))
+        self.assertIn('Edital atual', ''.join(parser.parts))
+
+    def test_pdf_resource_scope_also_excludes_embedded_footer_files(self):
+        source = register_source('https://publisher.org.br/editions', config={
+            'include_root': False, 'listing_tag': 'main', 'publication_links': True})
+        body = b'<main><iframe src="/edition.pdf"></iframe></main><footer><input value="/chart.pdf"></footer>'
+        rows, _ = parse_html(body, source, source['url'])
+        self.assertEqual([row['url'] for row in rows], ['https://publisher.org.br/edition.pdf'])
+
+    def test_nested_matching_classes_keep_the_rest_of_the_selected_document(self):
+        source = register_source('https://publisher.org.br/editions', config={
+            'include_root': False, 'listing_class': 'publication', 'publication_links': True})
+        body = b'<div class="publication"><div class="publication"><a href="/one.pdf">First edition</a></div><iframe src="/two.pdf"></iframe><p>Last paragraph</p></div><footer><a href="/chart.pdf">Chart</a></footer>'
+        rows, _ = parse_html(body, source, source['url'])
+        self.assertEqual([row['url'] for row in rows], ['https://publisher.org.br/one.pdf', 'https://publisher.org.br/two.pdf'])
+        parser = DocumentHTML(scoped_class='publication')
+        parser.feed(body.decode())
+        self.assertIn('Last paragraph', ''.join(parser.parts))
+        self.assertNotIn('Chart', ''.join(parser.parts))

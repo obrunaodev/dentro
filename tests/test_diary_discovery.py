@@ -58,6 +58,32 @@ class DiaryDiscoveryTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Configured document body'):
                 read_document(self.act_source, 'https://www.in.gov.br/web/dou/-/edital-123')
 
+    def test_unlabeled_navigation_icons_are_not_treated_as_organizers(self):
+        html = b'<a href="https://intranet.publisher.org.br/"><img src="intranet.svg"></a><a href="https://social.org.br/profile"><img src="social.svg"></a><a href="/concurso-2026">Concurso publico 2026</a>'
+        source = register_source('https://publisher.org.br/concursos')['id']
+        with patch('backend.collectors.documents.fetch', return_value=html):
+            document = read_document(source, 'https://publisher.org.br/concursos')
+        self.assertEqual(document['bank_links'], [])
+        self.assertEqual([page['url'] for page in document['related_pages']], ['https://publisher.org.br/concurso-2026'])
+
+    def test_literal_organizer_homepage_in_official_act_text_remains_discoverable(self):
+        html = b'<div class="texto-dou"><p>EDITAL Concurso publico. Organizadora: https://organizer.org.br/</p></div>'
+        with patch('backend.collectors.documents.fetch', return_value=html):
+            document = read_document(self.act_source, 'https://www.in.gov.br/web/dou/-/edital-123')
+        self.assertEqual([link['url'] for link in document['bank_links']], ['https://organizer.org.br/'])
+
+    def test_actual_collection_prioritizes_notice_pages_over_generic_navigation(self):
+        source = register_source('https://publisher.org.br/listing', config={'include_terms': ['concurso', 'edital']})['id']
+        pages = {'https://publisher.org.br/listing': b'<a href="/concursos">Concursos</a><a href="/concurso-2026">Edital de concurso publico 2026</a>',
+                 'https://publisher.org.br/concursos': b'<h1>Generic navigation</h1>',
+                 'https://publisher.org.br/concurso-2026': b'<a href="/opening-2026.pdf">Edital de abertura</a>',
+                 'https://publisher.org.br/opening-2026.pdf': (Path(__file__).parent / 'fixtures/collectors/mg_two_pages.pdf').read_bytes()}
+        with patch('backend.collectors.documents.fetch', side_effect=lambda url, **kwargs: pages[url]) as network:
+            document = enrich_observation(source, {'url': 'https://publisher.org.br/listing'})
+        self.assertEqual(network.call_args_list[1].args[0], 'https://publisher.org.br/concurso-2026')
+        self.assertTrue(any(item['url'].endswith('/opening-2026.pdf') and item['status'] == 'extracted'
+                            for item in document['documents']))
+
     def test_observed_official_institution_links_are_followed_without_hardcoded_seeds(self):
         url = 'https://www.in.gov.br/web/dou/-/edital-123'
         links = [('http://concursos.ifmg.edu.br/concursos/1077', ''),

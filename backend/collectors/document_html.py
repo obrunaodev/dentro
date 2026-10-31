@@ -2,23 +2,26 @@
 from html.parser import HTMLParser
 
 class DocumentHTML(HTMLParser):
-    def __init__(self, scoped_class=None):
+    def __init__(self, scoped_class=None, scoped_tag=None):
         super().__init__(convert_charrefs=True)
         self.parts, self.links, self.labeled_links = [], [], []
         self.ignored = 0
         self.anchor, self.anchor_text = None, []
         self.scoped_class, self.scope_depth, self.scope_found = scoped_class, 0, False
+        self.scoped_tag = scoped_tag
         self.blocks, self.link_contexts = [], {}
         self.headings, self.heading_parts = [], None
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
-        if self.scoped_class:
-            if tag == 'div' and self.scoped_class in dict(attrs).get('class', '').split():
+        scope_tag = self.scoped_tag if self.scoped_tag else 'div'
+        if self.scoped_class or self.scoped_tag:
+            matches = self.scoped_class is None or self.scoped_class in attributes.get('class', '').split()
+            if tag == scope_tag and matches and not self.scope_depth:
                 self.scope_depth, self.scope_found = 1, True
             elif not self.scope_depth:
                 return
-            elif tag == 'div':
+            elif tag == scope_tag:
                 self.scope_depth += 1
         if tag in ('iframe', 'embed', 'object'):
             href = attributes.get('data' if tag == 'object' else 'src')
@@ -39,7 +42,7 @@ class DocumentHTML(HTMLParser):
             self.parts.append('\n')
 
     def handle_endtag(self, tag):
-        if self.scoped_class and not self.scope_depth:
+        if (self.scoped_class or self.scoped_tag) and not self.scope_depth:
             return
         if tag == 'a' and self.anchor is not None:
             self.labeled_links.append((self.anchor, ' '.join(''.join(self.anchor_text).split())))
@@ -59,11 +62,11 @@ class DocumentHTML(HTMLParser):
             if 20 <= len(context) <= 1800:
                 for index in block['links']:
                     self.link_contexts.setdefault(index, context)
-        if self.scoped_class and tag == 'div':
+        if (self.scoped_class or self.scoped_tag) and tag == (self.scoped_tag if self.scoped_tag else 'div'):
             self.scope_depth -= 1
 
     def handle_data(self, text):
-        if not self.ignored and (not self.scoped_class or self.scope_depth):
+        if not self.ignored and (not (self.scoped_class or self.scoped_tag) or self.scope_depth):
             self.parts.append(text)
             if self.heading_parts is not None:
                 self.heading_parts.append(text)
@@ -71,4 +74,3 @@ class DocumentHTML(HTMLParser):
                 block['text'].append(text)
             if self.anchor is not None:
                 self.anchor_text.append(text)
-

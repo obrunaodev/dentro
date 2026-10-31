@@ -241,6 +241,19 @@
             "edital",
             "retificação",
             "homologação"
+          ],
+          "listing_tag": "main",
+          "document": {
+            "html_tag": "main"
+          },
+          "exclude_terms": [
+            "modelo",
+            "manual",
+            "magistratura",
+            "magistrados",
+            "estágio",
+            "estagiários",
+            "remoção"
           ]
         }
       },
@@ -265,6 +278,19 @@
             "edital",
             "retificação",
             "homologação"
+          ],
+          "listing_class": "printable",
+          "document": {
+            "html_class": "printable"
+          },
+          "exclude_terms": [
+            "modelo",
+            "manual",
+            "magistratura",
+            "magistrados",
+            "estágio",
+            "estagiários",
+            "remoção"
           ]
         }
       },
@@ -289,6 +315,19 @@
             "edital",
             "retificação",
             "homologação"
+          ],
+          "listing_tag": "main",
+          "document": {
+            "html_tag": "main"
+          },
+          "exclude_terms": [
+            "modelo",
+            "manual",
+            "magistratura",
+            "magistrados",
+            "estágio",
+            "estagiários",
+            "remoção"
           ]
         }
       },
@@ -313,6 +352,19 @@
             "edital",
             "retificação",
             "homologação"
+          ],
+          "listing_class": "journal-content-article",
+          "document": {
+            "html_class": "journal-content-article"
+          },
+          "exclude_terms": [
+            "modelo",
+            "manual",
+            "magistratura",
+            "magistrados",
+            "estágio",
+            "estagiários",
+            "remoção"
           ]
         }
       },
@@ -337,6 +389,19 @@
             "edital",
             "retificação",
             "homologação"
+          ],
+          "listing_class": "texto",
+          "document": {
+            "html_class": "texto"
+          },
+          "exclude_terms": [
+            "modelo",
+            "manual",
+            "magistratura",
+            "magistrados",
+            "estágio",
+            "estagiários",
+            "remoção"
           ]
         }
       },
@@ -361,6 +426,15 @@
             "edital",
             "retificação",
             "homologação"
+          ],
+          "exclude_terms": [
+            "modelo",
+            "manual",
+            "magistratura",
+            "magistrados",
+            "estágio",
+            "estagiários",
+            "remoção"
           ]
         }
       },
@@ -385,6 +459,19 @@
             "edital",
             "retificação",
             "homologação"
+          ],
+          "listing_tag": "main",
+          "document": {
+            "html_tag": "main"
+          },
+          "exclude_terms": [
+            "modelo",
+            "manual",
+            "magistratura",
+            "magistrados",
+            "estágio",
+            "estagiários",
+            "remoção"
           ]
         }
       },

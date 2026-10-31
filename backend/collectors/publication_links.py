@@ -18,11 +18,19 @@ def excluded_publication(value, terms):
 
 class ResourceFields(HTMLParser):
     """Capture only observed resource attributes; never evaluate JavaScript or construct endpoints."""
-    def __init__(self):
+    def __init__(self, scope_tag=None, scope_class=None):
         super().__init__()
         self.resources = []
+        self.scope_tag = scope_tag if scope_tag is not None else 'div' if scope_class is not None else None
+        self.scope_class, self.scope_depth = scope_class, 0
 
     def handle_starttag(self, tag, attributes):
+        if self.scope_tag:
+            matches = self.scope_class is None or self.scope_class in dict(attributes).get('class', '').split()
+            if tag == self.scope_tag and (self.scope_depth or matches):
+                self.scope_depth += 1
+            if not self.scope_depth:
+                return
         attrs = dict(attributes)
         fields = {'input': 'value', 'iframe': 'src', 'embed': 'src', 'object': 'data'}
         if tag == 'a' and attrs.get('href') and (attrs.get('type') == 'application/pdf' or attrs.get('download', '').lower().endswith('.pdf')):
@@ -33,14 +41,22 @@ class ResourceFields(HTMLParser):
             if attrs.get(key):
                 self.resources.append((attrs[key], attrs.get('title', 'Arquivo publicado')))
 
+    def handle_endtag(self, tag):
+        if tag == self.scope_tag and self.scope_depth:
+            self.scope_depth -= 1
 
-def publication_resources(url, body, excluded_terms=()):
+
+def publication_resources(url, body, excluded_terms=(), scope_tag=None, scope_class=None):
     """Return observed PDF or download links, excluding manuals and other configured non-publications."""
     if not isinstance(url, str) or not isinstance(body, bytes) or not isinstance(excluded_terms, (list, tuple)):
         raise ValueError('Invalid publication listing')
+    if scope_tag not in (None, 'main', 'article', 'section', 'div'):
+        raise ValueError('Invalid publication listing scope')
+    if scope_class is not None and (not isinstance(scope_class, str) or not scope_class or len(scope_class) > 4000):
+        raise ValueError('Invalid publication listing class')
     from .banks import normalized
     text = body.decode('utf-8', errors='replace')
-    anchors, fields = Links(), ResourceFields()
+    anchors, fields = Links(scope_tag=scope_tag, scope_class=scope_class), ResourceFields(scope_tag=scope_tag, scope_class=scope_class)
     anchors.feed(text)
     fields.feed(text)
     found = {}

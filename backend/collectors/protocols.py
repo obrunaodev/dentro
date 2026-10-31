@@ -84,14 +84,23 @@ def request_for(source, cursor):
 
 
 class Links(HTMLParser):
-    def __init__(self, script_id=None):
+    def __init__(self, script_id=None, scope_tag=None, scope_class=None):
         super().__init__(convert_charrefs=True)
         self.current, self.parts, self.links = None, [], []
         self.script_id, self.in_script, self.script = script_id, False, []
         self.refresh_url = None
+        self.scope_tag = scope_tag if scope_tag is not None else 'div' if scope_class is not None else None
+        self.scope_class, self.scope_depth, self.scope_found = scope_class, 0, False
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if self.scope_tag:
+            matches = self.scope_class is None or self.scope_class in attrs.get('class', '').split()
+            if tag == self.scope_tag and (self.scope_depth or matches):
+                self.scope_depth += 1
+                self.scope_found = True
+            if not self.scope_depth:
+                return
         if tag == 'meta' and attrs.get('http-equiv', '').lower() == 'refresh':
             target = re.search(r'(?:^|;)\s*url\s*=\s*[\"\']?([^\"\']+)', attrs.get('content', ''), re.I)
             if target:
@@ -102,24 +111,33 @@ class Links(HTMLParser):
             self.in_script = True
 
     def handle_data(self, data):
+        if self.scope_tag and not self.scope_depth:
+            return
         if self.current is not None:
             self.parts.append(data)
         if self.in_script:
             self.script.append(data)
 
     def handle_endtag(self, tag):
+        if self.scope_tag and not self.scope_depth:
+            return
         if tag == 'a' and self.current is not None:
             self.links.append((self.current['href'], ' '.join(''.join(self.parts).split()), self.current))
             self.current = None
         if tag == 'script':
             self.in_script = False
+        if tag == self.scope_tag:
+            self.scope_depth -= 1
 
 
 def parse_html(body, source, url):
     """Extract configured relevant public links and explicitly observed continuation links."""
-    parser = Links()
+    config = source['config']
+    parser = Links(scope_tag=config.get('listing_tag'), scope_class=config.get('listing_class'))
     parser.feed(body.decode('utf-8', errors='replace'))
-    config, observations, seen, next_url = source['config'], [], set(), None
+    if (config.get('listing_tag') or config.get('listing_class')) and not parser.scope_found:
+        raise ValueError('Configured listing body was not found')
+    observations, seen, next_url = [], set(), None
     terms = config.get('include_terms', source.get('research_context', {}).get('search_terms', []))
     if config.get('include_root', True):
         observations.append({'title': source['label'], 'url': url, 'published_at': None, 'excerpt': '', 'page': None, 'institution': None})
@@ -145,7 +163,8 @@ def parse_html(body, source, url):
         seen.add(link)
     if config.get('publication_links'):
         from .publication_links import publication_resources
-        for item in publication_resources(url, body, config.get('exclude_terms', [])):
+        for item in publication_resources(url, body, config.get('exclude_terms', []),
+                                          scope_tag=config.get('listing_tag'), scope_class=config.get('listing_class')):
             if item['url'] not in seen and permitted_listing(source, item['url']):
                 observations.append({'title': item['label'], 'url': item['url'], 'published_at': None,
                                      'excerpt': '', 'page': None, 'institution': None})

@@ -62,7 +62,7 @@ def _document_mapping(config):
     for pattern in boundary.values():
         _safe_boundary_pattern(pattern)
     document = config.get('document', {})
-    if set(document) - {'html_class', 'text_path', 'title_path', 'institution_path', 'isolated', 'kind', 'container', 'page_field', 'base64_path'}:
+    if set(document) - {'html_class', 'html_tag', 'text_path', 'title_path', 'institution_path', 'isolated', 'kind', 'container', 'page_field', 'base64_path'}:
         raise ValueError('Invalid document mapping')
     for key, value in document.items():
         if key == 'isolated':
@@ -74,21 +74,20 @@ def _document_mapping(config):
         raise ValueError('Unsupported document container')
     if document.get('container') == 'json_base64' and 'base64_path' not in document:
         raise ValueError('Embedded PDF requires a base64 field mapping')
+    if document.get('html_tag') not in (None, 'main', 'article', 'section', 'div'):
+        raise ValueError('Unsupported document body tag')
     if document.get('kind') not in (None, 'gazette_page', 'gazette_edition', 'gazette_act', 'edital', 'amendment', 'later_act', 'exam', 'answer_key'):
         raise ValueError('Unsupported document kind')
 
 
-def validate_config(adapter, config):
-    """Reject executable configuration and malformed protocol mappings before persistence."""
-    if not isinstance(config, dict):
-        raise ValueError('Adapter configuration must be an object')
-    allowed = {'fields', 'items_path', 'embedded_json_id', 'url_template', 'request', 'pagination',
-               'include_terms', 'exclude_terms', 'include_root', 'sheet', 'header_row', 'filters',
-               'document', 'act_boundary', 'next_label', 'search_joiner', 'backfill', 'children_path', 'search_mode', 'publication_links', 'date_partition', 'template_fields', 'public_session', 'publication_markers'}
-    if set(config) - allowed:
-        raise ValueError('Unknown adapter configuration field')
+def _listing_mapping(config):
     if config.get('search_mode', 'combined') not in ('combined', 'each'):
         raise ValueError('Invalid search mode')
+    if config.get('listing_tag') not in (None, 'main', 'article', 'section', 'div'):
+        raise ValueError('Unsupported listing body tag')
+    if 'listing_class' in config and (not isinstance(config['listing_class'], str)
+            or not 1 <= len(config['listing_class']) <= 160 or any(char.isspace() for char in config['listing_class'])):
+        raise ValueError('Listing class must name one HTML class')
     if config.get('date_partition') not in (None, 'day'):
         raise ValueError('Unsupported date partition')
     if 'public_session' in config:
@@ -103,6 +102,20 @@ def validate_config(adapter, config):
             not isinstance(key, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', key)
             or not isinstance(path, str) or not path or len(path) > 500 for key, path in template_fields.items()):
         raise ValueError('Invalid URL template fields')
+
+
+def validate_config(adapter, config):
+    """Reject executable configuration and malformed protocol mappings before persistence."""
+    if not isinstance(config, dict):
+        raise ValueError('Adapter configuration must be an object')
+    allowed = {'fields', 'items_path', 'embedded_json_id', 'url_template', 'request', 'pagination',
+               'include_terms', 'exclude_terms', 'include_root', 'sheet', 'header_row', 'filters',
+               'document', 'act_boundary', 'next_label', 'search_joiner', 'backfill', 'children_path',
+               'search_mode', 'publication_links', 'date_partition', 'template_fields', 'public_session',
+               'publication_markers', 'listing_tag', 'listing_class'}
+    if set(config) - allowed:
+        raise ValueError('Unknown adapter configuration field')
+    _listing_mapping(config)
     for key in ('request', 'pagination', 'document', 'act_boundary', 'filters'):
         if key in config and not isinstance(config[key], dict):
             raise ValueError('Invalid adapter ' + key)
@@ -112,7 +125,7 @@ def validate_config(adapter, config):
     for key in ('include_terms', 'exclude_terms', 'publication_markers'):
         if key in config and (not isinstance(config[key], list) or len(config[key]) > 50 or any(not isinstance(term, str) or not term or len(term) > 160 for term in config[key])):
             raise ValueError('Invalid listing terms')
-    for key in ('items_path', 'embedded_json_id', 'url_template', 'sheet', 'next_label', 'search_joiner', 'children_path'):
+    for key in ('items_path', 'embedded_json_id', 'url_template', 'sheet', 'next_label', 'search_joiner', 'children_path', 'listing_class'):
         if key in config and (not isinstance(config[key], str) or len(config[key]) > 4000):
             raise ValueError('Invalid adapter ' + key)
     if 'header_row' in config and (type(config['header_row']) is not int or not 1 <= config['header_row'] <= 1000):

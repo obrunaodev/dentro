@@ -185,3 +185,16 @@ class SourceRepairTest(unittest.TestCase):
         entry = self.registry.get(self.source_id)
         self.assertEqual(result['status'], 'sample_validated')
         self.assertTrue(entry['protocol_validation']['samples'][0]['url'].endswith('/edition.pdf'))
+
+    def test_model_form_cannot_validate_an_institution_publication_reader(self):
+        path = self.recipe_file()
+        data = json.loads(path.read_bytes())
+        data['readers'][0]['reader'].update(adapter='html', role='institution',
+                                          config={'include_root': True, 'exclude_terms': ['modelo']})
+        path.write_text(json.dumps(data))
+        install_reader_templates(self.repo, path)
+        html = b'<h1>Concurso publico</h1><a href="/modelo-edital.pdf">Modelo de edital de concurso publico</a>'
+        with patch('collectors.sources.fetch', return_value=html), patch('collectors.documents.fetch', return_value=html) as network:
+            result = validate_candidate(self.repo, self.source_id, self.job)
+        self.assertEqual(result['status'], 'unsupported')
+        self.assertTrue(all(not call.args[0].endswith('.pdf') for call in network.call_args_list))
