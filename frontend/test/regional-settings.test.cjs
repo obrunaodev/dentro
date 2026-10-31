@@ -79,6 +79,9 @@ test('builds source definitions from account research and preserves declarative 
   const source = sourceFromForm(form, preferences, '');
   assert.deepEqual(source, { id: '', label: 'Fonte escolhida', url: 'https://publisher.example/publications', jurisdiction: 'municipal', branch: 'judiciary', role: 'gazette', adapter: 'json',
     geography: { jurisdiction: 'municipal', state: 'RS', municipality_id: '4314902' }, allowed_hosts: ['publisher.example'], path_prefix: '/publications', config, enabled: true });
+  form.set('adapter', 'form');
+  assert.equal(sourceFromForm(form, preferences, '').adapter, 'form');
+  form.set('adapter', 'json');
   form.set('allowed_hosts', 'publisher.example\ndocuments.example');
   form.delete('enabled');
   assert.deepEqual(sourceFromForm(form, preferences, 'saved-id').allowed_hosts, ['publisher.example', 'documents.example']);

@@ -25,6 +25,17 @@ def observation(text):
 
 
 class GazetteActTest(unittest.TestCase):
+    def test_form_editions_keep_distinct_act_urls_for_identical_text(self):
+        text = ('CONCURSO PÚBLICO — EDITAL Nº 01/2026\n'
+                'Cargo de Técnico de Informática. Regime celetista.\n3 cm -23 2270001 - 1')
+        first, second = observation(text), observation(text)
+        first['url'] += '#publication-first'
+        second['url'] += '#publication-second'
+        a = extract_gazette_leads('official', first)[0]
+        b = extract_gazette_leads('official', second)[0]
+        self.assertNotEqual(a['url'], b['url'])
+        self.assertEqual(a['act_text'], b['act_text'])
+
     def test_actual_emater_publication_recovers_wrapped_official_and_bank_urls(self):
         data = fixture('mg_emater_2026_10_24.json')
         leads = extract_gazette_leads(data['source'], data['observation'])

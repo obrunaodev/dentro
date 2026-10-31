@@ -7,10 +7,11 @@ import re
 import tempfile
 from datetime import date, datetime, timedelta, timezone
 from http.client import HTTPException
+from http.cookiejar import CookieJar
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse, urlsplit, urlunsplit
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, Request, build_opener
 
 from .protocols import parse_html, parse_json, parse_spreadsheet, request_for
 from .transport import transport_url, PublicHTTPSHandler
@@ -36,10 +37,12 @@ class SafeRedirect(HTTPRedirectHandler):
         return super().redirect_request(request, fp, code, msg, headers, new_url)
 
 
-def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT):
+def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, cookie_jar=None):
     """Download an HTTPS response within an explicitly supported size limit."""
     if limit not in (LIMIT, PDF_LIMIT):
         raise ValueError("Unsupported download limit")
+    if cookie_jar is not None and not isinstance(cookie_jar, CookieJar):
+        raise ValueError('Invalid anonymous cookie jar')
     url = transport_url(url)
     request = Request(url, data=data, headers={
         'User-Agent': os.environ.get('DENTRO_CRAWLER_USER_AGENT', 'Mozilla/5.0 (compatible; DentroCrawler/1.0)'),
@@ -48,6 +51,8 @@ def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT):
     if not public_url(url):
         raise ValueError('Source URL is not public HTTPS')
     handlers = [SafeRedirect(), PublicHTTPSHandler()]
+    if cookie_jar is not None:
+        handlers.append(HTTPCookieProcessor(cookie_jar))
     try:
         with build_opener(*handlers).open(request, timeout=timeout) as response:
             if urlparse(response.geturl()).scheme != "https":
@@ -208,24 +213,33 @@ def _next_page(source, cursor, metadata):
     return {**following, 'page': cursor['page'] + step, **({'cursor_values': values} if values else {})}
 
 
+def _listing_page(source, current):
+    request_cursor = {**current, 'from_date': current['start_date'], 'to_date': current['end_date']}
+    if source['adapter'] == 'form':
+        from .form_protocol import form_listing
+        body, parsed, metadata = form_listing(source, request_cursor)
+        return source['url'], body, parsed, metadata
+    from .public_session import request_public
+    url, data, headers = request_for(source, request_cursor)
+    body = request_public(source, url, fetcher=fetch, data=data, headers=headers)
+    parser = {'html': parse_html, 'json': parse_json, 'spreadsheet': parse_spreadsheet}[source['adapter']]
+    parsed, metadata = parser(body, source, url)
+    return url, body, parsed, metadata
+
+
 def _listing(source, result, cursor, page_limit):
     cached = _cached_listing(source['id'], cursor)
     if cached is not None:
         result.update({key: cached[key] for key in ('url', 'sha256', 'archive_key', 'search_batch')})
         result['search_batch']['cached_listing'] = True
         return cached['observations']
-    parser = {'html': parse_html, 'json': parse_json, 'spreadsheet': parse_spreadsheet}[source['adapter']]
     pages, observations, seen, failure, current = [], [], set(), None, dict(cursor)
     current.pop('listing_cache', None)
     for _ in range(page_limit):
-        request_cursor = {**current, 'from_date': current['start_date'], 'to_date': current['end_date']}
         try:
-            url, data, headers = request_for(source, request_cursor)
-            from .public_session import request_public
-            body = request_public(source, url, fetcher=fetch, data=data, headers=headers)
+            url, body, parsed, metadata = _listing_page(source, current)
             digest = hashlib.sha256(body).hexdigest()
             key = archive_response(source['id'], body, digest)
-            parsed, metadata = parser(body, source, url)
             following = _next_cursor(source, current, metadata, parsed)
         except (HTTPError, URLError, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
             if isinstance(exc, HTTPError):
@@ -235,6 +249,8 @@ def _listing(source, result, cursor, page_limit):
             failure = 'Página ' + str(current['page']) + ': ' + type(exc).__name__
             break
         pages.append({'url': url, 'sha256': digest, 'archive_key': key, 'page': current['page']})
+        if 'request_evidence' in metadata:
+            pages[-1]['request_evidence'] = metadata['request_evidence']
         if result['archive_key'] is None:
             result.update(url=url, sha256=digest, archive_key=key)
         for item in parsed:

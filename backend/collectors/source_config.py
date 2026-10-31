@@ -104,6 +104,32 @@ def _listing_mapping(config):
         raise ValueError('Invalid URL template fields')
 
 
+def _form_mapping(adapter, config):
+    if adapter != 'form':
+        if 'form' in config:
+            raise ValueError('Public form configuration requires the form adapter')
+        return
+    form = config.get('form')
+    required = {'id', 'fields', 'event_parameter', 'submit_value', 'date_column', 'title_column', 'date_kind'}
+    if not isinstance(form, dict) or set(form) != required:
+        raise ValueError('Invalid public form configuration')
+    for key in ('id', 'event_parameter', 'submit_value'):
+        if not isinstance(form[key], str) or not 1 <= len(form[key]) <= 500:
+            raise ValueError('Invalid public form control')
+    if not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]{0,63}', form['event_parameter']):
+        raise ValueError('Unsupported public form event parameter')
+    if not isinstance(form['fields'], dict) or not 1 <= len(form['fields']) <= 50 or any(
+            not isinstance(key, str) or not 1 <= len(key) <= 500 or not isinstance(value, str)
+            or len(value) > 1000 for key, value in form['fields'].items()):
+        raise ValueError('Invalid public form fields')
+    if any(type(form[key]) is not int or not 0 <= form[key] <= 20 for key in ('date_column', 'title_column')):
+        raise ValueError('Invalid public form publication columns')
+    if form['date_column'] == form['title_column'] or form['date_kind'] not in ('publication', 'availability'):
+        raise ValueError('Invalid public form publication date mapping')
+    if any(key in config for key in ('pagination', 'date_partition', 'public_session', 'request')):
+        raise ValueError('Public form uses its observed controls and bounded date window')
+
+
 def validate_config(adapter, config):
     """Reject executable configuration and malformed protocol mappings before persistence."""
     if not isinstance(config, dict):
@@ -112,7 +138,7 @@ def validate_config(adapter, config):
                'include_terms', 'exclude_terms', 'include_root', 'sheet', 'header_row', 'filters',
                'document', 'act_boundary', 'next_label', 'search_joiner', 'backfill', 'children_path',
                'search_mode', 'publication_links', 'date_partition', 'template_fields', 'public_session',
-               'publication_markers', 'listing_tag', 'listing_class'}
+               'publication_markers', 'listing_tag', 'listing_class', 'form'}
     if set(config) - allowed:
         raise ValueError('Unknown adapter configuration field')
     _listing_mapping(config)
@@ -133,3 +159,4 @@ def validate_config(adapter, config):
     _field_mapping(adapter, config)
     _public_request(config)
     _document_mapping(config)
+    _form_mapping(adapter, config)

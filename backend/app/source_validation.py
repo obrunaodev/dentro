@@ -78,6 +78,8 @@ def _probe_configured(entry, policy, coverage, result):
     if batch['status'] == 'failed':
         raise ValueError(batch['limitation'])
     result['pages'] = batch['search_batch']['pages']
+    for page in list(result['pages']):
+        result['pages'].extend(page.get('request_evidence', []))
     result['listing_url'] = batch['url']
     _configured_samples(batch, template, policy, coverage, result)
     if any(sample['status'] == 'readable' for sample in result['samples']):
@@ -101,6 +103,7 @@ def _configured_samples(batch, template, policy, coverage, result):
         visited.add(url)
         try:
             document = read_document(batch['source'], url, context=item, discovered_from=item.get('discovered_from'))
+            result['pages'].extend(document.get('transport_evidence', []))
             isolated = template['config'].get('document', {}).get('isolated')
             if template['role'] == 'institution' and document['media_type'] != 'application/pdf' and not isolated:
                 result['pages'].append({'url': url, 'archive_key': document['archive_key']})

@@ -105,7 +105,7 @@ export interface OfficialDocument {
 
 export interface SourceDefinition {
   registry_id?: string;
-  id: string; label: string; url: string; adapter: 'html' | 'json' | 'spreadsheet';
+  id: string; label: string; url: string; adapter: 'html' | 'json' | 'spreadsheet' | 'form';
   jurisdiction: RegionalScope; branch: GovernmentBranch; role: 'gazette' | 'institution' | 'authorization';
   geography: { jurisdiction: RegionalScope; state: string | null; municipality_id: string | null; state_name?: string };
   allowed_hosts: string[]; path_prefix: string; config: Record<string, unknown>; enabled: boolean; coverage?: string;
@@ -319,7 +319,7 @@ function validateSources(value: unknown): { items: SourceDefinition[] } {
   if (!value || typeof value !== 'object' || !Array.isArray((value as { items?: unknown }).items)) throw new Error('Fontes de pesquisa inválidas.');
   for (const source of (value as { items: Record<string, unknown>[] }).items) {
     if (!source || typeof source !== 'object' || !['id', 'label', 'path_prefix'].every(field => typeof source[field] === 'string') || !validSource(source.url) ||
-        !['html', 'json', 'spreadsheet'].includes(String(source.adapter)) || !['federal', 'state', 'municipal'].includes(String(source.jurisdiction)) ||
+        !['html', 'json', 'spreadsheet', 'form'].includes(String(source.adapter)) || !['federal', 'state', 'municipal'].includes(String(source.jurisdiction)) ||
         !['executive', 'legislative', 'judiciary', 'independent'].includes(String(source.branch)) || !['gazette', 'institution', 'authorization'].includes(String(source.role)) ||
         typeof source.enabled !== 'boolean' || !Array.isArray(source.allowed_hosts) || source.allowed_hosts.some(host => typeof host !== 'string') ||
         !source.config || typeof source.config !== 'object' || Array.isArray(source.config)) throw new Error('Fonte de pesquisa inválida.');

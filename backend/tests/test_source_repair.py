@@ -152,6 +152,22 @@ class SourceRepairTest(unittest.TestCase):
         path.write_text(json.dumps({'schema_version': 1, 'readers': [recipe]}))
         return path
 
+    def test_shared_protocol_resolves_parameters_and_preserves_runtime_dates(self):
+        path = self.recipe_file()
+        data = json.loads(path.read_bytes())
+        template = data['readers'][0]['reader']
+        template['config']['request'] = {'query': {'org': '{organization}', 'date': '{{from_date}}'}}
+        data['protocols'] = {'public-list': template}
+        data['readers'][0]['reader'] = {'protocol': 'public-list', 'parameters': {'organization': '21'}}
+        path.write_text(json.dumps(data))
+        self.assertEqual(install_reader_templates(self.repo, path), [self.source_id])
+        config = self.registry.get(self.source_id)['reader_template']['config']
+        self.assertEqual(config['request']['query'], {'org': '21', 'date': '{from_date}'})
+        data['readers'][0]['reader']['protocol'] = 'missing'
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, 'Invalid shared reader protocol'):
+            install_reader_templates(self.repo, path)
+
     def test_reviewed_json_recipe_is_staged_then_enabled_only_after_real_pdf_extraction(self):
         path = self.recipe_file()
         self.assertEqual(install_reader_templates(self.repo, path), [self.source_id])

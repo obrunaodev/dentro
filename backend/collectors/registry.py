@@ -10,7 +10,7 @@ from .banks import public_url
 from .transport import transport_url
 
 _TARGETS = {}
-ADAPTERS = ('html', 'json', 'spreadsheet')
+ADAPTERS = ('html', 'json', 'spreadsheet', 'form')
 JURISDICTIONS = ('federal', 'state', 'municipal')
 BRANCHES = ('executive', 'legislative', 'judiciary', 'independent')
 ROLES = ('gazette', 'institution', 'authorization')

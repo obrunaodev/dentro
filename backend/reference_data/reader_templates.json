@@ -342,36 +342,15 @@
       "source_id": "5ca5ae61d112fbcf3a4f31ce",
       "expected_url": "https://trt1.jus.br/",
       "reader": {
-        "url": "https://www.trt1.jus.br/web/guest/concursos-e-estagios",
-        "adapter": "html",
-        "role": "institution",
-        "config": {
-          "include_root": true,
-          "include_terms": [
-            "concurso",
-            "edital",
-            "retificação",
-            "homologação"
-          ],
-          "listing_class": "journal-content-article",
-          "document": {
-            "html_class": "journal-content-article"
-          },
-          "exclude_terms": [
-            "modelo",
-            "manual",
-            "magistratura",
-            "magistrados",
-            "estágio",
-            "estagiários",
-            "remoção"
-          ]
+        "protocol": "public-form-diary",
+        "parameters": {
+          "institution_code": "1"
         }
       },
       "evidence": [
         {
-          "url": "https://www.trt1.jus.br/web/guest/concursos-e-estagios",
-          "sha256": "68cb5b729a178253a84ef9ec4b051a69bce957b527592932ec78c9c86ccb7e41"
+          "url": "https://dejt.jt.jus.br/dejt/f/n/diariocon",
+          "sha256": "7051b429482e7d6bbd8af8b1551a5bf603d3298eb4c336a8eec084491c41289b"
         }
       ]
     },
@@ -379,36 +358,15 @@
       "source_id": "f8f69944813bb48fa3dc0581",
       "expected_url": "https://www.trt5.jus.br/",
       "reader": {
-        "url": "https://www.trt5.jus.br/concursos",
-        "adapter": "html",
-        "role": "institution",
-        "config": {
-          "include_root": true,
-          "include_terms": [
-            "concurso",
-            "edital",
-            "retificação",
-            "homologação"
-          ],
-          "listing_class": "texto",
-          "document": {
-            "html_class": "texto"
-          },
-          "exclude_terms": [
-            "modelo",
-            "manual",
-            "magistratura",
-            "magistrados",
-            "estágio",
-            "estagiários",
-            "remoção"
-          ]
+        "protocol": "public-form-diary",
+        "parameters": {
+          "institution_code": "5"
         }
       },
       "evidence": [
         {
-          "url": "https://www.trt5.jus.br/concursos",
-          "sha256": "09c7d891cbe9edbd2410f7cb6569c84073afa16ccff94c6e66a11029c668d4f9"
+          "url": "https://dejt.jt.jus.br/dejt/f/n/diariocon",
+          "sha256": "7051b429482e7d6bbd8af8b1551a5bf603d3298eb4c336a8eec084491c41289b"
         }
       ]
     },
@@ -416,32 +374,15 @@
       "source_id": "33c9d87908286e05528b0efd",
       "expected_url": "https://www.trt13.jus.br/",
       "reader": {
-        "url": "https://www.trt13.jus.br/institucional-1/concursos",
-        "adapter": "html",
-        "role": "institution",
-        "config": {
-          "include_root": true,
-          "include_terms": [
-            "concurso",
-            "edital",
-            "retificação",
-            "homologação"
-          ],
-          "exclude_terms": [
-            "modelo",
-            "manual",
-            "magistratura",
-            "magistrados",
-            "estágio",
-            "estagiários",
-            "remoção"
-          ]
+        "protocol": "public-form-diary",
+        "parameters": {
+          "institution_code": "13"
         }
       },
       "evidence": [
         {
-          "url": "https://www.trt13.jus.br/institucional-1/concursos",
-          "sha256": "49b8d18cd68e597b8a4f4b0ef5c54a4f09943b42b0ad2eb411ff1eeaf321c319"
+          "url": "https://dejt.jt.jus.br/dejt/f/n/diariocon",
+          "sha256": "7051b429482e7d6bbd8af8b1551a5bf603d3298eb4c336a8eec084491c41289b"
         }
       ]
     },
@@ -449,38 +390,98 @@
       "source_id": "b6fbf88e2b9a55cb999a245d",
       "expected_url": "https://www.trt22.jus.br/portal/home.jsp",
       "reader": {
-        "url": "https://www.trt22.jus.br/concursos/servidores",
-        "adapter": "html",
-        "role": "institution",
-        "config": {
-          "include_root": true,
-          "include_terms": [
-            "concurso",
-            "edital",
-            "retificação",
-            "homologação"
-          ],
-          "listing_tag": "main",
-          "document": {
-            "html_tag": "main"
-          },
-          "exclude_terms": [
-            "modelo",
-            "manual",
-            "magistratura",
-            "magistrados",
-            "estágio",
-            "estagiários",
-            "remoção"
-          ]
+        "protocol": "public-form-diary",
+        "parameters": {
+          "institution_code": "22"
         }
       },
       "evidence": [
         {
-          "url": "https://www.trt22.jus.br/concursos",
-          "sha256": "1d9b6df2f289c3a7bf9780d68d284d9775bd92b136594d6c1ed042f4c270b229"
+          "url": "https://dejt.jt.jus.br/dejt/f/n/diariocon",
+          "sha256": "7051b429482e7d6bbd8af8b1551a5bf603d3298eb4c336a8eec084491c41289b"
+        }
+      ]
+    },
+    {
+      "source_id": "b231d3f51f7b5bb958b1e98e",
+      "expected_url": "https://www.trt17.jus.br/",
+      "reader": {
+        "protocol": "public-form-diary",
+        "parameters": {
+          "institution_code": "17"
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://dejt.jt.jus.br/dejt/f/n/diariocon",
+          "sha256": "7051b429482e7d6bbd8af8b1551a5bf603d3298eb4c336a8eec084491c41289b"
+        }
+      ]
+    },
+    {
+      "source_id": "fb7dbfee931d87b6eb3ac803",
+      "expected_url": "https://www.trt21.jus.br/",
+      "reader": {
+        "protocol": "public-form-diary",
+        "parameters": {
+          "institution_code": "21"
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://dejt.jt.jus.br/dejt/f/n/diariocon",
+          "sha256": "7051b429482e7d6bbd8af8b1551a5bf603d3298eb4c336a8eec084491c41289b"
+        }
+      ]
+    },
+    {
+      "source_id": "cf5b9f60f57acf1b00128927",
+      "expected_url": "https://www.trt18.jus.br/portal/servicos/diario-da-justica-eletronico/",
+      "reader": {
+        "protocol": "public-form-diary",
+        "parameters": {
+          "institution_code": "18"
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://dejt.jt.jus.br/dejt/f/n/diariocon",
+          "sha256": "7051b429482e7d6bbd8af8b1551a5bf603d3298eb4c336a8eec084491c41289b"
         }
       ]
     }
-  ]
+  ],
+  "protocols": {
+    "public-form-diary": {
+      "url": "https://dejt.jt.jus.br/dejt/f/n/diariocon",
+      "adapter": "form",
+      "role": "gazette",
+      "allowed_hosts": [
+        "dejt.jt.jus.br"
+      ],
+      "config": {
+        "form": {
+          "id": "corpo:formulario",
+          "fields": {
+            "corpo:formulario:tipoCaderno": "0",
+            "corpo:formulario:dataIni": "{{from_date_br}}",
+            "corpo:formulario:dataFim": "{{to_date_br}}",
+            "corpo:formulario:tribunal": "{institution_code}"
+          },
+          "event_parameter": "source",
+          "submit_value": "corpo:formulario:botaoAcaoPesquisar",
+          "date_column": 0,
+          "title_column": 1,
+          "date_kind": "availability"
+        },
+        "document": {
+          "kind": "gazette_edition"
+        },
+        "publication_markers": [
+          "DIÁRIO ELETRÔNICO DA JUSTIÇA DO TRABALHO"
+        ],
+        "backfill": true
+      }
+    }
+  }
 }

@@ -212,8 +212,13 @@ def read_document(source, url, context=None, discovered_from=None):
               if definition is not None and urlparse(url).hostname in definition['allowed_hosts'] else {})
     limit = PDF_LIMIT if (urlparse(url).path.lower().endswith('.pdf') or document_kind(url, 'Edital') or config.get('container') == 'json_base64') else LIMIT
     from .public_session import request_public
-    body = (fetch(url, timeout=10, limit=limit) if definition is None
-            else request_public(definition, url, fetcher=fetch, timeout=10, limit=limit))
+    transport_evidence = []
+    if definition is not None and definition.get('adapter') == 'form' and context and url == context['url']:
+        from .form_protocol import form_document
+        body, transport_evidence = form_document(definition, context.get('form_publication'))
+    else:
+        body = (fetch(url, timeout=10, limit=limit) if definition is None
+                else request_public(definition, url, fetcher=fetch, timeout=10, limit=limit))
     media_type = 'application/pdf' if body.startswith(b'%PDF-') else 'text/html'
     digest = hashlib.sha256(body).hexdigest()
     archive_key = archive_response(source, body, digest)
@@ -314,6 +319,7 @@ def read_document(source, url, context=None, discovered_from=None):
     gaps = unresolved_links(source, url, links, act_context=is_act)
     return {'url': url, 'sha256': digest, 'archive_key': archive_key, 'status': status,
             'media_type': 'application/pdf' if body.startswith(b'%PDF-') else media_type,
+            **({'transport_evidence': transport_evidence} if transport_evidence else {}),
             **({'kind': config['kind']} if 'kind' in config else {}),
             **document_metadata,
             **({'_edition_pages': edition_pages} if edition_pages is not None else {}),

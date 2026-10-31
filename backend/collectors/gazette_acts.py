@@ -128,6 +128,9 @@ def extract_plaintext_links(pages):
 
 def _act_url(observation_url, identifier):
     parsed = urlsplit(observation_url)
+    if parsed.fragment:
+        # Form editions share an endpoint; retain their identity when naming individual acts.
+        identifier = hashlib.sha256((parsed.fragment + '\n' + identifier).encode()).hexdigest()[:24]
     return urlunsplit(parsed._replace(fragment='ato-' + identifier))
 
 
