@@ -59,6 +59,14 @@ O trabalhador de cobertura verifica endpoints existentes e arquiva evidências; 
 
 A implantação atual conserva a API no bare metal. A separação futura coloca a interface no Cloudflare Pages e a API na Oracle, com acesso privado ao PostgreSQL e aos documentos; esse transporte entre hosts ainda não foi implantado. Não exponha a porta do banco à Internet para realizar essa separação.
 
+## Revisar fontes pela interface
+
+Entre como administrador e abra **Administração → Confirmar publicadores oficiais**. Use **Conferir evidências** para consultar o canal, o portal que o indicou e os arquivos preservados. Corrija instituição, esfera, poder e localização; informe o link que comprova a publicação oficial e descreva o que verificou. Confirme a fonte ou rejeite-a com uma justificativa.
+
+A confirmação identifica o publicador; não corrige o leitor. O bloco **Leitura pelo crawler · Responsabilidade da engenharia** mostra amostras, arquivos e falhas técnicas separadamente. Uma fonte confirmada só oferece coleta quando tem uma configuração disponível. **Solicitar novo teste de leitura** envia trabalho para o servidor; **Atualizar lista** consulta o resultado sem recarregar a página. As escolhas da pesquisa pessoal permanecem preservadas.
+
+O leitor agora reconhece PDFs observados em campos ocultos, recursos embutidos, parâmetros de URL e links de download. Manuais não comprovam edições do diário. Resultados do leitor anterior são novamente verificados. OCR de digitalizações ainda não foi implementado; sites inacessíveis ou interfaces sem suporte continuam mostrando o motivo técnico, sem exigir que o administrador edite JSON.
+
 ## Executar
 
 Requisitos: Docker com Compose, Node.js e npm. Configure no ambiente ou em `.env`: `POSTGRES_PASSWORD`, `DATABASE_URL`, `DENTRO_BOOTSTRAP_PASSWORD`, `DENTRO_ALLOWED_ORIGINS` e `DENTRO_SECURE_COOKIE`. A senha de bootstrap cria o administrador somente se ele ainda não existir. A API escuta em loopback; os volumes conservam os dados.
