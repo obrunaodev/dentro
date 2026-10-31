@@ -1,12 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { api, type CityDirectoryEntry, type RegionalPreferences, type RegionalState, type StateDirectoryEntry } from './api';
-import { governmentBranches, researchError, researchTerms, regionalScopes, regionalSummary } from './regions';
-import { ResearchSources } from './research-sources';
-import { ResearchVocabulary } from './research-reference';
+import { governmentBranches, researchError, regionalScopes, regionalSummary } from './regions';
 
-/** Persist the authenticated user's geography, powers, research terms and official sources. */
-export function RegionalSettings({ value, onSaved }: {
-  value: RegionalPreferences; onSaved: (preferences: RegionalPreferences) => void;
+/** Save the account geography and powers that drive automatic IT source selection. */
+export function RegionalSettings({ value, onSaved, onUpdated }: {
+  value: RegionalPreferences; onSaved: (preferences: RegionalPreferences) => void; onUpdated?: () => void;
 }) {
   const [draft, setDraft] = useState(value);
   const [editing, setEditing] = useState(!value.configured);
@@ -30,14 +28,14 @@ export function RegionalSettings({ value, onSaved }: {
 
   async function save(event: React.FormEvent) {
     event.preventDefault();
-    const normalized = { ...draft, search_terms: researchTerms(draft.search_terms.join('\n')), role_terms: researchTerms(draft.role_terms.join('\n')) };
+    const normalized = draft;
     const invalid = researchError(normalized);
     setError(invalid); setMessage('');
     if (invalid) return;
     setSaving(true);
     try {
       const saved = await api.saveRegions(normalized);
-      onSaved(saved); setEditing(false); setMessage('Pesquisa salva na sua conta. A coleta seguirá suas regiões, poderes, termos e fontes cadastradas.');
+      onSaved(saved); setEditing(false); setMessage('Pesquisa salva. O agente selecionará as fontes oficiais e o crawler buscará os concursos de TI.');
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível salvar as regiões.'); }
     finally { setSaving(false); }
   }
@@ -46,7 +44,7 @@ export function RegionalSettings({ value, onSaved }: {
     setRefreshing(true); setMessage(''); setError('');
     try {
       const result = await api.refreshRegions();
-      setMessage(result.source_count ? `Busca solicitada para ${result.source_count} fontes. Os dados aparecerão quando o crawler concluir a coleta.` : 'Nenhuma fonte oficial disponível para esta configuração. Consulte a cobertura da coleta.');
+      setMessage(result.source_count ? `Busca solicitada para ${result.source_count} fontes. Os dados aparecerão quando o crawler concluir a coleta.` : 'Busca solicitada. O agente está selecionando as fontes oficiais desta região.');
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível solicitar a coleta.'); }
     finally { setRefreshing(false); }
   }
@@ -57,18 +55,15 @@ export function RegionalSettings({ value, onSaved }: {
 
   return <section className="regional-settings" aria-label="Configuração da sua pesquisa">
     <div className="regional-heading"><div><div className="eyebrow">CONFIGURAÇÃO DA SUA PESQUISA</div><h3>{regionalSummary(value)}</h3>
-      {value.configured && <p>{governmentBranches.filter(branch => value.branches.includes(branch.value)).map(branch => branch.label).join(' · ')}<br />Publicações: {value.search_terms.length} expressões · Cargos e áreas: {value.role_terms.length} termos</p>}</div>
+      {value.configured && <p>{governmentBranches.filter(branch => value.branches.includes(branch.value)).map(branch => branch.label).join(' · ')}</p>}</div>
       <div className="refresh-actions">{value.configured && <button className="outline-button" disabled={refreshing || saving} onClick={() => void refresh()}>{refreshing ? 'Solicitando…' : 'Buscar atualizações'} ↗</button>}
         <button className="text-button" aria-expanded={editing} onClick={() => { setEditing(!editing); setDraft(value); setError(''); }}>{editing ? 'Fechar configuração' : 'Alterar pesquisa'} ↗</button></div></div>
     {editing && <form onSubmit={save} className="form regional-form">
-      <ResearchVocabulary onApply={reference => setDraft(current => ({ ...current, search_terms: reference.search_terms, role_terms: reference.role_terms }))} />
       <fieldset className="regional-scopes"><legend>Esferas de governo</legend>{regionalScopes.map(scope => <label className="check" key={scope.value}>
         <input type="checkbox" checked={draft.scopes.includes(scope.value)} onChange={event => setDraft(current => ({ ...current, scopes: event.target.checked ? [...current.scopes, scope.value] : current.scopes.filter(value => value !== scope.value) }))} />{scope.label}</label>)}</fieldset>
       <fieldset className="regional-scopes"><legend>Poderes e órgãos</legend>{governmentBranches.map(branch => <label className="check" key={branch.value}>
         <input type="checkbox" checked={draft.branches.includes(branch.value)} onChange={event => setDraft(current => ({ ...current, branches: event.target.checked ? [...current.branches, branch.value] : current.branches.filter(value => value !== branch.value) }))} />{branch.label}</label>)}</fieldset>
-      <div className="research-grid"><label>Termos para buscar publicações · um por linha<textarea rows={4} value={draft.search_terms.join('\n')} onChange={event => setDraft(current => ({ ...current, search_terms: event.target.value.split('\n') }))} onBlur={() => setDraft(current => ({ ...current, search_terms: researchTerms(current.search_terms.join('\n')) }))} /></label>
-        <label>Cargos ou áreas de interesse · um por linha<textarea rows={4} value={draft.role_terms.join('\n')} onChange={event => setDraft(current => ({ ...current, role_terms: event.target.value.split('\n') }))} onBlur={() => setDraft(current => ({ ...current, role_terms: researchTerms(current.role_terms.join('\n')) }))} /></label></div>
-      <p>Use o vocabulário pesquisado de TI ou ajuste as expressões. A busca de publicações é ampla; a identificação de TI exige evidência no cargo ou especialidade, não apenas no conteúdo da prova.</p>
+      <p>O sistema seleciona as fontes oficiais e usa o vocabulário de cargos de TI automaticamente.</p>
       <p>Até 3 estados e 3 cidades por estado. Na esfera federal, os estados delimitam a lotação; autorizações sem lotação confirmada continuam sinalizadas.</p>
       <label>Adicionar estado · {draft.states.length}/3<select value="" disabled={draft.states.length >= 3 || !states.length} onChange={event => {
         const selected = states.find(state => state.code === event.target.value);
@@ -81,7 +76,7 @@ export function RegionalSettings({ value, onSaved }: {
         {value.configured && <button type="button" className="text-button" onClick={() => { setDraft(value); setEditing(false); setError(''); }}>Cancelar</button>}</div>
     </form>}
     {message && <p role="status">{message}</p>}{error && <p className="error" role="alert">{error}</p>}
-    <ResearchSources preferences={value} onSaved={() => onSaved(value)} />
+    {value.configured && <ResearchProgress onUpdated={onUpdated} />}
   </section>;
 }
 
@@ -108,4 +103,28 @@ function StateCities({ state, showCities, onChange, onRemove }: {
       <div className="regional-cities">{state.cities.map(city => <span key={city.id}>{city.name}<button type="button" aria-label={`Remover ${city.name}`} onClick={() => onChange({ ...state, cities: state.cities.filter(entry => entry.id !== city.id) })}>×</button></span>)}</div>
       {error && <p className="error" role="alert">{error} <button type="button" className="text-button" onClick={() => setVersion(current => current + 1)}>Tentar novamente</button></p>}</>}
   </div>;
+}
+
+
+function ResearchProgress({ onUpdated }: { onUpdated?: () => void }) {
+  const [status, setStatus] = useState<Awaited<ReturnType<typeof api.researchStatus>> | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    let pending = false;
+    async function update() {
+      if (pending) return;
+      pending = true;
+      try {
+        const result = await api.researchStatus();
+        if (active) { setStatus(result); setError(''); onUpdated?.(); }
+      } catch { if (active) setError('Não foi possível consultar o andamento da busca.'); }
+      finally { pending = false; }
+    }
+    void update();
+    const timer = window.setInterval(() => { void update(); }, 15000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [onUpdated]);
+  const labels: Record<string, string> = { not_started: 'Aguardando busca', queued: 'Seleção de fontes na fila', running: 'Agente verificando fontes oficiais', succeeded: 'Seleção inicial concluída; coleta e verificação continuam em segundo plano', dead: 'Falha na seleção de fontes; use Buscar atualizações para tentar novamente', cancelled: 'Pesquisa alterada; aguardando a nova seleção' };
+  return <p role="status">{error || (status ? `${labels[status.state] || status.state} · ${status.source_count} fontes ativas · ${status.pending_sources} fontes aguardando comprovação automática · ${status.unreadable_sources} fontes ainda sem leitura pelo crawler` : 'Consultando andamento…')}</p>;
 }

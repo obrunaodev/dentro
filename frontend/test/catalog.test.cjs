@@ -92,7 +92,7 @@ test('loads persisted regions and submits canonical IDs to the user-owned prefer
       assert.equal(options.credentials, 'include');
       if (options.method) {
         assert.equal(options.method, 'PUT');
-        assert.deepEqual(JSON.parse(options.body), { scopes: preferences.scopes, branches: preferences.branches, search_terms: preferences.search_terms, role_terms: preferences.role_terms, states: [{ code: 'RS', cities: [{ id: '4314902' }] }] });
+        assert.deepEqual(JSON.parse(options.body), { scopes: preferences.scopes, branches: preferences.branches, states: [{ code: 'RS', cities: [{ id: '4314902' }] }] });
       }
       return { ok: true, status: 200, json: async () => preferences };
     };

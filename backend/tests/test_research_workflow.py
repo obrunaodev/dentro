@@ -1,0 +1,71 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from app.repository import LocalRepository
+from app.job_queue import JobQueue
+from app.research_workflow import request_research, select_research_sources, research_status
+from app.source_registry import SourceRegistry
+from platform_fixtures import seed_registry, configure_owner
+
+
+class ResearchWorkflowTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.repo = LocalRepository(str(Path(folder.name) / 'research.db'))
+        self.entry = seed_registry(self.repo, folder.name)
+        self.owner = configure_owner(self.repo, self.entry['definition'])
+        self.repo.set_collection_sources(self.owner, [])
+        self.queue = JobQueue(self.repo)
+
+    def test_saved_scope_selects_sources_and_forces_crawler_without_manual_urls(self):
+        request_research(self.repo, self.owner, force=True)
+        job = self.queue.claim(['research'])
+        result = select_research_sources(self.repo, job)
+        self.queue.finish(job)
+        self.assertEqual(result['source_count'], 1)
+        self.assertEqual(self.repo.get_collection_sources(self.owner)[0]['registry_id'], self.entry['id'])
+        self.assertEqual(len(self.repo.pending_collection_refreshes()), 1)
+        self.assertEqual(research_status(self.repo, self.owner)['state'], 'succeeded')
+
+    def test_new_location_replaces_previous_subscriptions(self):
+        self.repo.set_collection_sources(self.owner, [self.entry['definition']])
+        preferences = self.repo.get_region_preferences(self.owner)
+        self.repo.set_region_preferences(self.owner, {**preferences, 'states': [{'code': 'BB', 'name': 'Other', 'cities': []}]})
+        request_research(self.repo, self.owner)
+        result = select_research_sources(self.repo, self.queue.claim(['research']))
+        self.assertEqual(result['source_count'], 0)
+        self.assertEqual(self.repo.get_collection_sources(self.owner), [])
+
+    def test_pending_sources_are_sent_to_agent_not_activated(self):
+        SourceRegistry(self.repo).discover({**self.entry, 'id': 'pending', 'url': 'https://publisher.example.org/candidate'})
+        request_research(self.repo, self.owner)
+        result = select_research_sources(self.repo, self.queue.claim(['research']))
+        self.assertEqual(result['candidates_assessed'], 1)
+        self.assertIsNotNone(self.queue.claim(['source_assessment']))
+        self.assertEqual(len(self.repo.get_collection_sources(self.owner)), 1)
+
+    def test_other_accounts_scope_does_not_select_this_publisher(self):
+        settings = self.repo.get_region_preferences(self.owner)
+        other = self.repo.create_user('other-owner', 'testing')
+        self.repo.set_region_preferences(other, {**settings, 'branches': ['legislative']})
+        request_research(self.repo, other)
+        self.assertEqual(select_research_sources(self.repo, self.queue.claim(['research']))['source_count'], 0)
+        self.assertEqual(self.repo.get_collection_sources(self.owner), [])
+
+    def test_failed_candidate_batch_does_not_starve_later_candidates(self):
+        registry = SourceRegistry(self.repo)
+        for index in range(11):
+            registry.discover({**self.entry, 'id': f'candidate-{index:02d}',
+                               'url': f'https://publisher.example.org/candidate-{index:02d}'})
+        request_research(self.repo, self.owner)
+        job = self.queue.claim(['research'])
+        self.assertEqual(select_research_sources(self.repo, job)['candidates_assessed'], 10)
+        self.queue.finish(job)
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET state='dead' WHERE kind='source_assessment'")
+        request_research(self.repo, self.owner)
+        self.assertEqual(select_research_sources(self.repo, self.queue.claim(['research']))['candidates_assessed'], 1)
+        self.assertIsNotNone(self.queue.claim(['source_assessment']))

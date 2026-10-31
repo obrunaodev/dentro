@@ -116,8 +116,11 @@ function App() {
 
   useEffect(() => {
     void loadCatalog();
-    void Promise.all([api.me(), api.profile()]).then(([account, saved]) => {
-      setUser(account.username); setProfile(saved.profile_text);
+    void api.me().catch(() => api.developmentLogin()).then(async account => {
+      setUser(account.username);
+      const saved = await api.profile();
+      setProfile(saved.profile_text);
+      await loadCatalog(true);
     }).catch(() => {}).finally(() => setCheckingSession(false));
   }, []);
 
@@ -195,8 +198,8 @@ function App() {
       <main className="content">
         {section === 'catalog' ? <>
           <div className="page-intro"><div><div className="eyebrow"><span className="accent-line" />INTELIGÊNCIA PARA SUA PRÓXIMA CONQUISTA</div><h1>Encontre seu<br /><em>próximo caminho.</em></h1><p>Concursos das suas regiões e áreas de interesse para acompanhar, analisar e escolher com mais clareza.</p></div><div className="intro-index"><span>CATÁLOGO</span><strong>01—05</strong><small>{regionalSummary(regions)}</small></div></div>
-          <div className="summary-strip"><div><span>REGIÕES DA SUA CONTA</span><strong>{regionalSummary(regions)}</strong></div><div><span>ÁREA DE INTERESSE</span><strong>{regions?.role_terms.length ? regions.role_terms.join(" · ") : "Configure suas áreas e cargos"}</strong></div><div><span>ÚLTIMA PUBLICAÇÃO</span><strong>{date(catalog?.last_published_at || null)}</strong></div><div className="summary-end">↗</div></div>
-          {user ? regions ? <RegionalSettings key={user} value={regions} onSaved={savedRegions} /> : <div className="regional-settings" role={regionsError ? 'alert' : 'status'}>{regionsError || 'Carregando sua pesquisa…'}{regionsError && <button className="text-button" onClick={() => setRegionsVersion(value => value + 1)}>Tentar novamente</button>}</div> : !checkingSession && <div className="regional-settings"><p>Entre na sua conta para salvar regiões, poderes, termos e fontes da sua pesquisa.</p><button className="text-button" onClick={() => setSection('profile')}>Entrar e configurar pesquisa ↗</button></div>}
+          <div className="summary-strip"><div><span>REGIÕES DA SUA CONTA</span><strong>{regionalSummary(regions)}</strong></div><div><span>ÁREA DE INTERESSE</span><strong>{"Cargos específicos de tecnologia da informação"}</strong></div><div><span>ÚLTIMA PUBLICAÇÃO</span><strong>{date(catalog?.last_published_at || null)}</strong></div><div className="summary-end">↗</div></div>
+          {user ? regions ? <RegionalSettings key={user} value={regions} onSaved={savedRegions} onUpdated={refreshCatalogQuietly} /> : <div className="regional-settings" role={regionsError ? 'alert' : 'status'}>{regionsError || 'Carregando sua pesquisa…'}{regionsError && <button className="text-button" onClick={() => setRegionsVersion(value => value + 1)}>Tentar novamente</button>}</div> : !checkingSession && <div className="regional-settings"><p>Entre na sua conta para salvar esferas, poderes e localidades.</p><button className="text-button" onClick={() => setSection('profile')}>Entrar e configurar pesquisa ↗</button></div>}
           <CollectionCoverage key={`${user}:${configurationVersion}`} catalogRevision={catalog?.catalog_revision} preferences={regions} onCatalogChange={refreshCatalogQuietly} />
           <div className="section-heading"><div><div className="eyebrow">EXPLORAR OPORTUNIDADES</div><h2>Concursos <span>em foco</span></h2></div><div className="count">{loading || catalogError ? '—' : String(items.length).padStart(2, '0')} <span>RESULTADOS</span></div></div>
           <p className="detail-note">Catálogo dos últimos 4 anos. Edições anteriores ficam reservadas à análise dos concursos acompanhados.</p>

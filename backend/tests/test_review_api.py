@@ -335,3 +335,15 @@ class ReviewApiTest(unittest.TestCase):
         self.assertTrue(json.loads(JSONResponse(history).body)['queued'])
         self.assertTrue(self.repo.source_runs()[0]['text_normalization'])
         self.assertNotIn('raw', JSONResponse(history).body.decode())
+
+    def test_development_admin_login_is_explicitly_gated_and_sets_a_session(self):
+        from fastapi import HTTPException, Response
+        with patch.dict(os.environ, {'DENTRO_AUTO_ADMIN': '0'}):
+            with self.assertRaises(HTTPException) as error:
+                self.main.development_login(Response())
+            self.assertEqual(error.exception.status_code, 404)
+        with patch.dict(os.environ, {'DENTRO_AUTO_ADMIN': '1'}), patch.object(self.main, 'BOOTSTRAP_PASSWORD', '123456'):
+            response = Response()
+            self.assertEqual(self.main.development_login(response), {'username': 'admin'})
+            self.assertIn('dentro_session=', response.headers['set-cookie'])
+            self.assertIn('HttpOnly', response.headers['set-cookie'])

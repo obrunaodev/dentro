@@ -29,7 +29,8 @@ def official_documents(observations: list[dict]) -> list[dict]:
             documents[url] = {**document, 'id': 'official-' + hashlib.sha256(url.encode()).hexdigest()[:24],
                               'title': document.get('title') or document.get('label') or observation['title'],
                               'relationship': document.get('relationship') or observation.get('relationship'),
-                              'observation_url': observation['url']}
+                              'observation_url': observation['url'],
+                              'published_at': document.get('published_at') or observation.get('published_at')}
         if observation.get('excerpt') and not observation.get('documents'):
             url = observation.get('workbook_url') or observation['url']
             if url in documents and documents[url].get('pages'):
@@ -41,12 +42,13 @@ def official_documents(observations: list[dict]) -> list[dict]:
                               'url': url, 'title': observation['title'], 'kind': 'publication',
                               'status': 'excerpt_only', 'pages': [{'page': location,
                                                                    'text': observation['excerpt']}],
-                              'observation_url': observation['url']}
-    return list(documents.values())
+                              'observation_url': observation['url'], 'published_at': observation.get('published_at')}
+    return sorted(documents.values(), key=lambda document: (not bool(document.get('published_at')),
+                  document.get('published_at') or '', document['url']))
 
 
 def document_metadata(documents: list[dict]) -> list[dict]:
     """Return source links and extraction status while keeping full text server-side."""
-    keys = ('id', 'url', 'title', 'kind', 'status', 'sha256', 'observation_url', 'relationship', 'text_normalization')
+    keys = ('id', 'url', 'title', 'kind', 'status', 'sha256', 'observation_url', 'relationship', 'text_normalization', 'published_at')
     return [{**{key: document[key] for key in keys if key in document},
              'extracted_pages': len(document.get('pages', []))} for document in documents]

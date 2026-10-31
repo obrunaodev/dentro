@@ -18,6 +18,7 @@ from .domain import Opportunity, publication_category
 from .postgres import open_repository
 from .pdf_text import ExtractionError, extract_pdf
 from .official_context import document_metadata, official_documents
+from .contest_context import contest_context
 from .review_pages import observation_page
 from .snapshot import export_snapshot, read_snapshot
 from .lifecycle import refresh_lifecycle, profile_analysis_allowed
@@ -31,6 +32,7 @@ from .source_registry import SourceRegistry, RegistryNotInitialized
 from .job_queue import JobQueue
 from .discovery_registry import DiscoveryRegistry
 from .source_review import review_page, decide_source, ReviewConflict
+from .research_workflow import request_research, research_status
 
 
 DATA_DIR = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
@@ -272,6 +274,13 @@ def login(body: Login, response: Response):
     return {'username': body.username}
 
 
+@app.post('/api/auth/development')
+def development_login(response: Response):
+    if os.environ.get('DENTRO_AUTO_ADMIN', '0') != '1' or not BOOTSTRAP_PASSWORD:
+        raise HTTPException(status_code=404, detail='Acesso automático desativado.')
+    return login(Login(username='admin', password=BOOTSTRAP_PASSWORD), response)
+
+
 @app.get('/api/auth/me')
 def me(request: Request):
     return {'username': current_user(request)['username']}
@@ -347,12 +356,16 @@ def get_source_reference(request: Request):
 def update_region_preferences(body: RegionPreferences, request: Request):
     user = current_user(request)
     try:
-        canonical = REGION_DIRECTORY.preferences(body.model_dump())
+        vocabulary = research_terms(REPO)
+        canonical = REGION_DIRECTORY.preferences({**body.model_dump(),
+            'search_terms': vocabulary['search_terms'], 'role_terms': vocabulary['role_terms']})
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except (OSError, RegionDirectoryError) as exc:
         raise HTTPException(status_code=503, detail='O diretório do IBGE está indisponível. Tente novamente.') from exc
-    return REPO.set_region_preferences(user['id'], canonical)
+    saved = REPO.set_region_preferences(user['id'], canonical)
+    request_research(REPO, user['id'], force=True)
+    return saved
 
 
 @app.get('/api/preferences/sources')
@@ -474,6 +487,7 @@ def chat(body: ChatRequest, request: Request):
                 raise HTTPException(status_code=404, detail='Documento oficial não pertence a este concurso.')
             official = [document for document in official if document['id'] in body.official_document_ids]
         selected.extend(document for document in official if document.get('pages'))
+        selected.append(contest_context(opportunity, official))
         official_sources = {document['id']: document['url'] for document in official}
         if not any(document.get('pages') for document in official):
             context_notice = 'Os documentos oficiais selecionados ainda não possuem texto extraído.'
@@ -539,7 +553,8 @@ def registry_evidence(source_id: str, key: str, request: Request):
     validation = entry.get('protocol_validation', {})
     proof = entry.get('discovery_evidence', {}).get('official_link', {})
     allowed = {item.get('archive_key') for item in validation.get('pages', []) + validation.get('samples', [])}
-    allowed.update([validation.get('listing_archive'), proof.get('archive_key')])
+    allowed.update([validation.get('listing_archive'), proof.get('archive_key'),
+                    entry.get('agent_assessment', {}).get('evidence', {}).get('archive_key')])
     root = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(DATA_DIR / 'source-archive'))).resolve()
     target = (root / key).resolve()
     if key not in allowed or not target.is_relative_to(root):
@@ -685,10 +700,17 @@ def refresh(body: RefreshRequest, request: Request):
 def refresh_configured_regions(request: Request):
     user = current_user(request)
     sources = configured_targets(REPO, user['id'])
-    if not sources:
-        raise HTTPException(status_code=422, detail='Salve a pesquisa e cadastre ao menos uma fonte oficial ativa antes de buscar atualizações.')
-    REPO.queue_collection_refresh(user['id'], [item['id'] for item in sources])
+    if not REPO.get_region_preferences(user['id'])['configured']:
+        raise HTTPException(status_code=422, detail='Selecione as esferas, poderes e localidades antes de buscar.')
+    request_research(REPO, user['id'], force=True)
+    if sources:
+        REPO.queue_collection_refresh(user['id'], [item['id'] for item in sources])
     return {'queued': True, 'source_count': len(sources)}
+
+
+@app.get('/api/collection/status')
+def account_research_status(request: Request):
+    return research_status(REPO, current_user(request)['id'])
 
 
 @app.post('/api/admin/snapshot')

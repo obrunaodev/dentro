@@ -46,19 +46,17 @@ test('renders saved account geography and an explicit crawler refresh action', (
   assert.match(markup, /Buscar atualizações/);
   assert.match(markup, /Alterar pesquisa/);
   assert.match(markup, /Legislativo · Judiciário/);
-  assert.match(markup, /Publicações: 1 expressões/);
-  assert.match(markup, /Cargos e áreas: 1 termos/);
-  assert.match(markup, /FONTES OFICIAIS · INVENTÁRIO COMPARTILHADO/);
+  assert.doesNotMatch(markup, /Termos para buscar|Cargos ou áreas de interesse|FONTES OFICIAIS · INVENTÁRIO COMPARTILHADO/);
   assert.doesNotMatch(markup, /Federal · MG · BH|Belo Horizonte/);
 });
 
-test('requires explicit powers and research expressions without supplying presets', () => {
+test('requires only powers and geography while the server supplies IT vocabulary', () => {
   const { researchError, researchTerms } = loadTypeScript(path.join(__dirname, '../src/regions.ts'));
   const value = { ...research, scopes: ['federal'], states: [state('RS')], configured: true, updated_at: null };
   assert.equal(researchError(value), '');
   assert.match(researchError({ ...value, branches: [] }), /ao menos um poder/);
-  assert.match(researchError({ ...value, search_terms: [] }), /termo para a pesquisa/);
-  assert.match(researchError({ ...value, role_terms: [] }), /cargo ou área/);
+  assert.equal(researchError({ ...value, search_terms: [] }), '');
+  assert.equal(researchError({ ...value, role_terms: [] }), '');
   assert.deepEqual(researchTerms(' cargo escolhido \n\n cargo escolhido\nOutra área '), ['cargo escolhido', 'Outra área']);
   const { RegionalSettings } = loadTypeScript(path.join(__dirname, '../src/regional-settings.tsx'));
   const markup = renderToStaticMarkup(React.createElement(RegionalSettings, { value: { ...value, scopes: [], states: [], configured: false, branches: [], search_terms: [], role_terms: [] }, onSaved() {} }));
@@ -66,8 +64,8 @@ test('requires explicit powers and research expressions without supplying preset
   assert.match(markup, /Legislativo/);
   assert.match(markup, /Judiciário/);
   assert.match(markup, /Órgãos autônomos/);
-  assert.match(markup, /Termos para buscar publicações/);
-  assert.match(markup, /Usar termos de TI/);
+  assert.doesNotMatch(markup, /Termos para buscar publicações|Usar termos de TI/);
+  assert.match(markup, /vocabulário de cargos de TI automaticamente/);
   assert.doesNotMatch(markup, /checked=""/);
 });
 

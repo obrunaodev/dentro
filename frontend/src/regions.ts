@@ -18,13 +18,11 @@ export function researchTerms(value: string): string[] {
   return [...new Set(value.split('\n').map(term => term.trim()).filter(Boolean))];
 }
 
-/** Require explicit powers and research terms in addition to bounded geography. */
+/** Require government powers and bounded geography for automatic IT research. */
 export function researchError(preferences: RegionalPreferences): string {
   const geography = regionalError(preferences);
   if (geography) return geography;
   if (!preferences.branches.length) return 'Selecione ao menos um poder ou grupo de órgãos.';
-  if (!preferences.search_terms.length) return 'Informe ao menos um termo para a pesquisa de publicações.';
-  if (!preferences.role_terms.length) return 'Informe ao menos um termo de cargo ou área de interesse.';
   return '';
 }
 

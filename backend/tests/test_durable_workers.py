@@ -38,7 +38,7 @@ class DurableWorkerTest(unittest.TestCase):
         return self.queue.claim(['collection'])
 
     def test_producer_and_consumer_share_only_persistent_job_state(self):
-        self.assertEqual(len(dispatch(self.repo)), 3)
+        self.assertEqual(len(dispatch(self.repo)), 4)
         self.assertEqual(dispatch(self.repo), [])
         job = JobQueue(LocalRepository(self.repo.path)).claim(['collection'])
         self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot, self.result), 'succeeded')

@@ -7,7 +7,7 @@ Use one monorepo with independently deployed services. Keep the existing folder 
 | `frontend/` | Cloudflare Pages, when published | Browser interface; calls the public API |
 | `backend/app/main.py` | Bare metal currently; Oracle is planned | Authentication, catalog, profiles, administrative requests |
 | `backend/app/dispatcher.py` | Bare metal | Creates durable jobs |
-| `backend/app/worker.py` | Bare metal, separate containers by worker kind | Collection, coverage checks, source discovery, sample validation |
+| `backend/app/worker.py` | Bare metal, separate containers by worker kind | Collection, coverage checks, source discovery, sample validation, AI source assessment |
 | `backend/collectors/` | Worker containers | Reusable publishing protocols and document collection |
 | `backend/reference_data/` | Bootstrap container | Versioned seed data; PostgreSQL owns operational updates |
 | `compose.yaml` | Bare metal | PostgreSQL and service lifecycle |
@@ -35,9 +35,9 @@ The discovery worker queries a configurable structured provider, then follows bo
 
 Provider responses, visited pages, discovery attempts, and candidate provenance are archived. Request budgets, delays, traversal depth, and retry intervals come from the database policy initialized by `discovery_policy.json`.
 
-Open **Administração → Confirmar publicadores oficiais** in the browser. The administrator opens **Conferir evidências**, checks the publisher and the linking institution page, corrects institution, scope, power, state, or municipality, and records a reason. **Confirmar fonte oficial** requires an explicit identity check and a public evidence URL. **Rejeitar fonte** requires a reason and excludes that source from collection and verification. Decisions record the reviewer, timestamp, evidence URL, and source revision. Concurrent changes require reopening the review rather than overwriting fresh evidence. Filters and cursor pagination expose later candidates; the page refreshes only when requested.
+Manual overrides remain available in **Administração → Confirmar publicadores oficiais**; normal account setup does not require reviewing sources individually. The administrator opens **Conferir evidências**, checks the publisher and the linking institution page, corrects institution, scope, power, state, or municipality, and records a reason. **Confirmar fonte oficial** requires an explicit identity check and a public evidence URL. **Rejeitar fonte** requires a reason and excludes that source from collection and verification. Decisions record the reviewer, timestamp, evidence URL, and source revision. Concurrent changes require reopening the review rather than overwriting fresh evidence. Filters and cursor pagination expose later candidates; the page refreshes only when requested.
 
-Authority and extraction are separate. An approved publisher without a working reader remains unavailable for collection. A current successful sample test can provide the mapping automatically after authority approval, without another authority decision. Sources are not silently added to personal research. Rejected sources remain auditable and can be reconsidered by an administrator.
+Authority and extraction are separate. An approved publisher without a working reader remains unavailable for collection. A current successful sample test can provide the mapping automatically after authority approval, without another authority decision. Compatible sources are selected automatically for configured accounts. Rejected sources remain auditable and can be reconsidered by an administrator.
 
 The validation worker reads direct PDFs, literal hidden form fields, embedded PDF resources, query-based PDF URLs, and observed download links. These resources also work in the actual collection parser through declarative `publication_links`. Requests stay on explicitly allowed hosts. Configured exclusion words reject manuals and help documents; samples require extractable dated gazette text. A manual that merely mentions a diary is not a valid edition. Version 2 results supersede the previous validator; bootstrap schedules older results for rechecking without overwriting source authority or account choices.
 
@@ -52,3 +52,18 @@ Additional discovery providers and institutional directories can extend the inve
 Use Conventional Commits: `feat(discovery): ...`, `fix(api): ...`, `test(workers): ...`, and `docs: ...`. Keep one logical change per commit. The initial commit records the existing system as a baseline; it does not invent historical commits for work done before Git existed.
 
 Secrets, downloaded user materials, database files, dependency directories, and build output are ignored. Commit public source fixtures and reproducible seeds. Deploy a committed revision and label its image with that revision. Keep runtime configuration and volumes outside release checkouts.
+
+
+# Account collection workflow
+
+The browser asks only for government levels, powers, and locations. The API resolves IBGE identities, loads the researched IT vocabulary from PostgreSQL, stores account preferences, and queues `research` work. No search terms or source URLs are needed from the user. Saving or explicitly refreshing also prioritizes discovery and reading tests for the selected scope. The scheduler reconciles configured accounts every five minutes so newly usable sources become subscriptions automatically.
+
+`source-agent` runs the `agent` worker kind on bare metal. Research jobs immediately subscribe existing usable registry mappings. Separate `source_assessment` jobs use the installed Qwen3 model to inspect newly fetched provenance text. An accepted identity requires an observed link to the candidate, a literal evidence quotation, and an affirmative institution/territory/power assessment. The model cannot change geography, invent URLs, configure readers, or override human decisions. Uncertain candidates remain excluded with the reason saved in `registry_sources.payload.agent_assessment` and revision history. The administration evidence view displays the model, explanation, quotation, and archived page. Reading validation remains a separate prerequisite for enabling a newly approved source.
+
+`GET /api/collection/status` reports account selection state, active sources, candidates awaiting proof, and sources without a reader. Catalog updates occur through quiet data requests rather than page navigation. Collection still uses the durable PostgreSQL queue, daily checks, forced refresh, and existing four-year backfill.
+
+`DENTRO_AUTO_ADMIN=1` enables the testing-only automatic admin session endpoint; it uses `DENTRO_BOOTSTRAP_PASSWORD`. The default is disabled. This bypass must be disabled before opening registration or publishing a protected administration interface. Automatic login does not change account ownership of settings, profile, or materials.
+
+The deployment must allow the API and source-agent containers to reach the host's Ollama listener. On the current host, UFW retains its Internet denial for TCP 11434; a more specific allowance permits only the Compose bridge subnet/interface to reach the bridge gateway on that port. `DENTRO_OLLAMA_URL` points to that gateway. Recreating the Docker network requires updating that scoped rule and runtime URL.
+
+Concurso identity continues to use exact official opening evidence and institution/notice identifiers, preserving aliases and linked publications. A diary edition URL alone is not a contest identifier: it may contain unrelated official acts. Documents are shown oldest first by recorded publication date, with unknown dates last and explicitly labeled. Chat retrieves relevant chunks throughout every accessible document, plus the selected contest's recorded facts and publication index; unavailable PDF text is never invented.

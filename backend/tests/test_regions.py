@@ -246,6 +246,8 @@ class RegionApiTest(unittest.TestCase):
             from app import main
         self.main = main
         self.repo = LocalRepository(str(Path(self.temp.name) / 'api.sqlite3'))
+        from platform_fixtures import seed_registry
+        seed_registry(self.repo, self.temp.name)
         self.owner = self.repo.create_user('owner', 'first')
         for field, value in (('REPO', self.repo), ('REGION_DIRECTORY', IBGEDirectory(Path(self.temp.name) / 'directory')),
                              ('current_user', lambda request: {'id': self.owner})):
@@ -260,6 +262,9 @@ class RegionApiTest(unittest.TestCase):
             self.assertFalse(self.main.get_region_preferences(None)['configured'])
             saved = self.main.update_region_preferences(self.main.RegionPreferences(**preferences()), None)
             self.assertEqual(saved, self.main.get_region_preferences(None))
+            self.assertGreater(len(saved['role_terms']), 100)
+            from app.job_queue import JobQueue
+            self.assertEqual(JobQueue(self.repo).get('research:' + str(self.owner))['state'], 'queued')
             self.assertEqual(self.main.region_cities('MG')['items'][0]['id'], '3106200')
             invalid = self.main.RegionPreferences(**{**preferences(['municipal']), 'states': [{'code': 'MG', 'cities': [{'id': '3304557'}]}]})
             from fastapi import HTTPException

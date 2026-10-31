@@ -34,11 +34,12 @@ export function OfficialLibrary({ opportunityId, onSelection, allowHistory = fal
   }
 
   return <div className="document-list" aria-label="Documentos oficiais coletados">
-    <div className="eyebrow">EDITAIS, PROVAS E GABARITOS</div>
+    <div className="eyebrow">PUBLICAÇÕES EM ORDEM CRONOLÓGICA</div>
     {allowHistory && <ContestHistory key={opportunityId} opportunityId={opportunityId} onCollected={() => setVersion(value => value + 1)} />}
     {loading ? <p role="status">Consultando documentos coletados…</p> : error ? <p role="alert">{error}</p> :
       !documents.length ? <p>Ainda não há documentos coletados para este concurso.</p> : documents.map(document =>
         <div className="run-row" key={document.id}>
+          <span>{document.published_at ? `Publicado em ${document.published_at.slice(0, 10).split('-').reverse().join('/')}` : 'Data de publicação não identificada'}</span>
           <strong>{kinds[document.kind || ''] || 'Documento oficial'} · {document.title}</strong>
           {document.relationship === 'similar' && <span>Prova de outro órgão · confira a banca, o cargo e o conteúdo antes de comparar</span>}
           <span>{document.extracted_pages ? `${document.extracted_pages} páginas disponíveis para consulta` : 'Texto ainda indisponível para o assistente'}</span>

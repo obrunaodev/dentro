@@ -25,11 +25,12 @@ def _select_passages(question: str, documents: list[dict]) -> list[dict]:
     for document in documents:
         for page in document["pages"]:
             text = page["text"].strip()
-            if text:
-                score = len(query & _terms(text))
+            for offset in range(0, len(text), 1320):
+                chunk = text[offset:offset + 1500]
+                score = len(query & _terms(chunk))
                 passages.append({"document_id": document["id"], "title": document["title"],
-                                 "page": page["page"], "text": text[:5000], "score": score})
-    return sorted(passages, key=lambda item: item["score"], reverse=True)[:6]
+                                 "page": page["page"], "text": chunk, "score": score})
+    return sorted(passages, key=lambda item: item["score"], reverse=True)[:12]
 
 
 def answer_question(question: str, documents: list[dict], *, ollama_url: str, model: str) -> dict:
@@ -54,6 +55,7 @@ def answer_question(question: str, documents: list[dict], *, ollama_url: str, mo
         "model": model,
         "stream": False,
         "think": False,
+        "options": {"num_ctx": 8192, "num_predict": 1500},
         "messages": [
             {"role": "system", "content": (
                 "Responda em português usando apenas os trechos fornecidos. "

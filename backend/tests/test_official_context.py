@@ -126,3 +126,15 @@ class OfficialContextTest(unittest.TestCase):
         document = official_documents([collected, listing])[0]
         self.assertEqual(document['pages'][0]['text'], 'texto completo')
         self.assertEqual(document['relationship'], 'similar')
+
+
+class PublicationOrderTest(unittest.TestCase):
+    def test_publication_dates_are_chronological_and_unknown_dates_are_last(self):
+        observations = [
+            {'title': 'Sem data', 'url': 'https://official.example/unknown', 'excerpt': 'Sem data'},
+            {'title': 'Retificação', 'url': 'https://official.example/later', 'excerpt': 'Retificação', 'published_at': '2026-10-02'},
+            {'title': 'Edital', 'url': 'https://official.example/first', 'excerpt': 'Edital', 'published_at': '2026-09-01'},
+        ]
+        documents = document_metadata(official_documents(observations))
+        self.assertEqual([item['title'] for item in documents], ['Edital', 'Retificação', 'Sem data'])
+        self.assertEqual(documents[0]['published_at'], '2026-09-01')

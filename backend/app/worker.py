@@ -14,6 +14,8 @@ from collectors.history import collect_history
 from .history_context import history_research, history_options
 from .lifecycle import profile_analysis_allowed
 from .source_discovery import discover_target
+from .research_workflow import select_research_sources
+from .source_agent import assess_source
 from .source_validation import validate_candidate
 from .coverage_worker import check_source
 from .job_queue import JobQueue, LeaseLost
@@ -33,8 +35,12 @@ def _heartbeat(queue, job, stopping, seconds):
 
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
-    if not isinstance(job, dict) or job.get('kind') not in ('collection', 'history', 'coverage', 'discovery', 'source_validation'):
+    if not isinstance(job, dict) or job.get('kind') not in ('collection', 'history', 'coverage', 'discovery', 'source_validation', 'research', 'source_assessment'):
         raise ValueError('Unsupported worker job')
+    if job['kind'] == 'source_assessment':
+        return assess_source(repo, job['payload']['source_id'], job)
+    if job['kind'] == 'research':
+        return select_research_sources(repo, job)
     if job['kind'] == 'discovery':
         return discover_target(repo, job['payload']['target_id'], job)
     if job['kind'] == 'source_validation':
@@ -111,7 +117,7 @@ def process_job(repo, queue, job, snapshot_path, collector=collect_configured, l
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation'), required=True)
+    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation', 'agent'), required=True)
     parser.add_argument('--concurrency', type=int, default=1)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
@@ -122,7 +128,7 @@ def main():
     queue = JobQueue(repo)
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
     kinds = {'collection': ['collection', 'history'], 'coverage': ['coverage'],
-             'discovery': ['discovery'], 'validation': ['source_validation']}[args.kind]
+             'discovery': ['discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment']}[args.kind]
     stopping, running = threading.Event(), set()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
     signal.signal(signal.SIGINT, lambda *_: stopping.set())

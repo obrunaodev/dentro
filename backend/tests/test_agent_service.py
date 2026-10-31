@@ -67,6 +67,13 @@ class AssistantTests(unittest.TestCase):
         with self.assertRaises(AssistantError):
             answer_question("Qual o prazo?", [], ollama_url=self.url, model="test")
 
+    def test_retrieval_searches_beyond_the_first_five_thousand_characters(self):
+        documents = [{'id': 'long', 'title': 'Edital completo', 'pages': [
+            {'page': 1, 'text': 'Introdução. ' * 700 + 'Especialidade engenharia de software: remuneração 12000.'}]}]
+        answer_question('Qual a remuneração da especialidade engenharia de software?', documents,
+                        ollama_url=self.url, model='test')
+        self.assertIn('remuneração 12000', self.server.received['messages'][1]['content'])
+
     def test_invalid_question_rejected(self):
         with self.assertRaises(ValueError):
             answer_question(" ", self.documents, ollama_url=self.url, model="test")

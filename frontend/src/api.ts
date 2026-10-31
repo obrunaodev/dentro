@@ -100,6 +100,7 @@ export interface OfficialDocument {
   id: string; url: string; title: string; kind?: string; status: string; extracted_pages: number;
   relationship?: 'same_contest' | 'similar' | null;
   text_normalization?: { code: string; nul_replacements: number; unpaired_surrogate_replacements: number; surrogate_pairs_decoded: number };
+  published_at?: string | null;
 }
 
 export interface SourceDefinition {
@@ -169,6 +170,7 @@ export interface RegistrySource {
     samples: { url: string; status: string; excerpt?: string; archive_key: string }[];
     errors: (string | { url: string; type: string; http_status: number | null })[] };
   discovery_evidence?: { official_link?: { url: string; archive_key: string }; website_lookup?: { url: string; provenance_url: string } };
+  agent_assessment?: { model: string; official: boolean; scope_matches: boolean; reason: string; evidence_quote: string; observed_link: boolean; checked_at: number; evidence: { url: string; archive_key: string } };
   authority_review?: { reviewer: string; note: string; evidence_url: string; reviewed_at: string };
 }
 
@@ -362,12 +364,14 @@ export const api = {
   revalidateSource: (id: string) => request<{ queued: boolean; message: string }>(`/api/admin/registry/${encodeURIComponent(id)}/revalidate`, { method: 'POST' }),
   sourceEvidenceUrl: (id: string, key: string) => `${base}/api/admin/registry/${encodeURIComponent(id)}/evidence?${new URLSearchParams({ key })}`,
   coverage: () => request<CollectionCoverage>('/api/coverage'),
+  developmentLogin: () => request<{ username: string }>('/api/auth/development', { method: 'POST' }),
+  researchStatus: () => request<{ state: string; source_count: number; pending_sources: number; unreadable_sources: number; last_error: string | null; updated_at: number | null }>('/api/collection/status'),
   refreshRegions: () => request<{ queued: boolean; source_count: number }>('/api/collection/refresh', { method: 'POST' }),
   catalog: async () => validateCatalog(await request<unknown>('/api/catalog', { cache: 'no-store' })),
   regions: async () => validateRegions(await request<unknown>('/api/preferences/regions')),
-  saveRegions: async (preferences: Pick<RegionalPreferences, 'scopes' | 'states' | 'branches' | 'search_terms' | 'role_terms'>) => validateRegions(
+  saveRegions: async (preferences: Pick<RegionalPreferences, 'scopes' | 'states' | 'branches'>) => validateRegions(
     await request<unknown>('/api/preferences/regions', { method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ scopes: preferences.scopes, branches: preferences.branches, search_terms: preferences.search_terms, role_terms: preferences.role_terms,
+      body: JSON.stringify({ scopes: preferences.scopes, branches: preferences.branches,
         states: preferences.states.map(state => ({ code: state.code, cities: state.cities.map(city => ({ id: city.id })) })) }) })),
   researchSources: async () => validateSources(await request<unknown>('/api/preferences/sources')),
   researchReference: async () => validateResearchReference(await request<unknown>('/api/reference/research')),

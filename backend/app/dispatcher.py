@@ -12,6 +12,7 @@ from .postgres import open_repository
 from .scheduler import due_sources, _backfill_due
 from .source_registry import SourceRegistry
 from .discovery_registry import DiscoveryRegistry
+from .research_workflow import dispatch_research
 
 
 def dispatch(repo, now=None):
@@ -54,7 +55,7 @@ def dispatch(repo, now=None):
         job = queue.enqueue('coverage', 'coverage:' + source_id, {'source_id': source_id}, priority=-20)
         if job:
             enqueued.append(job)
-    return enqueued + dispatch_discovery(repo, queue, int(now.timestamp()))
+    return enqueued + dispatch_discovery(repo, queue, int(now.timestamp())) + dispatch_research(repo, queue, int(now.timestamp()))
 
 
 def dispatch_discovery(repo, queue, now):

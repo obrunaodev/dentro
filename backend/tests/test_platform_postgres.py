@@ -131,3 +131,18 @@ class PlatformPostgresTest(unittest.TestCase):
                 self.assertEqual(validate_candidate(self.repo, 'new-candidate', job)['status'], 'unsupported')
             self.queue.finish(job)
             self.assertIsNone(registry.get('new-candidate')['definition'])
+
+
+    def test_automatic_research_selection_and_refresh_use_postgres(self):
+        from platform_fixtures import configure_owner
+        from app.research_workflow import request_research, select_research_sources
+        with tempfile.TemporaryDirectory() as folder:
+            entry = seed_registry(self.repo, folder)
+        owner = configure_owner(self.repo, entry['definition'])
+        self.repo.set_collection_sources(owner, [])
+        request_research(self.repo, owner, force=True)
+        job = self.queue.claim(['research'])
+        self.assertEqual(select_research_sources(self.repo, job)['source_count'], 1)
+        self.queue.finish(job)
+        self.assertEqual(self.repo.get_collection_sources(owner)[0]['registry_id'], entry['id'])
+        self.assertEqual(len(self.repo.pending_collection_refreshes()), 1)

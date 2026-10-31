@@ -45,6 +45,7 @@ services:
       dockerfile: backend/Dockerfile
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the PostgreSQL connection URI}
+      DENTRO_AUTO_ADMIN: ${DENTRO_AUTO_ADMIN:-0}
       DENTRO_BOOTSTRAP_PASSWORD: ${DENTRO_BOOTSTRAP_PASSWORD:-}
       DENTRO_ALLOWED_ORIGINS: ${DENTRO_ALLOWED_ORIGINS:-http://localhost:5173}
       DENTRO_SECURE_COOKIE: ${DENTRO_SECURE_COOKIE:-1}
@@ -80,6 +81,16 @@ services:
   validation-worker:
     <<: *worker
     command: ["python", "-m", "app.worker", "--kind", "validation", "--concurrency", "1"]
+
+  source-agent:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "agent", "--concurrency", "1"]
+    environment:
+      <<: *worker_environment
+      DENTRO_OLLAMA_URL: ${DENTRO_OLLAMA_URL:-http://host.docker.internal:11434}
+      DENTRO_SOURCE_MODEL: ${DENTRO_SOURCE_MODEL:-qwen3:30b-a3b}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
 volumes:
   postgres_data:

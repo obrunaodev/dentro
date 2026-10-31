@@ -107,7 +107,7 @@ function SourceDecision({ source, onClose, onDecided }: { source: RegistrySource
     try {
       const body: SourceDecisionBody = { ...form, action, expected_revision: source.revision, state: form.state || null, municipality_id: form.municipality_id || null };
       const result = await api.decideSource(source.id, body);
-      onDecided(action === 'reject' ? 'Fonte rejeitada. Ela não será usada na coleta.' : result.definition ? 'Fonte confirmada e configuração de leitura disponível. Você pode adicioná-la à sua pesquisa.' : 'Identidade da fonte confirmada. A coleta aguarda uma configuração técnica validada.');
+      onDecided(action === 'reject' ? 'Fonte rejeitada. Ela não será usada na coleta.' : result.definition ? 'Fonte confirmada. Ela será incluída automaticamente nas pesquisas compatíveis.' : 'Identidade da fonte confirmada. A coleta aguarda uma configuração técnica validada.');
     } catch (failure) { setMessage(failure instanceof Error ? failure.message : 'Não foi possível registrar a decisão.'); }
     finally { setBusy(false); }
   }
@@ -124,6 +124,10 @@ function SourceDecision({ source, onClose, onDecided }: { source: RegistrySource
     <div className="source-proof"><a href={safeLink(source.url)} target="_blank" rel="noreferrer">Abrir canal descoberto ↗</a>
       <a href={safeLink(source.provenance_url)} target="_blank" rel="noreferrer">Abrir página que indicou o canal ↗</a>
       {source.discovery_evidence?.official_link && <a href={api.sourceEvidenceUrl(source.id, source.discovery_evidence.official_link.archive_key)} target="_blank" rel="noreferrer">Ver texto da página arquivada ↗</a>}</div>
+    {source.agent_assessment && <div className="source-proof"><strong>Análise automática · {source.agent_assessment.model}</strong>
+      <p>{source.agent_assessment.reason}</p><blockquote>{source.agent_assessment.evidence_quote}</blockquote>
+      <p>{source.agent_assessment.official && source.agent_assessment.scope_matches && source.agent_assessment.observed_link ? 'Identidade aceita pelo agente; a leitura ainda depende do teste do crawler.' : 'Fonte excluída da seleção automática por falta de comprovação suficiente.'}</p>
+      <a href={api.sourceEvidenceUrl(source.id, source.agent_assessment.evidence.archive_key)} target="_blank" rel="noreferrer">Ver evidência usada pelo agente ↗</a></div>}
     {source.authority_review && <p>Última decisão de {source.authority_review.reviewer}: {source.authority_review.note}</p>}
     <form className="form" onSubmit={event => { event.preventDefault(); void decide('approve'); }}>
       <label>Instituição atendida por este canal<input required maxLength={160} value={form.institution} onChange={event => setForm({ ...form, institution: event.target.value })} /></label>

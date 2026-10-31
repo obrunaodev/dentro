@@ -43,7 +43,7 @@ def validate_candidate(repo, source_id, lease):
         result['errors'].append(_failure(entry['url'], exc))
     result.update(checked_at=int(time.time()), validator_version=VALIDATOR_VERSION, historical_coverage_verified=False)
     entry['protocol_validation'] = result
-    if entry['authority_status'] == 'approved' and 'proposed_definition' in entry:
+    if entry['authority_status'] in ('approved', 'seeded') and entry.get('definition') is None and 'proposed_definition' in entry:
         entry['definition'] = entry['proposed_definition']
     registry.revise(entry, entry['revision'], 'protocol_sample_validation', entry['next_check_at'], lease=lease)
     with repo.connection() as db:

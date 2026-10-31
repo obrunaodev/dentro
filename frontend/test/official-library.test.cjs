@@ -28,6 +28,6 @@ test('keeps historical collection disabled until followed contests have loaded',
 test('keeps public official documents available without private follow controls', () => {
   const { OfficialLibrary } = loadTypeScript(path.join(__dirname, '../src/official-library.tsx'));
   const markup = renderToStaticMarkup(React.createElement(OfficialLibrary, { opportunityId: 'a/b' }));
-  assert.match(markup, /EDITAIS, PROVAS E GABARITOS/);
+  assert.match(markup, /PUBLICAÇÕES EM ORDEM CRONOLÓGICA/);
   assert.doesNotMatch(markup, /Acompanhar concurso|Buscar provas anteriores e similares|Consultando concursos acompanhados/);
 });
