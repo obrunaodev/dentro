@@ -15,10 +15,11 @@ def initialize_discovery(repo, policy_path):
             policy = validate_policy(json.loads(Path(policy_path).read_bytes()))
             db.execute('INSERT INTO reference_datasets VALUES (?,?,?) ON CONFLICT(name) DO NOTHING',
                        ('discovery_policy.json', json.dumps(policy, ensure_ascii=False), 'bootstrap'))
+    _upgrade_validation_policy(repo, policy_path)
     policy = SourceRegistry(repo).dataset('discovery_policy.json')
     with repo.connection() as db:
         places = [dict(row) for row in db.execute('SELECT * FROM registry_territories')]
-        sources = [json.loads(row['payload']) for row in db.execute("SELECT payload FROM registry_sources WHERE authority_status<>'pending'")]
+        sources = [json.loads(row['payload']) for row in db.execute("SELECT payload FROM registry_sources WHERE authority_status IN ('seeded','approved')")]
         known = {(item['jurisdiction'], item['branch'], item['geography']['state'], item['geography']['municipality_id'])
                  for item in sources if item['kind'] == 'gazette'}
         rows = [_territory_target(place, branch, known) for place in places
@@ -29,6 +30,20 @@ def initialize_discovery(repo, policy_path):
         db.execute('''INSERT INTO source_validation_tasks(source_id) SELECT id FROM registry_sources
             WHERE authority_status='pending' ON CONFLICT(source_id) DO NOTHING''')
     return {'targets': len(rows)}
+
+
+def _upgrade_validation_policy(repo, policy_path):
+    with repo.connection() as db:
+        row = db.execute("SELECT payload FROM reference_datasets WHERE name='discovery_policy.json'").fetchone()
+        policy = json.loads(row['payload'])
+        if 'excluded_document_terms' not in policy:
+            defaults = json.loads(Path(policy_path).read_bytes())
+            policy['excluded_document_terms'] = defaults['excluded_document_terms']
+            db.execute("UPDATE reference_datasets SET payload=? WHERE name='discovery_policy.json'", (json.dumps(policy, ensure_ascii=False),))
+        version = repo._json_field(db, 'payload', 'protocol_validation', 'validator_version')
+        db.execute(f"""UPDATE source_validation_tasks SET next_check_at=0 WHERE source_id IN (
+            SELECT id FROM registry_sources WHERE authority_status IN ('pending','approved')
+            AND ({version} IS NULL OR CAST({version} AS INTEGER)<2))""")
 
 
 def validate_policy(policy):

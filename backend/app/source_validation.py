@@ -1,14 +1,15 @@
-"""Test observed publication samples before proposing a reusable collector configuration."""
+"""Validate publication samples while keeping publisher approval separate from extraction support."""
 import hashlib
 import re
 import tempfile
 import time
 from pathlib import Path
-from urllib.error import URLError
-from urllib.parse import urljoin, urlsplit
+from urllib.error import URLError, HTTPError
+from urllib.parse import urlsplit
 
 from collectors.banks import normalized
 from collectors.protocols import Links
+from collectors.publication_links import publication_resources, excluded_publication
 from collectors.registry import validate_source
 from collectors.sources import PDF_LIMIT, archive_response, fetch
 from .discovery_provider import public_https
@@ -16,34 +17,34 @@ from .job_queue import verify_lease
 from .pdf_text import ExtractionError, extract_pdf
 from .source_registry import SourceRegistry
 
+VALIDATOR_VERSION = 2
+
 
 def validate_candidate(repo, source_id, lease):
-    """Persist sample validation independently of publisher approval and historical completeness."""
+    """Test discovered or confirmed publishers without treating extraction success as legal authority."""
     registry = SourceRegistry(repo)
     entry = registry.get(source_id)
-    if entry is None or entry['authority_status'] != 'pending':
+    if entry is None or entry['authority_status'] not in ('pending', 'approved', 'seeded'):
         return None
     policy = registry.dataset('discovery_policy.json')
     entry.pop('proposed_definition', None)
-    result = {'status': 'unsupported', 'samples': [], 'errors': []}
+    result = {'status': 'unsupported', 'reason': 'no_supported_document_links', 'samples': [], 'errors': [], 'pages': []}
     try:
-        listing = fetch(public_https(entry['url']), timeout=policy['request_timeout_seconds'])
-        result['listing_archive'] = archive_response('validation_pages', listing, hashlib.sha256(listing).hexdigest())
-        samples = _pdf_links(entry['url'], listing, policy['max_sample_documents'])
-        for url in samples:
-            result['samples'].append(_read_sample(url, policy, registry.dataset('coverage_policy.json')))
+        resources = _listing_resources(entry['url'], policy, result)
+        for item in resources[:policy['max_sample_documents']]:
+            try:
+                result['samples'].append(_read_sample(item['url'], policy, registry.dataset('coverage_policy.json')))
+            except (OSError, URLError, ValueError, ExtractionError) as exc:
+                result['errors'].append(_failure(item['url'], exc))
             time.sleep(policy['request_interval_seconds'])
-        if listing.startswith(b'%PDF-'):
-            result['status'] = 'document_only'
-        elif result['samples'] and all(sample['status'] == 'readable' for sample in result['samples']):
-            result['status'] = 'sample_validated'
-            entry['proposed_definition'] = _propose_mapping(entry, policy, samples)
-        elif any(sample['status'] == 'needs_ocr' for sample in result['samples']):
-            result['status'] = 'needs_ocr'
+        _classify_samples(entry, result, policy)
     except (OSError, URLError, ValueError, ExtractionError) as exc:
-        result['status'] = 'blocked'
-        result['errors'].append(type(exc).__name__)
-    entry['protocol_validation'] = {**result, 'checked_at': int(time.time()), 'historical_coverage_verified': False}
+        result.update(status='blocked', reason='listing_request_failed')
+        result['errors'].append(_failure(entry['url'], exc))
+    result.update(checked_at=int(time.time()), validator_version=VALIDATOR_VERSION, historical_coverage_verified=False)
+    entry['protocol_validation'] = result
+    if entry['authority_status'] == 'approved' and 'proposed_definition' in entry:
+        entry['definition'] = entry['proposed_definition']
     registry.revise(entry, entry['revision'], 'protocol_sample_validation', entry['next_check_at'], lease=lease)
     with repo.connection() as db:
         verify_lease(db, lease)
@@ -52,14 +53,53 @@ def validate_candidate(repo, source_id, lease):
     return {'source': source_id, 'status': result['status']}
 
 
-def _pdf_links(url, body, limit):
-    if body.startswith(b'%PDF-'):
-        return [url]
-    parser = Links()
-    parser.feed(body.decode('utf-8', errors='replace'))
-    links = [link for href, _, _ in parser.links
-             if (link := public_https(urljoin(url, href))) is not None and urlsplit(link).path.lower().endswith('.pdf')]
-    return list(dict.fromkeys(links))[:limit]
+def _listing_resources(url, policy, result):
+    pending, seen = [public_https(url)], set()
+    while pending and len(seen) < min(3, policy['max_pages']):
+        current = pending.pop(0)
+        if current in seen:
+            continue
+        seen.add(current)
+        body = fetch(current, timeout=policy['request_timeout_seconds'])
+        archive = archive_response('validation_pages', body, hashlib.sha256(body).hexdigest())
+        result['pages'].append({'url': current, 'archive_key': archive})
+        if body.startswith(b'%PDF-'):
+            result['reason'] = 'static_document_only'
+            return [{'url': current, 'label': 'Documento isolado'}]
+        links = publication_resources(current, body, policy['excluded_document_terms'])
+        if links:
+            result['listing_url'] = current
+            return links
+        parser = Links()
+        parser.feed(body.decode('utf-8', errors='replace'))
+        from urllib.parse import urljoin
+        for href, label, _ in parser.links:
+            link = public_https(urljoin(current, href))
+            if excluded_publication(label + ' ' + href, policy['excluded_document_terms']):
+                continue
+            if link and urlsplit(link).hostname == urlsplit(current).hostname and any(normalized(term) in normalized(label) for term in policy['publication_terms']):
+                if link not in seen and link not in pending:
+                    pending.append(link)
+        time.sleep(policy['request_interval_seconds'])
+    return []
+
+
+def _classify_samples(entry, result, policy):
+    if result['reason'] == 'static_document_only':
+        result['status'] = 'document_only'
+    elif result['samples'] and any(sample['status'] == 'readable' for sample in result['samples']):
+        result.update(status='sample_validated', reason='publication_sample_readable')
+        entry['proposed_definition'] = _propose_mapping(entry, policy, result)
+    elif any(sample['status'] == 'needs_ocr' for sample in result['samples']):
+        result.update(status='needs_ocr', reason='scanned_document')
+    elif result['samples']:
+        result['reason'] = 'sample_not_confirmed_as_publication'
+    elif result['errors']:
+        result.update(status='blocked', reason='document_request_failed')
+
+
+def _failure(url, error):
+    return {'url': url, 'type': type(error).__name__, 'http_status': error.code if isinstance(error, HTTPError) else None}
 
 
 def _read_sample(url, policy, coverage):
@@ -73,16 +113,23 @@ def _read_sample(url, policy, coverage):
         path.write_bytes(body)
         status, pages = extract_pdf(str(path))
     text = normalized(' '.join(page['text'] for page in pages))
-    gazette = any(normalized(term) in text for term in coverage['gazette_terms'])
+    header = text[:400]
+    manual = excluded_publication(header, policy['excluded_document_terms'])
+    gazette = any(normalized(term) in text[:12000] for term in coverage['gazette_terms'])
     dated = re.search(r'\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b|\b\d{1,2} de [a-z]+ de \d{4}\b', text) is not None
-    outcome = 'needs_ocr' if status == 'needs_ocr' else 'readable' if gazette and dated and len(text) >= policy['minimum_sample_characters'] else 'inconclusive'
-    return {'url': url, 'sha256': digest, 'archive_key': archive, 'status': outcome, 'pages': len(pages)}
+    outcome = 'needs_ocr' if status == 'needs_ocr' else 'readable' if gazette and dated and not manual and len(text) >= policy['minimum_sample_characters'] else 'inconclusive'
+    return {'url': url, 'sha256': digest, 'archive_key': archive, 'status': outcome, 'pages': len(pages),
+            'excerpt': ' '.join(page['text'] for page in pages)[:600]}
 
 
-def _propose_mapping(entry, policy, samples):
-    hosts = sorted({urlsplit(url).hostname for url in [entry['url'], *samples]})
-    definition = {'label': entry['label'], 'url': entry['url'], 'adapter': 'html', 'role': 'gazette',
+def _propose_mapping(entry, policy, result):
+    listing = result['listing_url']
+    samples = [sample['url'] for sample in result['samples'] if sample['status'] == 'readable']
+    hosts = sorted({urlsplit(url).hostname for url in [listing, *samples]})
+    definition = {'label': entry['label'], 'url': listing, 'adapter': 'html', 'role': 'gazette',
                   'jurisdiction': entry['jurisdiction'], 'branch': entry['branch'], 'geography': entry['geography'],
                   'allowed_hosts': hosts, 'path_prefix': '/', 'enabled': True,
-                  'config': {'include_root': False, 'include_terms': [*policy['publication_terms'], '.pdf']}}
+                  'config': {'include_root': False, 'publication_links': True,
+                             'exclude_terms': policy['excluded_document_terms'],
+                             'include_terms': [*policy['publication_terms'], '.pdf']}}
     return validate_source(definition)

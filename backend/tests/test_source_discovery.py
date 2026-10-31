@@ -170,6 +170,38 @@ class SourceDiscoveryTest(unittest.TestCase):
         self.assertIn('.pdf', current['proposed_definition']['config']['include_terms'])
         self.assertFalse(current['protocol_validation']['historical_coverage_verified'])
 
+    def test_hidden_pdf_query_is_validated_and_proposed_to_the_actual_collector(self):
+        self.discover()
+        candidate = self.registry.pending()[0]
+        text = 'Diario Oficial 31/10/2026. ' + 'Publicacao oficial de atos administrativos. ' * 6
+        with patch('app.source_validation.fetch', side_effect=[b'<input type="hidden" value="https://files.example.org/?i=edition.pdf">', b'%PDF-1.4 sample']), \
+                patch('app.source_validation.extract_pdf', return_value=('extracted', [{'page': 1, 'text': text}])):
+            result = validate_candidate(self.repo, candidate['id'], self.job('source_validation', {'source_id': candidate['id']}))
+        entry = self.registry.get(candidate['id'])
+        self.assertEqual(result['status'], 'sample_validated')
+        self.assertEqual(entry['protocol_validation']['validator_version'], 2)
+        self.assertTrue(entry['proposed_definition']['config']['publication_links'])
+        self.assertIn('files.example.org', entry['proposed_definition']['allowed_hosts'])
+
+    def test_one_bad_download_does_not_hide_another_readable_sample(self):
+        self.discover()
+        candidate = self.registry.pending()[0]
+        text = 'Diario Oficial 31/10/2026. ' + 'Publicacao oficial de atos administrativos. ' * 6
+        with patch('app.source_validation.fetch', side_effect=[b'<a href="/one.pdf">Edicao</a><a href="/two.pdf">Edicao</a>', b'not a PDF', b'%PDF-1.4 sample']), \
+                patch('app.source_validation.extract_pdf', return_value=('extracted', [{'page': 1, 'text': text}])):
+            result = validate_candidate(self.repo, candidate['id'], self.job('source_validation', {'source_id': candidate['id']}))
+        self.assertEqual(result['status'], 'sample_validated')
+        self.assertEqual(len(self.registry.get(candidate['id'])['protocol_validation']['errors']), 1)
+
+    def test_a_search_manual_cannot_supply_publication_validation(self):
+        self.discover()
+        candidate = self.registry.pending()[0]
+        with patch('app.source_validation.fetch', return_value=b'<a href="/guia_para_pesquisa.pdf">Guia do Diario Oficial</a>'):
+            result = validate_candidate(self.repo, candidate['id'], self.job('source_validation', {'source_id': candidate['id']}))
+        self.assertEqual(result['status'], 'unsupported')
+        self.assertEqual(self.registry.get(candidate['id'])['protocol_validation']['reason'], 'no_supported_document_links')
+        self.assertNotIn('proposed_definition', self.registry.get(candidate['id']))
+
     def test_javascript_only_portal_remains_unsupported(self):
         self.discover()
         candidate = self.registry.pending()[0]

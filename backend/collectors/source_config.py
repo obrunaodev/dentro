@@ -77,7 +77,7 @@ def validate_config(adapter, config):
         raise ValueError('Adapter configuration must be an object')
     allowed = {'fields', 'items_path', 'embedded_json_id', 'url_template', 'request', 'pagination',
                'include_terms', 'exclude_terms', 'include_root', 'sheet', 'header_row', 'filters',
-               'document', 'act_boundary', 'next_label', 'search_joiner', 'backfill', 'children_path', 'search_mode'}
+               'document', 'act_boundary', 'next_label', 'search_joiner', 'backfill', 'children_path', 'search_mode', 'publication_links'}
     if set(config) - allowed:
         raise ValueError('Unknown adapter configuration field')
     if config.get('search_mode', 'combined') not in ('combined', 'each'):
@@ -85,7 +85,7 @@ def validate_config(adapter, config):
     for key in ('request', 'pagination', 'document', 'act_boundary', 'filters'):
         if key in config and not isinstance(config[key], dict):
             raise ValueError('Invalid adapter ' + key)
-    for key in ('backfill', 'include_root'):
+    for key in ('backfill', 'include_root', 'publication_links'):
         if key in config and type(config[key]) is not bool:
             raise ValueError('Invalid adapter ' + key)
     for key in ('include_terms', 'exclude_terms'):

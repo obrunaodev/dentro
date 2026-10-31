@@ -1,0 +1,59 @@
+"""Read literal document addresses embedded in HTML without executing page scripts."""
+import re
+from html.parser import HTMLParser
+from urllib.parse import unquote, urljoin, urlsplit
+
+from .banks import public_url
+from .protocols import Links
+
+
+def excluded_publication(value, terms):
+    """Match exclusion words without rejecting unrelated names that merely contain their letters."""
+    from .banks import normalized
+    if not isinstance(value, str) or not isinstance(terms, (list, tuple)) or any(not isinstance(term, str) for term in terms):
+        raise ValueError('Invalid publication exclusion')
+    text = normalized(value)
+    return any(re.search(r'(?<![a-z0-9])' + re.escape(normalized(term)) + r'(?![a-z0-9])', text) for term in terms)
+
+
+class ResourceFields(HTMLParser):
+    """Capture only observed resource attributes; never evaluate JavaScript or construct endpoints."""
+    def __init__(self):
+        super().__init__()
+        self.resources = []
+
+    def handle_starttag(self, tag, attributes):
+        attrs = dict(attributes)
+        fields = {'input': 'value', 'iframe': 'src', 'embed': 'src', 'object': 'data'}
+        if tag == 'a' and attrs.get('href') and (attrs.get('type') == 'application/pdf' or attrs.get('download', '').lower().endswith('.pdf')):
+            self.resources.append((attrs['href'], 'Baixar PDF publicado'))
+        if tag in fields and attrs.get(fields[tag]):
+            self.resources.append((attrs[fields[tag]], attrs.get('title', attrs.get('aria-label', 'Arquivo publicado'))))
+        for key in ('data-url', 'data-href', 'data-pdf'):
+            if attrs.get(key):
+                self.resources.append((attrs[key], attrs.get('title', 'Arquivo publicado')))
+
+
+def publication_resources(url, body, excluded_terms=()):
+    """Return observed PDF or download links, excluding manuals and other configured non-publications."""
+    if not isinstance(url, str) or not isinstance(body, bytes) or not isinstance(excluded_terms, (list, tuple)):
+        raise ValueError('Invalid publication listing')
+    from .banks import normalized
+    text = body.decode('utf-8', errors='replace')
+    anchors, fields = Links(), ResourceFields()
+    anchors.feed(text)
+    fields.feed(text)
+    found = {}
+    for href, label in [*((href, label) for href, label, _ in anchors.links), *fields.resources]:
+        link = urljoin(url, href).split('#')[0]
+        if not public_url(link):
+            continue
+        context = normalized(unquote(link) + ' ' + label)
+        if excluded_publication(context, excluded_terms):
+            continue
+        # A PDF extension may be in a query value rather than the URL path.
+        pdf = re.search(r'\.pdf(?:$|[?&#])', unquote(link), re.I) is not None
+        download = any(term in normalized(label) for term in ('baixar', 'download')) and any(term in normalized(label) for term in ('edicao', 'diario', 'pdf'))
+        if pdf or download:
+            found[link] = label
+    return [{'url': link, 'label': label} for link, label in found.items()]

@@ -118,6 +118,8 @@ def parse_html(body, source, url):
                 raise ValueError('Unsafe continuation URL')
             next_url = link
             continue
+        if config.get('publication_links'):
+            continue
         if link in seen or not permitted_listing(source, link) or not label:
             continue
         text = normalized(label + ' ' + urlsplit(link).path)
@@ -127,6 +129,13 @@ def parse_html(body, source, url):
             continue
         observations.append({'title': label, 'url': link, 'published_at': None, 'excerpt': '', 'page': None, 'institution': None})
         seen.add(link)
+    if config.get('publication_links'):
+        from .publication_links import publication_resources
+        for item in publication_resources(url, body, config.get('exclude_terms', [])):
+            if item['url'] not in seen and permitted_listing(source, item['url']):
+                observations.append({'title': item['label'], 'url': item['url'], 'published_at': None,
+                                     'excerpt': '', 'page': None, 'institution': None})
+                seen.add(item['url'])
     return observations, {'next_url': next_url, 'count': len(observations)}
 
 
@@ -195,5 +204,3 @@ def parse_json(body, source, url):
     if next_url and not permitted_listing(source, next_url):
         raise ValueError('Unsafe continuation URL')
     return observations, {'next_url': next_url, 'total': total, 'count': len(rows)}
-
-
