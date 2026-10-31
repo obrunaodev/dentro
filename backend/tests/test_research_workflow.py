@@ -5,7 +5,7 @@ from pathlib import Path
 
 from app.repository import LocalRepository
 from app.job_queue import JobQueue
-from app.research_workflow import request_research, select_research_sources, research_status
+from app.research_workflow import request_research, select_research_sources, research_status, dispatch_research
 from app.source_registry import SourceRegistry
 from platform_fixtures import seed_registry, configure_owner
 
@@ -69,3 +69,16 @@ class ResearchWorkflowTest(unittest.TestCase):
         request_research(self.repo, self.owner)
         self.assertEqual(select_research_sources(self.repo, self.queue.claim(['research']))['candidates_assessed'], 1)
         self.assertIsNotNone(self.queue.claim(['source_assessment']))
+
+
+    def test_new_preferences_are_not_delayed_by_the_old_jobs_cooldown(self):
+        import time
+        request_research(self.repo, self.owner)
+        old = self.queue.claim(['research'])
+        preferences = self.repo.get_region_preferences(self.owner)
+        self.repo.set_region_preferences(self.owner, {**preferences, 'branches': ['legislative']})
+        self.queue.cancel(old)
+        self.assertEqual(len(dispatch_research(self.repo, self.queue, int(time.time()))), 1)
+        latest = self.queue.claim(['research'])
+        self.assertTrue(latest['payload']['force'])
+        self.assertEqual(latest['payload']['preferences_updated_at'], self.repo.get_region_preferences(self.owner)['updated_at'])

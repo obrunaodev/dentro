@@ -16,7 +16,8 @@ def request_research(repo, owner, force=False):
         raise ValueError('Invalid research request')
     key = 'research:' + str(owner)
     queue = JobQueue(repo)
-    payload = {'owner_id': owner, 'force': force}
+    payload = {'owner_id': owner, 'force': force,
+               'preferences_updated_at': repo.get_region_preferences(owner)['updated_at']}
     previous = queue.get(key)
     if previous and previous['state'] == 'dead':
         queue.retry(previous['id'])
@@ -113,9 +114,11 @@ def dispatch_research(repo, queue, now):
     for preferences in repo.active_region_preferences():
         owner = preferences['user_id']
         previous = queue.get('research:' + str(owner))
-        if previous and now - previous['updated_at'] < 300:
+        changed = previous is None or previous['payload'].get('preferences_updated_at') != preferences['updated_at']
+        if previous and not changed and now - previous['updated_at'] < 300:
             continue
-        job = queue.enqueue('research', 'research:' + str(owner), {'owner_id': owner, 'force': False}, priority=10)
+        payload = {'owner_id': owner, 'force': changed, 'preferences_updated_at': preferences['updated_at']}
+        job = queue.enqueue('research', 'research:' + str(owner), payload, priority=80 if changed else 10)
         if job:
             jobs.append(job)
     return jobs
