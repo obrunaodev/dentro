@@ -27,7 +27,7 @@ export function TechnicalResult({ source }: { source: RegistrySource }) {
       {validation.errors.map((error, index) => <p key={index}>Erro técnico: {typeof error === 'string' ? error : `${error.type}${error.http_status ? ` · HTTP ${error.http_status}` : ''}${error.message ? ` · ${error.message}` : ''}`}</p>)}
     </>}
     {source.automatic_repair && <div className="source-proof"><strong>Correção automática · {source.automatic_repair.model}</strong>
-      <p>{source.automatic_repair.status === 'repaired' ? 'Um endereço observado foi confirmado e uma publicação foi extraída. O crawler usará o leitor corrigido.' : 'O agente ainda não conseguiu comprovar um endereço substituto com publicação legível. A fonte continua fora da coleta.'}</p>
+      <p>{source.collector_ready ? 'A fonte já possui um leitor validado e está disponível para coleta. A investigação abaixo é anterior a essa correção.' : source.automatic_repair.status === 'repaired' ? 'Um endereço observado foi confirmado e uma publicação foi extraída. O crawler usará o leitor corrigido.' : 'O agente ainda não conseguiu comprovar um endereço substituto com publicação legível. A fonte continua fora da coleta.'}</p>
       {source.automatic_repair.decision && <p>{source.automatic_repair.decision.reason}</p>}
       {source.automatic_repair.errors?.map((error, index) => <p key={index}>Falha na investigação: {error.type}{error.message ? ` · ${error.message}` : ''}</p>)}
       {source.automatic_repair.pages.map(page => <a key={page.archive_key} href={api.sourceEvidenceUrl(source.id, page.archive_key)} target="_blank" rel="noreferrer">Ver página usada na investigação ↗</a>)}

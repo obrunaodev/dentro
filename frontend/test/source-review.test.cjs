@@ -79,3 +79,11 @@ test('agent failures expose their concrete reason without claiming a working rea
   assert.match(html, /incomplete response/);
   assert.match(html, /continua fora da coleta/);
 });
+
+test('a working reader is not described as excluded by an older repair failure', () => {
+  const source = { id: 'fixture', collector_ready: true, automatic_repair: { status: 'no_verified_replacement',
+    model: 'local-model', checked_at: 1, candidates: [], pages: [] } };
+  const html = renderToStaticMarkup(React.createElement(review().TechnicalResult, { source }));
+  assert.match(html, /já possui um leitor validado/);
+  assert.doesNotMatch(html, /continua fora da coleta/);
+});
