@@ -45,6 +45,8 @@ def publication_resources(url, body, excluded_terms=()):
     fields.feed(text)
     found = {}
     for href, label in [*((href, label) for href, label, _ in anchors.links), *fields.resources]:
+        if not href.strip() or href.strip().startswith('#'):
+            continue
         link = urljoin(url, href).split('#')[0]
         if not public_url(link):
             continue

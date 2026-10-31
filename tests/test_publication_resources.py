@@ -30,3 +30,8 @@ class PublicationResourceTest(unittest.TestCase):
         body = b'<a href="/aguia/edition.pdf">Diario Oficial</a><a href="/guia_de_pesquisa.pdf">Ajuda</a>'
         result = publication_resources('https://publisher.example.org/', body, ['guia'])
         self.assertEqual([item['url'] for item in result], ['https://publisher.example.org/aguia/edition.pdf'])
+
+    def test_placeholder_download_buttons_do_not_become_publication_requests(self):
+        body = b'<a href="#">Baixar edicao PDF</a><a href="">Baixar diario PDF</a><input value="https://files.example.org/?i=edition.pdf">'
+        result = publication_resources('https://publisher.example.org/', body)
+        self.assertEqual([item['url'] for item in result], ['https://files.example.org/?i=edition.pdf'])
