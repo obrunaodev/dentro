@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 from collectors.banks import normalized
 from collectors.protocols import Links
 from collectors.publication_links import publication_resources, excluded_publication
-from collectors.registry import validate_source
+from collectors.registry import validate_source, collect_target
 from collectors.sources import PDF_LIMIT, archive_response, fetch
 from .discovery_provider import public_https
 from .job_queue import JobQueue, verify_lease
@@ -32,13 +32,16 @@ def validate_candidate(repo, source_id, lease):
     entry['protocol_validation'] = result
     if entry['authority_status'] in ('approved', 'seeded') and entry.get('definition') is None and 'proposed_definition' in entry:
         entry['definition'] = entry['proposed_definition']
+        entry['url'] = entry['definition']['url']
     registry.revise(entry, entry['revision'], 'protocol_sample_validation', entry['next_check_at'], lease=lease)
+    retry = policy['review_retry_seconds'] if result['status'] == 'sample_validated' else policy['failure_retry_seconds']
     with repo.connection() as db:
         verify_lease(db, lease)
         db.execute('UPDATE source_validation_tasks SET next_check_at=? WHERE source_id=?',
-                   (int(time.time()) + policy['review_retry_seconds'], source_id))
+                   (int(time.time()) + retry, source_id))
     if entry.get('definition') is None:
-        JobQueue(repo).enqueue('source_repair', 'source_repair:' + source_id, {'source_id': source_id})
+        JobQueue(repo).enqueue('source_repair', 'source_repair:' + source_id, {'source_id': source_id},
+                               priority=40 if lease.get('priority', 0) > 0 else -10)
     return {'source': source_id, 'status': result['status']}
 
 
@@ -47,19 +50,82 @@ def probe_source(entry, policy, coverage):
     entry.pop('proposed_definition', None)
     result = {'status': 'unsupported', 'reason': 'no_supported_document_links', 'samples': [], 'errors': [], 'pages': []}
     try:
-        resources = _listing_resources(entry['url'], policy, result)
-        for item in resources[:policy['max_sample_documents']]:
-            try:
-                result['samples'].append(_read_sample(item['url'], policy, coverage))
-            except (OSError, URLError, ValueError, ExtractionError) as exc:
-                result['errors'].append(_failure(item['url'], exc))
-            time.sleep(policy['request_interval_seconds'])
-        _classify_samples(entry, result, policy)
+        if entry.get('reader_template') is not None:
+            _probe_configured(entry, policy, coverage, result)
+        else:
+            resources = _listing_resources(entry['url'], policy, result)
+            for item in resources[:policy['max_sample_documents']]:
+                try:
+                    result['samples'].append(_read_sample(item['url'], policy, coverage))
+                except (OSError, URLError, ValueError, ExtractionError) as exc:
+                    result['errors'].append(_failure(item['url'], exc))
+                time.sleep(policy['request_interval_seconds'])
+            _classify_samples(entry, result, policy)
     except (OSError, URLError, ValueError, ExtractionError) as exc:
         result.update(status='blocked', reason='listing_request_failed')
         result['errors'].append(_failure(entry['url'], exc))
     result.update(checked_at=int(time.time()), validator_version=VALIDATOR_VERSION, historical_coverage_verified=False)
     return result
+
+
+def _probe_configured(entry, policy, coverage, result):
+    template = validate_source(entry['reader_template'])
+    if any(template[key] != entry[key] for key in ('geography', 'jurisdiction', 'branch')):
+        raise ValueError('Reader template does not match publisher scope')
+    context = entry.get('reader_research', {'states': [], 'search_terms': [], 'role_terms': []})
+    batch = collect_target({**template, 'research_context': context}, document_limit=0,
+                           page_limit=policy['max_pages'], lookback_days=7, force_refresh=True)
+    if batch['status'] == 'failed':
+        raise ValueError(batch['limitation'])
+    result['pages'] = batch['search_batch']['pages']
+    result['listing_url'] = batch['url']
+    _configured_samples(batch, template, policy, coverage, result)
+    if any(sample['status'] == 'readable' for sample in result['samples']):
+        result.update(status='sample_validated', reason='configured_publication_readable')
+        entry['proposed_definition'] = template
+    elif result['errors']:
+        result.update(status='blocked', reason='document_request_failed')
+    elif any(sample['status'] == 'needs_ocr' for sample in result['samples']):
+        result.update(status='needs_ocr', reason='scanned_document')
+
+
+def _configured_samples(batch, template, policy, coverage, result):
+    from collectors.documents import read_document
+    pending, visited = list(batch['observations']), set()
+    while pending and len(visited) < policy['max_pages'] and len(result['samples']) < policy['max_sample_documents']:
+        item = pending.pop(0)
+        url = item.get('document_url', item['url'])
+        if url in visited:
+            continue
+        visited.add(url)
+        try:
+            document = read_document(batch['source'], url, context=item, discovered_from=item.get('discovered_from'))
+            isolated = template['config'].get('document', {}).get('isolated')
+            if template['role'] == 'institution' and document['media_type'] != 'application/pdf' and not isolated:
+                result['pages'].append({'url': url, 'archive_key': document['archive_key']})
+                for child in document['linked_documents'] + document['related_pages']:
+                    pending.append({**{key: value for key, value in item.items() if key != 'document_url'},
+                                    'url': child['url'], 'title': child['label'], 'discovered_from': url})
+                continue
+            result['samples'].append(_configured_sample(document, item, template, policy, coverage))
+        except (OSError, URLError, ValueError, ExtractionError) as exc:
+            result['errors'].append(_failure(url, exc))
+
+
+def _configured_sample(document, item, template, policy, coverage):
+    text = ' '.join(page['text'] for page in document['pages'])
+    dated_text = ' '.join((text + ' ' + str(item.get('published_at', ''))[:10]).split())
+    dated = re.search(r'\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2} de [a-z]+ de \d{4}\b', normalized(dated_text))
+    normalized_text = normalized(text[:12000])
+    publication = (template['config'].get('document', {}).get('isolated')
+                   or any(normalized(term) in normalized_text for term in coverage['gazette_terms'] + template['config'].get('publication_markers', []))
+                   or template['role'] == 'institution' and 'concurso publico' in normalized_text and 'edital' in normalized_text)
+    readable = (document['status'] in ('extracted', 'extracted_partial') and dated and publication
+                and not excluded_publication(text[:400], policy['excluded_document_terms'])
+                and len(text) >= policy['minimum_sample_characters'])
+    return {**{key: document[key] for key in ('url', 'sha256', 'archive_key')},
+            'status': 'readable' if readable else 'needs_ocr' if document['status'] == 'needs_ocr' else 'inconclusive',
+            'pages': len(document['pages']), 'excerpt': text[:600]}
 
 
 def _listing_resources(url, policy, result):
@@ -85,6 +151,10 @@ def _listing_resources(url, policy, result):
         parser = Links()
         parser.feed(body.decode('utf-8', errors='replace'))
         from urllib.parse import urljoin
+        if parser.refresh_url:
+            destination = public_https(urljoin(current, parser.refresh_url))
+            if destination and urlsplit(destination).hostname == urlsplit(current).hostname and destination not in seen:
+                pending.insert(0, destination)
         for href, label, _ in parser.links:
             link = public_https(urljoin(current, href))
             if excluded_publication(label + ' ' + href, policy['excluded_document_terms']):

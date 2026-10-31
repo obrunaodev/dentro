@@ -91,6 +91,16 @@ class SourceTransportTest(unittest.TestCase):
                 fetch(error.url)
         self.assertIs(raised.exception, error)
 
+    def test_default_request_identifies_the_crawler_with_a_complete_user_agent(self):
+        opener = MagicMock()
+        response = opener.open.return_value.__enter__.return_value
+        response.geturl.return_value = 'https://publisher.org.br/'
+        response.read.return_value = b'public page'
+        with patch('backend.collectors.sources.build_opener', return_value=opener):
+            fetch('https://publisher.org.br/')
+        request = opener.open.call_args.args[0]
+        self.assertEqual(request.get_header('User-agent'), 'Mozilla/5.0 (compatible; DentroCrawler/1.0)')
+
     def test_bad_link_does_not_stop_later_documents_or_erase_observed_url(self):
         parent = 'https://www.trf1.jus.br/concursos'
         malformed = 'https://www.trf1.jus.br/edital\x00.pdf'

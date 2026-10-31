@@ -12,6 +12,7 @@ from collectors.protocols import Links
 from collectors.sources import fetch, archive_response
 from .source_registry import SourceRegistry
 from .source_validation import VALIDATOR_VERSION
+from .job_queue import JobQueue
 
 AGENT_VERSION = 2
 
@@ -50,6 +51,8 @@ def assess_source(repo, source_id, lease):
         if validation.get('status') == 'sample_validated' and validation.get('validator_version') == VALIDATOR_VERSION:
             entry['definition'] = entry['proposed_definition']
     registry.revise(entry, entry['revision'], 'agent_authority_assessment', entry['next_check_at'], lease=lease)
+    if entry['authority_status'] == 'approved' and entry.get('definition') is None:
+        JobQueue(repo).enqueue('source_repair', 'source_repair:' + source_id, {'source_id': source_id}, priority=40)
     return assessment
 
 

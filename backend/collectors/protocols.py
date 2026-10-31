@@ -3,6 +3,7 @@
 import json
 import re
 import string
+from datetime import date
 from html.parser import HTMLParser
 from urllib.parse import urlencode, urljoin, urlsplit, urlunsplit, parse_qsl
 
@@ -55,6 +56,11 @@ def request_for(source, cursor):
     config = source['config']
     request = config.get('request', {})
     context = {**cursor, 'search_terms': config.get('search_joiner', ' ').join(source.get('research_context', {}).get('search_terms', []))}
+    for key in ('from_date', 'to_date', 'publication_date'):
+        if key in context:
+            parsed_date = date.fromisoformat(context[key])
+            context[key + '_br'] = parsed_date.strftime('%d/%m/%Y')
+            context[key + '_dmy'] = parsed_date.strftime('%d-%m-%Y')
     url = render(request.get('url', source['url']), context)
     query = render(request.get('query', {}), context)
     pagination = config.get('pagination', {})
@@ -62,6 +68,9 @@ def request_for(source, cursor):
         query[pagination['parameter']] = cursor['page']
     if 'page_size_parameter' in pagination:
         query[pagination['page_size_parameter']] = pagination['page_size']
+    if 'previous_page_parameter' in pagination and cursor.get('cursor_values'):
+        query[pagination['previous_page_parameter']] = cursor['page'] - pagination.get('step', 1)
+    query.update(cursor.get('cursor_values', {}))
     if cursor.get('next_url'):
         url, query = cursor['next_url'], {}
     parsed = urlsplit(url)
@@ -79,9 +88,14 @@ class Links(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.current, self.parts, self.links = None, [], []
         self.script_id, self.in_script, self.script = script_id, False, []
+        self.refresh_url = None
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == 'meta' and attrs.get('http-equiv', '').lower() == 'refresh':
+            target = re.search(r'(?:^|;)\s*url\s*=\s*[\"\']?([^\"\']+)', attrs.get('content', ''), re.I)
+            if target:
+                self.refresh_url = target[1].strip()
         if tag == 'a' and attrs.get('href'):
             self.current, self.parts = attrs, []
         if tag == 'script' and self.script_id and attrs.get('id') == self.script_id:
@@ -146,6 +160,11 @@ def _mapped_row(row, source, listing_url):
     result = {key: field_at(row, path) for key, path in config['fields'].items()}
     if 'url_template' in config:
         context = {key: value for key, value in row.items() if isinstance(value, (str, int, float))} if isinstance(row, dict) else {}
+        for key, path in config.get('template_fields', {}).items():
+            value = field_at(row, path, required=True)
+            if not isinstance(value, (str, int, float)) or isinstance(value, bool):
+                raise ValueError('URL template field must be scalar')
+            context[key] = value
         result['url'] = render(config['url_template'], context)
     if not isinstance(result.get('title'), str) or not result['title'].strip():
         raise ValueError('Structured publication has no title')
@@ -203,4 +222,8 @@ def parse_json(body, source, url):
     next_url = urljoin(url, next_value) if isinstance(next_value, str) and next_value else None
     if next_url and not permitted_listing(source, next_url):
         raise ValueError('Unsafe continuation URL')
-    return observations, {'next_url': next_url, 'total': total, 'count': len(rows)}
+    cursor_values = {key: field_at(rows[-1], path, required=True) for key, path in pagination.get('cursor_fields', {}).items()} if rows else {}
+    if any(not isinstance(value, (str, int, float)) or isinstance(value, bool)
+           or isinstance(value, str) and len(value) > 1000 for value in cursor_values.values()):
+        raise ValueError('Invalid continuation cursor value')
+    return observations, {'next_url': next_url, 'total': total, 'count': len(rows), 'cursor_values': cursor_values}

@@ -183,19 +183,36 @@ def read_document(source, url, context=None, discovered_from=None):
     """Archive an official root or an explicitly observed public child document."""
     if not permitted_url(source, url, discovered_from):
         raise ValueError('Document URL is outside the source allowlist')
-    limit = PDF_LIMIT if (urlparse(url).path.lower().endswith('.pdf') or document_kind(url, 'Edital')) else LIMIT
-    body = fetch(url, timeout=10, limit=limit)
-    media_type = 'application/pdf' if body.startswith(b'%PDF-') else 'text/html'
-    digest = hashlib.sha256(body).hexdigest()
-    archive_key = archive_response(source, body, digest)
     from .registry import target
     definition = context.get('source_definition') if context else None
     definition = target(source) if definition is None else definition
     config = (definition.get('config', {}).get('document', {})
               if definition is not None and urlparse(url).hostname in definition['allowed_hosts'] else {})
+    limit = PDF_LIMIT if (urlparse(url).path.lower().endswith('.pdf') or document_kind(url, 'Edital') or config.get('container') == 'json_base64') else LIMIT
+    from .public_session import request_public
+    body = (fetch(url, timeout=10, limit=limit) if definition is None
+            else request_public(definition, url, fetcher=fetch, timeout=10, limit=limit))
+    media_type = 'application/pdf' if body.startswith(b'%PDF-') else 'text/html'
+    digest = hashlib.sha256(body).hexdigest()
+    archive_key = archive_response(source, body, digest)
     original, document_metadata, edition_pages = None, {}, None
     decoding_warning, literal_links, headings = False, [], []
     is_act = bool(config.get('isolated'))
+    if config.get('container') == 'json_base64':
+        import base64
+        import json
+        from .protocols import field_at
+        encoded = field_at(json.loads(body), config['base64_path'], required=True)
+        if not isinstance(encoded, str):
+            raise ValueError('Embedded PDF field must be a base64 string')
+        original = {'original_sha256': digest, 'original_archive_key': archive_key, 'content_format': 'json_base64'}
+        body = base64.b64decode(encoded, validate=True)
+        from .cms import encapsulated_pdf
+        body, content_format = encapsulated_pdf(body)
+        if content_format != 'pdf':
+            original['content_format'] += '_' + content_format
+        digest = hashlib.sha256(body).hexdigest()
+        archive_key = archive_response(source, body, digest)
     if body.lstrip().startswith((b'{', b'[')) and 'text_path' in config:
         import json
         from .protocols import field_at
@@ -217,7 +234,6 @@ def read_document(source, url, context=None, discovered_from=None):
         literal_links = [{**item, 'page': None} for item in text_links(text)]
         links = parser.labeled_links + [(item['url'], '') for item in literal_links]
     elif body.startswith(b'%PDF-') or config.get('container') == 'cms':
-        original = None
         if config.get('container') == 'cms' and not body.startswith(b'%PDF-'):
             from .cms import encapsulated_pdf
             original = {'original_sha256': digest, 'original_archive_key': archive_key}

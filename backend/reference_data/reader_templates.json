@@ -1,0 +1,399 @@
+{
+  "schema_version": 1,
+  "readers": [
+    {
+      "source_id": "e134c408fb689217275d5732",
+      "expected_url": "https://www.in.gov.br/consulta",
+      "reader": {
+        "url": "https://www.in.gov.br/consulta/-/buscar/dou",
+        "adapter": "json",
+        "role": "gazette",
+        "allowed_hosts": [
+          "www.in.gov.br"
+        ],
+        "config": {
+          "items_path": "jsonArray",
+          "embedded_json_id": "_br_com_seatecnologia_in_buscadou_BuscaDouPortlet_params",
+          "fields": {
+            "title": "title",
+            "published_at": "pubDate",
+            "excerpt": "content",
+            "institution": "hierarchyStr",
+            "page": "numberPage"
+          },
+          "url_template": "https://www.in.gov.br/web/dou/-/{urlTitle}",
+          "request": {
+            "query": {
+              "q": "{search_terms}",
+              "s": "todos",
+              "exactDate": "personalizado",
+              "publishFrom": "{from_date_dmy}",
+              "publishTo": "{to_date_dmy}",
+              "sortType": "0"
+            }
+          },
+          "pagination": {
+            "parameter": "newPage",
+            "previous_page_parameter": "currentPage",
+            "page_size": 20,
+            "cursor_fields": {
+              "id": "classPK",
+              "score": "score",
+              "displayDate": "displayDateSortable"
+            }
+          },
+          "document": {
+            "html_class": "texto-dou",
+            "isolated": true,
+            "kind": "gazette_act"
+          },
+          "search_mode": "each",
+          "backfill": true
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://www.in.gov.br/consulta",
+          "sha256": "f9a024bf53c8ee52a7db3f6c0d1bb4dd30eb5820bf44b9ff156cb766cba97cc6"
+        },
+        {
+          "url": "https://www.in.gov.br/consulta/-/buscar/dou?q=concurso&s=todos&exactDate=personalizado&publishFrom=01-10-2026&publishTo=31-10-2026&sortType=0",
+          "sha256": "476e3c254c4ac8e9c70a7b5889d9671b6ac39e392cf939101da5d052fe58af4c"
+        }
+      ]
+    },
+    {
+      "source_id": "d50f7a80f70d70687b7a9692",
+      "expected_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata",
+      "reader": {
+        "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata",
+        "adapter": "json",
+        "role": "gazette",
+        "allowed_hosts": [
+          "api-dom.pbh.gov.br"
+        ],
+        "config": {
+          "items_path": "data",
+          "fields": {
+            "title": "documento_jornal.nome_original",
+            "published_at": "dt_publicacao",
+            "journal_id": "id"
+          },
+          "url_template": "https://api-dom.pbh.gov.br/api/v1/documentos/{key}/download?prefix={prefix}",
+          "template_fields": {
+            "key": "documento_jornal.nome_minio",
+            "prefix": "documento_jornal.prefix"
+          },
+          "request": {
+            "query": {
+              "data": "{publication_date}"
+            }
+          },
+          "date_partition": "day",
+          "document": {
+            "kind": "gazette_edition"
+          },
+          "backfill": true
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://raw.githubusercontent.com/okfn-brasil/querido-diario/c865658114970927df95ce3baa7ae99e833a2ab4/querido_diario_raspadores/gazette/spiders/mg/mg_belo_horizonte.py",
+          "sha256": "dd0734586cc711b1d25d25aff70e8af2299d05944673e989a81939777a08f775"
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-10-30",
+          "sha256": "2f5ab24279b70377341d488fbed7a64753c47b43a1f6fea78ddebdfbc7d09798"
+        }
+      ]
+    },
+    {
+      "source_id": "e5923e2dbfcf6154071a0394",
+      "expected_url": "https://www.jornalminasgerais.mg.gov.br/",
+      "reader": {
+        "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Pesquisa/PesquisarJornaisPaginados",
+        "adapter": "json",
+        "role": "gazette",
+        "allowed_hosts": [
+          "www.jornalminasgerais.mg.gov.br"
+        ],
+        "config": {
+          "items_path": "dados",
+          "fields": {
+            "title": "tipoCaderno",
+            "published_at": "dataPublicacao",
+            "excerpt": "textoResultado",
+            "page": "pagina"
+          },
+          "url_template": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/{idJornal}",
+          "request": {
+            "query": {
+              "DataPublicacaoInicial": "{from_date}",
+              "DataPublicacaoFinal": "{to_date}",
+              "TextoPesquisa": "{search_terms}",
+              "DiarioExecutivo": "true",
+              "DiarioMunicipios": "true",
+              "DiarioTerceiros": "true",
+              "EdicaoExtra": "true"
+            }
+          },
+          "pagination": {
+            "parameter": "PaginaAtual",
+            "page_size_parameter": "TamanhoPagina",
+            "page_size": 10,
+            "total_path": "totalDeRegistros"
+          },
+          "public_session": {
+            "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Autenticacao/Autenticar",
+            "token_path": "dados"
+          },
+          "document": {
+            "container": "json_base64",
+            "base64_path": "dados.arquivoCadernoPrincipal.arquivo",
+            "kind": "gazette_edition"
+          },
+          "search_mode": "each",
+          "backfill": true,
+          "publication_markers": [
+            "Diário do Executivo",
+            "Diário dos Municípios Mineiros"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js",
+          "sha256": "df60d26340d71c6165299538d8e718b4461b63a5b4fc20dfc366ff5ecde5744d"
+        }
+      ]
+    },
+    {
+      "source_id": "8e40df6f4567a2ce0c94f7fb",
+      "expected_url": "http://www.iof.mg.gov.br/",
+      "reader": {
+        "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Pesquisa/PesquisarJornaisPaginados",
+        "adapter": "json",
+        "role": "gazette",
+        "allowed_hosts": [
+          "www.jornalminasgerais.mg.gov.br"
+        ],
+        "config": {
+          "items_path": "dados",
+          "fields": {
+            "title": "tipoCaderno",
+            "published_at": "dataPublicacao",
+            "excerpt": "textoResultado",
+            "page": "pagina"
+          },
+          "url_template": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/{idJornal}",
+          "request": {
+            "query": {
+              "DataPublicacaoInicial": "{from_date}",
+              "DataPublicacaoFinal": "{to_date}",
+              "TextoPesquisa": "{search_terms}",
+              "DiarioExecutivo": "true",
+              "DiarioMunicipios": "true",
+              "DiarioTerceiros": "true",
+              "EdicaoExtra": "true"
+            }
+          },
+          "pagination": {
+            "parameter": "PaginaAtual",
+            "page_size_parameter": "TamanhoPagina",
+            "page_size": 10,
+            "total_path": "totalDeRegistros"
+          },
+          "public_session": {
+            "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Autenticacao/Autenticar",
+            "token_path": "dados"
+          },
+          "document": {
+            "container": "json_base64",
+            "base64_path": "dados.arquivoCadernoPrincipal.arquivo",
+            "kind": "gazette_edition"
+          },
+          "search_mode": "each",
+          "backfill": true,
+          "publication_markers": [
+            "Diário do Executivo",
+            "Diário dos Municípios Mineiros"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js",
+          "sha256": "df60d26340d71c6165299538d8e718b4461b63a5b4fc20dfc366ff5ecde5744d"
+        }
+      ]
+    },
+    {
+      "source_id": "626c30bcc1d904c9035ecdbb",
+      "expected_url": "https://www.tjmg.jus.br/",
+      "reader": {
+        "url": "https://www.tjmg.jus.br/portal-tjmg/concursos-e-selecoes/concursos-servidores.htm",
+        "adapter": "html",
+        "role": "institution",
+        "config": {
+          "include_root": true,
+          "include_terms": [
+            "concurso",
+            "edital",
+            "retificação",
+            "homologação"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://www.tjmg.jus.br/portal-tjmg/concursos-e-selecoes/concursos-servidores.htm",
+          "sha256": "57aaa79b7c45f7351cbf4026cc1d29bb9244aefda1476470c82e0cb25b04f372"
+        }
+      ]
+    },
+    {
+      "source_id": "b419dcb6b3d524440b5454d9",
+      "expected_url": "https://portal.trf1.jus.br/portaltrf1/pagina-inicial.htm",
+      "reader": {
+        "url": "https://www.trf1.jus.br/trf1/concursos/concursos-servidores",
+        "adapter": "html",
+        "role": "institution",
+        "config": {
+          "include_root": true,
+          "include_terms": [
+            "concurso",
+            "edital",
+            "retificação",
+            "homologação"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://www.trf1.jus.br/trf1/concursos/concursos-servidores",
+          "sha256": "8e6a0fd9ca144a14e2ce67f38f7263f6b7e5ae60c4689298e30d58acd7f4b937"
+        }
+      ]
+    },
+    {
+      "source_id": "c3f0a86872e55be5da1c62a1",
+      "expected_url": "https://www10.trf2.jus.br/portal/",
+      "reader": {
+        "url": "https://www.trf2.jus.br/trf2/consultas-e-servicos/concursos-publicos-para-servidores",
+        "adapter": "html",
+        "role": "institution",
+        "config": {
+          "include_root": true,
+          "include_terms": [
+            "concurso",
+            "edital",
+            "retificação",
+            "homologação"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://www.trf2.jus.br/trf2/consultas-e-servicos/concursos-publicos-para-servidores",
+          "sha256": "23bc0617f207977e6d85ffdd3ab18923638d85f9ac63f172a9583c6b5d0e5d1f"
+        }
+      ]
+    },
+    {
+      "source_id": "5ca5ae61d112fbcf3a4f31ce",
+      "expected_url": "https://trt1.jus.br/",
+      "reader": {
+        "url": "https://www.trt1.jus.br/web/guest/concursos-e-estagios",
+        "adapter": "html",
+        "role": "institution",
+        "config": {
+          "include_root": true,
+          "include_terms": [
+            "concurso",
+            "edital",
+            "retificação",
+            "homologação"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://www.trt1.jus.br/web/guest/concursos-e-estagios",
+          "sha256": "68cb5b729a178253a84ef9ec4b051a69bce957b527592932ec78c9c86ccb7e41"
+        }
+      ]
+    },
+    {
+      "source_id": "f8f69944813bb48fa3dc0581",
+      "expected_url": "https://www.trt5.jus.br/",
+      "reader": {
+        "url": "https://www.trt5.jus.br/concursos",
+        "adapter": "html",
+        "role": "institution",
+        "config": {
+          "include_root": true,
+          "include_terms": [
+            "concurso",
+            "edital",
+            "retificação",
+            "homologação"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://www.trt5.jus.br/concursos",
+          "sha256": "09c7d891cbe9edbd2410f7cb6569c84073afa16ccff94c6e66a11029c668d4f9"
+        }
+      ]
+    },
+    {
+      "source_id": "33c9d87908286e05528b0efd",
+      "expected_url": "https://www.trt13.jus.br/",
+      "reader": {
+        "url": "https://www.trt13.jus.br/institucional-1/concursos",
+        "adapter": "html",
+        "role": "institution",
+        "config": {
+          "include_root": true,
+          "include_terms": [
+            "concurso",
+            "edital",
+            "retificação",
+            "homologação"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://www.trt13.jus.br/institucional-1/concursos",
+          "sha256": "49b8d18cd68e597b8a4f4b0ef5c54a4f09943b42b0ad2eb411ff1eeaf321c319"
+        }
+      ]
+    },
+    {
+      "source_id": "b6fbf88e2b9a55cb999a245d",
+      "expected_url": "https://www.trt22.jus.br/portal/home.jsp",
+      "reader": {
+        "url": "https://www.trt22.jus.br/concursos/servidores",
+        "adapter": "html",
+        "role": "institution",
+        "config": {
+          "include_root": true,
+          "include_terms": [
+            "concurso",
+            "edital",
+            "retificação",
+            "homologação"
+          ]
+        }
+      },
+      "evidence": [
+        {
+          "url": "https://www.trt22.jus.br/concursos",
+          "sha256": "1d9b6df2f289c3a7bf9780d68d284d9775bd92b136594d6c1ed042f4c270b229"
+        }
+      ]
+    }
+  ]
+}

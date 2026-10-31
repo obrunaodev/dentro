@@ -41,7 +41,9 @@ def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT):
     if limit not in (LIMIT, PDF_LIMIT):
         raise ValueError("Unsupported download limit")
     url = transport_url(url)
-    request = Request(url, data=data, headers={"User-Agent": "Mozilla/5.0", "Accept": "text/html,application/json,application/pdf;q=0.9,*/*;q=0.8", **(headers or {})})
+    request = Request(url, data=data, headers={
+        'User-Agent': os.environ.get('DENTRO_CRAWLER_USER_AGENT', 'Mozilla/5.0 (compatible; DentroCrawler/1.0)'),
+        'Accept': 'text/html,application/json,application/pdf;q=0.9,*/*;q=0.8', **(headers or {})})
     from .banks import public_url
     if not public_url(url):
         raise ValueError('Source URL is not public HTTPS')
@@ -155,17 +157,35 @@ def search_window(source, cursor, lookback_days):
         raise ValueError('Invalid search lookback')
     if cursor is None:
         end = date.today()
-        return {'source': source['id'], 'start_date': (end - timedelta(days=lookback_days)).isoformat(),
-                'end_date': end.isoformat(), 'page': source['config'].get('pagination', {}).get('start', 1)}
+        cursor = {'source': source['id'], 'start_date': (end - timedelta(days=lookback_days)).isoformat(),
+                  'end_date': end.isoformat(), 'page': source['config'].get('pagination', {}).get('start', 1)}
     if not isinstance(cursor, dict) or cursor.get('source') != source['id']:
         raise ValueError('Invalid source search cursor')
     start, end = date.fromisoformat(cursor['start_date']), date.fromisoformat(cursor['end_date'])
     if start > end or (end - start).days > 1462 or type(cursor['page']) is not int or cursor['page'] < 0:
         raise ValueError('Invalid source search range')
+    if source['config'].get('date_partition') == 'day':
+        cursor = {**cursor, 'publication_date': cursor.get('publication_date', cursor['start_date'])}
+        if not start <= date.fromisoformat(cursor['publication_date']) <= end:
+            raise ValueError('Publication date is outside the search range')
+    if 'cursor_values' in cursor and (not isinstance(cursor['cursor_values'], dict)
+            or set(cursor['cursor_values']) - source['config'].get('pagination', {}).get('cursor_fields', {}).keys()):
+        raise ValueError('Unexpected continuation cursor fields')
     return dict(cursor)
 
 
 def _next_cursor(source, cursor, metadata, page_observations):
+    following = _next_page(source, cursor, metadata)
+    if following is not None or source['config'].get('date_partition') != 'day':
+        return following
+    following_date = date.fromisoformat(cursor['publication_date']) + timedelta(days=1)
+    if following_date > date.fromisoformat(cursor['end_date']):
+        return None
+    return {**{key: value for key, value in cursor.items() if key not in ('listing_cache', 'next_url', 'cursor_values')},
+            'publication_date': following_date.isoformat(), 'page': source['config'].get('pagination', {}).get('start', 1)}
+
+
+def _next_page(source, cursor, metadata):
     config = source['config'].get('pagination', {})
     following = {key: value for key, value in cursor.items() if key not in ('listing_cache', 'next_url')}
     if metadata.get('next_url'):
@@ -182,7 +202,10 @@ def _next_cursor(source, cursor, metadata, page_observations):
             return None
     elif metadata['count'] < config.get('page_size', metadata['count']):
         return None
-    return {**following, 'page': cursor['page'] + step}
+    values = metadata.get('cursor_values', {})
+    if values and values == cursor.get('cursor_values'):
+        raise ValueError('Publisher pagination did not advance')
+    return {**following, 'page': cursor['page'] + step, **({'cursor_values': values} if values else {})}
 
 
 def _listing(source, result, cursor, page_limit):
@@ -198,7 +221,8 @@ def _listing(source, result, cursor, page_limit):
         request_cursor = {**current, 'from_date': current['start_date'], 'to_date': current['end_date']}
         try:
             url, data, headers = request_for(source, request_cursor)
-            body = fetch(url, data=data, headers=headers)
+            from .public_session import request_public
+            body = request_public(source, url, fetcher=fetch, data=data, headers=headers)
             digest = hashlib.sha256(body).hexdigest()
             key = archive_response(source['id'], body, digest)
             parsed, metadata = parser(body, source, url)

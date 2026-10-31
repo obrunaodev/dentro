@@ -1,5 +1,6 @@
 import json
 import io
+import hashlib
 import os
 import tempfile
 import threading
@@ -16,6 +17,8 @@ from app.job_queue import JobQueue
 from app.repository import LocalRepository
 from app.source_registry import SourceRegistry
 from app.source_repair import repair_source
+from app.reader_templates import install_reader_templates
+from app.source_validation import validate_candidate
 from app.worker import execute_job
 from platform_fixtures import seed_registry
 
@@ -121,3 +124,64 @@ class SourceRepairTest(unittest.TestCase):
     def test_existing_working_reader_is_never_replaced(self):
         self.repair()
         self.assertIsNone(repair_source(self.repo, self.source_id, self.job))
+
+    def recipe_file(self):
+        entry = self.registry.get(self.source_id)
+        recipe = {'source_id': self.source_id, 'expected_url': entry['url'], 'reader': {
+            'url': 'https://publisher.example.org/api', 'adapter': 'json', 'role': 'gazette',
+            'config': {'items_path': 'data', 'fields': {'title': 'title', 'url': 'url', 'published_at': 'date'}}},
+            'evidence': [{'url': entry['provenance_url'], 'sha256': hashlib.sha256(self.page).hexdigest()}]}
+        path = Path(os.environ['DENTRO_SOURCE_ARCHIVE']).parent / 'recipes.json'
+        path.write_text(json.dumps({'schema_version': 1, 'readers': [recipe]}))
+        return path
+
+    def test_reviewed_json_recipe_is_staged_then_enabled_only_after_real_pdf_extraction(self):
+        path = self.recipe_file()
+        self.assertEqual(install_reader_templates(self.repo, path), [self.source_id])
+        self.assertIsNone(self.registry.get(self.source_id)['definition'])
+        self.assertEqual(install_reader_templates(self.repo, path), [])
+        payload = b'{"data":[{"title":"Diario Oficial","url":"/edition.pdf","date":"2026-10-31"}]}'
+        with patch('collectors.sources.fetch', return_value=payload), patch('collectors.documents.fetch', return_value=self.pdf):
+            result = validate_candidate(self.repo, self.source_id, self.job)
+        entry = self.registry.get(self.source_id)
+        self.assertEqual(result['status'], 'sample_validated')
+        self.assertEqual(entry['url'], 'https://publisher.example.org/api')
+        self.assertEqual(entry['definition']['adapter'], 'json')
+
+    def test_reader_recipe_cannot_override_rejection_or_change_scope(self):
+        path = self.recipe_file()
+        current = self.registry.get(self.source_id)
+        current['authority_status'] = 'rejected'
+        self.registry.revise(current, current['revision'], 'fixture_rejection')
+        self.assertEqual(install_reader_templates(self.repo, path), [])
+        data = json.loads(path.read_bytes())
+        data['readers'][0]['reader']['branch'] = 'judiciary'
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, 'cannot change publisher identity'):
+            install_reader_templates(self.repo, path)
+
+    def test_institution_homepage_text_alone_cannot_validate_a_publication_reader(self):
+        path = self.recipe_file()
+        data = json.loads(path.read_bytes())
+        data['readers'][0]['reader'].update(adapter='html', role='institution', config={'include_root': True})
+        path.write_text(json.dumps(data))
+        install_reader_templates(self.repo, path)
+        html = b'<h1>Concurso publico edital 31/10/2026</h1><p>Navigation without any publication.</p>'
+        with patch('collectors.sources.fetch', return_value=html), patch('collectors.documents.fetch', return_value=html):
+            result = validate_candidate(self.repo, self.source_id, self.job)
+        self.assertEqual(result['status'], 'unsupported')
+        self.assertIsNone(self.registry.get(self.source_id)['definition'])
+
+    def test_institution_reader_follows_observed_notice_link_and_extracts_its_pdf(self):
+        path = self.recipe_file()
+        data = json.loads(path.read_bytes())
+        data['readers'][0]['reader'].update(adapter='html', role='institution', config={'include_root': True})
+        path.write_text(json.dumps(data))
+        install_reader_templates(self.repo, path)
+        html = b'<h1>Concurso publico</h1><a href="/edition.pdf">Edital de abertura do concurso</a>'
+        with patch('collectors.sources.fetch', return_value=html), \
+                patch('collectors.documents.fetch', side_effect=lambda url, **kwargs: self.pdf if url.endswith('.pdf') else html):
+            result = validate_candidate(self.repo, self.source_id, self.job)
+        entry = self.registry.get(self.source_id)
+        self.assertEqual(result['status'], 'sample_validated')
+        self.assertTrue(entry['protocol_validation']['samples'][0]['url'].endswith('/edition.pdf'))

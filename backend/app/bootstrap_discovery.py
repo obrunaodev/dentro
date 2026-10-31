@@ -106,6 +106,8 @@ def main():
     bootstrap_registry_main()
     repo = open_repository(Path(os.environ.get('DENTRO_DATA_DIR', './data')), os.environ.get('DATABASE_URL'))
     print(json.dumps(initialize_discovery(repo, Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json')))
+    from .reader_templates import install_reader_templates
+    print(json.dumps({'staged_readers': install_reader_templates(repo, Path(__file__).resolve().parents[1] / 'reference_data/reader_templates.json')}))
 
 
 if __name__ == '__main__':

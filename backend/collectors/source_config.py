@@ -26,9 +26,9 @@ def _public_request(config):
     if 'url' in request and not isinstance(request['url'], str):
         raise ValueError('Invalid request URL')
     pagination = config.get('pagination', {})
-    if set(pagination) - {'parameter', 'start', 'step', 'page_size_parameter', 'page_size', 'total_path', 'next_path'}:
+    if set(pagination) - {'parameter', 'start', 'step', 'page_size_parameter', 'page_size', 'total_path', 'next_path', 'cursor_fields', 'previous_page_parameter'}:
         raise ValueError('Invalid pagination configuration')
-    for key in ('parameter', 'page_size_parameter', 'total_path', 'next_path'):
+    for key in ('parameter', 'page_size_parameter', 'total_path', 'next_path', 'previous_page_parameter'):
         if key in pagination and (not isinstance(pagination[key], str) or not pagination[key] or len(pagination[key]) > 500):
             raise ValueError('Invalid pagination field')
     for key in ('start', 'step', 'page_size'):
@@ -36,6 +36,11 @@ def _public_request(config):
             raise ValueError('Invalid pagination number')
     if 'page_size_parameter' in pagination and 'page_size' not in pagination:
         raise ValueError('Pagination page size is required')
+    cursor_fields = pagination.get('cursor_fields', {})
+    if not isinstance(cursor_fields, dict) or len(cursor_fields) > 8 or any(
+            not isinstance(key, str) or not key or not isinstance(path, str) or not path or len(path) > 500
+            for key, path in cursor_fields.items()):
+        raise ValueError('Invalid continuation cursor mapping')
 
 
 def _safe_boundary_pattern(pattern):
@@ -57,7 +62,7 @@ def _document_mapping(config):
     for pattern in boundary.values():
         _safe_boundary_pattern(pattern)
     document = config.get('document', {})
-    if set(document) - {'html_class', 'text_path', 'title_path', 'institution_path', 'isolated', 'kind', 'container', 'page_field'}:
+    if set(document) - {'html_class', 'text_path', 'title_path', 'institution_path', 'isolated', 'kind', 'container', 'page_field', 'base64_path'}:
         raise ValueError('Invalid document mapping')
     for key, value in document.items():
         if key == 'isolated':
@@ -65,8 +70,10 @@ def _document_mapping(config):
                 raise ValueError('Invalid isolated document flag')
         elif not isinstance(value, str) or not value or len(value) > 500:
             raise ValueError('Invalid document mapping value')
-    if document.get('container') not in (None, 'cms'):
+    if document.get('container') not in (None, 'cms', 'json_base64'):
         raise ValueError('Unsupported document container')
+    if document.get('container') == 'json_base64' and 'base64_path' not in document:
+        raise ValueError('Embedded PDF requires a base64 field mapping')
     if document.get('kind') not in (None, 'gazette_page', 'gazette_edition', 'gazette_act', 'edital', 'amendment', 'later_act', 'exam', 'answer_key'):
         raise ValueError('Unsupported document kind')
 
@@ -77,18 +84,32 @@ def validate_config(adapter, config):
         raise ValueError('Adapter configuration must be an object')
     allowed = {'fields', 'items_path', 'embedded_json_id', 'url_template', 'request', 'pagination',
                'include_terms', 'exclude_terms', 'include_root', 'sheet', 'header_row', 'filters',
-               'document', 'act_boundary', 'next_label', 'search_joiner', 'backfill', 'children_path', 'search_mode', 'publication_links'}
+               'document', 'act_boundary', 'next_label', 'search_joiner', 'backfill', 'children_path', 'search_mode', 'publication_links', 'date_partition', 'template_fields', 'public_session', 'publication_markers'}
     if set(config) - allowed:
         raise ValueError('Unknown adapter configuration field')
     if config.get('search_mode', 'combined') not in ('combined', 'each'):
         raise ValueError('Invalid search mode')
+    if config.get('date_partition') not in (None, 'day'):
+        raise ValueError('Unsupported date partition')
+    if 'public_session' in config:
+        from .banks import public_url
+        session = config['public_session']
+        if (not isinstance(session, dict) or set(session) != {'url', 'token_path'}
+                or not public_url(session['url']) or not isinstance(session['token_path'], str)
+                or not 1 <= len(session['token_path']) <= 500):
+            raise ValueError('Invalid anonymous portal session')
+    template_fields = config.get('template_fields', {})
+    if not isinstance(template_fields, dict) or len(template_fields) > 20 or any(
+            not isinstance(key, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z_0-9]*', key)
+            or not isinstance(path, str) or not path or len(path) > 500 for key, path in template_fields.items()):
+        raise ValueError('Invalid URL template fields')
     for key in ('request', 'pagination', 'document', 'act_boundary', 'filters'):
         if key in config and not isinstance(config[key], dict):
             raise ValueError('Invalid adapter ' + key)
     for key in ('backfill', 'include_root', 'publication_links'):
         if key in config and type(config[key]) is not bool:
             raise ValueError('Invalid adapter ' + key)
-    for key in ('include_terms', 'exclude_terms'):
+    for key in ('include_terms', 'exclude_terms', 'publication_markers'):
         if key in config and (not isinstance(config[key], list) or len(config[key]) > 50 or any(not isinstance(term, str) or not term or len(term) > 160 for term in config[key])):
             raise ValueError('Invalid listing terms')
     for key in ('items_path', 'embedded_json_id', 'url_template', 'sheet', 'next_label', 'search_joiner', 'children_path'):

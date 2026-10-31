@@ -10,6 +10,7 @@ from urllib.request import Request, urlopen
 
 from collectors.banks import normalized
 from collectors.protocols import Links
+from collectors.publication_links import ResourceFields
 from collectors.sources import archive_response, fetch
 from .discovery_provider import public_https
 from .source_agent import _infer_identity
@@ -59,11 +60,16 @@ def _observed_candidates(entry, policy, result):
         result['pages'].append({'url': url, 'archive_key': archive_response('repair_evidence', body, digest)})
         parser = Links()
         parser.feed(body.decode('utf-8', errors='replace'))
-        for href, label, _ in parser.links:
+        resources = ResourceFields()
+        resources.feed(body.decode('utf-8', errors='replace'))
+        observed = [(href, label) for href, label, _ in parser.links] + resources.resources
+        if parser.refresh_url:
+            observed.insert(0, (parser.refresh_url, 'Publicação redirecionada'))
+        for href, label in observed:
             candidate = public_https(urljoin(url, href))
             if not candidate or candidate.rstrip('/') in seen:
                 continue
-            if not any(normalized(term) in normalized(label) for term in policy['publication_terms']):
+            if not any(normalized(term) in normalized(label + ' ' + candidate) for term in policy['publication_terms']):
                 continue
             seen.add(candidate.rstrip('/'))
             candidates.append({'url': candidate, 'label': label[:300], 'observed_on': url, 'body': body})
@@ -97,6 +103,7 @@ def _choose_candidate(entry, candidates, model):
 def _test_replacement(repo, entry, candidate, policy, model, result):
     proposed = copy.deepcopy(entry)
     proposed.update(url=candidate['url'], provenance_url=candidate['observed_on'])
+    proposed.pop('reader_template', None)
     with repo.connection() as db:
         rows = db.execute('SELECT payload FROM registry_territories WHERE id=? OR (kind=\'state\' AND state=?)',
                           (entry['geography']['municipality_id'], entry['geography']['state']))
@@ -114,5 +121,5 @@ def _test_replacement(repo, entry, candidate, policy, model, result):
         return
     entry.update(url=proposed['url'], provenance_url=proposed['provenance_url'],
                  definition=proposed['proposed_definition'], proposed_definition=proposed['proposed_definition'],
-                 protocol_validation=validation)
+                 reader_template=proposed['proposed_definition'], protocol_validation=validation)
     result['status'] = 'repaired'

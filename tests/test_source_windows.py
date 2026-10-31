@@ -1,0 +1,72 @@
+import json
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+
+from backend.collectors.protocols import parse_json, request_for
+from backend.collectors.sources import collect
+from tests.collector_config import register_source
+
+
+class SourceWindowTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        environment = patch.dict(os.environ, {'DENTRO_SOURCE_ARCHIVE': folder.name})
+        environment.start()
+        self.addCleanup(environment.stop)
+
+    def test_daily_empty_editions_advance_and_resume_without_skipping_days(self):
+        source = register_source('https://publisher.org.br/api', adapter='json', config={
+            'items_path': 'data', 'fields': {'title': 'title', 'url': 'url'},
+            'date_partition': 'day', 'request': {'query': {'date': '{publication_date}'}}})
+        cursor = {'source': source['id'], 'start_date': '2026-10-01', 'end_date': '2026-10-03', 'page': 1}
+        requested = []
+
+        def download(url, **kwargs):
+            requested.append(parse_qs(urlsplit(url).query)['date'][0])
+            return b'{"data":[]}'
+
+        with patch('backend.collectors.sources.fetch', side_effect=download):
+            first = collect(source['id'], search_cursor=cursor, page_limit=2, document_limit=0)
+            second = collect(source['id'], search_cursor=first['search_batch']['next_cursor'], page_limit=2, document_limit=0)
+        self.assertEqual(requested, ['2026-10-01', '2026-10-02', '2026-10-03'])
+        self.assertTrue(second['sweep_complete'])
+
+    def test_continuation_uses_last_observed_row_and_rejects_repeated_cursor(self):
+        source = register_source('https://publisher.org.br/search', adapter='json', config={
+            'items_path': 'data', 'fields': {'title': 'title', 'url': 'url'},
+            'pagination': {'parameter': 'nextPage', 'previous_page_parameter': 'currentPage',
+                           'page_size': 1, 'cursor_fields': {'last_id': 'id'}}})
+        payload = json.dumps({'data': [{'title': 'Edital', 'url': '/act/one', 'id': 'observed-one'}]}).encode()
+        with patch('backend.collectors.sources.fetch', return_value=payload) as network:
+            result = collect(source['id'], page_limit=3, document_limit=0)
+        query = parse_qs(urlsplit(network.call_args_list[1].args[0]).query)
+        self.assertEqual(query['last_id'], ['observed-one'])
+        self.assertEqual(query['nextPage'], ['2'])
+        self.assertEqual(query['currentPage'], ['1'])
+        self.assertIn('ValueError', result['search_batch']['failure'])
+        self.assertEqual(result['search_batch']['pages_processed'], 1)
+
+    def test_nested_template_fields_and_date_formats_are_declarative(self):
+        source = register_source('https://publisher.org.br/api', adapter='json', config={
+            'items_path': 'data', 'fields': {'title': 'document.name'},
+            'template_fields': {'key': 'document.key', 'prefix': 'document.prefix'},
+            'url_template': 'https://publisher.org.br/files/{key}?prefix={prefix}',
+            'request': {'query': {'from': '{from_date_br}', 'until': '{to_date_dmy}'}}})
+        payload = json.dumps({'data': [{'document': {'name': 'Diario', 'key': 'observed-hash', 'prefix': '20261001'}}]}).encode()
+        rows, _ = parse_json(payload, source, source['url'])
+        self.assertEqual(rows[0]['url'], 'https://publisher.org.br/files/observed-hash?prefix=20261001')
+        url, _, _ = request_for(source, {'page': 1, 'from_date': '2026-10-01', 'to_date': '2026-10-03'})
+        self.assertEqual(parse_qs(urlsplit(url).query), {'from': ['01/10/2026'], 'until': ['03-10-2026']})
+
+    def test_partition_cannot_request_a_date_outside_the_frozen_window(self):
+        source = register_source('https://publisher.org.br/api', adapter='json', config={
+            'fields': {'title': 'title', 'url': 'url'}, 'date_partition': 'day'})
+        cursor = {'source': source['id'], 'start_date': '2026-10-01', 'end_date': '2026-10-03',
+                  'publication_date': '2026-09-30', 'page': 1}
+        with patch('backend.collectors.sources.fetch') as network:
+            self.assertEqual(collect(source['id'], search_cursor=cursor, document_limit=0)['status'], 'failed')
+        network.assert_not_called()

@@ -11,3 +11,13 @@ The bundled certificate's SHA-256 fingerprint is `8C:54:C3:34:B6:6B:A4:E4:26:77:
 The bare-metal verification command was `openssl verify -CAfile /etc/ssl/certs/ca-certificates.crt -untrusted /tmp/dentro-sectigo-r36.pem /tmp/dentro-jmg-cert-0.pem`; its result was `/tmp/dentro-jmg-cert-0.pem: OK`. The corrected crawler downloaded 27,709 bytes from Jornal Minas Gerais with verified TLS and 326,496 bytes from the TJMG portal through the upgraded redirect. These transport checks alone do not establish publication coverage.
 
 Disabling certificate checks was rejected because a reachable response would no longer prove the publisher's identity.
+
+# Configured publication readers
+
+`reader_templates.json` contains source addresses and protocol mappings as reviewed data. Bootstrap stages a recipe only when its original address still matches the registry, the source has no working reader, and no human authority decision would be replaced. It records the recipe digest and checksummed research links, then queues validation. Staging does not enable collection.
+
+Validation executes the same configured listing parser and document reader used by collection. It supports embedded JSON search results, anonymous session tokens, daily edition requests, observed continuation cursors, and JSON/base64/CMS PDF envelopes. An institutional homepage alone cannot pass: the validator must follow observed links to a publication. Original responses and extracted document evidence remain archived. Gazette-specific headings can be declared as `publication_markers` in recipe data.
+
+The DOU recipe uses the date format and continuation fields observed in its own search form. The BH recipe supplies the required date and maps the API's observed document hash and prefix. The Jornal Minas Gerais recipe uses its public anonymous-session endpoint and decodes the signed PDF envelope returned by its API. The obsolete IOF address shares that replacement recipe. These are data records interpreted by reusable readers, not publisher-specific Python services.
+
+An isolated browser service was considered for the court HTTP 403 failures. Five tested court portals instead accepted a complete compatibility User-Agent that explicitly identifies Dentro as a crawler, avoiding a new browser dependency. Website access alone still does not count as publication extraction.
