@@ -16,7 +16,7 @@ export function TechnicalResult({ source }: { source: RegistrySource }) {
   return <div className="source-technical"><div className="eyebrow">LEITURA PELO CRAWLER · RESPONSABILIDADE DA ENGENHARIA</div>
     {!validation ? <p>Ainda não testada. O trabalhador de validação fará a leitura em segundo plano.</p> : <>
       <strong>{technicalLabels[validation.status] || 'Resultado ainda não classificado'}</strong>
-      {validation.validator_version !== 2 && <p>Este resultado usa o leitor anterior. Uma nova verificação foi agendada na atualização do sistema.</p>}
+      {validation.validator_version !== 3 && <p>Este resultado usa o leitor anterior. Uma nova verificação foi agendada na atualização do sistema.</p>}
       <p>{validation.reason ? reasons[validation.reason] || 'O resultado exige investigação técnica.' : 'Consulte as amostras e os erros abaixo.'}</p>
       {validation.samples.map(sample => <div className="source-proof" key={sample.url}>
         <a href={safeLink(sample.url)} target="_blank" rel="noreferrer">Abrir arquivo publicado ↗</a>
@@ -24,8 +24,13 @@ export function TechnicalResult({ source }: { source: RegistrySource }) {
         <a href={api.sourceEvidenceUrl(source.id, sample.archive_key)} target="_blank" rel="noreferrer">Ver cópia arquivada ↗</a>
         {sample.excerpt && <blockquote>{sample.excerpt}</blockquote>}
       </div>)}
-      {validation.errors.map((error, index) => <p key={index}>Erro técnico: {typeof error === 'string' ? error : `${error.type}${error.http_status ? ` · HTTP ${error.http_status}` : ''}`}</p>)}
+      {validation.errors.map((error, index) => <p key={index}>Erro técnico: {typeof error === 'string' ? error : `${error.type}${error.http_status ? ` · HTTP ${error.http_status}` : ''}${error.message ? ` · ${error.message}` : ''}`}</p>)}
     </>}
+    {source.automatic_repair && <div className="source-proof"><strong>Correção automática · {source.automatic_repair.model}</strong>
+      <p>{source.automatic_repair.status === 'repaired' ? 'Um endereço observado foi confirmado e uma publicação foi extraída. O crawler usará o leitor corrigido.' : 'O agente ainda não conseguiu comprovar um endereço substituto com publicação legível. A fonte continua fora da coleta.'}</p>
+      {source.automatic_repair.decision && <p>{source.automatic_repair.decision.reason}</p>}
+      {source.automatic_repair.pages.map(page => <a key={page.archive_key} href={api.sourceEvidenceUrl(source.id, page.archive_key)} target="_blank" rel="noreferrer">Ver página usada na investigação ↗</a>)}
+    </div>}
     <p>Confirmar a identidade da fonte não corrige falhas de extração. Você não precisa editar configurações técnicas.</p>
   </div>;
 }

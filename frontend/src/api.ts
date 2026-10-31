@@ -168,7 +168,10 @@ export interface RegistrySource {
   protocol_validation?: { status: string; reason?: string; validator_version?: number; checked_at?: number;
     historical_coverage_verified: boolean; listing_archive?: string; pages?: { url: string; archive_key: string }[];
     samples: { url: string; status: string; excerpt?: string; archive_key: string }[];
-    errors: (string | { url: string; type: string; http_status: number | null })[] };
+    errors: (string | { url: string; type: string; message?: string; http_status: number | null })[] };
+  automatic_repair?: { status: string; model: string; checked_at: number; decision?: { reason: string };
+    candidates: { url: string; label: string; observed_on: string }[];
+    pages: { url: string; archive_key: string }[] };
   discovery_evidence?: { official_link?: { url: string; archive_key: string }; website_lookup?: { url: string; provenance_url: string } };
   agent_assessment?: { model: string; official: boolean; scope_matches: boolean; reason: string; evidence_quote: string; observed_link: boolean; checked_at: number; evidence: { url: string; archive_key: string } };
   authority_review?: { reviewer: string; note: string; evidence_url: string; reviewed_at: string };

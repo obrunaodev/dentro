@@ -16,6 +16,7 @@ from .lifecycle import profile_analysis_allowed
 from .source_discovery import discover_target
 from .research_workflow import select_research_sources
 from .source_agent import assess_source
+from .source_repair import repair_source
 from .source_validation import validate_candidate
 from .coverage_worker import check_source
 from .job_queue import JobQueue, LeaseLost
@@ -35,8 +36,10 @@ def _heartbeat(queue, job, stopping, seconds):
 
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
-    if not isinstance(job, dict) or job.get('kind') not in ('collection', 'history', 'coverage', 'discovery', 'source_validation', 'research', 'source_assessment'):
+    if not isinstance(job, dict) or job.get('kind') not in ('collection', 'history', 'coverage', 'discovery', 'source_validation', 'research', 'source_assessment', 'source_repair'):
         raise ValueError('Unsupported worker job')
+    if job['kind'] == 'source_repair':
+        return repair_source(repo, job['payload']['source_id'], job)
     if job['kind'] == 'source_assessment':
         return assess_source(repo, job['payload']['source_id'], job)
     if job['kind'] == 'research':
@@ -128,7 +131,7 @@ def main():
     queue = JobQueue(repo)
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
     kinds = {'collection': ['collection', 'history'], 'coverage': ['coverage'],
-             'discovery': ['discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment']}[args.kind]
+             'discovery': ['discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair']}[args.kind]
     stopping, running = threading.Event(), set()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
     signal.signal(signal.SIGINT, lambda *_: stopping.set())

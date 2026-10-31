@@ -13,11 +13,11 @@ from collectors.publication_links import publication_resources, excluded_publica
 from collectors.registry import validate_source
 from collectors.sources import PDF_LIMIT, archive_response, fetch
 from .discovery_provider import public_https
-from .job_queue import verify_lease
+from .job_queue import JobQueue, verify_lease
 from .pdf_text import ExtractionError, extract_pdf
 from .source_registry import SourceRegistry
 
-VALIDATOR_VERSION = 2
+VALIDATOR_VERSION = 3
 
 
 def validate_candidate(repo, source_id, lease):
@@ -28,20 +28,7 @@ def validate_candidate(repo, source_id, lease):
         return None
     policy = registry.dataset('discovery_policy.json')
     entry.pop('proposed_definition', None)
-    result = {'status': 'unsupported', 'reason': 'no_supported_document_links', 'samples': [], 'errors': [], 'pages': []}
-    try:
-        resources = _listing_resources(entry['url'], policy, result)
-        for item in resources[:policy['max_sample_documents']]:
-            try:
-                result['samples'].append(_read_sample(item['url'], policy, registry.dataset('coverage_policy.json')))
-            except (OSError, URLError, ValueError, ExtractionError) as exc:
-                result['errors'].append(_failure(item['url'], exc))
-            time.sleep(policy['request_interval_seconds'])
-        _classify_samples(entry, result, policy)
-    except (OSError, URLError, ValueError, ExtractionError) as exc:
-        result.update(status='blocked', reason='listing_request_failed')
-        result['errors'].append(_failure(entry['url'], exc))
-    result.update(checked_at=int(time.time()), validator_version=VALIDATOR_VERSION, historical_coverage_verified=False)
+    result = probe_source(entry, policy, registry.dataset('coverage_policy.json'))
     entry['protocol_validation'] = result
     if entry['authority_status'] in ('approved', 'seeded') and entry.get('definition') is None and 'proposed_definition' in entry:
         entry['definition'] = entry['proposed_definition']
@@ -50,11 +37,33 @@ def validate_candidate(repo, source_id, lease):
         verify_lease(db, lease)
         db.execute('UPDATE source_validation_tasks SET next_check_at=? WHERE source_id=?',
                    (int(time.time()) + policy['review_retry_seconds'], source_id))
+    if entry.get('definition') is None:
+        JobQueue(repo).enqueue('source_repair', 'source_repair:' + source_id, {'source_id': source_id})
     return {'source': source_id, 'status': result['status']}
 
 
+def probe_source(entry, policy, coverage):
+    """Verify actual publication downloads before proposing a reusable reader."""
+    entry.pop('proposed_definition', None)
+    result = {'status': 'unsupported', 'reason': 'no_supported_document_links', 'samples': [], 'errors': [], 'pages': []}
+    try:
+        resources = _listing_resources(entry['url'], policy, result)
+        for item in resources[:policy['max_sample_documents']]:
+            try:
+                result['samples'].append(_read_sample(item['url'], policy, coverage))
+            except (OSError, URLError, ValueError, ExtractionError) as exc:
+                result['errors'].append(_failure(item['url'], exc))
+            time.sleep(policy['request_interval_seconds'])
+        _classify_samples(entry, result, policy)
+    except (OSError, URLError, ValueError, ExtractionError) as exc:
+        result.update(status='blocked', reason='listing_request_failed')
+        result['errors'].append(_failure(entry['url'], exc))
+    result.update(checked_at=int(time.time()), validator_version=VALIDATOR_VERSION, historical_coverage_verified=False)
+    return result
+
+
 def _listing_resources(url, policy, result):
-    pending, seen = [public_https(url)], set()
+    pending, seen, fallback = [public_https(url)], set(), []
     while pending and len(seen) < min(3, policy['max_pages']):
         current = pending.pop(0)
         if current in seen:
@@ -67,9 +76,12 @@ def _listing_resources(url, policy, result):
             result['reason'] = 'static_document_only'
             return [{'url': current, 'label': 'Documento isolado'}]
         links = publication_resources(current, body, policy['excluded_document_terms'])
-        if links:
+        relevant = [item for item in links if any(normalized(term) in normalized(item['label'] + ' ' + item['url'])
+                                                for term in policy['publication_terms'])]
+        if relevant:
             result['listing_url'] = current
-            return links
+            return relevant
+        fallback.extend((current, item) for item in links)
         parser = Links()
         parser.feed(body.decode('utf-8', errors='replace'))
         from urllib.parse import urljoin
@@ -81,6 +93,9 @@ def _listing_resources(url, policy, result):
                 if link not in seen and link not in pending:
                     pending.append(link)
         time.sleep(policy['request_interval_seconds'])
+    if fallback:
+        result['listing_url'] = fallback[0][0]
+        return [item for listing, item in fallback if listing == result['listing_url']]
     return []
 
 
@@ -99,7 +114,9 @@ def _classify_samples(entry, result, policy):
 
 
 def _failure(url, error):
-    return {'url': url, 'type': type(error).__name__, 'http_status': error.code if isinstance(error, HTTPError) else None}
+    reason = str(error.reason) if isinstance(error, URLError) else str(error)
+    return {'url': url, 'type': type(error).__name__, 'message': reason[:500],
+            'http_status': error.code if isinstance(error, HTTPError) else None}
 
 
 def _read_sample(url, policy, coverage):

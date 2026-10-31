@@ -558,6 +558,11 @@ def registry_evidence(source_id: str, key: str, request: Request):
     allowed = {item.get('archive_key') for item in validation.get('pages', []) + validation.get('samples', [])}
     allowed.update([validation.get('listing_archive'), proof.get('archive_key'),
                     entry.get('agent_assessment', {}).get('evidence', {}).get('archive_key')])
+    repair = entry.get('automatic_repair', {})
+    allowed.update(item.get('archive_key') for item in repair.get('pages', []))
+    for attempt in repair.get('attempts', []):
+        checked = attempt.get('validation', {})
+        allowed.update(item.get('archive_key') for item in checked.get('pages', []) + checked.get('samples', []))
     root = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(DATA_DIR / 'source-archive'))).resolve()
     target = (root / key).resolve()
     if key not in allowed or not target.is_relative_to(root):

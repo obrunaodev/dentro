@@ -68,7 +68,7 @@ def dispatch_discovery(repo, queue, now):
     with repo.connection() as db:
         sources = [row['source_id'] for row in db.execute('''SELECT task.source_id FROM source_validation_tasks task
             JOIN registry_sources source ON source.id=task.source_id
-            WHERE task.next_check_at<=? AND source.authority_status IN ('pending','approved')
+            WHERE task.next_check_at<=? AND source.authority_status IN ('pending','approved','seeded')
             ORDER BY task.next_check_at,task.source_id LIMIT 20''', (now,))]
     for source_id in sources:
         job = queue.enqueue('source_validation', 'source_validation:' + source_id, {'source_id': source_id}, priority=0)

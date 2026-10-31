@@ -5,6 +5,7 @@ from pathlib import Path
 from collectors.banks import public_url
 from .bootstrap_registry import main as bootstrap_registry_main
 from .source_registry import SourceRegistry
+from .source_validation import VALIDATOR_VERSION
 
 
 def initialize_discovery(repo, policy_path):
@@ -27,8 +28,10 @@ def initialize_discovery(repo, policy_path):
         rows.extend(_institution_target(source) for source in sources if source['kind'] == 'institution')
         db.executemany('''INSERT INTO discovery_targets(id,payload,status) VALUES (?,?,?)
             ON CONFLICT(id) DO NOTHING''', rows)
-        db.execute('''INSERT INTO source_validation_tasks(source_id) SELECT id FROM registry_sources
-            WHERE authority_status='pending' ON CONFLICT(source_id) DO NOTHING''')
+        definition = repo._json_field(db, 'payload', 'definition')
+        db.execute(f'''INSERT INTO source_validation_tasks(source_id) SELECT id FROM registry_sources
+            WHERE authority_status IN ('pending','approved','seeded') AND {definition} IS NULL
+            ON CONFLICT(source_id) DO NOTHING''')
     return {'targets': len(rows)}
 
 
@@ -42,8 +45,8 @@ def _upgrade_validation_policy(repo, policy_path):
             db.execute("UPDATE reference_datasets SET payload=? WHERE name='discovery_policy.json'", (json.dumps(policy, ensure_ascii=False),))
         version = repo._json_field(db, 'payload', 'protocol_validation', 'validator_version')
         db.execute(f"""UPDATE source_validation_tasks SET next_check_at=0 WHERE source_id IN (
-            SELECT id FROM registry_sources WHERE authority_status IN ('pending','approved')
-            AND ({version} IS NULL OR CAST({version} AS INTEGER)<2))""")
+            SELECT id FROM registry_sources WHERE authority_status IN ('pending','approved','seeded')
+            AND ({version} IS NULL OR CAST({version} AS INTEGER)<?))""", (VALIDATOR_VERSION,))
 
 
 def validate_policy(policy):

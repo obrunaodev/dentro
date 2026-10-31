@@ -179,7 +179,7 @@ class SourceDiscoveryTest(unittest.TestCase):
             result = validate_candidate(self.repo, candidate['id'], self.job('source_validation', {'source_id': candidate['id']}))
         entry = self.registry.get(candidate['id'])
         self.assertEqual(result['status'], 'sample_validated')
-        self.assertEqual(entry['protocol_validation']['validator_version'], 2)
+        self.assertEqual(entry['protocol_validation']['validator_version'], 3)
         self.assertTrue(entry['proposed_definition']['config']['publication_links'])
         self.assertIn('files.example.org', entry['proposed_definition']['allowed_hosts'])
 
@@ -201,6 +201,28 @@ class SourceDiscoveryTest(unittest.TestCase):
         self.assertEqual(result['status'], 'unsupported')
         self.assertEqual(self.registry.get(candidate['id'])['protocol_validation']['reason'], 'no_supported_document_links')
         self.assertNotIn('proposed_definition', self.registry.get(candidate['id']))
+
+    def test_navigation_reaches_editions_before_unrelated_navigation_pdfs(self):
+        self.discover()
+        candidate = self.registry.pending()[0]
+        pages = {'https://diary.example.org': b'<a href="/organisation.pdf">Organograma</a><a href="/editions">Edicoes do Diario Oficial</a>',
+                 'https://diary.example.org/editions': b'<a href="/edition.pdf">Edicao do Diario Oficial</a>',
+                 'https://diary.example.org/edition.pdf': b'%PDF-1.4 sample'}
+        text = 'Diario Oficial 31/10/2026. ' + 'Publicacao oficial de atos administrativos. ' * 6
+        with patch('app.source_validation.fetch', side_effect=lambda url, **kwargs: pages[url]) as network, \
+                patch('app.source_validation.extract_pdf', return_value=('extracted', [{'page': 1, 'text': text}])):
+            result = validate_candidate(self.repo, candidate['id'], self.job('source_validation', {'source_id': candidate['id']}))
+        self.assertEqual(result['status'], 'sample_validated')
+        self.assertNotIn('https://diary.example.org/organisation.pdf', [call.args[0] for call in network.call_args_list])
+
+    def test_failed_validation_queues_repair_and_preserves_network_reason(self):
+        self.discover()
+        candidate = self.registry.pending()[0]
+        with patch('app.source_validation.fetch', side_effect=URLError('certificate hostname mismatch')):
+            validate_candidate(self.repo, candidate['id'], self.job('source_validation', {'source_id': candidate['id']}))
+        entry = self.registry.get(candidate['id'])
+        self.assertEqual(entry['protocol_validation']['errors'][0]['message'], 'certificate hostname mismatch')
+        self.assertEqual(self.queue.get('source_repair:' + candidate['id'])['state'], 'queued')
 
     def test_javascript_only_portal_remains_unsupported(self):
         self.discover()

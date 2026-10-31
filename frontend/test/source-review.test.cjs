@@ -60,3 +60,12 @@ test('API uses authenticated pagination, revision checks, and explicit authority
     assert.match(client.sourceEvidenceUrl('source/id', 'proof/file'), /source%2Fid\/evidence\?key=proof%2Ffile/);
   } finally { global.fetch = original; }
 });
+
+test('automatic repair explains an unsuccessful replacement without presenting it as ready', () => {
+  const source = { id: 'fixture', automatic_repair: { status: 'replacement_not_readable', model: 'local-model',
+    checked_at: 1, candidates: [], pages: [], decision: { reason: 'O canal ainda exige configuração de consulta.' } } };
+  const html = renderToStaticMarkup(React.createElement(review().TechnicalResult, { source }));
+  assert.match(html, /Correção automática/);
+  assert.match(html, /continua fora da coleta/);
+  assert.match(html, /exige configuração de consulta/);
+});
