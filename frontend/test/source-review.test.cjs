@@ -29,11 +29,12 @@ test('admin workspace explains authority confirmation separately from technical 
 
 test('technical results explain the failure and show sample evidence without shifting engineering to the admin', () => {
   const source = { id: 'fixture', protocol_validation: { status: 'unsupported', reason: 'no_supported_document_links',
-    validator_version: 2, samples: [], errors: [] } };
+    validator_version: 4, samples: [], errors: [] } };
   const html = renderToStaticMarkup(React.createElement(review().TechnicalResult, { source }));
   assert.match(html, /RESPONSABILIDADE DA ENGENHARIA/);
   assert.match(html, /não encontrou links de publicações/);
   assert.match(html, /não precisa editar configurações técnicas/);
+  assert.doesNotMatch(html, /leitor anterior|verificação foi agendada/);
 });
 
 test('API uses authenticated pagination, revision checks, and explicit authority decisions', async () => {

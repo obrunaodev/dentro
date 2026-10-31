@@ -17,7 +17,6 @@ export function TechnicalResult({ source }: { source: RegistrySource }) {
   return <div className="source-technical"><div className="eyebrow">LEITURA PELO CRAWLER · RESPONSABILIDADE DA ENGENHARIA</div>
     {!validation ? <p>Ainda não testada. O trabalhador de validação fará a leitura em segundo plano.</p> : <>
       <strong>{technicalLabels[validation.status] || 'Resultado ainda não classificado'}</strong>
-      {validation.validator_version !== 3 && <p>Este resultado usa o leitor anterior. Uma nova verificação foi agendada na atualização do sistema.</p>}
       <p>{validation.reason ? reasons[validation.reason] || 'O resultado exige investigação técnica.' : 'Consulte as amostras e os erros abaixo.'}</p>
       {validation.samples.map(sample => <div className="source-proof" key={sample.url}>
         <a href={safeLink(sample.url)} target="_blank" rel="noreferrer">Abrir arquivo publicado ↗</a>
