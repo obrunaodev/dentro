@@ -473,6 +473,7 @@ def chat(body: ChatRequest, request: Request):
         raise HTTPException(status_code=404, detail='Documento não encontrado.')
     official_sources = {}
     context_notice = None
+    opportunity = None
     if body.opportunity_id:
         canonical_id = REPO.canonical_opportunity_id(body.opportunity_id)
         opportunity = next((item for item in REPO.catalog() if item['id'] == canonical_id), None)
@@ -489,6 +490,7 @@ def chat(body: ChatRequest, request: Request):
         selected.extend(document for document in official if document.get('pages'))
         selected.append(contest_context(opportunity, official))
         official_sources = {document['id']: document['url'] for document in official}
+        official_sources['contest-' + opportunity['id']] = opportunity['source_url']
         if not any(document.get('pages') for document in official):
             context_notice = 'Os documentos oficiais selecionados ainda não possuem texto extraído.'
     profile_text = REPO.get_profile(user['id'])
@@ -498,7 +500,8 @@ def chat(body: ChatRequest, request: Request):
     try:
         result = answer_question(body.question, selected,
                                  ollama_url=os.environ.get('DENTRO_OLLAMA_URL', 'http://localhost:11434'),
-                                 model=os.environ.get('DENTRO_OLLAMA_MODEL', 'qwen3:30b-a3b'))
+                                 model=os.environ.get('DENTRO_OLLAMA_MODEL', 'qwen3:30b-a3b'),
+                                 contest_facts=opportunity)
         for citation in result['citations']:
             if citation['document_id'] in official_sources:
                 citation['source_url'] = official_sources[citation['document_id']]

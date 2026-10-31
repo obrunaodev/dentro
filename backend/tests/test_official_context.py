@@ -132,7 +132,7 @@ class PublicationOrderTest(unittest.TestCase):
     def test_publication_dates_are_chronological_and_unknown_dates_are_last(self):
         observations = [
             {'title': 'Sem data', 'url': 'https://official.example/unknown', 'excerpt': 'Sem data'},
-            {'title': 'Retificação', 'url': 'https://official.example/later', 'excerpt': 'Retificação', 'published_at': '2026-10-02'},
+            {'title': 'Retificação', 'url': 'https://official.example/later', 'excerpt': 'Retificação', 'published_at': '02/10/2026'},
             {'title': 'Edital', 'url': 'https://official.example/first', 'excerpt': 'Edital', 'published_at': '2026-09-01'},
         ]
         documents = document_metadata(official_documents(observations))

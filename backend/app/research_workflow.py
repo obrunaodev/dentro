@@ -1,5 +1,6 @@
 """Turn account geography into automatically maintained crawler subscriptions."""
 import json
+import os
 import time
 from datetime import datetime, timezone
 
@@ -73,7 +74,7 @@ def select_research_sources(repo, job):
     entries = matching_sources(repo, preferences)
     if job['payload'].get('force'):
         _prioritize_scope(repo, preferences, entries)
-    pending = _queue_assessments(repo, entries)
+    pending = _queue_assessments(repo, entries, job['payload'].get('force', False))
     entries = matching_sources(repo, preferences, ('seeded', 'approved'))
     definitions = []
     for entry in entries:
@@ -145,17 +146,20 @@ def _prioritize_scope(repo, preferences, entries):
         queue.promote(key, payload)
 
 
-def _queue_assessments(repo, entries):
+def _queue_assessments(repo, entries, force):
+    from .source_agent import AGENT_VERSION
     queue, pending = JobQueue(repo), 0
+    model = os.environ.get('DENTRO_SOURCE_MODEL', 'qwen3:30b-a3b')
     for entry in entries:
         assessment = entry.get('agent_assessment')
-        due = assessment is None or time.time() - assessment['checked_at'] >= 86400
+        due = (assessment is None or assessment.get('version') != AGENT_VERSION
+               or assessment.get('model') != model or time.time() - assessment['checked_at'] >= 86400)
         if entry['authority_status'] != 'pending' or not due or pending >= 10:
             continue
         key = 'source_assessment:' + entry['id']
         previous = queue.get(key)
         if previous and previous['state'] == 'dead':
-            if time.time() - previous['updated_at'] < 86400:
+            if not force and time.time() - previous['updated_at'] < 86400:
                 continue
             queue.retry(previous['id'])
         queue.enqueue('source_assessment', key, {'source_id': entry['id']}, priority=50)

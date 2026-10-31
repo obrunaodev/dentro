@@ -86,3 +86,12 @@ class SourceAgentTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.assess()
         self.assertEqual(self.registry.get('candidate')['authority_status'], 'pending')
+
+    def test_model_change_rechecks_a_cached_inconclusive_identity(self):
+        self.server.decision['scope_matches'] = False
+        first = self.assess()
+        with patch.dict(os.environ, {'DENTRO_SOURCE_MODEL': 'replacement-model'}):
+            second = self.assess()
+        self.assertNotEqual(first['model'], second['model'])
+        self.assertEqual(self.registry.get('candidate')['agent_assessment']['model'], 'replacement-model')
+        self.assertEqual(self.server.request['model'], 'replacement-model')

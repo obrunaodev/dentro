@@ -347,3 +347,16 @@ class ReviewApiTest(unittest.TestCase):
             self.assertEqual(self.main.development_login(response), {'username': 'admin'})
             self.assertIn('dentro_session=', response.headers['set-cookie'])
             self.assertIn('HttpOnly', response.headers['set-cookie'])
+
+
+    def test_chat_metadata_citations_link_to_the_contest_source(self):
+        item = self.request()
+        def assistant(question, documents, **settings):
+            index = next(document for document in documents if document['id'].startswith('contest-'))
+            return {'answer': 'Dados registrados [1]', 'citations': [{'document_id': index['id'], 'page': 'dados oficiais'}]}
+        from starlette.requests import Request
+        token = self.repo.login('admin', '123456')
+        request = Request({'type': 'http', 'headers': [(b'cookie', ('dentro_session=' + token).encode())]})
+        with patch.object(self.main, 'answer_question', side_effect=assistant):
+            reply = self.main.chat(self.main.ChatRequest(question='Qual órgão?', opportunity_id=item['id']), request)
+        self.assertEqual(reply['citations'][0]['source_url'], 'https://example.org/amendment.pdf')

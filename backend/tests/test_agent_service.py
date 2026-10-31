@@ -58,6 +58,17 @@ class AssistantTests(unittest.TestCase):
         self.assertTrue(result["unsupported_citations"])
         self.assertEqual(result["citations"], [])
 
+    def test_grouped_citations_still_reject_unknown_references(self):
+        AssistantHandler.response = {"message": {"content": "Texto [1, 99]."}}
+        result = answer_question('Qual o prazo?', self.documents, ollama_url=self.url, model='test')
+        self.assertTrue(result['unsupported_citations'])
+        self.assertEqual(len(result['citations']), 1)
+
+    def test_only_final_answer_is_shown_when_a_model_returns_protocol_reasoning(self):
+        AssistantHandler.response = {"message": {"content": "Internal draft </think>Prazo confirmado [1]."}}
+        result = answer_question('Qual o prazo?', self.documents, ollama_url=self.url, model='test')
+        self.assertEqual(result['answer'], 'Prazo confirmado [1].')
+
     def test_truncated_model_response_is_not_presented_as_complete(self):
         AssistantHandler.response = {"done_reason": "length", "message": {"content": "Resposta parcial [1]."}}
         with self.assertRaises(AssistantError):
@@ -73,6 +84,14 @@ class AssistantTests(unittest.TestCase):
         answer_question('Qual a remuneração da especialidade engenharia de software?', documents,
                         ollama_url=self.url, model='test')
         self.assertIn('remuneração 12000', self.server.received['messages'][1]['content'])
+
+    def test_unconfirmed_roles_and_beneficiary_are_explicit_model_constraints(self):
+        answer_question('O cargo é de TI?', self.documents, ollama_url=self.url, model='test',
+                        contest_facts={'institution': 'Instituição beneficiária', 'role_status': 'unconfirmed'})
+        system = self.server.received['messages'][0]['content']
+        self.assertIn('Instituição beneficiária', system)
+        self.assertIn('NÃO ESTÃO CONFIRMADOS', system)
+        self.assertIn('Não o confunda com o órgão que assinou', system)
 
     def test_invalid_question_rejected(self):
         with self.assertRaises(ValueError):
