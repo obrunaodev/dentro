@@ -73,6 +73,14 @@ class PublisherReviewTest(unittest.TestCase):
         self.assertEqual(len(seen), 5)
         self.assertEqual(len(set(seen)), 5)
 
+    def test_search_matches_the_displayed_city_name_from_the_locality_directory(self):
+        current = self.registry.get('candidate')
+        current.update(jurisdiction='municipal', geography={'jurisdiction': 'municipal', 'state': 'AA', 'municipality_id': '1100001'})
+        self.registry.revise(current, 1, 'locality-correction')
+        page = review_page(self.repo, query='Fixture city')
+        self.assertEqual([item['id'] for item in page['items']], ['candidate'])
+        self.assertEqual(page['items'][0]['location_name'], 'Fixture city · AA')
+
     def test_old_validator_results_cannot_activate_a_collector(self):
         current = self.registry.get('candidate')
         current.update(protocol_validation={'status': 'sample_validated'}, proposed_definition=self.registry.get('publisher_fixture')['definition'])

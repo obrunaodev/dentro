@@ -86,6 +86,10 @@ class PlatformPostgresTest(unittest.TestCase):
         self.assertEqual(current['authority_status'], 'approved')
         self.assertIsNone(current['definition'])
         self.assertFalse(review_page(self.repo, authority='approved')['items'][0]['collector_ready'])
+        registry.discover({**entry, 'id': 'municipal-candidate', 'url': 'https://publisher.example.org/city',
+            'jurisdiction': 'municipal', 'definition': None,
+            'geography': {'jurisdiction': 'municipal', 'state': 'AA', 'municipality_id': '1100001'}})
+        self.assertEqual(review_page(self.repo, query='Fixture city')['items'][0]['id'], 'municipal-candidate')
 
     def test_production_vocabulary_and_registry_read_database_without_json_files(self):
         from app.source_registry import SourceRegistry

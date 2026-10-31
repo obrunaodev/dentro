@@ -24,7 +24,9 @@ def review_page(repo, authority='pending', validation='all', after=None, query='
     if after is not None:
         clauses.append('id>?'); params.append(after)
     if query:
-        clauses.append('LOWER(payload) LIKE ?'); params.append('%' + query.lower() + '%')
+        clauses.append("(LOWER(payload) LIKE ? OR municipality_id IN (SELECT id FROM registry_territories WHERE kind='municipal' AND LOWER(payload) LIKE ?))")
+        term = '%' + query.lower() + '%'
+        params.extend([term, term])
     with repo.connection() as db:
         if validation != 'all':
             clauses.append(repo._json_field(db, 'payload', 'protocol_validation', 'status') + '=?'); params.append(validation)
