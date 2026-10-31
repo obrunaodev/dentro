@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from .protocols import parse_html, parse_json, parse_spreadsheet, request_for
@@ -21,6 +21,10 @@ PDF_LIMIT = 25 * 1024 * 1024
 
 class SafeRedirect(HTTPRedirectHandler):
     def redirect_request(self, request, fp, code, msg, headers, new_url):
+        target = urlsplit(new_url)
+        # Some publishers emit an obsolete HTTP Location; retry the same host over TLS only.
+        if target.scheme == 'http' and target.hostname == urlsplit(request.full_url).hostname and target.port is None:
+            new_url = urlunsplit(target._replace(scheme='https'))
         new_url = transport_url(new_url)
         old, new = urlparse(request.full_url), urlparse(new_url)
         from .banks import public_url

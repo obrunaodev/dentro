@@ -3,6 +3,9 @@
 import re
 import socket
 import ipaddress
+import os
+import ssl
+from pathlib import Path
 from http.client import HTTPSConnection
 from urllib.parse import quote, urlsplit, urlunsplit
 from urllib.request import HTTPSHandler
@@ -52,6 +55,13 @@ class PublicHTTPSConnection(HTTPSConnection):
 class PublicHTTPSHandler(HTTPSHandler):
     """Use verified TLS over a connection restricted to globally routed addresses."""
 
+    def __init__(self):
+        context = ssl.create_default_context()
+        bundle = os.environ.get('DENTRO_TLS_INTERMEDIATES', str(Path(__file__).resolve().parents[1] / 'reference_data/tls_intermediates.pem'))
+        # Supplement incomplete publisher chains, but still require a trusted system root and hostname.
+        context.load_verify_locations(cafile=bundle)
+        context.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN
+        super().__init__(context=context)
+
     def https_open(self, request):
         return self.do_open(PublicHTTPSConnection, request, context=self._context)
-

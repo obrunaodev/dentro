@@ -16,4 +16,5 @@ data/
 *.db
 *.dump
 *.pem
+!backend/reference_data/tls_intermediates.pem
 *.key

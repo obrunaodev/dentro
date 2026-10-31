@@ -13,7 +13,7 @@ from urllib.request import Request
 from tests.collector_config import register_source
 
 from backend.collectors.documents import enrich_observation
-from backend.collectors.sources import fetch
+from backend.collectors.sources import fetch, SafeRedirect
 from backend.collectors.transport import PublicHTTPSHandler, PublicHTTPSConnection, transport_url, public_connection
 
 
@@ -24,6 +24,18 @@ TRF1_PDF = ('https://www.trf1.jus.br/trf1/conteudo/DICAP/10.06.2025 - '
 class SourceTransportTest(unittest.TestCase):
     def setUp(self):
         self.source = register_source('https://www.trf1.jus.br/')['id']
+
+    def test_same_host_legacy_redirect_is_retried_over_https(self):
+        request = Request('https://publisher.org.br/')
+        redirected = SafeRedirect().redirect_request(request, None, 302, 'Found', {},
+                                                      'http://publisher.org.br/portal?q=edital')
+        self.assertEqual(redirected.full_url, 'https://publisher.org.br/portal?q=edital')
+
+    def test_http_redirect_cannot_change_host_or_use_a_custom_port(self):
+        request = Request('https://publisher.org.br/')
+        for target in ('http://another.org.br/portal', 'http://publisher.org.br:8080/portal'):
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                SafeRedirect().redirect_request(request, None, 302, 'Found', {}, target)
 
     def test_observed_trf1_path_encodes_spaces_and_utf8_once(self):
         encoded = transport_url(TRF1_PDF)
@@ -134,6 +146,19 @@ class SourceTransportTest(unittest.TestCase):
             with self.assertRaises(URLError):
                 handler.https_open(Request('https://arbitrary-publisher.org.br/test'))
         self.assertEqual(http.call_count, 1)
+
+    def test_intermediate_bundle_keeps_root_and_hostname_verification(self):
+        handler = PublicHTTPSHandler()
+        self.assertEqual(handler._context.verify_mode, ssl.CERT_REQUIRED)
+        self.assertTrue(handler._context.check_hostname)
+        self.assertFalse(handler._context.verify_flags & ssl.VERIFY_X509_PARTIAL_CHAIN)
+
+    def test_invalid_intermediate_bundle_fails_without_insecure_retry(self):
+        with tempfile.NamedTemporaryFile() as bundle:
+            bundle.write(b'not a certificate')
+            bundle.flush()
+            with patch.dict(os.environ, {'DENTRO_TLS_INTERMEDIATES': bundle.name}), self.assertRaises(ssl.SSLError):
+                PublicHTTPSHandler()
 
     def test_private_dns_answers_and_mixed_public_private_records_never_connect(self):
         for addresses in ([('127.0.0.1', 443)], [('8.8.8.8', 443), ('169.254.169.254', 443)],
