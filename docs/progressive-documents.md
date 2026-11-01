@@ -21,6 +21,8 @@ Each ordinary extraction job advances at most `DENTRO_EXTRACTION_PAGE_BATCH` pag
 
 Validation commits classification and semantic-index handoff jobs in the same PostgreSQL transaction as the extraction registry update. `publication-worker` consumes classification; `index-worker` consumes semantic indexing. Neither operation occupies a PDF extraction slot. Classification locates source observations through indexed document hashes and run IDs instead of searching every archived JSON body. Storing validated publication observations also commits link-discovery jobs atomically, so a crash cannot leave a stored publication without its follow-up work.
 
+Source runs record `materialized_at` only after document registration, institution discovery and catalog publication finish. Retrying an interrupted classification resumes these effects from the stored observations without duplicating the source run. Classification identities also include the extraction-policy version so a later quality-policy upgrade is not suppressed by an older assessment marker.
+
 `validated` means every physical page passed the versioned automatic checks; it is not a guarantee of perfect transcription. Catalog fields still require the existing document identity, jurisdiction, employment-regime and cited-role evidence checks. Missing fields can be genuinely unspecified and do not automatically demand more OCR.
 
 ## States and recovery

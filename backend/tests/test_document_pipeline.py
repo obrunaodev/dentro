@@ -128,6 +128,38 @@ class ProgressiveDocumentTest(unittest.TestCase):
                 raise RuntimeError('Interrupted transaction')
         self.assertIsNone(self.queue.get('rollback-handoff'))
 
+    def test_interrupted_publication_replays_effects_without_duplicate_source_runs(self):
+        document = self.register()
+        self.repo.record_source_run('fixture', {'status': 'partial', 'checked_at': '2026-11-01T10:00:00Z',
+            'observations': [{'url': 'https://publisher.example/', 'title': 'Publication', 'documents': [document]}]})
+        self.step()
+        job = self.queue.claim(['document_classification'])
+        with patch('app.extraction_jobs.register_documents', side_effect=OSError('Storage temporarily unavailable')):
+            self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'retry')
+        before = [run for run in self.repo.source_runs() if run.get('collection_mode') == 'reclassification']
+        self.assertEqual(len(before), 1)
+        self.assertNotIn('materialized_at', before[0])
+        self.queue.promote(job['job_key'], job['payload'])
+        retry = self.queue.claim(['document_classification'])
+        self.assertEqual(process_job(self.repo, self.queue, retry, str(self.root / 'catalog.json')), 'succeeded')
+        after = [run for run in self.repo.source_runs() if run.get('collection_mode') == 'reclassification']
+        self.assertEqual(len(after), 1)
+        self.assertEqual(after[0]['id'], before[0]['id'])
+        self.assertIn('materialized_at', after[0])
+
+    def test_new_quality_policy_is_not_suppressed_by_an_older_classification_marker(self):
+        document = self.register()
+        original = self.repo.record_source_run('fixture', {'status': 'partial', 'checked_at': '2026-11-01T10:00:00Z',
+            'observations': [{'url': 'https://publisher.example/', 'title': 'Publication', 'documents': [document]}]})
+        observation = self.repo.source_observations(original)[0]
+        result = {'status': 'partial', 'checked_at': '2026-11-01T10:00:00Z', 'collection_mode': 'reclassification',
+                  'reclassified_observation_id': observation['id'], 'target_version': 12,
+                  'extraction_archive_key': document['archive_key'], 'observations': [observation]}
+        first = self.repo.record_source_run('fixture', {**result, 'extraction_policy_version': 1})
+        second = self.repo.record_source_run('fixture', {**result, 'extraction_policy_version': 2})
+        self.assertNotEqual(first, second)
+        self.assertEqual(self.repo.record_source_run('fixture', {**result, 'extraction_policy_version': 2}), second)
+
     def test_missing_disposable_cache_is_rebuilt_from_database(self):
         document = self.register(); self.step()
         cache = self.root / 'pdf-text-cache' / (document['sha256'] + '-v3.json.gz')

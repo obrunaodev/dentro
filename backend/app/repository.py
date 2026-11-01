@@ -662,6 +662,11 @@ class LocalRepository:
                 if doc.get('archive_key') else doc for doc in item.get('documents', [])]} for item in observations]
         result = {**result, 'observations': [
             {**item, 'assessment': assess_observation(source_id, item)} for item in observations]}
+        run_id = self._persist_source_run(source_id, result, expected_checkpoint, checkpoint_source_id, job_lease)
+        self._materialize_source_run(run_id, job_lease)
+        return run_id
+
+    def _persist_source_run(self, source_id, result, expected_checkpoint, checkpoint_source_id, job_lease):
         with self.connection() as db:
             # A single writer owns the hash comparison and event insert for this run.
             db.execute('BEGIN IMMEDIATE')
@@ -682,8 +687,13 @@ class LocalRepository:
                 archive_field = self._json_field(db, 'source_runs.result', 'extraction_archive_key')
                 archive_filter = f' AND {archive_field}=?' if archive is not None else ''
                 params = (str(original), target_version, archive) if archive is not None else (str(original), target_version)
+                quality_version = result.get('extraction_policy_version', 0)
+                if type(quality_version) is not int or quality_version < 0:
+                    raise ValueError('Invalid extraction policy version')
+                quality_field = self._json_field(db, 'source_runs.result', 'extraction_policy_version')
                 previous = db.execute(f'''SELECT id FROM source_runs WHERE {marker}=?
-                    AND COALESCE(CAST({repaired_version} AS INTEGER),3)>=?{archive_filter}''', params).fetchone()
+                    AND COALESCE(CAST({repaired_version} AS INTEGER),3)>=?{archive_filter}
+                    AND COALESCE(CAST({quality_field} AS INTEGER),0)>=?''', (*params, quality_version)).fetchone()
                 if previous:
                     return previous['id']
             summary = {key: value for key, value in result.items() if key != 'observations'}
@@ -722,6 +732,17 @@ class LocalRepository:
                     summary['sweep_complete'] = False
                     db.execute('UPDATE source_runs SET result=? WHERE id=?',
                                (json.dumps(summary, ensure_ascii=False), run_id))
+        return run_id
+
+    def _materialize_source_run(self, run_id, job_lease):
+        with self.connection() as db:
+            row = db.execute('SELECT source_id,status,checked_at,result FROM source_runs WHERE id=?', (run_id,)).fetchone()
+        summary = json.loads(row['result'])
+        if summary.get('materialized_at') or row['status'] not in ('success', 'partial'):
+            return
+        source_id = row['source_id']
+        result = {**summary, 'source': source_id, 'status': row['status'], 'checked_at': row['checked_at'],
+                  'observations': self.source_observations(run_id)}
         if result['status'] in ('success', 'partial'):
             from .extraction_jobs import register_documents
             from .publication_sources import discover_publication_institutions
@@ -736,12 +757,13 @@ class LocalRepository:
                     decisions.extend(self._reconsider_automatic_evidence(source_id, observation))
             if decisions:
                 summary['publication_decisions'] = decisions
-                with self.connection() as db:
-                    if job_lease is not None:
-                        verify_lease(db, job_lease)
-                    db.execute('UPDATE source_runs SET result=? WHERE id=?',
-                               (json.dumps(summary, ensure_ascii=False), run_id))
-        return run_id
+            summary['materialized_at'] = datetime.now(timezone.utc).isoformat()
+            with self.connection() as db:
+                if job_lease is not None:
+                    from .job_queue import verify_lease
+                    verify_lease(db, job_lease)
+                db.execute('UPDATE source_runs SET result=? WHERE id=?',
+                           (json.dumps(summary, ensure_ascii=False), run_id))
 
     def _record_document_versions(self, db, source_id, result, run_id):
         for observation in result['observations']:

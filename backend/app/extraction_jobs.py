@@ -217,6 +217,7 @@ def classify_archive(repo, job):
 def reassess_archive(repo, archive_key, job):
     """Reclassify the latest original publication evidence after previously unread pages recover."""
     _validate_archive_job(job)
+    from .document_quality import POLICY_VERSION
     if not isinstance(archive_key, str) or not re.fullmatch(r'[a-z0-9_]+/[a-f0-9]{64}', archive_key):
         raise ValueError('Invalid reassessment archive key')
     with repo.connection() as db:
@@ -263,6 +264,7 @@ def reassess_archive(repo, archive_key, job):
         repo.record_source_run(row['source_id'], {'source': row['source_id'], 'status': 'partial',
             'checked_at': row['checked_at'], 'collection_mode': 'reclassification',
             'reclassified_observation_id': row['id'], 'target_version': ASSESSMENT_VERSION,
+            'extraction_policy_version': POLICY_VERSION if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1' else 0,
             'extraction_archive_key': archive_key, 'observations': [observation]}, job_lease=job)
 
 
