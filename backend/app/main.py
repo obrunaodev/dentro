@@ -145,7 +145,8 @@ class ChatRequest(BaseModel):
     document_ids: list[str] = Field(default_factory=list, max_length=100)
     include_profile: bool = False
     opportunity_id: str | None = None
-    official_document_ids: list[str] | None = Field(default=None, max_length=100)
+    # Official libraries can exceed 100 publications; membership is checked against the contest below.
+    official_document_ids: list[str] | None = None
 
 
 def current_user(request: Request) -> dict:

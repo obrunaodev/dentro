@@ -214,6 +214,11 @@ class ReviewApiTest(unittest.TestCase):
         self.assertEqual(error.exception.status_code, 409)
         self.assertEqual(self.repo.catalog()[0]['registration_deadline'], '2026-02-15')
 
+    def test_chat_accepts_the_full_official_library_above_100_documents(self):
+        ids = [f'official-{number}' for number in range(175)]
+        body = self.main.ChatRequest(question='Qual conteúdo?', official_document_ids=ids)
+        self.assertEqual(body.official_document_ids, ids)
+
     def test_chat_uses_collected_pages_and_rejects_unrelated_official_ids(self):
         from fastapi import HTTPException
         run = self.repo.record_source_run('bh', {
