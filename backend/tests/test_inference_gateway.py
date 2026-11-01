@@ -1,6 +1,7 @@
 import json
 import os
 import tempfile
+import socket
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -103,6 +104,27 @@ class InferenceGatewayTest(unittest.TestCase):
             infer({'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}})
         self.assertEqual(sum(path == '/api/chat' for path, _ in self.server.calls), 2)
         self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
+
+    def test_stopped_optional_server_does_not_block_the_primary_model(self):
+        with socket.socket() as stopped:
+            stopped.bind(('127.0.0.1', 0))
+            base = f'http://127.0.0.1:{stopped.getsockname()[1]}'
+            with patch.dict(os.environ, {'DENTRO_INFERENCE_AUXILIARY_UPSTREAM': base}):
+                result = infer({'model': 'new-model', 'messages': [], 'stream': False,
+                                'options': {'num_ctx': 8192}})
+        self.assertEqual(result['message']['content'], 'Resposta [1].')
+        self.assertEqual(self.server.models, [])
+
+    def test_stopped_primary_server_still_blocks_inference(self):
+        from urllib.error import URLError
+        with socket.socket() as stopped:
+            stopped.bind(('127.0.0.1', 0))
+            base = f'http://127.0.0.1:{stopped.getsockname()[1]}'
+            with patch.dict(os.environ, {'DENTRO_INFERENCE_UPSTREAM': base}):
+                with self.assertRaises(URLError):
+                    infer({'model': 'new-model', 'messages': [], 'stream': False,
+                           'options': {'num_ctx': 8192}})
+        self.assertEqual(self.server.calls, [])
 
     def test_unknown_capacity_fails_closed(self):
         binary = self.folder / 'nvidia-smi'; binary.write_text('#!/bin/sh\nprintf "N/A\\n"\n')

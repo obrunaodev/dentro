@@ -100,4 +100,6 @@ The `gpu` profile includes a private `model` container pinned to Ollama 0.40.13.
 
 `DENTRO_INFERENCE_UPSTREAM` selects this private model service. `DENTRO_INFERENCE_AUXILIARY_UPSTREAM` optionally names the existing host server so idle model memory is released under the same lock before a handoff. The image worker retains its host-server connection. Consumers that bypass the lock remain outside this coordination contract.
 
+An optional server refusing its TCP connection is treated as stopped, with no resident model to unload; the shared lock and GPU capacity checks still apply. Other auxiliary failures and every primary-server failure block inference. Gateway failures log their exception class without request bodies. If container GPU queries fail while host queries succeed, recreate the affected container and verify GPU visibility before retrying inference.
+
 If Docker Hub is unavailable, `deploy/ollama-runtime.Dockerfile` packages the official Linux release archive into the existing application base image. The archive must match the size and SHA-256 digest published by the corresponding GitHub release asset before building; model weights are not included. Replacing the shared host installation was rejected because it would change the runtime used by unrelated applications.

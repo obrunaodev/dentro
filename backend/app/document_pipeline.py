@@ -37,6 +37,19 @@ def _page_versions(repo, digest):
     return pages
 
 
+def _record_vision_recovery(repo, job, digest, page, check, previous):
+    # Infrastructure failures are retryable explicitly; retain their evidence before replacing the current result.
+    prior_page, prior_check = previous
+    history = [*prior_page.get('transport_failures', []),
+               {'validation': prior_check, 'job_id': job['id']}]
+    with repo.connection() as db:
+        verify_lease(db, job)
+        db.execute('''UPDATE document_page_versions SET payload=?,validation=?
+            WHERE digest=? AND page=? AND stage='vision' AND policy_version=?''',
+            (json.dumps({**page, 'transport_failures': history}, ensure_ascii=False), json.dumps(check),
+             digest, page['page'], POLICY_VERSION))
+
+
 def native_state(repo, job, path, digest, total):
     """Extract native pages once, retaining blank pages and checking physical page boundaries."""
     reader = PdfReader(path)
@@ -218,14 +231,19 @@ def advance_vision(repo, job):
         stages = _page_versions(repo, digest).get(number)
         if stages is None or not set(STAGES[:-1]).issubset(stages):
             return None
-        if 'vision' not in stages:
+        previous = stages.get('vision')
+        transport_failure = previous is not None and previous[1].get('reason') == 'vision_retries_exhausted'
+        if previous is None or transport_failure:
             try:
                 page = vision_stage(str(source), number)
                 check = page_quality(page, 'vision', stages['native'][0])
             except (ExtractionError, ValueError, KeyError) as error:
                 page = {'page': number, 'text': '', 'extraction_method': 'vision'}
                 check = {'accepted': False, 'stage': 'vision', 'reason': type(error).__name__, 'detail': str(error)[:300]}
-            _record_pages(repo, job, digest, [('vision', page, check)])
+            if transport_failure:
+                _record_vision_recovery(repo, job, digest, page, check, previous)
+            else:
+                _record_pages(repo, job, digest, [('vision', page, check)])
         result = _finish_vision(repo, job, digest, len(body), cache)
     return {'vision_page': number, 'status': result['status']}
 

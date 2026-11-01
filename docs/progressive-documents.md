@@ -36,6 +36,8 @@ Source runs record `materialized_at` only after document registration, instituti
 
 The browser shows quarantine, vision-wait and download-pause counts. Detailed retained-document checks are backend-only at authenticated `GET /api/admin/document-processing?state=quarantined` (also `processing`, `waiting_vision`, `validated`), limited to 20 documents and 100 page checks per document. No discard button is introduced. When an extraction defect is fixed, a deliberate quality-policy version change creates new job identities and keeps earlier candidate evidence and failed jobs intact. Unrelated source-discovery failures are not erased by this pipeline.
 
+After repairing infrastructure, an engineer can explicitly retry exhausted vision transport jobs. Their current failure marker permits another request; the replacement result retains previous transport-failure checks in `payload.transport_failures`. A rejected model transcription is not retried this way, and recovery does not bypass page-quality verification.
+
 Versioned extraction keys revalidate existing archives in bounded batches. Classification version 12 gates archived full PDFs on completed quality validation when `DENTRO_REQUIRE_VALIDATED_PDF=1`. Partial reassessments preserve established catalog cards under the existing publication policy. Scope-bound isolated acts and selected gazette pages retain their established readers; they are not expanded into unrelated full editions.
 
 ## Download backpressure

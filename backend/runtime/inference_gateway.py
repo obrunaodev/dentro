@@ -1,5 +1,6 @@
 """Serialize local inference and release model memory before another workload runs."""
 import json
+import errno
 import os
 import subprocess
 import time
@@ -33,7 +34,15 @@ def release_models():
     if auxiliary and auxiliary not in upstreams:
         upstreams.append(auxiliary)
     for base in upstreams:
-        for model in ollama_request('/api/ps', base=base)['models']:
+        try:
+            models = ollama_request('/api/ps', base=base)['models']
+        except URLError as error:
+            # A stopped optional server has no resident models; unknown failures still block admission.
+            if base == auxiliary and isinstance(error.reason, OSError) and error.reason.errno == errno.ECONNREFUSED:
+                print('Optional model server is stopped; continuing GPU capacity checks', flush=True)
+                continue
+            raise
+        for model in models:
             ollama_request('/api/generate', {'model': model['name'], 'keep_alive': 0, 'stream': False}, base=base)
         deadline = time.monotonic() + 30
         while ollama_request('/api/ps', base=base)['models']:
@@ -118,6 +127,7 @@ class Handler(BaseHTTPRequestHandler):
             print(f'Ollama request failed: HTTP {status}', flush=True)
             self._send(503 if status == 503 else 502, {'error': 'Ollama request failed'})
         except (ValueError, OSError, URLError, subprocess.SubprocessError) as error:
+            print(f'Inference gateway failed: {type(error).__name__}', flush=True)
             self._send(502, {'error': type(error).__name__})
 
     def _send(self, status, payload):

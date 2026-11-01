@@ -250,6 +250,18 @@ class ProgressiveDocumentTest(unittest.TestCase):
         self.assertEqual(self.queue.get(job['job_key'])['state'], 'dead')
         self.assertEqual(stored_document(self.repo, document['sha256'])['status'], 'quarantined')
         self.assertTrue((self.root / 'source-archive' / document['archive_key']).exists())
+        self.assertTrue(self.queue.retry(job['id']))
+        retried = self.queue.claim(['document_vision'])
+        content = json.dumps({'text': 'Uncertain recovered content from the image.', 'uncertain': True})
+        response = io.BytesIO(json.dumps({'message': {'content': content}}).encode())
+        with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
+                patch('app.document_stages.urlopen', return_value=response):
+            self.assertEqual(advance_vision(self.repo, retried)['status'], 'quarantined')
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload,validation FROM document_page_versions WHERE stage='vision'").fetchone()
+        self.assertEqual(json.loads(row['validation'])['reason'], 'vision_not_independently_verified')
+        self.assertEqual(json.loads(row['payload'])['transport_failures'][0]['validation']['reason'],
+                         'vision_retries_exhausted')
 
     def test_storage_backpressure_preserves_attempts_and_collection_checkpoint(self):
         self.register()
