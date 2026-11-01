@@ -46,6 +46,20 @@ def _file_digest(path, modified, size):
     return digest.hexdigest()
 
 
+def _recognize_image(engine, image, language, run):
+    candidates = []
+    for mode in ('3', '6', '11'):
+        output = run([engine, image, 'stdout', '-l', language, '--psm', mode, 'tsv'])
+        text, confidence = _recognized_lines(output)
+        candidates.append((text, confidence))
+        if confidence >= 75 and not page_needs_ocr(text):
+            break
+        # Short but confident text can be a legitimate sparse page; do not repeat it.
+        if mode == '3' and confidence >= 90 and text.strip():
+            break
+    return max(candidates, key=lambda item: item[1] * min(40, sum(c.isalpha() for c in item[0])))
+
+
 def recognize_page(path, page, run, cached_only=False):
     """Render and recognize one page, caching text by document content and OCR settings."""
     if not isinstance(path, str) or type(page) is not int or page < 1 or not callable(run) or type(cached_only) is not bool:
@@ -56,7 +70,7 @@ def recognize_page(path, page, run, cached_only=False):
     language = os.environ.get('DENTRO_OCR_LANGUAGES', 'por+eng')
     stamp = Path(path).stat()
     digest = _file_digest(path, stamp.st_mtime_ns, stamp.st_size)
-    identity = hashlib.sha256(f'{digest}:{page}:{language}:v1'.encode()).hexdigest()
+    identity = hashlib.sha256(f'{digest}:{page}:{language}:v2'.encode()).hexdigest()
     root = Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'ocr-cache'
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     cached = root / (identity + '.json')
@@ -70,8 +84,7 @@ def recognize_page(path, page, run, cached_only=False):
     with tempfile.TemporaryDirectory(prefix='dentro-ocr-') as directory:
         prefix = str(Path(directory) / 'page')
         run([render, '-f', str(page), '-l', str(page), '-r', '300', '-scale-to', '5000', '-singlefile', '-png', path, prefix])
-        output = run([engine, prefix + '.png', 'stdout', '-l', language, '--psm', '3', 'tsv'])
-    text, confidence = _recognized_lines(output)
+        text, confidence = _recognize_image(engine, prefix + '.png', language, run)
     result = {'text': text, 'confidence': round(confidence, 2)}
     fd, temporary = tempfile.mkstemp(dir=root)
     try:

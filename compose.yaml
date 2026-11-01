@@ -51,6 +51,7 @@ services:
       DENTRO_SECURE_COOKIE: ${DENTRO_SECURE_COOKIE:-1}
       DENTRO_OLLAMA_URL: ${DENTRO_OLLAMA_URL:-http://inference:8001}
       DENTRO_OLLAMA_MODEL: ${DENTRO_OLLAMA_MODEL:-qwen3.6:35b-a3b}
+      DENTRO_SEMANTIC_URL: ${DENTRO_SEMANTIC_URL:-}
     ports:
       - "127.0.0.1:${DENTRO_API_PORT:-8000}:8000"
     extra_hosts:
@@ -135,6 +136,65 @@ services:
     <<: *worker
     command: ["python", "-m", "app.worker", "--kind", "coverage", "--concurrency", "1"]
 
+  extraction-worker:
+    <<: *worker
+    image: ${DENTRO_EXTRACTION_IMAGE:-${DENTRO_IMAGE:-dentro-runtime:local}}
+    command: ["python", "-m", "app.worker", "--kind", "extraction", "--concurrency", "1"]
+    environment:
+      <<: *worker_environment
+      DENTRO_PDF_LAYOUT: ${DENTRO_PDF_LAYOUT:-0}
+      DOCLING_ARTIFACTS_PATH: /models
+      CUDA_VISIBLE_DEVICES: ""
+      OMP_NUM_THREADS: 2
+      HF_HUB_OFFLINE: 1
+      DENTRO_SEMANTIC_URL: ${DENTRO_SEMANTIC_URL:-}
+    volumes:
+      - app_data:/data
+      - extraction_models:/models:ro
+    cpus: 2
+    mem_limit: 4g
+    depends_on:
+      registry-init:
+        condition: service_completed_successfully
+      document-model-init:
+        condition: service_completed_successfully
+        required: false
+
+  semantic-search:
+    <<: *worker
+    profiles: [layout]
+    image: ${DENTRO_EXTRACTION_IMAGE:-${DENTRO_IMAGE:-dentro-runtime:local}}
+    command: ["uvicorn", "app.semantic_service:app", "--host", "0.0.0.0", "--port", "8002"]
+    environment:
+      <<: *worker_environment
+      DENTRO_EMBEDDING_PATH: /models/retrieval
+      CUDA_VISIBLE_DEVICES: ""
+      HF_HUB_OFFLINE: 1
+      OMP_NUM_THREADS: 1
+    volumes:
+      - app_data:/data
+      - extraction_models:/models:ro
+    cpus: 1
+    mem_limit: 2g
+    depends_on:
+      registry-init:
+        condition: service_completed_successfully
+      document-model-init:
+        condition: service_completed_successfully
+
+  document-model-init:
+    profiles: [layout]
+    image: ${DENTRO_EXTRACTION_IMAGE:-${DENTRO_IMAGE:-dentro-runtime:local}}
+    command: ["python", "-m", "runtime.document_models"]
+    environment:
+      DOCLING_ARTIFACTS_PATH: /models
+      HF_HUB_OFFLINE: 0
+    volumes:
+      - extraction_models:/models
+    cpus: 1
+    mem_limit: 2g
+    restart: "no"
+
   discovery-worker:
     <<: *worker
     command: ["python", "-m", "app.worker", "--kind", "discovery", "--concurrency", "1"]
@@ -154,6 +214,7 @@ services:
       - "host.docker.internal:host-gateway"
 
 volumes:
+  extraction_models:
   model_metadata:
   postgres_data:
   app_data:

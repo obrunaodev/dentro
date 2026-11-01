@@ -44,6 +44,19 @@ export function CollectionCoverage({ onCatalogChange, catalogRevision, preferenc
       <div><strong>{coverage.published_contests}</strong><span>CONCURSOS NO CATÁLOGO</span></div>
     </div>
     <p>A coleta consulta suas fontes cadastradas e os links oficiais observados nelas. Cada concurso reúne as evidências confirmadas nas fontes; os números não comprovam cobertura de todos os órgãos.</p>
+    {coverage.extraction && <div aria-label="Processamento de PDFs">
+      <p>PDFs oficiais do acervo compartilhado: {coverage.extraction.statuses.filter(item => item.status === 'extracted').reduce((sum, item) => sum + item.documents, 0)} com leitura concluída · {coverage.extraction.statuses.filter(item => item.status !== 'extracted').reduce((sum, item) => sum + item.documents, 0)} com processamento pendente ou incompleto.</p>
+      {coverage.extraction.failed_jobs > 0 && <p role="status">{coverage.extraction.failed_jobs} documentos atingiram o limite de tentativas. A extração precisa de correção técnica; não serão tratados como totalmente lidos.</p>}
+      {!!coverage.extraction.semantic_indexing?.length && <p>Busca por significado: {coverage.extraction.semantic_indexing.filter(item => item.state === 'succeeded').reduce((sum, item) => sum + item.documents, 0)} documentos preparados · {coverage.extraction.semantic_indexing.filter(item => item.state === 'queued' || item.state === 'running').reduce((sum, item) => sum + item.documents, 0)} aguardando ou em processamento · {coverage.extraction.semantic_indexing.filter(item => item.state === 'dead').reduce((sum, item) => sum + item.documents, 0)} com falha. A busca por termos continua disponível.</p>}
+    </div>}
+    <details><summary>Períodos consultados e leitura por fonte</summary>
+      <p>O período informa a busca executada, não comprova que todas as edições existentes foram encontradas.</p>
+      {coverage.sources.map(source => <div className="run-row" key={source.source_id}>
+        <strong>{source.label || source.source_id}</strong>
+        <span>{source.search_window?.start_date ? `${source.search_window.start_date} a ${source.search_window.end_date}` : 'Período não informado pela fonte'}</span>
+        <p>{source.search_window?.listing_complete === true ? 'Paginação da busca concluída' : 'Conclusão da busca ainda não comprovada'} · {source.extracted_documents}/{source.unique_documents} documentos com texto completo · {source.pending_downloads ?? 0} downloads para repetir.</p>
+      </div>)}
+    </details>
     {coverage.configured_sources !== undefined && <p>{coverage.configured_sources} fontes configuradas para sua pesquisa. As contagens de publicações e documentos representam o acervo coletado.</p>}
     {!!coverage.gaps?.length && <details className="coverage-gaps"><summary>Fontes pendentes ou incompletas · {coverage.gaps.length}</summary>
       <p>Uma fonte pendente ou incompleta não confirma ausência de concursos na região.</p>

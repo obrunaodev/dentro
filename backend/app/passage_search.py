@@ -1,11 +1,13 @@
 """Rank authorized PDF passages with term rarity and page diversity."""
 import math
+import hashlib
 import json
 import re
 import unicodedata
 from collections import Counter
 from functools import lru_cache
 from pathlib import Path
+from .semantic_search import semantic_scores
 
 _STOPWORDS = set('a ao aos as com como da das de do dos e em entre essa esse esta este foi há na nas no nos o os ou para pela pelas pelo pelos por qual quais que se seu seus sua suas um uma quando onde quanto quais the is of on in to and what which'.split())
 
@@ -25,7 +27,10 @@ def terms(text):
     return words
 
 
-def _passages(documents):
+def document_passages(documents):
+    """Yield page-located chunks with stable evidence hashes for search and indexing."""
+    if not isinstance(documents, list):
+        raise ValueError('Invalid authorized documents')
     for document in documents:
         if not isinstance(document, dict) or any(not isinstance(document.get(key), str) for key in ('id', 'title')) or not isinstance(document.get('pages'), list):
             raise ValueError('Invalid authorized document')
@@ -34,9 +39,22 @@ def _passages(documents):
                 raise ValueError('Invalid authorized page')
             text = page['text'].strip()
             for offset in range(0, len(text), 1600):
-                chunk = text[max(0, offset - 200):offset + 1800]
+                start, end = max(0, offset - 200), min(len(text), offset + 1800)
+                # Keep complete layout lines where possible, especially salary table rows.
+                if start:
+                    boundary = text.find('\n', start, min(offset, len(text)))
+                    if boundary != -1:
+                        start = boundary + 1
+                boundary = text.rfind('\n', offset + 1400, end)
+                if end < len(text) and boundary != -1:
+                    end = boundary
+                chunk = text[start:end]
                 yield {'document_id': document['id'], 'title': document['title'], 'page': page['page'],
                        'text': chunk, 'offset': offset, 'tokens': Counter(terms(chunk)),
+                       'evidence': {'start_char': start, 'end_char': end,
+                           'text_sha256': hashlib.sha256(chunk.encode()).hexdigest(),
+                           **{key: document[key] for key in ('sha256', 'url', 'published_at') if key in document},
+                           **{key: page[key] for key in ('extraction_method', 'ocr_confidence') if key in page}},
                        'primary': document.get('is_primary_notice') is True}
 
 
@@ -67,7 +85,7 @@ def select_passages(question, documents, budget=24000):
     related_groups = [group for group in _related_search_terms() if query & group]
     for group in related_groups:
         query.update(group)
-    passages = list(_passages(documents))
+    passages = list(document_passages(documents))
     if not passages:
         return []
     frequency = Counter(token for passage in passages for token in passage['tokens'])
@@ -83,16 +101,26 @@ def select_passages(question, documents, budget=24000):
         passage['intent_matches'] = sum(bool(group & passage['tokens'].keys()) for group in related_groups)
     ranked = sorted(passages, key=lambda passage: (passage['intent_matches'],
                     passage['primary'] if related_groups else False, passage['score']), reverse=True)
+    semantic = semantic_scores(question, passages)
+    semantic_order = {digest: index for index, digest in enumerate(sorted(semantic, key=semantic.get, reverse=True), 1)}
+    lexical_order = {id(passage): index for index, passage in enumerate(ranked, 1)}
+    if semantic:
+        ranked.sort(key=lambda passage: (passage['intent_matches'], passage['primary'] if related_groups else False,
+            1 / (60 + lexical_order[id(passage)]) + (1 / (60 + semantic_order[passage['evidence']['text_sha256']])
+                if passage['evidence']['text_sha256'] in semantic_order else 0)), reverse=True)
     has_matches = any(passage['score'] > 0 for passage in ranked)
     selected, used, per_page, seen = [], 0, Counter(), set()
     for passage in ranked:
         key = (passage['document_id'], passage['page'])
         fingerprint = ' '.join(passage['text'].split())
-        if fingerprint in seen or per_page[key] >= 2 or has_matches and passage['score'] == 0:
+        semantic_rank = semantic_order.get(passage['evidence']['text_sha256'])
+        if (fingerprint in seen or per_page[key] >= 2
+                or has_matches and passage['score'] == 0 and (semantic_rank is None or semantic_rank > 16)):
             continue
         if used + len(passage['text']) > budget:
             continue
-        selected.append({key: value for key, value in passage.items() if key not in ('tokens', 'offset', 'primary', 'intent_matches')})
+        selected.append({**{key: value for key, value in passage.items() if key not in ('tokens', 'offset', 'primary', 'intent_matches')},
+                         'retrieval_mode': 'hybrid' if semantic else 'keyword'})
         used += len(passage['text'])
         per_page[key] += 1
         seen.add(fingerprint)

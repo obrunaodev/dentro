@@ -189,6 +189,8 @@ def catalog(request: Request = None):
 def collection_coverage(request: Request = None):
     """Expose unique collection counts and historical progress without internal cursors."""
     coverage, statuses = COVERAGE_CACHE.read(REPO)
+    from .extraction_jobs import extraction_summary
+    coverage['extraction'] = extraction_summary(REPO)
     published = catalog(request)
     coverage['published_contests'] = len(published['items'])
     coverage['catalog_revision'] = published['catalog_revision']
@@ -196,6 +198,9 @@ def collection_coverage(request: Request = None):
     definitions = configured_targets(REPO, user['id']) if user else []
     selected = {item['id'] for item in definitions}
     coverage['sources'] = [item for item in coverage['sources'] if item['source_id'] in selected]
+    labels = {item['id']: item['label'] for item in definitions}
+    for source in coverage['sources']:
+        source['label'] = labels[source['source_id']]
     coverage['configured_sources'] = len(definitions)
     coverage['gaps'] = collection_gaps(definitions, statuses)
     if user is not None:
@@ -491,7 +496,7 @@ def chat(body: ChatRequest, request: Request):
                 raise HTTPException(status_code=404, detail='Documento oficial não pertence a este concurso.')
             official = [document for document in official if document['id'] in body.official_document_ids]
         try:
-            official = [refresh_pdf_text(document, extract=True) for document in official]
+            official = [refresh_pdf_text(document) for document in official]
         except (OSError, ValueError, ExtractionError) as error:
             raise HTTPException(status_code=503, detail='Não foi possível atualizar a extração do PDF oficial.') from error
         selected.extend(document for document in official if document.get('pages'))
@@ -501,7 +506,7 @@ def chat(body: ChatRequest, request: Request):
         if not any(document.get('pages') for document in official):
             context_notice = 'Os documentos oficiais selecionados ainda não possuem texto extraído.'
         elif any(document.get('status') in ('needs_ocr', 'extracted_partial') for document in official):
-            context_notice = 'Há páginas com leitura incompleta. A resposta usa somente o texto recuperado; outra tentativa continua o OCR em lotes.'
+            context_notice = 'Há páginas com leitura incompleta. A resposta usa somente o texto recuperado; o processamento continua em segundo plano e falhas aparecem na cobertura da coleta.'
     profile_text = REPO.get_profile(user['id'])
     if body.include_profile and profile_text:
         selected.append({'id': 'profile', 'title': 'Perfil privado',

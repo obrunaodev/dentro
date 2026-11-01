@@ -20,7 +20,7 @@ from pypdf import PdfReader
 reader = PdfReader(sys.argv[1])
 if reader.is_encrypted:
     raise ValueError("encrypted PDF")
-for number in range(min(len(reader.pages), 1000)):
+for number in range(len(reader.pages)):
     text = reader.pages[number].extract_text() or ""
     sys.stdout.write(text.replace("\\f", " ") + "\\f")
 '''
@@ -61,7 +61,7 @@ def extract_pdf(path: str) -> tuple[str, list[dict]]:
         raise ValueError("Invalid PDF path")
     executable = shutil.which('pdftotext')
     if executable:
-        command = [executable, '-enc', 'UTF-8', '-f', '1', '-l', '1000', path, '-']
+        command = [executable, '-layout', '-enc', 'UTF-8', path, '-']
     elif importlib.util.find_spec('pypdf'):
         command = [sys.executable, '-X', 'utf8', '-c', _PYPDF_RUNNER, path]
     else:
@@ -104,5 +104,5 @@ def _recover_pages(path, pages):
                 unresolved = True
         if text:
             indexed.append({'page': number, 'text': text, **metadata})
-    status = 'needs_ocr' if not indexed else 'extracted_partial' if unresolved or len(pages) >= 1000 else 'extracted'
+    status = 'needs_ocr' if not indexed else 'extracted_partial' if unresolved else 'extracted'
     return status, indexed

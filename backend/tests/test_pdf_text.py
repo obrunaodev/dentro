@@ -7,6 +7,15 @@ from app.pdf_text import ExtractionError, extract_pdf
 
 
 class PdfExtractionTest(unittest.TestCase):
+    def test_native_extraction_does_not_silently_stop_at_one_thousand_pages(self):
+        text = 'Publicacao oficial com texto digital suficiente para leitura completa.'
+        with patch('app.pdf_text.shutil.which', return_value='/usr/bin/pdftotext'), \
+             patch('app.pdf_text._bounded_output', return_value=((text + '\f') * 1001).encode()) as output:
+            status, pages = extract_pdf('/private/long.pdf')
+        self.assertEqual(status, 'extracted')
+        self.assertEqual(len(pages), 1001)
+        self.assertNotIn('-l', output.call_args.args[0])
+        self.assertIn('-layout', output.call_args.args[0])
     def test_missing_binary_is_explicit(self):
         with patch('app.pdf_text.shutil.which', return_value=None), \
              patch('app.pdf_text.importlib.util.find_spec', return_value=None):

@@ -37,7 +37,7 @@ Fontes e pesquisas idênticas podem compartilhar trabalho. Pesquisas diferentes 
 
 O crawler consulta fontes cadastradas e segue links públicos observados para atos, instituições, organizadoras e PDFs. Não constrói URLs de bancas por suposição. Downloads usam HTTPS verificado, recusam destinos privados e têm limites de tamanho. Arquivos originais, SHA-256, URL, página, data e origem dos links ficam preservados em armazenamento privado.
 
-PDFs com texto são extraídos com `pdftotext` ou `pypdf`; digitalizações sem texto são sinalizadas como necessitando OCR. A classificação exige evidências de concurso, cargo, vínculo e escopo. Documentos ausentes, limites de ato incertos e contradições mantêm registros em revisão. Termos de cargos são tratados como texto literal. Uma preferência individual sem correspondência não invalida fatos comprovados para outra conta.
+PDFs com texto são extraídos com `pdftotext -layout` ou `pypdf`; páginas digitalizadas usam Tesseract em português e inglês, com tentativas de segmentação alternativas quando a leitura é fraca. A extração não corta silenciosamente documentos na página 1.000. A classificação exige evidências de concurso, cargo, vínculo e escopo. Documentos ausentes, limites de ato incertos e contradições mantêm registros em revisão. Termos de cargos são tratados como texto literal. Uma preferência individual sem correspondência não invalida fatos comprovados para outra conta.
 
 O agendador grava trabalhos no PostgreSQL; contêineres separados executam lotes limitados com duas tarefas simultâneas de coleta por padrão. Fontes concluídas são verificadas diariamente; pendências retomam em rodadas menores e falhas têm nova tentativa. **Buscar atualizações** grava uma solicitação persistente. A interface preserva filtros e detalhes durante atualizações; não há recarga periódica da página.
 
@@ -65,7 +65,25 @@ Entre como administrador e abra **Administração → Confirmar publicadores ofi
 
 A confirmação identifica o publicador; não corrige o leitor. O bloco **Leitura pelo crawler · Responsabilidade da engenharia** mostra amostras, arquivos e falhas técnicas separadamente. Uma fonte confirmada só oferece coleta quando tem uma configuração disponível. **Solicitar novo teste de leitura** envia trabalho para o servidor; **Atualizar lista** consulta o resultado sem recarregar a página. As escolhas da pesquisa pessoal permanecem preservadas.
 
-O leitor agora reconhece PDFs observados em campos ocultos, recursos embutidos, parâmetros de URL e links de download. Manuais não comprovam edições do diário. Resultados do leitor anterior são novamente verificados. OCR de digitalizações ainda não foi implementado; sites inacessíveis ou interfaces sem suporte continuam mostrando o motivo técnico, sem exigir que o administrador edite JSON.
+O leitor reconhece PDFs observados em campos ocultos, recursos embutidos, parâmetros de URL e links de download. Manuais não comprovam edições do diário. Resultados do leitor anterior são novamente verificados. Digitalizações passam por OCR; sites inacessíveis ou interfaces sem suporte continuam mostrando o motivo técnico, sem exigir que o administrador edite JSON.
+
+## Extração e busca em CPU
+
+`extraction-worker` continua a leitura de PDFs oficiais arquivados sem depender de consultas ao chatbot. `extraction_documents` registra páginas legíveis, páginas ainda não recuperadas e estado por arquivo; a fila conserva tentativas e falhas. A varredura de arquivos antigos avança por um cursor PostgreSQL persistente. Atos isolados e seleções de páginas não são expandidos para o diário inteiro. O chatbot lê somente texto já armazenado. Depois da recuperação completa, o trabalhador reclassifica a evidência original, preservando sua data, e atualiza o catálogo.
+
+A imagem opcional de documentos acrescenta Docling 2.145.0 para recuperar tabelas, ordem de leitura e coordenadas. Cada execução processa até duas páginas e salva um cache por página; retomadas reutilizam o trabalho anterior. A estrutura completa fica em `app_data/layout-cache`; o cache de consulta conserva texto, referências e resumo da estrutura. O contêiner tem limite de dois núcleos e 4 GiB, sem GPU.
+
+`semantic-search` usa o mesmo ambiente de dependências e um modelo E5 multilíngue fixado por revisão, com um núcleo e 2 GiB. Vetores de trechos ficam em `passage_embeddings`, associados ao hash do texto e à revisão do modelo. A busca combina palavras e similaridade apenas entre trechos dos documentos autorizados para a consulta. O serviço não retorna texto de outros documentos. Indexação tem trabalhos separados; indisponibilidade desse serviço mantém a busca por termos funcionando. Os pesos de extração e busca somam aproximadamente 1,19 GB e ficam em `extraction_models`; inicialização permite download, execução normal usa arquivos locais.
+
+Para habilitar essa imagem, construa primeiro a imagem normal da aplicação e depois:
+
+```sh
+docker build -f deploy/document-worker.Dockerfile --build-arg DENTRO_BASE_IMAGE=dentro-runtime:local -t dentro-documents:local .
+```
+
+Configure `DENTRO_EXTRACTION_IMAGE=dentro-documents:local`, `DENTRO_PDF_LAYOUT=1` e `DENTRO_SEMANTIC_URL=http://semantic-search:8002` no ambiente do Compose. Execute `docker compose --profile layout up -d`; `document-model-init` prepara os modelos antes dos serviços que dependem deles. A API de busca semântica não publica porta no host.
+
+O painel de cobertura mostra períodos consultados, paginação, downloads pendentes e progresso da extração e da indexação. Esses indicadores descrevem trabalho observado: não comprovam que todas as edições existentes foram descobertas. Respostas do assistente incluem os trechos citados para conferência; citações não equivalem a validação automática de cada interpretação.
 
 ## Executar
 

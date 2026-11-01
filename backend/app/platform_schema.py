@@ -1,6 +1,20 @@
 """Shared persistent registry and job contracts for PostgreSQL and local test storage."""
 
 SCHEMA = '''
+CREATE TABLE IF NOT EXISTS passage_embeddings (
+    model TEXT NOT NULL, text_sha256 TEXT NOT NULL, vector TEXT NOT NULL,
+    PRIMARY KEY(model,text_sha256)
+);
+CREATE TABLE IF NOT EXISTS extraction_documents (
+    archive_key TEXT PRIMARY KEY, job_key TEXT UNIQUE NOT NULL, document TEXT NOT NULL, status TEXT NOT NULL,
+    readable_pages INTEGER NOT NULL DEFAULT 0, total_pages INTEGER,
+    processed_pages INTEGER NOT NULL DEFAULT 0,
+    unresolved_pages TEXT NOT NULL DEFAULT '[]', updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS extraction_scan (
+    id INTEGER PRIMARY KEY CHECK(id=1), observation_id BIGINT NOT NULL
+);
+INSERT INTO extraction_scan(id,observation_id) VALUES(1,0) ON CONFLICT(id) DO NOTHING;
 CREATE TABLE IF NOT EXISTS reference_datasets (
     name TEXT PRIMARY KEY, payload TEXT NOT NULL, imported_at TEXT NOT NULL
 );

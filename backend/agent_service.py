@@ -95,4 +95,7 @@ def answer_question(question: str, documents: list[dict], *, ollama_url: str, mo
     citations = list({(references[number]["document_id"], references[number]["page"]): references[number]
                       for number in cited if number in references}.values())
     unsupported = not citations or any(number not in references for number in cited)
-    return {"answer": answer.strip(), "citations": citations, "unsupported_citations": unsupported}
+    evidence = [{**references[number], 'text': passages[int(number) - 1]['text'],
+                 **passages[int(number) - 1]['evidence']} for number in cited if number in references]
+    return {"answer": answer.strip(), "citations": citations, "unsupported_citations": unsupported,
+            'evidence': evidence, 'retrieval_mode': passages[0]['retrieval_mode']}

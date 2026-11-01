@@ -23,6 +23,22 @@ class OCRTest(unittest.TestCase):
         self.addCleanup(environment.stop)
 
     @unittest.skipUnless(shutil.which('pdftoppm') and shutil.which('tesseract'), 'OCR binaries required')
+    def test_more_than_twenty_scanned_pages_resume_from_the_cached_batch(self):
+        writer = PdfWriter()
+        for _ in range(21):
+            writer.append(str(FIXTURES / 'scanned_official_act.pdf'))
+        path = self.folder / 'long-scanned.pdf'
+        with path.open('wb') as stream:
+            writer.write(stream)
+        first_status, first_pages = extract_pdf(str(path))
+        self.assertEqual(first_status, 'extracted_partial')
+        self.assertEqual(len(first_pages), 20)
+        second_status, second_pages = extract_pdf(str(path))
+        self.assertEqual(second_status, 'extracted')
+        self.assertEqual([page['page'] for page in second_pages], list(range(1, 22)))
+        self.assertTrue(all('CONCURSO' in page['text'] for page in second_pages))
+
+    @unittest.skipUnless(shutil.which('pdftoppm') and shutil.which('tesseract'), 'OCR binaries required')
     def test_real_scanned_official_publication_is_read_in_portuguese(self):
         status, pages = extract_pdf(str(FIXTURES / 'scanned_official_act.pdf'))
         self.assertEqual(status, 'extracted')
@@ -77,3 +93,23 @@ class OCRTest(unittest.TestCase):
             self.assertTrue(recognize_page(str(path), 1, run, cached_only=True)['cached'])
             self.assertIsNone(recognize_page(str(path), 2, run, cached_only=True))
             self.assertEqual(len(requests), 2)
+
+    def test_low_quality_ocr_retries_a_different_page_layout_and_caches_the_best(self):
+        path = self.folder / 'layout.pdf'
+        path.write_bytes(b'%PDF layout fixture')
+        modes = []
+        def run(command):
+            if command[0] != 'tesseract':
+                return b''
+            mode = command[command.index('--psm') + 1]
+            modes.append(mode)
+            text = 'ilegivel' if mode == '3' else 'CONCURSO PUBLICO CARGOS TECNOLOGIA INFORMACAO INSCRICOES ABERTAS'
+            confidence = '20' if mode == '3' else '95'
+            return ('page_num\tblock_num\tpar_num\tline_num\tconf\ttext\n1\t1\t1\t1\t' + confidence + '\t' + text + '\n').encode()
+        with patch('app.pdf_ocr.shutil.which', side_effect=lambda command: command):
+            result = recognize_page(str(path), 1, run)
+            cached = recognize_page(str(path), 1, run)
+        self.assertEqual(modes, ['3', '6'])
+        self.assertIn('TECNOLOGIA', result['text'])
+        self.assertEqual(result['confidence'], 95)
+        self.assertTrue(cached['cached'])

@@ -1,11 +1,13 @@
 import hashlib
+import gzip
+import json
 import os
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from app.pdf_refresh import refresh_pdf_text
+from app.pdf_refresh import EXTRACTION_VERSION, refresh_pdf_text
 from app.pdf_text import ExtractionError
 
 
@@ -52,3 +54,16 @@ class ArchivedPDFRefreshTest(unittest.TestCase):
         for key in ('../private/file', '/etc/passwd', None):
             document = {**self.document, 'archive_key': key}
             self.assertEqual(refresh_pdf_text(document, extract=True), document)
+
+    def test_partial_layout_enrichment_preserves_other_readable_native_pages(self):
+        original = {**self.document, 'status': 'extracted', 'pages': [
+            {'page': 1, 'text': 'Native salary table'}, {'page': 2, 'text': 'Readable native deadline'}]}
+        cache = self.folder / 'pdf-text-cache' / f'{self.digest}-v{EXTRACTION_VERSION}.json.gz'
+        cache.parent.mkdir()
+        cache.write_bytes(gzip.compress(json.dumps({'status': 'extracted_partial', 'pages': [
+            {'page': 1, 'text': 'Structured salary table', 'extraction_method': 'docling'}]}).encode()))
+        result = refresh_pdf_text(original)
+        self.assertEqual([page['page'] for page in result['pages']], [1, 2])
+        self.assertEqual(result['pages'][0]['text'], 'Structured salary table')
+        self.assertEqual(result['pages'][1]['text'], 'Readable native deadline')
+        self.assertEqual(result['status'], 'extracted_partial')

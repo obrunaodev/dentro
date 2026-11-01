@@ -13,6 +13,7 @@ from .scheduler import due_sources, _backfill_due
 from .source_registry import SourceRegistry
 from .discovery_registry import DiscoveryRegistry
 from .research_workflow import dispatch_research
+from .extraction_jobs import dispatch_extraction
 
 
 def dispatch(repo, now=None):
@@ -21,6 +22,7 @@ def dispatch(repo, now=None):
     if not isinstance(now, datetime) or now.tzinfo is None:
         raise ValueError('Dispatcher time must include a timezone')
     queue = JobQueue(repo, clock=lambda: now.timestamp())
+    dispatch_extraction(repo, queue, int(now.timestamp()))
     active = {entry['id']: entry for entry in configured_targets(repo)}
     due = set(due_sources(repo, now))
     requests = repo.pending_collection_refreshes()

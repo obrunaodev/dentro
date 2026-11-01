@@ -56,6 +56,8 @@ export interface CatalogItem {
 }
 
 export interface CollectionCoverage {
+  extraction?: { statuses: { status: string; documents: number; readable_pages: number | null; total_pages: number | null }[]; failed_jobs: number;
+    semantic_indexing?: { state: string; documents: number }[] };
   catalog_revision?: string | null;
   configured_sources?: number;
   gaps?: { source_id: string; label: string; status: 'pending' | 'failed' | 'partial' | 'missing'; limitation: string }[];
@@ -63,7 +65,11 @@ export interface CollectionCoverage {
   identified_contests: number; confirmed_it_leads: number; published_contests: number; pending_review_contests: number;
   review_reasons: Record<string, number>;
   sources: { source_id: string; unique_publications: number; unique_documents: number; extracted_documents: number;
+    label?: string;
     pending_parents: number; last_checked_at: string | null;
+    document_statuses?: Record<string, number>;
+    pending_downloads?: number;
+    search_window?: { start_date?: string; end_date?: string; listing_complete?: boolean; pages_processed?: number; failure?: string | null };
     backfill: { windows_completed?: number; windows_total?: number; complete?: boolean } | null }[];
 }
 
@@ -123,6 +129,9 @@ export interface ChatReply {
   citations: { document_id: string; title: string; page: number | string | null; source_url?: string }[];
   context_notice?: string | null;
   unsupported_citations: boolean;
+  retrieval_mode?: 'hybrid' | 'keyword';
+  evidence?: { document_id: string; title: string; page: number | string | null; text: string;
+    url?: string; text_sha256: string; extraction_method?: string }[];
 }
 
 export interface SourceRun {

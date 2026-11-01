@@ -23,6 +23,7 @@ from .job_queue import JobQueue, LeaseLost
 from .postgres import open_repository
 from .scheduler import _run_source, run_backfill_once, run_history_due
 from .snapshot import export_snapshot
+from .extraction_jobs import extract_archive, scan_archives, index_archive
 
 
 def _heartbeat(queue, job, stopping, seconds):
@@ -36,8 +37,17 @@ def _heartbeat(queue, job, stopping, seconds):
 
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
-    if not isinstance(job, dict) or job.get('kind') not in ('collection', 'history', 'coverage', 'discovery', 'source_validation', 'research', 'source_assessment', 'source_repair'):
+    if not isinstance(job, dict) or job.get('kind') not in ('collection', 'history', 'coverage', 'discovery', 'source_validation', 'research', 'source_assessment', 'source_repair', 'extraction', 'extraction_scan', 'semantic_index'):
         raise ValueError('Unsupported worker job')
+    if job['kind'] == 'semantic_index':
+        return index_archive(repo, job)
+    if job['kind'] == 'extraction':
+        result = extract_archive(repo, job)
+        if result is not None and result['status'] == 'extracted':
+            export_snapshot(repo, snapshot_path)
+        return result
+    if job['kind'] == 'extraction_scan':
+        return scan_archives(repo, job)
     if job['kind'] == 'source_repair':
         return repair_source(repo, job['payload']['source_id'], job)
     if job['kind'] == 'source_assessment':
@@ -101,7 +111,8 @@ def process_job(repo, queue, job, snapshot_path, collector=collect_configured, l
             queue.cancel(job)
             return 'cancelled'
         failed = isinstance(result, dict) and result.get('status') == 'failed'
-        queue.finish(job, 'Collection failed' if failed else None)
+        error = ('Extraction made no readable-page progress' if job['kind'] == 'extraction' else 'Collection failed') if failed else None
+        queue.finish(job, error)
         return 'retry' if failed else 'succeeded'
     except LeaseLost:
         return 'lease_lost'
@@ -120,7 +131,7 @@ def process_job(repo, queue, job, snapshot_path, collector=collect_configured, l
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation', 'agent'), required=True)
+    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation', 'agent', 'extraction'), required=True)
     parser.add_argument('--concurrency', type=int, default=1)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
@@ -131,7 +142,8 @@ def main():
     queue = JobQueue(repo)
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
     kinds = {'collection': ['collection', 'history'], 'coverage': ['coverage'],
-             'discovery': ['discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair']}[args.kind]
+             'discovery': ['discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
+             'extraction': ['extraction', 'extraction_scan', 'semantic_index']}[args.kind]
     stopping, running = threading.Event(), set()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
     signal.signal(signal.SIGINT, lambda *_: stopping.set())

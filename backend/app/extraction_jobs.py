@@ -1,0 +1,191 @@
+"""Finish archived official PDFs through durable CPU jobs, independently of chat."""
+import json
+import hashlib
+import re
+import time
+from pathlib import Path
+import os
+
+from pypdf import PdfReader
+
+from .job_queue import JobQueue, verify_lease
+from .official_context import official_documents
+from .pdf_refresh import EXTRACTION_VERSION, refresh_pdf_text
+from .pdf_ocr import page_needs_ocr
+from .assessment import ASSESSMENT_VERSION
+from .assessment import normalized
+from .catalog_window import contest_age
+from .evidence_text import opening_document
+
+
+def register_documents(repo, observations):
+    """Register authorized full PDFs without expanding isolated diary acts or page selections."""
+    if not isinstance(observations, list) or any(not isinstance(observation, dict) for observation in observations):
+        raise ValueError('Invalid extraction observations')
+    candidates = [{**observation, 'documents': [document for document in observation.get('documents', [])
+                   if document.get('archive_key') and document.get('media_type') == 'application/pdf'
+                   and not _outside_catalog(observation, document)]}
+                  for observation in observations if observation.get('documents')]
+    documents = official_documents([observation for observation in candidates if observation['documents']])
+    with repo.connection() as db:
+        for document in documents:
+            key = document.get('archive_key')
+            if (not isinstance(key, str) or not re.fullmatch(r'[a-z0-9_]+/[a-f0-9]{64}', key)
+                    or document.get('act_isolated') or document.get('act_sha256')
+                    or document.get('kind') in ('gazette_act', 'gazette_page')
+                    or document.get('media_type', '').split(';')[0] != 'application/pdf'):
+                continue
+            # Only identity and provenance enter the queue registry, never entire PDF text.
+            stored = {name: document[name] for name in ('id', 'url', 'title', 'archive_key', 'kind', 'media_type') if name in document}
+            db.execute('''INSERT INTO extraction_documents(archive_key,job_key,document,status,updated_at)
+                VALUES (?,?,?,'pending',?) ON CONFLICT(archive_key) DO NOTHING''',
+                (key, 'extraction:' + hashlib.sha256(key.encode()).hexdigest(),
+                 json.dumps(stored, ensure_ascii=False), int(time.time())))
+
+
+def _outside_catalog(observation, document):
+    if (observation.get('relationship') in ('same_contest', 'similar')
+            or document.get('relationship') in ('same_contest', 'similar')
+            or document.get('kind') == 'amendment' or not opening_document(document, normalized)):
+        return False
+    # A recent download of an old opening notice must not restart its four-year window.
+    age = contest_age({'source_url': document['url']}, [{**observation, 'documents': [document]}])
+    return age['reason'] in ('before_window', 'future_publication')
+
+
+def scan_archives(repo, job):
+    """Backfill existing observations with a persistent keyset cursor, including after restarts."""
+    with repo.connection() as db:
+        verify_lease(db, job)
+        cursor = db.execute('SELECT observation_id FROM extraction_scan WHERE id=1').fetchone()['observation_id']
+        rows = db.execute('''SELECT source_observations.rowid AS id,payload FROM source_observations
+            WHERE source_observations.rowid>? ORDER BY source_observations.rowid LIMIT 100''', (cursor,)).fetchall()
+    for row in rows:
+        register_documents(repo, [json.loads(row['payload'])])
+    if rows:
+        with repo.connection() as db:
+            verify_lease(db, job)
+            db.execute('UPDATE extraction_scan SET observation_id=? WHERE id=1', (rows[-1]['id'],))
+    return {'observations_scanned': len(rows)}
+
+
+def dispatch_extraction(repo, queue, now):
+    """Schedule unfinished extraction without resetting exhausted jobs or repeating complete PDFs."""
+    if type(now) is not int or now < 0:
+        raise ValueError('Invalid extraction dispatch time')
+    with repo.connection() as db:
+        pending = db.execute('''SELECT 1 FROM source_observations WHERE source_observations.rowid>
+            (SELECT observation_id FROM extraction_scan WHERE id=1) LIMIT 1''').fetchone()
+        rows = db.execute("""SELECT extraction_documents.archive_key,extraction_documents.job_key FROM extraction_documents
+            LEFT JOIN worker_jobs ON worker_jobs.job_key=extraction_documents.job_key
+            WHERE extraction_documents.status<>'extracted' AND
+            (worker_jobs.state IS NULL OR worker_jobs.state='succeeded')
+            ORDER BY extraction_documents.updated_at,extraction_documents.archive_key LIMIT 200""").fetchall()
+    if pending:
+        queue.enqueue('extraction_scan', 'extraction_scan', {}, priority=15)
+    for row in rows:
+        key = row['job_key']
+        previous = queue.get(key)
+        if previous is None or now - previous['updated_at'] >= 30:
+            queue.enqueue('extraction', key, {'archive_key': row['archive_key']}, priority=10)
+
+
+def extract_archive(repo, job):
+    """Persist per-page progress; no-progress failures use the queue's bounded retry policy."""
+    _validate_archive_job(job)
+    with repo.connection() as db:
+        verify_lease(db, job)
+        row = db.execute('SELECT * FROM extraction_documents WHERE archive_key=?',
+                         (job['payload']['archive_key'],)).fetchone()
+    if row is None:
+        return None
+    document = json.loads(row['document'])
+    document = refresh_pdf_text(document, extract=True)
+    if 'extraction_version' not in document:
+        raise ValueError('Archived PDF is unavailable for extraction')
+    data = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
+    root = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(data / 'source-archive')))
+    total = len(PdfReader(str(root / row['archive_key'])).pages)
+    readable = {page['page'] for page in document['pages'] if not page_needs_ocr(page['text'])
+                or page.get('extraction_method') == 'ocr'
+                or page.get('extraction_method') == 'docling' and page['text'].strip()}
+    unresolved = sorted(set(range(1, total + 1)) - readable)
+    status = document['status'] if not unresolved else 'extracted_partial' if readable else 'needs_ocr'
+    with repo.connection() as db:
+        verify_lease(db, job)
+        db.execute('''UPDATE extraction_documents SET status=?,readable_pages=?,total_pages=?,processed_pages=?,
+            unresolved_pages=?,updated_at=? WHERE archive_key=?''',
+            (status, len(readable), total, len(document['pages']), json.dumps(unresolved), int(time.time()), row['archive_key']))
+    if status == 'extracted':
+        reassess_archive(repo, row['archive_key'], job)
+        if os.environ.get('DENTRO_SEMANTIC_URL'):
+            JobQueue(repo).enqueue('semantic_index', 'semantic:' + hashlib.sha256(row['archive_key'].encode()).hexdigest(),
+                                  {'archive_key': row['archive_key']}, priority=20)
+    return {'status': 'failed' if status != 'extracted' and len(document['pages']) <= row['processed_pages']
+            and len(readable) <= row['readable_pages'] else status,
+            'readable_pages': len(readable), 'total_pages': total, 'unresolved_pages': unresolved,
+            'extraction_version': EXTRACTION_VERSION}
+
+
+def reassess_archive(repo, archive_key, job):
+    """Reclassify the latest original publication evidence after previously unread pages recover."""
+    _validate_archive_job(job)
+    if not isinstance(archive_key, str) or not re.fullmatch(r'[a-z0-9_]+/[a-f0-9]{64}', archive_key):
+        raise ValueError('Invalid reassessment archive key')
+    with repo.connection() as db:
+        verify_lease(db, job)
+        mode = repo._json_field(db, 'source_runs.result', 'collection_mode')
+        url = repo._json_field(db, 'source_observations.payload', 'url')
+        rows = db.execute(f'''SELECT * FROM (
+            SELECT source_observations.rowid AS id,source_observations.payload,source_runs.source_id,
+                source_runs.checked_at,ROW_NUMBER() OVER (PARTITION BY source_runs.source_id,{url}
+                    ORDER BY source_runs.checked_at DESC,source_observations.rowid DESC) AS rank
+            FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
+            WHERE source_observations.payload LIKE ? AND COALESCE({mode},'daily')<>'reclassification'
+                AND source_runs.source_id<>'history') AS candidates WHERE rank=1''', ('%' + archive_key + '%',)).fetchall()
+    for row in rows:
+        observation = json.loads(row['payload'])
+        authorized = {document['url'] for document in official_documents([observation])}
+        observation['documents'] = [refresh_pdf_text(document) if document['url'] in authorized
+                                   else document for document in observation.get('documents', [])]
+        repo.record_source_run(row['source_id'], {'source': row['source_id'], 'status': 'partial',
+            'checked_at': row['checked_at'], 'collection_mode': 'reclassification',
+            'reclassified_observation_id': row['id'], 'target_version': ASSESSMENT_VERSION,
+            'extraction_archive_key': archive_key, 'observations': [observation]}, job_lease=job)
+
+
+def index_archive(repo, job):
+    """Index recovered official text separately so search failures cannot invalidate completed OCR."""
+    _validate_archive_job(job)
+    from .passage_search import document_passages
+    from .semantic_search import index_passages
+    with repo.connection() as db:
+        verify_lease(db, job)
+        row = db.execute('SELECT document FROM extraction_documents WHERE archive_key=?',
+                         (job['payload']['archive_key'],)).fetchone()
+    if row is None:
+        return None
+    document = refresh_pdf_text(json.loads(row['document']))
+    passages = list(document_passages([document]))
+    if not passages:
+        raise ValueError('No recovered passages available for semantic indexing')
+    index_passages(passages)
+    return {'indexed_passages': len(passages)}
+
+
+def _validate_archive_job(job):
+    if (not isinstance(job, dict) or not isinstance(job.get('payload'), dict)
+            or not isinstance(job['payload'].get('archive_key'), str)
+            or not re.fullmatch(r'[a-z0-9_]+/[a-f0-9]{64}', job['payload']['archive_key'])):
+        raise ValueError('Invalid archive extraction job')
+
+
+def extraction_summary(repo):
+    """Expose aggregate extraction progress without document text or private file paths."""
+    with repo.connection() as db:
+        rows = db.execute('''SELECT status,COUNT(*) AS documents,SUM(readable_pages) AS readable_pages,
+            SUM(total_pages) AS total_pages FROM extraction_documents GROUP BY status''').fetchall()
+        dead = db.execute("SELECT COUNT(*) AS count FROM worker_jobs WHERE kind='extraction' AND state='dead'").fetchone()['count']
+        indexing = db.execute("SELECT state,COUNT(*) AS documents FROM worker_jobs WHERE kind='semantic_index' GROUP BY state").fetchall()
+    return {'statuses': [dict(row) for row in rows], 'failed_jobs': dead,
+            'semantic_indexing': [dict(row) for row in indexing]}

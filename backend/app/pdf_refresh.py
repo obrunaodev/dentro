@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .pdf_text import ExtractionError, extract_pdf
 
-EXTRACTION_VERSION = 2
+EXTRACTION_VERSION = 3
 
 
 def _read_cache(cache):
@@ -33,8 +33,17 @@ def _extract_archive(source, cache, digest):
     body = source.read_bytes()
     if not body.startswith(b'%PDF-') or hashlib.sha256(body).hexdigest() != digest:
         raise ExtractionError('Archived PDF failed integrity verification')
-    status, pages = extract_pdf(str(source))
-    result = {'status': status, 'pages': pages}
+    if os.environ.get('DENTRO_PDF_LAYOUT') == '1':
+        from .layout_text import extract_layout_pdf
+        status, pages = extract_layout_pdf(str(source))
+        pages = [{**page, 'layout': {'cache_key': f"{digest}-v1/{page['page']}.json.gz",
+                  'tables': len(page['layout']['tables']), 'blocks': len(page['layout']['blocks']),
+                  'page': page['layout']['page'], 'engine': page['layout']['engine'],
+                  'version': page['layout']['version']}} for page in pages]
+    else:
+        status, pages = extract_pdf(str(source))
+    result = {'status': status, 'pages': pages,
+              'engine': 'docling' if os.environ.get('DENTRO_PDF_LAYOUT') == '1' else 'native_ocr'}
     cache.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     fd, temporary = tempfile.mkstemp(dir=cache.parent)
     try:
@@ -63,11 +72,17 @@ def refresh_pdf_text(document, extract=False):
     source, digest = root / key, key.split('/')[1]
     cache = data / 'pdf-text-cache' / (digest + f'-v{EXTRACTION_VERSION}.json.gz')
     result = _read_cache(cache)
-    if extract and source.exists() and (result is None or result['status'] != 'extracted'):
+    upgrade_layout = os.environ.get('DENTRO_PDF_LAYOUT') == '1' and result is not None and result.get('engine') != 'docling'
+    if extract and source.exists() and (result is None or result['status'] != 'extracted' or upgrade_layout):
         result = _extract_archive(source, cache, digest)
     if result is None:
         return document
-    pages = result['pages']
+    # Layout enrichment must not hide readable native pages while later batches are pending.
+    combined = {page['page']: page for page in document.get('pages', [])}
+    for page in result['pages']:
+        if page['text'].strip() or page['page'] not in combined:
+            combined[page['page']] = page
+    pages = [combined[number] for number in sorted(combined)]
     if document.get('kind') == 'gazette_page' and document.get('pages'):
         selected = {page['page'] for page in document['pages']}
         pages = [page for page in pages if page['page'] in selected]

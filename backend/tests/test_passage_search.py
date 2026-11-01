@@ -1,8 +1,18 @@
 import unittest
+import hashlib
 from app.passage_search import select_passages
 
 
 class PassageSearchTest(unittest.TestCase):
+    def test_passage_evidence_identifies_the_exact_stored_text_and_document(self):
+        text = 'Vencimento inicial: R$ 8.000,00. Jornada: 30 horas.'
+        result = select_passages('salário', [{'id': 'notice', 'title': 'Edital', 'sha256': 'document-digest',
+            'url': 'https://publisher.example.org/notice.pdf', 'pages': [{'page': 2, 'text': text}]}])
+        evidence = result[0]['evidence']
+        self.assertEqual(text[evidence['start_char']:evidence['end_char']], result[0]['text'])
+        self.assertEqual(evidence['text_sha256'], hashlib.sha256(result[0]['text'].encode()).hexdigest())
+        self.assertEqual(evidence['sha256'], 'document-digest')
+        self.assertEqual(evidence['url'], 'https://publisher.example.org/notice.pdf')
     def test_salary_question_also_retrieves_the_official_vencimento_table(self):
         documents = [{'id': 'notice', 'title': 'Edital', 'pages': [
             {'page': 1, 'text': 'Cargo de Analista de Tecnologia da Informação. Desenvolvimento de sistemas.'},

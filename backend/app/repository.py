@@ -672,8 +672,12 @@ class LocalRepository:
                 marker = self._json_field(db, 'source_runs.result', 'reclassified_observation_id')
                 repaired_version = self._json_field(db, 'source_runs.result', 'target_version')
                 target_version = result.get('target_version', 3)
+                archive = result.get('extraction_archive_key')
+                archive_field = self._json_field(db, 'source_runs.result', 'extraction_archive_key')
+                archive_filter = f' AND {archive_field}=?' if archive is not None else ''
+                params = (str(original), target_version, archive) if archive is not None else (str(original), target_version)
                 previous = db.execute(f'''SELECT id FROM source_runs WHERE {marker}=?
-                    AND COALESCE(CAST({repaired_version} AS INTEGER),3)>=?''', (str(original), target_version)).fetchone()
+                    AND COALESCE(CAST({repaired_version} AS INTEGER),3)>=?{archive_filter}''', params).fetchone()
                 if previous:
                     return previous['id']
             summary = {key: value for key, value in result.items() if key != 'observations'}
@@ -701,6 +705,8 @@ class LocalRepository:
                     db.execute('UPDATE source_runs SET result=? WHERE id=?',
                                (json.dumps(summary, ensure_ascii=False), run_id))
         if result['status'] in ('success', 'partial'):
+            from .extraction_jobs import register_documents
+            register_documents(self, result['observations'])
             for observation in self.source_observations(run_id):
                 candidate = automatic_opportunity(source_id, observation)
                 if candidate is not None:
@@ -1104,7 +1110,11 @@ class LocalRepository:
                     'isolated_acts': len(data['acts']), 'unique_documents': len(data['documents']),
                     'extracted_documents': len(data['extracted']), 'confirmed_it_leads': len(data['leads']),
                     'pending_parents': len(data['pending']), 'backfill': backfill.get(source_id),
-                    'last_checked_at': status.get(source_id, {}).get('last_attempt', {}).get('checked_at')}
+                    'last_checked_at': status.get(source_id, {}).get('last_attempt', {}).get('checked_at'),
+                    'document_statuses': data.get('document_statuses', {}),
+                    'search_window': {key: value for key, value in status.get(source_id, {}).get('last_attempt', {}).get('search_batch', {}).items()
+                                      if key in ('start_date', 'end_date', 'listing_complete', 'pages_processed', 'failure')},
+                    'pending_downloads': len(status.get(source_id, {}).get('document_retries', []))}
                    for source_id, data in sorted(sources.items())]
         return {'unique_publications': sum(item['unique_publications'] for item in details),
                 'isolated_acts': sum(item['isolated_acts'] for item in details),
@@ -1130,13 +1140,18 @@ class LocalRepository:
                 FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
                 JOIN json_each(source_observations.payload,'$.documents') AS doc
                 WHERE COALESCE({mode},'daily')<>'reclassification' ORDER BY source_runs.checked_at,source_observations.rowid"""
+        latest = {}
         for row in db.execute(query):
             source = sources[row['source_id']]
             source['documents'].add(row['url'])
+            latest[(row['source_id'], row['url'])] = row['status']
             if row['status'] == 'extracted':
                 source['extracted'].add(row['url'])
-            elif row['status'] == 'extraction_failed':
+            else:
                 source['extracted'].discard(row['url'])
+        for (source_id, _), extraction_status in latest.items():
+            counts = sources[source_id].setdefault('document_statuses', {})
+            counts[extraction_status] = counts.get(extraction_status, 0) + 1
 
     def source_observations(self, run_id: int | None = None) -> list[dict]:
         with self.connection() as db:
