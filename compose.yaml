@@ -18,7 +18,13 @@ x-worker: &worker
   volumes:
     - app_data:/data
   depends_on:
-    database-backup:
+    registry-init:
+      condition: service_completed_successfully
+  stop_grace_period: 120s
+  restart: unless-stopped
+
+services:
+  database-backup:
     profiles: [maintenance]
     image: postgres:16-alpine
     user: postgres
@@ -42,12 +48,6 @@ x-worker: &worker
       start_period: 15m
       retries: 3
 
-  registry-init:
-      condition: service_completed_successfully
-  stop_grace_period: 120s
-  restart: unless-stopped
-
-services:
   db:
     image: postgres:16-alpine
     environment:
