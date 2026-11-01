@@ -42,6 +42,12 @@ class ArchivedPDFRefreshTest(unittest.TestCase):
         with self.assertRaises(ExtractionError):
             refresh_pdf_text(self.document, extract=True)
 
+    def test_official_html_documents_keep_their_existing_extraction(self):
+        document = {**self.document, 'media_type': 'text/html; charset=utf-8',
+                    'pages': [{'page': 1, 'text': 'Official institution page'}]}
+        self.original.write_text('<html>Official institution page</html>')
+        self.assertEqual(refresh_pdf_text(document, extract=True), document)
+
     def test_unlinked_or_traversing_archive_paths_are_not_opened(self):
         for key in ('../private/file', '/etc/passwd', None):
             document = {**self.document, 'archive_key': key}
