@@ -12,6 +12,17 @@ from app.layout_text import extract_layout_pdf
 
 
 class LayoutConfigurationTest(unittest.TestCase):
+    def test_busy_dedicated_gpu_defers_without_loading_cpu_models(self):
+        from app.layout_engine import _admission
+        from runtime.gpu_lock import GPUBusy, gpu_lease
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ,
+                {'DENTRO_LAYOUT_PHYSICAL_GPU': '0', 'DENTRO_GPU_LOCK_DIR': folder,
+                 'DENTRO_GPU_WAIT_SECONDS': '1', 'DENTRO_LAYOUT_BUSY_POLICY': 'defer'}):
+            with gpu_lease(folder), self.assertRaises(GPUBusy):
+                with _admission('cuda:0'):
+                    self.fail('Busy GPU must not admit CPU fallback')
+            self.assertEqual(list(Path(folder).glob('*.ticket')), [])
+
     def test_invalid_page_ranges_and_devices_fail_before_loading_models(self):
         from app.layout_engine import convert_pages
         for start, end in ((0, 1), (2, 1), (1, 17)):

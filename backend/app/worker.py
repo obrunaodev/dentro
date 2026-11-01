@@ -29,6 +29,7 @@ from .publication_jobs import reassess_publication
 from .catalog_metrics import refresh_metrics
 from .document_pipeline import advance_vision
 from .document_links import collect_document_link, scan_document_links
+from runtime.gpu_lock import GPUBusy
 
 
 def _heartbeat(queue, job, stopping, seconds):
@@ -128,6 +129,12 @@ def process_job(repo, queue, job, snapshot_path, collector=collect_configured, l
         return 'retry' if failed else 'succeeded'
     except LeaseLost:
         return 'lease_lost'
+    except GPUBusy:
+        try:
+            queue.defer(job, 'GPU admission unavailable', delay=30)
+            return 'deferred'
+        except LeaseLost:
+            return 'lease_lost'
     except HTTPError as error:
         try:
             if job['kind'] == 'document_vision' and error.code == 503:

@@ -44,6 +44,7 @@ services:
       DENTRO_LAYOUT_PHYSICAL_GPU: "0"
       DENTRO_GPU_LOCK_DIR: /gpu-admission
       DENTRO_GPU_WAIT_SECONDS: "2"
+      DENTRO_LAYOUT_BUSY_POLICY: defer
 
   extraction-gpu-1:
     <<: *document-worker
@@ -57,6 +58,7 @@ services:
       DENTRO_LAYOUT_PHYSICAL_GPU: "1"
       DENTRO_GPU_LOCK_DIR: /gpu-admission
       DENTRO_GPU_WAIT_SECONDS: "2"
+      DENTRO_LAYOUT_BUSY_POLICY: defer
 
   extraction-cpu-1:
     <<: *document-worker

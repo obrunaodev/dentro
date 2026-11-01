@@ -76,6 +76,23 @@ class DurableWorkerTest(unittest.TestCase):
         self.assertEqual(current['state'], 'queued')
         self.assertEqual(current['last_error'], 'URLError')
 
+    def test_gpu_contention_defers_without_consuming_failure_attempts(self):
+        from app.layout_engine import _admission
+        from runtime.gpu_lock import gpu_lease
+        job = self.collection_job()
+        def busy(*args, **kwargs):
+            with _admission('cuda:0'):
+                self.fail('Unexpected GPU admission')
+        with tempfile.TemporaryDirectory() as folder, patch.dict('os.environ',
+                {'DENTRO_LAYOUT_PHYSICAL_GPU': '0', 'DENTRO_GPU_LOCK_DIR': folder,
+                 'DENTRO_GPU_WAIT_SECONDS': '1', 'DENTRO_LAYOUT_BUSY_POLICY': 'defer'}):
+            with gpu_lease(folder):
+                self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot, busy), 'deferred')
+        current = self.queue.get(job['job_key'])
+        self.assertEqual(current['state'], 'queued')
+        self.assertEqual(current['attempts'], 0)
+        self.assertEqual(current['last_error'], 'GPU admission unavailable')
+
     def test_exhausted_collection_is_automatically_retried_after_cooldown(self):
         job = self.collection_job()
         with self.repo.connection() as db:

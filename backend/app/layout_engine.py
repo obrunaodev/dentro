@@ -53,6 +53,9 @@ def _admission(device):
     timeout = int(os.environ.get('DENTRO_GPU_WAIT_SECONDS', '2'))
     if not 1 <= timeout <= 600:
         raise ValueError('Invalid GPU admission wait')
+    policy = os.environ.get('DENTRO_LAYOUT_BUSY_POLICY', 'cpu')
+    if policy not in ('cpu', 'defer'):
+        raise ValueError('Invalid busy GPU policy')
     with ExitStack() as resources:
         try:
             physical = int(os.environ['DENTRO_LAYOUT_PHYSICAL_GPU'])
@@ -66,6 +69,8 @@ def _admission(device):
                 raise GPUBusy('A GPU selecionada não possui 4 GiB livres para extração.')
         except GPUBusy:
             resources.close()
+            if policy == 'defer':
+                raise
             yield 'cpu'
         else:
             yield device
