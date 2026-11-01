@@ -143,6 +143,9 @@ services:
     environment:
       <<: *worker_environment
       DENTRO_PDF_LAYOUT: ${DENTRO_PDF_LAYOUT:-0}
+      DENTRO_LAYOUT_PERSISTENT: "1"
+      DENTRO_LAYOUT_BATCH_PAGES: ${DENTRO_LAYOUT_BATCH_PAGES:-8}
+      DENTRO_LAYOUT_METRICS: "1"
       DOCLING_ARTIFACTS_PATH: /models
       CUDA_VISIBLE_DEVICES: ""
       OMP_NUM_THREADS: 2

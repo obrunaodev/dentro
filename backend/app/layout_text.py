@@ -1,5 +1,6 @@
-"""Extract small CPU-only Docling batches with persistent page-level layout evidence."""
+"""Extract bounded Docling batches with persistent page-level layout evidence."""
 import gzip
+from contextlib import redirect_stdout
 import hashlib
 import json
 import os
@@ -9,7 +10,7 @@ import tempfile
 
 from pypdf import PdfReader
 
-from .pdf_text import ExtractionError, _bounded_output
+from .pdf_text import _bounded_output
 
 
 def extract_layout_pdf(path):
@@ -23,9 +24,15 @@ def extract_layout_pdf(path):
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     missing = [page for page in range(1, total + 1) if not (root / f'{page}.json.gz').exists()]
     if missing:
-        start, end = missing[0], min(total, missing[0] + 1)
-        raw = _bounded_output([sys.executable, '-m', 'app.layout_text', path, str(start), str(end)], timeout=240)
-        result = json.loads(raw)
+        batch = int(os.environ.get('DENTRO_LAYOUT_BATCH_PAGES', '2'))
+        if not 1 <= batch <= 16:
+            raise ValueError('Invalid layout page batch size')
+        start, end = missing[0], min(total, missing[0] + batch - 1)
+        if os.environ.get('DENTRO_LAYOUT_PERSISTENT') == '1':
+            result = convert_pages(path, start, end)
+        else:
+            raw = _bounded_output([sys.executable, '-m', 'app.layout_text', path, str(start), str(end)], timeout=240)
+            result = json.loads(raw)
         if not isinstance(result, list) or {page.get('page') for page in result} != set(range(start, end + 1)):
             raise ExtractionError('Layout engine returned invalid page boundaries')
         for page in result:
@@ -55,34 +62,13 @@ def extract_layout_pdf(path):
 
 
 def convert_pages(path, start, end):
-    """Run the optional Docling dependency only inside the dedicated CPU image."""
-    if not isinstance(path, str) or type(start) is not int or type(end) is not int or not 1 <= start <= end <= start + 1:
-        raise ValueError('Invalid layout batch')
-    from docling.datamodel.base_models import InputFormat
-    from docling.datamodel.pipeline_options import (PdfPipelineOptions, TesseractCliOcrOptions,
-                                                   AcceleratorOptions, AcceleratorDevice)
-    from docling.document_converter import DocumentConverter, PdfFormatOption
-    options = PdfPipelineOptions(artifacts_path=Path(os.environ['DOCLING_ARTIFACTS_PATH']),
-                                 do_table_structure=True, do_ocr=True, document_timeout=180)
-    options.ocr_options = TesseractCliOcrOptions(lang=['por', 'eng'])
-    options.accelerator_options = AcceleratorOptions(device=AcceleratorDevice.CPU, num_threads=2)
-    converter = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
-    result = converter.convert(Path(path), page_range=(start, end), max_file_size=25 * 1024 * 1024)
-    if result.status.value != 'success':
-        raise ExtractionError('Layout conversion did not complete')
-    document = result.document
-    exported = document.export_to_dict()
-    pages = []
-    for number in range(start, end + 1):
-        located = lambda item: any(proof['page_no'] == number for proof in item.get('prov', []))
-        pages.append({'page': number, 'text': document.export_to_markdown(page_no=number),
-                      'extraction_method': 'docling', 'layout': {
-                          'engine': 'docling', 'version': '2.145.0',
-                          'page': exported['pages'][str(number)],
-                          'tables': [table for table in exported['tables'] if located(table)],
-                          'blocks': [item for item in exported['texts'] if located(item)]}})
-    return pages
+    """Load the optional extraction runtime only inside a document worker."""
+    from .layout_engine import convert_pages as convert
+    return convert(path, start, end)
 
 
 if __name__ == '__main__':
-    print(json.dumps(convert_pages(sys.argv[1], int(sys.argv[2]), int(sys.argv[3])), ensure_ascii=False))
+    # Third-party model diagnostics must never become part of the JSON transport.
+    with redirect_stdout(sys.stderr):
+        result = convert_pages(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]))
+    print(json.dumps(result, ensure_ascii=False))
