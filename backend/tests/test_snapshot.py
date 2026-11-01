@@ -96,6 +96,39 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(read_snapshot(self.snapshot), original)
         self.assertEqual(len(list(Path(self.snapshot).parent.glob('.catalog.json.*'))), 0)
 
+    def test_catalog_generations_are_immutable_and_link_to_previous_publication(self):
+        original = export_snapshot(self.repo, self.snapshot)
+        original_file = Path(self.snapshot).parent / original['snapshot_file']
+        original_bytes = original_file.read_bytes()
+        item = Opportunity('1', 'Analista', 'Órgão', 'federal', 'published', 'confirmed_it',
+                           'MG', 'clt', 'concurso', 'https://example.org/edital', details={'notice_id': '1/2026'})
+        self.repo.put_reviewed_opportunity(item)
+        updated = export_snapshot(self.repo, self.snapshot)
+        self.assertEqual(updated['previous_snapshot_id'], original['snapshot_id'])
+        self.assertEqual(updated['item_count'], 1)
+        self.assertEqual(original_file.read_bytes(), original_bytes)
+        self.assertEqual(read_snapshot(str(Path(self.snapshot).parent / updated['snapshot_file'])), updated)
+        updated['items'][0]['title'] = 'Corrupted title'
+        Path(self.snapshot).write_text(json.dumps(updated))
+        with self.assertRaisesRegex(ValueError, 'integrity'):
+            read_snapshot(self.snapshot)
+
+    def test_snapshot_retention_preserves_current_previous_and_unrelated_files(self):
+        with patch.dict('os.environ', {'DENTRO_CATALOG_GENERATIONS': '2'}):
+            original = export_snapshot(self.repo, self.snapshot)
+            unrelated = Path(self.snapshot).parent / 'other-file.json'
+            unrelated.write_text('keep')
+            item = Opportunity('1', 'Analista', 'Órgão', 'federal', 'published', 'confirmed_it',
+                               'MG', 'clt', 'concurso', 'https://example.org/edital', details={'notice_id': '1/2026'})
+            self.repo.put_reviewed_opportunity(item)
+            second = export_snapshot(self.repo, self.snapshot)
+            self.repo.put_reviewed_opportunity(replace(item, title='Analista de TI'))
+            latest = export_snapshot(self.repo, self.snapshot)
+        self.assertFalse((Path(self.snapshot).parent / original['snapshot_file']).exists())
+        self.assertTrue((Path(self.snapshot).parent / second['snapshot_file']).exists())
+        self.assertEqual(read_snapshot(self.snapshot), latest)
+        self.assertEqual(unrelated.read_text(), 'keep')
+
 
 if __name__ == '__main__':
     unittest.main()
