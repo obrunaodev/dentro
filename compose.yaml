@@ -113,7 +113,8 @@ services:
       model-init:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "ollama", "list"]
+      # A responsive HTTP server can silently run the model on CPU after losing GPU access.
+      test: ["CMD-SHELL", "nvidia-smi --query-gpu=index --format=csv,noheader >/dev/null && ollama list >/dev/null"]
       interval: 10s
       timeout: 5s
       retries: 12

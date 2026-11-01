@@ -102,4 +102,6 @@ The `gpu` profile includes a private `model` container pinned to Ollama 0.40.13.
 
 An optional server refusing its TCP connection is treated as stopped, with no resident model to unload; the shared lock and GPU capacity checks still apply. Other auxiliary failures and every primary-server failure block inference. Gateway failures log their exception class without request bodies. If container GPU queries fail while host queries succeed, recreate the affected container and verify GPU visibility before retrying inference.
 
+The model-container health check requires both a successful GPU query and a responsive model server. A model-list response alone cannot detect CPU fallback. Docker reports repeated failures as unhealthy; this check does not automatically recreate a container that loses GPU access.
+
 If Docker Hub is unavailable, `deploy/ollama-runtime.Dockerfile` packages the official Linux release archive into the existing application base image. The archive must match the size and SHA-256 digest published by the corresponding GitHub release asset before building; model weights are not included. Replacing the shared host installation was rejected because it would change the runtime used by unrelated applications.
