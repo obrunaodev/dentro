@@ -62,3 +62,30 @@ class LinkMigrationTest(unittest.TestCase):
             self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resource_origins').fetchone()['n'], 2)
             self.assertEqual(db.execute("SELECT COUNT(*) n FROM worker_jobs WHERE state='cancelled'").fetchone()['n'], 5)
             self.assertEqual(db.execute('SELECT COUNT(*) n FROM source_observations').fetchone()['n'], 5)
+
+    def test_shared_content_keeps_new_organizer_evidence_for_each_origin(self):
+        import os
+        from unittest.mock import patch
+        from app.document_links import collect_document_link, attach_document_link
+        root = 'https://publisher.example.org'
+        self.add_job(root + '/concurso/1', root + '/concurso/1/edital', root + '/concurso/1/retificacao')
+        with self.repo.connection() as db:
+            row = db.execute('SELECT rowid AS id,payload FROM source_observations').fetchone()
+            observation = json.loads(row['payload'])
+            observation['source_definition'] = configured_targets(self.repo)[0]
+            observation['documents'][0].update(pages=[{'page': None, 'text': 'Concurso público 01/2026.'}], sha256='a' * 64)
+            db.execute('UPDATE source_observations SET payload=? WHERE rowid=?', (json.dumps(observation), row['id']))
+        consolidate_links(self.repo, apply=True)
+        fetch = self.queue.claim(['document_links'])
+        body = b'<main>Concurso publico 01/2026. <a href="https://organizer.example.org/concurso/1">Banca organizadora do concurso</a></main>'
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'DENTRO_DATA_DIR': directory}), \
+                patch('collectors.documents.fetch', return_value=body):
+            collect_document_link(self.repo, fetch)
+            self.queue.finish(fetch)
+            attach = self.queue.claim(['document_link_attach'])
+            result = attach_document_link(self.repo, attach)
+        stored = self.repo.source_observations(result['run_id'])[0]
+        self.assertTrue(any(proof['url'] == 'https://organizer.example.org/concurso/1' and proof['role'] == 'organizer'
+                            for proof in stored['source_authorities']))
+        document = next(doc for doc in stored['documents'] if doc['url'].endswith('/retificacao'))
+        self.assertEqual(document['bank_links'][0]['url'], 'https://organizer.example.org/concurso/1')

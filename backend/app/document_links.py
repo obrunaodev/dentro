@@ -117,7 +117,15 @@ def _link_context(repo, payload, job):
 
 
 def _attach_document(repo, job, payload, observation, checked_at, document):
-    document = {**document, 'source_authorities': list(observation['source_authorities'])}
+    # Rebuild child permissions in this origin's context; a shared fetch cannot donate approvals.
+    proofs = [(proof['url'], proof['evidence']) for proof in document.get('source_authorities', [])
+              if proof.get('discovered_from') == document['url']]
+    children = [*document.get('linked_documents', []), *document.get('related_pages', [])]
+    links = [*proofs, *((link['url'], link.get('label', '')) for link in children),
+             *((link['url'], link['evidence']) for link in document.get('literal_links', []))]
+    linked, banks, related = discovered_links(payload['source_id'], document['url'], links, observation)
+    document = {**document, 'source_authorities': list(observation['source_authorities']),
+                'linked_documents': linked, 'bank_links': banks, 'related_pages': related}
     document['discovered_from'] = payload['discovered_from']
     from collectors.association import document_association
     association = document_association(document, observation)
