@@ -78,7 +78,7 @@ services:
 
   inference:
     profiles: [gpu]
-    image: ${DENTRO_IMAGE:-dentro-runtime:local}
+    image: ${DENTRO_INFERENCE_IMAGE:-${DENTRO_IMAGE:-dentro-runtime:local}}
     init: true
     command: ["python", "-m", "runtime.inference_gateway"]
     environment:
@@ -95,7 +95,7 @@ services:
     volumes:
       - ${DENTRO_GPU_ADMISSION_DIR:?Set the shared host GPU admission directory}:/gpu-admission
     restart: unless-stopped
-    stop_grace_period: 120s
+    stop_grace_period: 180s
     depends_on:
       model:
         condition: service_healthy

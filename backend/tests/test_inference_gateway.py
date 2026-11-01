@@ -85,6 +85,20 @@ class InferenceGatewayTest(unittest.TestCase):
                 infer_batch(batch)
         self.assertEqual(self.server.calls, [])
 
+    def test_stopping_gateway_does_not_start_new_model_work(self):
+        from runtime.inference_gateway import _shutdown
+        payload = {'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}}
+        _shutdown.set()
+        try:
+            with self.assertRaises(GPUBusy):
+                infer(payload)
+            with self.assertRaises(GPUBusy):
+                infer_batch([payload])
+            self.assertEqual(self.server.calls, [])
+            self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
+        finally:
+            _shutdown.clear()
+
     def test_batch_transport_failure_does_not_discard_other_response_or_keep_gpu_lease(self):
         self.server.chat_failures = [503]
         payload = {'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}}

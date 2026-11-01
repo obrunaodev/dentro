@@ -3,6 +3,8 @@ import json
 import errno
 import os
 import subprocess
+import signal
+import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -10,6 +12,8 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from .gpu_lock import GPUBusy, gpu_lease
+
+_shutdown = threading.Event()
 
 
 def ollama_request(path, payload=None, timeout=300, base=None):
@@ -90,8 +94,12 @@ def infer(payload):
     validate_inference(payload)
     root = os.environ.get('DENTRO_GPU_LOCK_DIR', '/gpu-admission')
     with gpu_lease(root):
+        if _shutdown.is_set():
+            raise GPUBusy('Inference gateway is stopping')
         release_models()
         wait_capacity()
+        if _shutdown.is_set():
+            raise GPUBusy('Inference gateway is stopping')
         try:
             for attempt in range(2):
                 result = ollama_request('/api/chat', {**payload, 'keep_alive': 0})
@@ -116,12 +124,19 @@ def infer_batch(payloads):
     if len({payload['model'] for payload in payloads}) != 1:
         raise ValueError('Inference batch models must match')
     with gpu_lease(os.environ.get('DENTRO_GPU_LOCK_DIR', '/gpu-admission')):
+        if _shutdown.is_set():
+            raise GPUBusy('Inference gateway is stopping')
         release_models()
         wait_capacity()
+        if _shutdown.is_set():
+            raise GPUBusy('Inference gateway is stopping')
         deadline = time.monotonic() + 90
         results = []
         try:
             for payload in payloads:
+                if _shutdown.is_set():
+                    results.append({'error_kind': 'unavailable', 'error': 'Inference gateway is stopping'})
+                    continue
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     results.append({'error_kind': 'unavailable', 'error': 'Batch time budget exhausted'})
@@ -186,5 +201,16 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+def main():
+    """Stop accepting work on SIGTERM while active handlers unload models before exiting."""
+    with ThreadingHTTPServer(('0.0.0.0', 8001), Handler) as server:
+        def stop(*_):
+            _shutdown.set()
+            # HTTPServer.shutdown must run outside the serve_forever thread.
+            threading.Thread(target=server.shutdown, daemon=True).start()
+        signal.signal(signal.SIGTERM, stop)
+        server.serve_forever()
+
+
 if __name__ == '__main__':
-    ThreadingHTTPServer(('0.0.0.0', 8001), Handler).serve_forever()
+    main()

@@ -43,6 +43,8 @@ model. It keeps the model loaded only while holding the existing exclusive GPU
 lease, stops starting requests after its 90-second budget and explicitly unloads
 models before releasing admission. An upstream call timeout is not a hard cancellation
 of the model; unloading still completes before another cooperating consumer enters.
+SIGTERM stops new work and drains active handlers before process exit; the gateway
+has a 180-second container grace period and a separate `DENTRO_INFERENCE_IMAGE` pin.
 
 Each page retains independent validation. Successful checkpoints survive another
 page's malformed response or service outage. Retries omit completed pages. Existing
