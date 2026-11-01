@@ -7,7 +7,11 @@ class PassageSearchTest(unittest.TestCase):
         documents = [{'id': 'notice', 'title': 'Edital', 'pages': [
             {'page': 1, 'text': 'Cargo de Analista de Tecnologia da Informação. Desenvolvimento de sistemas.'},
             {'page': 2, 'text': 'Vencimento inicial dos cargos: R$ 8.000,00. Jornada de 30 horas.'}]}]
+        documents.append({'id': 'noise', 'title': 'Provas', 'pages': [
+            {'page': number, 'text': 'Cargo de Analista de Tecnologia da Informação. Informática e sistemas.' * 30}
+            for number in range(30)]})
         result = select_passages('salario e cargos em ti', documents)
+        self.assertEqual((result[0]['document_id'], result[0]['page']), ('notice', 2))
         self.assertIn(2, [passage['page'] for passage in result])
         self.assertTrue(any('R$ 8.000,00' in passage['text'] for passage in result))
 

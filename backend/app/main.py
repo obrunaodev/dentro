@@ -262,8 +262,8 @@ def catalog_item(opportunity_id: str):
 
 @app.get('/api/catalog/{opportunity_id}/documents')
 def catalog_documents(opportunity_id: str):
-    catalog_item(opportunity_id)
-    documents = official_documents(REPO.opportunity_observations(opportunity_id))
+    opportunity = catalog_item(opportunity_id)
+    documents = official_documents(REPO.opportunity_observations(opportunity_id), focus=opportunity)
     return {'items': document_metadata([refresh_pdf_text(document) for document in documents])}
 
 
@@ -484,7 +484,7 @@ def chat(body: ChatRequest, request: Request):
             raise HTTPException(status_code=404, detail='Concurso não encontrado.')
         if body.include_profile:
             require_profile_opportunity(canonical_id)
-        official = official_documents(REPO.opportunity_observations(body.opportunity_id))
+        official = official_documents(REPO.opportunity_observations(body.opportunity_id), focus=opportunity)
         if body.official_document_ids is not None:
             available = {document['id'] for document in official}
             if not set(body.official_document_ids).issubset(available):

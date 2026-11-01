@@ -11,6 +11,22 @@ EMATER = Path(__file__).parent / 'fixtures' / 'official_context' / 'emater_2015_
 
 
 class OfficialContextTest(unittest.TestCase):
+    def test_current_contest_excludes_other_editions_but_preserves_explicit_history(self):
+        root = 'https://official.org.br/concurso'
+        focus = {'source_url': root + '/2023/edital.pdf', 'details': {'notice_id': '1/2023'}}
+        documents = [
+            {'url': root + '/2023/edital.pdf', 'pages': [{'page': 1, 'text': 'EDITAL Nº 1/2023'}]},
+            {'url': root + '/2017/edital.pdf', 'pages': [{'page': 1, 'text': 'EDITAL Nº 1/2017'}]},
+            {'url': root + '/2004/prova.pdf', 'pages': [{'page': 1, 'text': 'Prova de Tecnologia da Informação'}]}]
+        observation = {'url': root, 'title': 'Concurso', 'documents': documents}
+        result = official_documents([observation], focus=focus)
+        self.assertEqual([document['url'] for document in result], [focus['source_url']])
+        self.assertTrue(result[0]['is_primary_notice'])
+        documents[1]['relationship'] = 'same_contest'
+        self.assertEqual(len(official_documents([observation], focus=focus)), 2)
+        old_excerpt = {'url': root + '/2017/summary', 'title': 'Edital 1/2017', 'excerpt': 'Concurso público 1/2017'}
+        self.assertEqual(len(official_documents([observation, old_excerpt], focus=focus)), 2)
+
     def test_unrelated_legacy_websites_and_social_documents_are_excluded(self):
         observation = {'url': 'https://official.org.br/concurso', 'title': 'Concurso', 'documents': [
             {'url': 'https://www.youtube.com/watch?v=edital', 'pages': [{'page': 1, 'text': 'Concurso'}]},

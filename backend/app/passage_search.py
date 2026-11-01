@@ -36,7 +36,8 @@ def _passages(documents):
             for offset in range(0, len(text), 1600):
                 chunk = text[max(0, offset - 200):offset + 1800]
                 yield {'document_id': document['id'], 'title': document['title'], 'page': page['page'],
-                       'text': chunk, 'offset': offset, 'tokens': Counter(terms(chunk))}
+                       'text': chunk, 'offset': offset, 'tokens': Counter(terms(chunk)),
+                       'primary': document.get('is_primary_notice') is True}
 
 
 @lru_cache(maxsize=1)
@@ -63,9 +64,9 @@ def select_passages(question, documents, budget=24000):
     # Acronym expansion is linguistic; publisher names and user geography never enter the algorithm.
     if 'ti' in query:
         query.update(terms('tecnologia da informação informática sistemas software'))
-    for group in _related_search_terms():
-        if query & group:
-            query.update(group)
+    related_groups = [group for group in _related_search_terms() if query & group]
+    for group in related_groups:
+        query.update(group)
     passages = list(_passages(documents))
     if not passages:
         return []
@@ -79,7 +80,9 @@ def select_passages(question, documents, budget=24000):
             rarity = math.log(1 + (len(passages) - frequency[token] + .5) / (frequency[token] + .5))
             score += rarity * count * 2.2 / (count + 1.2 * (.25 + .75 * length / max(average, 1)))
         passage['score'] = score
-    ranked = sorted(passages, key=lambda passage: passage['score'], reverse=True)
+        passage['intent_matches'] = sum(bool(group & passage['tokens'].keys()) for group in related_groups)
+    ranked = sorted(passages, key=lambda passage: (passage['intent_matches'],
+                    passage['primary'] if related_groups else False, passage['score']), reverse=True)
     has_matches = any(passage['score'] > 0 for passage in ranked)
     selected, used, per_page, seen = [], 0, Counter(), set()
     for passage in ranked:
@@ -89,7 +92,7 @@ def select_passages(question, documents, budget=24000):
             continue
         if used + len(passage['text']) > budget:
             continue
-        selected.append({key: value for key, value in passage.items() if key not in ('tokens', 'offset')})
+        selected.append({key: value for key, value in passage.items() if key not in ('tokens', 'offset', 'primary', 'intent_matches')})
         used += len(passage['text'])
         per_page[key] += 1
         seen.add(fingerprint)
