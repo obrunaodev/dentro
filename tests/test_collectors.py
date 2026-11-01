@@ -141,6 +141,13 @@ class ConfiguredCollectionTest(unittest.TestCase):
         self.assertEqual(parse_qs(urlsplit(url).query),{'q':['concurso'],'from':['2026-01-01'],'to':['2026-01-07']})
         self.assertIsNone(data)
 
+    def test_homepage_without_trailing_slash_preserves_origin_restrictions(self):
+        source = register_source('https://publisher.org.br')
+        self.assertEqual(request_for(source, {'page': 1})[0], 'https://publisher.org.br')
+        for replacement in ({'path_prefix': '/publications/'}, {'allowed_hosts': ['other.org.br']}):
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                request_for({**source, **replacement}, {'page': 1})
+
     def test_public_post_body_is_declarative_json(self):
         source=register_source(config={'request':{'method':'POST','body':{'term':'{search_terms}','page':'{page}'}}})
         _,data,headers=request_for(source,{'page':3})

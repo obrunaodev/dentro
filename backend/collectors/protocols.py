@@ -48,7 +48,8 @@ def render(value, context):
 def permitted_listing(source, url):
     """Keep configured listing requests within their explicit source origins."""
     parsed = urlsplit(url)
-    return public_url(url) and parsed.hostname in source['allowed_hosts'] and parsed.path.startswith(source['path_prefix'])
+    path = '/' if parsed.path == '' else parsed.path
+    return public_url(url) and parsed.hostname in source['allowed_hosts'] and path.startswith(source['path_prefix'])
 
 
 def request_for(source, cursor):
