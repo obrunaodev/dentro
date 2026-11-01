@@ -7,11 +7,41 @@ from urllib.parse import parse_qs, urlsplit
 
 from backend.collectors.protocols import parse_json, parse_html, request_for
 from backend.collectors.document_html import DocumentHTML
-from backend.collectors.sources import collect
+from backend.collectors.sources import collect, search_window
 from tests.collector_config import register_source
 
 
 class SourceWindowTest(unittest.TestCase):
+    def test_five_year_search_window_is_supported(self):
+        source = register_source('https://publisher.org.br/api', adapter='json', config={
+            'items_path': 'data', 'fields': {'title': 'title', 'url': 'url'}})
+        cursor = search_window(source, None, 5 * 366)
+        self.assertEqual(search_window(source, cursor, 5 * 366), cursor)
+        with self.assertRaises(ValueError):
+            search_window(source, None, 5 * 366 + 1)
+
+    def test_empty_page_before_advertised_total_remains_unfinished(self):
+        source = register_source('https://publisher.org.br/api', adapter='json', config={
+            'items_path': 'data', 'fields': {'title': 'title', 'url': 'url'},
+            'pagination': {'parameter': 'page', 'page_size': 1, 'total_path': 'total'}})
+        pages = [b'{"data":[{"title":"Edital", "url":"/one"}],"total":3}', b'{"data":[],"total":3}']
+        with patch('backend.collectors.sources.fetch', side_effect=pages):
+            result = collect(source['id'], page_limit=3, document_limit=0)
+        self.assertFalse(result['sweep_complete'])
+        self.assertFalse(result['search_batch']['listing_complete'])
+        self.assertEqual(result['search_batch']['next_cursor']['page'], 2)
+        self.assertEqual(result['search_batch']['pages'][0]['publisher_total'], 3)
+
+    def test_missing_next_link_cannot_hide_remaining_advertised_results(self):
+        source = register_source('https://publisher.org.br/api', adapter='json', config={
+            'items_path': 'data', 'fields': {'title': 'title', 'url': 'url'},
+            'pagination': {'next_path': 'next', 'page_size': 1, 'total_path': 'total'}})
+        with patch('backend.collectors.sources.fetch', return_value=b'{"data":[],"total":3}'):
+            result = collect(source['id'], document_limit=0)
+        self.assertEqual(result['status'], 'failed')
+        self.assertFalse(result['sweep_complete'])
+
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

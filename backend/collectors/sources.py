@@ -17,7 +17,7 @@ from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, Request, bu
 
 from .protocols import parse_html, parse_json, parse_spreadsheet, request_for
 from .transport import transport_url, PublicHTTPSHandler
-from .catalog_scope import excluded_observation, outside_catalog_window
+from .catalog_scope import CATALOG_YEARS, excluded_observation, outside_catalog_window
 
 LIMIT = 5 * 1024 * 1024
 PDF_LIMIT = 25 * 1024 * 1024
@@ -57,12 +57,15 @@ def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, cookie_jar=None
     if cookie_jar is not None:
         handlers.append(HTTPCookieProcessor(cookie_jar))
     try:
+        from .http_cache import revalidated_get
+        if cookie_jar is None:
+            return revalidated_get(build_opener(*handlers), request, timeout, limit)
         with build_opener(*handlers).open(request, timeout=timeout) as response:
-            if urlparse(response.geturl()).scheme != "https":
-                raise ValueError("Source redirected away from HTTPS")
+            if urlparse(response.geturl()).scheme != 'https':
+                raise ValueError('Source redirected away from HTTPS')
             body = response.read(limit + 1)
             if len(body) > limit:
-                raise ValueError("Source exceeded the download limit")
+                raise ValueError('Source exceeded the download limit')
             return body
     except HTTPException as exc:
         raise URLError(exc) from exc
@@ -178,7 +181,7 @@ def _retain_listing_batch(source_id, result, observations, entry_cursor):
 
 def search_window(source, cursor, lookback_days):
     """Freeze a configured search interval and validate persisted public pagination state."""
-    if type(lookback_days) is not int or not 1 <= lookback_days <= 1462:
+    if type(lookback_days) is not int or not 1 <= lookback_days <= CATALOG_YEARS * 366:
         raise ValueError('Invalid search lookback')
     if cursor is None:
         end = date.today()
@@ -187,7 +190,7 @@ def search_window(source, cursor, lookback_days):
     if not isinstance(cursor, dict) or cursor.get('source') != source['id']:
         raise ValueError('Invalid source search cursor')
     start, end = date.fromisoformat(cursor['start_date']), date.fromisoformat(cursor['end_date'])
-    if start > end or (end - start).days > 1462 or type(cursor['page']) is not int or cursor['page'] < 0:
+    if start > end or (end - start).days > CATALOG_YEARS * 366 or type(cursor['page']) is not int or cursor['page'] < 0:
         raise ValueError('Invalid source search range')
     if source['config'].get('date_partition') == 'day':
         cursor = {**cursor, 'publication_date': cursor.get('publication_date', cursor['start_date'])}
@@ -206,7 +209,7 @@ def _next_cursor(source, cursor, metadata, page_observations):
     following_date = date.fromisoformat(cursor['publication_date']) + timedelta(days=1)
     if following_date > date.fromisoformat(cursor['end_date']):
         return None
-    return {**{key: value for key, value in cursor.items() if key not in ('listing_cache', 'next_url', 'cursor_values')},
+    return {**{key: value for key, value in cursor.items() if key not in ('listing_cache', 'next_url', 'cursor_values', 'previous_page_sha256')},
             'publication_date': following_date.isoformat(), 'page': source['config'].get('pagination', {}).get('start', 1)}
 
 
@@ -215,12 +218,19 @@ def _next_page(source, cursor, metadata):
     following = {key: value for key, value in cursor.items() if key not in ('listing_cache', 'next_url')}
     if metadata.get('next_url'):
         return {**following, 'page': cursor['page'] + 1, 'next_url': metadata['next_url']}
-    if source['adapter'] != 'json' or not config or 'next_path' in config:
-        return None
-    if not metadata['count']:
+    if source['adapter'] != 'json' or not config:
         return None
     start, step = config.get('start', 1), config.get('step', 1)
     total = metadata.get('total')
+    preceding = (cursor['page'] - start) // step * config.get('page_size', metadata['count'])
+    if 'next_path' in config:
+        if total is not None and preceding + metadata['count'] < total:
+            raise ValueError('Publisher omitted continuation before the advertised total')
+        return None
+    if not metadata['count']:
+        if total is not None and total > preceding:
+            raise ValueError('Publisher returned an empty page before the advertised total')
+        return None
     if total is not None:
         consumed = ((cursor['page'] - start) // step + 1) * config.get('page_size', metadata['count'])
         if consumed >= total:
@@ -260,7 +270,11 @@ def _listing(source, result, cursor, page_limit):
             url, body, parsed, metadata = _listing_page(source, current)
             digest = hashlib.sha256(body).hexdigest()
             key = archive_response(source['id'], body, digest)
+            if digest == current.get('previous_page_sha256'):
+                raise ValueError('Publisher repeated the preceding page')
             following = _next_cursor(source, current, metadata, parsed)
+            if following is not None and following.get('publication_date') == current.get('publication_date'):
+                following['previous_page_sha256'] = digest
         except (HTTPError, URLError, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
             if isinstance(exc, HTTPError):
                 exc.close()
@@ -268,7 +282,11 @@ def _listing(source, result, cursor, page_limit):
                 raise
             failure = 'Página ' + str(current['page']) + ': ' + type(exc).__name__
             break
-        pages.append({'url': url, 'sha256': digest, 'archive_key': key, 'page': current['page']})
+        pages.append({'url': url, 'sha256': digest, 'archive_key': key, 'page': current['page'],
+                      'observations': len(parsed), 'publisher_count': metadata.get('count'),
+                      'publisher_total': metadata.get('total'), 'next_cursor': following})
+        if hasattr(body, 'http_evidence'):
+            pages[-1]['http_evidence'] = body.http_evidence
         if 'request_evidence' in metadata:
             pages[-1]['request_evidence'] = metadata['request_evidence']
         if result['archive_key'] is None:

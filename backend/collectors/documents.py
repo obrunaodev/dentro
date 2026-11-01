@@ -250,6 +250,8 @@ def read_document(source, url, context=None, discovered_from=None):
     else:
         body = (fetch(url, timeout=10, limit=limit) if definition is None
                 else request_public(definition, url, fetcher=fetch, timeout=10, limit=limit))
+    if hasattr(body, 'http_evidence'):
+        transport_evidence.append({'protocol': 'https', **body.http_evidence})
     media_type = 'application/pdf' if body.startswith(b'%PDF-') else 'text/html'
     digest = hashlib.sha256(body).hexdigest()
     archive_key = archive_response(source, body, digest)
