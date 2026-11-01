@@ -78,6 +78,39 @@ class JobQueueTest(unittest.TestCase):
             jobs = list(pool.map(lambda _: self.queue.claim(['coverage']), range(20)))
         self.assertEqual(len({job['id'] for job in jobs}), 20)
 
+    def test_old_work_gets_a_turn_despite_continuous_priority_arrivals(self):
+        self.queue.enqueue('collection', 'history', {'mode': 'backfill'}, priority=0)
+        for index in range(5):
+            self.queue.enqueue('collection', f'daily-{index}', {}, priority=20)
+            current = self.queue.claim(['collection'])
+            self.assertEqual(current['job_key'], f'daily-{index}')
+            self.queue.finish(current)
+            self.now += 60
+        self.queue.enqueue('collection', 'fresh', {}, priority=100)
+        self.assertEqual(self.queue.claim(['collection'])['job_key'], 'history')
+
+    def test_expired_old_lease_recovers_ahead_of_new_priority_work(self):
+        self.queue.enqueue('collection', 'history', {}, priority=0)
+        previous = self.queue.claim(['collection'], lease_seconds=120)
+        self.now += 300
+        self.queue.enqueue('collection', 'daily', {}, priority=20)
+        recovered = self.queue.claim(['collection'])
+        self.assertEqual(recovered['id'], previous['id'])
+        self.assertEqual(recovered['attempts'], 2)
+        with self.assertRaises(LeaseLost):
+            self.queue.finish(previous)
+
+    def test_overdue_work_runs_oldest_first_without_claiming_future_or_other_kinds(self):
+        self.queue.enqueue('coverage', 'other-kind', {}, available_at=0)
+        self.queue.enqueue('collection', 'older', {}, priority=0)
+        self.queue.enqueue('collection', 'future', {}, priority=100, available_at=2000)
+        self.now += 1
+        self.queue.enqueue('collection', 'newer', {}, priority=100)
+        self.now += 300
+        self.assertEqual(self.queue.claim(['collection'])['job_key'], 'older')
+        self.assertEqual(self.queue.claim(['collection'])['job_key'], 'newer')
+        self.assertIsNone(self.queue.claim(['collection']))
+
     def test_operational_listing_does_not_expose_tokens_or_payloads(self):
         self.queue.enqueue('coverage', 'private', {'private': 'research'})
         self.queue.claim(['coverage'])

@@ -70,9 +70,15 @@ class JobQueue:
                 WHERE state='running' AND lease_until<=? AND attempts>=max_attempts''', (now, now))
             locking = ' FOR UPDATE SKIP LOCKED' if hasattr(db, 'raw') else ''
             slots = ','.join('?' for _ in kinds)
+            # After five minutes, oldest due work takes precedence over priority so recurring
+            # high-priority producers cannot indefinitely starve history or lease recovery.
+            overdue = now - 300
             row = db.execute(f'''SELECT id FROM worker_jobs WHERE kind IN ({slots}) AND attempts<max_attempts
                 AND ((state='queued' AND available_at<=?) OR (state='running' AND lease_until<=?))
-                ORDER BY priority DESC,available_at,id LIMIT 1''' + locking, (*kinds, now, now)).fetchone()
+                ORDER BY CASE WHEN available_at<=? THEN 0 ELSE 1 END,
+                CASE WHEN available_at<=? THEN available_at END,
+                priority DESC,available_at,id LIMIT 1''' + locking,
+                (*kinds, now, now, overdue, overdue)).fetchone()
             if row is None:
                 return None
             result = db.execute('''UPDATE worker_jobs SET state='running',attempts=attempts+1,

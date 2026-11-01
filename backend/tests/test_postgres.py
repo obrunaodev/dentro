@@ -25,6 +25,22 @@ class PostgresIntegrationTest(unittest.TestCase):
         self.url = make_conninfo(base, options=f'-csearch_path={schema}')
         self.repo = PostgresRepository(self.url)
 
+    def test_overdue_lease_recovery_precedes_fresh_priority_work(self):
+        from app.job_queue import JobQueue, LeaseLost
+        now = [1000]
+        queue = JobQueue(self.repo, lambda: now[0])
+        queue.enqueue('collection', 'history', {}, priority=0)
+        previous = queue.claim(['collection'], lease_seconds=120)
+        now[0] += 300
+        queue.enqueue('collection', 'daily', {}, priority=100)
+        recovered = queue.claim(['collection'])
+        self.assertEqual(recovered['id'], previous['id'])
+        self.assertEqual(recovered['attempts'], 2)
+        with self.assertRaises(LeaseLost):
+            queue.finish(previous)
+        queue.finish(recovered)
+        self.assertEqual(queue.claim(['collection'])['job_key'], 'daily')
+
     def test_public_authorization_rows_are_isolated_and_searchable_on_postgres(self):
         workbook = 'https://www.gov.br/gestao/autorizacoes.xlsx'
         observations = [configured_observation({'title': 'Portaria MGI 1/2026', 'institution': institution,
