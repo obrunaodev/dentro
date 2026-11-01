@@ -63,3 +63,11 @@ The operational migration is `python -m app.migrate_document_links` (preview) or
 A URL-only queue key without a separate origin table was rejected because it would discard the other publications that linked to the same document. Raising download concurrency alone would retain both the duplicate work and the irrelevant navigation.
 
 For rollback, stop the new download consumer, restore the previous runtime image pins, and return only legacy `documentlink:` jobs cancelled by this migration to `queued` with attempts reset and leases cleared. Their retained payloads contain the original observation and parent. Leave the new tables and archived content in place; older releases ignore them. Shared attachment jobs remain durable for a later redeployment of the new consumer.
+
+### URL migration verification — 2026-11-01
+
+The live migration retained 8,973 legacy jobs as cancelled audit records: 4,620 failed the current relevance/date/source rules, and 4,353 were consolidated into 253 shared URL resources with 457 separate publication relationships. There were no remaining queued or running legacy `documentlink:` jobs at verification. Later scans continue adding newly discovered URLs, so 253 describes the migrated workload rather than a fixed total for the catalog.
+
+Release `9fec785` runs on the collection and download services. A live shared fetch completed in 1.029 seconds and its attachment in 4.936 seconds; source-link scan samples were approximately 1.2–1.7 seconds. The isolated CNU page read completed in 0.407 seconds. These are measured samples, not completion guarantees. The rolling source/notice checks reject strategic-planning and institutional-report descendants even when the original observation title is “Concursos”.
+
+Verification passed 55 pipeline/resource/migration tests across SQLite and isolated PostgreSQL, including ten rounds of four simultaneous URL registrations and a real shared-content organizer handoff. All 238 other collector tests passed. One existing download-limit test was excluded only after reproducing its missing fake-response `status` attribute on the previous release. The local catalog returned HTTP 200. The 50 other pre-existing containers retained their states and PIDs; the temporary isolated test database was stopped after testing. No shared GPU runtime, clock or power setting changed.
