@@ -70,6 +70,15 @@ class InferenceGatewayTest(unittest.TestCase):
             wait_capacity(timeout=.01)
         self.assertEqual(self.server.calls, [])
 
+    def test_extraction_capacity_only_considers_its_physical_gpu(self):
+        binary = self.folder / 'nvidia-smi'
+        binary.write_text('#!/bin/sh\nprintf "1000, 95\\n18000, 0\\n"\n')
+        wait_capacity(timeout=.01, device=1)
+        with self.assertRaises(GPUBusy):
+            wait_capacity(timeout=.01, device=0)
+        with self.assertRaises(ValueError):
+            wait_capacity(timeout=.01, device=2)
+
     def test_empty_completion_is_retried_without_releasing_gpu_admission(self):
         self.server.empty_responses = 1
         result = infer({'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}})

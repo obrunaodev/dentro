@@ -42,10 +42,12 @@ def release_models():
             time.sleep(.2)
 
 
-def wait_capacity(timeout=120):
+def wait_capacity(timeout=120, device=None):
     """Wait rather than starting when memory or observed GPU activity exceeds configured limits."""
+    if device is not None and (type(device) is not int or device < 0):
+        raise ValueError('Invalid physical GPU index')
     deadline = time.monotonic() + timeout
-    minimum = int(os.environ.get('DENTRO_GPU_MIN_FREE_MIB', '26000'))
+    minimum = int(os.environ.get('DENTRO_GPU_MIN_FREE_MIB', '26000')) if device is None else 4096
     maximum = int(os.environ.get('DENTRO_GPU_MAX_UTILIZATION', '20'))
     while True:
         raw = subprocess.check_output(['nvidia-smi', '--query-gpu=memory.free,utilization.gpu',
@@ -53,6 +55,10 @@ def wait_capacity(timeout=120):
         devices = [tuple(int(value.strip()) for value in line.split(',')) for line in raw.strip().splitlines()]
         if not devices or any(len(device) != 2 for device in devices):
             raise ValueError('Invalid GPU capacity report')
+        if device is not None:
+            if device >= len(devices):
+                raise ValueError('Physical GPU is unavailable')
+            devices = [devices[device]]
         if sum(device[0] for device in devices) >= minimum and all(device[1] <= maximum for device in devices):
             return
         if time.monotonic() >= deadline:

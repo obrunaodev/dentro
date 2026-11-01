@@ -3,7 +3,9 @@ import gzip
 import json
 import os
 import tempfile
+import subprocess
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -31,6 +33,16 @@ class ArchivedPDFRefreshTest(unittest.TestCase):
         self.original.rename(self.original.with_name('offline'))
         cached = refresh_pdf_text(self.document)
         self.assertEqual(result, cached)
+
+    def test_parallel_workers_extract_identical_bytes_once(self):
+        with patch.dict(os.environ, {'DENTRO_PDF_LAYOUT': '0'}), patch(
+                'app.pdf_text.subprocess.Popen', wraps=subprocess.Popen) as process:
+            with ThreadPoolExecutor(max_workers=4) as workers:
+                results = list(workers.map(lambda _: refresh_pdf_text(self.document, extract=True), range(4)))
+        native_runs = [call for call in process.call_args_list if Path(call.args[0][0]).name == 'pdftotext']
+        self.assertEqual(len(native_runs), 1)
+        self.assertTrue(all(result == results[0] for result in results))
+        self.assertEqual(results[0]['status'], 'extracted')
 
     def test_isolated_acts_and_selected_pages_never_expand_into_the_whole_diary(self):
         isolated = {**self.document, 'act_isolated': True}

@@ -1,17 +1,64 @@
+x-document-worker: &document-worker
+  image: ${DENTRO_GPU_EXTRACTION_IMAGE:?Set the benchmarked GPU extraction image}
+  init: true
+  command: ["python", "-m", "app.worker", "--kind", "extraction", "--concurrency", "1"]
+  cpus: 3
+  mem_limit: 6g
+  stop_grace_period: 120s
+  restart: unless-stopped
+  environment: &document-environment
+    DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the PostgreSQL connection URI}
+    DENTRO_PDF_LAYOUT: "1"
+    DENTRO_LAYOUT_PERSISTENT: "1"
+    DENTRO_LAYOUT_BATCH_PAGES: ${DENTRO_LAYOUT_BATCH_PAGES:-8}
+    DENTRO_LAYOUT_THREADS: "2"
+    DENTRO_LAYOUT_METRICS: "1"
+    DENTRO_SEMANTIC_URL: ${DENTRO_SEMANTIC_URL:-}
+    DOCLING_ARTIFACTS_PATH: /models
+    HF_HUB_OFFLINE: "1"
+    OMP_NUM_THREADS: "2"
+    CUDA_VISIBLE_DEVICES: ""
+    DENTRO_LAYOUT_DEVICE: cpu
+  volumes:
+    - app_data:/data
+    - extraction_models:/models:ro
+    - ${DENTRO_GPU_ADMISSION_DIR:?Set the shared host GPU admission directory}:/gpu-admission
+
 services:
+  collection-worker:
+    cpus: 4
+    command: ["python", "-m", "app.worker", "--kind", "collection", "--concurrency", "${DENTRO_COLLECTION_CONCURRENCY:-4}"]
+
   extraction-worker:
-    image: ${DENTRO_GPU_EXTRACTION_IMAGE:?Set the benchmarked GPU extraction image}
+    <<: *document-worker
     gpus: all
-    mem_limit: 6g
     environment:
-      CUDA_VISIBLE_DEVICES: ${DENTRO_LAYOUT_VISIBLE_DEVICES:-0}
+      <<: *document-environment
+      CUDA_VISIBLE_DEVICES: "0"
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
-      DENTRO_LAYOUT_DEVICE: ${DENTRO_LAYOUT_DEVICE:-cuda:0}
-      DENTRO_LAYOUT_PERSISTENT: "1"
-      DENTRO_LAYOUT_BATCH_PAGES: ${DENTRO_LAYOUT_BATCH_PAGES:-8}
+      DENTRO_LAYOUT_DEVICE: cuda:0
+      DENTRO_LAYOUT_PHYSICAL_GPU: "0"
       DENTRO_GPU_LOCK_DIR: /gpu-admission
       DENTRO_GPU_WAIT_SECONDS: "2"
-      DENTRO_INFERENCE_UPSTREAM: ${DENTRO_INFERENCE_UPSTREAM:-http://model:11434}
-      DENTRO_INFERENCE_AUXILIARY_UPSTREAM: ${DENTRO_INFERENCE_AUXILIARY_UPSTREAM:-}
-    volumes:
-      - ${DENTRO_GPU_ADMISSION_DIR:?Set the shared host GPU admission directory}:/gpu-admission
+
+  extraction-gpu-1:
+    <<: *document-worker
+    gpus: all
+    environment:
+      <<: *document-environment
+      CUDA_VISIBLE_DEVICES: "1"
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      DENTRO_LAYOUT_DEVICE: cuda:0
+      DENTRO_LAYOUT_PHYSICAL_GPU: "1"
+      DENTRO_GPU_LOCK_DIR: /gpu-admission
+      DENTRO_GPU_WAIT_SECONDS: "2"
+
+  extraction-cpu-1:
+    <<: *document-worker
+    image: ${DENTRO_EXTRACTION_IMAGE:?Set the CPU extraction image}
+    mem_limit: 4g
+
+  extraction-cpu-2:
+    <<: *document-worker
+    image: ${DENTRO_EXTRACTION_IMAGE:?Set the CPU extraction image}
+    mem_limit: 4g

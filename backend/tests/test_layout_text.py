@@ -48,7 +48,8 @@ class LayoutExtractionTest(unittest.TestCase):
         from runtime.gpu_lock import gpu_lease
         fixture = Path(__file__).resolve().parents[2] / 'tests/fixtures/collectors/mg_two_pages.pdf'
         with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ,
-                {'DENTRO_LAYOUT_DEVICE': 'cuda:0', 'DENTRO_GPU_LOCK_DIR': folder}), gpu_lease(folder):
+                {'DENTRO_LAYOUT_DEVICE': 'cuda:0', 'DENTRO_LAYOUT_PHYSICAL_GPU': '0',
+                 'DENTRO_GPU_LOCK_DIR': folder}), gpu_lease(folder):
             pages = convert_pages(str(fixture), 1, 1)
             self.assertEqual(len(list(Path(folder).glob('*.ticket'))), 1)
         self.assertEqual(pages[0]['layout']['device'], 'cpu')

@@ -1,5 +1,6 @@
 """Upgrade authorized archived PDFs without widening isolated publication boundaries."""
 import gzip
+import fcntl
 import hashlib
 import json
 import os
@@ -71,10 +72,18 @@ def refresh_pdf_text(document, extract=False):
     root = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(data / 'source-archive')))
     source, digest = root / key, key.split('/')[1]
     cache = data / 'pdf-text-cache' / (digest + f'-v{EXTRACTION_VERSION}.json.gz')
-    result = _read_cache(cache)
-    upgrade_layout = os.environ.get('DENTRO_PDF_LAYOUT') == '1' and result is not None and result.get('engine') != 'docling'
-    if extract and source.exists() and (result is None or result['status'] != 'extracted' or upgrade_layout):
-        result = _extract_archive(source, cache, digest)
+    if extract and source.exists():
+        cache.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        # Different official URLs can archive identical bytes under distinct job keys.
+        # Serialize by fingerprint so parallel workers cannot overwrite each other's page progress.
+        with cache.with_suffix('.lock').open('a+b') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            result = _read_cache(cache)
+            upgrade_layout = os.environ.get('DENTRO_PDF_LAYOUT') == '1' and result is not None and result.get('engine') != 'docling'
+            if result is None or result['status'] != 'extracted' or upgrade_layout:
+                result = _extract_archive(source, cache, digest)
+    else:
+        result = _read_cache(cache)
     if result is None:
         return document
     # Layout enrichment must not hide readable native pages while later batches are pending.

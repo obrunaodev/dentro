@@ -26,7 +26,10 @@ def _converter(device):
     options = PdfPipelineOptions(artifacts_path=Path(os.environ['DOCLING_ARTIFACTS_PATH']),
         do_table_structure=True, do_ocr=True, document_timeout=180)
     options.ocr_options = TesseractCliOcrOptions(lang=['por', 'eng'])
-    options.accelerator_options = AcceleratorOptions(device=device, num_threads=2)
+    threads = int(os.environ.get('DENTRO_LAYOUT_THREADS', '2'))
+    if not 1 <= threads <= 8:
+        raise ValueError('Invalid layout thread count')
+    options.accelerator_options = AcceleratorOptions(device=device, num_threads=threads)
     converter = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
     converter.initialize_pipeline(InputFormat.PDF)
     return converter
@@ -46,15 +49,17 @@ def _admission(device):
         yield device
         return
     from runtime.gpu_lock import GPUBusy, gpu_lease
-    from runtime.inference_gateway import release_models, wait_capacity
+    from runtime.inference_gateway import wait_capacity
     timeout = int(os.environ.get('DENTRO_GPU_WAIT_SECONDS', '2'))
     if not 1 <= timeout <= 600:
         raise ValueError('Invalid GPU admission wait')
     with ExitStack() as resources:
         try:
-            resources.enter_context(gpu_lease(os.environ['DENTRO_GPU_LOCK_DIR'], timeout=timeout))
-            release_models()
-            wait_capacity(timeout=2)
+            physical = int(os.environ['DENTRO_LAYOUT_PHYSICAL_GPU'])
+            resources.enter_context(gpu_lease(os.environ['DENTRO_GPU_LOCK_DIR'], timeout=timeout, device=physical))
+            # Inference holds the existing exclusive lock; extraction holds a shared lock plus
+            # one physical-device lock. Never unload another worker's models under shared admission.
+            wait_capacity(timeout=2, device=physical)
             import torch
             free, _ = torch.cuda.mem_get_info(int(device.split(':')[1]))
             if free < 4 * 1024 ** 3:
