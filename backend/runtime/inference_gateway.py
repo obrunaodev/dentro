@@ -1,0 +1,106 @@
+"""Serialize local inference and release model memory before another workload runs."""
+import json
+import os
+import subprocess
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import Request, urlopen
+
+from .gpu_lock import GPUBusy, gpu_lease
+
+
+def ollama_request(path, payload=None, timeout=300):
+    """Call the configured local inference server with bounded JSON responses."""
+    base = os.environ['DENTRO_INFERENCE_UPSTREAM'].rstrip('/')
+    data = None if payload is None else json.dumps(payload).encode()
+    request = Request(base + path, data=data, headers={'Content-Type': 'application/json'})
+    with urlopen(request, timeout=timeout) as response:
+        body = response.read(8 * 1024 * 1024 + 1)
+    if len(body) > 8 * 1024 * 1024:
+        raise ValueError('Inference response exceeded its size limit')
+    return json.loads(body)
+
+
+def release_models():
+    """Unload idle Ollama models under the shared admission lock and confirm memory release."""
+    for model in ollama_request('/api/ps')['models']:
+        ollama_request('/api/generate', {'model': model['name'], 'keep_alive': 0, 'stream': False})
+    deadline = time.monotonic() + 30
+    while ollama_request('/api/ps')['models']:
+        if time.monotonic() >= deadline:
+            raise GPUBusy('O modelo anterior ainda está liberando a memória da GPU.')
+        time.sleep(.2)
+
+
+def wait_capacity(timeout=120):
+    """Wait rather than starting when memory or observed GPU activity exceeds configured limits."""
+    deadline = time.monotonic() + timeout
+    minimum = int(os.environ.get('DENTRO_GPU_MIN_FREE_MIB', '26000'))
+    maximum = int(os.environ.get('DENTRO_GPU_MAX_UTILIZATION', '20'))
+    while True:
+        raw = subprocess.check_output(['nvidia-smi', '--query-gpu=memory.free,utilization.gpu',
+                                       '--format=csv,noheader,nounits'], timeout=10, text=True)
+        devices = [tuple(int(value.strip()) for value in line.split(',')) for line in raw.strip().splitlines()]
+        if not devices or any(len(device) != 2 for device in devices):
+            raise ValueError('Invalid GPU capacity report')
+        if sum(device[0] for device in devices) >= minimum and all(device[1] <= maximum for device in devices):
+            return
+        if time.monotonic() >= deadline:
+            raise GPUBusy('GPU sem capacidade livre suficiente; tente novamente após o trabalho atual.')
+        time.sleep(1)
+
+
+def infer(payload):
+    """Hold exclusive admission through inference and confirmed model unloading."""
+    if (not isinstance(payload, dict) or not isinstance(payload.get('model'), str)
+            or not isinstance(payload.get('messages'), list) or payload.get('stream') is not False):
+        raise ValueError('Only bounded non-streaming chat requests are supported')
+    options = payload.get('options', {})
+    if not isinstance(options, dict) or type(options.get('num_ctx')) is not int or not 1024 <= options['num_ctx'] <= 32768:
+        raise ValueError('Invalid inference context limit')
+    root = os.environ.get('DENTRO_GPU_LOCK_DIR', '/gpu-admission')
+    with gpu_lease(root):
+        release_models()
+        wait_capacity()
+        try:
+            return ollama_request('/api/chat', {**payload, 'keep_alive': 0})
+        finally:
+            release_models()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path != '/health':
+            return self.send_error(404)
+        self._send(200, {'status': 'ok', 'queued': len(list(Path(os.environ.get('DENTRO_GPU_LOCK_DIR', '/gpu-admission')).glob('*.ticket')))})
+
+    def do_POST(self):
+        if self.path != '/api/chat':
+            return self.send_error(404)
+        try:
+            length = int(self.headers.get('Content-Length', '0'))
+            if not 0 < length <= 4 * 1024 * 1024:
+                raise ValueError('Invalid inference request size')
+            result = infer(json.loads(self.rfile.read(length)))
+            self._send(200, result)
+        except GPUBusy as error:
+            self._send(503, {'error': str(error), 'retry_after': 30})
+        except (ValueError, OSError, URLError, subprocess.SubprocessError) as error:
+            self._send(502, {'error': type(error).__name__})
+
+    def _send(self, status, payload):
+        body = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_):
+        pass
+
+
+if __name__ == '__main__':
+    ThreadingHTTPServer(('0.0.0.0', 8001), Handler).serve_forever()

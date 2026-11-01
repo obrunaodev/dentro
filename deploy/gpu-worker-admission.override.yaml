@@ -1,0 +1,19 @@
+# Apply alongside the existing GPU worker compose file; do not replace its image or queue configuration.
+services:
+  qwen-worker:
+    command: ["python3", "-m", "runtime.gpu_worker_adapter", "--module", "gpu_provider.worker", "--entry", "run_worker", "--guard", "load_pipeline", "--guard", "process_job"]
+    environment:
+      PYTHONPATH: /opt/dentro:/workspace
+      DENTRO_GPU_LOCK_DIR: /gpu-admission
+      DENTRO_INFERENCE_UPSTREAM: ${GPU_WORKER_OLLAMA_UPSTREAM:?Set a reachable host Ollama URL}
+    volumes:
+      - ${DENTRO_RUNTIME_DIR:?Set the deployed backend directory}/runtime:/opt/dentro/runtime:ro
+      - ${DENTRO_GPU_ADMISSION_DIR:?Set the shared admission directory}:/gpu-admission
+    networks:
+      - default
+      - dentro_gpu
+
+networks:
+  dentro_gpu:
+    external: true
+    name: ${DENTRO_GPU_NETWORK:-dentro_default}

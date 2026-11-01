@@ -49,8 +49,8 @@ services:
       DENTRO_BOOTSTRAP_PASSWORD: ${DENTRO_BOOTSTRAP_PASSWORD:-}
       DENTRO_ALLOWED_ORIGINS: ${DENTRO_ALLOWED_ORIGINS:-http://localhost:5173}
       DENTRO_SECURE_COOKIE: ${DENTRO_SECURE_COOKIE:-1}
-      DENTRO_OLLAMA_URL: ${DENTRO_OLLAMA_URL:-http://host.docker.internal:11434}
-      DENTRO_OLLAMA_MODEL: ${DENTRO_OLLAMA_MODEL:-qwen3:30b-a3b}
+      DENTRO_OLLAMA_URL: ${DENTRO_OLLAMA_URL:-http://inference:8001}
+      DENTRO_OLLAMA_MODEL: ${DENTRO_OLLAMA_MODEL:-qwen3.6:35b-a3b}
     ports:
       - "127.0.0.1:${DENTRO_API_PORT:-8000}:8000"
     extra_hosts:
@@ -61,6 +61,25 @@ services:
       registry-init:
         condition: service_completed_successfully
     restart: unless-stopped
+
+  inference:
+    profiles: [gpu]
+    image: ${DENTRO_IMAGE:-dentro-runtime:local}
+    init: true
+    command: ["python", "-m", "runtime.inference_gateway"]
+    environment:
+      DENTRO_INFERENCE_UPSTREAM: ${DENTRO_INFERENCE_UPSTREAM:-http://host.docker.internal:11434}
+      DENTRO_GPU_LOCK_DIR: /gpu-admission
+      DENTRO_GPU_MIN_FREE_MIB: ${DENTRO_GPU_MIN_FREE_MIB:-26000}
+      DENTRO_GPU_MAX_UTILIZATION: ${DENTRO_GPU_MAX_UTILIZATION:-20}
+      NVIDIA_DRIVER_CAPABILITIES: utility
+    gpus: all
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ${DENTRO_GPU_ADMISSION_DIR:?Set the shared host GPU admission directory}:/gpu-admission
+    restart: unless-stopped
+    stop_grace_period: 120s
 
   scheduler:
     <<: *worker
@@ -87,8 +106,8 @@ services:
     command: ["python", "-m", "app.worker", "--kind", "agent", "--concurrency", "1"]
     environment:
       <<: *worker_environment
-      DENTRO_OLLAMA_URL: ${DENTRO_OLLAMA_URL:-http://host.docker.internal:11434}
-      DENTRO_SOURCE_MODEL: ${DENTRO_SOURCE_MODEL:-qwen3:30b-a3b}
+      DENTRO_OLLAMA_URL: ${DENTRO_OLLAMA_URL:-http://inference:8001}
+      DENTRO_SOURCE_MODEL: ${DENTRO_SOURCE_MODEL:-qwen3.6:35b-a3b}
     extra_hosts:
       - "host.docker.internal:host-gateway"
 

@@ -1,0 +1,89 @@
+import json
+import os
+import tempfile
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+from unittest.mock import patch
+
+from runtime.inference_gateway import infer, wait_capacity
+from runtime.gpu_lock import GPUBusy
+from runtime.gpu_worker_adapter import guarded
+
+
+class OllamaFixture(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_json({'models': [{'name': name} for name in self.server.models]})
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+        self.server.calls.append((self.path, body))
+        if self.path == '/api/generate':
+            self.server.models.remove(body['model'])
+            return self.send_json({'done': True})
+        self.server.models.append(body['model'])
+        result = {'message': {'content': 'Resposta [1].'}, 'done': True}
+        self.server.models.remove(body['model'])
+        self.send_json(result)
+
+    def send_json(self, payload):
+        body = json.dumps(payload).encode()
+        self.send_response(200); self.end_headers(); self.wfile.write(body)
+
+    def log_message(self, *_):
+        pass
+
+
+class InferenceGatewayTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        binary = self.folder / 'nvidia-smi'
+        binary.write_text('#!/bin/sh\nprintf "18000, 0\\n18000, 0\\n"\n'); binary.chmod(0o700)
+        self.server = HTTPServer(('127.0.0.1', 0), OllamaFixture)
+        self.server.models, self.server.calls = ['old-model'], []
+        thread = threading.Thread(target=self.server.serve_forever, daemon=True); thread.start()
+        self.addCleanup(self.server.server_close); self.addCleanup(thread.join); self.addCleanup(self.server.shutdown)
+        environment = patch.dict(os.environ, {'DENTRO_GPU_LOCK_DIR': str(self.folder / 'queue'),
+            'DENTRO_INFERENCE_UPSTREAM': f'http://127.0.0.1:{self.server.server_port}',
+            'PATH': str(self.folder) + os.pathsep + os.environ['PATH']})
+        environment.start(); self.addCleanup(environment.stop)
+
+    def test_prior_models_are_unloaded_and_the_requested_model_does_not_remain_resident(self):
+        result = infer({'model': 'new-model', 'messages': [], 'stream': False, 'keep_alive': -1, 'options': {'num_ctx': 8192}})
+        self.assertEqual(result['message']['content'], 'Resposta [1].')
+        self.assertEqual(self.server.calls[0], ('/api/generate', {'model': 'old-model', 'keep_alive': 0, 'stream': False}))
+        self.assertEqual(self.server.calls[1][1]['keep_alive'], 0)
+        self.assertEqual(self.server.models, [])
+        self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
+
+    def test_insufficient_memory_does_not_start_inference(self):
+        binary = self.folder / 'nvidia-smi'
+        binary.write_text('#!/bin/sh\nprintf "1000, 0\\n1000, 0\\n"\n')
+        with self.assertRaises(GPUBusy):
+            wait_capacity(timeout=.01)
+        self.assertEqual(self.server.calls, [])
+
+    def test_unknown_capacity_fails_closed(self):
+        binary = self.folder / 'nvidia-smi'; binary.write_text('#!/bin/sh\nprintf "N/A\\n"\n')
+        with self.assertRaises(ValueError):
+            wait_capacity(timeout=.01)
+        self.assertEqual(self.server.calls, [])
+
+    def test_streaming_or_unbounded_requests_cannot_bypass_admission(self):
+        for payload in ({'model': 'x', 'messages': [], 'stream': True},
+                        {'model': 'x', 'messages': [], 'stream': False, 'options': {'num_ctx': 999999}}):
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                infer(payload)
+        self.assertEqual(self.server.calls, [])
+
+    def test_external_worker_unloads_models_and_releases_its_ticket_on_failure(self):
+        @guarded
+        def job():
+            self.assertEqual(self.server.models, [])
+            self.assertEqual(len(list((self.folder / 'queue').glob('*.ticket'))), 1)
+            raise RuntimeError('generation failed')
+        with self.assertRaisesRegex(RuntimeError, 'generation failed'):
+            job()
+        self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
