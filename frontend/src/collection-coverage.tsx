@@ -54,7 +54,7 @@ export function CollectionCoverage({ onCatalogChange, catalogRevision, preferenc
       {coverage.sources.map(source => <div className="run-row" key={source.source_id}>
         <strong>{source.label || source.source_id}</strong>
         <span>{source.search_window?.start_date ? `${source.search_window.start_date} a ${source.search_window.end_date}` : 'Período não informado pela fonte'}</span>
-        <p>{source.search_window?.listing_complete === true ? 'Paginação da busca concluída' : 'Conclusão da busca ainda não comprovada'} · {source.extracted_documents}/{source.unique_documents} documentos com texto completo · {source.pending_downloads ?? 0} downloads para repetir.</p>
+        <p>{source.search_window?.listing_complete === true ? 'Paginação da busca concluída' : 'Conclusão da busca ainda não comprovada'} · {source.extracted_documents}/{source.unique_documents} documentos com texto completo · {source.pending_parents} publicações aguardando conclusão da coleta · {source.pending_downloads ?? 0} downloads para repetir.</p>
       </div>)}
     </details>
     {coverage.configured_sources !== undefined && <p>{coverage.configured_sources} fontes configuradas para sua pesquisa. As contagens de publicações e documentos representam o acervo coletado.</p>}
@@ -62,7 +62,7 @@ export function CollectionCoverage({ onCatalogChange, catalogRevision, preferenc
       <p>A coleta retoma páginas e documentos pendentes automaticamente. Falhas são repetidas com intervalos; fontes indisponíveis continuam visíveis até a recuperação.</p>
       {coverage.gaps.map(gap => <div className="run-row" key={gap.source_id}><strong>{gap.status === 'missing' ? missingSourceLabel(gap.source_id, preferences) : gap.label}</strong>
         <span>{gap.status === 'missing' ? 'Fonte não cadastrada' : gap.status === 'pending' ? 'Coleta pendente' : gap.status === 'failed' ? 'Falha na última coleta · recuperação automática' : 'Coleta em andamento · retomada automática'}</span><p>{gap.limitation}</p></div>)}</details>}
-    {total > 0 && <p role="status">Histórico: {done} de {total} períodos concluídos{backfills.some(progress => !progress.complete) ? ' · coleta em andamento' : ''}.</p>}
+    {total > 0 && <p role="status">Histórico: {done} de {total} períodos com busca concluída{backfills.some(progress => !progress.complete) ? ' · busca em andamento' : ''}. A leitura dos documentos continua separadamente; os cargos de TI são identificados após a extração completa.</p>}
   </section>;
 }
 
