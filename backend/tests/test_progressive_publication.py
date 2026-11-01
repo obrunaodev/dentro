@@ -57,6 +57,13 @@ class ProgressiveFactsTest(unittest.TestCase):
                 self.assertFalse(self.assess()['auto_publish'])
                 self.document['pages'][0]['text'] = original
 
+    def test_issuing_officer_takes_precedence_over_a_logo_slogan(self):
+        self.document['pages'][0]['text'] = ('TRIBUNAL DO ESTADO DEMOCRÁTICO DE DIREITO\n'
+            'EDITAL 01/2026\nO PRESIDENTE DO ' + self.document['pages'][0]['text'])
+        result = self.assess()
+        self.assertTrue(result['auto_publish'], result['missing'])
+        self.assertEqual(result['details']['issuer']['name'], 'Tribunal Regional Federal da Região Exemplo')
+
     def test_unknown_registration_period_and_missing_first_page_stay_unpublished(self):
         original = self.document['pages'][0]['text']
         self.document['pages'][0]['text'] = original.split('Inscrições')[0]

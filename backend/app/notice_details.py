@@ -99,8 +99,14 @@ def notice_issuer(document):
         text = ' '.join(page['text'].split())[:4500]
         institution = (r'(?:Empresa|Prefeitura|Município|Tribunal|Câmara|Assembleia|Universidade|'
                        r'Instituto Federal|Centro Federal|Colégio|Escola|Hospital|Ministério Público|Defensoria Pública|Agência|Autoridade)\b')
-        match = re.search(r'\b(?:[OA]\s+(?:(?:Diretor[- ]Presidente|Presidente|Reitor)[^,]{0,70}?\s+d[ao]\s+)?)?('
-                          + institution + r'.{3,350}?)(?=,|\.(?:\s|$)|\s+CONCURSO\b|\s+EDITAL\b|\s+(?:torna|faz saber|estabelece)\b)', text, re.I)
+        ending = r'.{3,350}?)(?=,|\.(?:\s|$)|\s+CONCURSO\b|\s+EDITAL\b|\s+(?:torna|faz saber|estabelece)\b)'
+        # A logo slogan can resemble an institution. The issuing officer's
+        # explicit affiliation is stronger evidence than the first heading.
+        match = re.search(r'\b(?:Diretor[- ]Presidente|Presidente|Reitor|Diretor[- ]Geral)\s+d[ao]\s+('
+                          + institution + ending, text, re.I)
+        if match is None:
+            match = re.search(r'\b(?:[OA]\s+(?:(?:Diretor[- ]Presidente|Presidente|Reitor)[^,]{0,70}?\s+d[ao]\s+)?)?('
+                              + institution + ending, text, re.I)
         if match:
             return {'name': match[1].strip(' –-'), 'source_url': document['url'],
                     'page': page['page'], 'passage': match[0]}

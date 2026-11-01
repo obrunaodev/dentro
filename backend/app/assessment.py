@@ -16,7 +16,7 @@ from .notice_evidence import supporting_notice_documents, reconcile_notice_field
 from .publication_geography import issuer_geography
 from .document_quality import validated_publication_evidence
 
-ASSESSMENT_VERSION = 13
+ASSESSMENT_VERSION = 14
 
 
 PATTERNS = {
