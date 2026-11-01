@@ -124,7 +124,9 @@ claim that its internals are GPU-only.
 
 `stage-validation-worker` runs two CPU jobs (two-CPU, 2 GiB limit), checks original
 page boundaries and unchanged numeric rules, commits page evidence, and atomically
-queues `document_resume` for the preparation workers. Citations are remapped from
+queues `document_resume` for the preparation workers. These continuations are
+claimed before new catalog/bulk work so old input jobs cannot strand completed GPU
+results behind a full queue. Citations are remapped from
 subset page numbers to original PDF page numbers. Accepted checkpoints survive a
 restart; retries after successful cleanup use those checkpoints. Only successful
 validation removes the temporary PDF and raw result. Failed batches retain both

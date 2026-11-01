@@ -168,7 +168,8 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
     except (GPUBusy, ProjectionSuperseded, LayoutBackpressure) as error:
         try:
             queue.defer(job, str(error) if isinstance(error, LayoutBackpressure) else
-                        'GPU admission unavailable' if isinstance(error, GPUBusy) else 'Catalog revision changed', delay=30)
+                        'GPU admission unavailable' if isinstance(error, GPUBusy) else 'Catalog revision changed',
+                        delay=1 if isinstance(error, LayoutBackpressure) and job['kind'] == 'document_resume' else 30)
             return 'deferred'
         except LeaseLost:
             return 'lease_lost'
@@ -208,6 +209,19 @@ def _fail_job(repo, queue, job, reason, evidence_reason='vision_retries_exhauste
     queue.finish(job, reason)
 
 
+def claim_preparation(queue, claims):
+    """Drain GPU continuations before admitting more PDFs, then preserve catalog fairness."""
+    if type(claims) is not int or claims < 0:
+        raise ValueError('Invalid preparation claim count')
+    resumed = queue.claim(['document_resume'])
+    if resumed is not None:
+        return resumed
+    # Pending GPU results must leave the bounded queue before old discovery work
+    # can fill it again; ordinary input still shares three catalog turns to one bulk.
+    preferred = 'catalog_extraction' if claims % 4 != 3 else None
+    return queue.claim(['catalog_extraction', 'extraction', 'extraction_scan'], preferred_kind=preferred)
+
+
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -236,10 +250,7 @@ def main():
         while not stopping.is_set():
             running = _harvest(running)
             while len(running) < args.concurrency:
-                # Give catalog evidence three turns, then allow the ordinary oldest
-                # job a turn so archive work and discovery scans cannot starve.
-                preferred = 'catalog_extraction' if args.kind == 'extraction' and claims % 4 != 3 else None
-                job = queue.claim(kinds, preferred_kind=preferred)
+                job = claim_preparation(queue, claims) if args.kind == 'extraction' else queue.claim(kinds)
                 claims += 1
                 if job is None:
                     break

@@ -74,6 +74,9 @@ def prepare_layout(repo, job, path, digest, versions):
         if previous is not None and previous['state'] != 'cancelled':
             return
         _capacity(db)
+        if job['kind'] != 'document_resume' and db.execute("""SELECT 1 FROM worker_jobs
+                WHERE kind='document_resume' AND state IN ('queued','running') LIMIT 1""").fetchone():
+            raise LayoutBackpressure('GPU continuations have reserved the next preparation slot')
         prepared, _ = _paths(key)
         writer = PdfWriter()
         reader = PdfReader(path)

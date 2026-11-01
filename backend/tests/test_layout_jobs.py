@@ -175,6 +175,29 @@ class StagedLayoutTest(TestCase):
         self.assertEqual(stored_document(self.repo, document['sha256'])['status'], 'quarantined')
         self.assertTrue(prepared.exists())
 
+    def test_gpu_continuations_precede_older_catalog_and_bulk_jobs(self):
+        from app.worker import claim_preparation
+        self.queue.enqueue('extraction', 'old-bulk', {}, available_at=1)
+        self.queue.enqueue('catalog_extraction', 'old-catalog', {}, available_at=2)
+        self.queue.enqueue('document_resume', 'new-continuation', {})
+        continuation = claim_preparation(self.queue, 0)
+        self.assertEqual(continuation['kind'], 'document_resume')
+        self.queue.finish(continuation)
+        catalog = claim_preparation(self.queue, 1)
+        self.assertEqual(catalog['kind'], 'catalog_extraction')
+        self.queue.finish(catalog)
+        self.assertEqual(claim_preparation(self.queue, 3)['kind'], 'extraction')
+
+    def test_new_input_cannot_take_capacity_reserved_for_a_continuation(self):
+        self.queue.enqueue('document_resume', 'pending-continuation', {})
+        self.register(text='Cargo   Vagas   Salario Analista   2   5000')
+        from app.extraction_jobs import dispatch_extraction
+        import time
+        dispatch_extraction(self.repo, self.queue, int(time.time()) + 100)
+        job = self.queue.claim(['extraction'])
+        self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'deferred')
+        self.assertIsNone(self.queue.claim(['document_layout']))
+
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
 class PostgresStagedLayoutTest(StagedLayoutTest):
