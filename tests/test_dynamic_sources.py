@@ -39,11 +39,11 @@ class DynamicSourceTest(unittest.TestCase):
 
     def test_unselected_state_and_city_are_not_collected(self):
         geography = {'jurisdiction':'municipal','state':'XY','municipality_id':'7654321'}
-        source = source_definition(jurisdiction='municipal', geography=geography)
+        source = source_definition(jurisdiction='municipal', branch='legislative', geography=geography)
         self.assertEqual(collection_targets([self.preferences(sources=[source])]), [])
 
     def test_selected_state_and_city_are_collected(self):
-        source = source_definition(jurisdiction='municipal',geography={'jurisdiction':'municipal','state':'XY','municipality_id':'1234567'})
+        source = source_definition(jurisdiction='municipal',branch='legislative',geography={'jurisdiction':'municipal','state':'XY','municipality_id':'1234567'})
         self.assertEqual(len(collection_targets([self.preferences(sources=[source])])), 1)
 
     def test_disabled_source_is_not_scheduled(self):

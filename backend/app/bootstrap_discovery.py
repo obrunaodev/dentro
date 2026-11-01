@@ -17,6 +17,7 @@ def initialize_discovery(repo, policy_path):
             db.execute('INSERT INTO reference_datasets VALUES (?,?,?) ON CONFLICT(name) DO NOTHING',
                        ('discovery_policy.json', json.dumps(policy, ensure_ascii=False), 'bootstrap'))
     _upgrade_validation_policy(repo, policy_path)
+    _upgrade_institution_policy(repo, policy_path)
     policy = SourceRegistry(repo).dataset('discovery_policy.json')
     with repo.connection() as db:
         places = [dict(row) for row in db.execute('SELECT * FROM registry_territories')]
@@ -33,6 +34,24 @@ def initialize_discovery(repo, policy_path):
             WHERE authority_status IN ('pending','approved','seeded') AND {definition} IS NULL
             ON CONFLICT(source_id) DO NOTHING''')
     return {'targets': len(rows)}
+
+
+def _upgrade_institution_policy(repo, policy_path):
+    policy = SourceRegistry(repo).dataset('discovery_policy.json')
+    if 'independent' in policy['territory_branches']['state']:
+        return
+    defaults = validate_policy(json.loads(Path(policy_path).read_bytes()))
+    additions = {item['id']: item['institution_patterns'].get('independent') for item in defaults['providers']}
+    for provider in policy['providers']:
+        pattern = additions.get(provider['id'])
+        if pattern is not None:
+            provider['institution_patterns']['independent'] = pattern
+    if not any('independent' in item['institution_patterns'] for item in policy['providers']):
+        return
+    policy['territory_branches']['state'].append('independent')
+    with repo.connection() as db:
+        db.execute("UPDATE reference_datasets SET payload=? WHERE name='discovery_policy.json'",
+                   (json.dumps(validate_policy(policy), ensure_ascii=False),))
 
 
 def _upgrade_validation_policy(repo, policy_path):
@@ -68,7 +87,8 @@ def validate_policy(policy):
     if not isinstance(branches, dict) or set(branches) != {'municipal', 'state'}:
         raise ValueError('Invalid discovery territory kinds')
     for kind, powers in branches.items():
-        if not isinstance(powers, list) or not powers or not set(powers) <= {'executive', 'legislative', 'judiciary'} or kind == 'municipal' and 'judiciary' in powers:
+        if (not isinstance(powers, list) or not powers or not set(powers) <= {'executive', 'legislative', 'judiciary', 'independent'}
+                or kind == 'municipal' and not set(powers) <= {'executive', 'legislative'}):
             raise ValueError('Invalid discovery powers')
     if not isinstance(policy.get('providers'), list) or not policy['providers']:
         raise ValueError('Discovery requires a provider')

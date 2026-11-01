@@ -241,6 +241,7 @@ def collection_gaps(definitions, statuses):
 
 
 def missing_source_coverage(preferences, definitions):
+    from collectors.registry import applicable_branch
     gaps = []
     for scope in preferences['scopes']:
         regions = ([{'state': None, 'municipality_id': None}] if scope == 'federal' else
@@ -249,13 +250,15 @@ def missing_source_coverage(preferences, definitions):
                    for state in preferences['states'] for city in state['cities']])
         for region in regions:
             for branch in preferences['branches']:
+                if not applicable_branch(scope, branch):
+                    continue
                 covered = any(source['jurisdiction'] == scope and source['branch'] == branch
                               and all(source['geography'].get(key) == value for key, value in region.items())
                               and source['role'] == 'gazette' for source in definitions)
                 if not covered:
                     identity = ':'.join(str(value) for value in (scope, branch, *region.values()) if value)
                     gaps.append({'source_id': 'missing:' + identity, 'label': identity, 'status': 'missing',
-                                 'limitation': 'Nenhum diário oficial configurado para esta esfera, poder e região. Fontes institucionais isoladas não comprovam cobertura.'})
+                                 'limitation': 'Nenhum canal oficial de publicação confirmado para esta esfera, grupo de órgãos e região. O canal pode ser um diário compartilhado ou próprio da instituição.'})
     return gaps
 
 

@@ -11,11 +11,20 @@ from urllib.parse import parse_qs,urlsplit
 from urllib.request import Request
 
 from backend.collectors.protocols import parse_json,parse_html,request_for,render,validate_config
+from backend.collectors.registry import collection_targets
 from backend.collectors.sources import SafeRedirect,collect,search_window
 from tests.collector_config import register_source,source_definition
 
 
 class ConfiguredCollectionTest(unittest.TestCase):
+    def test_municipal_research_never_selects_judiciary_or_autonomous_sources(self):
+        definitions = [{**source_definition('https://publisher.org.br/' + branch), 'jurisdiction': 'municipal',
+            'branch': branch, 'geography': {'jurisdiction': 'municipal', 'state': 'AA', 'municipality_id': '1100001'}}
+            for branch in ('executive', 'legislative', 'judiciary', 'independent')]
+        targets = collection_targets([{'scopes': ['municipal'], 'branches': ['executive', 'legislative', 'judiciary', 'independent'],
+            'states': [{'code': 'AA', 'cities': [{'id': '1100001'}]}], 'sources': definitions}])
+        self.assertEqual({item['branch'] for item in targets}, {'executive', 'legislative'})
+
     def setUp(self):
         directory=tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)

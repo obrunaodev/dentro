@@ -23,7 +23,7 @@ def provider_websites(target, provider, timeout):
     """Query a structured provider using validated geographic identifiers and archive its response."""
     if not isinstance(target, dict) or not isinstance(provider, dict) or type(timeout) is not int:
         raise ValueError('Invalid discovery provider request')
-    if target['kind'] not in provider['locality_patterns']:
+    if target['kind'] not in provider['locality_patterns'] or target['branch'] not in provider['institution_patterns']:
         return [], None
     city, state = target['municipality_id'], target['state']
     if (city is not None and not re.fullmatch(r'\d{7}', city)) or not re.fullmatch(r'[A-Z]{2}', state):

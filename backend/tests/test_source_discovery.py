@@ -47,6 +47,28 @@ class SourceDiscoveryTest(unittest.TestCase):
         return json.dumps({'results': {'bindings': [{'website': {'value': url},
             'institution': {'value': 'http://www.wikidata.org/entity/Q1'}}]}}).encode()
 
+    def test_legacy_policy_gains_autonomous_discovery_without_replacing_limits(self):
+        policy = self.registry.dataset('discovery_policy.json')
+        policy['territory_branches']['state'].remove('independent')
+        policy['providers'][0]['institution_patterns'].pop('independent')
+        with self.repo.connection() as db:
+            db.execute("UPDATE reference_datasets SET payload=? WHERE name='discovery_policy.json'", (json.dumps(policy),))
+        initialize_discovery(self.repo, self.policy_path)
+        upgraded = self.registry.dataset('discovery_policy.json')
+        self.assertIn('independent', upgraded['territory_branches']['state'])
+        self.assertEqual(upgraded['request_interval_seconds'], 0)
+        self.assertIsNotNone(self.targets.get('state:11:independent'))
+
+    def test_autonomous_provider_uses_the_target_state(self):
+        from urllib.parse import parse_qs, urlsplit
+        target = self.targets.get('state:11:independent')['payload']
+        with patch('app.discovery_provider.fetch', return_value=self.provider_body()) as fetcher:
+            websites, _ = provider_websites(target, self.policy['providers'][0], 15)
+        query = parse_qs(urlsplit(fetcher.call_args.args[0]).query)['query'][0]
+        self.assertIn('BR-AA', query)
+        self.assertIn('Ministério Público|Defensoria Pública', query)
+        self.assertEqual(websites[0]['url'], 'https://city.example.org')
+
     def discover(self):
         pages = {'https://city.example.org': b'<a href="/transparency">Transparencia</a>',
                  'https://city.example.org/transparency': b'<a href="https://diary.example.org">Diario Oficial</a>',
@@ -59,11 +81,11 @@ class SourceDiscoveryTest(unittest.TestCase):
 
     def test_bootstrap_is_additive_and_does_not_require_seed_files_after_first_import(self):
         original = self.targets.get(self.target_id)
-        self.assertEqual(sum(row['count'] for row in self.targets.summary()), 5)
+        self.assertEqual(sum(row['count'] for row in self.targets.summary()), 6)
         self.assertEqual(self.targets.get('state:11:executive')['status'], 'source_known')
         initialize_discovery(self.repo, '/absent/discovery-policy.json')
         self.assertEqual(self.targets.get(self.target_id), original)
-        self.assertEqual(len(self.targets.due(int(time.time()))), 4)
+        self.assertEqual(len(self.targets.due(int(time.time()))), 5)
 
     def test_unresolved_locality_is_researched_without_a_preexisting_publisher_url(self):
         self.assertEqual(self.target['initial_urls'], [])
@@ -147,7 +169,7 @@ class SourceDiscoveryTest(unittest.TestCase):
     def test_dispatcher_enqueues_missing_targets_and_validation_as_separate_job_kinds(self):
         self.discover()
         jobs = dispatch_discovery(self.repo, self.queue, int(time.time()))
-        self.assertEqual(len(jobs), 4)
+        self.assertEqual(len(jobs), 5)
         self.assertIsNotNone(self.queue.claim(['source_validation']))
         self.assertIsNotNone(self.queue.claim(['discovery']))
         self.assertEqual(dispatch_discovery(self.repo, self.queue, int(time.time())), [])

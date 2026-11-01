@@ -6,7 +6,11 @@
     "https://www.wikidata.org/wiki/Property:P300",
     "https://www.wikidata.org/wiki/Property:P194",
     "https://www.wikidata.org/wiki/Property:P209",
-    "https://www.wikidata.org/wiki/Property:P856"
+    "https://www.wikidata.org/wiki/Property:P856",
+    "https://www.wikidata.org/wiki/Property:P131",
+    "https://www.wikidata.org/wiki/Property:P159",
+    "https://www.mpmg.mp.br/portal/menu/conheca-o-mpmg/o-que-e.shtml",
+    "https://defensoria.mg.def.br/espaco-cidadao/principais-duvidas/"
   ],
   "territory_branches": {
     "municipal": [
@@ -16,7 +20,8 @@
     "state": [
       "executive",
       "legislative",
-      "judiciary"
+      "judiciary",
+      "independent"
     ]
   },
   "providers": [
@@ -31,7 +36,8 @@
       "institution_patterns": {
         "executive": "BIND(?locality AS ?institution)",
         "legislative": "?locality wdt:P194 ?institution.",
-        "judiciary": "?locality wdt:P209 ?institution."
+        "judiciary": "?locality wdt:P209 ?institution.",
+        "independent": "{ ?institution wdt:P131* ?locality. } UNION { ?institution wdt:P159/wdt:P131* ?locality. } ?institution rdfs:label ?institutionLabel. FILTER(LANG(?institutionLabel)=\"pt\" && REGEX(STR(?institutionLabel),\"^(Ministério Público|Defensoria Pública)\",\"i\"))"
       },
       "results_path": "results.bindings",
       "website_path": "website.value",

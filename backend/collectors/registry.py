@@ -16,6 +16,13 @@ BRANCHES = ('executive', 'legislative', 'judiciary', 'independent')
 ROLES = ('gazette', 'institution', 'authorization')
 
 
+def applicable_branch(jurisdiction, branch):
+    """Apply municipal executive/legislative scope without treating autonomous bodies as a fourth power."""
+    if jurisdiction not in JURISDICTIONS or branch not in BRANCHES:
+        raise ValueError('Invalid government scope')
+    return jurisdiction != 'municipal' or branch in ('executive', 'legislative')
+
+
 def validate_source(value):
     """Validate public source configuration and derive an identity from its canonical content."""
     if not isinstance(value, dict):
@@ -117,6 +124,8 @@ def target(source_id):
 
 
 def _selected(source, preference):
+    if not applicable_branch(source['jurisdiction'], source['branch']):
+        return False
     if source['jurisdiction'] not in preference.get('scopes', []):
         return False
     if source['branch'] not in preference.get('branches', []):

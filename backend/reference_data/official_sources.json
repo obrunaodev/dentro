@@ -16278,11 +16278,11 @@
       "id": "e4cadfa2e03982d792db0793",
       "label": "Tribunal de Justiça do Distrito Federal e Territórios (TJDFT)",
       "url": "https://www.tjdft.jus.br/",
-      "jurisdiction": "state",
+      "jurisdiction": "federal",
       "branch": "judiciary",
       "kind": "institution",
       "geography": {
-        "jurisdiction": "state",
+        "jurisdiction": "federal",
         "state": "DF",
         "municipality_id": null
       },
@@ -16293,11 +16293,11 @@
         "label": "Tribunal de Justiça do Distrito Federal e Territórios (TJDFT)",
         "url": "https://www.tjdft.jus.br/",
         "adapter": "html",
-        "jurisdiction": "state",
+        "jurisdiction": "federal",
         "branch": "judiciary",
         "role": "institution",
         "geography": {
-          "jurisdiction": "state",
+          "jurisdiction": "federal",
           "state": "DF",
           "municipality_id": null
         },
@@ -16320,7 +16320,11 @@
         "content_type": "text/html;charset=utf-8",
         "body_truncated": false
       },
-      "discovered_url": "https://www.tjdft.jus.br/"
+      "discovered_url": "https://www.tjdft.jus.br/",
+      "jurisdiction_evidence": {
+        "url": "https://www.tjdft.jus.br/institucional",
+        "quote": "Órgão integrante do Poder Judiciário Federal"
+      }
     },
     {
       "id": "11040dcec8804595d6ffed90",

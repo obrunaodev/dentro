@@ -19,6 +19,15 @@ def preferences():
 
 
 class ReferenceDataTest(unittest.TestCase):
+    def test_district_court_remains_available_in_federal_df_search(self):
+        selected = {**preferences(), 'scopes': ['federal'], 'branches': ['judiciary'],
+                    'states': [{'code': 'DF', 'name': 'Distrito Federal', 'cities': []}]}
+        entries = source_directory(selected)['items']
+        court = next(item for item in entries if item['url'] == 'https://www.tjdft.jus.br/')
+        self.assertEqual(court['jurisdiction'], 'federal')
+        self.assertEqual(court['geography']['state'], 'DF')
+        self.assertEqual(len(collection_targets([{**selected, 'sources': [court['definition']]}])), 1)
+
     def test_seeded_terms_fit_persistence_and_remain_independent_copies(self):
         value = preferences()
         self.assertEqual(validate_preferences(value, require_research=True), value)

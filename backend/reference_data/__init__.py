@@ -6,7 +6,7 @@ import os
 import time
 from functools import lru_cache
 from pathlib import Path
-from collectors.registry import validate_source
+from collectors.registry import validate_source, applicable_branch
 
 DATA = Path(__file__).parent
 
@@ -65,6 +65,8 @@ def source_directory(preferences, dataset=None):
     scopes, branches = preferences.get('scopes', []), preferences.get('branches', [])
     entries = []
     for entry in dataset['sources']:
+        if not applicable_branch(entry['jurisdiction'], entry['branch']):
+            continue
         geo = entry['geography']
         if entry['jurisdiction'] not in scopes or (branches and entry['branch'] not in branches):
             continue
@@ -95,7 +97,7 @@ def _coverage(preferences, entries):
                 matched = [item for item in entries if item['jurisdiction'] == scope and item['branch'] == branch
                            and (territory is None or territory in (item['geography']['state'], item['geography']['municipality_id']))]
                 status = 'discovered' if matched else 'unresolved'
-                if scope == 'municipal' and branch == 'judiciary':
+                if not applicable_branch(scope, branch):
                     status = 'not_applicable'
                 result.append({'jurisdiction': scope, 'territory': territory, 'branch': branch,
                                'status': status, 'source_count': len(matched),

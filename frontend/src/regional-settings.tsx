@@ -64,6 +64,7 @@ export function RegionalSettings({ value, onSaved, onUpdated }: {
       <fieldset className="regional-scopes"><legend>Poderes e órgãos</legend>{governmentBranches.map(branch => <label className="check" key={branch.value}>
         <input type="checkbox" checked={draft.branches.includes(branch.value)} onChange={event => setDraft(current => ({ ...current, branches: event.target.checked ? [...current.branches, branch.value] : current.branches.filter(value => value !== branch.value) }))} />{branch.label}</label>)}</fieldset>
       <p>O sistema seleciona as fontes oficiais e usa o vocabulário de cargos de TI automaticamente.</p>
+      <p>Órgãos autônomos inclui Ministério Público e Defensorias Públicas; não é um quarto poder. Na esfera municipal, a pesquisa considera apenas Executivo e Legislativo.</p>
       <p>Até 3 estados e 3 cidades por estado. Na esfera federal, os estados delimitam a lotação; autorizações sem lotação confirmada continuam sinalizadas.</p>
       <label>Adicionar estado · {draft.states.length}/3<select value="" disabled={draft.states.length >= 3 || !states.length} onChange={event => {
         const selected = states.find(state => state.code === event.target.value);

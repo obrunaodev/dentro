@@ -162,7 +162,7 @@ class ResearchApiTest(ResearchAccountCase):
         initialize_discovery(self.repo, Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json')
         request = self.admin_request()
         progress = self.main.discovery_progress(request)
-        self.assertEqual(sum(row['count'] for row in progress['summary']), 5)
+        self.assertEqual(sum(row['count'] for row in progress['summary']), 6)
         with self.assertRaises(HTTPException) as denied:
             self.main.discovery_progress(self.request('alice'))
         self.assertEqual(denied.exception.status_code, 403)
@@ -277,6 +277,14 @@ class ResearchApiTest(ResearchAccountCase):
         self.assertEqual(len(gaps), 2)
         self.assertTrue(all(gap['status'] == 'missing' for gap in gaps))
         self.assertFalse(any('judiciary' in gap['source_id'] for gap in gaps))
+
+    def test_municipal_coverage_requires_only_executive_and_legislative(self):
+        selected = {**preferences(), 'scopes': ['municipal'],
+                    'branches': ['executive', 'legislative', 'judiciary', 'independent'],
+                    'states': [{'code': 'AA', 'cities': [{'id': '1100001'}]}]}
+        gaps = self.main.missing_source_coverage(selected, [])
+        self.assertEqual({item['source_id'] for item in gaps},
+                         {'missing:municipal:executive:AA:1100001', 'missing:municipal:legislative:AA:1100001'})
 
 
 class RuntimeConfigurationBoundaryTest(unittest.TestCase):
