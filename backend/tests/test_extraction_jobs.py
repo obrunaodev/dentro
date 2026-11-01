@@ -31,7 +31,7 @@ class ExtractionJobsTest(unittest.TestCase):
         target = self.root / 'source-archive' / self.key
         target.parent.mkdir(parents=True); target.write_bytes(body)
         self.document = {'url': 'https://publisher.example.org/notice.pdf', 'title': 'Edital',
-                         'archive_key': self.key, 'media_type': 'application/pdf', 'kind': 'opening_notice',
+                         'archive_key': self.key, 'media_type': 'application/pdf', 'kind': 'edital',
                          'pages': [], 'status': 'needs_ocr'}
         self.observation = {'url': 'https://publisher.example.org/diary', 'title': 'Diário',
                             'documents': [self.document]}

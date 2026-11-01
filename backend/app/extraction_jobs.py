@@ -122,7 +122,9 @@ def extract_archive(repo, job):
     if row is None:
         return None
     document = json.loads(row['document'])
-    context = {'source_definition': {'role': 'history'}} if document.get('historical_research') else {}
+    context = {'url': document['url'], 'title': document['title']}
+    if document.get('historical_research'):
+        context['source_definition'] = {'role': 'history'}
     if _outside_catalog(context, document):
         with repo.connection() as db:
             verify_lease(db, job)
