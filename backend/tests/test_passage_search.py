@@ -3,6 +3,14 @@ from app.passage_search import select_passages
 
 
 class PassageSearchTest(unittest.TestCase):
+    def test_salary_question_also_retrieves_the_official_vencimento_table(self):
+        documents = [{'id': 'notice', 'title': 'Edital', 'pages': [
+            {'page': 1, 'text': 'Cargo de Analista de Tecnologia da Informação. Desenvolvimento de sistemas.'},
+            {'page': 2, 'text': 'Vencimento inicial dos cargos: R$ 8.000,00. Jornada de 30 horas.'}]}]
+        result = select_passages('salario e cargos em ti', documents)
+        self.assertIn(2, [passage['page'] for passage in result])
+        self.assertTrue(any('R$ 8.000,00' in passage['text'] for passage in result))
+
     def test_common_words_do_not_hide_it_notice_in_a_large_diary(self):
         noise = [{'page': index, 'text': 'Que para os servidores e para os serviços públicos. Tráfego viário e obras na avenida. ' * 60}
                  for index in range(1, 30)]

@@ -1,8 +1,11 @@
 """Rank authorized PDF passages with term rarity and page diversity."""
 import math
+import json
 import re
 import unicodedata
 from collections import Counter
+from functools import lru_cache
+from pathlib import Path
 
 _STOPWORDS = set('a ao aos as com como da das de do dos e em entre essa esse esta este foi há na nas no nos o os ou para pela pelas pelo pelos por qual quais que se seu seus sua suas um uma quando onde quanto quais the is of on in to and what which'.split())
 
@@ -36,6 +39,22 @@ def _passages(documents):
                        'text': chunk, 'offset': offset, 'tokens': Counter(terms(chunk))}
 
 
+@lru_cache(maxsize=1)
+def _related_search_terms():
+    path = Path(__file__).resolve().parents[1] / 'reference_data/retrieval_terms.json'
+    value = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(value, dict) or value.get('schema_version') != 1 or not isinstance(value.get('groups'), list):
+        raise ValueError('Invalid retrieval vocabulary')
+    groups = []
+    for group in value['groups']:
+        if (not isinstance(group, dict) or not isinstance(group.get('terms'), list)
+                or any(not isinstance(term, str) or not term.strip() for term in group['terms'])
+                or not isinstance(group.get('source_url'), str) or not group['source_url'].startswith('https://')):
+            raise ValueError('Invalid sourced retrieval group')
+        groups.append(frozenset(terms(' '.join(group['terms']))))
+    return tuple(groups)
+
+
 def select_passages(question, documents, budget=24000):
     """Search every supplied page and return a bounded, diverse set with original citations."""
     if not isinstance(question, str) or not isinstance(documents, list) or type(budget) is not int or budget < 1000:
@@ -44,6 +63,9 @@ def select_passages(question, documents, budget=24000):
     # Acronym expansion is linguistic; publisher names and user geography never enter the algorithm.
     if 'ti' in query:
         query.update(terms('tecnologia da informação informática sistemas software'))
+    for group in _related_search_terms():
+        if query & group:
+            query.update(group)
     passages = list(_passages(documents))
     if not passages:
         return []

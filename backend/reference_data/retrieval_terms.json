@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "purpose": "Related search terms only; these are not interchangeable legal definitions.",
+  "groups": [
+    {
+      "terms": ["salário", "remuneração", "vencimento", "subsídio"],
+      "source_url": "https://www.gov.br/servidor/pt-br/acesso-a-informacao/gestao-de-pessoas/manual-de-procedimentos/manual-de-provimento/glossario-e-siglas"
+    }
+  ]
+}
