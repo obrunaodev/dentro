@@ -19,6 +19,14 @@ def preferences():
 
 
 class ReferenceDataTest(unittest.TestCase):
+    def test_autonomous_institutions_have_official_roots_without_unverified_readers(self):
+        entries = source_directory({**preferences(), 'scopes': ['state'], 'branches': ['independent']})['items']
+        roots = {item['url']: item for item in entries}
+        for url in ('https://www.mpmg.mp.br/', 'https://defensoria.mg.def.br/'):
+            self.assertIn(url, roots)
+            self.assertIsNone(roots[url]['definition'])
+            self.assertEqual(roots[url]['collection_status'], 'unvalidated')
+
     def test_district_court_remains_available_in_federal_df_search(self):
         selected = {**preferences(), 'scopes': ['federal'], 'branches': ['judiciary'],
                     'states': [{'code': 'DF', 'name': 'Distrito Federal', 'cities': []}]}
@@ -70,8 +78,7 @@ class ReferenceDataTest(unittest.TestCase):
             if item['jurisdiction'] == 'municipal':
                 self.assertEqual(item['geography']['municipality_id'], '3106200')
             self.assertEqual(item['collection_status'], 'unvalidated')
-        unresolved = [item for item in result['coverage'] if item['status'] == 'unresolved']
-        self.assertTrue(unresolved)
+        self.assertTrue(any(item['status'] == 'discovered' for item in result['coverage']))
         self.assertTrue(all(not item['verified_collection'] for item in result['coverage']))
         limited = source_directory({**value, 'branches': ['legislative']})
         self.assertTrue(limited['items'])

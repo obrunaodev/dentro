@@ -4,7 +4,7 @@
   "summary": {
     "states": 27,
     "municipalities": 5571,
-    "sources": 3017,
+    "sources": 3019,
     "municipalities_with_discovered_sources": 2514,
     "municipalities_without_discovered_sources": 3057,
     "verified_collectors": 0,
@@ -290731,6 +290731,40 @@
         "body_truncated": false
       },
       "discovered_url": "https://dom-web.pbh.gov.br/"
+    },
+    {
+      "id": "4f5746bb763d2115acb7aa40",
+      "label": "Ministério Público de Minas Gerais",
+      "url": "https://www.mpmg.mp.br/",
+      "jurisdiction": "state",
+      "branch": "independent",
+      "kind": "institution",
+      "geography": {
+        "jurisdiction": "state",
+        "state": "MG",
+        "municipality_id": null
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://www.mpmg.mp.br/portal/menu/conheca-o-mpmg/o-que-e.shtml",
+      "definition": null
+    },
+    {
+      "id": "f390a76fd10c47efd836c47c",
+      "label": "Defensoria Pública de Minas Gerais",
+      "url": "https://defensoria.mg.def.br/",
+      "jurisdiction": "state",
+      "branch": "independent",
+      "kind": "institution",
+      "geography": {
+        "jurisdiction": "state",
+        "state": "MG",
+        "municipality_id": null
+      },
+      "status": "discovered",
+      "collection_status": "unvalidated",
+      "provenance_url": "https://defensoria.mg.def.br/espaco-cidadao/principais-duvidas/",
+      "definition": null
     }
   ],
   "states": [
