@@ -109,8 +109,9 @@ because missing salary, date or vacancy numbers must remain observable failures.
 
 ## Independent CPU and GPU stages
 
-With `DENTRO_STAGED_LAYOUT=1`, `preparation-worker` runs four CPU jobs (four-CPU,
-6 GiB limit). Native extraction and preparation produce a PDF containing only the
+With `DENTRO_STAGED_LAYOUT=1`, four `preparation-worker` replicas run one CPU job
+each (one CPU and 2 GiB per replica). Separate processes let Python PDF parsing
+use multiple cores without sharing the interpreter lock. Native extraction and preparation produce a PDF containing only the
 next contiguous unresolved batch, at most four pages in the deployed configuration.
 This worker never initializes Docling or waits for GPU admission.
 
