@@ -26,6 +26,13 @@ def consolidate_links(repo, apply=False):
     def observation(observation_id):
         return repo.observation(observation_id)
 
+    for start in range(0, len(rows), 100):
+        with repo.connection() as db:
+            _consolidate_batch(repo, db, rows[start:start + 100], sources, observation, apply, counts)
+    return counts
+
+
+def _consolidate_batch(repo, db, rows, sources, observation, apply, counts):
     for row in rows:
         payload = json.loads(row['payload'])
         origin = observation(payload['observation_id'])
@@ -41,15 +48,13 @@ def consolidate_links(repo, apply=False):
         counts['eligible_origins' if allowed else 'excluded_jobs'] += 1
         if not apply:
             continue
-        with repo.connection() as db:
-            if allowed:
-                counts['fetches_queued'] += register_link(repo, payload['source_id'], origin,
-                    payload['discovered_from'], payload['url'], transaction=db)
-            reason = 'Consolidated into shared URL resource' if allowed else 'Excluded by current source, date or concurso relevance rules'
-            db.execute("""UPDATE worker_jobs SET state='cancelled',last_error=?,lease_token=NULL,
+        if allowed:
+            counts['fetches_queued'] += register_link(repo, payload['source_id'], origin,
+                payload['discovered_from'], payload['url'], transaction=db)
+        reason = 'Consolidated into shared URL resource' if allowed else 'Excluded by current source, date or concurso relevance rules'
+        db.execute("""UPDATE worker_jobs SET state='cancelled',last_error=?,lease_token=NULL,
                 lease_until=NULL,updated_at=? WHERE id=? AND state IN ('queued','running')""",
-                (reason, int(time.time()), row['id']))
-    return counts
+            (reason, int(time.time()), row['id']))
 
 
 def main():

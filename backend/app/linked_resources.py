@@ -38,7 +38,7 @@ def register_link(repo, source_id, observation, parent_url, url, transaction=Non
         if not hasattr(db, 'raw') and not db.in_transaction:
             db.execute('BEGIN IMMEDIATE')
         db.execute('''INSERT INTO linked_resources(resource_key,source_id,url) VALUES (?,?,?)
-            ON CONFLICT(resource_key) DO NOTHING''', (key, source_id, url))
+            ON CONFLICT DO NOTHING''', (key, source_id, url))
         locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         resource = db.execute('SELECT * FROM linked_resources WHERE resource_key=?' + locking, (key,)).fetchone()
         db.execute('''INSERT INTO linked_resource_origins

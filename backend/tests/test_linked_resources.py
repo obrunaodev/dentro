@@ -120,13 +120,16 @@ class PostgresLinkedResourceTest(LinkedResourceTest):
         def schedule(number):
             barrier.wait()
             return register_link(self.repo, 'source', {'id': number, 'url': self.origin['url'] + str(number)},
-                                 self.parent, self.url)
+                                 self.parent, target)
         with ThreadPoolExecutor(max_workers=4) as executor:
-            self.assertEqual(sum(executor.map(schedule, range(1, 5))), 1)
+            for batch in range(10):
+                target = self.url + '&batch=' + str(batch)
+                self.assertEqual(sum(executor.map(schedule, range(1, 5))), 1)
         with self.repo.connection() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resource_origins').fetchone()['n'], 4)
+            self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resource_origins').fetchone()['n'], 40)
+            self.assertEqual(db.execute("SELECT COUNT(*) n FROM worker_jobs WHERE kind='document_links'").fetchone()['n'], 10)
         job = self.queue.claim(['document_links'])
-        store_linked_resource(self.repo, job, self.document)
+        store_linked_resource(self.repo, job, {**self.document, 'url': job['payload']['url']})
         with self.repo.connection() as db:
             self.assertEqual(db.execute("SELECT COUNT(*) n FROM worker_jobs WHERE kind='document_link_attach'").fetchone()['n'], 4)
 
