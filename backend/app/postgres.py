@@ -1,5 +1,6 @@
 """PostgreSQL persistence for the application and collection workers."""
 import re
+import hashlib
 from contextlib import contextmanager
 
 from .repository import LocalRepository
@@ -145,16 +146,33 @@ class PostgresRepository(LocalRepository):
     def __init__(self, database_url: str):
         import psycopg
         self.database_url = database_url
+        fingerprint = hashlib.sha256((SCHEMA + PLATFORM_SCHEMA).encode()).hexdigest()
         with psycopg.connect(database_url) as db:
+            if _schema_current(db, fingerprint):
+                return
             db.execute('SELECT pg_advisory_xact_lock(693582911)')
+            if _schema_current(db, fingerprint):
+                return
             db.execute(SCHEMA)
             db.execute(PLATFORM_SCHEMA)
+            db.execute('''CREATE TABLE IF NOT EXISTS application_schema_state (
+                id INTEGER PRIMARY KEY CHECK(id=1),fingerprint TEXT NOT NULL)''')
+            db.execute('''INSERT INTO application_schema_state VALUES (1,%s)
+                ON CONFLICT(id) DO UPDATE SET fingerprint=excluded.fingerprint''', (fingerprint,))
 
     @contextmanager
     def connection(self):
         import psycopg
         with psycopg.connect(self.database_url, row_factory=row_factory) as db:
             yield Connection(db)
+
+
+def _schema_current(db, fingerprint):
+    # Replaying ALTER TABLE during ordinary startup waits behind pg_dump's locks
+    # and takes the API offline. Only an actual schema change needs those locks.
+    exists = db.execute("SELECT to_regclass('application_schema_state')").fetchone()[0]
+    return exists is not None and db.execute(
+        'SELECT fingerprint FROM application_schema_state WHERE id=1').fetchone() == (fingerprint,)
 
 
 def open_repository(data_dir, database_url=None):

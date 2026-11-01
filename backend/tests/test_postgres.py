@@ -187,6 +187,28 @@ class PostgresIntegrationTest(unittest.TestCase):
         self.assertEqual(coverage['confirmed_it_leads'], 0)
         self.assertEqual(coverage['review_reasons'], {'role_context': 1})
 
+    def test_current_schema_startup_does_not_wait_for_backup_read_locks(self):
+        import psycopg
+        from concurrent.futures import ThreadPoolExecutor
+        from app.postgres import PostgresRepository
+        with psycopg.connect(self.url) as blocker:
+            blocker.execute('LOCK TABLE source_offsets IN ACCESS SHARE MODE')
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                ready = pool.submit(PostgresRepository, self.url)
+                try:
+                    self.assertIsInstance(ready.result(timeout=3), PostgresRepository)
+                finally:
+                    blocker.rollback()
+
+    def test_schema_change_updates_the_marker_after_initialization(self):
+        from app.postgres import PostgresRepository
+        with self.repo.connection() as db:
+            original = db.execute('SELECT fingerprint FROM application_schema_state').fetchone()['fingerprint']
+            db.execute("UPDATE application_schema_state SET fingerprint='previous-schema'")
+        PostgresRepository(self.url)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT fingerprint FROM application_schema_state').fetchone()['fingerprint'], original)
+
     def test_completed_child_epoch_uses_persisted_run_on_postgres(self):
         result = {'source': 'mg', 'status': 'partial', 'checked_at': '2026-10-30T12:00:00Z',
                   'document_batch': {'next_offset': 0}, 'observations': [
