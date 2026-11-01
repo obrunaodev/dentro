@@ -11,7 +11,7 @@ from backend.collectors.documents import discovered_links, enrich_observation, p
 from backend.collectors.sources import SafeRedirect, collect
 from backend.collectors.lead_pipeline import enrich_gazette_leads
 from backend.collectors.protocols import parse_json
-from tests.collector_config import register_source
+from tests.collector_config import register_source, organizer_context
 from backend.collectors.pending import drain_pending
 from backend.collectors.text_links import public_content_url, text_links
 
@@ -42,7 +42,7 @@ class DiaryDiscoveryTest(unittest.TestCase):
         url = 'https://www.in.gov.br/web/dou/-/edital-n-34/2026-740963823'
         html = ('<nav>Inscrições até 01/01/2099 <a href="https://evil.test/edital.pdf">Edital falso</a></nav>'
                 '<div class="texto-dou"><p>EDITAL Nº 34/2026</p><p>Concurso público</p>'
-                '<p>http://www.cebraspe.org.br/concursos/drei_26_exame_aptidao</p></div>'
+                '<p>Banca organizadora: http://www.cebraspe.org.br/concursos/drei_26_exame_aptidao</p></div>'
                 '<footer>Técnico de Informática Minas Gerais</footer>').encode()
         with patch('backend.collectors.documents.fetch', return_value=html):
             document = read_document(self.act_source, url)
@@ -90,10 +90,9 @@ class DiaryDiscoveryTest(unittest.TestCase):
                  ('https://www.hemominas.mg.gov.br/trabalhe/concursos-publicos', 'Concurso'),
                  ('https://fake.gov.br.evil.test/edital', 'Concurso')]
         documents, banks, related = discovered_links(self.act_source, url, links)
-        self.assertEqual([item['url'] for item in related],
-                         ['https://concursos.ifmg.edu.br/concursos/1077', 'https://www.hemominas.mg.gov.br/trabalhe/concursos-publicos'])
+        self.assertEqual(related, [])
         self.assertEqual(documents, [])
-        self.assertEqual(len(banks),2)
+        self.assertEqual(banks, [])
         for host in ('127.0.0.1', 'gov.br.evil.test', 'evilgov.br', 'gov.br'):
             self.assertFalse(permitted_url(self.source,'https://'+host+'/'))
 
@@ -121,7 +120,7 @@ class DiaryDiscoveryTest(unittest.TestCase):
                 '<div><div>SOCIEDADE BRASILEIRA DE PNEUMOLOGIA E TISIOLOGIA - SBPT</div>'
                 f'<div><a href="{other}">Saiba Mais</a></div></div></div>').encode()
         with patch('backend.collectors.documents.fetch', return_value=html):
-            document = read_document(self.source, root, context={'title': 'EMATER-MG – Edital 01/2026', 'institution': 'EMATER'},
+            document = read_document(self.source, root, context=organizer_context('https://www.emater.mg.gov.br/concurso', root, title='EMATER-MG – Edital 01/2026', institution='EMATER'),
                                      discovered_from='https://www.emater.mg.gov.br/concurso')
         self.assertEqual([item['url'] for item in document['related_pages']], [emater])
         self.assertIn('EMATER', document['related_pages'][0]['label'])
@@ -134,10 +133,11 @@ class DiaryDiscoveryTest(unittest.TestCase):
                 f'<a href="{base}def.pdf">ANEXO II - Empregos públicos e locais das vagas</a>'
                 f'<a href="{base}ghi.pdf">Edital nº 01/2026 - EMATER 2026 - DIVULGADO EM 29/07/2026</a>').encode('latin1')
         with patch('backend.collectors.documents.fetch', return_value=html):
-            document = read_document(self.source, url, discovered_from='https://www.emater.mg.gov.br/concurso')
+            context = organizer_context('https://www.emater.mg.gov.br/concurso', url)
+            document = read_document(self.source, url, context=context, discovered_from='https://www.emater.mg.gov.br/concurso')
         self.assertEqual([item['kind'] for item in document['linked_documents']], ['amendment', 'edital', 'edital'])
         self.assertFalse(document['decoding_warning'])
-        self.assertTrue(permitted_url(self.source, base + 'abc.pdf', discovered_from=url))
+        self.assertTrue(permitted_url(self.source, base + 'abc.pdf', discovered_from=url, context=context))
         self.assertFalse(permitted_url(self.source, base + 'abc.pdf'))
 
     def test_cms_download_without_pdf_suffix_is_archived_and_extracted(self):
@@ -193,7 +193,7 @@ class DiaryDiscoveryTest(unittest.TestCase):
         documents, banks, related = discovered_links(source,'https://concursos.ifmg.edu.br/concursos',[(pdf,'')])
         self.assertEqual([item['url'] for item in documents], [pdf])
         self.assertFalse(permitted_url(self.act_source,pdf))
-        self.assertTrue(permitted_url(self.act_source,pdf,'https://concursos.ifmg.edu.br/concursos'))
+        self.assertFalse(permitted_url(self.act_source,pdf,'https://concursos.ifmg.edu.br/concursos'))
         self.assertFalse(permitted_url(self.act_source, 'https://s3.sa-east-1.amazonaws.com/admin'))
 
     def test_unregistered_public_bank_pdf_is_discovered_from_the_official_page(self):
@@ -224,10 +224,8 @@ class DiaryDiscoveryTest(unittest.TestCase):
         self.assertEqual(child['documents'][0]['act_url'], child['url'])
         self.assertEqual(child['documents'][0]['edition_sha256'], parent['documents'][0]['sha256'])
         self.assertNotEqual(child['documents'][0]['act_sha256'], child['documents'][0]['edition_sha256'])
-        linked = next(doc for doc in child['documents'] if doc['url'] == pdf_url)
-        self.assertEqual(linked['discovery_origin']['act_url'], child['url'])
-        self.assertEqual(linked['relationship'], 'unassociated')
-        self.assertEqual(linked['notice_association']['status'], 'unconfirmed_notice')
+        self.assertNotIn(root, [doc['url'] for doc in child['documents']])
+        self.assertNotIn(pdf_url, [doc['url'] for doc in child['documents']])
         self.assertEqual(child['document_errors'], [])
 
     def test_generic_tree_manifest_keeps_every_observed_act(self):
@@ -246,7 +244,8 @@ class DiaryDiscoveryTest(unittest.TestCase):
                  'journal_id': 331265, 'page': 29}
         bank = 'https://fundep.selecao.net.br/informacoes/71/'
         cursor = {'pending': [bank], 'visited': [child['url']], 'inventory': [], 'banks': [],
-                  'origins': {bank: child['url']}}
+                  'origins': {bank: child['url']},
+                  'source_authorities': organizer_context(child['url'], bank)['source_authorities']}
         result = {'observations': [], 'status': 'partial', 'sweep_complete': True}
         with patch('backend.collectors.documents.fetch', return_value=b'<h1>EMATER Concurso Publico</h1>') as bank_fetch, patch('backend.collectors.sources.fetch') as journal_fetch:
             drain_pending(self.source, result, [child], {}, {}, {child['url']: cursor}, 3, 0)

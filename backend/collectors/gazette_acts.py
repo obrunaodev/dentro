@@ -121,6 +121,7 @@ def extract_plaintext_links(pages):
             if url in seen:
                 continue
             links.append({'url': url, 'literal': literal, 'page': page['page'],
+                          'evidence': text[max(0, match.start() - 180):min(len(text), match.end() + 180)],
                           'confidence': 'literal' if literal == url else 'normalized_whitespace_or_https'})
             seen.add(url)
     return links

@@ -1,3 +1,4 @@
+from research_fixtures import authorize_fixture_documents
 import json
 import unittest
 from datetime import date, datetime
@@ -81,7 +82,7 @@ class CatalogWindowTest(unittest.TestCase):
                 document = case['document']
                 observation = {'url': case['url'], 'title': case['institution'], 'documents': [document],
                                'published_at': '2026-10-24', 'checked_at': '2026-10-31T18:00:00Z'}
-                age = contest_age({'source_url': document['url'], 'status': 'published'}, [observation],
+                age = contest_age({'source_url': document['url'], 'status': 'published'}, [authorize_fixture_documents(observation)],
                                   date(2026, 10, 31))
                 self.assertEqual(age['publication_date'], expected)
                 self.assertEqual(age['within_window'], included)

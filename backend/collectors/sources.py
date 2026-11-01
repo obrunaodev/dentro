@@ -32,6 +32,7 @@ class SafeRedirect(HTTPRedirectHandler):
         # Redirects are observed links too; the connection handler rejects private DNS answers.
         if (new.scheme != "https" or new.port != old.port
                 or not public_url(new_url)
+                or new.hostname.removeprefix('www.') != old.hostname.removeprefix('www.')
                 or (new.hostname != old.hostname and request.has_header('Authorization'))):
             raise ValueError("Source attempted a cross-origin or insecure redirect")
         return super().redirect_request(request, fp, code, msg, headers, new_url)

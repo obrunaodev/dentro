@@ -87,7 +87,8 @@ def summarize_notice(observation, document, evidence, normalize):
             'notice_url': document.get('act_url') if document.get('kind') == 'gazette_act' else document['url'],
             'notice_sha256': document.get('act_sha256') if document.get('kind') == 'gazette_act' else document.get('sha256'),
             'issuer': notice_issuer(document),
-            'banca': bank, 'it_roles': list(roles.values())[:12], 'diary_origin': origin}
+            'banca': bank, 'it_roles': list(roles.values())[:12], 'diary_origin': origin,
+            'source_authorities': observation.get('source_authorities', [])}
 
 
 def notice_issuer(document):

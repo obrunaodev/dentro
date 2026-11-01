@@ -25,6 +25,7 @@ def text_links(text):
         url = (scheme + ('www.' if prefix.lower().startswith('www') else '')
                + host + path)
         links.append({'url': url, 'literal': literal,
+                      'evidence': text[max(0, match.start() - 180):min(len(text), match.end() + 180)],
                       'reconstructed': url != literal})
     return links
 
@@ -35,6 +36,9 @@ def public_content_url(url):
         return None
     try:
         parsed = urlsplit(url)
+        from .authority import source_host
+        if source_host(url) is None:
+            return None
         notice_pdf = (parsed.path.lower().endswith('.pdf')
                       and re.search(r'edital|anexo|prova|gabarito|retifica', parsed.path, re.I))
         if (PRIVATE.search(parsed.path) and not notice_pdf) or any(key in parsed.query.casefold()

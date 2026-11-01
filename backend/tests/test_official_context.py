@@ -4,14 +4,24 @@ import unittest
 from pathlib import Path
 
 from app.official_context import document_metadata, official_documents
+from research_fixtures import authorize_fixture_documents
 
 
 EMATER = Path(__file__).parent / 'fixtures' / 'official_context' / 'emater_2015_2026.json'
 
 
 class OfficialContextTest(unittest.TestCase):
+    def test_unrelated_legacy_websites_and_social_documents_are_excluded(self):
+        observation = {'url': 'https://official.org.br/concurso', 'title': 'Concurso', 'documents': [
+            {'url': 'https://www.youtube.com/watch?v=edital', 'pages': [{'page': 1, 'text': 'Concurso'}]},
+            {'url': 'https://news.org.br/edital.pdf', 'pages': [{'page': 1, 'text': 'Concurso'}]},
+            {'url': 'https://official.org.br/edital.pdf', 'pages': [{'page': 1, 'text': 'Concurso'}]}]}
+        self.assertEqual([document['url'] for document in official_documents([observation])],
+                         ['https://official.org.br/edital.pdf'])
+        self.assertEqual(len(observation['documents']), 3)
+
     def test_real_emater_2015_documents_do_not_contaminate_2026_library(self):
-        observation = json.loads(EMATER.read_text())
+        observation = authorize_fixture_documents(json.loads(EMATER.read_text()))
         archived = copy.deepcopy(observation)
         documents = official_documents([observation])
         urls = {document['url'] for document in documents}
@@ -30,18 +40,18 @@ class OfficialContextTest(unittest.TestCase):
         self.assertEqual(observation, archived)
 
     def test_unknown_notice_identity_is_retained_without_inference(self):
-        observation = json.loads(EMATER.read_text())
+        observation = authorize_fixture_documents(json.loads(EMATER.read_text()))
         observation['documents'] = [document for document in observation['documents']
                                     if document['url'].endswith('id=19315')]
         self.assertEqual(len(official_documents([observation])), 1)
 
     def test_unanchored_notice_numbers_do_not_establish_a_mismatch(self):
-        observation = json.loads(EMATER.read_text())
+        observation = authorize_fixture_documents(json.loads(EMATER.read_text()))
         observation.pop('diary_origin')
         self.assertEqual(len(official_documents([observation])), len(observation['documents']))
 
     def test_explicitly_unassociated_documents_are_hidden_without_deleting_archive(self):
-        observation = json.loads(EMATER.read_text())
+        observation = authorize_fixture_documents(json.loads(EMATER.read_text()))
         document = next(document for document in observation['documents']
                         if document['url'].endswith('id=19315'))
         document.update(relationship='unassociated', notice_association={
@@ -52,7 +62,7 @@ class OfficialContextTest(unittest.TestCase):
         self.assertTrue(observation['documents'][0]['pages'])
 
     def test_later_quarantine_removes_a_previously_unknown_document_version(self):
-        older = json.loads(EMATER.read_text())
+        older = authorize_fixture_documents(json.loads(EMATER.read_text()))
         older['documents'] = [document for document in older['documents']
                               if document['url'].endswith('id=19315')]
         latest = copy.deepcopy(older)
@@ -68,7 +78,7 @@ class OfficialContextTest(unittest.TestCase):
         for relationship in ('same_contest', 'similar'):
             for placement in ('observation', 'document'):
                 with self.subTest(relationship=relationship, placement=placement):
-                    observation = json.loads(EMATER.read_text())
+                    observation = authorize_fixture_documents(json.loads(EMATER.read_text()))
                     document = next(document for document in observation['documents']
                                     if document['url'].endswith('id=19312'))
                     observation['documents'] = [document]
@@ -78,9 +88,9 @@ class OfficialContextTest(unittest.TestCase):
 
     def test_merges_latest_versions_and_preserves_text_after_failed_check(self):
         def observation(digest, pages):
-            return {'title': 'Concurso', 'url': 'https://official.example/concurso', 'documents': [
-                {'url': 'https://bank.example/prova.pdf', 'kind': 'exam', 'status': 'extracted',
-                 'sha256': digest, 'pages': pages}]}
+            return authorize_fixture_documents({'title': 'Concurso', 'url': 'https://official.example/concurso', 'documents': [
+                {'url': 'https://bank.example.org/prova.pdf', 'kind': 'exam', 'status': 'extracted',
+                 'sha256': digest, 'pages': pages}]})
         old = observation('old', [{'page': 1, 'text': 'texto antigo'}])
         latest = observation('latest', [{'page': 2, 'text': 'texto corrigido'}])
         warning = {'code': 'unicode_normalized', 'nul_replacements': 1,
@@ -96,7 +106,7 @@ class OfficialContextTest(unittest.TestCase):
         self.assertEqual(metadata['extracted_pages'], 1)
         self.assertEqual(metadata['text_normalization'], warning)
         self.assertNotIn('pages', metadata)
-        self.assertEqual(metadata['url'], 'https://bank.example/prova.pdf')
+        self.assertEqual(metadata['url'], 'https://bank.example.org/prova.pdf')
 
     def test_changed_unextractable_document_does_not_reuse_outdated_text(self):
         older = {'title': 'Edital', 'url': 'https://official.example', 'documents': [

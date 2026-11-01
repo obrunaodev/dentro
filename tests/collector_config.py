@@ -19,3 +19,9 @@ def register_source(url='https://publisher.org.br/listing', **changes):
     definition = _research_source(definition)
     register_targets([definition])
     return definition
+
+
+def organizer_context(parent, organizer, **context):
+    """Supply explicit organizer evidence for synthetic collection scenarios."""
+    return {**context, 'source_authorities': [{'url': organizer, 'role': 'organizer',
+        'discovered_from': parent, 'evidence': 'Banca organizadora do concurso (test fixture)'}]}

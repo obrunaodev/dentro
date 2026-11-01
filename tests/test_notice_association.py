@@ -28,6 +28,10 @@ class NoticeAssociationTest(unittest.TestCase):
                         'institution': 'Empresa de Assistência Técnica e Extensão Rural EMATER-MG',
                         'notice_identifiers': [{'identifier': '01/2026'}],
                         'diary_origin': {'act_url': self.parent, 'act_isolated': True}}
+        self.context['source_authorities'] = [{'url': item['source_url'], 'role': 'document',
+            'discovered_from': self.parent, 'evidence': 'Official document link (test fixture)'} for item in FILES.values()]
+        self.context['source_authorities'].append({'url': 'https://fundep.selecao.net.br/informacoes/71/',
+            'role': 'organizer', 'discovered_from': self.parent, 'evidence': 'Banca organizadora (test fixture)'})
 
     def test_reference_parser_normalizes_notice_numbers_but_does_not_parse_full_dates(self):
         self.assertEqual(notice_references('RETIFICAÇÃO DO EDITAL DE CONCURSO PÚBLICO\nEMATER-MG nº001/2015'), ['1/2015'])

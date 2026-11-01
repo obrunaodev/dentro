@@ -41,7 +41,7 @@ def enrich_gazette_leads(source, result, document_limit, retries=None, offsets=N
             document = child['documents'][0]
             document.update(act_url=child['url'], edition_sha256=document['sha256'])
             child['diary_origin'] = _origin(source, child)
-            links = [(item['url'], '') for item in child['literal_links']]
+            links = [(item['url'], item.get('evidence', item['literal'])) for item in child['literal_links']]
             document['discovery_gaps'] = unresolved_links(source, child['url'], links, act_context=True)
             inventory, banks, related = discovered_links(source, child['url'], links, context=child)
             cursor = cursors.get(child['url'])
@@ -49,6 +49,7 @@ def enrich_gazette_leads(source, result, document_limit, retries=None, offsets=N
                 related.sort(key=lambda item: bank_link(item['url']) is None)
                 cursor = {'pending': [item['url'] for item in related], 'visited': [child['url']],
                           'inventory': inventory, 'banks': banks,
+                          'source_authorities': child.get('source_authorities', []),
                           'origins': {item['url']: item['discovered_from'] for item in related}}
             child.update(document_inventory=inventory, bank_discoveries=banks,
                          discovery_cursor=cursor, document_errors=[])
@@ -66,4 +67,3 @@ def enrich_gazette_leads(source, result, document_limit, retries=None, offsets=N
                             'pending': pending, 'skipped_completed': completed, 'retained_pdf_tails': tails}
     if pending:
         result['sweep_complete'] = False
-

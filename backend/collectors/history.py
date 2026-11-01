@@ -52,13 +52,18 @@ def history_candidates(focus, as_of):
         source = register_history_target(definition,research)
         origin = details.get('diary_origin') if details is not None else None
         parent = origin.get('act_url') if isinstance(origin,dict) else None
+        if parent is not None and not permitted_url(source, parent):
+            continue
         parent = parent if permitted_url(source,parent) else None
-        if not permitted_url(source,url,parent):
+        authority_context = {'source_definition': definition,
+            'source_authorities': item.get('source_authorities', []) + (details.get('source_authorities', []) if details else [])}
+        if not permitted_url(source,url,parent,authority_context):
             continue
         year = _edition_year(item)
         if year is not None and year > as_of.year:
             continue
-        candidate = {**item,'url':url,'edition_year':year,'discovered_from':parent,'history_source':source}
+        candidate = {**item,'url':url,'edition_year':year,'discovered_from':parent,'history_source':source,
+                     'source_authorities': authority_context['source_authorities']}
         if normalized(item['institution']) == identity:
             same[url] = {**candidate, 'relationship': 'same_contest'}
         else:

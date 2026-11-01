@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 from collectors.banks import public_url
 from collectors.protocols import field_at
 from collectors.sources import archive_response, fetch
+from collectors.text_links import public_content_url
 
 
 def public_https(value):
@@ -15,7 +16,7 @@ def public_https(value):
     if not isinstance(value, str):
         return None
     value = 'https://' + value[7:] if value.startswith('http://') else value
-    return value if public_url(value) else None
+    return value if public_url(value) and public_content_url(value) is not None else None
 
 
 def provider_websites(target, provider, timeout):

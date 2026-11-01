@@ -121,7 +121,9 @@ class DynamicSourceTest(unittest.TestCase):
         own=source_definition('https://owner.org.br/act/1')
         focus={'id':'focused','title':'Concurso 2026','institution':'Institution',
                'source_url':'https://new-organizer.org.br/concursos/1','source_definition':own,
-               'details':{'diary_origin':{'act_url':own['url']}}}
+               'details':{'diary_origin':{'act_url':own['url']}, 'source_authorities': [
+                   {'url': 'https://new-organizer.org.br/concursos/1', 'role': 'organizer',
+                    'discovered_from': own['url'], 'evidence': 'Banca organizadora (test fixture)'}]}}
         self.assertEqual(len(history_candidates(focus,date(2026,10,31))),1)
         focus['details']['diary_origin']['act_url']='https://different-account.org.br/act'
         self.assertEqual(history_candidates(focus,date(2026,10,31)),[])

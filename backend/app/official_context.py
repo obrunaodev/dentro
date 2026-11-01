@@ -3,6 +3,15 @@ import hashlib
 from datetime import datetime
 
 from .notice_details import document_notice_matches
+from collectors.authority import publisher_role, source_host
+
+
+def _authorized_document(observation, document):
+    origin = observation.get('diary_origin', {})
+    roots = [(observation['url'], 'institution')]
+    roots.extend((origin[key], 'gazette') for key in ('act_url', 'source_url') if isinstance(origin.get(key), str))
+    authorities = observation.get('source_authorities', []) + document.get('source_authorities', [])
+    return publisher_role(document['url'], roots, authorities) is not None
 
 
 def _belongs_to_contest(observation, document):
@@ -19,7 +28,7 @@ def official_documents(observations: list[dict]) -> list[dict]:
     documents = {}
     for observation in observations:
         for document in observation.get('documents', []):
-            if not _belongs_to_contest(observation, document):
+            if not _authorized_document(observation, document) or not _belongs_to_contest(observation, document):
                 documents.pop(document['url'], None)
                 continue
             url = document['url']
@@ -34,6 +43,8 @@ def official_documents(observations: list[dict]) -> list[dict]:
                               'published_at': _publication_date(document.get('published_at') or observation.get('published_at'))}
         if observation.get('excerpt') and not observation.get('documents'):
             url = observation.get('workbook_url') or observation['url']
+            if source_host(url) is None:
+                continue
             if url in documents and documents[url].get('pages'):
                 continue
             location = observation.get('page') or 'trecho'

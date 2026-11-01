@@ -84,7 +84,7 @@ def document_kind(url, label=''):
     if re.search(r'edital', text):
         labeled_year = re.search(r'\bedital\b.*?\b\d{4}\b(.*)$', normalized(label))
         if labeled_year and labeled_year.group(1).strip(' -–—:().'):
-            if not re.search(r'abertura|concurso|anexo|prorrog|validade|retific|cronograma|divulg|publicad|consolidad|vigente|disponibilizad', labeled_year.group(1)):
+            if not re.search(r'abertura|concurso|anexo|prorrog|validade|retific|cronograma|divulg|publicad|consolidad|vigente|disponibilizad|baixar|download', labeled_year.group(1)):
                 return None
         return 'edital'
     if re.search(r'caderno|questoes|(?:^|[/ _-])prova(?:s|[ _.-])', text):

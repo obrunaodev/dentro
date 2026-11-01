@@ -20,3 +20,11 @@ def configured_observation(observation, jurisdiction='municipal', role='institut
     return {**observation, 'research_context': deepcopy(USER_CONTEXT),
             'source_definition': {'jurisdiction': jurisdiction, 'role': role,
                                   'geography': {'jurisdiction': jurisdiction}}}
+
+
+def authorize_fixture_documents(observation):
+    """Grant explicit test-only document authority so unrelated notice tests isolate contest identity."""
+    observation['source_authorities'] = [{'url': document['url'], 'role': 'document',
+        'discovered_from': observation['url'], 'evidence': 'Explicit document link in test authority fixture'}
+        for document in observation.get('documents', [])]
+    return observation

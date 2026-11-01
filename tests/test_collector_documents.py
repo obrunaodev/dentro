@@ -202,7 +202,7 @@ class DocumentCollectionTest(unittest.TestCase):
     def test_registered_old_http_bank_link_is_upgraded_without_fetching_http(self):
         http = 'http://www.fumarc.com.br/concursos/detalhe/concurso-publico/148'
         https = 'https://www.fumarc.com.br/concursos/detalhe/concurso-publico/148'
-        with patch('backend.collectors.documents.fetch', side_effect=[f'<a href="{http}">FUMARC</a>'.encode(), b'<h1>Concurso</h1>']) as download:
+        with patch('backend.collectors.documents.fetch', side_effect=[f'<a href="{http}">Banca organizadora FUMARC</a>'.encode(), b'<h1>Concurso</h1>']) as download:
             result = enrich_observation(self.source, {'url': self.url})
         self.assertEqual(download.call_args_list[-1].args[0], https)
         self.assertEqual(result['bank_discoveries'][0]['discovered_url'], http)
@@ -332,7 +332,7 @@ class DocumentCollectionTest(unittest.TestCase):
         self.assertEqual(history_candidates({**focus, 'source_url': 'https://evil.example/edital'}, date(2026, 10, 31)), [])
 
     def test_pdf_literal_www_bank_url_is_discovered_without_inventing_contest_url(self):
-        pages = [{'page': 1, 'text': 'Informações: www.concursosfcc.com.br'}]
+        pages = [{'page': 1, 'text': 'Banca organizadora: www.concursosfcc.com.br'}]
         with patch('backend.collectors.documents.fetch', return_value=b'%PDF-1.4\nexample'), patch('backend.collectors.documents.extract_pdf', return_value=('extracted', pages)):
             document = read_document(self.source, 'https://prefeitura.pbh.gov.br/edital.pdf')
         self.assertEqual(document['bank_links'][0]['id'], 'concursosfcc.com.br')

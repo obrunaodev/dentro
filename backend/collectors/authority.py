@@ -1,0 +1,81 @@
+"""Authorize contest publishers through explicit, archived links rather than arbitrary navigation."""
+import re
+from urllib.parse import urlsplit
+
+from .banks import normalized, public_url
+
+# These platforms publish social content, not official concurso documents.
+SOCIAL_HOSTS = ('youtube.com', 'youtu.be', 'instagram.com', 'facebook.com', 'fb.com',
+                'twitter.com', 'x.com', 'tiktok.com', 'linkedin.com', 'flickr.com', 't.me', 'whatsapp.com')
+ROLES = ('gazette', 'institution', 'organizer', 'document')
+
+
+def source_host(url):
+    """Return an eligible publisher host, rejecting social platforms and malformed URLs."""
+    if not isinstance(url, str):
+        return None
+    try:
+        host = urlsplit(url).hostname
+    except ValueError:
+        return None
+    if not host or any(host == domain or host.endswith('.' + domain) for domain in SOCIAL_HOSTS):
+        return None
+    return host.removeprefix('www.')
+
+
+def publisher_role(url, roots, authorities):
+    """Resolve only authorities connected by recorded evidence to the configured publisher."""
+    host = source_host(url)
+    if host is None:
+        return None
+    trusted = {source_host(root): role for root, role in roots if source_host(root)}
+    if host in trusted:
+        return trusted[host]
+    exact = set()
+    for _ in range(len(authorities)):
+        changed = False
+        for record in authorities:
+            if (not isinstance(record, dict) or record.get('role') not in ROLES
+                    or not isinstance(record.get('evidence'), str) or not record['evidence'].strip()
+                    or (source_host(record.get('discovered_from')) not in trusted
+                        and record.get('discovered_from') not in exact)):
+                continue
+            candidate = record.get('url')
+            candidate_host = source_host(candidate)
+            if candidate_host is None or not public_url(candidate):
+                continue
+            if record['role'] == 'document':
+                exact.add(candidate)
+            elif candidate_host not in trusted:
+                trusted[candidate_host] = record['role']; changed = True
+        if not changed:
+            break
+    return trusted.get(host) or ('document' if url in exact else None)
+
+
+def link_authority(url, parent, label, context, roots, authorities, kind=None):
+    """Require an explicit organizer declaration, institution identity, or an official document link."""
+    if not public_url(url) or source_host(url) is None:
+        return None
+    parent_role = publisher_role(parent, roots, authorities)
+    if parent_role not in ('gazette', 'institution', 'organizer', 'document'):
+        return None
+    text = normalized(label)
+    institution = normalized(context.get('institution', ''))
+    tokens = {word for word in re.findall(r'[a-z0-9]+', institution)
+              if len(word) >= 4 and word not in {'estado', 'municipal', 'federal', 'publica', 'empresa', 'tribunal'}}
+    matches = bool(tokens) and (sum(word in text for word in tokens) >= min(2, len(tokens)))
+    acronyms = re.findall(r'\b[A-Z]{3,12}\b', context.get('institution', ''))
+    matches = matches or any(normalized(word) in source_host(url).split('.') for word in acronyms)
+    isolated = bool(context.get('diary_origin', {}).get('act_isolated') or context.get('act_isolated'))
+    role = None
+    if parent_role != 'gazette' or isolated:
+        if re.search(r'\bbanca\b|organizadora|organizador|executora|responsavel pela (?:execucao|organizacao)', text):
+            role = 'organizer'
+        elif matches and re.search(r'oficial|portal|site|endereco|concurso', text):
+            role = 'organizer' if parent_role == 'organizer' else 'institution'
+        elif kind and parent_role in ('institution', 'organizer', 'document'):
+            role = 'document'
+    if role is None:
+        return None
+    return {'url': url, 'role': role, 'discovered_from': parent, 'evidence': label.strip() or url}

@@ -115,7 +115,9 @@ class PendingCollectionTest(unittest.TestCase):
         child = 'https://conhecimento.fgv.br/concursos/trt24'
         item = {**self.item, 'url': parent, 'document_url': 'https://api-dom.pbh.gov.br/api/v1/documentos/old'}
         cursor = {'pending': [child], 'visited': [item['document_url']], 'inventory': [], 'banks': [],
-                  'origins': {child: item['document_url']}}
+                  'origins': {child: item['document_url']},
+                  'source_authorities': [{'url': child, 'role': 'organizer',
+                      'discovered_from': item['document_url'], 'evidence': 'Banca organizadora (test fixture)'}]}
         source = register_source(parent, allowed_hosts=['dom-web.pbh.gov.br','api-dom.pbh.gov.br'], adapter='json', config={'items_path':'data', 'fields':{'title':'title','url':'url'}})['id']
         with patch('backend.collectors.sources.fetch', return_value=json.dumps({'success': True, 'data': []}).encode()), patch('backend.collectors.documents.fetch', return_value=b'<main>Public bank page</main>') as fetch:
             result = collect(source, pending_observations=[item], discovery_cursors={parent: cursor})

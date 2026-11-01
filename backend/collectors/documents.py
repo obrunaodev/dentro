@@ -15,22 +15,28 @@ from .sources import LIMIT, PDF_LIMIT, archive_response, fetch
 from .text_links import public_content_url, text_links
 from .association import document_association, expected_notices, link_association
 from .catalog_scope import excluded_observation, outside_catalog_window
+from .authority import link_authority, publisher_role, source_host
 
 MAX_PDFS = 8
 MAX_DISCOVERY_PAGES = 4
 
 
-def permitted_url(source, url, discovered_from=None):
-    """Allow official roots or public content reached through an archived source link."""
+def _publisher_roots(source, context):
+    from .registry import target
+    definition = context.get('source_definition') if context else None
+    definition = target(source) if definition is None else definition
+    if definition is None:
+        return []
+    role = 'institution' if definition['role'] == 'institution' else 'gazette'
+    return [('https://' + host + '/', role) for host in definition['allowed_hosts']]
+
+
+def permitted_url(source, url, discovered_from=None, context=None):
+    """Require a configured publisher or an explicit contest authority chain."""
     if not isinstance(source, str) or not public_url(url):
         return False
-    parsed = urlparse(url)
-    from .registry import target
-    configured = target(source)
-    registered = set(configured['allowed_hosts']) if configured is not None else set()
-    return (parsed.hostname in registered
-            or (isinstance(discovered_from, str) and public_url(discovered_from)
-                and public_content_url(url) is not None))
+    authorities = context.get('source_authorities', []) if context else []
+    return publisher_role(url, _publisher_roots(source, context), authorities) is not None
 
 
 def relevant_pdf(url, label=''):
@@ -76,7 +82,17 @@ def _relevant_links(source, url, links, context):
         if outside_catalog_window(source, link, label):
             continue
         kind = document_kind(link, label)
-        bank = bank_link(href) if kind is None and not permitted_url(source, link) else None
+        known = permitted_url(source, link, context=context)
+        proof = None
+        if not known:
+            proof = link_authority(link, url, label, context or {}, _publisher_roots(source, context),
+                                   context.get('source_authorities', []) if context else [], kind)
+            if proof is None:
+                continue
+            if proof not in context.setdefault('source_authorities', []):
+                context['source_authorities'].append(proof)
+        role = publisher_role(link, _publisher_roots(source, context), context.get('source_authorities', []))
+        bank = bank_link(href) if kind is None and role == 'organizer' else None
         relevant = bool(kind or _contest_page(url, link, label, context)
                         or re.search(r'banca|organizadora|organizacao|informa[cç][oõ]es', label, re.I)
                         or not label and href in literal_urls)
@@ -84,7 +100,7 @@ def _relevant_links(source, url, links, context):
             continue
         if bank:
             link = bank['url']
-        if not permitted_url(source, link, discovered_from=url):
+        if not permitted_url(source, link, discovered_from=url, context=context):
             continue
         yield link, label, kind, bank
 
@@ -96,6 +112,8 @@ def discovered_links(source, url, links, context=None):
                    or any(not isinstance(value, str) for value in item) for item in links)
             or context is not None and not isinstance(context, dict)):
         raise ValueError('Invalid observed publication links')
+    context = {} if context is None else context
+    context.setdefault('source_authorities', [])
     documents, banks, related = {}, {}, {}
     parent = urlparse(url)
     for link, label, kind, bank in _relevant_links(source, url, links, context):
@@ -104,10 +122,10 @@ def discovered_links(source, url, links, context=None):
         if kind:
             documents.setdefault(link, {'url': link, 'label': label, 'kind': kind,
                                         'discovered_from': url})
-        elif bank or ((permitted_url(source, link) or urlparse(link).hostname == parent.hostname)
+        elif bank or ((permitted_url(source, link, context=context) or urlparse(link).hostname == parent.hostname)
                       and _contest_page(url, link, label, context)):
             related.setdefault(link, {'url': link, 'label': label, 'discovered_from': url})
-    root_bank = bank_link(url) if not permitted_url(source, url) else None
+    root_bank = bank_link(url) if publisher_role(url, _publisher_roots(source, context), context['source_authorities']) == 'organizer' else None
     if root_bank and root_bank['landing_page']:
         # A bank homepage represents many unrelated concursos; retain only identity matches.
         related = {link: item for link, item in related.items()
@@ -154,7 +172,7 @@ def _matches_contest_context(link, context):
     return any(re.search(r'\b' + re.escape(word) + r'\b', candidate) for word in tokens)
 
 
-def unresolved_links(source, url, links, act_context=False):
+def unresolved_links(source, url, links, act_context=False, context=None):
     """Keep observed unsupported public links visible without requesting their hosts."""
     gaps = {}
     for href, label in links:
@@ -162,7 +180,7 @@ def unresolved_links(source, url, links, act_context=False):
             candidate = public_content_url(urldefrag(urljoin(url, href))[0])
         except ValueError:
             continue
-        if (candidate and public_url(candidate) and not permitted_url(source, candidate, url)
+        if (candidate and public_url(candidate) and not permitted_url(source, candidate, url, context)
                 and (act_context or document_kind(candidate, label)
                      or re.search(r'concurso|edital|banca', label, re.I))):
             gaps[candidate] = {'url': candidate, 'label': label, 'discovered_from': url,
@@ -204,7 +222,9 @@ def decode_html(body):
 
 def read_document(source, url, context=None, discovered_from=None):
     """Archive an official root or an explicitly observed public child document."""
-    if not permitted_url(source, url, discovered_from):
+    context = {} if context is None else context
+    context.setdefault('source_authorities', [])
+    if not permitted_url(source, url, discovered_from, context):
         raise ValueError('Document URL is outside the source allowlist')
     from .registry import target
     definition = context.get('source_definition') if context else None
@@ -260,7 +280,7 @@ def read_document(source, url, context=None, discovered_from=None):
         pages, status, media_type = [{'page': None, 'text': text}], 'extracted', 'application/json'
         headings = parser.headings
         literal_links = [{**item, 'page': None} for item in text_links(text)]
-        links = parser.labeled_links + [(item['url'], '') for item in literal_links]
+        links = parser.labeled_links + [(item['url'], item['evidence']) for item in literal_links]
     elif body.startswith(b'%PDF-') or config.get('container') == 'cms':
         if config.get('container') == 'cms' and not body.startswith(b'%PDF-'):
             from .cms import encapsulated_pdf
@@ -281,7 +301,7 @@ def read_document(source, url, context=None, discovered_from=None):
                     'status': 'extraction_failed', 'error': type(exc).__name__, 'evidence': [],
                     'pages': [], 'links': [], 'linked_documents': [], 'bank_links': [], 'related_pages': []}
         literal_links = [{**item, 'page': page['page']} for page in pages for item in text_links(page['text'])]
-        links = [(item['url'], '') for item in literal_links]
+        links = [(item['url'], item['evidence']) for item in literal_links]
     else:
         if urlparse(url).path.lower().endswith('.pdf'):
             raise ValueError('Expected PDF but source returned another format')
@@ -302,7 +322,7 @@ def read_document(source, url, context=None, discovered_from=None):
         links = [(href, parser.link_contexts.get(index, label)
                   if expected_notices(context) or normalized(label) in ('saiba mais', 'clique aqui', 'detalhes', 'acessar', 'baixar', 'download') else label)
                  for index, (href, label) in enumerate(parser.labeled_links)]
-        links.extend((item['url'], '') for item in literal_links)
+        links.extend((item['url'], item['evidence']) for item in literal_links)
     is_act = is_act and bool(pages)
     if config.get('page_field') and context is not None and pages:
         selected_page = context.get(config['page_field'])
@@ -312,13 +332,15 @@ def read_document(source, url, context=None, discovered_from=None):
         pages = [page for page in pages if page['page'] == selected_page]
         if not pages:
             raise ValueError('Configured publication page was not found')
-    linked, banks, related = discovered_links(source, url, links, {**(context or {}), 'literal_links': literal_links})
+    linked, banks, related = discovered_links(source, url, links, {**context, 'literal_links': literal_links,
+        'act_isolated': is_act})
     if definition is not None:
         terms = definition['config'].get('include_terms', [])
         research = context.get('research_context', {}) if context else definition.get('research_context', {})
         related.sort(key=lambda link: publication_link_rank(link, terms + research.get('search_terms', [])), reverse=True)
-    gaps = unresolved_links(source, url, links, act_context=is_act)
+    gaps = unresolved_links(source, url, links, act_context=is_act, context=context)
     return {'url': url, 'sha256': digest, 'archive_key': archive_key, 'status': status,
+            'source_authorities': list(context['source_authorities']),
             'media_type': 'application/pdf' if body.startswith(b'%PDF-') else media_type,
             **({'transport_evidence': transport_evidence} if transport_evidence else {}),
             **({'kind': config['kind']} if 'kind' in config else {}),
@@ -375,7 +397,8 @@ def _archive_candidate(source, url, retries, documents, errors, deferred, metada
 def _discover_pages(source, url, retries, cursor, context):
     documents, errors, deferred = [], [], []
     candidates = {} if cursor is None else {item['url']: item for item in cursor['inventory']
-                                          if not outside_catalog_window(source, item['url'], item['label'], item['kind'])}
+        if permitted_url(source, item['url'], context=context)
+        and not outside_catalog_window(source, item['url'], item['label'], item['kind'])}
     banks = {} if cursor is None else {item['id']: item for item in cursor['banks']}
     pending = [url] if cursor is None else list(cursor['pending'])
     origins = {} if cursor is None else dict(cursor.get('origins', {}))
@@ -385,6 +408,8 @@ def _discover_pages(source, url, retries, cursor, context):
     attempted = set()
     while pending and len(attempted) < MAX_DISCOVERY_PAGES:
         url = pending.pop(0)
+        if not permitted_url(source, url, context=context):
+            continue
         label = context.get('title', '') if context and url == context['url'] else ''
         if outside_catalog_window(source, url, label):
             continue
@@ -420,8 +445,38 @@ def _discover_pages(source, url, retries, cursor, context):
                     normalized(item['label']).startswith('anexo')))
     pending = list(dict.fromkeys(item for item in pending if item not in visited))
     cursor = {'pending': pending, 'visited': sorted(visited), 'inventory': inventory,
-              'banks': list(banks.values()), 'origins': origins} if pending else None
+              'banks': list(banks.values()), 'origins': origins,
+              'source_authorities': list(context.get('source_authorities', []))} if pending else None
     return documents, errors, deferred, inventory, list(banks.values()), pending, cursor
+
+
+def _scoped_cursor(source, cursor, context):
+    if not isinstance(cursor, dict) or any(not isinstance(cursor.get(key), list)
+            for key in ('pending', 'visited', 'inventory', 'banks')):
+        raise ValueError('Invalid document discovery cursor')
+    origins = cursor.get('origins', {})
+    if not isinstance(origins, dict) or any(not public_url(child) or not public_url(parent)
+                                           for child, parent in origins.items()):
+        raise ValueError('Invalid discovery provenance')
+    context['source_authorities'].extend(cursor.get('source_authorities', []))
+    if any(not permitted_url(source, url, context=context) and url not in origins
+           for url in cursor['pending']):
+        raise ValueError('Invalid discovery cursor URL')
+    # Legacy cursors inherited arbitrary external links; authorization is required before resuming I/O.
+    result = {**cursor, 'origins': dict(origins)}
+    for key in ('pending', 'visited'):
+        result[key] = [url for url in cursor[key] if permitted_url(source, url, context=context)]
+    for key in ('inventory', 'banks'):
+        result[key] = [item for item in cursor[key] if isinstance(item, dict)
+                       and permitted_url(source, item.get('url'), context=context)]
+    for item in result['inventory']:
+        if (item.get('kind') not in ('exam', 'answer_key', 'edital', 'amendment', 'later_act', 'gazette_edition')
+                or not isinstance(item.get('label'), str)
+                or not permitted_url(source, item.get('discovered_from'), context=context)):
+            raise ValueError('Invalid discovered document')
+    if any(bank_link(item.get('url')) is None for item in result['banks']):
+        raise ValueError('Invalid discovered bank')
+    return result
 
 
 def enrich_observation(source, observation, document_retry_after=None, linked_document_offset=0,
@@ -429,35 +484,13 @@ def enrich_observation(source, observation, document_retry_after=None, linked_do
     """Archive official and linked bank evidence, rotating the bounded PDF batch."""
     if not isinstance(observation, dict) or not isinstance(observation.get('url'), str):
         raise ValueError('Observation must have a URL')
+    observation = {**observation, 'source_authorities': list(observation.get('source_authorities', []))}
     if type(linked_document_offset) is not int or linked_document_offset < 0:
         raise ValueError('Invalid linked document offset')
     if document_retry_after is not None and not isinstance(document_retry_after, dict):
         raise ValueError('Invalid document retry map')
     if discovery_cursor is not None:
-        if not isinstance(discovery_cursor, dict) or any(not isinstance(discovery_cursor.get(key), list) for key in ('pending', 'visited', 'inventory', 'banks')):
-            raise ValueError('Invalid document discovery cursor')
-        origins = dict(discovery_cursor.get('origins', {}))
-        for bank in discovery_cursor['banks']:
-            if isinstance(bank, dict) and isinstance(bank.get('url'), str) and isinstance(bank.get('discovered_from'), str):
-                origins.setdefault(bank['url'], bank['discovered_from'])
-        discovery_cursor = {**discovery_cursor, 'origins': origins}
-        if not isinstance(origins, dict) or any(not public_url(child) or not public_url(parent)
-                                                for child, parent in origins.items()):
-            raise ValueError('Invalid discovery provenance')
-        trusted = {url for url in discovery_cursor['pending'] + discovery_cursor['visited']
-                   if permitted_url(source, url)}
-        for _ in range(len(origins)):
-            trusted.update(child for child, parent in origins.items() if parent in trusted)
-        if any(url not in trusted for url in discovery_cursor['pending'] + discovery_cursor['visited']):
-            raise ValueError('Invalid discovery cursor URL')
-        for item in discovery_cursor['inventory']:
-            if (not isinstance(item, dict) or not permitted_url(source, item.get('url'), item.get('discovered_from'))
-                    or item.get('kind') not in ('exam', 'answer_key', 'edital', 'amendment', 'later_act', 'gazette_edition')
-                    or not isinstance(item.get('label'), str)
-                    or not (permitted_url(source, item.get('discovered_from')) or item.get('discovered_from') in trusted)):
-                raise ValueError('Invalid discovered document')
-        if any(not isinstance(item, dict) or bank_link(item.get('url')) is None for item in discovery_cursor['banks']):
-            raise ValueError('Invalid discovered bank')
+        discovery_cursor = _scoped_cursor(source, discovery_cursor, observation)
     retries = {} if document_retry_after is None else document_retry_after
     for url, timestamp in retries.items():
         if not isinstance(url, str) or not isinstance(timestamp, str):
