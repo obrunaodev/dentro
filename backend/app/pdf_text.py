@@ -7,6 +7,8 @@ import subprocess
 import sys
 import time
 
+from .pdf_ocr import page_needs_ocr, recognize_page
+
 
 class ExtractionError(Exception):
     """Report a failed or unavailable PDF extraction."""
@@ -24,10 +26,10 @@ for number in range(min(len(reader.pages), 1000)):
 '''
 
 
-def _bounded_output(command: list[str]) -> bytes:
+def _bounded_output(command: list[str], timeout=60) -> bytes:
     process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     output = bytearray()
-    deadline = time.monotonic() + 60
+    deadline = time.monotonic() + timeout
     try:
         with selectors.DefaultSelector() as selector:
             selector.register(process.stdout, selectors.EVENT_READ)
@@ -54,10 +56,12 @@ def _bounded_output(command: list[str]) -> bytes:
 
 
 def extract_pdf(path: str) -> tuple[str, list[dict]]:
-    """Extract up to 1,000 pages; report image-only PDFs without claiming OCR."""
+    """Extract page-indexed text and recover sparse pages with bounded CPU OCR."""
+    if not isinstance(path, str) or not path:
+        raise ValueError("Invalid PDF path")
     executable = shutil.which('pdftotext')
     if executable:
-        command = [executable, '-layout', '-enc', 'UTF-8', '-f', '1', '-l', '1000', path, '-']
+        command = [executable, '-enc', 'UTF-8', '-f', '1', '-l', '1000', path, '-']
     elif importlib.util.find_spec('pypdf'):
         command = [sys.executable, '-X', 'utf8', '-c', _PYPDF_RUNNER, path]
     else:
@@ -69,6 +73,36 @@ def extract_pdf(path: str) -> tuple[str, list[dict]]:
     pages = output.decode('utf-8', errors='replace').split('\f')
     if pages and not pages[-1].strip():
         pages.pop()
-    indexed = [{'page': i, 'text': text.strip()} for i, text in enumerate(pages, 1) if text.strip()]
-    status = 'extracted_partial' if len(pages) >= 1000 else 'extracted' if indexed else 'needs_ocr'
+    return _recover_pages(path, pages)
+
+
+def _recover_pages(path, pages):
+    indexed, unresolved, attempted = [], False, 0
+    deadline = time.monotonic() + 180
+    for number, original in enumerate(pages, 1):
+        text, metadata = original.strip(), {}
+        if page_needs_ocr(text):
+            result = None
+            cached_only = attempted >= 20 or time.monotonic() >= deadline
+            try:
+                result = recognize_page(path, number, lambda command: _bounded_output(command,
+                    timeout=min(60, max(.1, deadline - time.monotonic()))), cached_only=cached_only)
+                if not result or not result['cached']:
+                    attempted += 1
+            except (OSError, ValueError, ExtractionError):
+                # Keep the native layer and explicitly report partial extraction on OCR failure.
+                attempted += 1
+                result = None
+            if result and sum(character.isalpha() for character in result['text']) >= 10 and result['confidence'] >= 45:
+                if len(result['text']) >= len(text) or not text or '(cid:' in text or '\ufffd' in text:
+                    text = result['text']
+                    method = 'ocr'
+                else:
+                    method = 'text_layer'
+                metadata = {'extraction_method': method, 'ocr_confidence': result['confidence']}
+            else:
+                unresolved = True
+        if text:
+            indexed.append({'page': number, 'text': text, **metadata})
+    status = 'needs_ocr' if not indexed else 'extracted_partial' if unresolved or len(pages) >= 1000 else 'extracted'
     return status, indexed

@@ -3,12 +3,12 @@ import { api, type RegistrySource, type SourceDecisionBody, type RegistryPage, t
 import { governmentBranches, regionalScopes } from './regions';
 
 const authorityLabels: Record<string, string> = { pending: 'Identidade a confirmar', approved: 'Fonte confirmada', rejected: 'Fonte rejeitada', seeded: 'Fonte do inventário inicial' };
-const technicalLabels: Record<string, string> = { sample_validated: 'Amostra de publicação legível', unsupported: 'Leitor precisa de configuração ou extensão', needs_ocr: 'PDF digitalizado: OCR ainda não implementado', blocked: 'Falha de acesso ou leitura', document_only: 'Documento isolado; falta um canal de publicações' };
+const technicalLabels: Record<string, string> = { sample_validated: 'Amostra de publicação legível', unsupported: 'Leitor precisa de configuração ou extensão', needs_ocr: 'PDF com páginas que o OCR não conseguiu ler', blocked: 'Falha de acesso ou leitura', document_only: 'Documento isolado; falta um canal de publicações' };
 const reasons: Record<string, string> = { no_supported_document_links: 'O leitor não encontrou links de publicações que consiga processar.',
   listing_request_failed: 'Não foi possível acessar a página da fonte.', document_request_failed: 'Os arquivos encontrados não puderam ser lidos.',
   publication_sample_readable: 'Uma amostra de diário datada foi extraída. Isso não comprova todas as edições nem o histórico.',
   configured_publication_readable: 'O crawler executou a configuração de busca e extraiu uma publicação datada. Isso não comprova todo o histórico.',
-  scanned_document: 'O arquivo contém imagens. Este servidor ainda não possui um serviço de OCR para extrair esse texto.', sample_not_confirmed_as_publication: 'O texto extraído não comprovou uma edição de diário oficial.',
+  scanned_document: 'O texto dessas páginas não foi recuperado. O trabalhador tentará novamente; a fonte ainda não comprovou uma publicação legível.', sample_not_confirmed_as_publication: 'O texto extraído não comprovou uma edição de diário oficial.',
   static_document_only: 'O endereço aponta para um arquivo, não para uma lista de novas publicações.' };
 
 /** Explain engineering readiness separately from the administrator's authority decision. */

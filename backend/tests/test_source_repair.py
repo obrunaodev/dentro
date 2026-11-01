@@ -5,6 +5,7 @@ import os
 import tempfile
 import threading
 import time
+import textwrap
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -77,8 +78,10 @@ class SourceRepairTest(unittest.TestCase):
         page[NameObject('/Resources')] = DictionaryObject({NameObject('/Font'): DictionaryObject({NameObject('/F1'): font})})
         content = DecodedStreamObject()
         text = 'Diario Oficial 31/10/2026. ' + 'Publicacao oficial de atos administrativos. ' * 6
-        content.set_data(('BT /F1 12 Tf 10 700 Td (' + text + ') Tj ET').encode())
-        page[NameObject('/Contents')] = content
+        lines = ' T* '.join('(' + line + ') Tj' for line in textwrap.wrap(text, width=75))
+        content.set_data(('BT /F1 12 Tf 10 700 Td 16 TL ' + lines + ' ET').encode())
+        # PDF streams must be indirect objects for standards-compliant readers.
+        page[NameObject('/Contents')] = writer._add_object(content)
         output = io.BytesIO()
         writer.write(output)
         self.pdf = output.getvalue()

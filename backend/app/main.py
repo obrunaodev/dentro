@@ -17,6 +17,7 @@ from .collection import configured_targets
 from .domain import Opportunity, publication_category
 from .postgres import open_repository
 from .pdf_text import ExtractionError, extract_pdf
+from .pdf_refresh import refresh_pdf_text
 from .official_context import document_metadata, official_documents
 from .contest_context import contest_context
 from .review_pages import observation_page
@@ -261,7 +262,8 @@ def catalog_item(opportunity_id: str):
 @app.get('/api/catalog/{opportunity_id}/documents')
 def catalog_documents(opportunity_id: str):
     catalog_item(opportunity_id)
-    return {'items': document_metadata(official_documents(REPO.opportunity_observations(opportunity_id)))}
+    documents = official_documents(REPO.opportunity_observations(opportunity_id))
+    return {'items': document_metadata([refresh_pdf_text(document) for document in documents])}
 
 
 @app.post('/api/auth/login')
@@ -487,12 +489,18 @@ def chat(body: ChatRequest, request: Request):
             if not set(body.official_document_ids).issubset(available):
                 raise HTTPException(status_code=404, detail='Documento oficial não pertence a este concurso.')
             official = [document for document in official if document['id'] in body.official_document_ids]
+        try:
+            official = [refresh_pdf_text(document, extract=True) for document in official]
+        except (OSError, ValueError, ExtractionError) as error:
+            raise HTTPException(status_code=503, detail='Não foi possível atualizar a extração do PDF oficial.') from error
         selected.extend(document for document in official if document.get('pages'))
         selected.append(contest_context(opportunity, official))
         official_sources = {document['id']: document['url'] for document in official}
         official_sources['contest-' + opportunity['id']] = opportunity['source_url']
         if not any(document.get('pages') for document in official):
             context_notice = 'Os documentos oficiais selecionados ainda não possuem texto extraído.'
+        elif any(document.get('status') in ('needs_ocr', 'extracted_partial') for document in official):
+            context_notice = 'Há páginas com leitura incompleta. A resposta usa somente o texto recuperado; outra tentativa continua o OCR em lotes.'
     profile_text = REPO.get_profile(user['id'])
     if body.include_profile and profile_text:
         selected.append({'id': 'profile', 'title': 'Perfil privado',

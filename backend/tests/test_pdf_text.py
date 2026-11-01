@@ -16,7 +16,7 @@ class PdfExtractionTest(unittest.TestCase):
     def test_fallback_uses_pypdf_when_poppler_is_absent(self):
         with patch('app.pdf_text.shutil.which', return_value=None), \
              patch('app.pdf_text.importlib.util.find_spec', return_value=True), \
-             patch('app.pdf_text._bounded_output', return_value=b'Primeira pagina\fSegunda pagina\f') as run:
+             patch('app.pdf_text._bounded_output', return_value=b'Primeira pagina com texto digital suficiente para uma leitura completa.\fSegunda pagina com texto digital suficiente para uma leitura completa.\f') as run:
             status, pages = extract_pdf('/private/test.pdf')
         self.assertEqual(status, 'extracted')
         self.assertEqual([page['page'] for page in pages], [1, 2])
@@ -25,13 +25,13 @@ class PdfExtractionTest(unittest.TestCase):
     def test_page_boundaries_are_preserved(self):
         with tempfile.TemporaryDirectory() as directory:
             executable = Path(directory) / 'pdftotext'
-            executable.write_text('#!/bin/sh\nprintf "Primeira pagina\\fSegunda pagina\\f"\n')
+            executable.write_text('#!/bin/sh\nprintf "Primeira pagina com texto digital suficiente para uma leitura completa.\\fSegunda pagina com texto digital suficiente para uma leitura completa.\\f"\n')
             executable.chmod(0o700)
             with patch('app.pdf_text.shutil.which', return_value=str(executable)):
                 status, pages = extract_pdf('/private/test.pdf')
             self.assertEqual(status, 'extracted')
-            self.assertEqual(pages, [{'page': 1, 'text': 'Primeira pagina'},
-                                     {'page': 2, 'text': 'Segunda pagina'}])
+            self.assertEqual(pages, [{'page': 1, 'text': 'Primeira pagina com texto digital suficiente para uma leitura completa.'},
+                                     {'page': 2, 'text': 'Segunda pagina com texto digital suficiente para uma leitura completa.'}])
 
     def test_image_only_pdf_is_marked_for_ocr(self):
         with tempfile.TemporaryDirectory() as directory:
