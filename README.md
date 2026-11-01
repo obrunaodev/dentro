@@ -102,6 +102,14 @@ DENTRO_DEV_BACKEND=http://127.0.0.1:8000 npm run dev
 
 Abra `http://127.0.0.1:5179/`. Para HTTP local, a origem permitida deve corresponder à interface e `DENTRO_SECURE_COOKIE=0`. O assistente requer servidor Ollama e modelo configurados por `DENTRO_OLLAMA_URL` e `DENTRO_OLLAMA_MODEL`.
 
+Se a API estiver no servidor remoto, o frontend local depende de um túnel SSH. No macOS, instale o serviço de reconexão usando seu destino SSH e a porta da API no servidor:
+
+```sh
+python3 tools/install_dev_tunnel.py --host usuario@servidor --remote-port 18735
+```
+
+O serviço usa sua chave SSH existente, mantém a porta local `127.0.0.1:18735` e reinicia a conexão quando ela cai. Ele inicia na sessão do usuário do macOS; não mantém conectividade enquanto o Mac está desligado ou suspenso. Registros ficam em `~/Library/Logs/Dentro/`. Para outra porta local, informe `--local-port` e configure `DENTRO_DEV_BACKEND` no Vite. Para desativar: `launchctl bootout gui/$(id -u) ~/Library/LaunchAgents/com.dentro.dev-api-tunnel.plist`.
+
 ## Dados existentes e verificação
 
 Faça backup antes de atualizar uma instalação. `python -m app.migrate_research` normaliza abreviações antigas de jurisdição usando somente estados e municípios já salvos pelas contas. Conserva IDs e histórico, recusa inferências ambíguas e pode ser repetido sem duplicar alterações. Não cadastra fontes nem altera perfis privados. Não é necessário reclassificar todo o arquivo sem os interesses que deram origem às coletas.
