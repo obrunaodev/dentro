@@ -92,6 +92,24 @@ class CatalogProjectionTest(unittest.TestCase):
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT generation FROM catalog_dirty').fetchone()['generation'], generation + 1)
 
+    def test_new_publication_evidence_invalidates_only_its_linked_contest(self):
+        source = 'configured-publisher'
+        observation = {'url': 'https://publisher.org.br/notice', 'title': 'Publicação original'}
+        run = self.repo.record_source_run(source, {'status': 'partial', 'checked_at': '2026-11-01T10:00:00Z',
+            'observations': [observation]})
+        origin = self.repo.source_observations(run)[0]
+        self.repo.put_reviewed_opportunity(replace(self.item, observation_id=origin['id']))
+        self.repo.put_reviewed_opportunity(replace(self.item, id='unrelated'))
+        self.project()
+        with self.repo.connection() as db:
+            before = {row['opportunity_id']: row['generation'] for row in db.execute('SELECT * FROM catalog_dirty')}
+        self.repo.record_source_run(source, {'status': 'partial', 'checked_at': '2026-11-01T11:00:00Z',
+            'observations': [{**observation, 'title': 'Nova publicação no mesmo concurso'}]})
+        with self.repo.connection() as db:
+            after = {row['opportunity_id']: row['generation'] for row in db.execute('SELECT * FROM catalog_dirty')}
+        self.assertGreater(after['one'], before['one'])
+        self.assertEqual(after['unrelated'], before['unrelated'])
+
     def test_change_during_running_job_is_recovered_after_completion(self):
         self.repo.put_reviewed_opportunity(self.item)
         self.project()

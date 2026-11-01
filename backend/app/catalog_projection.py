@@ -37,17 +37,16 @@ def invalidate_publication(repo, db, source_id, observation):
     """Invalidate existing concursos when new evidence arrives at a linked publication root."""
     if not enabled():
         return
-    url = repo._json_field(db, 'source_observations.payload', 'url')
+    # Keep this expression identical to the existing URL index on both database adapters.
+    url = "json_extract(source_observations.payload, '$.url')"
     reference = repo._json_field(db, 'opportunities.payload', 'observation_id')
-    rows = db.execute(f'''SELECT DISTINCT opportunities.id FROM opportunities
-        JOIN source_observations ON source_observations.rowid=CAST({reference} AS BIGINT)
+    rows = db.execute(f'''WITH origins AS (
+        SELECT source_observations.rowid AS id FROM source_observations
         JOIN source_runs ON source_runs.id=source_observations.run_id
         WHERE source_runs.source_id=? AND {url}=?
-        UNION SELECT DISTINCT opportunity_evidence.opportunity_id AS id FROM opportunity_evidence
-        JOIN source_observations ON source_observations.rowid=opportunity_evidence.observation_id
-        JOIN source_runs ON source_runs.id=source_observations.run_id
-        WHERE source_runs.source_id=? AND {url}=?''',
-        (source_id, observation['url'], source_id, observation['url'])).fetchall()
+        ) SELECT opportunities.id FROM opportunities WHERE CAST({reference} AS BIGINT) IN (SELECT id FROM origins)
+        UNION SELECT DISTINCT opportunity_id AS id FROM opportunity_evidence
+        WHERE observation_id IN (SELECT id FROM origins)''', (source_id, observation['url'])).fetchall()
     for row in rows:
         invalidate_catalog(db, row['id'])
 
