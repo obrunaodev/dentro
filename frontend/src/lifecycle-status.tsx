@@ -7,6 +7,7 @@ const basisDescriptions: Record<LifecycleBasis, string> = {
   official_opening_notice: 'Situação baseada no edital oficial de abertura.',
   official_registration_dates: 'Situação calculada pelo período de inscrição informado na fonte oficial.',
   official_registration_deadline: 'Situação baseada no prazo oficial de encerramento das inscrições.',
+  official_registration_status: 'A página oficial informa que as inscrições estão encerradas.',
   reviewed_status: 'Situação registrada na revisão administrativa do concurso.',
   elapsed_exam_date: 'As datas de prova identificadas no cronograma oficial já passaram.',
   official_exam_completion: 'Publicação oficial confirma que a prova foi aplicada.',
@@ -16,7 +17,7 @@ const basisDescriptions: Record<LifecycleBasis, string> = {
 /** Display an accessible, numbered stage with its own restrained visual treatment. */
 export function LifecycleBadge({ item }: { item: CatalogItem }) {
   const stage = lifecycleStage(item);
-  const presentation = lifecycleStages.find(entry => entry.stage === stage)!;
+  const presentation = item.lifecycle?.cancellation_confirmed ? { icon: '×', label: 'Cancelado' } : lifecycleStages.find(entry => entry.stage === stage)!;
   const warning = item.lifecycle?.schedule_interrupted ? 'Cronograma interrompido' : item.lifecycle?.conflicts?.length ? 'Datas divergentes' : null;
   return <><span className={`lifecycle-badge lifecycle-${stage}`}>
     <span className="lifecycle-symbol" aria-hidden="true">{presentation.icon}</span>{presentation.label}
@@ -24,14 +25,14 @@ export function LifecycleBadge({ item }: { item: CatalogItem }) {
 }
 
 /** Filter the complete catalog by its current lifecycle stage. */
-export function LifecycleFilters({ items, selected, onChange }: {
-  items: CatalogItem[]; selected: LifecycleFilter; onChange: (stage: LifecycleFilter) => void;
+export function LifecycleFilters({ items, selected, onChange, activeOnly = false }: {
+  items: CatalogItem[]; activeOnly?: boolean; selected: LifecycleFilter; onChange: (stage: LifecycleFilter) => void;
 }) {
   const counts = lifecycleCounts(items);
   return <section className="lifecycle-filters" aria-label="Filtrar por situação do concurso">
     <div className="lifecycle-heading"><span className="eyebrow">SITUAÇÃO DO CONCURSO</span>
       <button className="text-button" aria-pressed={selected === 'all'} onClick={() => onChange('all')}>Todas as situações · {items.length}</button></div>
-    <div className="lifecycle-grid">{lifecycleStages.map(({ stage, label, description, icon }) =>
+    <div className="lifecycle-grid">{lifecycleStages.filter(entry => !activeOnly || !['registration_closed', 'finalized'].includes(entry.stage)).map(({ stage, label, description, icon }) =>
       <button key={stage} className={`lifecycle-filter lifecycle-${stage} ${selected === stage ? 'selected' : ''}`}
         aria-pressed={selected === stage} onClick={() => onChange(stage)} title={description}>
         <span className="lifecycle-filter-top"><span className="lifecycle-symbol" aria-hidden="true">{icon}</span><strong>{counts[stage]}</strong></span>

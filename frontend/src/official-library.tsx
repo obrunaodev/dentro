@@ -7,8 +7,8 @@ const kinds: Record<string, string> = {
 };
 
 /** Show collected official documents and optionally select their chat context. */
-export function OfficialLibrary({ opportunityId, onSelection, allowHistory = false }: {
-  opportunityId: string; onSelection?: (ids: string[]) => void; allowHistory?: boolean;
+export function OfficialLibrary({ opportunityId, onSelection, allowHistory = false, showFollowing = false, onFollowingChange }: {
+  opportunityId: string; onSelection?: (ids: string[]) => void; allowHistory?: boolean; showFollowing?: boolean; onFollowingChange?: () => void;
 }) {
   const [documents, setDocuments] = useState<OfficialDocument[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
@@ -35,7 +35,7 @@ export function OfficialLibrary({ opportunityId, onSelection, allowHistory = fal
 
   return <div className="document-list" aria-label="Documentos oficiais coletados">
     <div className="eyebrow">PUBLICAÇÕES EM ORDEM CRONOLÓGICA</div>
-    {allowHistory && <ContestHistory key={opportunityId} opportunityId={opportunityId} onCollected={() => setVersion(value => value + 1)} />}
+    {(allowHistory || showFollowing) && <ContestHistory key={opportunityId} opportunityId={opportunityId} allowHistory={allowHistory} onFollowingChange={onFollowingChange} onCollected={() => setVersion(value => value + 1)} />}
     {loading ? <p role="status">Consultando documentos coletados…</p> : error ? <p role="alert">{error}</p> :
       !documents.length ? <p>Ainda não há documentos coletados para este concurso.</p> : documents.map(document =>
         <div className="run-row" key={document.id}>
@@ -51,7 +51,7 @@ export function OfficialLibrary({ opportunityId, onSelection, allowHistory = fal
   </div>;
 }
 
-function ContestHistory({ opportunityId, onCollected }: { opportunityId: string; onCollected: () => void }) {
+function ContestHistory({ opportunityId, onCollected, allowHistory, onFollowingChange }: { opportunityId: string; onCollected: () => void; allowHistory: boolean; onFollowingChange?: () => void }) {
   const [followed, setFollowed] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [collecting, setCollecting] = useState(false);
@@ -74,7 +74,7 @@ function ContestHistory({ opportunityId, onCollected }: { opportunityId: string;
     try {
       if (followed) await api.unsave(opportunityId);
       else await api.save(opportunityId);
-      setFollowed(!followed);
+      setFollowed(!followed); onFollowingChange?.();
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível alterar os concursos acompanhados.'); }
     finally { setSaving(false); }
   }
@@ -91,14 +91,14 @@ function ContestHistory({ opportunityId, onCollected }: { opportunityId: string;
 
   return <div>
     <div className="refresh-actions">
-      <button type="button" className="outline-button" disabled={followed === null || saving || collecting}
+      <button type="button" className="outline-button" disabled={followed === null || saving || collecting || !allowHistory && !followed}
         aria-pressed={followed === true} onClick={() => void toggleFollowing()}>
         {saving ? 'Salvando…' : followed ? 'Deixar de acompanhar' : 'Acompanhar concurso'}</button>
-      <button type="button" className="outline-button" disabled={!followed || saving || collecting}
-        onClick={() => void fetchHistory()}>{collecting ? 'Buscando provas e gabaritos…' : 'Buscar provas anteriores e similares'} ↗</button>
+      {allowHistory && <button type="button" className="outline-button" disabled={!followed || saving || collecting}
+        onClick={() => void fetchHistory()}>{collecting ? 'Buscando provas e gabaritos…' : 'Buscar provas anteriores e similares'} ↗</button>}
     </div>
     <p>{followed === null && !loadError ? 'Consultando concursos acompanhados…' :
-      'A busca de provas anteriores e similares fica disponível para os concursos que você acompanha.'}</p>
+      !allowHistory ? 'Os dados oficiais e o chatbot continuam disponíveis. Você pode deixar de acompanhar este concurso.' : 'A busca de provas anteriores e similares fica disponível para os concursos que você acompanha.'}</p>
     {loadError && <p role="alert">Não foi possível consultar os concursos acompanhados. <button type="button" className="text-button"
       onClick={() => setVersion(value => value + 1)}>Tentar novamente ↗</button></p>}
     {message && <p role="status">{message}</p>}

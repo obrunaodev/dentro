@@ -622,6 +622,18 @@ class LocalRepository:
             db.execute('INSERT OR IGNORE INTO saved VALUES (?,?)', (user_id, opportunity_id))
             return True
 
+    def followed_publication_urls(self, source_id):
+        """Resolve public origin URLs whose subscribers still need ongoing documents."""
+        if not isinstance(source_id, str) or not source_id:
+            raise ValueError('Invalid followed source')
+        with self.connection() as db:
+            reference = self._json_field(db, 'opportunities.payload', 'observation_id')
+            rows = db.execute(f"""SELECT DISTINCT source_observations.payload FROM source_observations
+                JOIN source_runs ON source_runs.id=source_observations.run_id
+                JOIN opportunities ON CAST({reference} AS BIGINT)=source_observations.rowid
+                JOIN saved ON saved.opportunity_id=opportunities.id WHERE source_runs.source_id=?""", (source_id,))
+            return sorted({json.loads(row['payload'])['url'] for row in rows})
+
     def has_subscribers(self, opportunity_id: str) -> bool:
         """Check whether historical collection still has a subscribed account, including retained aliases."""
         if not isinstance(opportunity_id, str) or not opportunity_id:

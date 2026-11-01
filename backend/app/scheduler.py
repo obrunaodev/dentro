@@ -31,7 +31,8 @@ def _collect_batch(repo, source_id, collector, checkpoint, search_cursor=None, c
                      linked_document_offsets=repo.linked_document_offsets(source_id, since=epoch),
                      discovery_cursors=repo.discovery_cursors(source_id),
                      pending_observations=[] if inventory_only else repo.pending_observations(source_id), force_refresh=force_refresh, lookback_days=lookback_days,
-                     **({'inventory_only': True} if inventory_only else {}))
+                     **({'inventory_only': True} if inventory_only else {}),
+                     **({'followed_urls': repo.followed_publication_urls(source_id)} if collector is collect_configured else {}))
 
 
 def _run_source(repo, source_id, collector, job_lease=None, lookback_days=7):

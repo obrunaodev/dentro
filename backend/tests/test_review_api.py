@@ -155,10 +155,18 @@ class ReviewApiTest(unittest.TestCase):
         original = export_snapshot(self.repo, self.main.SNAPSHOT_PATH)
         for hour, stage in (('16:59', 'registration_open'), ('17:01', 'registration_closed')):
             now = datetime.fromisoformat(f'2026-10-31T{hour}:00-03:00')
-            with patch('app.main.refresh_lifecycle', side_effect=lambda data: refresh_lifecycle(data, now)):
+            class Clock(datetime):
+                @classmethod
+                def now(cls, tz=None):
+                    return now.astimezone(tz) if tz else now.replace(tzinfo=None)
+            with patch('app.lifecycle.datetime', Clock):
                 result = self.main.catalog()
-            self.assertEqual(result['items'][0]['lifecycle']['stage'], stage)
-            self.assertEqual(result['items'][0]['search_aliases'], [])
+            # The active catalog excludes expired registration; retained details remain readable.
+            if stage == 'registration_closed':
+                self.assertEqual(result['items'], [])
+            else:
+                self.assertEqual(result['items'][0]['lifecycle']['stage'], stage)
+                self.assertEqual(result['items'][0]['search_aliases'], [])
             self.assertEqual(result['last_published_at'], original['last_published_at'])
         self.assertEqual(read_snapshot(self.main.SNAPSHOT_PATH), original)
 
@@ -179,8 +187,10 @@ class ReviewApiTest(unittest.TestCase):
             now = datetime.fromisoformat(at)
             with patch('app.main.refresh_lifecycle', side_effect=lambda data: refresh_lifecycle(data, now)):
                 response = self.main.catalog()
-            self.assertEqual(response['items'][0]['lifecycle']['stage'], expected)
-            self.assertFalse(response['items'][0]['lifecycle']['finalization_confirmed'])
+            self.assertEqual(response['items'], [])
+            retained = self.main.catalog_item('exam-day')
+            self.assertEqual(retained['lifecycle']['stage'], expected)
+            self.assertFalse(retained['lifecycle']['finalization_confirmed'])
             self.assertEqual(response['last_published_at'], original['last_published_at'])
         self.assertEqual(read_snapshot(self.main.SNAPSHOT_PATH), original)
 

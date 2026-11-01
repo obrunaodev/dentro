@@ -174,8 +174,8 @@ class DiaryDiscoveryTest(unittest.TestCase):
     def test_new_discovery_does_not_shift_the_saved_pdf_tail(self):
         parent = 'https://www.mg.gov.br/concurso/2026'
         continuation = parent + '/comunicados'
-        inventory = [{'url': f'https://www.mg.gov.br/prova-ti-{index}.pdf', 'label': 'Prova TI',
-                      'kind': 'exam', 'discovered_from': parent} for index in range(9)]
+        inventory = [{'url': f'https://www.mg.gov.br/edital-{index}.pdf', 'label': 'Edital',
+                      'kind': 'edital', 'discovered_from': parent} for index in range(9)]
         new = 'https://www.mg.gov.br/edital-abertura.pdf'
         cursor = {'pending': [continuation], 'visited': [parent], 'inventory': inventory, 'banks': []}
         html = f'<p>Concurso</p><a href="{new}">Edital de Abertura</a>'.encode()

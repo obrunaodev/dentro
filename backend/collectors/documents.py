@@ -14,7 +14,7 @@ from .banks import bank_link, document_kind, normalized, publication_kind, publi
 from .sources import LIMIT, PDF_LIMIT, archive_response, fetch
 from .text_links import public_content_url, text_links
 from .association import document_association, expected_notices, link_association
-from .catalog_scope import excluded_observation, outside_catalog_window
+from .catalog_scope import excluded_observation, outside_catalog_window, on_demand_document
 from .authority import link_authority, publisher_role, source_host
 
 MAX_PDFS = 8
@@ -181,7 +181,7 @@ def eligible_followup(source, parent, url, label, context):
     text = normalized(label + ' ' + unquote(urlparse(url).path))
     if UNRELATED_PUBLICATION.search(text):
         return False
-    if outside_catalog_window(source, url, label):
+    if outside_catalog_window(source, url, label) or on_demand_document(source, url, label):
         return False
     if link_association(label, context):
         return False
@@ -456,7 +456,8 @@ def _discover_pages(source, url, retries, cursor, context):
     candidates = {} if cursor is None else {item['url']: item for item in cursor['inventory']
         if permitted_url(source, item['url'], context=context)
         and not UNRELATED_PUBLICATION.search(normalized(item['label'] + ' ' + unquote(urlparse(item['url']).path)))
-        and not outside_catalog_window(source, item['url'], item['label'], item['kind'])}
+        and not outside_catalog_window(source, item['url'], item['label'], item['kind'])
+        and not on_demand_document(source, item['url'], item['label'])}
     banks = {} if cursor is None else {item['id']: item for item in cursor['banks']}
     pending = [url] if cursor is None else list(cursor['pending'])
     origins = {} if cursor is None else dict(cursor.get('origins', {}))
@@ -487,7 +488,16 @@ def _discover_pages(source, url, retries, cursor, context):
         visited.add(url)
         if document.get('relationship') == 'unassociated':
             continue
+        from .admission import inspected_decision
+        admission = inspected_decision(source, document, context)
+        if admission is not None:
+            context['admission'] = admission
+            candidates.clear()
+            pending.clear()
+            break
         for item in document['linked_documents']:
+            if on_demand_document(source, item['url'], item['label']):
+                continue
             candidates.setdefault(item['url'], item)
             origins[item['url']] = item['discovered_from']
         for item in document['bank_links']:
@@ -558,6 +568,10 @@ def enrich_observation(source, observation, document_retry_after=None, linked_do
             raise ValueError('Document retry timestamp must include timezone')
     if outside_catalog_window(source, observation['url'], observation.get('title', '')):
         return excluded_observation(observation)
+    from .admission import admitted_observation
+    observation = admitted_observation(source, observation)
+    if observation['admission']['action'] == 'exclude':
+        return observation
     document_url = observation.get('document_url', observation['url'])
     documents, errors, deferred, inventory, banks, pending, cursor = _discover_pages(source, document_url, retries, discovery_cursor, observation)
     act = next((document for document in documents if document.get('kind') == 'gazette_act'), None)

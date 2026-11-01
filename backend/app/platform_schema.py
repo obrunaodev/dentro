@@ -1,6 +1,14 @@
 """Shared persistent registry and job contracts for PostgreSQL and local test storage."""
 
 SCHEMA = '''
+CREATE TABLE IF NOT EXISTS contest_candidates (
+    source_id TEXT NOT NULL, url TEXT NOT NULL, payload TEXT NOT NULL,
+    action TEXT NOT NULL, reason TEXT NOT NULL,
+    first_seen_run BIGINT NOT NULL REFERENCES source_runs(id),
+    last_seen_run BIGINT NOT NULL REFERENCES source_runs(id),
+    PRIMARY KEY(source_id,url)
+);
+CREATE INDEX IF NOT EXISTS contest_candidate_decision ON contest_candidates(action,reason);
 CREATE TABLE IF NOT EXISTS linked_resources (
     resource_key TEXT PRIMARY KEY, source_id TEXT NOT NULL, url TEXT NOT NULL,
     document TEXT, checked_at BIGINT NOT NULL DEFAULT 0, UNIQUE(source_id,url)

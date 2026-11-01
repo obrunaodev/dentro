@@ -9,6 +9,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from tests.collector_config import register_source
+from backend.collectors.registry import register_history_target, target
 
 from backend.collectors.banks import bank_link, document_kind
 from backend.collectors.history import collect_history, history_candidates
@@ -172,7 +173,11 @@ class DocumentCollectionTest(unittest.TestCase):
         self.assertEqual(result['evidence'], [])
         self.assertEqual((Path(self.directory.name) / result['archive_key']).read_bytes(), pdf)
 
+    def historical_source(self):
+        return register_history_target(target(self.source), {'states': [], 'search_terms': [], 'role_terms': []})
+
     def test_numeric_bank_pdf_uses_anchor_title_and_preserves_provenance(self):
+        source = self.historical_source()
         bank = 'https://www.institutoconsulplan.org.br/getConc.aspx?key=LIOKd18Pi/Y='
         pdf = 'https://cdnsite.institutoconsulplan.org.br/concursos/1210/50_173749.pdf'
         bodies = {self.url: f'<p>Concurso Público</p><a href="{bank}">Banca organizadora</a>'.encode(),
@@ -180,7 +185,7 @@ class DocumentCollectionTest(unittest.TestCase):
                   pdf: b'%PDF-1.4\nexample'}
         pages = [{'page': 3, 'text': 'GABARITO OFICIAL DEFINITIVO\nAnalista de Tecnologia da Informação\n01 A 02 B'}]
         with patch('backend.collectors.documents.fetch', side_effect=lambda url, **kwargs: bodies[url]), patch('backend.collectors.documents.extract_pdf', return_value=('extracted', pages)):
-            result = enrich_observation(self.source, {'url': self.url})
+            result = enrich_observation(source, {'url': self.url, 'source_definition': self.definition})
         key = result['documents'][-1]
         self.assertEqual(key['kind'], 'answer_key')
         self.assertEqual(key['discovered_from'], bank)
@@ -220,11 +225,12 @@ class DocumentCollectionTest(unittest.TestCase):
         self.assertEqual(second['linked_document_batch']['processed'], 3)
 
     def test_failed_pdf_does_not_prevent_later_pdf_and_backoff_advances_batch(self):
+        source = self.historical_source()
         pdf = 'https://prefeitura.pbh.gov.br/edital.pdf'
         html = b'<p>Concurso publico</p><a href="/edital.pdf">Edital</a><a href="/gabarito.pdf">Gabarito</a>'
         retry = '2999-01-01T00:00:00+00:00'
         with patch('backend.collectors.documents.fetch', side_effect=[html, b'%PDF-1.4\nexample']) as download, patch('backend.collectors.documents.extract_pdf', return_value=('extracted', [])):
-            result = enrich_observation(self.source, {'url': self.url}, {pdf: retry})
+            result = enrich_observation(source, {'url': self.url}, {pdf: retry})
         self.assertEqual(download.call_count, 2)
         self.assertEqual(result['document_deferred'], [{'url': pdf, 'retry_at': retry}])
         self.assertEqual(result['document_errors'], [])
@@ -302,6 +308,7 @@ class DocumentCollectionTest(unittest.TestCase):
         self.assertTrue(result['sweep_complete'])
 
     def test_discovery_queue_resumes_later_pages_and_retains_pdf_inventory(self):
+        source = self.historical_source()
         root = self.url + '/comunicados'
         root_html = '<h1>Concurso publico</h1>' + ''.join(f'<a href="{root}/{n}">Comunicados {n}</a>' for n in range(6))
         def download(url, **kwargs):
@@ -312,8 +319,8 @@ class DocumentCollectionTest(unittest.TestCase):
             n = url.rsplit('/', 1)[-1]
             return f'<p>Concurso</p><a href="https://prefeitura.pbh.gov.br/caderno-ti-{n}.pdf">Caderno de prova de TI</a>'.encode()
         with patch('backend.collectors.documents.fetch', side_effect=download), patch('backend.collectors.documents.extract_pdf', return_value=('extracted', [{'page': 1, 'text': 'Prova de TI'}])):
-            first = enrich_observation(self.source, {'url': root})
-            second = enrich_observation(self.source, {'url': root}, discovery_cursor=first['discovery_cursor'])
+            first = enrich_observation(source, {'url': root})
+            second = enrich_observation(source, {'url': root}, discovery_cursor=first['discovery_cursor'])
         self.assertEqual(len(first['discovery_cursor']['pending']), 3)
         self.assertIsNone(second['discovery_cursor'])
         self.assertEqual(len(second['document_inventory']), 6)

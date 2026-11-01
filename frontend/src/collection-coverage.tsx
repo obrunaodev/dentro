@@ -46,6 +46,7 @@ export function CollectionCoverage({ onCatalogChange, catalogRevision, preferenc
     </div>
     <p>A coleta consulta suas fontes cadastradas e os links oficiais observados nelas. Cada concurso reúne as evidências confirmadas nas fontes; os números não comprovam cobertura de todos os órgãos.</p>
     {coverage.snapshot_updated_at !== undefined && <p>Resumo de cobertura atualizado em {new Date(coverage.snapshot_updated_at * 1000).toLocaleString('pt-BR')}. A leitura dos PDFs é acompanhada separadamente.</p>}
+    {coverage.candidate_admission && <p>Triagem do acervo compartilhado: {coverage.candidate_admission.filter(item => item.action === 'exclude').reduce((sum, item) => sum + item.count, 0)} registros dispensaram expansão de documentos por prazo, situação ou data. Metadados incompletos continuam para inspeção; esses números não representam concursos ativos.</p>}
     {coverage.extraction && <div aria-label="Processamento de PDFs">
       <p>PDFs oficiais do acervo compartilhado: {coverage.extraction.statuses.filter(item => item.status === 'extracted').reduce((sum, item) => sum + item.documents, 0)} com leitura concluída · {coverage.extraction.statuses.filter(item => item.status !== 'extracted').reduce((sum, item) => sum + item.documents, 0)} com processamento pendente ou incompleto.</p>
       {coverage.extraction.failed_jobs > 0 && <p role="status">{coverage.extraction.failed_jobs} documentos atingiram o limite de tentativas. A extração precisa de correção técnica; não serão tratados como totalmente lidos.</p>}

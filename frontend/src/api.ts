@@ -5,10 +5,10 @@ export interface LifecycleEvidence {
   value?: string; precision?: 'day' | 'minute';
 }
 
-export type LifecycleBasis = 'official_authorization' | 'official_opening_notice' | 'official_registration_dates' | 'official_registration_deadline' | 'reviewed_status' | 'elapsed_exam_date' | 'official_exam_completion' | 'official_final_homologation';
+export type LifecycleBasis = 'official_authorization' | 'official_opening_notice' | 'official_registration_dates' | 'official_registration_deadline' | 'official_registration_status' | 'reviewed_status' | 'elapsed_exam_date' | 'official_exam_completion' | 'official_final_homologation';
 
 export interface ContestLifecycle {
-  stage: LifecycleStage | 'exam_completed'; as_of: string; basis: LifecycleBasis;
+  stage: LifecycleStage | 'exam_completed'; as_of: string; basis: LifecycleBasis; cancellation_confirmed?: boolean;
   registration_opens_at: string | null; registration_closes_at: string | null; exam_date: string | null;
   exam_dates?: string[];
   evidence?: { registration_opening: LifecycleEvidence[]; registration_deadline: LifecycleEvidence[]; exam_schedule: LifecycleEvidence[]; exam_completion: LifecycleEvidence[]; finalization: LifecycleEvidence[] };
@@ -57,6 +57,7 @@ export interface CatalogItem {
 }
 
 export interface CollectionCoverage {
+  candidate_admission?: { action: string; reason: string; count: number }[];
   snapshot_ready?: boolean;
   snapshot_updated_at?: number;
   extraction?: { statuses: { status: string; documents: number; readable_pages: number | null; total_pages: number | null }[]; failed_jobs: number;
@@ -261,7 +262,7 @@ function validateLifecycle(value: unknown): void {
   if (!value || typeof value !== 'object') throw new Error('Situação do concurso inválida.');
   const lifecycle = value as Record<string, unknown>;
   if (!['authorized', 'published', 'registration_open', 'registration_closed', 'exam_completed', 'finalized'].includes(String(lifecycle.stage)) ||
-      typeof lifecycle.as_of !== 'string' || !['official_authorization', 'official_opening_notice', 'official_registration_dates', 'official_registration_deadline', 'reviewed_status', 'elapsed_exam_date', 'official_exam_completion', 'official_final_homologation'].includes(String(lifecycle.basis)) ||
+      typeof lifecycle.as_of !== 'string' || !['official_authorization', 'official_opening_notice', 'official_registration_dates', 'official_registration_deadline', 'official_registration_status', 'reviewed_status', 'elapsed_exam_date', 'official_exam_completion', 'official_final_homologation'].includes(String(lifecycle.basis)) ||
       !['registration_opens_at', 'registration_closes_at', 'exam_date'].every(key => lifecycle[key] === null || typeof lifecycle[key] === 'string') ||
       (lifecycle.exam_dates !== undefined && (!Array.isArray(lifecycle.exam_dates) || lifecycle.exam_dates.some(value => typeof value !== 'string'))) ||
       !Array.isArray(lifecycle.unknown_fields) || lifecycle.unknown_fields.some(field => typeof field !== 'string') ||
@@ -387,7 +388,7 @@ export const api = {
   developmentLogin: () => request<{ username: string }>('/api/auth/development', { method: 'POST' }),
   researchStatus: () => request<{ state: string; source_count: number; pending_sources: number; unreadable_sources: number; last_error: string | null; updated_at: number | null }>('/api/collection/status'),
   refreshRegions: () => request<{ queued: boolean; source_count: number }>('/api/collection/refresh', { method: 'POST' }),
-  catalog: async () => validateCatalog(await request<unknown>('/api/catalog', { cache: 'no-store' })),
+  catalog: async (view: 'active' | 'followed' | 'history' = 'active') => validateCatalog(await request<unknown>(`/api/catalog?view=${view}`, { cache: 'no-store' })),
   regions: async () => validateRegions(await request<unknown>('/api/preferences/regions')),
   saveRegions: async (preferences: Pick<RegionalPreferences, 'scopes' | 'states' | 'branches'>) => validateRegions(
     await request<unknown>('/api/preferences/regions', { method: 'PUT', headers: { 'Content-Type': 'application/json' },

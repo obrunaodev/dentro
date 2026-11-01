@@ -120,6 +120,11 @@ def enrich_batch(source_id, observations, offset, limit, retry_after=None, linke
     from .documents import enrich_observation, permitted_url
     eligible = []
     for index, item in enumerate(observations):
+        from .admission import admitted_observation
+        item = admitted_observation(source_id, item)
+        observations[index] = item
+        if item['admission']['action'] == 'exclude':
+            continue
         url = item.get('document_url', item['url'])
         if outside_catalog_window(source_id, url, item.get('title', '')):
             observations[index] = excluded_observation(item)
@@ -309,7 +314,7 @@ def _listing(source, result, cursor, page_limit):
 
 def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, page_limit=20,
             lookback_days=7, document_retry_after=None, linked_document_offsets=None, force_refresh=False,
-            discovery_cursors=None, pending_observations=None, inventory_only=False):
+            discovery_cursors=None, pending_observations=None, inventory_only=False, followed_urls=None):
     """Collect one registered source with explicit progress, provenance and deferred retry work."""
     from .registry import target
     source = target(source_id)
@@ -319,6 +324,8 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
         raise ValueError('Invalid document batch')
     if type(page_limit) is not int or not 1 <= page_limit <= 100 or type(force_refresh) is not bool or type(inventory_only) is not bool:
         raise ValueError('Invalid collection options')
+    if followed_urls is not None and (not isinstance(followed_urls, list) or any(not isinstance(url, str) for url in followed_urls)):
+        raise ValueError('Invalid followed publication URLs')
     if inventory_only:
         document_offset, document_limit = 0, 0
     retained_offsets, retained_cursors = linked_document_offsets, discovery_cursors
@@ -333,6 +340,8 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
     try:
         cursor = search_window(source, search_cursor, lookback_days)
         observations = _listing(source, result, cursor, page_limit)
+        for observation in observations:
+            observation['retain_documents'] = observation['url'] in (followed_urls or [])
         if document_limit and len(observations) > document_limit and 'listing_cache' not in cursor:
             cursor['listing_cache'] = _retain_listing_batch(source_id, result, observations, cursor)
         result['document_batch'] = enrich_batch(source_id, observations, document_offset, document_limit,

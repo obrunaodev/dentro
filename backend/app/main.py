@@ -28,6 +28,7 @@ from .catalog_window import catalog_window, contest_age, within_catalog_window
 from .regions import IBGEDirectory, RegionDirectoryError, region_match
 from .coverage_cache import CollectionCoverageCache
 from .catalog_search import personalized_catalog
+from .catalog_eligibility import visible_catalog, catalog_eligibility
 from .history_context import history_research
 from reference_data import research_terms
 from collectors.catalog_scope import CATALOG_YEARS
@@ -165,7 +166,9 @@ def health():
 
 
 @app.get('/api/catalog')
-def catalog(request: Request = None):
+def catalog(request: Request = None, view: str = 'active'):
+    if view not in ('active', 'followed', 'history'):
+        raise HTTPException(status_code=422, detail='Visão de catálogo inválida.')
     try:
         snapshot = read_snapshot(SNAPSHOT_PATH)
         snapshot['catalog_window'] = catalog_window()
@@ -173,12 +176,22 @@ def catalog(request: Request = None):
                              if within_catalog_window(item.get('catalog_age') or contest_age(item, []))]
         for item in snapshot['items']:
             item['lifecycle'] = refresh_lifecycle(item)
-            item['profile_analysis_allowed'] = profile_analysis_allowed(item)
+            item['profile_analysis_allowed'] = catalog_eligibility(item)['eligible']
         user = optional_user(request)
         if user is not None:
             preferences = REPO.get_region_preferences(user['id'])
             snapshot['items'] = personalized_catalog(snapshot['items'], preferences)
             snapshot['regions_configured'] = preferences['configured']
+        if view != 'active':
+            if user is None:
+                raise HTTPException(status_code=401, detail='Autenticação necessária.')
+            # Saved records survive geography changes and the rolling discovery cutoff.
+            retained = []
+            for identity in REPO.saved(user['id']):
+                retained.extend(catalog_items(REPO, identity))
+            snapshot['items'] = retained
+        snapshot['items'] = visible_catalog(snapshot['items'], REPO.saved(user['id']) if user else (), view)
+        snapshot['view'] = view
         phases = [(item['id'], item['lifecycle']['stage']) for item in snapshot['items']]
         snapshot['catalog_revision'] = hashlib.sha256(json.dumps(
             [snapshot['last_published_at'], snapshot['catalog_window'], phases], sort_keys=True).encode()).hexdigest()
@@ -193,6 +206,9 @@ def collection_coverage(request: Request = None):
     coverage, statuses = COVERAGE_CACHE.read(REPO)
     from .extraction_jobs import extraction_summary
     coverage['extraction'] = extraction_summary(REPO)
+    with REPO.connection() as db:
+        coverage['candidate_admission'] = [dict(row) for row in db.execute(
+            'SELECT action,reason,COUNT(*) AS count FROM contest_candidates GROUP BY action,reason')]
     published = catalog(request)
     coverage['published_contests'] = len(published['items'])
     coverage['catalog_revision'] = published['catalog_revision']
@@ -267,9 +283,12 @@ def missing_source_coverage(preferences, definitions):
 @app.get('/api/catalog/{opportunity_id}')
 def catalog_item(opportunity_id: str):
     opportunity_id = REPO.canonical_opportunity_id(opportunity_id)
-    item = next((item for item in catalog()['items'] if item['id'] == opportunity_id), None)
+    item = next(iter(catalog_items(REPO, opportunity_id)), None)
     if item is None:
         raise HTTPException(status_code=404, detail='Concurso não encontrado.')
+    item['lifecycle'] = refresh_lifecycle(item)
+    item['catalog_eligibility'] = catalog_eligibility(item)
+    item['profile_analysis_allowed'] = item['catalog_eligibility']['eligible']
     return item
 
 
@@ -411,8 +430,8 @@ def require_profile_opportunity(opportunity_id):
     item = next((record for record in catalog_items(REPO, canonical_id) if record['id'] == canonical_id), None)
     if item is None:
         raise HTTPException(status_code=404, detail='Concurso não encontrado.')
-    if not profile_analysis_allowed(item):
-        raise HTTPException(status_code=409, detail='Inscrições encerradas: consulte os dados oficiais e o chatbot sem análise de perfil.')
+    if not catalog_eligibility(item)['eligible']:
+        raise HTTPException(status_code=409, detail='Este concurso não tem inscrições futuras ou abertas confirmadas. Os dados oficiais e o chatbot continuam disponíveis.')
     return item
 
 

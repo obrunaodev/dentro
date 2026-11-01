@@ -202,6 +202,12 @@ def _mapped_row(row, source, listing_url):
         result.setdefault(key, '' if key == 'excerpt' else None)
         if result[key] is not None and not isinstance(result[key], str):
             raise ValueError('Invalid publication ' + key)
+    if 'notice_id' in result or 'status_text' in result:
+        result['contest_metadata'] = {key: result.pop(key) for key in ('notice_id', 'status_text') if key in result}
+    metadata = result.get('contest_metadata')
+    if metadata is not None and (not isinstance(metadata, dict) or set(metadata) - {'notice_id', 'status_text'}
+            or any(not isinstance(value, str) or not value.strip() or len(value) > 500 for value in metadata.values())):
+        raise ValueError('Invalid structured contest metadata')
     result.setdefault('page', None)
     if 'document_url' in result and result['document_url'] is not None:
         result['document_url'] = urljoin(listing_url, str(result['document_url']))

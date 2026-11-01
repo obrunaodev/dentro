@@ -60,3 +60,14 @@ def excluded_observation(observation):
             'document_errors': [], 'document_deferred': [], 'bank_discoveries': [],
             'document_inventory': [], 'discovery_pages_deferred': [], 'discovery_cursor': None,
             'linked_document_batch': {'offset': 0, 'processed': 0, 'total_candidates': 0, 'next_offset': 0}}
+
+
+def on_demand_document(source, url, label=''):
+    """Reserve question papers and answer keys for explicitly requested historical analysis."""
+    if not isinstance(source, str) or not isinstance(url, str) or not isinstance(label, str):
+        raise ValueError('Invalid analysis document')
+    from .registry import target
+    from .banks import document_kind
+    if source == 'history' or (target(source) or {}).get('role') == 'history':
+        return False
+    return document_kind(url, label) in ('exam', 'answer_key')

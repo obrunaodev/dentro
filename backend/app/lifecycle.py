@@ -263,7 +263,11 @@ def lifecycle_for_observation(observation, selected_document, status, registrati
              'exam_dates': sorted({entry['value'] for entry in evidence['exam_schedule']}),
              'exam_completion_confirmed': bool(evidence['exam_completion']),
              'finalization_confirmed': bool(evidence['finalization']), 'evidence': evidence,
-             'schedule_interrupted': bool(interruptions), 'interruption_evidence': interruptions[:4]}
+             'schedule_interrupted': bool(interruptions), 'interruption_evidence': interruptions[:4],
+             'cancellation_confirmed': any(re.search(
+                 r'\b(?:cancela|anula|revoga)\s+(?:o concurso(?: publico)?|a autorizacao)\b|'
+                 r'\b(?:fica|foi)\s+(?:cancelado|anulado|revogado)\s+o concurso\b',
+                 _normalized(section['passage'])) for section in interruptions)}
     facts['conflicts'] = [name for name in ('registration_opening', 'registration_deadline', 'exam_schedule')
                           if evidence[name] and _unique_event(evidence, name) is None]
     facts['evidence'] = {name: list({(item['source_url'], item.get('page'), item['passage']): item
@@ -310,12 +314,15 @@ def refresh_lifecycle(item, now=None):
         exam_dates.add(facts['exam_date'])
     if exam_dates and all(date.fromisoformat(value) < clock.date() for value in exam_dates):
         stage, basis = 'registration_closed', 'elapsed_exam_date'
+    if facts.get('registration_closed_confirmed'):
+        stage, basis = 'registration_closed', 'official_registration_status'
     if facts.get('exam_completion_confirmed'):
         stage, basis = 'registration_closed', 'official_exam_completion'
     if facts.get('finalization_confirmed'):
         stage, basis = 'finalized', 'official_final_homologation'
     return {**facts, 'stage': stage, 'basis': basis, 'as_of': clock.date().isoformat(),
             'registration_opens_at': opens_value, 'registration_closes_at': closes_value,
+            'registration_not_started': bool(opens and clock < opens),
             'exam_date': facts.get('exam_date'),
             'exam_dates': sorted(exam_dates),
             'evidence': facts.get('evidence', {name: [] for name in ('registration_opening', 'registration_deadline',

@@ -132,7 +132,11 @@ def project_catalog(repo, job):
     if dirty is None:
         return None
     items = repo.public_records(opportunity_id=opportunity_id)
-    item = next((item for item in items if within_catalog_window(item['catalog_age'])), None)
+    item = next(iter(items), None)
+    if item is not None:
+        from .catalog_eligibility import catalog_eligibility
+        item['catalog_eligibility'] = catalog_eligibility(item)
+    # Keep prepared records for saved/history access; only the discovery snapshot applies age filtering.
     payload = json.dumps(item, ensure_ascii=False, sort_keys=True) if item is not None else None
     with repo.connection() as db:
         if not hasattr(db, 'raw'):

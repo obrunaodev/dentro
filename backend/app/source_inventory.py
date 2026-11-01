@@ -4,6 +4,7 @@ import json
 
 from collectors.banks import public_url
 from collectors.progress import collection_complete
+from collectors.admission import candidate_decision
 
 
 def resource_manifest(result):
@@ -47,6 +48,7 @@ def record_inventory(db, source_id, result, run_id):
     manifest = resource_manifest({**result, 'source': source_id})
     db.execute('INSERT INTO collection_manifests(run_id,source_id,payload) VALUES (?,?,?)',
                (run_id, source_id, json.dumps(manifest, ensure_ascii=False)))
+    record_candidates(db, source_id, result['observations'], run_id)
     for item in manifest['resources']:
         db.execute('''INSERT INTO collection_resources
             (source_id,url,parent_url,resource_id,kind,first_seen_run,last_seen_run,sha256,archive_key)
@@ -59,3 +61,20 @@ def record_inventory(db, source_id, result, run_id):
     return {'resources_observed': len(manifest['resources']),
             'pending_downloads': len(manifest['pending_download_urls']),
             'listing_complete': manifest['listing_complete'], 'collection_complete': manifest['collection_complete']}
+
+
+def record_candidates(db, source_id, observations, run_id):
+    """Retain decisions transactionally and allow newer official metadata to reopen a candidate."""
+    for observation in observations:
+        decision = observation.get('admission')
+        if decision is None:
+            decision = candidate_decision(source_id, observation)
+        payload = {key: observation[key] for key in
+                   ('title', 'url', 'institution', 'published_at', 'contest_metadata') if key in observation}
+        payload['admission'] = decision
+        db.execute("""INSERT INTO contest_candidates
+            (source_id,url,payload,action,reason,first_seen_run,last_seen_run) VALUES (?,?,?,?,?,?,?)
+            ON CONFLICT(source_id,url) DO UPDATE SET payload=excluded.payload,action=excluded.action,
+            reason=excluded.reason,last_seen_run=excluded.last_seen_run""",
+            (source_id, observation['url'], json.dumps(payload, ensure_ascii=False),
+             decision['action'], decision['reason'], run_id, run_id))

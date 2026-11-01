@@ -32,6 +32,8 @@ def schedule_document_links(repo, source_id, observation, run_id):
         raise ValueError('Invalid extracted document origin')
     entries = repo.source_observations(run_id)
     origin = next(entry for entry in entries if entry['url'] == observation['url'])
+    if not _admission_allows_links(origin):
+        return 0
     context = {**origin, 'source_authorities': list(origin.get('source_authorities', []))}
     with repo.connection() as db:
         checked_at = db.execute('SELECT checked_at FROM source_runs WHERE id=?', (run_id,)).fetchone()['checked_at']
@@ -95,6 +97,8 @@ def _link_context(repo, payload, job):
     if row is None:
         return None
     observation = json.loads(row['payload'])
+    if not _admission_allows_links(observation):
+        return None
     if row['source_id'] != payload['source_id']:
         raise ValueError('Deferred document source does not match its stored origin')
     parent = next((doc for doc in observation.get('documents', []) if doc['url'] == payload['discovered_from']), None)
@@ -137,3 +141,9 @@ def _attach_document(repo, job, payload, observation, checked_at, document):
         'reclassified_observation_id': payload['observation_id'], 'target_version': ASSESSMENT_VERSION,
         'extraction_archive_key': document['archive_key'], 'observations': [observation]}, job_lease=job)
     return {'downloaded': 1, 'run_id': run_id}
+
+
+def _admission_allows_links(observation):
+    decision = observation.get('admission', {})
+    return (decision.get('action') != 'exclude' or observation.get('retain_documents') is True
+            and decision.get('reason') not in ('official_final_homologation', 'official_cancellation'))

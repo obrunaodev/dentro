@@ -38,3 +38,24 @@ class PublicCatalogMetadataTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class MetadataAdmissionLifecycleTest(unittest.TestCase):
+    def test_current_official_metadata_closes_only_the_matching_edition(self):
+        from collectors.admission import admitted_observation
+        observation = admitted_observation('unconfigured', {'url': 'https://official.example.org/contest',
+            'title': 'Concurso 1/2026', 'contest_metadata': {'notice_id': '1/2026', 'status_text': 'Inscrições encerradas'}})
+        item = {'status': 'published', 'source_url': 'https://official.example.org/opening.pdf',
+                'details': {'notice_id': '1/2026'}}
+        self.assertEqual(public_lifecycle(item, [observation])['stage'], 'registration_closed')
+        item['details']['notice_id'] = '2/2026'
+        self.assertEqual(public_lifecycle(item, [observation])['stage'], 'published')
+
+    def test_comparative_metadata_cannot_close_focal_contest(self):
+        from collectors.admission import admitted_observation
+        observation = admitted_observation('unconfigured', {'url': 'https://other.example.org/contest',
+            'relationship': 'similar', 'title': 'Concurso 1/2026',
+            'contest_metadata': {'notice_id': '1/2026', 'status_text': 'Inscrições encerradas'}})
+        item = {'status': 'published', 'source_url': 'https://official.example.org/opening.pdf',
+                'details': {'notice_id': '1/2026'}}
+        self.assertEqual(public_lifecycle(item, [observation])['stage'], 'published')

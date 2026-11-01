@@ -49,3 +49,22 @@ class SourceInventoryTest(unittest.TestCase):
             self.repo.record_source_run('dynamic-source', self.result)
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT count(*) AS n FROM source_runs').fetchone()['n'], 0)
+
+
+class CandidateLedgerTest(unittest.TestCase):
+    def test_exclusion_is_replaced_when_official_metadata_changes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            repo = LocalRepository(str(Path(folder) / 'ledger.db'))
+            item = {'url': 'https://publisher.org.br/contest', 'title': 'Concurso 01/2026',
+                'contest_metadata': {'notice_id': '01/2026', 'status_text': 'Inscrições encerradas'}}
+            result = {'status': 'partial', 'checked_at': '2026-11-01T12:00:00Z', 'observations': [item]}
+            first = repo.record_source_run('archive', result)
+            with repo.connection() as db:
+                self.assertEqual(db.execute('SELECT action FROM contest_candidates').fetchone()['action'], 'exclude')
+            item['contest_metadata']['status_text'] = 'Inscrições abertas'
+            second = repo.record_source_run('archive', result)
+            with repo.connection() as db:
+                row = db.execute('SELECT * FROM contest_candidates').fetchone()
+                self.assertEqual(row['action'], 'inspect')
+                self.assertEqual(row['first_seen_run'], first)
+                self.assertEqual(row['last_seen_run'], second)

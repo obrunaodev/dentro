@@ -1,7 +1,7 @@
 """Validate declarative source protocols at their user-input boundary."""
 import re
 
-_FIELDS = {'title', 'url', 'published_at', 'excerpt', 'institution', 'page', 'journal_id', 'document_url'}
+_FIELDS = {'title', 'url', 'published_at', 'excerpt', 'institution', 'page', 'journal_id', 'document_url', 'contest_metadata', 'notice_id', 'status_text'}
 
 
 def _field_mapping(adapter, config):

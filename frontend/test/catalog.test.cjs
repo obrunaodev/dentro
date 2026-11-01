@@ -50,7 +50,7 @@ test('loads the personalized catalog with credentials and never falls back to an
     global.fetch = async (url, options) => { calls.push([url, options]); return { status: 200, ok: true, json: async () => catalog }; };
     assert.deepEqual(await api.catalog(), catalog);
     assert.equal(calls.length, 1);
-    assert.equal(calls[0][0], 'https://api.example.org/api/catalog');
+    assert.equal(calls[0][0], 'https://api.example.org/api/catalog?view=active');
     assert.equal(calls[0][1].cache, 'no-store');
     assert.equal(calls[0][1].credentials, 'include');
     global.fetch = async (url, options) => { calls.push([url, options]); return { status: 503, ok: false, json: async () => ({ detail: 'Indisponível.' }) }; };
@@ -59,7 +59,7 @@ test('loads the personalized catalog with credentials and never falls back to an
     assert.equal(calls.some(([url]) => url === '/catalog.json'), false);
     const sameOriginApi = await loadApi('');
     global.fetch = async (url, options) => {
-      assert.equal(url, '/api/catalog');
+      assert.equal(url, '/api/catalog?view=active');
       assert.equal(options.credentials, 'include');
       return { status: 200, ok: true, json: async () => ({ items: [null], last_published_at: null }) };
     };
@@ -376,5 +376,21 @@ test('accepts five lifecycle stages and legacy exam data and rejects unsafe stag
     lifecycle.stage = 'authorized';
     entry.search_aliases = [null];
     await assert.rejects(api.catalog(), /Siglas de busca inválidas/);
+  } finally { global.fetch = originalFetch; }
+});
+
+test('requests followed and historical views through authenticated catalog API', async () => {
+  const originalFetch = global.fetch;
+  try {
+    const api = await loadApi('');
+    const calls = [];
+    global.fetch = async (url, options) => {
+      calls.push(url);
+      assert.equal(options.credentials, 'include');
+      return { status: 200, ok: true, json: async () => catalog };
+    };
+    await api.catalog('followed');
+    await api.catalog('history');
+    assert.deepEqual(calls, ['/api/catalog?view=followed', '/api/catalog?view=history']);
   } finally { global.fetch = originalFetch; }
 });
