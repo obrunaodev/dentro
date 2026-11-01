@@ -52,6 +52,18 @@ class ExtractionJobsTest(unittest.TestCase):
         self.queue.finish(job)
         dispatch_extraction(self.repo, self.queue, 2000000100)
         self.assertIsNone(self.queue.claim(['extraction']))
+
+    def test_explicit_history_can_reactivate_a_previously_excluded_archive(self):
+        job = self.job()
+        with self.repo.connection() as db:
+            db.execute("UPDATE extraction_documents SET status='scope_excluded'")
+        self.queue.cancel(job)
+        observation = {**self.observation, 'source_definition': {'role': 'history'}, 'relationship': 'same_contest'}
+        register_documents(self.repo, [observation])
+        dispatch_extraction(self.repo, self.queue, 2000000100)
+        resumed = self.queue.claim(['extraction'])
+        self.assertIsNotNone(resumed)
+        self.assertEqual(extract_archive(self.repo, resumed)['status'], 'extracted')
         self.assertEqual(extraction_summary(self.repo)['statuses'][0]['documents'], 1)
 
     def test_duplicate_observations_share_one_extraction_record(self):
@@ -70,8 +82,28 @@ class ExtractionJobsTest(unittest.TestCase):
         observation = {**self.observation, 'documents': [document]}
         register_documents(self.repo, [observation])
         self.assertEqual(extraction_summary(self.repo)['statuses'], [])
-        register_documents(self.repo, [{**observation, 'relationship': 'same_contest'}])
+        register_documents(self.repo, [{**observation, 'relationship': 'same_contest', 'source_definition': {'role': 'history'}}])
         self.assertEqual(extraction_summary(self.repo)['statuses'][0]['documents'], 1)
+
+    def test_old_amendments_are_excluded_but_recent_amendments_can_reference_old_notices(self):
+        document = {**self.document, 'kind': 'amendment', 'title': '28/11/2018 - Edital n. 4 - Reabertura'}
+        register_documents(self.repo, [{**self.observation, 'documents': [document]}])
+        self.assertEqual(extraction_summary(self.repo)['statuses'], [])
+        document = {**document, 'title': 'Retificação do edital 1/2017', 'published_at': '2026-10-01'}
+        register_documents(self.repo, [{**self.observation, 'documents': [document]}])
+        self.assertEqual(extraction_summary(self.repo)['statuses'][0]['documents'], 1)
+
+    def test_legacy_out_of_window_jobs_are_cancelled_without_opening_the_pdf(self):
+        job = self.job()
+        with self.repo.connection() as db:
+            document = {**json.loads(db.execute('SELECT document FROM extraction_documents').fetchone()['document']),
+                        'title': '28/11/2018 - Retificação'}
+            db.execute('UPDATE extraction_documents SET document=?', (json.dumps(document),))
+        self.assertIsNone(extract_archive(self.repo, job))
+        self.queue.cancel(job)
+        self.assertEqual(extraction_summary(self.repo)['statuses'], [])
+        dispatch_extraction(self.repo, self.queue, 2000000100)
+        self.assertIsNone(self.queue.claim(['extraction']))
 
     def test_social_unproven_hosts_and_isolated_pages_are_never_scheduled(self):
         for changes in ({'url': 'https://youtube.com/watch'}, {'url': 'https://unknown.example.net/a.pdf'},

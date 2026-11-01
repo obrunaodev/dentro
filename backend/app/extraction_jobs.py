@@ -3,6 +3,7 @@ import json
 import hashlib
 import re
 import time
+from datetime import datetime
 from pathlib import Path
 import os
 
@@ -14,7 +15,7 @@ from .pdf_refresh import EXTRACTION_VERSION, refresh_pdf_text
 from .pdf_ocr import page_needs_ocr
 from .assessment import ASSESSMENT_VERSION
 from .assessment import normalized
-from .catalog_window import contest_age
+from .catalog_window import contest_age, catalog_window
 from .evidence_text import opening_document
 
 
@@ -27,6 +28,7 @@ def register_documents(repo, observations):
                    and not _outside_catalog(observation, document)]}
                   for observation in observations if observation.get('documents')]
     documents = official_documents([observation for observation in candidates if observation['documents']])
+    origins = {observation['url']: observation for observation in candidates}
     with repo.connection() as db:
         for document in documents:
             key = document.get('archive_key')
@@ -37,16 +39,36 @@ def register_documents(repo, observations):
                 continue
             # Only identity and provenance enter the queue registry, never entire PDF text.
             stored = {name: document[name] for name in ('id', 'url', 'title', 'archive_key', 'kind', 'media_type') if name in document}
+            origin = origins[document['observation_url']]
+            stored['historical_research'] = origin.get('source_definition', {}).get('role') == 'history'
+            if document.get('published_at'):
+                stored['published_at'] = document['published_at']
             db.execute('''INSERT INTO extraction_documents(archive_key,job_key,document,status,updated_at)
-                VALUES (?,?,?,'pending',?) ON CONFLICT(archive_key) DO NOTHING''',
+                VALUES (?,?,?,'pending',?) ON CONFLICT(archive_key) DO UPDATE SET document=excluded.document,
+                status='pending',updated_at=excluded.updated_at
+                WHERE extraction_documents.status='scope_excluded' AND ?=1''',
                 (key, 'extraction:' + hashlib.sha256(key.encode()).hexdigest(),
-                 json.dumps(stored, ensure_ascii=False), int(time.time())))
+                 json.dumps(stored, ensure_ascii=False), int(time.time()), int(stored['historical_research'])))
 
 
 def _outside_catalog(observation, document):
-    if (observation.get('relationship') in ('same_contest', 'similar')
-            or document.get('relationship') in ('same_contest', 'similar')
-            or document.get('kind') == 'amendment' or not opening_document(document, normalized)):
+    if observation.get('source_definition', {}).get('role') == 'history':
+        return False
+    window = catalog_window()
+    date = document.get('published_at') or observation.get('published_at')
+    title_date = re.match(r'^\s*(\d{2}/\d{2}/\d{4})\b', document.get('title', document.get('label', '')))
+    if title_date:
+        date = title_date[1]
+    if isinstance(date, str):
+        for pattern in ('%Y-%m-%d', '%d/%m/%Y'):
+            try:
+                published = datetime.strptime(date[:10], pattern).date().isoformat()
+            except ValueError:
+                continue
+            if published < window['from_date'] or published > window['as_of']:
+                return True
+            break
+    if document.get('kind') == 'amendment' or not opening_document(document, normalized):
         return False
     # A recent download of an old opening notice must not restart its four-year window.
     age = contest_age({'source_url': document['url']}, [{**observation, 'documents': [document]}])
@@ -78,8 +100,8 @@ def dispatch_extraction(repo, queue, now):
             (SELECT observation_id FROM extraction_scan WHERE id=1) LIMIT 1''').fetchone()
         rows = db.execute("""SELECT extraction_documents.archive_key,extraction_documents.job_key FROM extraction_documents
             LEFT JOIN worker_jobs ON worker_jobs.job_key=extraction_documents.job_key
-            WHERE extraction_documents.status<>'extracted' AND
-            (worker_jobs.state IS NULL OR worker_jobs.state='succeeded')
+            WHERE extraction_documents.status NOT IN ('extracted','scope_excluded') AND
+            (worker_jobs.state IS NULL OR worker_jobs.state IN ('succeeded','cancelled'))
             ORDER BY extraction_documents.updated_at,extraction_documents.archive_key LIMIT 200""").fetchall()
     if pending:
         queue.enqueue('extraction_scan', 'extraction_scan', {}, priority=15)
@@ -100,6 +122,13 @@ def extract_archive(repo, job):
     if row is None:
         return None
     document = json.loads(row['document'])
+    context = {'source_definition': {'role': 'history'}} if document.get('historical_research') else {}
+    if _outside_catalog(context, document):
+        with repo.connection() as db:
+            verify_lease(db, job)
+            db.execute("UPDATE extraction_documents SET status='scope_excluded',updated_at=? WHERE archive_key=?",
+                       (int(time.time()), row['archive_key']))
+        return None
     document = refresh_pdf_text(document, extract=True)
     if 'extraction_version' not in document:
         raise ValueError('Archived PDF is unavailable for extraction')
@@ -184,7 +213,7 @@ def extraction_summary(repo):
     """Expose aggregate extraction progress without document text or private file paths."""
     with repo.connection() as db:
         rows = db.execute('''SELECT status,COUNT(*) AS documents,SUM(readable_pages) AS readable_pages,
-            SUM(total_pages) AS total_pages FROM extraction_documents GROUP BY status''').fetchall()
+            SUM(total_pages) AS total_pages FROM extraction_documents WHERE status<>'scope_excluded' GROUP BY status''').fetchall()
         dead = db.execute("SELECT COUNT(*) AS count FROM worker_jobs WHERE kind='extraction' AND state='dead'").fetchone()['count']
         indexing = db.execute("SELECT state,COUNT(*) AS documents FROM worker_jobs WHERE kind='semantic_index' GROUP BY state").fetchall()
     return {'statuses': [dict(row) for row in rows], 'failed_jobs': dead,
