@@ -1,6 +1,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location('gpu_cdi_host', Path(__file__).resolve().parents[2] / 'tools/gpu_cdi_host.py')
 host = importlib.util.module_from_spec(spec)
@@ -19,12 +20,23 @@ class CDIConfigurationTest(unittest.TestCase):
         self.assertNotIn('cdi', original['features'])
 
     def test_absent_features_are_added(self):
-        self.assertEqual(host.cdi_configuration({}), {'features': {'cdi': True}, 'live-restore': True})
+        self.assertEqual(host.cdi_configuration({}), {'features': {'cdi': True}, 'live-restore': True,
+                         'cdi-spec-dirs': ['/etc/cdi', '/var/run/cdi']})
 
     def test_invalid_external_configuration_is_rejected(self):
-        for value in ([], None, {'features': []}, {'features': None}):
+        for value in ([], None, {'features': []}, {'features': None}, {'cdi-spec-dirs': None}, {'cdi-spec-dirs': ['relative']}):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 host.cdi_configuration(value)
+
+    def test_live_restore_waits_for_the_asynchronous_daemon_reload(self):
+        with patch('subprocess.check_output', side_effect=['false', 'false', 'true']) as output:
+            host.wait_live_restore()
+        self.assertEqual(output.call_count, 3)
+
+    def test_missing_live_restore_still_prevents_restart(self):
+        with patch('subprocess.check_output', return_value='false'):
+            with self.assertRaisesRegex(RuntimeError, 'Docker was not restarted'):
+                host.wait_live_restore(timeout=.01)
 
     def test_drain_keeps_other_projects_and_stopped_workers_untouched(self):
         states = {'/dentro-model-1': {'running': True, 'gpu': True, 'project': 'dentro'},
