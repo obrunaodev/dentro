@@ -316,6 +316,11 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
     from .pending import drain_pending
     drain_pending(source_id, result, pending_observations, retained_retries, retained_offsets,
                   retained_cursors, document_limit, document_offset)
+    from .progress import collection_complete
+    if collection_complete(result):
+        result.update(status='success', limitation='Consulta concluída para esta fonte e período; não comprova cobertura nacional.')
+    elif result['status'] != 'failed' and result.get('listing_status') != 'failed':
+        result['limitation'] = 'Coleta em andamento; páginas e documentos restantes serão retomados automaticamente.'
     return result
 
 

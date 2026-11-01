@@ -222,15 +222,18 @@ def optional_user(request):
 
 
 def collection_gaps(definitions, statuses):
+    from collectors.progress import collection_complete
     latest = {item['source_id']: item['last_attempt'] for item in statuses}
+    retrying = {item['source_id'] for item in statuses if item.get('document_retries')}
     gaps = []
     for item in definitions:
         attempt = latest.get(item['id'])
         if attempt is None:
             status, limitation = 'pending', 'Aguardando a primeira coleta desta fonte.'
-        elif attempt['status'] in ('failed', 'partial'):
-            status = attempt['status']
-            limitation = attempt.get('limitation', 'Coleta incompleta; consulte o estado da fonte.')
+        elif item['id'] in retrying or not collection_complete(attempt):
+            status = 'failed' if attempt['status'] == 'failed' or attempt.get('listing_status') == 'failed' else 'partial'
+            limitation = (attempt['limitation'] if status == 'failed' and 'limitation' in attempt else
+                          'Páginas ou documentos pendentes serão retomados automaticamente; a coleta ainda não terminou.')
         else:
             continue
         gaps.append({'source_id': item['id'], 'label': item['label'], 'status': status, 'limitation': limitation})

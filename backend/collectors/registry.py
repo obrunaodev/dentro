@@ -66,6 +66,10 @@ def validate_source(value):
                   path_prefix=prefix, geography=copy.deepcopy(geography), config=copy.deepcopy(config), enabled=enabled)
     identity = {key: val for key, val in result.items() if key not in ('label', 'enabled')}
     result['id'] = 'source_' + hashlib.sha256(json.dumps(identity, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24]
+    if 'registry_id' in value:
+        if not isinstance(value['registry_id'], str) or not 1 <= len(value['registry_id']) <= 100:
+            raise ValueError('Invalid registry source identity')
+        result['registry_id'] = value['registry_id']
     return result
 
 

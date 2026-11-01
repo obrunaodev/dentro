@@ -94,5 +94,5 @@ class SpreadsheetSourceTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory,patch.dict(os.environ,{'DENTRO_SOURCE_ARCHIVE':directory}),patch('backend.collectors.sources.fetch',return_value=body),patch('backend.collectors.documents.fetch',return_value=b'<article>Autoriza concurso publico</article>'):
             result=collect(self.source['id'])
             self.assertEqual((Path(directory)/result['archive_key']).read_bytes(),body)
-        self.assertEqual(result['status'],'partial')
+        self.assertEqual(result['status'],'success')
         self.assertEqual(result['observations'][0]['documents'][0]['url'],'https://publisher.org.br/acts/123')

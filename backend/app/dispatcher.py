@@ -28,19 +28,27 @@ def dispatch(repo, now=None):
     requests = repo.pending_collection_refreshes()
     requested = {entry['source_id'] for entry in requests}
     backfills = repo.backfill_progress()
+    attempts = {item['source_id']: item['last_attempt'] for item in repo.source_status()}
     enqueued = []
     for source_id, definition in active.items():
+        attempt = attempts.get(source_id)
+        if definition.get('registry_id') and attempt and (attempt['status'] == 'failed' or attempt.get('listing_status') == 'failed'):
+            from .source_repair import request_source_repair
+            request_source_repair(repo, definition['registry_id'], priority=40)
         historical = definition['config'].get('backfill') is True and _backfill_due(backfills.get(source_id), now)
-        if source_id not in due and not historical:
-            continue
         previous = queue.get('collection:' + source_id)
+        exhausted = previous is not None and previous['state'] == 'dead' and now.timestamp() - previous['updated_at'] >= 3600
+        if source_id not in due and not historical and not exhausted:
+            continue
         mode = ('backfill' if historical and source_id not in requested and
                 (source_id not in due or previous is not None and previous['payload']['mode'] == 'daily') else 'daily')
         refresh = max((entry['requested_at'] for entry in requests if entry['source_id'] == source_id), default=None)
         payload = {'source_id': source_id, 'mode': mode, 'refresh_requested_at': refresh}
         if source_id in requested and previous and 'lookback_days' in previous['payload']:
             payload['lookback_days'] = previous['payload']['lookback_days']
-        if previous and previous['state'] == 'dead' and refresh and refresh != previous['payload'].get('refresh_requested_at'):
+        if previous and previous['state'] == 'dead' and (
+                now.timestamp() - previous['updated_at'] >= 3600
+                or refresh and refresh != previous['payload'].get('refresh_requested_at')):
             queue.retry(previous['id'])
         job = queue.enqueue('collection', 'collection:' + source_id, payload,
                             priority=100 if source_id in requested else 20 if mode == 'daily' else 0)

@@ -18,7 +18,7 @@ from .source_registry import SourceRegistry
 from .source_validation import probe_source, _failure
 from .job_queue import JobQueue
 
-REPAIR_VERSION = 3
+REPAIR_VERSION = 4
 
 
 def request_source_repair(repo, source_id, priority=0):
@@ -28,6 +28,8 @@ def request_source_repair(repo, source_id, priority=0):
     queue = JobQueue(repo)
     key = 'source_repair:' + source_id
     previous = queue.get(key)
+    if previous and previous['state'] in ('succeeded', 'cancelled') and time.time() - previous['updated_at'] < 3600:
+        return None
     if previous and previous['state'] == 'dead' and time.time() - previous['updated_at'] >= 86400:
         queue.retry(previous['id'])
     return queue.enqueue('source_repair', key, {'source_id': source_id}, priority=priority)
@@ -37,11 +39,17 @@ def repair_source(repo, source_id, lease):
     """Activate an observed replacement only after identity and publication checks both pass."""
     registry = SourceRegistry(repo)
     entry = registry.get(source_id)
-    if entry is None or entry.get('definition') is not None or entry['authority_status'] not in ('seeded', 'approved'):
+    if entry is None or entry['authority_status'] not in ('seeded', 'approved'):
+        return None
+    from .collection import configured_targets
+    targets = {item['id'] for item in configured_targets(repo) if item.get('registry_id') == source_id}
+    failed = any(item['source_id'] in targets and (item['last_attempt']['status'] == 'failed'
+                 or item['last_attempt'].get('listing_status') == 'failed') for item in repo.source_status())
+    if entry.get('definition') is not None and not failed and entry.get('protocol_validation', {}).get('status') not in ('blocked', 'unsupported'):
         return None
     model = os.environ.get('DENTRO_SOURCE_MODEL', 'qwen3:30b-a3b')
     previous = entry.get('automatic_repair', {})
-    if previous.get('status') != 'failed' and previous.get('version') == REPAIR_VERSION and previous.get('model') == model and time.time() - previous['checked_at'] < 86400:
+    if previous.get('status') != 'failed' and previous.get('version') == REPAIR_VERSION and previous.get('model') == model and time.time() - previous['checked_at'] < 3600:
         return previous
     policy = registry.dataset('discovery_policy.json')
     result = {'status': 'no_verified_replacement', 'version': REPAIR_VERSION, 'model': model,

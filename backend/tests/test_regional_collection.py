@@ -145,6 +145,12 @@ class RegionalCollectionTest(unittest.TestCase):
             run_due(self.repo, self.snapshot, collector)
         self.assertEqual(LocalRepository(self.repo.path).pending_collection_refreshes()[0]['source_id'], source)
 
+    def test_failed_download_keeps_forced_refresh_pending(self):
+        source = self.configure(self.alice, settings(), [source_definition('state-acts')])['state-acts']
+        self.repo.queue_collection_refresh(self.alice, [source])
+        run_due(self.repo, self.snapshot, lambda identity, **options: source_result(identity, status='failed'))
+        self.assertEqual(self.repo.pending_collection_refreshes()[0]['source_id'], source)
+
     def test_previously_followed_history_stops_after_deadline_or_official_homologation(self):
         self.configure(self.alice, settings(), [source_definition('state-acts')])
         for identity, lifecycle in (('deadline-passed', {}), ('homologated', {'finalization_confirmed': True})):
@@ -248,6 +254,13 @@ class RegionalApiIntegrationTest(unittest.TestCase):
     def request(self, username, password):
         token = self.repo.login(username, password)
         return self.Request({'type': 'http', 'headers': [(b'cookie', ('dentro_session=' + token).encode())]})
+
+    def test_completed_source_is_not_a_gap_but_document_retries_remain_visible(self):
+        definition = configured_targets(self.repo, self.alice)[0]
+        status = {'source_id': definition['id'], 'last_attempt': source_result(definition['id'], status='partial')}
+        self.assertEqual(self.main.collection_gaps([definition], [status]), [])
+        status['document_retries'] = [{'url': definition['url'] + '/notice.pdf'}]
+        self.assertEqual(len(self.main.collection_gaps([definition], [status])), 1)
 
     def put_contest(self, identity, state='MG', status='published', lifecycle=None, observation_id=None, url=None):
         item = Opportunity(identity, 'Analista de Tecnologia da Informação — ' + identity, 'Órgão público', 'state', status, 'confirmed_it', state, 'clt',

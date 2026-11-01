@@ -59,9 +59,9 @@ export function CollectionCoverage({ onCatalogChange, catalogRevision, preferenc
     </details>
     {coverage.configured_sources !== undefined && <p>{coverage.configured_sources} fontes configuradas para sua pesquisa. As contagens de publicações e documentos representam o acervo coletado.</p>}
     {!!coverage.gaps?.length && <details className="coverage-gaps"><summary>Fontes pendentes ou incompletas · {coverage.gaps.length}</summary>
-      <p>Uma fonte pendente ou incompleta não confirma ausência de concursos na região.</p>
+      <p>A coleta retoma páginas e documentos pendentes automaticamente. Falhas são repetidas com intervalos; fontes indisponíveis continuam visíveis até a recuperação.</p>
       {coverage.gaps.map(gap => <div className="run-row" key={gap.source_id}><strong>{gap.status === 'missing' ? missingSourceLabel(gap.source_id, preferences) : gap.label}</strong>
-        <span>{gap.status === 'missing' ? 'Fonte não cadastrada' : gap.status === 'pending' ? 'Coleta pendente' : gap.status === 'failed' ? 'Falha na última coleta' : 'Coleta parcial'}</span><p>{gap.limitation}</p></div>)}</details>}
+        <span>{gap.status === 'missing' ? 'Fonte não cadastrada' : gap.status === 'pending' ? 'Coleta pendente' : gap.status === 'failed' ? 'Falha na última coleta · recuperação automática' : 'Coleta em andamento · retomada automática'}</span><p>{gap.limitation}</p></div>)}</details>}
     {total > 0 && <p role="status">Histórico: {done} de {total} períodos concluídos{backfills.some(progress => !progress.complete) ? ' · coleta em andamento' : ''}.</p>}
   </section>;
 }

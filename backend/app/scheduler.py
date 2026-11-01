@@ -38,7 +38,7 @@ def _run_source(repo, source_id, collector, job_lease=None, lookback_days=7):
     checkpoint = repo.source_checkpoint(source_id)
     result = _collect_batch(repo, source_id, collector, checkpoint, force_refresh=bool(requests), lookback_days=lookback_days)
     repo.record_source_run(source_id, result, expected_checkpoint=checkpoint, job_lease=job_lease)
-    if requests:
+    if requests and result['status'] != 'failed':
         repo.complete_collection_refresh(source_id, max(item['requested_at'] for item in requests))
     return result
 
@@ -76,6 +76,7 @@ def next_check_at(result: dict) -> datetime:
     if deferred_until is not None:
         return max(deferred_until, checked + timedelta(seconds=60))
     pending = (result.get('sweep_complete') is False
+               or any(item.get('document_errors') or item.get('document_deferred') for item in result.get('observations', []))
                or result.get('document_batch', {}).get('next_offset', 0) != 0
                or result.get('search_batch', {}).get('next_cursor') is not None
                or result['status'] == 'partial' and 'document_batch' not in result and 'sweep_complete' not in result)

@@ -682,6 +682,8 @@ class LocalRepository:
                     return previous['id']
             summary = {key: value for key, value in result.items() if key != 'observations'}
             summary['observations_count'] = len(result['observations'])
+            summary['outstanding_documents'] = sum(len(item.get('document_errors', [])) + len(item.get('document_deferred', []))
+                                                   for item in result['observations'])
             retained = self._new_observations(db, source_id, result['observations'])
             summary['stored_observations_count'] = len(retained)
             summary['deduplicated_observations_count'] = len(result['observations']) - len(retained)

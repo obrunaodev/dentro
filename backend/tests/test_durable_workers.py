@@ -64,6 +64,24 @@ class DurableWorkerTest(unittest.TestCase):
         self.assertEqual(current['state'], 'queued')
         self.assertEqual(current['last_error'], 'URLError')
 
+    def test_exhausted_collection_is_automatically_retried_after_cooldown(self):
+        job = self.collection_job()
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET state='dead',updated_at=? WHERE id=?",
+                       (int(time.time()) - 3601, job['id']))
+        dispatch(self.repo)
+        self.assertEqual(self.queue.get(job['job_key'])['state'], 'queued')
+
+    def test_failed_collection_schedules_verified_url_repair(self):
+        self.repo.set_collection_sources(self.owner, [{**self.entry['definition'], 'registry_id': self.entry['id']}])
+        job = self.collection_job()
+        source = job['payload']['source_id']
+        self.repo.record_source_run(source, {**self.result(source), 'status': 'failed'},
+                                    expected_checkpoint=self.repo.source_checkpoint(source))
+        self.queue.finish(job, 'Collection failed')
+        dispatch(self.repo)
+        self.assertEqual(self.queue.get('source_repair:' + self.entry['id'])['state'], 'queued')
+
     def test_heartbeat_keeps_long_io_owned_while_other_workers_poll(self):
         self.collection_job()
         with self.repo.connection() as db:

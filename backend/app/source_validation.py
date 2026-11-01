@@ -39,7 +39,7 @@ def validate_candidate(repo, source_id, lease):
         verify_lease(db, lease)
         db.execute('UPDATE source_validation_tasks SET next_check_at=? WHERE source_id=?',
                    (int(time.time()) + retry, source_id))
-    if entry.get('definition') is None:
+    if entry.get('definition') is None or result['status'] in ('blocked', 'unsupported'):
         from .source_repair import request_source_repair
         request_source_repair(repo, source_id, priority=40 if lease.get('priority', 0) > 0 else -10)
     return {'source': source_id, 'status': result['status']}

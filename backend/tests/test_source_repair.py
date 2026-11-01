@@ -22,7 +22,7 @@ from app.source_repair import repair_source, request_source_repair, _observed_ca
 from app.reader_templates import install_reader_templates
 from app.source_validation import validate_candidate
 from app.worker import execute_job
-from platform_fixtures import seed_registry
+from platform_fixtures import seed_registry, configure_owner
 
 
 class RepairModelHandler(BaseHTTPRequestHandler):
@@ -43,6 +43,7 @@ class SourceRepairTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.repo = LocalRepository(str(Path(folder.name) / 'repair.db'))
         entry = seed_registry(self.repo, folder.name)
+        self.definition = entry['definition']
         policy = json.loads((Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json').read_text())
         policy['request_interval_seconds'] = 0
         policy_path = Path(folder.name) / 'discovery_policy.json'
@@ -101,6 +102,25 @@ class SourceRepairTest(unittest.TestCase):
         self.assertIsNotNone(entry['definition'])
         self.assertEqual(entry['protocol_validation']['status'], 'sample_validated')
         self.assertTrue(Path(os.environ['DENTRO_SOURCE_ARCHIVE'], result['pages'][0]['archive_key']).exists())
+
+    def test_configured_broken_reader_can_be_replaced(self):
+        entry = self.registry.get(self.source_id)
+        entry['definition'] = self.definition
+        entry['protocol_validation'] = {'status': 'sample_validated'}
+        self.registry.revise(entry, entry['revision'], 'fixture_broken_reader')
+        owner = configure_owner(self.repo, {**self.definition, 'registry_id': self.source_id})
+        from app.collection import configured_targets
+        runtime_id = configured_targets(self.repo, owner)[0]['id']
+        self.repo.record_source_run(runtime_id, {'status': 'failed', 'checked_at': '2026-10-31T12:00:00Z',
+            'observations': []}, expected_checkpoint=self.repo.source_checkpoint(runtime_id))
+        self.assertEqual(self.repair()['status'], 'repaired')
+
+    def test_completed_repair_has_a_cooldown(self):
+        queue = JobQueue(self.repo)
+        request_source_repair(self.repo, self.source_id)
+        job = queue.claim(['source_repair'])
+        queue.finish(job)
+        self.assertIsNone(request_source_repair(self.repo, self.source_id))
 
     def test_repair_does_not_mistake_the_evidence_page_self_link_for_a_replacement(self):
         entry = self.registry.get(self.source_id)
