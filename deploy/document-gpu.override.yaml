@@ -1,0 +1,17 @@
+services:
+  extraction-worker:
+    image: ${DENTRO_GPU_EXTRACTION_IMAGE:?Set the benchmarked GPU extraction image}
+    gpus: all
+    mem_limit: 6g
+    environment:
+      CUDA_VISIBLE_DEVICES: ${DENTRO_LAYOUT_VISIBLE_DEVICES:-0}
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+      DENTRO_LAYOUT_DEVICE: ${DENTRO_LAYOUT_DEVICE:-cuda:0}
+      DENTRO_LAYOUT_PERSISTENT: "1"
+      DENTRO_LAYOUT_BATCH_PAGES: ${DENTRO_LAYOUT_BATCH_PAGES:-8}
+      DENTRO_GPU_LOCK_DIR: /gpu-admission
+      DENTRO_GPU_WAIT_SECONDS: "2"
+      DENTRO_INFERENCE_UPSTREAM: ${DENTRO_INFERENCE_UPSTREAM:-http://model:11434}
+      DENTRO_INFERENCE_AUXILIARY_UPSTREAM: ${DENTRO_INFERENCE_AUXILIARY_UPSTREAM:-}
+    volumes:
+      - ${DENTRO_GPU_ADMISSION_DIR:?Set the shared host GPU admission directory}:/gpu-admission

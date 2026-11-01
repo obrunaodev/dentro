@@ -14,7 +14,7 @@ from .pdf_text import _bounded_output
 
 
 def extract_layout_pdf(path):
-    """Resume two-page layout batches without loading Docling in the API or crawler process."""
+    """Resume configured layout batches without loading Docling in the API or crawler process."""
     if not isinstance(path, str) or not path:
         raise ValueError('Invalid layout PDF path')
     source = Path(path)
