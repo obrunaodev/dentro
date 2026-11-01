@@ -55,6 +55,18 @@ class DurableWorkerTest(unittest.TestCase):
         self.assertEqual(self.queue.get(job['job_key'])['state'], 'cancelled')
         self.assertEqual(self.repo.source_runs(), [])
 
+    def test_historical_enumeration_is_not_deprioritized_behind_daily_work(self):
+        definition = self.entry['definition']
+        self.repo.set_collection_sources(self.owner, [{**definition, 'config': {**definition['config'], 'backfill': True}}])
+        dispatch(self.repo)
+        daily = self.queue.claim(['collection'])
+        self.assertEqual(daily['payload']['mode'], 'daily')
+        self.queue.finish(daily)
+        dispatch(self.repo)
+        historical = self.queue.claim(['collection'])
+        self.assertEqual(historical['payload']['mode'], 'backfill')
+        self.assertEqual(historical['priority'], daily['priority'])
+
     def test_worker_exceptions_are_retried_without_discarding_the_job(self):
         job = self.collection_job()
         def failure(*args, **kwargs):

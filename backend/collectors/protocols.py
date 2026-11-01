@@ -145,7 +145,9 @@ def parse_html(body, source, url):
         seen.add(url)
     for href, label, attrs in parser.links:
         link = urljoin(url, href).split('#')[0]
-        is_next = 'next' in attrs.get('rel', '').split() or bool(config.get('next_label') and normalized(label) == normalized(config['next_label']))
+        classes = set(attrs.get('class', '').split())
+        is_next = ('next' in attrs.get('rel', '').split() or {'next', 'page-numbers'} <= classes
+                   or bool(config.get('next_label') and normalized(label) == normalized(config['next_label'])))
         if is_next:
             if not permitted_listing(source, link):
                 raise ValueError('Unsafe continuation URL')
@@ -156,7 +158,10 @@ def parse_html(body, source, url):
         if link in seen or not permitted_listing(source, link) or not label:
             continue
         text = normalized(label + ' ' + urlsplit(link).path)
-        if terms and not any(normalized(term) in text for term in terms):
+        contest_link = re.search(r'\b(?:concursos?|editais|edital|certames?|retific\w*|homolog\w*|gabaritos?|provas?|arquivos?|anteriores|historico)\b',
+                                 normalized(label + ' ' + urlsplit(link).path.replace('-', ' ').replace('_', ' ') + ' ' + urlsplit(link).query.replace('_', ' ')))
+        year_archive = re.fullmatch(r'(?:19|20)\d{2}', label.strip())
+        if terms and not contest_link and not year_archive and not any(normalized(term) in text for term in terms):
             continue
         if any(normalized(term) in text for term in config.get('exclude_terms', [])):
             continue

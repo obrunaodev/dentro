@@ -38,6 +38,13 @@ class EvidenceAssessmentTest(unittest.TestCase):
         self.assertEqual(item.observation_id, 12)
         self.assertEqual(item.id, automatic_opportunity('bh', self.observation).id)
 
+    def test_it_classification_waits_for_complete_extraction(self):
+        self.observation['documents'][0]['status'] = 'extracted_partial'
+        result = self.assess()
+        self.assertFalse(result['auto_publish'])
+        self.assertEqual(result['category'], 'review')
+        self.assertIn('official_document', result['missing'])
+
     def test_partial_evidence_from_different_documents_is_not_combined(self):
         first, second = self.document(), self.document()
         first['evidence'] = first['evidence'][:2]

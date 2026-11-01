@@ -4,13 +4,14 @@ from datetime import date, datetime, timedelta, timezone
 from threading import Event
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 from app.collection import configured_targets
 from app.repository import LocalRepository
 from app.domain import Opportunity
 from app.history_context import history_research
 from app.scheduler import (CollectionWorker, initial_backfill, next_check_at, run_backfill_once,
-                           run_due, run_history_due)
+                           run_due, run_history_due, _run_source)
 
 
 class SchedulerTest(unittest.TestCase):
@@ -257,7 +258,8 @@ class SchedulerTest(unittest.TestCase):
             cursor = arguments['search_cursor']
             windows.append((date.fromisoformat(cursor['start_date']), date.fromisoformat(cursor['end_date'])))
             self.assertLessEqual((windows[-1][1] - windows[-1][0]).days, 6)
-            self.assertEqual(arguments['document_limit'], 3)
+            self.assertEqual(arguments['document_limit'], 0)
+            self.assertTrue(arguments['inventory_only'])
             self.assertEqual(arguments['page_limit'], 2)
             return self.result(source, sweep_complete=True, search_batch={'listing_complete': True, 'next_cursor': None})
         while not self.repo.backfill_progress().get(self.primary, {}).get('complete'):
@@ -269,6 +271,39 @@ class SchedulerTest(unittest.TestCase):
             self.assertEqual(older[1] + timedelta(days=1), newer[0])
         self.assertEqual(self.repo.source_checkpoint(self.primary)['generation'], 0)
         self.assertEqual(self.repo.source_status(), [])
+
+    def test_historical_inventory_survives_restart_and_processes_non_it_documents(self):
+        from app.collection import collect_configured
+        definition = self.repo.get_collection_sources(self.reader)[0]
+        self.repo.set_collection_sources(self.reader, [{**definition, 'config': {'include_root': False}}])
+        source = configured_targets(self.repo, self.reader)[0]['id']
+        listing = b'<a href="/edital-contador-2024">Concurso Contador 2024</a><a href="/edital-tae-2024">Concurso TAE 2024</a>'
+        with patch('collectors.sources.fetch', return_value=listing), patch('collectors.documents.fetch') as downloads:
+            run_backfill_once(self.repo, source, collect_configured, date(2026, 10, 31))
+        downloads.assert_not_called()
+        restarted = LocalRepository(self.repo.path)
+        self.assertEqual(restarted.backfill_progress()[source]['windows_completed'], 1)
+        self.assertEqual(len(restarted.pending_observations(source)), 2)
+        with patch('collectors.sources.fetch', return_value=b''), \
+                patch('collectors.documents.fetch', return_value=b'<article>Concurso publico. Cargo: Contador. Vagas: 2.</article>'):
+            result = _run_source(restarted, source, collect_configured)
+        self.assertTrue(any(item.get('documents') for item in result['observations']))
+        self.assertEqual(len(restarted.pending_observations(source)), 1)
+
+    def test_legacy_completed_windows_are_reenumerated_without_deleting_evidence(self):
+        legacy = {**initial_backfill(self.primary, date(2026, 10, 31)), 'version': 1, 'complete': True}
+        with self.repo.connection() as db:
+            import json
+            db.execute('INSERT INTO source_offsets(source_id,next_offset,generation,search_cursor) VALUES(?,0,0,?)',
+                       ('backfill:' + self.primary, json.dumps(legacy)))
+        def collector(source, **arguments):
+            self.assertTrue(arguments['inventory_only'])
+            return self.result(source, sweep_complete=True, search_batch={'listing_complete': True, 'next_cursor': None})
+        run_backfill_once(self.repo, self.primary, collector, date(2026, 11, 1))
+        current = self.repo.backfill_progress()[self.primary]
+        self.assertEqual(current['version'], 2)
+        self.assertEqual(current['windows_completed'], 1)
+        self.assertFalse(current['complete'])
 
     def test_backfill_restart_keeps_window_and_document_offset_and_failure_does_not_advance(self):
         calls = []

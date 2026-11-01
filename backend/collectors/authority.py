@@ -70,8 +70,8 @@ def link_authority(url, parent, label, context, roots, authorities, kind=None):
     tokens = {word for word in re.findall(r'[a-z0-9]+', institution)
               if len(word) >= 4 and word not in {'estado', 'municipal', 'federal', 'publica', 'empresa', 'tribunal'}}
     matches = bool(tokens) and (sum(word in text for word in tokens) >= min(2, len(tokens)))
-    acronyms = re.findall(r'\b[A-Z]{3,12}\b', institution_name)
-    matches = matches or any(normalized(word) in source_host(url).split('.') for word in acronyms)
+    acronyms = re.findall(r'\b[A-Z]{2,12}(?:[-/][A-Z]{2,12})*\b', institution_name)
+    matches = matches or any(re.sub(r'[^a-z0-9]', '', normalized(word)) in source_host(url).split('.') for word in acronyms)
     isolated = bool(context.get('diary_origin', {}).get('act_isolated') or context.get('act_isolated'))
     role = None
     if parent_role != 'gazette' or isolated:

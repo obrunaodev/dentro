@@ -49,6 +49,14 @@ class SourceAuthorityTest(unittest.TestCase):
             [(bank, 'A execução deste concurso é de responsabilidade do Instituto Organizador.')], self.context)
         self.assertEqual([item['url'] for item in banks], [bank])
 
+    def test_compound_institution_acronym_matches_its_exact_official_host_label(self):
+        source = register_source('https://gazette.org.br/', role='gazette')['id']
+        context = {'url': 'https://gazette.org.br/act', 'institution': 'Instituto de Pesquisa (IPQ-AA)',
+                   'act_isolated': True, 'source_authorities': []}
+        _, _, related = discovered_links(source, context['url'],
+            [('https://ipqaa.org.br/concursos', 'Site oficial')], context)
+        self.assertEqual([item['url'] for item in related], ['https://ipqaa.org.br/concursos'])
+
     def test_missing_institution_does_not_crash_or_authorize_unrelated_publishers(self):
         bank = 'https://organizer.org.br/concurso/1'
         context = {**self.context, 'institution': None}

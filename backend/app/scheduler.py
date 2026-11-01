@@ -22,15 +22,16 @@ BATCH_SEARCH_PAGES = 2
 WORKERS = 4
 
 
-def _collect_batch(repo, source_id, collector, checkpoint, search_cursor=None, completion_since=None, force_refresh=False, lookback_days=7):
+def _collect_batch(repo, source_id, collector, checkpoint, search_cursor=None, completion_since=None, force_refresh=False, lookback_days=7, inventory_only=False):
     epoch = datetime.now(timezone.utc).date().isoformat() if completion_since is None else completion_since
     return collector(source_id, document_offset=checkpoint['offset'],
                      search_cursor=checkpoint['search_cursor'] if search_cursor is None else search_cursor,
-                     document_limit=BATCH_DOCUMENTS, page_limit=BATCH_SEARCH_PAGES,
+                     document_limit=0 if inventory_only else BATCH_DOCUMENTS, page_limit=BATCH_SEARCH_PAGES,
                      document_retry_after=repo.document_retry_after(source_id),
                      linked_document_offsets=repo.linked_document_offsets(source_id, since=epoch),
                      discovery_cursors=repo.discovery_cursors(source_id),
-                     pending_observations=repo.pending_observations(source_id), force_refresh=force_refresh, lookback_days=lookback_days)
+                     pending_observations=[] if inventory_only else repo.pending_observations(source_id), force_refresh=force_refresh, lookback_days=lookback_days,
+                     **({'inventory_only': True} if inventory_only else {}))
 
 
 def _run_source(repo, source_id, collector, job_lease=None, lookback_days=7):
@@ -129,7 +130,7 @@ def initial_backfill(source: str, as_of: date) -> dict:
     end = as_of - timedelta(days=8)
     start = date.fromisoformat(catalog_window(as_of)['from_date'])
     window_start = max(start, end - timedelta(days=6))
-    return {'version': 1, 'source': source, 'anchor_date': as_of.isoformat(),
+    return {'version': 2, 'source': source, 'anchor_date': as_of.isoformat(),
             'from_date': start.isoformat(), 'to_date': end.isoformat(),
             'window_start': window_start.isoformat(), 'window_end': end.isoformat(),
             'windows_completed': 0, 'windows_total': ((end - start).days + 7) // 7,
@@ -167,19 +168,19 @@ def run_backfill_once(repo: LocalRepository, source: str, collector=collect_conf
     checkpoint_key = 'backfill:' + source
     checkpoint = repo.source_checkpoint(checkpoint_key)
     state = checkpoint['search_cursor']
-    if state is None:
+    if state is None or state['version'] < 2:
         state = initial_backfill(source, date.today() if as_of is None else as_of)
     if state['complete']:
         raise ValueError('Backfill already complete')
     result = _collect_batch(repo, source, collector, checkpoint, search_cursor=state['collector_cursor'],
-                            completion_since=state['anchor_date'])
+                            completion_since=state['anchor_date'], inventory_only=True)
     result = {**result, 'collection_mode': 'backfill', 'backfill_state': _backfill_result(state, result)}
     repo.record_source_run(source, result, expected_checkpoint=checkpoint, checkpoint_source_id=checkpoint_key, job_lease=job_lease)
     return result
 
 
 def _backfill_due(state, now):
-    if state is None:
+    if state is None or state['version'] < 2:
         return True
     if state['complete']:
         return False

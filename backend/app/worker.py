@@ -71,7 +71,7 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
     mode = 'daily' if refresh else job['payload']['mode']
     if mode == 'backfill':
         progress = repo.backfill_progress().get(source)
-        if progress is not None and progress['complete']:
+        if progress is not None and progress['version'] >= 2 and progress['complete']:
             return None
         result = run_backfill_once(repo, source, collector, date.today(), job_lease=job)
     elif mode == 'daily':

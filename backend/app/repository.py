@@ -708,7 +708,9 @@ class LocalRepository:
                                (json.dumps(summary, ensure_ascii=False), run_id))
         if result['status'] in ('success', 'partial'):
             from .extraction_jobs import register_documents
+            from .publication_sources import discover_publication_institutions
             register_documents(self, result['observations'])
+            discover_publication_institutions(self, result)
             for observation in self.source_observations(run_id):
                 candidate = automatic_opportunity(source_id, observation)
                 if candidate is not None:

@@ -11,10 +11,12 @@ from urllib.request import Request, urlopen
 
 from collectors.protocols import Links
 from collectors.sources import fetch, archive_response
+from collectors.document_html import DocumentHTML
+from collectors.text_links import text_links
 from .source_registry import SourceRegistry
 from .source_validation import VALIDATOR_VERSION
 
-AGENT_VERSION = 3
+AGENT_VERSION = 4
 
 IDENTITY_SCHEMA = {'type': 'object', 'additionalProperties': False,
     'properties': {'official': {'type': 'boolean'}, 'scope_matches': {'type': 'boolean'},
@@ -37,8 +39,11 @@ def assess_source(repo, source_id, lease):
     body = fetch(evidence_url, timeout=20)
     parser = Links()
     parser.feed(body.decode('utf-8', errors='replace'))
+    visible = DocumentHTML()
+    visible.feed(body.decode('utf-8', errors='replace'))
+    observed = [href for href, _, _ in parser.links] + [item['url'] for item in text_links(''.join(visible.parts))]
     linked = any(urljoin(evidence_url, href).split('#')[0].rstrip('/') == entry['url'].rstrip('/')
-                 for href, _, _ in parser.links)
+                 for href in observed)
     digest = hashlib.sha256(body).hexdigest()
     evidence = {'url': evidence_url, 'sha256': digest,
                 'archive_key': archive_response('agent_evidence', body, digest)}

@@ -145,7 +145,9 @@ def _contest_page(parent, url, label, context):
     expected = {str(item['identifier']).split('/')[-1] for item in context.get('notice_identifiers', [])} if context else set()
     if years and expected and not years & expected:
         return False
-    if re.search(r'concurso|edital|retific|comunicado|provas|gabaritos|homologac|resultado|processo-seletivo', text):
+    if re.search(r'concurso|edital|retific|comunicado|provas|gabaritos|homologac|resultado|processo-seletivo|\barquivos?\b|\banteriores\b|\bhistorico\b', text):
+        return url != parent
+    if re.fullmatch(r'(?:19|20)\d{2}', label.strip()):
         return url != parent
     return False
 
@@ -332,8 +334,21 @@ def read_document(source, url, context=None, discovered_from=None):
         pages = [page for page in pages if page['page'] == selected_page]
         if not pages:
             raise ValueError('Configured publication page was not found')
+    if is_act:
+        module_name = 'backend.app.notice_details' if __package__.startswith('backend.') else 'app.notice_details'
+        issuer = importlib.import_module(module_name).notice_issuer({'url': url, 'pages': pages})
+        if issuer is not None:
+            # Search-result hierarchy can omit the acronym that the isolated act explicitly defines.
+            context['institution'] = issuer['name']
     linked, banks, related = discovered_links(source, url, links, {**context, 'literal_links': literal_links,
         'act_isolated': is_act})
+    if media_type == 'text/html':
+        for href, label in parser.continuation_links:
+            continuation = public_content_url(urljoin(url, href))
+            if (continuation and permitted_url(source, continuation, context=context)
+                    and publisher_role(url, _publisher_roots(source, context), context['source_authorities']) in ('institution', 'gazette')
+                    and not any(item['url'] == continuation for item in related)):
+                related.append({'url': continuation, 'label': label, 'discovered_from': url})
     if definition is not None:
         terms = definition['config'].get('include_terms', [])
         research = context.get('research_context', {}) if context else definition.get('research_context', {})

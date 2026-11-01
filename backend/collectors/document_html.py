@@ -7,6 +7,7 @@ class DocumentHTML(HTMLParser):
         self.parts, self.links, self.labeled_links = [], [], []
         self.ignored = 0
         self.anchor, self.anchor_text = None, []
+        self.continuation_links, self.anchor_continuation = [], False
         self.scoped_class, self.scope_depth, self.scope_found = scoped_class, 0, False
         self.scoped_tag = scoped_tag
         self.blocks, self.link_contexts = [], {}
@@ -38,6 +39,8 @@ class DocumentHTML(HTMLParser):
             if href:
                 self.links.append(href)
                 self.anchor, self.anchor_text = href, []
+                self.anchor_continuation = ('next' in attributes.get('rel', '').split()
+                    or {'next', 'page-numbers'} <= set(attributes.get('class', '').split()))
         if tag in ('p', 'div', 'br', 'tr', 'li', 'h1', 'h2', 'h3'):
             self.parts.append('\n')
 
@@ -46,6 +49,8 @@ class DocumentHTML(HTMLParser):
             return
         if tag == 'a' and self.anchor is not None:
             self.labeled_links.append((self.anchor, ' '.join(''.join(self.anchor_text).split())))
+            if self.anchor_continuation:
+                self.continuation_links.append(self.labeled_links[-1])
             for block in self.blocks:
                 block['links'].append(len(self.labeled_links) - 1)
             self.anchor, self.anchor_text = None, []

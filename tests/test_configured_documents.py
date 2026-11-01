@@ -9,6 +9,42 @@ from tests.collector_config import register_source
 
 
 class ConfiguredDocumentTest(unittest.TestCase):
+    def test_nested_archive_pagination_is_not_lost_during_document_discovery(self):
+        source = register_source('https://publisher.org.br/concursos/', role='institution')
+        body = b'<main>Concursos<a rel="next" href="/page/2/">Proxima</a></main>'
+        with patch('backend.collectors.documents.fetch', return_value=body):
+            document = read_document(source['id'], source['url'])
+        self.assertIn('https://publisher.org.br/page/2/', [item['url'] for item in document['related_pages']])
+
+    def test_isolated_act_issuer_authorizes_its_literal_official_site(self):
+        source = register_source('https://publisher.org.br/act', role='gazette',
+            config={'document': {'isolated': True}})
+        body = ('O Centro Federal de Educação Tecnológica de Estado Exemplo (CFET-AA), torna público '
+                'concurso para Contador. PÁGINA OFICIAL: www.cfetaa.org.br').encode()
+        with patch('backend.collectors.documents.fetch', return_value=body):
+            document = read_document(source['id'], source['url'], {'url': source['url'], 'institution': 'Ministério da Educação'})
+        self.assertEqual(document['source_authorities'][0]['url'], 'https://www.cfetaa.org.br')
+
+    def test_issuer_identity_comes_from_the_selected_act_page(self):
+        source = register_source('https://publisher.org.br/edition.pdf', role='gazette',
+            config={'document': {'isolated': True, 'page_field': 'page'}})
+        pages = [{'page': 1, 'text': 'O Tribunal Regional de Estado Outro torna público um aviso.'},
+                 {'page': 2, 'text': 'O Centro Federal de Educação de Estado Exemplo (CFET-AA), torna público concurso.'}]
+        context = {'url': source['url'], 'institution': 'Diário Oficial', 'page': 2}
+        with patch('backend.collectors.documents.fetch', return_value=b'%PDF-1.7'), \
+                patch('backend.collectors.documents.extract_pdf', return_value=('extracted', pages)):
+            read_document(source['id'], source['url'], context)
+        self.assertEqual(context['institution'], 'Centro Federal de Educação de Estado Exemplo (CFET-AA)')
+
+    def test_document_navigation_preserves_archive_paths_for_all_roles(self):
+        from backend.collectors.documents import discovered_links
+        source = register_source('https://publisher.org.br/', role='institution')
+        links = [('https://publisher.org.br/2024/', '2024'),
+                 ('https://publisher.org.br/archive/', 'Anteriores'),
+                 ('https://publisher.org.br/contact/', 'Contato')]
+        _, _, related = discovered_links(source['id'], source['url'], links)
+        self.assertEqual([item['label'] for item in related], ['2024', 'Anteriores'])
+
     def setUp(self):
         directory=tempfile.TemporaryDirectory();self.addCleanup(directory.cleanup)
         env=patch.dict(os.environ,{'DENTRO_SOURCE_ARCHIVE':directory.name});env.start();self.addCleanup(env.stop)

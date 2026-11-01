@@ -98,7 +98,7 @@ def notice_issuer(document):
     for page in document.get('pages', [])[:2]:
         text = ' '.join(page['text'].split())[:4500]
         institution = (r'(?:Empresa|Prefeitura|Município|Tribunal|Câmara|Assembleia|Universidade|'
-                       r'Instituto Federal|Ministério Público|Defensoria Pública|Agência|Autoridade)\b')
+                       r'Instituto Federal|Centro Federal|Colégio|Escola|Hospital|Ministério Público|Defensoria Pública|Agência|Autoridade)\b')
         match = re.search(r'\b(?:[OA]\s+(?:(?:Diretor[- ]Presidente|Presidente|Reitor)[^,]{0,70}?\s+d[ao]\s+)?)?('
                           + institution + r'.{3,350}?)(?=,|\.(?:\s|$)|\s+CONCURSO\b|\s+EDITAL\b|\s+(?:torna|faz saber|estabelece)\b)', text, re.I)
         if match:

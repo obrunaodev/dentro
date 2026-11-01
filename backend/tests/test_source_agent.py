@@ -71,6 +71,16 @@ class SourceAgentTest(unittest.TestCase):
         self.assess()
         self.assertEqual(self.registry.get('candidate')['authority_status'], 'pending')
 
+    def test_visible_literal_official_url_can_establish_observed_link(self):
+        self.body = b'<h1>Governo do Fixture state</h1><p>https://publisher.example.org/new</p>'
+        self.assess()
+        self.assertEqual(self.registry.get('candidate')['authority_status'], 'approved')
+
+    def test_script_url_cannot_establish_observed_link(self):
+        self.body = b'<h1>Governo do Fixture state</h1><script>https://publisher.example.org/new</script>'
+        self.assess()
+        self.assertEqual(self.registry.get('candidate')['authority_status'], 'pending')
+
     def test_missing_link_cannot_approve_even_when_model_says_yes(self):
         self.body = b'<h1>Governo do Fixture state</h1>'
         self.assess()

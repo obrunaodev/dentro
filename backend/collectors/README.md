@@ -21,7 +21,7 @@ A source definition contains `label`, `url`, `adapter`, `jurisdiction`, `branch`
 
 ## Declarative adapters
 
-HTML uses literal links, optional `include_terms`/`exclude_terms`, `include_root`, `next_label` and `rel=next`. Without listing-specific inclusion terms, it uses the user's search terms. Results and homologation links remain discoverable.
+HTML uses literal links, optional `include_terms`/`exclude_terms`, `include_root`, `next_label` and `rel=next`. Publication vocabulary, year archives and previous-publication navigation remain discoverable even when their labels do not contain the complete search phrase. WordPress `next page-numbers` links also advance pagination. Job titles are not an acquisition filter.
 
 `listing_tag` or `listing_class` limits links and embedded resources to a declared content area. `document.html_tag` and `document.html_class` scope document text independently. Missing declared sections fail explicitly. Nested sections retain their remaining content. Unlabeled navigation icons are not organizer evidence; literal URLs printed in document text remain discoverable. Publication vocabulary prioritizes related-page traversal without changing persisted PDF inventory offsets.
 
@@ -40,6 +40,14 @@ Spreadsheet configuration selects an exact `sheet`, `header_row`, field mappings
 ## Work and coverage guarantees
 
 Every fetched listing and document is archived by SHA-256 before its observations are published. Pagination, document offsets, pending parent work, provenance chains and retry times survive bounded batches. A failed later listing page retains earlier rows and its retry cursor. Forced refresh resets current listing positions while retaining absent-parent work.
+
+Four-year historical enumeration uses `inventory_only`: list and archive the search pages, persist every eligible publication as a pending parent, and advance the historical date window independently of PDF processing. Regular collection resumes those parents even after they disappear from the latest listing. Historical jobs share automatic collection priority with daily work to avoid starvation; explicit user refresh retains higher priority. A completed historical search window means its configured listing pages were enumerated, not that all documents were extracted.
+
+Version 2 historical checkpoints re-enumerate version 1 search windows with the corrected navigation rules, including windows previously marked complete. Existing observations, documents and pending work are retained.
+
+Isolated official acts can introduce institutional source candidates before IT assessment. Each candidate retains the official act URL, archive fingerprint and observed authority link; source validation and authority assessment still precede activation. Compound institution acronyms can establish exact hostname-label matches without a publisher dictionary. Literal URLs visible in HTML can establish an observed link; script text cannot. PDF extraction runs for all collected roles, and catalog IT classification requires completed document extraction.
+
+The supplemental TLS certificate bundle has a `tls_provenance.json` manifest with issuer download URLs and DER fingerprints. It repairs incomplete public server chains without disabling hostname verification, system roots or public-address checks.
 
 Configured listing requests stay within their declared origins. An external link alone no longer authorizes collection. Explicit institution identity or an organizer declaration must connect its website to a configured official publisher. Exact document links from authorized institutions/organizers may use storage hosts; the rest of that host is not authorized. Social platforms and unproven third-party sites are excluded. Saved cursors are re-authorized before network requests, and authority records retain the parent URL and literal evidence. Cross-host redirects are rejected except the same host with/without www. Private, local and link-local DNS answers, credential URLs, candidate workflows, nonstandard ports and insecure redirects are rejected. TLS verification remains enabled; a checked public intermediate CA bundle supplements incomplete server chains. The default User-Agent identifies Dentro as a crawler using a complete compatibility header; operators can set `DENTRO_CRAWLER_USER_AGENT`.
 

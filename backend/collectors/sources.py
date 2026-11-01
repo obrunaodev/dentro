@@ -272,7 +272,7 @@ def _listing(source, result, cursor, page_limit):
 
 def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, page_limit=20,
             lookback_days=7, document_retry_after=None, linked_document_offsets=None, force_refresh=False,
-            discovery_cursors=None, pending_observations=None):
+            discovery_cursors=None, pending_observations=None, inventory_only=False):
     """Collect one registered source with explicit progress, provenance and deferred retry work."""
     from .registry import target
     source = target(source_id)
@@ -280,8 +280,10 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
         raise ValueError('Unknown source')
     if type(document_offset) is not int or document_offset < 0 or type(document_limit) is not int or not 0 <= document_limit <= 10:
         raise ValueError('Invalid document batch')
-    if type(page_limit) is not int or not 1 <= page_limit <= 100 or type(force_refresh) is not bool:
+    if type(page_limit) is not int or not 1 <= page_limit <= 100 or type(force_refresh) is not bool or type(inventory_only) is not bool:
         raise ValueError('Invalid collection options')
+    if inventory_only:
+        document_offset, document_limit = 0, 0
     retained_offsets, retained_cursors = linked_document_offsets, discovery_cursors
     retained_retries = None if force_refresh else document_retry_after
     if force_refresh:
@@ -299,6 +301,16 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
         result['document_batch'] = enrich_batch(source_id, observations, document_offset, document_limit,
                                                  document_retry_after, linked_document_offsets, discovery_cursors)
         batch = result['document_batch']
+        if inventory_only:
+            from .documents import permitted_url
+            for item in observations:
+                if item.get('scope_excluded') or not permitted_url(source_id, item.get('document_url', item['url'])):
+                    continue
+                if retained_cursors and item['url'] in retained_cursors:
+                    item['discovery_cursor'] = retained_cursors[item['url']]
+                elif retained_offsets is None or item['url'] not in retained_offsets:
+                    item['discovery_cursor'] = {'pending': [item.get('document_url', item['url'])],
+                                                'visited': [], 'inventory': [], 'banks': []}
         if batch['next_offset']:
             result['search_batch']['next_cursor'] = cursor
         result['search_batch']['documents_complete'] = batch['next_offset'] == 0
@@ -314,8 +326,9 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
     except (URLError, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
         result['limitation'] = 'Falha ao consultar ou interpretar a fonte: ' + type(exc).__name__
     from .pending import drain_pending
-    drain_pending(source_id, result, pending_observations, retained_retries, retained_offsets,
-                  retained_cursors, document_limit, document_offset)
+    if not inventory_only:
+        drain_pending(source_id, result, pending_observations, retained_retries, retained_offsets,
+                      retained_cursors, document_limit, document_offset)
     from .progress import collection_complete
     if collection_complete(result):
         result.update(status='success', limitation='Consulta concluída para esta fonte e período; não comprova cobertura nacional.')

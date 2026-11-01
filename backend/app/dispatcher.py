@@ -50,8 +50,9 @@ def dispatch(repo, now=None):
                 now.timestamp() - previous['updated_at'] >= 3600
                 or refresh and refresh != previous['payload'].get('refresh_requested_at')):
             queue.retry(previous['id'])
+        # Historical enumeration must keep a turn while document queues continuously refill daily work.
         job = queue.enqueue('collection', 'collection:' + source_id, payload,
-                            priority=100 if source_id in requested else 20 if mode == 'daily' else 0)
+                            priority=100 if source_id in requested else 20)
         if source_id in requested:
             queue.promote('collection:' + source_id, payload)
         if job:

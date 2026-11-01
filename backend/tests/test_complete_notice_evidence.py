@@ -4,11 +4,16 @@ from datetime import date
 from pathlib import Path
 
 from app.assessment import assess_observation, automatic_opportunity
-from app.notice_details import document_notice_matches, notice_identifier
+from app.notice_details import document_notice_matches, notice_identifier, notice_issuer
 from research_fixtures import configured_observation
 
 
 class CompleteNoticeEvidenceTest(unittest.TestCase):
+    def test_federal_education_center_is_recognized_without_role_filter(self):
+        document = {'url': 'https://institution.example.org/edital.pdf', 'pages': [
+            {'page': 1, 'text': 'O Centro Federal de Educação Tecnológica de Estado Exemplo torna público o concurso para Contador.'}]}
+        self.assertEqual(notice_issuer(document)['name'], 'Centro Federal de Educação Tecnológica de Estado Exemplo')
+
     def assess(self, text, source='bh', kind='edital', page_two=None):
         pages = [{'page': 1, 'text': text}]
         if page_two:

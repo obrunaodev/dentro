@@ -17,6 +17,33 @@ from tests.collector_config import register_source,source_definition
 
 
 class ConfiguredCollectionTest(unittest.TestCase):
+    def test_concurso_navigation_does_not_require_the_full_search_phrase_or_it_role(self):
+        source = register_source(config={'include_root': False})
+        body = b'<a href="/concursos">Concursos</a><a href="/edital-contador-2024">Edital para Contador</a>'
+        rows, _ = parse_html(body, source, source['url'])
+        self.assertEqual(len(rows), 2)
+
+    def test_wordpress_continuation_is_not_mistaken_for_a_completed_listing(self):
+        source = register_source()
+        _, metadata = parse_html(b'<a class="next page-numbers" href="/page/2/">Proxima pagina</a>', source, source['url'])
+        self.assertEqual(metadata['next_url'], 'https://publisher.org.br/page/2/')
+
+    def test_archive_navigation_is_retained_without_it_titles(self):
+        source = register_source(config={'include_root': False})
+        rows, _ = parse_html(b'<a href="/2024/">2024</a><a href="/archive/">Anteriores</a><a href="/contact/">Contato</a>', source, source['url'])
+        self.assertEqual([row['title'] for row in rows], ['2024', 'Anteriores'])
+
+    def test_historical_inventory_defers_every_role_without_downloading_documents(self):
+        source = register_source(config={'include_root': False})
+        body = b'<a href="/edital-contador-2024">Edital Contador</a><a href="/edital-2024">Edital TAE</a>'
+        with patch('backend.collectors.sources.fetch', return_value=body), patch('backend.collectors.documents.fetch') as documents:
+            result = collect(source['id'], inventory_only=True)
+        documents.assert_not_called()
+        self.assertEqual(len(result['observations']), 2)
+        self.assertTrue(all(row['discovery_cursor']['pending'] == [row['url']] for row in result['observations']))
+        self.assertTrue(result['search_batch']['listing_complete'])
+        self.assertFalse(result['sweep_complete'])
+
     def test_municipal_research_never_selects_judiciary_or_autonomous_sources(self):
         definitions = [{**source_definition('https://publisher.org.br/' + branch), 'jurisdiction': 'municipal',
             'branch': branch, 'geography': {'jurisdiction': 'municipal', 'state': 'AA', 'municipality_id': '1100001'}}
