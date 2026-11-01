@@ -162,6 +162,15 @@ services:
       DENTRO_VISION_URL: ${DENTRO_OLLAMA_URL:-http://inference:8001}
       DENTRO_VISION_MODEL: ${DENTRO_OLLAMA_MODEL:-qwen3.6:35b-a3b}
 
+  index-worker:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "index", "--concurrency", "1"]
+    cpus: 1
+    mem_limit: 2g
+    environment:
+      <<: *worker_environment
+      DENTRO_SEMANTIC_URL: ${DENTRO_SEMANTIC_URL:-}
+
   metrics-worker:
     <<: *worker
     command: ["python", "-m", "app.worker", "--kind", "metrics", "--concurrency", "1"]

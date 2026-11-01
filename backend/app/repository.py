@@ -699,8 +699,18 @@ class LocalRepository:
             cursor = db.execute('INSERT INTO source_runs(source_id,status,checked_at,result) VALUES (?,?,?,?)',
                                 (source_id, result['status'], result['checked_at'], json.dumps(summary, ensure_ascii=False)))
             run_id = cursor.lastrowid
-            db.executemany('INSERT INTO source_observations(run_id,payload) VALUES (?,?)',
-                           [(run_id, json.dumps(item, ensure_ascii=False)) for item in retained])
+            if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
+                from .job_queue import JobQueue
+                queue = JobQueue(self)
+                for item in retained:
+                    inserted = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING rowid AS id',
+                                          (run_id, json.dumps(item, ensure_ascii=False))).fetchone()
+                    if any(doc.get('validation_policy') for doc in item.get('documents', [])):
+                        queue.enqueue('document_links_scan', f'documentlinkscan:{inserted["id"]}',
+                            {'observation_id': inserted['id'], 'source_id': source_id}, priority=30, transaction=db)
+            else:
+                db.executemany('INSERT INTO source_observations(run_id,payload) VALUES (?,?)',
+                               [(run_id, json.dumps(item, ensure_ascii=False)) for item in retained])
             if not reclassification:
                 self._record_document_versions(db, source_id, result, run_id)
                 self._record_document_retries(db, source_id, result, run_id)
@@ -719,10 +729,6 @@ class LocalRepository:
             discover_publication_institutions(self, result)
             decisions = []
             for observation in self.source_observations(run_id):
-                if (os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1'
-                        and any(doc.get('validation_policy') for doc in observation.get('documents', []))):
-                    from .document_links import schedule_document_links
-                    schedule_document_links(self, source_id, observation, run_id)
                 candidate = automatic_opportunity(source_id, observation)
                 if candidate is not None:
                     self.put_reviewed_opportunity(candidate, automatic=True)

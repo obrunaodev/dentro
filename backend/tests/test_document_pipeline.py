@@ -113,6 +113,21 @@ class ProgressiveDocumentTest(unittest.TestCase):
         self.assertEqual(stored['validation']['accepted_pages'], 2)
         self.assertTrue((self.root / 'source-archive' / document['archive_key']).exists())
 
+    def test_validated_files_handoff_classification_without_blocking_extraction(self):
+        document = self.register()
+        self.assertEqual(self.step()['status'], 'extracted')
+        job = self.queue.claim(['document_classification'])
+        self.assertIsNotNone(job)
+        self.assertEqual(job['payload']['archive_key'], document['archive_key'])
+        self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'succeeded')
+
+    def test_queue_handoff_rolls_back_with_its_parent_transaction(self):
+        with self.assertRaises(RuntimeError):
+            with self.repo.connection() as db:
+                self.queue.enqueue('document_classification', 'rollback-handoff', {'archive_key': 'fixture'}, transaction=db)
+                raise RuntimeError('Interrupted transaction')
+        self.assertIsNone(self.queue.get('rollback-handoff'))
+
     def test_missing_disposable_cache_is_rebuilt_from_database(self):
         document = self.register(); self.step()
         cache = self.root / 'pdf-text-cache' / (document['sha256'] + '-v3.json.gz')
@@ -238,6 +253,12 @@ class ProgressiveDocumentTest(unittest.TestCase):
             'observations': [{'url': definition['url'], 'title': 'Official institution',
                               'source_definition': source, 'documents': [document]}]})
         self.assertEqual(self.step()['status'], 'extracted')
+        classification = self.queue.claim(['document_classification'])
+        self.assertIsNotNone(classification)
+        self.assertEqual(process_job(self.repo, self.queue, classification, str(self.root / 'catalog.json')), 'succeeded')
+        discovery = self.queue.claim(['document_links_scan'])
+        self.assertIsNotNone(discovery)
+        self.assertEqual(process_job(self.repo, self.queue, discovery, str(self.root / 'catalog.json')), 'succeeded')
         job = self.queue.claim(['document_links'])
         self.assertIsNotNone(job)
         self.assertEqual(job['payload']['url'], 'https://publisher.example.org/retificacao-2026.pdf')

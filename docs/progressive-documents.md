@@ -19,6 +19,8 @@ Rendered PNG/JPEG files live in temporary directories and are removed when their
 
 Each ordinary extraction job advances at most `DENTRO_EXTRACTION_PAGE_BATCH` pages by one stage. Successful stages are not repeated after a restart. Vision waits do not occupy ordinary extraction workers. Gateway HTTP 503 admission failures defer vision work without consuming its retry allowance. Other I/O failures retain bounded queue retries.
 
+Validation commits classification and semantic-index handoff jobs in the same PostgreSQL transaction as the extraction registry update. `publication-worker` consumes classification; `index-worker` consumes semantic indexing. Neither operation occupies a PDF extraction slot. Classification locates source observations through indexed document hashes and run IDs instead of searching every archived JSON body. Storing validated publication observations also commits link-discovery jobs atomically, so a crash cannot leave a stored publication without its follow-up work.
+
 `validated` means every physical page passed the versioned automatic checks; it is not a guarantee of perfect transcription. Catalog fields still require the existing document identity, jurisdiction, employment-regime and cited-role evidence checks. Missing fields can be genuinely unspecified and do not automatically demand more OCR.
 
 ## States and recovery

@@ -9,6 +9,23 @@ from .assessment import ASSESSMENT_VERSION
 from .job_queue import JobQueue, verify_lease
 
 
+def scan_document_links(repo, job):
+    """Resume link discovery independently from the transaction that stored the validated publication."""
+    payload = job.get('payload')
+    if not isinstance(payload, dict) or type(payload.get('observation_id')) is not int or not isinstance(payload.get('source_id'), str):
+        raise ValueError('Invalid document link discovery job')
+    from .collection import configured_targets
+    if payload['source_id'] not in {source['id'] for source in configured_targets(repo)}:
+        return None
+    with repo.connection() as db:
+        verify_lease(db, job)
+    observation = repo.observation(payload['observation_id'])
+    if observation is None:
+        return None
+    count = schedule_document_links(repo, payload['source_id'], observation, observation['run_id'])
+    return {'queued_document_links': count}
+
+
 def schedule_document_links(repo, source_id, observation, run_id):
     """Queue only links admitted by the existing publisher and concurso authority rules."""
     if not isinstance(source_id, str) or not isinstance(observation, dict) or type(run_id) is not int:

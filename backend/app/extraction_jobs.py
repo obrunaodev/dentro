@@ -180,7 +180,16 @@ def extract_archive(repo, job):
         db.execute('''UPDATE extraction_documents SET status=?,readable_pages=?,total_pages=?,processed_pages=?,
             unresolved_pages=?,updated_at=? WHERE archive_key=?''',
             (status, len(readable), total, len(document['pages']), json.dumps(unresolved), int(time.time()), row['archive_key']))
-    if status == 'extracted':
+        if status == 'extracted' and progressive:
+            from .document_quality import POLICY_VERSION
+            queue = JobQueue(repo)
+            fingerprint = hashlib.sha256(row['archive_key'].encode()).hexdigest()
+            queue.enqueue('document_classification', f'documentclassify:{ASSESSMENT_VERSION}:{POLICY_VERSION}:{fingerprint}',
+                          {'archive_key': row['archive_key']}, priority=30, transaction=db)
+            if os.environ.get('DENTRO_SEMANTIC_URL'):
+                queue.enqueue('semantic_index', 'semantic:' + fingerprint,
+                              {'archive_key': row['archive_key']}, priority=20, transaction=db)
+    if status == 'extracted' and not progressive:
         reassess_archive(repo, row['archive_key'], job)
         if os.environ.get('DENTRO_SEMANTIC_URL'):
             JobQueue(repo).enqueue('semantic_index', 'semantic:' + hashlib.sha256(row['archive_key'].encode()).hexdigest(),
@@ -191,6 +200,20 @@ def extract_archive(repo, job):
             'extraction_version': EXTRACTION_VERSION}
 
 
+def classify_archive(repo, job):
+    """Publish document facts separately from extraction after checking canonical validation."""
+    _validate_archive_job(job)
+    from .document_quality import POLICY_VERSION
+    with repo.connection() as db:
+        verify_lease(db, job)
+        state = db.execute('SELECT state,policy_version FROM document_processing WHERE digest=?',
+                           (job['payload']['archive_key'].split('/')[1],)).fetchone()
+    if state is None or state['state'] != 'validated' or state['policy_version'] != POLICY_VERSION:
+        return None
+    reassess_archive(repo, job['payload']['archive_key'], job)
+    return {'classified_archive': job['payload']['archive_key']}
+
+
 def reassess_archive(repo, archive_key, job):
     """Reclassify the latest original publication evidence after previously unread pages recover."""
     _validate_archive_job(job)
@@ -198,17 +221,42 @@ def reassess_archive(repo, archive_key, job):
         raise ValueError('Invalid reassessment archive key')
     with repo.connection() as db:
         verify_lease(db, job)
-        mode = repo._json_field(db, 'source_runs.result', 'collection_mode')
-        url = repo._json_field(db, 'source_observations.payload', 'url')
-        rows = db.execute(f'''SELECT * FROM (
-            SELECT source_observations.rowid AS id,source_observations.payload,source_runs.source_id,
-                source_runs.checked_at,ROW_NUMBER() OVER (PARTITION BY source_runs.source_id,{url}
-                    ORDER BY source_runs.checked_at DESC,source_observations.rowid DESC) AS rank
+        rows = db.execute('''SELECT source_observations.rowid AS id,source_observations.run_id,source_observations.payload,source_runs.source_id,
+                source_runs.checked_at
             FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
-            WHERE source_observations.payload LIKE ? AND COALESCE({mode},'daily')<>'reclassification'
-                AND source_runs.source_id<>'history') AS candidates WHERE rank=1''', ('%' + archive_key + '%',)).fetchall()
+            WHERE source_observations.run_id IN (SELECT run_id FROM source_document_versions WHERE sha256=?)
+                AND source_runs.source_id<>'history'
+            ORDER BY source_runs.checked_at DESC,source_observations.rowid DESC''', (archive_key.split('/')[1],)).fetchall()
+        if not rows and not db.execute('SELECT 1 FROM source_document_versions WHERE sha256=? LIMIT 1',
+                                       (archive_key.split('/')[1],)).fetchone():
+            # Early archives predate the URL/hash ledger. Recover only within the archive's
+            # original source; ordinary classification uses the indexed lookup above.
+            mode = repo._json_field(db, 'source_runs.result', 'collection_mode')
+            rows = db.execute(f'''SELECT source_observations.rowid AS id,source_observations.run_id,source_observations.payload,
+                source_runs.source_id,source_runs.checked_at FROM source_observations
+                JOIN source_runs ON source_runs.id=source_observations.run_id
+                WHERE source_runs.source_id=? AND source_observations.payload LIKE ?
+                    AND COALESCE({mode},'daily')<>'reclassification' AND source_runs.source_id<>'history'
+                ORDER BY source_runs.checked_at DESC,source_observations.rowid DESC''',
+                (archive_key.split('/')[0], '%' + archive_key + '%')).fetchall()
+    seen = set()
     for row in rows:
         observation = json.loads(row['payload'])
+        identity = row['source_id'], observation['url']
+        original = next((doc for doc in observation.get('documents', []) if doc.get('archive_key') == archive_key), None)
+        if identity in seen or original is None:
+            continue
+        with repo.connection() as db:
+            verify_lease(db, job)
+            current = db.execute('SELECT sha256 FROM source_document_versions WHERE source_id=? AND url=?',
+                                 (row['source_id'], original['url'])).fetchone()
+            if current is not None and current['sha256'] != archive_key.split('/')[1]:
+                continue
+            if current is None:
+                db.execute('''INSERT INTO source_document_versions(source_id,url,sha256,run_id) VALUES (?,?,?,?)
+                    ON CONFLICT(source_id,url) DO NOTHING''',
+                    (row['source_id'], original['url'], archive_key.split('/')[1], row['run_id']))
+        seen.add(identity)
         authorized = {document['url'] for document in official_documents([observation])}
         observation['documents'] = [refresh_pdf_text(document, repo=repo) if document['url'] in authorized
                                    else document for document in observation.get('documents', [])]

@@ -3,6 +3,7 @@ import json
 import re
 import time
 import uuid
+from contextlib import nullcontext
 
 
 class LeaseLost(RuntimeError):
@@ -31,8 +32,8 @@ class JobQueue:
             raise ValueError('Invalid queue clock')
         self.repo, self.clock = repo, clock
 
-    def enqueue(self, kind, key, payload, priority=0, available_at=None, max_attempts=5):
-        """Deduplicate pending work while allowing a completed job to run again."""
+    def enqueue(self, kind, key, payload, priority=0, available_at=None, max_attempts=5, transaction=None):
+        """Deduplicate work, optionally committing its handoff with the caller's transaction."""
         if not isinstance(kind, str) or not re.fullmatch(r'[a-z][a-z0-9_.]{0,63}', kind):
             raise ValueError('Invalid job kind')
         if not isinstance(key, str) or not 1 <= len(key) <= 240 or not isinstance(payload, dict):
@@ -42,9 +43,11 @@ class JobQueue:
             raise ValueError('Invalid job payload or priority')
         if type(max_attempts) is not int or not 1 <= max_attempts <= 20:
             raise ValueError('Invalid job retry limit')
+        if transaction is not None and not callable(getattr(transaction, 'execute', None)):
+            raise ValueError('Invalid queue transaction')
         now = int(self.clock())
         due = now if available_at is None else int(available_at)
-        with self.repo.connection() as db:
+        with (self.repo.connection() if transaction is None else nullcontext(transaction)) as db:
             row = db.execute('''INSERT INTO worker_jobs
                 (id,job_key,kind,payload,state,priority,available_at,max_attempts,created_at,updated_at)
                 VALUES (?,?,?,?,'queued',?,?,?,?,?) ON CONFLICT(job_key) DO UPDATE SET

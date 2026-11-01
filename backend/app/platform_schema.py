@@ -1,6 +1,9 @@
 """Shared persistent registry and job contracts for PostgreSQL and local test storage."""
 
 SCHEMA = '''
+CREATE INDEX IF NOT EXISTS source_document_version_digest ON source_document_versions(sha256,run_id);
+CREATE INDEX IF NOT EXISTS source_observation_run ON source_observations(run_id);
+CREATE INDEX IF NOT EXISTS source_run_source_clock ON source_runs(source_id,checked_at);
 CREATE TABLE IF NOT EXISTS coverage_snapshots (
     id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL, updated_at BIGINT NOT NULL
 );

@@ -24,11 +24,11 @@ from .job_queue import JobQueue, LeaseLost
 from .postgres import open_repository
 from .scheduler import _run_source, run_backfill_once, run_history_due, backfill_needs_extension
 from .snapshot import export_snapshot
-from .extraction_jobs import extract_archive, scan_archives, index_archive
+from .extraction_jobs import extract_archive, scan_archives, index_archive, classify_archive
 from .publication_jobs import reassess_publication
 from .catalog_metrics import refresh_metrics
 from .document_pipeline import advance_vision
-from .document_links import collect_document_link
+from .document_links import collect_document_link, scan_document_links
 
 
 def _heartbeat(queue, job, stopping, seconds):
@@ -45,15 +45,17 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
     handlers = {'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
                 'document_links': collect_document_link, 'semantic_index': index_archive,
                 'extraction_scan': scan_archives, 'research': select_research_sources,
-                'extraction': extract_archive, 'publication_reassessment': reassess_publication}
+                'extraction': extract_archive, 'publication_reassessment': reassess_publication,
+                'document_classification': classify_archive, 'document_links_scan': scan_document_links}
     source_handlers = {'source_repair': repair_source, 'source_assessment': assess_source,
                        'source_validation': validate_candidate, 'coverage': check_source, 'discovery': discover_target}
     if not isinstance(job, dict) or job.get('kind') not in {*handlers, *source_handlers, 'collection', 'history'}:
         raise ValueError('Unsupported worker job')
     if job['kind'] in handlers:
         result = handlers[job['kind']](repo, job)
-        if result is not None and (job['kind'] == 'publication_reassessment'
-                or job['kind'] == 'extraction' and result['status'] == 'extracted'):
+        if result is not None and (job['kind'] in ('publication_reassessment', 'document_classification')
+                or job['kind'] == 'extraction' and result['status'] == 'extracted'
+                and os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') != '1'):
             export_snapshot(repo, snapshot_path)
         return result
     if job['kind'] in source_handlers:
@@ -159,7 +161,7 @@ def _fail_job(repo, queue, job, reason):
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation', 'agent', 'extraction', 'publication', 'vision', 'metrics', 'download'), required=True)
+    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation', 'agent', 'extraction', 'publication', 'vision', 'metrics', 'download', 'index'), required=True)
     parser.add_argument('--concurrency', type=int, default=1)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
@@ -169,10 +171,10 @@ def main():
     repo = open_repository(data, os.environ.get('DATABASE_URL'))
     queue = JobQueue(repo)
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
-    kinds = {'collection': ['collection', 'history'], 'download': ['document_links'], 'coverage': ['coverage'],
+    kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan'], 'coverage': ['coverage'],
              'discovery': ['discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
-             'extraction': ['extraction', 'extraction_scan', 'semantic_index'],
-             'publication': ['publication_reassessment'], 'vision': ['document_vision'],
+             'extraction': ['extraction', 'extraction_scan'], 'index': ['semantic_index'],
+             'publication': ['publication_reassessment', 'document_classification'], 'vision': ['document_vision'],
              'metrics': ['catalog_metrics']}[args.kind]
     stopping, running = threading.Event(), set()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
