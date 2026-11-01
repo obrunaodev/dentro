@@ -6,11 +6,71 @@ import os
 import re
 from pathlib import Path
 import tempfile
+from http.client import RemoteDisconnected
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from .document_quality import corroborates_vision
 from .pdf_text import ExtractionError, _bounded_output
 from .pdf_ocr import recognize_page
+
+
+class VisionServiceUnavailable(RuntimeError):
+    """Defer infrastructure failures without consuming document attempts."""
+
+
+class VisionResponseError(RuntimeError):
+    """Retry malformed model responses within the document's attempt limit."""
+
+
+def decode_vision_response(raw):
+    """Validate both JSON envelopes without retaining document content in errors."""
+    if not isinstance(raw, (bytes, str)):
+        raise ValueError('Invalid vision response input')
+    try:
+        result = json.loads(raw)
+    except (ValueError, UnicodeDecodeError) as error:
+        raise VisionResponseError('Vision response envelope is not valid JSON') from error
+    if not isinstance(result, dict) or not isinstance(result.get('message'), dict):
+        raise VisionResponseError('Vision response has no message object')
+    message = result['message']
+    if not isinstance(message.get('content'), str):
+        raise VisionResponseError('Vision response has no text content')
+    if result.get('done_reason') == 'length':
+        raise VisionResponseError('Vision transcription reached its output limit')
+    try:
+        content = json.loads(message['content'])
+    except ValueError as error:
+        raise VisionResponseError('Vision transcription is not valid JSON') from error
+    if not isinstance(content, dict) or not isinstance(content.get('text'), str) or type(content.get('uncertain')) is not bool:
+        raise VisionResponseError('Vision transcription requires text and a boolean uncertain field')
+    return content
+
+
+def request_vision_transcription(base, payload):
+    """Separate retryable service availability from bounded response failures."""
+    if not isinstance(base, str) or not base.startswith(('http://', 'https://')) or not isinstance(payload, dict):
+        raise ValueError('Invalid vision service request')
+    request = Request(base.rstrip('/') + '/api/chat', data=json.dumps(payload).encode(),
+                      headers={'Content-Type': 'application/json'})
+    try:
+        with urlopen(request, timeout=300) as response:
+            raw = response.read(512 * 1024 + 1)
+    except HTTPError as error:
+        if error.code not in (408, 429, 500, 502, 503, 504):
+            raise
+        status = error.code
+        error.close()
+        raise VisionServiceUnavailable(f'Vision service HTTP {status}') from error
+    except (URLError, TimeoutError, ConnectionError, RemoteDisconnected) as error:
+        reason = error.reason if isinstance(error, URLError) else error
+        detail = type(reason).__name__
+        if isinstance(reason, OSError) and reason.errno is not None:
+            detail += f' errno={reason.errno}'
+        raise VisionServiceUnavailable(f'Vision connection failed: {type(error).__name__}; {detail}') from error
+    if len(raw) > 512 * 1024:
+        raise VisionResponseError('Vision response exceeds 512 KiB')
+    return decode_vision_response(raw)
 
 
 def native_evidence(pdf_page, text):
@@ -69,16 +129,7 @@ def vision_stage(path, number):
             'Do not infer or summarize. Return JSON with text (string) and uncertain (boolean).'},
             {'role': 'user', 'content': 'Transcribe this page. Mark uncertain when any content is unreadable.',
              'images': [base64.b64encode(body).decode('ascii')]}]}
-    request = Request(base.rstrip('/') + '/api/chat', data=json.dumps(payload).encode(),
-                      headers={'Content-Type': 'application/json'})
-    with urlopen(request, timeout=300) as response:
-        raw = response.read(512 * 1024 + 1)
-    if len(raw) > 512 * 1024:
-        raise ExtractionError('Vision response exceeds its size limit')
-    result = json.loads(raw)
-    content = json.loads(result['message']['content'])
-    if not isinstance(content, dict) or not isinstance(content.get('text'), str) or type(content.get('uncertain')) is not bool:
-        raise ExtractionError('Invalid vision transcription')
+    content = request_vision_transcription(base, payload)
     independent = recognize_page(path, number, _bounded_output)
     verified = (not content['uncertain'] and independent is not None
                 and corroborates_vision(content['text'], independent))

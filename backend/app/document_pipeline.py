@@ -38,15 +38,17 @@ def _page_versions(repo, digest):
 
 
 def _record_vision_recovery(repo, job, digest, page, check, previous):
-    # Infrastructure failures are retryable explicitly; retain their evidence before replacing the current result.
+    # Retain prior failure evidence when an administrator retries an exhausted or legacy result.
     prior_page, prior_check = previous
-    history = [*prior_page.get('transport_failures', []),
+    history_key = 'transport_failures' if prior_check.get('reason') == 'vision_retries_exhausted' else 'response_failures'
+    history = [*prior_page.get(history_key, []),
                {'validation': prior_check, 'job_id': job['id']}]
+    histories = {name: prior_page[name] for name in ('transport_failures', 'response_failures') if name in prior_page}
     with repo.connection() as db:
         verify_lease(db, job)
         db.execute('''UPDATE document_page_versions SET payload=?,validation=?
             WHERE digest=? AND page=? AND stage='vision' AND policy_version=?''',
-            (json.dumps({**page, 'transport_failures': history}, ensure_ascii=False), json.dumps(check),
+            (json.dumps({**page, **histories, history_key: history}, ensure_ascii=False), json.dumps(check),
              digest, page['page'], POLICY_VERSION))
 
 
@@ -232,15 +234,19 @@ def advance_vision(repo, job):
         if stages is None or not set(STAGES[:-1]).issubset(stages):
             return None
         previous = stages.get('vision')
-        transport_failure = previous is not None and previous[1].get('reason') == 'vision_retries_exhausted'
-        if previous is None or transport_failure:
+        # Legacy malformed JSON was recorded as a terminal page result; an explicit
+        # job retry must replace it, while genuine transcription rejections stay final.
+        retryable_failure = previous is not None and (
+            previous[1].get('reason') in ('vision_retries_exhausted', 'vision_response_retries_exhausted', 'JSONDecodeError')
+            or previous[1].get('detail') == 'Invalid vision transcription')
+        if previous is None or retryable_failure:
             try:
                 page = vision_stage(str(source), number)
                 check = page_quality(page, 'vision', stages['native'][0])
             except (ExtractionError, ValueError, KeyError) as error:
                 page = {'page': number, 'text': '', 'extraction_method': 'vision'}
                 check = {'accepted': False, 'stage': 'vision', 'reason': type(error).__name__, 'detail': str(error)[:300]}
-            if transport_failure:
+            if retryable_failure:
                 _record_vision_recovery(repo, job, digest, page, check, previous)
             else:
                 _record_pages(repo, job, digest, [('vision', page, check)])
@@ -261,12 +267,14 @@ def _finish_vision(repo, job, digest, byte_size, cache):
     return result
 
 
-def quarantine_vision_failure(repo, job, reason):
+def quarantine_vision_failure(repo, job, reason, evidence_reason='vision_retries_exhausted'):
     """Retain an exhausted vision attempt as failed evidence instead of an endless wait state."""
     from .extraction_jobs import _validate_archive_job
     _validate_archive_job(job)
     if not isinstance(reason, str) or not reason or type(job['payload'].get('page')) is not int:
         raise ValueError('Invalid vision failure evidence')
+    if evidence_reason not in ('vision_retries_exhausted', 'vision_response_retries_exhausted'):
+        raise ValueError('Invalid vision failure classification')
     digest = job['payload']['archive_key'].split('/')[1]
     cache = Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'pdf-text-cache' / (digest + '-v3.json.gz')
     cache.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -278,6 +286,10 @@ def quarantine_vision_failure(repo, job, reason):
         with repo.connection() as db:
             state = db.execute('SELECT byte_size FROM document_processing WHERE digest=?', (digest,)).fetchone()
         page = {'page': job['payload']['page'], 'text': '', 'extraction_method': 'vision'}
-        _record_pages(repo, job, digest, [('vision', page,
-            {'accepted': False, 'stage': 'vision', 'reason': 'vision_retries_exhausted', 'detail': reason})])
+        check = {'accepted': False, 'stage': 'vision', 'reason': evidence_reason, 'detail': reason}
+        previous = versions[job['payload']['page']].get('vision')
+        if previous is None:
+            _record_pages(repo, job, digest, [('vision', page, check)])
+        elif not previous[1]['accepted']:
+            _record_vision_recovery(repo, job, digest, page, check, previous)
         _finish_vision(repo, job, digest, state['byte_size'], cache)

@@ -9,6 +9,7 @@ import time
 import textwrap
 import unittest
 import uuid
+from http.client import RemoteDisconnected
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 from pypdf import PdfWriter
@@ -239,13 +240,13 @@ class ProgressiveDocumentTest(unittest.TestCase):
         self.assertEqual(current['state'], 'queued')
         self.assertEqual(current['attempts'], 0)
 
-    def test_exhausted_vision_transport_failure_is_retained_in_quarantine(self):
+    def test_exhausted_vision_response_failure_is_retained_in_quarantine(self):
         document, job = self.prepare_vision()
         with self.repo.connection() as db:
             db.execute('UPDATE worker_jobs SET max_attempts=1 WHERE id=?', (job['id'],))
         job['max_attempts'] = 1
         with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
-                patch('app.document_stages.urlopen', side_effect=URLError('Transport unavailable')):
+                patch('app.document_stages.urlopen', return_value=io.BytesIO(b'{broken')):
             self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'retry')
         self.assertEqual(self.queue.get(job['job_key'])['state'], 'dead')
         self.assertEqual(stored_document(self.repo, document['sha256'])['status'], 'quarantined')
@@ -260,8 +261,97 @@ class ProgressiveDocumentTest(unittest.TestCase):
         with self.repo.connection() as db:
             row = db.execute("SELECT payload,validation FROM document_page_versions WHERE stage='vision'").fetchone()
         self.assertEqual(json.loads(row['validation'])['reason'], 'vision_not_independently_verified')
-        self.assertEqual(json.loads(row['payload'])['transport_failures'][0]['validation']['reason'],
-                         'vision_retries_exhausted')
+        self.assertEqual(json.loads(row['payload'])['response_failures'][0]['validation']['reason'],
+                         'vision_response_retries_exhausted')
+
+    def test_service_outages_preserve_attempts_and_do_not_reject_pages(self):
+        document, job = self.prepare_vision()
+        errors = [HTTPError('http://gateway.example', 502, 'Bad Gateway', {}, None),
+                  URLError(ConnectionRefusedError(111, 'Connection refused')),
+                  RemoteDisconnected('Remote end closed connection'), TimeoutError('Timed out')]
+        for error in errors:
+            with self.subTest(error=type(error).__name__):
+                with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
+                        patch('app.document_stages.urlopen', side_effect=error):
+                    self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'deferred')
+                current = self.queue.get(job['job_key'])
+                self.assertEqual(current['attempts'], 0)
+                self.assertEqual(current['state'], 'queued')
+                if isinstance(error, URLError) and not isinstance(error, HTTPError):
+                    self.assertIn('ConnectionRefusedError errno=111', current['last_error'])
+                self.assertEqual(stored_document(self.repo, document['sha256'])['status'], 'waiting_vision')
+                with self.repo.connection() as db:
+                    self.assertEqual(db.execute("SELECT COUNT(*) AS n FROM document_page_versions WHERE stage='vision'").fetchone()['n'], 0)
+                    db.execute('UPDATE worker_jobs SET available_at=0 WHERE id=?', (job['id'],))
+                job = self.queue.claim(['document_vision'])
+
+    def test_malformed_response_retries_until_limit_without_repeating_cpu_stages(self):
+        document, job = self.prepare_vision()
+        for attempt in range(1, 6):
+            with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
+                    patch('app.document_stages.urlopen', return_value=io.BytesIO(b'{broken')):
+                self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'retry')
+            current = self.queue.get(job['job_key'])
+            self.assertEqual(current['attempts'], attempt)
+            self.assertEqual(current['state'], 'dead' if attempt == 5 else 'queued')
+            with self.repo.connection() as db:
+                self.assertEqual(db.execute("SELECT COUNT(*) AS n FROM document_page_versions WHERE stage!='vision'").fetchone()['n'], 3)
+                if attempt < 5:
+                    self.assertEqual(db.execute("SELECT COUNT(*) AS n FROM document_page_versions WHERE stage='vision'").fetchone()['n'], 0)
+                    db.execute('UPDATE worker_jobs SET available_at=0 WHERE id=?', (job['id'],))
+            if attempt < 5:
+                job = self.queue.claim(['document_vision'])
+        self.assertEqual(stored_document(self.repo, document['sha256'])['status'], 'quarantined')
+
+    def test_legacy_transport_failure_can_be_recovered_by_explicit_retry(self):
+        from app.document_pipeline import quarantine_vision_failure
+        document, job = self.prepare_vision()
+        quarantine_vision_failure(self.repo, job, 'URLError')
+        self.queue.finish(job)
+        self.queue.enqueue('document_vision', job['job_key'], job['payload'])
+        job = self.queue.claim(['document_vision'])
+        content = json.dumps({'text': 'Uncertain recovered content from the image.', 'uncertain': True})
+        response = io.BytesIO(json.dumps({'message': {'content': content}}).encode())
+        with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
+                patch('app.document_stages.urlopen', return_value=response):
+            self.assertEqual(advance_vision(self.repo, job)['status'], 'quarantined')
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload FROM document_page_versions WHERE stage='vision'").fetchone()
+        self.assertEqual(json.loads(row['payload'])['transport_failures'][0]['validation']['reason'], 'vision_retries_exhausted')
+
+    def test_legacy_json_failure_is_replaced_when_the_completed_job_is_requeued(self):
+        _, job = self.prepare_vision()
+        with self.repo.connection() as db:
+            db.execute('''INSERT INTO document_page_versions
+                (digest,page,stage,policy_version,payload,validation,created_at) VALUES (?,?,?,?,?,?,?)''',
+                (job['payload']['archive_key'].split('/')[1], job['payload']['page'], 'vision', 1,
+                 json.dumps({'page': job['payload']['page'], 'text': '', 'extraction_method': 'vision'}),
+                 json.dumps({'accepted': False, 'reason': 'JSONDecodeError'}), int(time.time())))
+        content = json.dumps({'text': 'Recovered content with uncertainty correctly marked.', 'uncertain': True})
+        response = io.BytesIO(json.dumps({'message': {'content': content}}).encode())
+        with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
+                patch('app.document_stages.urlopen', return_value=response):
+            advance_vision(self.repo, job)
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload,validation FROM document_page_versions WHERE stage='vision'").fetchone()
+        self.assertEqual(json.loads(row['validation'])['reason'], 'vision_not_independently_verified')
+        self.assertEqual(json.loads(row['payload'])['response_failures'][0]['validation']['reason'], 'JSONDecodeError')
+
+    def test_response_retry_exhaustion_updates_legacy_transport_evidence(self):
+        from app.document_pipeline import quarantine_vision_failure
+        _, job = self.prepare_vision()
+        quarantine_vision_failure(self.repo, job, 'URLError')
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET max_attempts=1 WHERE id=?', (job['id'],))
+        job['max_attempts'] = 1
+        with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
+                patch('app.document_stages.urlopen', return_value=io.BytesIO(b'{broken')):
+            process_job(self.repo, self.queue, job, str(self.root / 'catalog.json'))
+        self.assertEqual(self.queue.get(job['job_key'])['state'], 'dead')
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload,validation FROM document_page_versions WHERE stage='vision'").fetchone()
+        self.assertEqual(json.loads(row['validation'])['reason'], 'vision_response_retries_exhausted')
+        self.assertEqual(json.loads(row['payload'])['transport_failures'][0]['validation']['reason'], 'vision_retries_exhausted')
 
     def test_storage_backpressure_preserves_attempts_and_collection_checkpoint(self):
         self.register()

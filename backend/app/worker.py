@@ -28,6 +28,7 @@ from .extraction_jobs import extract_archive, scan_archives, index_archive, clas
 from .publication_jobs import reassess_publication
 from .catalog_metrics import refresh_metrics
 from .document_pipeline import advance_vision
+from .document_stages import VisionResponseError, VisionServiceUnavailable
 from .document_links import collect_document_link, scan_document_links, attach_document_link
 from runtime.gpu_lock import GPUBusy
 
@@ -146,6 +147,18 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
         return 'retry' if failed else 'succeeded'
     except LeaseLost:
         return 'lease_lost'
+    except VisionServiceUnavailable as error:
+        try:
+            queue.defer(job, str(error), delay=120)
+            return 'deferred'
+        except LeaseLost:
+            return 'lease_lost'
+    except VisionResponseError as error:
+        try:
+            _fail_job(repo, queue, job, str(error), 'vision_response_retries_exhausted')
+            return 'retry'
+        except LeaseLost:
+            return 'lease_lost'
     except (GPUBusy, ProjectionSuperseded) as error:
         try:
             queue.defer(job, 'GPU admission unavailable' if isinstance(error, GPUBusy) else 'Catalog revision changed', delay=30)
@@ -175,10 +188,10 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
         heartbeat.join(timeout=2)
 
 
-def _fail_job(repo, queue, job, reason):
+def _fail_job(repo, queue, job, reason, evidence_reason='vision_retries_exhausted'):
     if job['kind'] == 'document_vision' and job['attempts'] >= job['max_attempts']:
         from .document_pipeline import quarantine_vision_failure
-        quarantine_vision_failure(repo, job, reason)
+        quarantine_vision_failure(repo, job, reason, evidence_reason)
     queue.finish(job, reason)
 
 
