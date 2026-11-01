@@ -15,6 +15,26 @@ from app.repository import LocalRepository
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
 class PostgresIntegrationTest(unittest.TestCase):
+    def test_collection_inventory_commits_with_checkpoint_on_postgres(self):
+        result = {'source': 'configured-source', 'status': 'partial', 'checked_at': '2026-11-01T12:00:00Z',
+            'sweep_complete': False, 'document_batch': {'next_offset': 1},
+            'observations': [{'url': 'https://publisher.org.br/contest', 'title': 'Concurso público',
+                'document_inventory': [{'url': 'https://publisher.org.br/notice.pdf', 'kind': 'edital'}]}]}
+        before = self.repo.source_checkpoint('configured-source')
+        run_id = self.repo.record_source_run('configured-source', result, expected_checkpoint=before)
+        self.assertEqual(self.repo.source_checkpoint('configured-source')['offset'], 1)
+        with self.repo.connection() as db:
+            manifest = json.loads(db.execute('SELECT payload FROM collection_manifests WHERE run_id=?',
+                                            (run_id,)).fetchone()['payload'])
+            self.assertEqual(manifest['pending_download_urls'], ['https://publisher.org.br/notice.pdf'])
+        result['observations'][0]['document_inventory'][0]['url'] = 'https://127.0.0.1/private'
+        with self.assertRaises(ValueError):
+            self.repo.record_source_run('configured-source', result,
+                                        expected_checkpoint=self.repo.source_checkpoint('configured-source'))
+        self.assertEqual(self.repo.source_checkpoint('configured-source')['generation'], 1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT count(*) AS n FROM collection_manifests').fetchone()['n'], 1)
+
     def setUp(self):
         import psycopg
         from psycopg.conninfo import make_conninfo

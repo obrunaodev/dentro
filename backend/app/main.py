@@ -547,6 +547,18 @@ def source_runs(request: Request):
     return {'items': REPO.source_runs()}
 
 
+@app.get('/api/admin/source-runs/{run_id}/inventory')
+def source_inventory(run_id: int, request: Request):
+    admin_user(request)
+    if run_id < 1:
+        raise HTTPException(status_code=422, detail='Identificador da coleta inválido.')
+    with REPO.connection() as db:
+        row = db.execute('SELECT payload FROM collection_manifests WHERE run_id=?', (run_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail='Esta coleta ainda não possui inventário persistido.')
+    return json.loads(row['payload'])
+
+
 @app.get('/api/admin/sources')
 def source_definitions(request: Request):
     user = admin_user(request)

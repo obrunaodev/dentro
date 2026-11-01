@@ -732,6 +732,12 @@ class LocalRepository:
                     summary['sweep_complete'] = False
                     db.execute('UPDATE source_runs SET result=? WHERE id=?',
                                (json.dumps(summary, ensure_ascii=False), run_id))
+            if not reclassification:
+                from .source_inventory import record_inventory
+                summary['resource_inventory'] = record_inventory(db, source_id,
+                    {**result, 'sweep_complete': summary.get('sweep_complete', False)}, run_id)
+                db.execute('UPDATE source_runs SET result=? WHERE id=?',
+                           (json.dumps(summary, ensure_ascii=False), run_id))
         return run_id
 
     def _materialize_source_run(self, run_id, job_lease):

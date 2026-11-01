@@ -61,6 +61,7 @@ function SourceProgress({ run }: { run: SourceRun | null | undefined }) {
   if (!run || run.status === 'failed') return null;
   return <>{run.search_batch && <span>Páginas da busca: {run.search_batch.pages_processed} de {run.search_batch.total_pages ?? 'total desconhecido'}</span>}
     {run.document_batch && <span>Lote atual: {run.document_batch.processed} publicações · posição {run.document_batch.offset + run.document_batch.processed} de {run.document_batch.total_candidates}</span>}
+    {run.resource_inventory && <span>Inventário deste lote: {run.resource_inventory.resources_observed} recursos observados · {run.resource_inventory.pending_downloads} arquivos aguardando download</span>}
     {run.sweep_complete === false && <span>Coleta em andamento · continuação automática agendada</span>}</>;
 }
 

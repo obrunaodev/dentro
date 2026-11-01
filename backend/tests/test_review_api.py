@@ -55,6 +55,18 @@ class ReviewApiTest(unittest.TestCase):
         options = {} if collector is None else {'collector': collector}
         return process_job(self.repo, queue, job, self.main.SNAPSHOT_PATH, **options)
 
+    def test_source_inventory_exposes_attachment_provenance_and_requires_admin(self):
+        from fastapi import HTTPException
+        manifest = self.main.source_inventory(self.observation['run_id'], None)
+        self.assertEqual(manifest['source_id'], self.source_id)
+        self.assertTrue(any(item['parent_url'] == 'https://example.org/notice'
+                            for item in manifest['resources']))
+        with self.assertRaises(HTTPException) as missing:
+            self.main.source_inventory(999999, None)
+        self.assertEqual(missing.exception.status_code, 404)
+        with patch.object(self.main, 'admin_user', side_effect=HTTPException(status_code=403)), self.assertRaises(HTTPException):
+            self.main.source_inventory(self.observation['run_id'], None)
+
     def request(self, **overrides):
         from fastapi import Response
         fields = dict(observation_id=self.observation['id'], title='Analista de TI', institution='Órgão',

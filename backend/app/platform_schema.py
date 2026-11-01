@@ -1,6 +1,17 @@
 """Shared persistent registry and job contracts for PostgreSQL and local test storage."""
 
 SCHEMA = '''
+CREATE TABLE IF NOT EXISTS collection_manifests (
+    run_id BIGINT PRIMARY KEY REFERENCES source_runs(id), source_id TEXT NOT NULL, payload TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS collection_manifest_source ON collection_manifests(source_id,run_id);
+CREATE TABLE IF NOT EXISTS collection_resources (
+    source_id TEXT NOT NULL, url TEXT NOT NULL, parent_url TEXT NOT NULL,
+    resource_id TEXT NOT NULL, kind TEXT NOT NULL, first_seen_run BIGINT NOT NULL REFERENCES source_runs(id),
+    last_seen_run BIGINT NOT NULL REFERENCES source_runs(id), sha256 TEXT, archive_key TEXT,
+    PRIMARY KEY(source_id,url,parent_url)
+);
+
 CREATE INDEX IF NOT EXISTS source_document_version_digest ON source_document_versions(sha256,run_id);
 CREATE INDEX IF NOT EXISTS source_observation_run ON source_observations(run_id);
 CREATE INDEX IF NOT EXISTS source_run_source_clock ON source_runs(source_id,checked_at);

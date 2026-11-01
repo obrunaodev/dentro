@@ -141,6 +141,8 @@ export interface ChatReply {
 export interface SourceRun {
   id: number; source_id: string; source: string; status: string; checked_at: string; url: string; sha256: string | null; limitation: string | null;
   sweep_complete?: boolean;
+  resource_inventory?: { resources_observed: number; pending_downloads: number;
+    listing_complete: boolean; collection_complete: boolean };
   search_batch?: { pages_processed: number; total_pages: number | null; listing_complete: boolean };
   document_batch?: { offset: number; processed: number; total_candidates: number; next_offset: number };
 }
