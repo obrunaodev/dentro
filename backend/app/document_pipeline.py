@@ -262,8 +262,10 @@ def _finish_vision(repo, job, digest, byte_size, cache):
     with repo.connection() as db:
         verify_lease(db, job)
         status = 'quarantined' if result['status'] == 'quarantined' else 'extracted_partial'
+        # Recovered quarantined documents must re-enter extraction's durable
+        # classification handoff after all pages pass validation.
         db.execute('''UPDATE extraction_documents SET status=? WHERE
-            substr(archive_key,length(archive_key)-63,64)=? AND status='waiting_vision' ''', (status, digest))
+            substr(archive_key,length(archive_key)-63,64)=? AND status IN ('waiting_vision','quarantined') ''', (status, digest))
     return result
 
 

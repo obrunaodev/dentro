@@ -31,6 +31,8 @@ queue state. Do not change accepted page versions or independently rejected tran
 On recovery, the worker replaces the legacy rejected result only after obtaining a new
 result, preserving the previous evidence under `transport_failures` or `response_failures`.
 A failed network request leaves the existing evidence intact while the job waits.
+Once a quarantined document recovers, its extraction row becomes eligible again for
+the existing validated-document classification handoff.
 
 Restart only `vision-worker` with `--no-deps`; the shared model and inference gateway
 must keep running. Rollback restores that worker's previous image. Queue recovery is

@@ -353,6 +353,27 @@ class ProgressiveDocumentTest(unittest.TestCase):
         self.assertEqual(json.loads(row['validation'])['reason'], 'vision_response_retries_exhausted')
         self.assertEqual(json.loads(row['payload'])['transport_failures'][0]['validation']['reason'], 'vision_retries_exhausted')
 
+    def test_recovered_quarantined_document_reaches_classification(self):
+        from app.document_pipeline import quarantine_vision_failure
+        from app.pdf_ocr import recognize_page
+        document, job = self.prepare_vision()
+        quarantine_vision_failure(self.repo, job, 'URLError')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT status FROM extraction_documents').fetchone()['status'], 'quarantined')
+        path = self.root / 'source-archive' / document['archive_key']
+        independent = recognize_page(str(path), job['payload']['page'], _bounded_output)
+        self.assertIsNotNone(independent)
+        content = json.dumps({'text': independent['text'], 'uncertain': False})
+        response = io.BytesIO(json.dumps({'message': {'content': content}}).encode())
+        with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
+                patch('app.document_stages.urlopen', return_value=response):
+            self.assertEqual(advance_vision(self.repo, job)['status'], 'extracted')
+        self.queue.finish(job)
+        self.assertEqual(self.step()['status'], 'extracted')
+        classification = self.queue.claim(['document_classification'])
+        self.assertIsNotNone(classification)
+        self.assertEqual(classification['payload']['archive_key'], document['archive_key'])
+
     def test_storage_backpressure_preserves_attempts_and_collection_checkpoint(self):
         self.register()
         checkpoint = self.repo.source_checkpoint('fixture')
