@@ -106,3 +106,50 @@ runtime provides its PostgreSQL connection through `DATABASE_URL`.
 Increasing worker counts alone was rejected: it would add GPU contention and
 duplicate model transfers. Lowering numeric-validation thresholds was also rejected
 because missing salary, date or vacancy numbers must remain observable failures.
+
+## Independent CPU and GPU stages
+
+With `DENTRO_STAGED_LAYOUT=1`, `preparation-worker` runs four CPU jobs (four-CPU,
+6 GiB limit). Native extraction and preparation produce a PDF containing only the
+next contiguous unresolved batch, at most four pages in the deployed configuration.
+This worker never initializes Docling or waits for GPU admission.
+
+`document_layout` jobs reference prepared PDFs in `/data/stage-spool`, identified
+by immutable batch keys and SHA-256 checksums. The two GPU workers consume only this
+lane and use the existing cooperative GPU locks. Waiting for admission occupies
+only a dedicated GPU consumer, never a CPU preparation slot. They release GPU admission before saving output or scheduling CPU validation.
+Docling itself still performs CPU parsing and OCR inside conversion; this does not
+claim that its internals are GPU-only.
+
+`stage-validation-worker` runs two CPU jobs (two-CPU, 2 GiB limit), checks original
+page boundaries and unchanged numeric rules, commits page evidence, and atomically
+queues `document_resume` for the preparation workers. Citations are remapped from
+subset page numbers to original PDF page numbers. Accepted checkpoints survive a
+restart; retries after successful cleanup use those checkpoints. Only successful
+validation removes the temporary PDF and raw result. Failed batches retain both
+for engineering recovery; original downloaded PDFs are unchanged.
+
+`DENTRO_LAYOUT_QUEUE_LIMIT=32` bounds downstream work units: each queued/running/dead
+GPU job reserves two units, including its future validation job; each validation
+job uses one. PostgreSQL serializes producer admission with a transaction advisory
+lock. `DENTRO_STAGE_RESERVE_BYTES` defaults to 5 GiB of free disk. Full queues defer
+preparation without spending attempts. Dead jobs retain their reservation until
+recovered or explicitly retired. These controls are internal, with no browser UI.
+The flags apply to all workers that advance document state; use the `staged` Compose
+profile for the new CPU services, alongside the existing `gpu` profile and override.
+
+Deploy updated scheduler, OCR and vision workers as well as preparation, validation
+and both layout consumers. Existing extraction jobs keep their identities and move
+to CPU consumers without resetting attempts or accepted evidence. `waiting_layout`
+prevents the scheduler from repeatedly dispatching a PDF whose GPU batch is pending.
+
+For rollback, first stop preparation and drain layout/validation queues with the
+new workers. Then stop the new CPU services, restore previous images and GPU worker
+commands, and set the staged flag to zero. If draining is impossible, retain spool
+files and queue receipts, retire only idle staged jobs, and explicitly return their
+`waiting_layout` documents to extraction; never delete accepted page evidence.
+
+The strongest alternative is a worker owning the whole PDF. It avoids handoffs but
+holds a CPU processing slot during GPU waits. The staged design adds durable handoffs
+to let CPU preparation and GPU execution overlap; actual speedup must be measured
+with comparable documents rather than inferred from utilization percentages.

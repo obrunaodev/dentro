@@ -5,6 +5,9 @@ x-worker: &worker
     DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the PostgreSQL connection URI}
     DENTRO_PROGRESSIVE_EXTRACTION: ${DENTRO_PROGRESSIVE_EXTRACTION:-1}
     DENTRO_SEPARATE_OCR: ${DENTRO_SEPARATE_OCR:-0}
+    DENTRO_STAGED_LAYOUT: ${DENTRO_STAGED_LAYOUT:-0}
+    DENTRO_LAYOUT_QUEUE_LIMIT: ${DENTRO_LAYOUT_QUEUE_LIMIT:-32}
+    DENTRO_STAGE_RESERVE_BYTES: ${DENTRO_STAGE_RESERVE_BYTES:-5368709120}
     DENTRO_PRIORITIZE_CATALOG: ${DENTRO_PRIORITIZE_CATALOG:-0}
     DENTRO_VISION_BATCH_PAGES: ${DENTRO_VISION_BATCH_PAGES:-1}
     DENTRO_REQUIRE_VALIDATED_PDF: ${DENTRO_REQUIRE_VALIDATED_PDF:-1}
@@ -181,6 +184,25 @@ services:
     environment:
       <<: *worker_environment
       OMP_THREAD_LIMIT: "1"
+
+  preparation-worker:
+    profiles: [staged]
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "extraction", "--concurrency", "4"]
+    cpus: 4
+    mem_limit: 6g
+    environment:
+      <<: *worker_environment
+      DENTRO_EXTRACTION_PAGE_BATCH: ${DENTRO_EXTRACTION_PAGE_BATCH:-4}
+      OMP_THREAD_LIMIT: "1"
+      DENTRO_SEMANTIC_URL: ${DENTRO_SEMANTIC_URL:-}
+
+  stage-validation-worker:
+    profiles: [staged]
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "stage-validation", "--concurrency", "2"]
+    cpus: 2
+    mem_limit: 2g
 
   index-worker:
     <<: *worker

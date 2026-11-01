@@ -28,6 +28,7 @@ from .extraction_jobs import extract_archive, scan_archives, index_archive, clas
 from .publication_jobs import reassess_publication
 from .catalog_metrics import refresh_metrics
 from .document_pipeline import advance_vision, advance_ocr
+from .layout_jobs import advance_layout, validate_layout, check_layout_capacity, LayoutBackpressure
 from .document_stages import VisionResponseError, VisionServiceUnavailable
 from .document_links import collect_document_link, scan_document_links, attach_document_link
 from runtime.gpu_lock import GPUBusy
@@ -46,6 +47,7 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
     handlers = {'catalog_project': project_catalog, 'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
                 'document_ocr': advance_ocr, 'catalog_extraction': extract_archive,
+                'document_layout': advance_layout, 'layout_validation': validate_layout, 'document_resume': extract_archive,
                 'document_links': collect_document_link, 'document_link_attach': attach_document_link, 'semantic_index': index_archive,
                 'extraction_scan': scan_archives, 'research': select_research_sources,
                 'extraction': extract_archive, 'publication_reassessment': reassess_publication,
@@ -138,6 +140,9 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
             if pressure['paused']:
                 queue.defer(job, pressure['reason'])
                 return 'deferred'
+        if (os.environ.get('DENTRO_STAGED_LAYOUT') == '1'
+                and job['kind'] in ('extraction', 'catalog_extraction')):
+            check_layout_capacity(repo)
         result = execute_job(repo, job, snapshot_path, collector)
         if result is None:
             queue.cancel(job)
@@ -160,9 +165,10 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
             return 'retry'
         except LeaseLost:
             return 'lease_lost'
-    except (GPUBusy, ProjectionSuperseded) as error:
+    except (GPUBusy, ProjectionSuperseded, LayoutBackpressure) as error:
         try:
-            queue.defer(job, 'GPU admission unavailable' if isinstance(error, GPUBusy) else 'Catalog revision changed', delay=30)
+            queue.defer(job, str(error) if isinstance(error, LayoutBackpressure) else
+                        'GPU admission unavailable' if isinstance(error, GPUBusy) else 'Catalog revision changed', delay=30)
             return 'deferred'
         except LeaseLost:
             return 'lease_lost'
@@ -190,6 +196,9 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
 
 
 def _fail_job(repo, queue, job, reason, evidence_reason='vision_retries_exhausted'):
+    if job['kind'] in ('document_layout', 'layout_validation') and job['attempts'] >= job['max_attempts']:
+        from .layout_jobs import quarantine_layout_failure
+        quarantine_layout_failure(repo, job, reason)
     if job['kind'] == 'document_vision' and job['attempts'] >= job['max_attempts']:
         from .document_pipeline import quarantine_vision_failure
         numbers = job['payload']['pages'] if 'pages' in job['payload'] else [job['payload']['page']]
@@ -202,7 +211,7 @@ def _fail_job(repo, queue, job, reason, evidence_reason='vision_retries_exhauste
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'inventory', 'validation', 'agent', 'extraction', 'ocr', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher'), required=True)
+    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'inventory', 'validation', 'agent', 'extraction', 'layout', 'stage-validation', 'ocr', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher'), required=True)
     parser.add_argument('--concurrency', type=int, default=1)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
@@ -214,7 +223,8 @@ def main():
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
     kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan', 'document_link_attach'], 'coverage': ['coverage'],
              'discovery': ['discovery'], 'inventory': ['institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
-             'extraction': ['catalog_extraction', 'extraction', 'extraction_scan'], 'ocr': ['document_ocr'], 'index': ['semantic_index'],
+             'extraction': ['document_resume', 'catalog_extraction', 'extraction', 'extraction_scan'],
+             'layout': ['document_layout'], 'stage-validation': ['layout_validation'], 'ocr': ['document_ocr'], 'index': ['semantic_index'],
              'publication': ['publication_reassessment', 'document_classification'],
              'catalog': ['catalog_project'], 'catalog-publisher': ['catalog_publish'], 'vision': ['document_vision'],
              'metrics': ['catalog_metrics']}[args.kind]

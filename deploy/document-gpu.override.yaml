@@ -1,7 +1,7 @@
 x-document-worker: &document-worker
   image: ${DENTRO_GPU_EXTRACTION_IMAGE:?Set the benchmarked GPU extraction image}
   init: true
-  command: ["python", "-m", "app.worker", "--kind", "extraction", "--concurrency", "1"]
+  command: ["python", "-m", "app.worker", "--kind", "layout", "--concurrency", "1"]
   cpus: 3
   mem_limit: 6g
   stop_grace_period: 120s
@@ -10,6 +10,9 @@ x-document-worker: &document-worker
     DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the PostgreSQL connection URI}
     DENTRO_INCREMENTAL_CATALOG: "1"
     DENTRO_PROGRESSIVE_EXTRACTION: ${DENTRO_PROGRESSIVE_EXTRACTION:-1}
+    DENTRO_STAGED_LAYOUT: ${DENTRO_STAGED_LAYOUT:-0}
+    DENTRO_LAYOUT_QUEUE_LIMIT: ${DENTRO_LAYOUT_QUEUE_LIMIT:-32}
+    DENTRO_STAGE_RESERVE_BYTES: ${DENTRO_STAGE_RESERVE_BYTES:-5368709120}
     DENTRO_SEPARATE_OCR: ${DENTRO_SEPARATE_OCR:-0}
     DENTRO_PRIORITIZE_CATALOG: ${DENTRO_PRIORITIZE_CATALOG:-0}
     DENTRO_VISION_BATCH_PAGES: ${DENTRO_VISION_BATCH_PAGES:-1}
@@ -32,6 +35,10 @@ x-document-worker: &document-worker
     - ${DENTRO_GPU_ADMISSION_DIR:?Set the shared host GPU admission directory}:/gpu-admission
 
 services:
+  preparation-worker:
+    environment:
+      DENTRO_STAGED_LAYOUT: "1"
+
   collection-worker:
     cpus: 4
     command: ["python", "-m", "app.worker", "--kind", "collection", "--concurrency", "${DENTRO_COLLECTION_CONCURRENCY:-4}"]

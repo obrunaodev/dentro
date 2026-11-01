@@ -95,6 +95,14 @@ def layout_state(repo, job, path, digest, versions, numbers):
         pages = [{'page': number, 'text': '', 'extraction_method': 'docling',
                   'layout': {'export_revision': 2}, 'stage_error': type(error).__name__,
                   'stage_detail': str(error)[:300]} for number in numbers]
+    checkpoint_layout(repo, job, digest, versions, pages)
+
+
+def checkpoint_layout(repo, job, digest, versions, pages):
+    """Validate GPU candidates on CPU without discarding previous extraction evidence."""
+    if not isinstance(versions, dict) or not isinstance(pages, list) or any(
+            not isinstance(page, dict) or type(page.get('page')) is not int or page['page'] not in versions for page in pages):
+        raise ValueError('Invalid layout checkpoint pages')
     candidates = []
     for page in pages:
         number = page['page']
@@ -216,16 +224,26 @@ def advance_document(repo, job, document):
                           and page['page'] in native and not native[page['page']]['native'][1]['accepted']]
                 if reused:
                     _record_pages(repo, job, digest, reused)
-        else:
+        elif os.environ.get('DENTRO_STAGED_LAYOUT') != '1':
             escalation_state(repo, job, str(source), digest, versions)
         versions = _page_versions(repo, digest)
+        if os.environ.get('DENTRO_STAGED_LAYOUT') == '1':
+            from .layout_jobs import prepare_layout
+            prepare_layout(repo, job, str(source), digest, versions)
         queue_page_stages(repo, job, digest, versions)
         result = validation_state(repo, job, digest, total, len(body))
         write_document_cache(cache, result)
         waiting_ocr = (os.environ.get('DENTRO_SEPARATE_OCR') == '1'
                        and any(next_page_stage(stages) == 'ocr' for stages in versions.values())
                        and not any(next_page_stage(stages) == 'layout' for stages in versions.values()))
-    return {**document, **result, 'extraction_version': 3, 'validation_policy': POLICY_VERSION, 'waiting_for_ocr': waiting_ocr}
+        waiting_layout = (os.environ.get('DENTRO_STAGED_LAYOUT') == '1'
+                          and any(next_page_stage(stages) == 'layout' for stages in versions.values()))
+        if waiting_layout:
+            with repo.connection() as db:
+                verify_lease(db, job)
+                db.execute("UPDATE extraction_documents SET status='waiting_layout' WHERE archive_key=?", (key,))
+    return {**document, **result, 'extraction_version': 3, 'validation_policy': POLICY_VERSION,
+            'waiting_for_ocr': waiting_ocr, 'waiting_for_layout': waiting_layout}
 
 
 def queue_page_stages(repo, job, digest, versions):

@@ -103,12 +103,12 @@ def dispatch_extraction(repo, queue, now):
     with repo.connection() as db:
         db.execute("""UPDATE worker_jobs SET priority=20 WHERE kind='extraction' AND state='queued' AND priority<20
             AND job_key IN (SELECT job_key FROM extraction_documents WHERE processed_pages>0
-                           AND status NOT IN ('extracted','scope_excluded','quarantined','waiting_vision','waiting_ocr'))""")
+                           AND status NOT IN ('extracted','scope_excluded','quarantined','waiting_vision','waiting_ocr','waiting_layout'))""")
         pending = db.execute('''SELECT 1 FROM source_observations WHERE source_observations.rowid>
             (SELECT observation_id FROM extraction_scan WHERE id=1) LIMIT 1''').fetchone()
         rows = db.execute("""SELECT extraction_documents.archive_key,extraction_documents.job_key,extraction_documents.processed_pages,extraction_documents.document FROM extraction_documents
             LEFT JOIN worker_jobs ON worker_jobs.job_key=extraction_documents.job_key
-            WHERE extraction_documents.status NOT IN ('extracted','scope_excluded','quarantined','waiting_vision','waiting_ocr') AND
+            WHERE extraction_documents.status NOT IN ('extracted','scope_excluded','quarantined','waiting_vision','waiting_ocr','waiting_layout') AND
             (worker_jobs.state IS NULL OR worker_jobs.state IN ('succeeded','cancelled'))
             ORDER BY extraction_documents.updated_at,extraction_documents.archive_key LIMIT 200""").fetchall()
     if pending:
@@ -149,7 +149,7 @@ def extract_archive(repo, job):
                          (job['payload']['archive_key'],)).fetchone()
     if row is None:
         return None
-    if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1' and job['job_key'] != row['job_key']:
+    if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1' and job['kind'] != 'document_resume' and job['job_key'] != row['job_key']:
         return None
     document = json.loads(row['document'])
     context = {'url': document['url'], 'title': document['title']}
@@ -179,13 +179,16 @@ def extract_archive(repo, job):
     unresolved = sorted(set(range(1, total + 1)) - readable)
     status = (document['status'] if progressive else
               document['status'] if not unresolved else 'extracted_partial' if readable else 'needs_ocr')
-    if progressive and document.get('waiting_for_ocr'):
+    if progressive and document.get('waiting_for_layout'):
+        status = 'waiting_layout'
+    elif progressive and document.get('waiting_for_ocr'):
         status = 'waiting_ocr'
     with repo.connection() as db:
         verify_lease(db, job)
-        db.execute('''UPDATE extraction_documents SET status=?,readable_pages=?,total_pages=?,processed_pages=?,
+        db.execute('''UPDATE extraction_documents SET status=CASE WHEN ?='waiting_layout' THEN status ELSE ? END,
+            readable_pages=?,total_pages=?,processed_pages=?,
             unresolved_pages=?,updated_at=? WHERE archive_key=?''',
-            (status, len(readable), total, len(document['pages']), json.dumps(unresolved), int(time.time()), row['archive_key']))
+            (status, status, len(readable), total, len(document['pages']), json.dumps(unresolved), int(time.time()), row['archive_key']))
         if status == 'extracted' and progressive:
             from .document_quality import POLICY_VERSION
             queue = JobQueue(repo)
