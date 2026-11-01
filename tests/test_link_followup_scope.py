@@ -22,6 +22,9 @@ class FollowupScopeTest(unittest.TestCase):
         for path, label in (('/institucional/premio/edital-premio', 'Edital'),
                             ('/congresso/comunicado', 'Comunicado'),
                             ('/acordos-de-cooperacao-tecnica/2025', '2025'),
+                            ('/institucional/planejamento-estrategico/planejamentos-anteriores', 'Planejamentos Anteriores'),
+                            ('/transparencia/planejamento/resultados-da-estrategia', 'Resultados da estratégia'),
+                            ('/transparencia/relatorios/planejamento', 'Relatório de resultados'),
                             ('/contratacoes-publicas/resolucoes-atas-e-comunicados', 'Comunicados')):
             self.assertFalse(eligible_followup(self.source, self.root, 'https://publisher.example.org' + path, label, {}))
         self.assertTrue(eligible_followup(self.source, self.root, self.root + '/2026', '2026', {}))

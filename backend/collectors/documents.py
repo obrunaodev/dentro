@@ -154,8 +154,14 @@ def _contest_page(parent, url, label, context):
     expected = {str(item['identifier']).split('/')[-1] for item in context.get('notice_identifiers', [])} if context else set()
     if years and expected and not years & expected:
         return False
-    if re.search(r'concurso|edital|retific|comunicado|provas|gabaritos|homologac|resultado|processo-seletivo|\barquivos?\b|\banteriores\b|\bhistorico\b', text):
+    if re.search(r'concurso|edital|provas|gabaritos|processo-seletivo', text):
         return url != parent
+    parent_path, path = urlparse(parent).path.rstrip('/'), urlparse(url).path.rstrip('/')
+    if re.search(r'retific|comunicado|homologac|resultado', text):
+        return (url != parent and bool(parent_path) and path.startswith(parent_path + '/')
+                and bool(re.search(r'concurso|edital', normalized(context.get('title', '')))))
+    if re.fullmatch(r'arquivos?|anteriores|historico', normalized(label).strip()):
+        return path.rsplit('/', 1)[0] == parent_path and url != parent
     if re.fullmatch(r'(?:19|20)\d{2}', label.strip()):
         return (url != parent and urlparse(url).path.rstrip('/')
                 == urlparse(parent).path.rstrip('/') + '/' + label.strip())
