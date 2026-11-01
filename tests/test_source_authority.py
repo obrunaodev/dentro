@@ -43,6 +43,12 @@ class SourceAuthorityTest(unittest.TestCase):
         self.assertEqual(banks, [])
         self.assertEqual([item['url'] for item in related], ['https://ipq.org.br/concurso'])
 
+    def test_explicit_execution_responsibility_identifies_the_organizer(self):
+        bank = 'https://organizer.org.br/concurso/1'
+        _, banks, _ = discovered_links(self.source, self.root,
+            [(bank, 'A execução deste concurso é de responsabilidade do Instituto Organizador.')], self.context)
+        self.assertEqual([item['url'] for item in banks], [bank])
+
     def test_old_social_cursor_is_removed_before_network_requests(self):
         bad = 'https://www.instagram.com/concurso'
         cursor = {'pending': [bad], 'visited': [self.root], 'inventory': [], 'banks': [],
