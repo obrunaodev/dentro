@@ -532,8 +532,8 @@ def chat(body: ChatRequest, request: Request):
         official_sources['contest-' + opportunity['id']] = opportunity['source_url']
         if not any(document.get('pages') for document in official):
             context_notice = 'Os documentos oficiais selecionados ainda não possuem texto extraído.'
-        elif any(document.get('status') in ('needs_ocr', 'extracted_partial') for document in official):
-            context_notice = 'Há páginas com leitura incompleta. A resposta usa somente o texto recuperado; o processamento continua em segundo plano e falhas aparecem na cobertura da coleta.'
+        elif any(document.get('status') in ('needs_ocr', 'extracted_partial', 'waiting_vision', 'quarantined') for document in official):
+            context_notice = 'Há páginas com leitura incompleta. A resposta usa somente o texto validado disponível. Confira em cada documento se a extração continua ou aguarda recuperação.'
     profile_text = REPO.get_profile(user['id'])
     if body.include_profile and profile_text:
         selected.append({'id': 'profile', 'title': 'Perfil privado',

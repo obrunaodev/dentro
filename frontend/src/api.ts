@@ -47,6 +47,7 @@ export interface CatalogItem {
   search_aliases?: string[];
   lifecycle?: ContestLifecycle;
   details?: {
+    processing_coverage?: { status: 'complete' | 'partial'; accepted_pages: number; total_pages: number };
     branch?: GovernmentBranch;
     geography?: { jurisdiction?: RegionalScope; state?: string | null; state_code?: string | null; municipality_id?: string | null };
     notice_id?: string | null; notice_url?: string; notice_sha256?: string | null;
@@ -109,6 +110,7 @@ export interface StateDirectoryEntry { id: string; code: string; name: string }
 export interface CityDirectoryEntry { id: string; name: string; state_code: string }
 
 export interface OfficialDocument {
+  processing_coverage?: { status: 'complete' | 'partial' | 'quarantined'; accepted_pages: number; total_pages: number };
   id: string; url: string; title: string; kind?: string; status: string; extracted_pages: number;
   relationship?: 'same_contest' | 'similar' | null;
   text_normalization?: { code: string; nul_replacements: number; unpaired_surrogate_replacements: number; surrogate_pairs_decoded: number };
@@ -285,11 +287,24 @@ function validateLifecycle(value: unknown): void {
   }
 }
 
+function validateProcessingCoverage(value: unknown): void {
+  if (!value || typeof value !== 'object') throw new Error('Cobertura do documento inválida.');
+  const coverage = value as Record<string, unknown>;
+  if (!['complete', 'partial', 'quarantined'].includes(String(coverage.status)) ||
+      !Number.isSafeInteger(coverage.accepted_pages) || !Number.isSafeInteger(coverage.total_pages) ||
+      (coverage.total_pages as number) < 1 || (coverage.accepted_pages as number) < 0 ||
+      (coverage.accepted_pages as number) > (coverage.total_pages as number) ||
+      (coverage.status === 'complete' && coverage.accepted_pages !== coverage.total_pages)) {
+    throw new Error('Cobertura do documento inválida.');
+  }
+}
+
 function validateNoticeDetails(value: unknown): void {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Evidência do edital inválida.');
   const details = value as Record<string, unknown>;
   if (details.branch !== undefined && !['executive', 'legislative', 'judiciary', 'independent'].includes(String(details.branch))) throw new Error('Poder do concurso inválido.');
   if (details.geography !== undefined) validateGeographicEvidence(details.geography);
+  if (details.processing_coverage !== undefined) validateProcessingCoverage(details.processing_coverage);
   // Regional classification also exists before an opening notice has been published.
   if (!['notice_id', 'notice_url', 'notice_sha256', 'banca', 'it_roles', 'diary_origin'].some(field => field in details)) return;
   if (!(details.notice_id === null || typeof details.notice_id === 'string') || !validSource(details.notice_url) ||
@@ -413,7 +428,14 @@ export const api = {
     return value as { items: CityDirectoryEntry[] };
   },
   detail: (id: string) => request<CatalogItem>(`/api/catalog/${encodeURIComponent(id)}`),
-  officialDocuments: (id: string) => request<{ items: OfficialDocument[] }>(`/api/catalog/${encodeURIComponent(id)}/documents`),
+  officialDocuments: async (id: string) => {
+    const result = await request<{ items: OfficialDocument[] }>(`/api/catalog/${encodeURIComponent(id)}/documents`);
+    if (!result || !Array.isArray(result.items)) throw new Error('Documentos oficiais inválidos.');
+    for (const document of result.items) {
+      if (document.processing_coverage !== undefined) validateProcessingCoverage(document.processing_coverage);
+    }
+    return result;
+  },
   saved: async () => {
     const value = await request<unknown>('/api/saved');
     if (!value || typeof value !== 'object' || !Array.isArray((value as { items?: unknown }).items) ||

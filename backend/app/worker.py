@@ -28,8 +28,9 @@ from .extraction_jobs import extract_archive, scan_archives, index_archive, clas
 from .publication_jobs import reassess_publication
 from .catalog_metrics import refresh_metrics
 from .document_pipeline import advance_vision, advance_ocr
+from .document_facts import seed_document_facts
 from .layout_jobs import advance_layout, validate_layout, check_layout_capacity, LayoutBackpressure
-from .document_stages import VisionResponseError, VisionServiceUnavailable
+from .document_stages import VisionResponseError, VisionServiceUnavailable, VisionOutputLimit
 from .document_links import collect_document_link, scan_document_links, attach_document_link
 from runtime.gpu_lock import GPUBusy
 
@@ -46,7 +47,7 @@ def _heartbeat(queue, job, stopping, seconds):
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
     handlers = {'catalog_project': project_catalog, 'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
-                'document_ocr': advance_ocr, 'catalog_extraction': extract_archive,
+                'document_ocr': advance_ocr, 'catalog_extraction': extract_archive, 'document_facts_seed': seed_document_facts,
                 'document_layout': advance_layout, 'layout_validation': validate_layout, 'document_resume': extract_archive,
                 'document_links': collect_document_link, 'document_link_attach': attach_document_link, 'semantic_index': index_archive,
                 'extraction_scan': scan_archives, 'research': select_research_sources,
@@ -159,6 +160,21 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
             return 'deferred'
         except LeaseLost:
             return 'lease_lost'
+    except VisionOutputLimit as error:
+        try:
+            if job['kind'] == 'document_vision' and error.page is not None:
+                parts = job['payload'].get('vision_parts', {})
+                if parts.get(str(error.page), 1) < 4 and job['attempts'] < job['max_attempts']:
+                    parts = {**parts, str(error.page): parts.get(str(error.page), 1) * 2}
+                    with repo.connection() as db:
+                        from .job_queue import verify_lease
+                        verify_lease(db, job)
+                        db.execute('UPDATE worker_jobs SET payload=? WHERE id=?',
+                            (json.dumps({**job['payload'], 'vision_parts': parts}), job['id']))
+            _fail_job(repo, queue, job, str(error), 'vision_response_retries_exhausted')
+            return 'retry'
+        except LeaseLost:
+            return 'lease_lost'
     except VisionResponseError as error:
         try:
             _fail_job(repo, queue, job, str(error), 'vision_response_retries_exhausted')
@@ -239,7 +255,7 @@ def main():
              'discovery': ['discovery'], 'inventory': ['institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
              'extraction': ['document_resume', 'catalog_extraction', 'extraction', 'extraction_scan'],
              'layout': ['document_layout'], 'stage-validation': ['layout_validation'], 'ocr': ['document_ocr'], 'index': ['semantic_index'],
-             'publication': ['publication_reassessment', 'document_classification'],
+             'publication': ['publication_reassessment', 'document_classification', 'document_facts_seed'],
              'catalog': ['catalog_project'], 'catalog-publisher': ['catalog_publish'], 'vision': ['document_vision'],
              'metrics': ['catalog_metrics']}[args.kind]
     stopping, running = threading.Event(), set()

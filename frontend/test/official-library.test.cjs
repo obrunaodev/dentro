@@ -31,3 +31,24 @@ test('keeps public official documents available without private follow controls'
   assert.match(markup, /PUBLICAÇÕES EM ORDEM CRONOLÓGICA/);
   assert.doesNotMatch(markup, /Acompanhar concurso|Buscar provas anteriores e similares|Consultando concursos acompanhados/);
 });
+
+test('distinguishes partial extraction from a document requiring recovery', () => {
+  const { OfficialDocumentCoverage } = loadTypeScript(path.join(__dirname, '../src/official-library.tsx'));
+  const document = { extracted_pages: 2, processing_coverage: { status: 'partial', accepted_pages: 2, total_pages: 10 } };
+  let markup = renderToStaticMarkup(React.createElement(OfficialDocumentCoverage, { document }));
+  assert.match(markup, /2\/10 páginas validadas/);
+  assert.match(markup, /restante em processamento/);
+  document.processing_coverage.status = 'quarantined';
+  markup = renderToStaticMarkup(React.createElement(OfficialDocumentCoverage, { document }));
+  assert.match(markup, /recuperação pendente/);
+  assert.doesNotMatch(markup, /restante em processamento/);
+});
+
+test('published partial notices disclose that essential evidence is ready but extraction is incomplete', () => {
+  const { ContestEvidence } = loadTypeScript(path.join(__dirname, '../src/contest-evidence.tsx'));
+  const item = { details: { notice_url: 'https://official.example/notice.pdf',
+    processing_coverage: { status: 'partial', accepted_pages: 3, total_pages: 20 } } };
+  const markup = renderToStaticMarkup(React.createElement(ContestEvidence, { item }));
+  assert.match(markup, /Dados essenciais verificados/);
+  assert.match(markup, /3\/20 páginas/);
+});

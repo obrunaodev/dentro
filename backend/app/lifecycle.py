@@ -1,5 +1,6 @@
 """Derive contest phases from dated official evidence without guessing missing milestones."""
 import re
+import os
 import unicodedata
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
@@ -245,6 +246,12 @@ def lifecycle_for_observation(observation, selected_document, status, registrati
                  and (document['url'] == selected_document['url'] or document.get('media_type') == 'application/pdf'
                       or document.get('kind') == 'gazette_act' and document.get('act_isolated') is True)}
     for document in documents.values():
+        if (os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') == '1' and document.get('archive_key')
+                and document.get('media_type') == 'application/pdf' and not document.get('act_isolated')):
+            from .document_quality import validated_publication_evidence
+            document = validated_publication_evidence(document)
+            if document is None:
+                continue
         if not _same_contest(document, selected_document):
             continue
         sections = list(_document_sections(document))

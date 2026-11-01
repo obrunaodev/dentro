@@ -96,8 +96,17 @@ def official_documents(observations: list[dict], focus=None) -> list[dict]:
 def document_metadata(documents: list[dict]) -> list[dict]:
     """Return source links and extraction status while keeping full text server-side."""
     keys = ('id', 'url', 'title', 'kind', 'status', 'sha256', 'observation_url', 'relationship', 'text_normalization', 'published_at')
-    return [{**{key: document[key] for key in keys if key in document},
-             'extracted_pages': len(document.get('pages', []))} for document in documents]
+    result = []
+    for document in documents:
+        item = {**{key: document[key] for key in keys if key in document},
+                'extracted_pages': len(document.get('pages', []))}
+        validation = document.get('validation', {})
+        if type(validation.get('total_pages')) is int:
+            item['processing_coverage'] = {'status': 'complete' if not validation.get('unresolved_pages') else
+                'quarantined' if document.get('status') == 'quarantined' else 'partial',
+                'accepted_pages': len(document.get('pages', [])), 'total_pages': validation['total_pages']}
+        result.append(item)
+    return result
 
 
 def _publication_date(value):

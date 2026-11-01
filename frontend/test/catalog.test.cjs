@@ -394,3 +394,14 @@ test('requests followed and historical views through authenticated catalog API',
     assert.deepEqual(calls, ['/api/catalog?view=followed', '/api/catalog?view=history']);
   } finally { global.fetch = originalFetch; }
 });
+
+test('rejects impossible processed-page counts from the official documents API', async () => {
+  const previous = global.fetch;
+  try {
+    global.fetch = async () => ({ ok: true, status: 200, json: async () => ({ items: [
+      { processing_coverage: { status: 'partial', accepted_pages: 11, total_pages: 10 } },
+    ] }) });
+    const api = await loadApi('');
+    await assert.rejects(api.officialDocuments('fixture'), /Cobertura do documento inválida/);
+  } finally { global.fetch = previous; }
+});

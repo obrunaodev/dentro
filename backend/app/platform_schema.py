@@ -59,6 +59,10 @@ CREATE TABLE IF NOT EXISTS document_page_versions (
     policy_version INTEGER NOT NULL, payload TEXT NOT NULL, validation TEXT NOT NULL,
     created_at BIGINT NOT NULL, PRIMARY KEY(digest,page,stage,policy_version)
 );
+CREATE TABLE IF NOT EXISTS document_fact_requests (
+    archive_key TEXT PRIMARY KEY, job_key TEXT NOT NULL, requested_revision TEXT NOT NULL, completed_revision TEXT,
+    assessment_version INTEGER NOT NULL, updated_at BIGINT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS document_origins (
     digest TEXT NOT NULL, archive_key TEXT NOT NULL, url TEXT NOT NULL, publication_url TEXT NOT NULL,
     PRIMARY KEY(digest,archive_key,url,publication_url)

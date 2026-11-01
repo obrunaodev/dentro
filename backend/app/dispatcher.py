@@ -14,6 +14,7 @@ from .source_registry import SourceRegistry
 from .discovery_registry import DiscoveryRegistry, discovery_job
 from .research_workflow import dispatch_research
 from .extraction_jobs import dispatch_extraction
+from .document_facts import dispatch_document_facts
 from .publication_jobs import dispatch_publication_reassessment
 from .catalog_projection import dispatch_catalog
 
@@ -29,6 +30,8 @@ def dispatch(repo, now=None):
         if previous is None or previous['state'] == 'succeeded' and now.timestamp() - previous['updated_at'] >= 300:
             queue.enqueue('catalog_metrics', 'catalog_metrics', {}, priority=10)
     dispatch_extraction(repo, queue, int(now.timestamp()))
+    if os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') == '1':
+        dispatch_document_facts(repo, queue)
     active = {entry['id']: entry for entry in configured_targets(repo)}
     due = set(due_sources(repo, now))
     requests = repo.pending_collection_refreshes()

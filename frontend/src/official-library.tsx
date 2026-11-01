@@ -42,13 +42,21 @@ export function OfficialLibrary({ opportunityId, onSelection, allowHistory = fal
           <span>{document.published_at ? `Publicado em ${document.published_at.slice(0, 10).split('-').reverse().join('/')}` : 'Data de publicação não identificada'}</span>
           <strong>{kinds[document.kind || ''] || 'Documento oficial'} · {document.title}</strong>
           {document.relationship === 'similar' && <span>Prova de outro órgão · confira a banca, o cargo e o conteúdo antes de comparar</span>}
-          <span>{document.extracted_pages ? `${document.extracted_pages} páginas disponíveis para consulta` : 'Texto ainda indisponível para o assistente'}</span>
+          <OfficialDocumentCoverage document={document} />
           {document.text_normalization && <span>Texto normalizado após extração · arquivo original preservado</span>}
           <a className="text-button" href={document.url} target="_blank" rel="noreferrer">Abrir na fonte ↗</a>
           {onSelection && <label className="check"><input type="checkbox" checked={selected.includes(document.id)} disabled={!document.extracted_pages}
             onChange={event => toggle(document.id, event.target.checked)} /> Incluir na conversa</label>}
         </div>)}
   </div>;
+}
+
+/** Explain which document pages are available and whether remaining extraction needs recovery. */
+export function OfficialDocumentCoverage({ document }: { document: OfficialDocument }) {
+  const coverage = document.processing_coverage;
+  if (!coverage) return <span>{document.extracted_pages ? `${document.extracted_pages} páginas disponíveis para consulta` : 'Texto ainda indisponível para o assistente'}</span>;
+  const labels = { complete: 'extração concluída', partial: 'restante em processamento', quarantined: 'extração incompleta; recuperação pendente' };
+  return <span>{coverage.accepted_pages}/{coverage.total_pages} páginas validadas · {labels[coverage.status]}</span>;
 }
 
 function ContestHistory({ opportunityId, onCollected, allowHistory, onFollowingChange }: { opportunityId: string; onCollected: () => void; allowHistory: boolean; onFollowingChange?: () => void }) {

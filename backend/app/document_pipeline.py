@@ -386,7 +386,8 @@ def advance_vision(repo, job):
         retryable_failure = previous is not None
         if previous is None or retryable_failure:
             try:
-                page = vision_stage(str(source), number)
+                parts = job['payload'].get('vision_parts', {}).get(str(number), 1)
+                page = vision_stage(str(source), number, parts=parts) if parts != 1 else vision_stage(str(source), number)
                 check = page_quality(page, 'vision', stages['native'][0])
             except (ExtractionError, ValueError, KeyError) as error:
                 page = {'page': number, 'text': '', 'extraction_method': 'vision'}
@@ -423,7 +424,8 @@ def advance_vision_batch(repo, job):
         pending = [number for number in numbers if number in versions and _vision_stage_pending(versions[number])]
         if not pending:
             return None
-        outcomes = vision_batch(str(source), pending)
+        parts = job['payload'].get('vision_parts')
+        outcomes = vision_batch(str(source), pending, parts=parts) if parts else vision_batch(str(source), pending)
         errors = _checkpoint_vision_batch(repo, job, digest, versions, outcomes)
         result = _finish_vision(repo, job, digest, len(body), cache)
         if errors:
@@ -453,6 +455,9 @@ def _finish_vision(repo, job, digest, byte_size, cache):
         state = db.execute('SELECT total_pages FROM document_processing WHERE digest=?', (digest,)).fetchone()
     result = validation_state(repo, job, digest, state['total_pages'], byte_size)
     write_document_cache(cache, result)
+    if os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') == '1':
+        from .document_facts import request_document_facts
+        request_document_facts(repo, job, job['payload']['archive_key'], result)
     with repo.connection() as db:
         verify_lease(db, job)
         versions = _page_versions(repo, digest)

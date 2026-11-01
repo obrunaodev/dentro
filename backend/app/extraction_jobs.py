@@ -167,6 +167,9 @@ def extract_archive(repo, job):
         document = advance_document(repo, job, document)
     else:
         document = refresh_pdf_text(document, extract=True)
+    if progressive and os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') == '1':
+        from .document_facts import request_document_facts
+        request_document_facts(repo, job, row['archive_key'], document)
     if 'extraction_version' not in document:
         raise ValueError('Archived PDF is unavailable for extraction')
     data = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
@@ -189,7 +192,7 @@ def extract_archive(repo, job):
             readable_pages=?,total_pages=?,processed_pages=?,
             unresolved_pages=?,updated_at=? WHERE archive_key=?''',
             (status, status, len(readable), total, len(document['pages']), json.dumps(unresolved), int(time.time()), row['archive_key']))
-        if status == 'extracted' and progressive:
+        if status == 'extracted' and progressive and os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') != '1':
             from .document_quality import POLICY_VERSION
             queue = JobQueue(repo)
             fingerprint = hashlib.sha256(row['archive_key'].encode()).hexdigest()
@@ -212,6 +215,9 @@ def extract_archive(repo, job):
 def classify_archive(repo, job):
     """Publish document facts separately from extraction after checking canonical validation."""
     _validate_archive_job(job)
+    if os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') == '1':
+        from .document_facts import publish_document_facts
+        return publish_document_facts(repo, job)
     from .document_quality import POLICY_VERSION
     with repo.connection() as db:
         verify_lease(db, job)
@@ -223,7 +229,7 @@ def classify_archive(repo, job):
     return {'classified_archive': job['payload']['archive_key']}
 
 
-def reassess_archive(repo, archive_key, job):
+def reassess_archive(repo, archive_key, job, evidence_revision=None):
     """Reclassify the latest original publication evidence after previously unread pages recover."""
     _validate_archive_job(job)
     from .document_quality import POLICY_VERSION
@@ -268,13 +274,25 @@ def reassess_archive(repo, archive_key, job):
                     (row['source_id'], original['url'], archive_key.split('/')[1], row['run_id']))
         seen.add(identity)
         authorized = {document['url'] for document in official_documents([observation])}
+        if original['url'] not in authorized:
+            continue
         observation['documents'] = [refresh_pdf_text(document, repo=repo) if document['url'] in authorized
                                    and document.get('archive_key') == archive_key else document for document in observation.get('documents', [])]
+        if evidence_revision is not None:
+            from .notice_evidence import supporting_notice_documents
+            target = next(document for document in observation['documents'] if document.get('archive_key') == archive_key)
+            supporting = supporting_notice_documents(observation, target, normalized)
+            # A listing URL can contain many concursos. Give the selected official
+            # PDF its own identity while retaining the listing's provenance.
+            observation = {**observation, 'listing_url': observation['url'], 'url': target['url'],
+                           'classification_document_url': target['url'], 'documents': [target, *supporting]}
         repo.record_source_run(row['source_id'], {'source': row['source_id'], 'status': 'partial',
             'checked_at': row['checked_at'], 'collection_mode': 'reclassification',
             'reclassified_observation_id': row['id'], 'target_version': ASSESSMENT_VERSION,
             'extraction_policy_version': POLICY_VERSION if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1' else 0,
-            'extraction_archive_key': archive_key, 'observations': [observation]}, job_lease=job)
+            'extraction_archive_key': archive_key,
+            **({'extraction_evidence_revision': evidence_revision} if evidence_revision is not None else {}),
+            'observations': [observation]}, job_lease=job)
 
 
 def index_archive(repo, job):

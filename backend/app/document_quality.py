@@ -20,6 +20,26 @@ def ready_for_publication(document):
             and type(validation.get('total_pages')) is int and validation['total_pages'] > 0)
 
 
+def validated_publication_evidence(document):
+    """Expose only accepted pages when required facts can precede complete PDF extraction."""
+    if not isinstance(document, dict):
+        raise ValueError('Invalid progressive publication document')
+    if document.get('status') == 'extracted' and ready_for_publication(document):
+        return document
+    if (os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') != '1'
+            or document.get('validation_policy') != POLICY_VERSION):
+        return None
+    validation = document.get('validation', {})
+    total = validation.get('total_pages')
+    pages = [page for page in document.get('pages', []) if page.get('validation', {}).get('accepted') is True]
+    if type(total) is not int or total < 1 or not pages or any(
+            type(page.get('page')) is not int or not 1 <= page['page'] <= total for page in pages):
+        return None
+    return {**document, 'pages': pages, 'publication_coverage': {'status': 'partial',
+        'accepted_pages': len(pages), 'total_pages': total,
+        'unresolved_pages': validation.get('unresolved_pages', []), 'policy_version': POLICY_VERSION}}
+
+
 def page_quality(page, stage, original=None):
     """Require legible content and preserve native numeric evidence during escalation."""
     if (not isinstance(page, dict) or type(page.get('page')) is not int or page['page'] < 1

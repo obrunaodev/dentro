@@ -9,14 +9,14 @@ from urllib.parse import urlparse
 from .domain import Opportunity, publication_category
 from .evidence_text import (document_passages, governing_regime, governing_workplace,
                             opening_document, vacancy_context, workplace_locations, employment_passages, role_is_job)
-from .notice_details import summarize_notice, document_notice_matches, notice_issuer
+from .notice_details import summarize_notice, document_notice_matches, notice_issuer, notice_identifier
 from .lifecycle import lifecycle_for_observation
 from .research_context import context_for_observation, interest_pattern, shared_classification_observation
 from .notice_evidence import supporting_notice_documents, reconcile_notice_fields
 from .publication_geography import issuer_geography
-from .document_quality import ready_for_publication
+from .document_quality import validated_publication_evidence
 
-ASSESSMENT_VERSION = 12
+ASSESSMENT_VERSION = 13
 
 
 PATTERNS = {
@@ -223,12 +223,45 @@ def _document_review_reasons(observation, document, fields, evidence):
     return missing
 
 
+def _partial_publication_requirements(document, fields, lifecycle):
+    missing = []
+    # A later accepted page must not impersonate the opening heading while page 1
+    # is unreadable. Generic references to an older edital do not establish identity.
+    issuer = notice_issuer(document)
+    if not any(page['page'] == 1 for page in document['pages']) or not notice_identifier(document):
+        missing.append('validated_notice_identity')
+    if issuer is None or issuer['page'] not in (1, 2):
+        missing.append('validated_notice_issuer')
+    if fields['status'] != 'authorized' and (not lifecycle.get('registration_opens_at')
+            or not lifecycle.get('registration_closes_at') or lifecycle.get('conflicts')):
+        missing.append('validated_registration_period')
+    return missing
+
+
+def _field_evidence(document, fields, evidence, details, lifecycle):
+    proofs = {key: value for key, value in evidence.items() if key in
+              ('selection_kind', 'role_status', 'workplace', 'registration_deadline', 'authorization')}
+    proofs['regime'] = evidence.get('statutory' if fields['regime'] == 'statutory' else 'clt', [])
+    if details.get('issuer'):
+        proofs['institution'] = [details['issuer']]
+    if details.get('notice_id') and document.get('pages'):
+        proofs['notice_identity'] = [{'source_url': document['url'], 'page': document['pages'][0]['page'],
+                                      'value': details['notice_id']}]
+    proofs['registration_period'] = [entry for name in ('registration_opening', 'registration_deadline')
+                                      for entry in lifecycle['evidence'].get(name, [])]
+    return proofs
+
+
 def _document_assessment(observation, document, today, lifecycle_clock):
     fields, evidence = classify_document(observation, document, today)
     supporting = supporting_notice_documents(observation, document, normalized)
     facts = [classify_document(observation, entry, today) for entry in supporting]
     fields, evidence, conflicts = reconcile_notice_fields(fields, evidence, facts)
     missing = _document_review_reasons(observation, document, fields, evidence) + conflicts
+    lifecycle = lifecycle_for_observation(observation, document, fields['status'],
+                                           fields['registration_deadline'], lifecycle_clock)
+    if document.get('publication_coverage'):
+        missing += _partial_publication_requirements(document, fields, lifecycle)
     category = 'review'
     if not missing:
         candidate = Opportunity('', observation.get('title', ''), observation.get('institution') or '',
@@ -242,14 +275,20 @@ def _document_assessment(observation, document, today, lifecycle_clock):
                 for key, value in evidence.items()}
     details = (summarize_notice(observation, document, evidence, normalized)
                if (_opening_pdf(document) or document.get('act_isolated')) and opening_document(document, normalized) else None)
+    if details is not None:
+        if document.get('publication_coverage'):
+            details['processing_coverage'] = document['publication_coverage']
+        elif document.get('validation_policy') and type(document.get('validation', {}).get('total_pages')) is int:
+            details['processing_coverage'] = {'status': 'complete', 'accepted_pages': len(document['pages']),
+                                               'total_pages': document['validation']['total_pages']}
+        details['field_evidence'] = _field_evidence(document, fields, evidence, details, lifecycle)
     if details is not None and supporting:
         details['supporting_documents'] = [{'url': entry['url'], 'sha256': entry.get('sha256')}
                                            for entry in supporting]
     return {'fields': fields, 'evidence': evidence, 'missing': missing,
             'unknown_fields': ['registration_deadline'] if fields['registration_deadline'] is None and fields['status'] != 'authorized' else [],
             'details': details,
-            'lifecycle': lifecycle_for_observation(observation, document, fields['status'],
-                                                 fields['registration_deadline'], lifecycle_clock),
+            'lifecycle': lifecycle,
             'category': category, 'auto_publish': category in ('confirmed', 'unconfirmed'),
             'source_url': document['url'], 'version': ASSESSMENT_VERSION}
 
@@ -258,9 +297,13 @@ def _observation_documents(observation):
     supplied = observation.get('documents', [])
     if not isinstance(supplied, list) or any(not isinstance(document, dict) or not isinstance(document.get('url'), str) for document in supplied):
         raise ValueError('Invalid official observation documents')
-    documents = list({doc['url']: doc for doc in supplied
-                      if doc.get('status') == 'extracted' and ready_for_publication(doc)
-                      and doc.get('kind') not in ('exam', 'answer_key')}.values())
+    selected_url = observation.get('classification_document_url')
+    if selected_url is not None and not isinstance(selected_url, str):
+        raise ValueError('Invalid selected classification document')
+    candidates = [validated_publication_evidence(doc) for doc in supplied
+                  if (selected_url is None or doc['url'] == selected_url) and doc.get('status') in ('extracted', 'extracted_partial', 'waiting_vision', 'quarantined')
+                  and doc.get('kind') not in ('exam', 'answer_key')]
+    documents = list({doc['url']: doc for doc in candidates if doc is not None}.values())
     if authorization_row(observation):
         documents.append({'url': observation['workbook_url'], 'sheet': observation['sheet'], 'row': observation['row'],
                           'evidence': [{'passage': observation.get('excerpt', ''), 'page': None}]})

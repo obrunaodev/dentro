@@ -97,7 +97,10 @@ def refresh_pdf_text(document, extract=False, repo=None):
     if result is None:
         return document
     # Layout enrichment must not hide readable native pages while later batches are pending.
-    combined = {page['page']: page for page in document.get('pages', [])}
+    # A canonical progressive cache contains accepted evidence only. Legacy page
+    # text must not reappear in chat or classification after its validation failed.
+    combined = {} if result.get('engine') == 'progressive' else {
+        page['page']: page for page in document.get('pages', [])}
     for page in result['pages']:
         if page['text'].strip() or page['page'] not in combined:
             combined[page['page']] = page

@@ -4,11 +4,14 @@ import json
 import hashlib
 import os
 import re
+import math
 from pathlib import Path
 import tempfile
 from http.client import RemoteDisconnected
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+
+from pypdf import PdfReader
 
 from .document_quality import corroborates_vision
 from .pdf_text import ExtractionError, _bounded_output
@@ -21,6 +24,11 @@ class VisionServiceUnavailable(RuntimeError):
 
 class VisionResponseError(RuntimeError):
     """Retry malformed model responses within the document's attempt limit."""
+
+
+class VisionOutputLimit(VisionResponseError):
+    """Escalate a dense page to bounded image regions instead of repeating the same request."""
+    page = None
 
 
 def decode_vision_response(raw):
@@ -37,7 +45,7 @@ def decode_vision_response(raw):
     if not isinstance(message.get('content'), str):
         raise VisionResponseError('Vision response has no text content')
     if result.get('done_reason') == 'length':
-        raise VisionResponseError('Vision transcription reached its output limit')
+        raise VisionOutputLimit('Vision transcription reached its output limit')
     try:
         content = json.loads(message['content'])
     except ValueError as error:
@@ -115,14 +123,28 @@ def ocr_stage(path, number):
             'ocr_confidence': result['confidence']}
 
 
-def _vision_payload(path, number):
+def _vision_payload(path, number, part=0, parts=1):
     model = os.environ.get('DENTRO_VISION_MODEL')
     if not model:
         raise ExtractionError('Vision fallback is not configured')
     with tempfile.TemporaryDirectory(prefix='dentro-vision-') as folder:
         prefix = str(Path(folder) / 'page')
+        crop = []
+        if parts != 1:
+            if parts not in (2, 4) or type(part) is not int or not 0 <= part < parts:
+                raise ValueError('Invalid vision page region')
+            page = PdfReader(path).pages[number - 1]
+            width, height = float(page.mediabox.width), float(page.mediabox.height)
+            if int(page.get('/Rotate', 0)) % 180:
+                width, height = height, width
+            pixels = math.ceil(height / width * 2000)
+            overlap = math.ceil(pixels / parts * .05)
+            start = max(0, math.floor(part * pixels / parts) - overlap)
+            end = min(pixels, math.ceil((part + 1) * pixels / parts) + overlap)
+            crop = ['-scale-to-x', '2000', '-scale-to-y', '-1', '-x', '0', '-y', str(start),
+                    '-W', '2000', '-H', str(end - start)]
         _bounded_output(['pdftoppm', '-f', str(number), '-l', str(number), '-singlefile',
-                         '-scale-to', '2000', '-jpeg', '-jpegopt', 'quality=85', path, prefix])
+                         *(crop if crop else ['-scale-to', '2000']), '-jpeg', '-jpegopt', 'quality=85', path, prefix])
         body = Path(prefix + '.jpg').read_bytes()
     if len(body) > 2 * 1024 * 1024:
         raise ExtractionError('Rendered vision page exceeds its size limit')
@@ -145,34 +167,36 @@ def _verified_vision_page(path, number, content, model):
             'model': model, 'independent_verification': verified}
 
 
-def vision_stage(path, number):
+def vision_stage(path, number, parts=1):
     """Transcribe one page and independently corroborate its text with CPU OCR."""
+    if parts != 1:
+        outcome = vision_batch(path, [number], {str(number): parts})[0][1]
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
     base = os.environ.get('DENTRO_VISION_URL')
     if not base:
         raise ExtractionError('Vision fallback is not configured')
     payload = _vision_payload(path, number)
-    content = request_vision_transcription(base, payload)
+    try:
+        content = request_vision_transcription(base, payload)
+    except VisionOutputLimit as error:
+        error.page = number
+        raise
     return _verified_vision_page(path, number, content, payload['model'])
 
 
-def vision_batch(path, numbers):
-    """Prepare two pages before GPU admission and retain each response's independent outcome."""
-    if (not isinstance(path, str) or not isinstance(numbers, list) or not 1 <= len(numbers) <= 2
-            or any(type(number) is not int or number < 1 for number in numbers)):
-        raise ValueError('Invalid vision batch')
-    base = os.environ.get('DENTRO_VISION_URL')
-    if not base:
-        raise ExtractionError('Vision fallback is not configured')
-    requests = [_vision_payload(path, number) for number in numbers]
+def _read_vision_batch(base, requests):
     raw = _request_vision(base, {'requests': requests}, '/api/chat-batch', 1024 * 1024)
     try:
         envelope = json.loads(raw)
     except (ValueError, UnicodeDecodeError) as error:
         raise VisionResponseError('Invalid vision batch JSON') from error
-    if not isinstance(envelope, dict) or not isinstance(envelope.get('results'), list) or len(envelope['results']) != len(numbers):
+    if (not isinstance(envelope, dict) or not isinstance(envelope.get('results'), list)
+            or len(envelope['results']) != len(requests)):
         raise VisionResponseError('Invalid vision batch response count')
     outcomes = []
-    for number, response, request in zip(numbers, envelope['results'], requests):
+    for response in envelope['results']:
         try:
             if not isinstance(response, dict):
                 raise VisionResponseError('Invalid vision batch item')
@@ -180,8 +204,43 @@ def vision_batch(path, numbers):
                 raise VisionServiceUnavailable('Vision batch service unavailable')
             if 'response' not in response:
                 raise VisionResponseError('Invalid vision batch transcription')
-            content = decode_vision_response(json.dumps(response['response']))
-            outcomes.append((number, _verified_vision_page(path, number, content, request['model'])))
+            outcomes.append(decode_vision_response(json.dumps(response['response'])))
         except (VisionResponseError, VisionServiceUnavailable) as error:
-            outcomes.append((number, error))
+            outcomes.append(error)
+    return outcomes
+
+
+def vision_batch(path, numbers, parts=None):
+    """Render bounded regions before admission and independently validate each complete page."""
+    if (not isinstance(path, str) or not isinstance(numbers, list) or not 1 <= len(numbers) <= 2
+            or any(type(number) is not int or number < 1 for number in numbers)):
+        raise ValueError('Invalid vision batch')
+    parts = {} if parts is None else parts
+    if not isinstance(parts, dict) or any(type(count) is not int or count not in (1, 2, 4) for count in parts.values()):
+        raise ValueError('Invalid vision region counts')
+    base = os.environ.get('DENTRO_VISION_URL')
+    if not base:
+        raise ExtractionError('Vision fallback is not configured')
+    requests = [(number, _vision_payload(path, number, part, parts.get(str(number), 1)))
+                for number in numbers for part in range(parts.get(str(number), 1))]
+    collected = {number: [] for number in numbers}
+    for offset in range(0, len(requests), 2):
+        chunk = requests[offset:offset + 2]
+        results = _read_vision_batch(base, [request for _, request in chunk])
+        for (number, _), result in zip(chunk, results):
+            if isinstance(result, VisionOutputLimit):
+                result.page = number
+            collected[number].append(result)
+    outcomes = []
+    for number in numbers:
+        results = collected[number]
+        errors = [result for result in results if isinstance(result, Exception)]
+        if errors:
+            outcomes.append((number, next((error for error in errors if isinstance(error, VisionServiceUnavailable)), errors[0])))
+            continue
+        content = {'text': '\n\n'.join(result['text'] for result in results),
+                   'uncertain': any(result['uncertain'] for result in results)}
+        page = _verified_vision_page(path, number, content, requests[0][1]['model'])
+        page['vision_regions'] = len(results)
+        outcomes.append((number, page))
     return outcomes

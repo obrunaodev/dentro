@@ -28,9 +28,13 @@ def answer_question(question: str, documents: list[dict], *, ollama_url: str, mo
 
     if contest_facts is not None and not isinstance(contest_facts, dict):
         raise ValueError("Os dados do concurso devem ser um objeto.")
-    constraints = ''
+    incomplete = any(document.get('status') in ('extracted_partial', 'waiting_vision', 'quarantined')
+                     or document.get('validation', {}).get('unresolved_pages') for document in documents)
+    constraints = (' Há documentos com extração incompleta. Use somente as páginas disponíveis. '
+                   'Não afirme que uma informação não existe no edital inteiro; diga quando ela não consta nas páginas disponíveis.'
+                   if incomplete else '')
     if contest_facts is not None:
-        constraints = (" O órgão beneficiário deste concurso é " + json.dumps(contest_facts['institution'], ensure_ascii=False)
+        constraints += (" O órgão beneficiário deste concurso é " + json.dumps(contest_facts['institution'], ensure_ascii=False)
             + ". Não o confunda com o órgão que assinou a autorização. "
             + ("Os cargos específicos de TI NÃO ESTÃO CONFIRMADOS. Você deve dizer explicitamente que não há confirmação de TI; autorização de vagas gerais não comprova vagas de TI. "
                if contest_facts['role_status'] == 'unconfirmed' else '')

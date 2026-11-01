@@ -468,8 +468,10 @@ class LocalRepository:
         details = assessment.get('details')
         if not details or not details.get('notice_id') or not details.get('notice_url') or not details.get('notice_sha256'):
             return None
+        from .document_quality import validated_publication_evidence
         document = next((doc for doc in observation.get('documents', [])
-                         if doc['url'] == assessment.get('source_url') and doc.get('status') == 'extracted'), None)
+                         if doc['url'] == assessment.get('source_url')), None)
+        document = validated_publication_evidence(document) if document is not None else None
         if document is None:
             return None
         if document.get('relationship') == 'unassociated' or document_notice_matches(observation, document) is False:
@@ -710,9 +712,17 @@ class LocalRepository:
                 if type(quality_version) is not int or quality_version < 0:
                     raise ValueError('Invalid extraction policy version')
                 quality_field = self._json_field(db, 'source_runs.result', 'extraction_policy_version')
+                evidence_revision = result.get('extraction_evidence_revision')
+                if evidence_revision is not None and (not isinstance(evidence_revision, str)
+                        or len(evidence_revision) != 64):
+                    raise ValueError('Invalid extraction evidence revision')
+                revision_field = self._json_field(db, 'source_runs.result', 'extraction_evidence_revision')
+                revision_filter = f' AND {revision_field}=?' if evidence_revision is not None else ''
+                revision_params = (evidence_revision,) if evidence_revision is not None else ()
                 previous = db.execute(f'''SELECT id FROM source_runs WHERE {marker}=?
                     AND COALESCE(CAST({repaired_version} AS INTEGER),3)>=?{archive_filter}
-                    AND COALESCE(CAST({quality_field} AS INTEGER),0)>=?''', (*params, quality_version)).fetchone()
+                    AND COALESCE(CAST({quality_field} AS INTEGER),0)>=?{revision_filter}''',
+                    (*params, quality_version, *revision_params)).fetchone()
                 if previous:
                     return previous['id']
             summary = {key: value for key, value in result.items() if key != 'observations'}
