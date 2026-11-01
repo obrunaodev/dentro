@@ -319,12 +319,12 @@ class DocumentCollectionTest(unittest.TestCase):
         self.assertEqual(len(second['document_inventory']), 6)
         self.assertEqual(len([doc for doc in second['documents'] if doc.get('kind') == 'exam']), 6)
 
-    def test_invalid_discovery_queue_is_rejected_before_io(self):
+    def test_invalid_discovery_queue_is_pruned_before_io(self):
         cursor = {'pending': ['https://evil.example/edital'], 'visited': [], 'inventory': [], 'banks': []}
         with patch('backend.collectors.documents.fetch') as download:
-            with self.assertRaisesRegex(ValueError, 'cursor URL'):
-                enrich_observation(self.source, {'url': self.url}, discovery_cursor=cursor)
+            result = enrich_observation(self.source, {'url': self.url}, discovery_cursor=cursor)
         download.assert_not_called()
+        self.assertIsNone(result['discovery_cursor'])
 
     def test_history_accepts_registered_non_trt_official_source_and_rejects_unknown(self):
         focus = {'id': 'prodabel', 'title': 'PRODABEL', 'institution': 'PRODABEL', 'source_url': self.url,'source_definition':self.definition}

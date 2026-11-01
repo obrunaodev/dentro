@@ -76,6 +76,16 @@ class SourceAuthorityTest(unittest.TestCase):
         network.assert_not_called()
         self.assertIsNone(result['discovery_cursor'])
 
+    def test_unapproved_legacy_link_without_origin_does_not_block_valid_pending_work(self):
+        allowed = 'https://official.org.br/concurso/1/edital'
+        cursor = {'pending': ['https://news.org.br/concurso', allowed],
+                  'visited': [self.root], 'inventory': [], 'banks': []}
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'DENTRO_SOURCE_ARCHIVE': directory}), \
+                patch('backend.collectors.documents.fetch', return_value=b'<main>Concurso IPQ 01/2026.</main>') as network:
+            result = enrich_observation(self.source, self.context, discovery_cursor=cursor)
+        self.assertEqual([call.args[0] for call in network.call_args_list], [allowed])
+        self.assertIsNone(result['discovery_cursor'])
+
     def test_forged_unanchored_authority_and_social_allowlists_are_rejected(self):
         record = {'url': 'https://news.org.br/', 'role': 'organizer',
                   'discovered_from': 'https://untrusted.org.br/', 'evidence': 'Banca organizadora'}

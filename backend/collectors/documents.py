@@ -474,8 +474,7 @@ def _scoped_cursor(source, cursor, context):
                                            for child, parent in origins.items()):
         raise ValueError('Invalid discovery provenance')
     context['source_authorities'].extend(cursor.get('source_authorities', []))
-    if any(not permitted_url(source, url, context=context) and url not in origins
-           for url in cursor['pending']):
+    if any(not isinstance(url, str) for key in ('pending', 'visited') for url in cursor[key]):
         raise ValueError('Invalid discovery cursor URL')
     # Legacy cursors inherited arbitrary external links; authorization is required before resuming I/O.
     result = {**cursor, 'origins': dict(origins)}
