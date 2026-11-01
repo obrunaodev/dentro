@@ -40,6 +40,9 @@ def register_documents(repo, observations):
             # Only identity and provenance enter the queue registry, never entire PDF text.
             stored = {name: document[name] for name in ('id', 'url', 'title', 'archive_key', 'kind', 'media_type') if name in document}
             origin = origins[document['observation_url']]
+            db.execute('''INSERT INTO document_origins(digest,archive_key,url,publication_url)
+                VALUES (?,?,?,?) ON CONFLICT DO NOTHING''',
+                (key.split('/')[1], key, document['url'], document['observation_url']))
             stored['historical_research'] = origin.get('source_definition', {}).get('role') == 'history'
             if document.get('published_at'):
                 stored['published_at'] = document['published_at']
@@ -95,15 +98,17 @@ def dispatch_extraction(repo, queue, now):
     """Schedule unfinished extraction without resetting exhausted jobs or repeating complete PDFs."""
     if type(now) is not int or now < 0:
         raise ValueError('Invalid extraction dispatch time')
+    if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
+        upgrade_extraction_policy(repo)
     with repo.connection() as db:
         db.execute("""UPDATE worker_jobs SET priority=20 WHERE kind='extraction' AND state='queued' AND priority<20
             AND job_key IN (SELECT job_key FROM extraction_documents WHERE processed_pages>0
-                           AND status NOT IN ('extracted','scope_excluded'))""")
+                           AND status NOT IN ('extracted','scope_excluded','quarantined','waiting_vision'))""")
         pending = db.execute('''SELECT 1 FROM source_observations WHERE source_observations.rowid>
             (SELECT observation_id FROM extraction_scan WHERE id=1) LIMIT 1''').fetchone()
         rows = db.execute("""SELECT extraction_documents.archive_key,extraction_documents.job_key,extraction_documents.processed_pages FROM extraction_documents
             LEFT JOIN worker_jobs ON worker_jobs.job_key=extraction_documents.job_key
-            WHERE extraction_documents.status NOT IN ('extracted','scope_excluded') AND
+            WHERE extraction_documents.status NOT IN ('extracted','scope_excluded','quarantined','waiting_vision') AND
             (worker_jobs.state IS NULL OR worker_jobs.state IN ('succeeded','cancelled'))
             ORDER BY extraction_documents.updated_at,extraction_documents.archive_key LIMIT 200""").fetchall()
     if pending:
@@ -116,6 +121,21 @@ def dispatch_extraction(repo, queue, now):
             queue.enqueue('extraction', key, {'archive_key': row['archive_key']}, priority=20 if row['processed_pages'] else 10)
 
 
+def upgrade_extraction_policy(repo):
+    """Revalidate legacy documents once per policy without resetting old failed job identities."""
+    from .document_quality import POLICY_VERSION
+    prefix = f'extraction:v{POLICY_VERSION}:'
+    with repo.connection() as db:
+        rows = db.execute('''SELECT archive_key,job_key FROM extraction_documents
+            WHERE job_key NOT LIKE ? AND status<>'scope_excluded' ORDER BY updated_at LIMIT 200''', (prefix + '%',)).fetchall()
+        for row in rows:
+            key = prefix + hashlib.sha256(row['archive_key'].encode()).hexdigest()
+            db.execute("""UPDATE worker_jobs SET state='cancelled',last_error='Superseded extraction policy'
+                WHERE job_key=? AND state='queued'""", (row['job_key'],))
+            db.execute("UPDATE extraction_documents SET job_key=?,status='pending' WHERE archive_key=?",
+                       (key, row['archive_key']))
+
+
 def extract_archive(repo, job):
     """Persist per-page progress; no-progress failures use the queue's bounded retry policy."""
     _validate_archive_job(job)
@@ -124,6 +144,8 @@ def extract_archive(repo, job):
         row = db.execute('SELECT * FROM extraction_documents WHERE archive_key=?',
                          (job['payload']['archive_key'],)).fetchone()
     if row is None:
+        return None
+    if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1' and job['job_key'] != row['job_key']:
         return None
     document = json.loads(row['document'])
     context = {'url': document['url'], 'title': document['title']}
@@ -135,17 +157,24 @@ def extract_archive(repo, job):
             db.execute("UPDATE extraction_documents SET status='scope_excluded',updated_at=? WHERE archive_key=?",
                        (int(time.time()), row['archive_key']))
         return None
-    document = refresh_pdf_text(document, extract=True)
+    progressive = os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1'
+    if progressive:
+        from .document_pipeline import advance_document
+        document = advance_document(repo, job, document)
+    else:
+        document = refresh_pdf_text(document, extract=True)
     if 'extraction_version' not in document:
         raise ValueError('Archived PDF is unavailable for extraction')
     data = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
     root = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(data / 'source-archive')))
     total = len(PdfReader(str(root / row['archive_key'])).pages)
-    readable = {page['page'] for page in document['pages'] if not page_needs_ocr(page['text'])
+    readable = {page['page'] for page in document['pages'] if page.get('validation', {}).get('accepted')
+                or not page_needs_ocr(page['text'])
                 or page.get('extraction_method') == 'ocr'
                 or page.get('extraction_method') == 'docling' and page['text'].strip()}
     unresolved = sorted(set(range(1, total + 1)) - readable)
-    status = document['status'] if not unresolved else 'extracted_partial' if readable else 'needs_ocr'
+    status = (document['status'] if progressive else
+              document['status'] if not unresolved else 'extracted_partial' if readable else 'needs_ocr')
     with repo.connection() as db:
         verify_lease(db, job)
         db.execute('''UPDATE extraction_documents SET status=?,readable_pages=?,total_pages=?,processed_pages=?,
@@ -156,7 +185,7 @@ def extract_archive(repo, job):
         if os.environ.get('DENTRO_SEMANTIC_URL'):
             JobQueue(repo).enqueue('semantic_index', 'semantic:' + hashlib.sha256(row['archive_key'].encode()).hexdigest(),
                                   {'archive_key': row['archive_key']}, priority=20)
-    return {'status': 'failed' if status != 'extracted' and len(document['pages']) <= row['processed_pages']
+    return {'status': 'failed' if not progressive and status != 'extracted' and len(document['pages']) <= row['processed_pages']
             and len(readable) <= row['readable_pages'] else status,
             'readable_pages': len(readable), 'total_pages': total, 'unresolved_pages': unresolved,
             'extraction_version': EXTRACTION_VERSION}
@@ -181,7 +210,7 @@ def reassess_archive(repo, archive_key, job):
     for row in rows:
         observation = json.loads(row['payload'])
         authorized = {document['url'] for document in official_documents([observation])}
-        observation['documents'] = [refresh_pdf_text(document) if document['url'] in authorized
+        observation['documents'] = [refresh_pdf_text(document, repo=repo) if document['url'] in authorized
                                    else document for document in observation.get('documents', [])]
         repo.record_source_run(row['source_id'], {'source': row['source_id'], 'status': 'partial',
             'checked_at': row['checked_at'], 'collection_mode': 'reclassification',
@@ -200,7 +229,7 @@ def index_archive(repo, job):
                          (job['payload']['archive_key'],)).fetchone()
     if row is None:
         return None
-    document = refresh_pdf_text(json.loads(row['document']))
+    document = refresh_pdf_text(json.loads(row['document']), repo=repo)
     passages = list(document_passages([document]))
     if not passages:
         raise ValueError('No recovered passages available for semantic indexing')
@@ -222,5 +251,8 @@ def extraction_summary(repo):
             SUM(total_pages) AS total_pages FROM extraction_documents WHERE status<>'scope_excluded' GROUP BY status''').fetchall()
         dead = db.execute("SELECT COUNT(*) AS count FROM worker_jobs WHERE kind='extraction' AND state='dead'").fetchone()['count']
         indexing = db.execute("SELECT state,COUNT(*) AS documents FROM worker_jobs WHERE kind='semantic_index' GROUP BY state").fetchall()
+        pipeline = db.execute('SELECT state,COUNT(*) AS documents FROM document_processing GROUP BY state').fetchall()
+    from .storage_pressure import collection_pressure
     return {'statuses': [dict(row) for row in rows], 'failed_jobs': dead,
-            'semantic_indexing': [dict(row) for row in indexing]}
+            'semantic_indexing': [dict(row) for row in indexing],
+            'pipeline': [dict(row) for row in pipeline], 'download_pressure': collection_pressure(repo)}

@@ -23,6 +23,10 @@ def dispatch(repo, now=None):
     if not isinstance(now, datetime) or now.tzinfo is None:
         raise ValueError('Dispatcher time must include a timezone')
     queue = JobQueue(repo, clock=lambda: now.timestamp())
+    if os.environ.get('DENTRO_STORED_COVERAGE') == '1':
+        previous = queue.get('catalog_metrics')
+        if previous is None or previous['state'] == 'succeeded' and now.timestamp() - previous['updated_at'] >= 300:
+            queue.enqueue('catalog_metrics', 'catalog_metrics', {}, priority=10)
     dispatch_extraction(repo, queue, int(now.timestamp()))
     active = {entry['id']: entry for entry in configured_targets(repo)}
     due = set(due_sources(repo, now))

@@ -57,6 +57,11 @@ def _bounded_output(command: list[str], timeout=60) -> bytes:
 
 def extract_pdf(path: str) -> tuple[str, list[dict]]:
     """Extract page-indexed text and recover sparse pages with bounded CPU OCR."""
+    return _recover_pages(path, [page['text'] for page in native_pdf_pages(path)])
+
+
+def native_pdf_pages(path: str) -> list[dict]:
+    """Read the native text layer without invoking OCR or loading document models."""
     if not isinstance(path, str) or not path:
         raise ValueError("Invalid PDF path")
     executable = shutil.which('pdftotext')
@@ -73,7 +78,8 @@ def extract_pdf(path: str) -> tuple[str, list[dict]]:
     pages = output.decode('utf-8', errors='replace').split('\f')
     if pages and not pages[-1].strip():
         pages.pop()
-    return _recover_pages(path, pages)
+    return [{'page': number, 'text': text.strip(), 'extraction_method': 'native'}
+            for number, text in enumerate(pages, 1)]
 
 
 def _recover_pages(path, pages):

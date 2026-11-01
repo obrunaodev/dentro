@@ -56,8 +56,12 @@ export interface CatalogItem {
 }
 
 export interface CollectionCoverage {
+  snapshot_ready?: boolean;
+  snapshot_updated_at?: number;
   extraction?: { statuses: { status: string; documents: number; readable_pages: number | null; total_pages: number | null }[]; failed_jobs: number;
-    semantic_indexing?: { state: string; documents: number }[] };
+    semantic_indexing?: { state: string; documents: number }[];
+    pipeline?: { state: string; documents: number }[];
+    download_pressure?: { paused: boolean; reason: string | null; pending_documents: number; maximum_pending_documents: number; free_bytes: number; reserve_bytes: number } };
   catalog_revision?: string | null;
   configured_sources?: number;
   gaps?: { source_id: string; label: string; status: 'pending' | 'failed' | 'partial' | 'missing'; limitation: string }[];

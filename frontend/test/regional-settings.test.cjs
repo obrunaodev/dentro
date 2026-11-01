@@ -21,6 +21,21 @@ function loadTypeScript(filename) {
   return exported;
 }
 
+test('explains quarantine, separate vision waits, and automatic storage backpressure', () => {
+  const { DocumentProcessingNotices } = loadTypeScript(path.join(__dirname, '../src/collection-coverage.tsx'));
+  const extraction = { statuses: [], failed_jobs: 0,
+    pipeline: [{ state: 'quarantined', documents: 3 }, { state: 'waiting_vision', documents: 2 }],
+    download_pressure: { paused: true } };
+  const markup = renderToStaticMarkup(React.createElement(DocumentProcessingNotices, { extraction }));
+  assert.match(markup, /3 arquivos preservados para investigação/);
+  assert.match(markup, /não são publicados como leitura concluída/);
+  assert.match(markup, /Aguardando leitura visual: 2 documentos/);
+  assert.match(markup, /Novos downloads pausados/);
+  assert.match(markup, /retoma automaticamente/);
+  assert.equal(renderToStaticMarkup(React.createElement(DocumentProcessingNotices,
+    { extraction: { statuses: [], failed_jobs: 0 } })), '');
+});
+
 const state = (code, cities = []) => ({ code, name: code, cities });
 const city = id => ({ id, name: `Cidade ${id}` });
 const research = { branches: ['legislative', 'judiciary'], search_terms: ['expressão de busca'], role_terms: ['cargo escolhido'] };

@@ -8,6 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
+from urllib.error import HTTPError
 
 from .collection import configured_targets, collect_configured
 from collectors.history import collect_history
@@ -25,6 +26,9 @@ from .scheduler import _run_source, run_backfill_once, run_history_due, backfill
 from .snapshot import export_snapshot
 from .extraction_jobs import extract_archive, scan_archives, index_archive
 from .publication_jobs import reassess_publication
+from .catalog_metrics import refresh_metrics
+from .document_pipeline import advance_vision
+from .document_links import collect_document_link
 
 
 def _heartbeat(queue, job, stopping, seconds):
@@ -38,38 +42,32 @@ def _heartbeat(queue, job, stopping, seconds):
 
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
-    if not isinstance(job, dict) or job.get('kind') not in ('collection', 'history', 'coverage', 'discovery', 'source_validation', 'research', 'source_assessment', 'source_repair', 'extraction', 'extraction_scan', 'semantic_index', 'publication_reassessment'):
+    handlers = {'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
+                'document_links': collect_document_link, 'semantic_index': index_archive,
+                'extraction_scan': scan_archives, 'research': select_research_sources,
+                'extraction': extract_archive, 'publication_reassessment': reassess_publication}
+    source_handlers = {'source_repair': repair_source, 'source_assessment': assess_source,
+                       'source_validation': validate_candidate, 'coverage': check_source, 'discovery': discover_target}
+    if not isinstance(job, dict) or job.get('kind') not in {*handlers, *source_handlers, 'collection', 'history'}:
         raise ValueError('Unsupported worker job')
-    if job['kind'] == 'publication_reassessment':
-        result = reassess_publication(repo, job)
-        if result is not None:
+    if job['kind'] in handlers:
+        result = handlers[job['kind']](repo, job)
+        if result is not None and (job['kind'] == 'publication_reassessment'
+                or job['kind'] == 'extraction' and result['status'] == 'extracted'):
             export_snapshot(repo, snapshot_path)
         return result
-    if job['kind'] == 'semantic_index':
-        return index_archive(repo, job)
-    if job['kind'] == 'extraction':
-        result = extract_archive(repo, job)
-        if result is not None and result['status'] == 'extracted':
-            export_snapshot(repo, snapshot_path)
-        return result
-    if job['kind'] == 'extraction_scan':
-        return scan_archives(repo, job)
-    if job['kind'] == 'source_repair':
-        return repair_source(repo, job['payload']['source_id'], job)
-    if job['kind'] == 'source_assessment':
-        return assess_source(repo, job['payload']['source_id'], job)
-    if job['kind'] == 'research':
-        return select_research_sources(repo, job)
-    if job['kind'] == 'discovery':
-        return discover_target(repo, job['payload']['target_id'], job)
-    if job['kind'] == 'source_validation':
-        return validate_candidate(repo, job['payload']['source_id'], job)
-    if job['kind'] == 'coverage':
-        return check_source(repo, job['payload']['source_id'], job)
+    if job['kind'] in source_handlers:
+        key = 'target_id' if job['kind'] == 'discovery' else 'source_id'
+        return source_handlers[job['kind']](repo, job['payload'][key], job)
     if job['kind'] == 'history':
         if 'opportunity_id' in job['payload']:
             return run_requested_history(repo, job, snapshot_path)
         return run_history_due(repo, snapshot_path, job_lease=job)
+    return run_collection_job(repo, job, snapshot_path, collector)
+
+
+def run_collection_job(repo, job, snapshot_path, collector):
+    """Execute one current source subscription without losing its daily or historical checkpoint."""
     source = job['payload']['source_id']
     if source not in {entry['id'] for entry in configured_targets(repo)}:
         return None
@@ -112,6 +110,12 @@ def process_job(repo, queue, job, snapshot_path, collector=collect_configured, l
     heartbeat = threading.Thread(target=_heartbeat, args=(queue, job, stopping, lease_seconds), daemon=True)
     heartbeat.start()
     try:
+        if job['kind'] in ('collection', 'history', 'document_links') and os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
+            from .storage_pressure import collection_pressure
+            pressure = collection_pressure(repo)
+            if pressure['paused']:
+                queue.defer(job, pressure['reason'])
+                return 'deferred'
         result = execute_job(repo, job, snapshot_path, collector)
         if result is None:
             queue.cancel(job)
@@ -122,10 +126,21 @@ def process_job(repo, queue, job, snapshot_path, collector=collect_configured, l
         return 'retry' if failed else 'succeeded'
     except LeaseLost:
         return 'lease_lost'
+    except HTTPError as error:
+        try:
+            if job['kind'] == 'document_vision' and error.code == 503:
+                queue.defer(job, 'GPU admission unavailable', delay=30)
+                return 'deferred'
+            _fail_job(repo, queue, job, f'HTTP {error.code}')
+            return 'retry'
+        except LeaseLost:
+            return 'lease_lost'
+        finally:
+            error.close()
     except Exception as exc:
         # Worker boundaries contain network/database failures; they must leave an observable bounded retry.
         try:
-            queue.finish(job, type(exc).__name__)
+            _fail_job(repo, queue, job, type(exc).__name__)
         except LeaseLost:
             return 'lease_lost'
         return 'retry'
@@ -134,10 +149,17 @@ def process_job(repo, queue, job, snapshot_path, collector=collect_configured, l
         heartbeat.join(timeout=2)
 
 
+def _fail_job(repo, queue, job, reason):
+    if job['kind'] == 'document_vision' and job['attempts'] >= job['max_attempts']:
+        from .document_pipeline import quarantine_vision_failure
+        quarantine_vision_failure(repo, job, reason)
+    queue.finish(job, reason)
+
+
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation', 'agent', 'extraction', 'publication'), required=True)
+    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation', 'agent', 'extraction', 'publication', 'vision', 'metrics', 'download'), required=True)
     parser.add_argument('--concurrency', type=int, default=1)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
@@ -147,10 +169,11 @@ def main():
     repo = open_repository(data, os.environ.get('DATABASE_URL'))
     queue = JobQueue(repo)
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
-    kinds = {'collection': ['collection', 'history'], 'coverage': ['coverage'],
+    kinds = {'collection': ['collection', 'history'], 'download': ['document_links'], 'coverage': ['coverage'],
              'discovery': ['discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
              'extraction': ['extraction', 'extraction_scan', 'semantic_index'],
-             'publication': ['publication_reassessment']}[args.kind]
+             'publication': ['publication_reassessment'], 'vision': ['document_vision'],
+             'metrics': ['catalog_metrics']}[args.kind]
     stopping, running = threading.Event(), set()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
     signal.signal(signal.SIGINT, lambda *_: stopping.set())

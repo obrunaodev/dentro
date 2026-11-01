@@ -46,9 +46,17 @@ def relevant_pdf(url, label=''):
 
 
 
-def extract_pdf(body):
+def extract_pdf(body, defer_allowed=True):
     module_name = 'backend.app.pdf_text' if __package__.startswith('backend.') else 'app.pdf_text'
     module = importlib.import_module(module_name)
+    if defer_allowed and os.environ.get('DENTRO_DEFER_PDF_EXTRACTION') == '1':
+        from pathlib import Path
+        refresh_module = importlib.import_module(module_name.replace('pdf_text', 'pdf_refresh'))
+        cache = Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'pdf-text-cache' / (hashlib.sha256(body).hexdigest() + '-v3.json.gz')
+        cached = refresh_module._read_cache(cache)
+        if cached is not None and cached.get('validation', {}).get('policy_version'):
+            return cached['status'], cached['pages']
+        return 'pending', []
     fd, path = tempfile.mkstemp(suffix='.pdf')
     try:
         with os.fdopen(fd, 'wb') as stream:
@@ -295,7 +303,8 @@ def read_document(source, url, context=None, discovered_from=None):
         module_name = 'backend.app.pdf_text' if __package__.startswith('backend.') else 'app.pdf_text'
         extraction_error = importlib.import_module(module_name).ExtractionError
         try:
-            status, pages = extract_pdf(body)
+            status, pages = (extract_pdf(body, defer_allowed=False) if is_act or config.get('page_field')
+                             else extract_pdf(body))
         except (OSError, extraction_error) as exc:
             return {'url': url, 'sha256': digest, 'archive_key': archive_key,
                     'media_type': media_type,

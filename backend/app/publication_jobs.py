@@ -48,7 +48,7 @@ def reassess_publication(repo, job):
         return None
     observation = json.loads(row['payload'])
     permitted = {document['url'] for document in official_documents([observation])}
-    observation['documents'] = [refresh_pdf_text(document) if document['url'] in permitted else document
+    observation['documents'] = [refresh_pdf_text(document, repo=repo) if document['url'] in permitted else document
                                 for document in observation.get('documents', [])]
     observation['related_publications'] = _linked_publications(repo, job['payload']['observation_id'])
     run = repo.record_source_run(row['source_id'], {'source': row['source_id'], 'status': 'partial',
@@ -71,7 +71,7 @@ def _linked_publications(repo, observation_id):
     # observation is only a candidate: the classifier still requires the exact edital and issuer.
     for document in official_documents(ordered):
         origin = next(entry for entry in reversed(ordered) if entry['url'] == document['observation_url'])
-        document = refresh_pdf_text(document)
+        document = refresh_pdf_text(document, repo=repo)
         result.append({key: origin[key] for key in ('url', 'title', 'source_authorities', 'diary_origin') if key in origin}
                       | {'documents': [document], 'origin_observation_id': origin['id']})
     return result

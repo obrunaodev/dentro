@@ -21,7 +21,7 @@ def _read_cache(cache):
     if len(raw) > 16 * 1024 * 1024:
         raise ExtractionError('Cached PDF text exceeded its size limit')
     result = json.loads(raw)
-    if (not isinstance(result, dict) or result.get('status') not in ('extracted', 'extracted_partial', 'needs_ocr')
+    if (not isinstance(result, dict) or result.get('status') not in ('extracted', 'extracted_partial', 'needs_ocr', 'quarantined', 'waiting_vision')
             or not isinstance(result.get('pages'), list) or any(not isinstance(page, dict)
                 or type(page.get('page')) is not int or not isinstance(page.get('text'), str) for page in result['pages'])):
         raise ExtractionError('Invalid cached PDF text')
@@ -57,7 +57,7 @@ def _extract_archive(source, cache, digest):
     return result
 
 
-def refresh_pdf_text(document, extract=False):
+def refresh_pdf_text(document, extract=False, repo=None):
     """Upgrade authorized originals while retaining page subsets and immutable raw archives."""
     if not isinstance(document, dict) or type(extract) is not bool:
         raise ValueError('Invalid authorized PDF')
@@ -84,6 +84,16 @@ def refresh_pdf_text(document, extract=False):
                 result = _extract_archive(source, cache, digest)
     else:
         result = _read_cache(cache)
+    if result is None and repo is not None:
+        from .document_pipeline import stored_document, write_document_cache
+        cache.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        with cache.with_suffix('.pipeline-lock').open('a+b') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            result = _read_cache(cache)
+            if result is None:
+                result = stored_document(repo, digest)
+                if result is not None:
+                    write_document_cache(cache, result)
     if result is None:
         return document
     # Layout enrichment must not hide readable native pages while later batches are pending.
@@ -95,4 +105,6 @@ def refresh_pdf_text(document, extract=False):
     if document.get('kind') == 'gazette_page' and document.get('pages'):
         selected = {page['page'] for page in document['pages']}
         pages = [page for page in pages if page['page'] in selected]
-    return {**document, 'pages': pages, 'status': result['status'], 'extraction_version': EXTRACTION_VERSION}
+    return {**document, 'pages': pages, 'status': result['status'], 'extraction_version': EXTRACTION_VERSION,
+            **({'validation': result['validation'], 'validation_policy': result['validation']['policy_version']}
+               if 'validation' in result else {})}

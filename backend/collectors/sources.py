@@ -1,10 +1,12 @@
 """Fetch user-configured public sources in archived, resumable bounded batches."""
 
 import hashlib
+import fcntl
 import json
 import os
 import re
 import tempfile
+import shutil
 from datetime import date, datetime, timedelta, timezone
 from http.client import HTTPException
 from http.cookiejar import CookieJar
@@ -80,16 +82,33 @@ def archive_response(source_id, body, digest):
     folder.mkdir(mode=0o700, exist_ok=True)
     folder.chmod(0o700)
     key = f"{source_id}/{digest}"
-    fd, temporary = tempfile.mkstemp(dir=folder, prefix=".pending-")
-    try:
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(body)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(temporary, root / key)
-    finally:
-        if os.path.exists(temporary):
-            os.unlink(temporary)
+    objects = root / '.objects'
+    objects.mkdir(mode=0o700, exist_ok=True)
+    # Aliases preserve each source's archive identity while identical bytes occupy one inode.
+    with (objects / '.write-lock').open('a+b') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        canonical = objects / digest
+        if not canonical.exists():
+            reserve = int(os.environ.get('DENTRO_DOWNLOAD_RESERVE_BYTES', str(2 * 1024 ** 3)))
+            if reserve < 0:
+                raise ValueError('Invalid archive disk reserve')
+            if shutil.disk_usage(root).free < reserve + len(body):
+                raise OSError('Archive disk reserve reached')
+            fd, temporary = tempfile.mkstemp(dir=objects, prefix='.pending-')
+            try:
+                with os.fdopen(fd, 'wb') as stream:
+                    stream.write(body)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(temporary, canonical)
+            finally:
+                if os.path.exists(temporary):
+                    os.unlink(temporary)
+        elif hashlib.sha256(canonical.read_bytes()).hexdigest() != digest:
+            raise ValueError('Canonical archive failed integrity verification')
+        destination = root / key
+        if not destination.exists():
+            os.link(canonical, destination)
     return key
 
 

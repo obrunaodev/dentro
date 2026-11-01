@@ -14,8 +14,9 @@ from .lifecycle import lifecycle_for_observation
 from .research_context import context_for_observation, interest_pattern, shared_classification_observation
 from .notice_evidence import supporting_notice_documents, reconcile_notice_fields
 from .publication_geography import issuer_geography
+from .document_quality import ready_for_publication
 
-ASSESSMENT_VERSION = 11
+ASSESSMENT_VERSION = 12
 
 
 PATTERNS = {
@@ -258,7 +259,8 @@ def _observation_documents(observation):
     if not isinstance(supplied, list) or any(not isinstance(document, dict) or not isinstance(document.get('url'), str) for document in supplied):
         raise ValueError('Invalid official observation documents')
     documents = list({doc['url']: doc for doc in supplied
-                      if doc.get('status') == 'extracted' and doc.get('kind') not in ('exam', 'answer_key')}.values())
+                      if doc.get('status') == 'extracted' and ready_for_publication(doc)
+                      and doc.get('kind') not in ('exam', 'answer_key')}.values())
     if authorization_row(observation):
         documents.append({'url': observation['workbook_url'], 'sheet': observation['sheet'], 'row': observation['row'],
                           'evidence': [{'passage': observation.get('excerpt', ''), 'page': None}]})

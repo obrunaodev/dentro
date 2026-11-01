@@ -1,0 +1,289 @@
+import gzip
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import tempfile
+import time
+import textwrap
+import unittest
+import uuid
+from unittest.mock import patch
+from urllib.error import HTTPError, URLError
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+from collectors.sources import archive_response
+from app.coverage_cache import CollectionCoverageCache
+from app.catalog_metrics import refresh_metrics, stored_metrics
+from app.document_pipeline import advance_vision, stored_document
+from app.document_quality import page_quality, corroborates_vision
+from app.extraction_jobs import register_documents, dispatch_extraction, extract_archive
+from app.job_queue import JobQueue, LeaseLost
+from app.pdf_refresh import refresh_pdf_text
+from app.pdf_text import ExtractionError, _bounded_output
+from app.repository import LocalRepository
+from app.storage_pressure import collection_pressure
+from app.worker import process_job
+from app.document_links import collect_document_link
+from app.document_quality import ready_for_publication
+
+FIXTURES = Path(__file__).resolve().parents[2] / 'tests/fixtures/collectors'
+
+
+class PageQualityTest(unittest.TestCase):
+    def test_archived_full_pdf_cannot_publish_with_only_a_legacy_extracted_flag(self):
+        doc = {'archive_key': 'fixture/' + 'a' * 64, 'media_type': 'application/pdf', 'status': 'extracted'}
+        with patch.dict(os.environ, {'DENTRO_REQUIRE_VALIDATED_PDF': '1'}):
+            self.assertFalse(ready_for_publication(doc))
+            self.assertTrue(ready_for_publication({**doc, 'validation_policy': 1,
+                'validation': {'unresolved_pages': [], 'accepted_pages': 1, 'total_pages': 1}}))
+    def test_native_text_does_not_hide_a_large_image_or_missing_numbers(self):
+        page = {'page': 1, 'text': 'Official information with sufficiently long readable native text on this page.'}
+        for check in ({'large_image_region': True}, {'missing_numeric_tokens': ['5000']}):
+            self.assertFalse(page_quality({**page, 'native_verification': check}, 'native')['accepted'])
+
+    def test_damaged_text_and_columns_require_escalation(self):
+        for text in ('texto (cid:123) ilegível com letras suficientes',
+                     'Cargo   Vagas   Salário\nAnalista   2   5000'):
+            self.assertFalse(page_quality({'page': 1, 'text': text}, 'native')['accepted'])
+
+    def test_numeric_evidence_cannot_disappear_during_layout_recovery(self):
+        original = {'page': 1, 'text': 'Cargo de analista com remuneração mensal prevista de 5000 reais.'}
+        candidate = {**original, 'text': original['text'].replace('5000', '500')}
+        self.assertEqual(page_quality(candidate, 'layout', original)['reason'], 'numeric_evidence_missing')
+
+    def test_model_confidence_is_not_independent_verification(self):
+        page = {'page': 1, 'text': 'Texto perfeitamente legível com informações do documento público.'}
+        self.assertFalse(page_quality(page, 'vision')['accepted'])
+        self.assertFalse(corroborates_vision('Salário de 9000 reais para o cargo de analista',
+            {'text': 'Salário de 5000 reais para o cargo de analista', 'confidence': 99}))
+
+
+class ProgressiveDocumentTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        env = patch.dict(os.environ, {'DENTRO_DATA_DIR': folder.name,
+            'DENTRO_PROGRESSIVE_EXTRACTION': '1', 'DENTRO_DOWNLOAD_RESERVE_BYTES': '0'})
+        env.start(); self.addCleanup(env.stop)
+        self.repo = LocalRepository(str(self.root / 'test.sqlite'))
+        self.queue = JobQueue(self.repo)
+
+    def register(self, fixture=None, source='fixture', url='https://publisher.example/notice.pdf', text=None):
+        if fixture is None:
+            writer = PdfWriter()
+            for _ in range(2):
+                page = writer.add_blank_page(width=595, height=842)
+                font = DictionaryObject({NameObject('/Type'): NameObject('/Font'),
+                    NameObject('/Subtype'): NameObject('/Type1'), NameObject('/BaseFont'): NameObject('/Helvetica')})
+                page[NameObject('/Resources')] = DictionaryObject({NameObject('/Font'): DictionaryObject({NameObject('/F1'): font})})
+                content = DecodedStreamObject()
+                literal = 'Official notice with sufficient readable native text to verify the complete page.' if text is None else text
+                lines = ' T* '.join('(' + line + ') Tj' for line in textwrap.wrap(literal, width=75,
+                    break_long_words=False, break_on_hyphens=False))
+                content.set_data(('BT /F1 12 Tf 10 700 Td 16 TL ' + lines + ' ET').encode())
+                page[NameObject('/Contents')] = writer._add_object(content)
+            output = io.BytesIO(); writer.write(output); body = output.getvalue()
+        else:
+            body = (FIXTURES / fixture).read_bytes()
+        key = archive_response(source, body, hashlib.sha256(body).hexdigest())
+        document = {'url': url, 'title': 'Edital', 'archive_key': key, 'media_type': 'application/pdf',
+                    'kind': 'edital', 'sha256': key.split('/')[1], 'status': 'pending', 'pages': []}
+        register_documents(self.repo, [{'url': 'https://publisher.example/', 'title': 'Diário', 'documents': [document]}])
+        return document
+
+    def step(self):
+        dispatch_extraction(self.repo, self.queue, int(time.time()) + 100)
+        job = self.queue.claim(['extraction'])
+        self.assertIsNotNone(job)
+        result = extract_archive(self.repo, job)
+        self.queue.finish(job)
+        return result
+
+    def test_real_native_pdf_is_validated_without_loading_layout_or_vision(self):
+        document = self.register()
+        result = self.step()
+        self.assertEqual(result['status'], 'extracted')
+        with self.repo.connection() as db:
+            stages = [row['stage'] for row in db.execute('SELECT DISTINCT stage FROM document_page_versions')]
+        self.assertEqual(stages, ['native'])
+        stored = stored_document(self.repo, document['sha256'])
+        self.assertEqual(stored['validation']['accepted_pages'], 2)
+        self.assertTrue((self.root / 'source-archive' / document['archive_key']).exists())
+
+    def test_missing_disposable_cache_is_rebuilt_from_database(self):
+        document = self.register(); self.step()
+        cache = self.root / 'pdf-text-cache' / (document['sha256'] + '-v3.json.gz')
+        cache.unlink()
+        result = refresh_pdf_text(document, repo=self.repo)
+        self.assertEqual(result['status'], 'extracted')
+        self.assertEqual(len(result['pages']), 2)
+        self.assertTrue(cache.exists())
+
+    def test_deferred_collection_restores_validated_evidence_without_repeating_extraction(self):
+        document = self.register(); self.step()
+        cache = self.root / 'pdf-text-cache' / (document['sha256'] + '-v3.json.gz')
+        cache.unlink()
+        with patch.dict(os.environ, {'DENTRO_REQUIRE_VALIDATED_PDF': '1'}):
+            run = self.repo.record_source_run('fixture', {'status': 'partial', 'checked_at': '2026-11-01T10:00:00Z',
+                'observations': [{'url': 'https://publisher.example/', 'title': 'Publication', 'documents': [document]}]})
+        stored = self.repo.source_observations(run)[0]['documents'][0]
+        self.assertEqual(stored['status'], 'extracted')
+        self.assertEqual(stored['validation_policy'], 1)
+        self.assertEqual(stored['validation']['accepted_pages'], 2)
+        self.assertEqual(len(stored['pages']), 2)
+
+    def test_duplicate_urls_share_physical_bytes_and_page_extraction(self):
+        first = self.register()
+        second = self.register(source='another', url='https://publisher.example/another.pdf')
+        with patch('app.pdf_text._bounded_output', wraps=_bounded_output) as process:
+            self.step(); self.step()
+        native_calls = [call for call in process.call_args_list if Path(call.args[0][0]).name == 'pdftotext']
+        self.assertEqual(len(native_calls), 1)
+        paths = [self.root / 'source-archive' / document['archive_key'] for document in (first, second)]
+        self.assertEqual(paths[0].stat().st_ino, paths[1].stat().st_ino)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) AS n FROM document_origins').fetchone()['n'], 2)
+
+    def test_scanned_page_resumes_from_native_to_layout_then_real_ocr(self):
+        document = self.register('scanned_official_act.pdf')
+        self.assertEqual(self.step()['status'], 'extracted_partial')
+        with patch('app.layout_engine.convert_pages', side_effect=ExtractionError('Unavailable layout runtime')):
+            self.assertEqual(self.step()['status'], 'extracted_partial')
+        result = self.step()
+        self.assertEqual(result['status'], 'extracted')
+        pages = refresh_pdf_text(document)['pages']
+        self.assertTrue(all(page['extraction_method'] == 'ocr' for page in pages))
+
+    def prepare_vision(self):
+        document = self.register('scanned_official_act.pdf')
+        self.step()
+        with patch('app.layout_engine.convert_pages', side_effect=ExtractionError('Unsupported layout')):
+            self.step()
+        with patch('app.pdf_ocr.shutil.which', return_value=None):
+            self.assertEqual(self.step()['status'], 'waiting_vision')
+        job = self.queue.claim(['document_vision'])
+        self.assertIsNotNone(job)
+        return document, job
+
+    def test_unverified_vision_output_is_quarantined_without_retrying_completed_stages(self):
+        document, job = self.prepare_vision()
+        content = json.dumps({'text': 'Uncertain recovered content from the image.', 'uncertain': True})
+        response = io.BytesIO(json.dumps({'message': {'content': content}}).encode())
+        with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
+                patch('app.document_stages.urlopen', return_value=response):
+            result = advance_vision(self.repo, job)
+        self.assertEqual(result['status'], 'quarantined')
+        self.queue.finish(job)
+        dispatch_extraction(self.repo, self.queue, int(time.time()) + 100)
+        self.assertIsNone(self.queue.claim(['extraction']))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) AS n FROM document_page_versions').fetchone()['n'], 4)
+        self.assertTrue((self.root / 'source-archive' / document['archive_key']).exists())
+
+    def test_gpu_admission_wait_does_not_spend_vision_retries(self):
+        _, job = self.prepare_vision()
+        with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
+                patch('app.document_stages.urlopen', side_effect=HTTPError('http://gateway.example', 503, 'Busy', {}, None)):
+            self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'deferred')
+        current = self.queue.get(job['job_key'])
+        self.assertEqual(current['state'], 'queued')
+        self.assertEqual(current['attempts'], 0)
+
+    def test_exhausted_vision_transport_failure_is_retained_in_quarantine(self):
+        document, job = self.prepare_vision()
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET max_attempts=1 WHERE id=?', (job['id'],))
+        job['max_attempts'] = 1
+        with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
+                patch('app.document_stages.urlopen', side_effect=URLError('Transport unavailable')):
+            self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'retry')
+        self.assertEqual(self.queue.get(job['job_key'])['state'], 'dead')
+        self.assertEqual(stored_document(self.repo, document['sha256'])['status'], 'quarantined')
+        self.assertTrue((self.root / 'source-archive' / document['archive_key']).exists())
+
+    def test_storage_backpressure_preserves_attempts_and_collection_checkpoint(self):
+        self.register()
+        checkpoint = self.repo.source_checkpoint('fixture')
+        with patch.dict(os.environ, {'DENTRO_MAX_PENDING_DOCUMENTS': '1'}):
+            self.assertTrue(collection_pressure(self.repo)['paused'])
+            self.queue.enqueue('collection', 'pressure-test', {'source_id': 'fixture', 'mode': 'daily'})
+            job = self.queue.claim(['collection'])
+            self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'deferred')
+        queued = self.queue.get('pressure-test')
+        self.assertEqual(queued['attempts'], 0)
+        self.assertEqual(queued['state'], 'queued')
+        self.assertEqual(self.repo.source_checkpoint('fixture'), checkpoint)
+        with self.assertRaises(LeaseLost):
+            self.queue.defer(job, 'stale lease')
+
+    def test_links_found_after_extraction_enter_a_durable_allowlisted_download_job(self):
+        from app.collection import configured_targets
+        from collectors.registry import validate_source
+        owner = self.repo.create_user('pipeline-owner', 'test-password')
+        self.repo.set_region_preferences(owner, {'scopes': ['state'], 'branches': ['executive'],
+            'states': [{'code': 'MG', 'name': 'Minas Gerais', 'cities': []}],
+            'search_terms': ['concurso público'], 'role_terms': ['tecnologia da informação']})
+        definition = validate_source({'label': 'Official institution', 'url': 'https://publisher.example.org/',
+            'adapter': 'html', 'jurisdiction': 'state', 'branch': 'executive', 'role': 'institution',
+            'geography': {'jurisdiction': 'state', 'state': 'MG', 'municipality_id': None},
+            'config': {'include_root': True}, 'enabled': True})
+        self.repo.set_collection_sources(owner, [definition])
+        source = configured_targets(self.repo)[0]
+        document = self.register(url='https://publisher.example.org/edital.pdf', text=
+            'Official publication with information and a retificacao available at https://publisher.example.org/retificacao-2026.pdf')
+        self.repo.record_source_run(source['id'], {'status': 'partial', 'checked_at': '2026-11-01T10:00:00Z',
+            'observations': [{'url': definition['url'], 'title': 'Official institution',
+                              'source_definition': source, 'documents': [document]}]})
+        self.assertEqual(self.step()['status'], 'extracted')
+        job = self.queue.claim(['document_links'])
+        self.assertIsNotNone(job)
+        self.assertEqual(job['payload']['url'], 'https://publisher.example.org/retificacao-2026.pdf')
+        rejected = {**job, 'payload': {**job['payload'], 'url': 'https://youtube.com/unrelated'}}
+        with self.assertRaises(ValueError):
+            collect_document_link(self.repo, rejected)
+        body = (FIXTURES / 'mg_two_pages.pdf').read_bytes()
+        with patch.dict(os.environ, {'DENTRO_DEFER_PDF_EXTRACTION': '1'}), \
+                patch('collectors.documents.fetch', return_value=body):
+            self.assertEqual(collect_document_link(self.repo, job)['downloaded'], 1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) AS n FROM extraction_documents').fetchone()['n'], 2)
+
+    def test_lost_lease_cannot_store_native_page_results(self):
+        self.register()
+        dispatch_extraction(self.repo, self.queue, int(time.time()) + 100)
+        job = self.queue.claim(['extraction'])
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (job['id'],))
+        with self.assertRaises(LeaseLost):
+            extract_archive(self.repo, job)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) AS n FROM document_page_versions').fetchone()['n'], 0)
+
+    def test_stored_metrics_read_never_recomputes_corpus_and_retains_last_snapshot(self):
+        self.assertFalse(stored_metrics(self.repo)[0]['snapshot_ready'])
+        self.queue.enqueue('catalog_metrics', 'catalog_metrics', {})
+        job = self.queue.claim(['catalog_metrics'])
+        refresh_metrics(self.repo, job); self.queue.finish(job)
+        with patch.dict(os.environ, {'DENTRO_STORED_COVERAGE': '1'}):
+            coverage, statuses = CollectionCoverageCache().read(self.repo)
+        self.assertTrue(coverage['snapshot_ready'])
+        self.assertEqual(coverage['unique_publications'], 0)
+        self.assertEqual(statuses, [])
+
+
+@unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
+class PostgresProgressiveDocumentTest(ProgressiveDocumentTest):
+    def setUp(self):
+        super().setUp()
+        import psycopg
+        from psycopg.conninfo import make_conninfo
+        from app.postgres import PostgresRepository
+        base = os.environ['DENTRO_TEST_DATABASE_URL']
+        schema = 'progressive_' + uuid.uuid4().hex
+        with psycopg.connect(base, autocommit=True) as db:
+            db.execute(f'CREATE SCHEMA {schema}')
+        self.repo = PostgresRepository(make_conninfo(base, options=f'-csearch_path={schema}'))
+        self.queue = JobQueue(self.repo)

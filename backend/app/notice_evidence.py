@@ -4,6 +4,7 @@ from urllib.parse import urlsplit
 from .evidence_text import opening_document
 from .notice_details import canonical_notice_id, governed_notice_ids, notice_identifier, notice_issuer
 from .official_context import official_documents
+from .document_quality import ready_for_publication
 
 
 def supporting_notice_documents(observation, primary, normalize):
@@ -19,7 +20,7 @@ def supporting_notice_documents(observation, primary, normalize):
     if not isinstance(related, list) or any(not isinstance(entry, dict) for entry in related):
         raise ValueError('Invalid related official publications')
     for document in official_documents([*related, observation]):
-        if (document['url'] == primary['url'] or document.get('status') != 'extracted'
+        if (document['url'] == primary['url'] or document.get('status') != 'extracted' or not ready_for_publication(document)
                 or document.get('kind') in ('exam', 'answer_key', 'gazette_edition', 'gazette_page')
                 or document.get('relationship') in ('similar', 'unassociated')
                 or opening_document(document, normalize) and document.get('kind') not in ('annex', 'amendment')):

@@ -1,6 +1,24 @@
 """Shared persistent registry and job contracts for PostgreSQL and local test storage."""
 
 SCHEMA = '''
+CREATE TABLE IF NOT EXISTS coverage_snapshots (
+    id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL, updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS document_processing (
+    digest TEXT PRIMARY KEY, policy_version INTEGER NOT NULL, state TEXT NOT NULL,
+    total_pages INTEGER NOT NULL, byte_size BIGINT NOT NULL, validation TEXT NOT NULL,
+    updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS document_page_versions (
+    digest TEXT NOT NULL, page INTEGER NOT NULL, stage TEXT NOT NULL,
+    policy_version INTEGER NOT NULL, payload TEXT NOT NULL, validation TEXT NOT NULL,
+    created_at BIGINT NOT NULL, PRIMARY KEY(digest,page,stage,policy_version)
+);
+CREATE TABLE IF NOT EXISTS document_origins (
+    digest TEXT NOT NULL, archive_key TEXT NOT NULL, url TEXT NOT NULL, publication_url TEXT NOT NULL,
+    PRIMARY KEY(digest,archive_key,url,publication_url)
+);
+CREATE INDEX IF NOT EXISTS document_processing_state ON document_processing(state,updated_at);
 CREATE TABLE IF NOT EXISTS passage_embeddings (
     model TEXT NOT NULL, text_sha256 TEXT NOT NULL, vector TEXT NOT NULL,
     PRIMARY KEY(model,text_sha256)

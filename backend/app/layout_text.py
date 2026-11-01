@@ -10,7 +10,7 @@ import tempfile
 
 from pypdf import PdfReader
 
-from .pdf_text import _bounded_output
+from .pdf_text import ExtractionError, _bounded_output
 
 
 def extract_layout_pdf(path):

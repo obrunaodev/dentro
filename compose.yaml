@@ -3,6 +3,11 @@ x-worker: &worker
   init: true
   environment: &worker_environment
     DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the PostgreSQL connection URI}
+    DENTRO_PROGRESSIVE_EXTRACTION: ${DENTRO_PROGRESSIVE_EXTRACTION:-1}
+    DENTRO_REQUIRE_VALIDATED_PDF: ${DENTRO_REQUIRE_VALIDATED_PDF:-1}
+    DENTRO_STORED_COVERAGE: ${DENTRO_STORED_COVERAGE:-1}
+    DENTRO_MAX_PENDING_DOCUMENTS: ${DENTRO_MAX_PENDING_DOCUMENTS:-5000}
+    DENTRO_DOWNLOAD_RESERVE_BYTES: ${DENTRO_DOWNLOAD_RESERVE_BYTES:-2147483648}
   volumes:
     - app_data:/data
   depends_on:
@@ -52,6 +57,9 @@ services:
       DENTRO_OLLAMA_URL: ${DENTRO_OLLAMA_URL:-http://inference:8001}
       DENTRO_OLLAMA_MODEL: ${DENTRO_OLLAMA_MODEL:-qwen3.6:35b-a3b}
       DENTRO_SEMANTIC_URL: ${DENTRO_SEMANTIC_URL:-}
+      DENTRO_STORED_COVERAGE: ${DENTRO_STORED_COVERAGE:-1}
+      DENTRO_MAX_PENDING_DOCUMENTS: ${DENTRO_MAX_PENDING_DOCUMENTS:-5000}
+      DENTRO_DOWNLOAD_RESERVE_BYTES: ${DENTRO_DOWNLOAD_RESERVE_BYTES:-2147483648}
     ports:
       - "127.0.0.1:${DENTRO_API_PORT:-8000}:8000"
     extra_hosts:
@@ -131,6 +139,34 @@ services:
   collection-worker:
     <<: *worker
     command: ["python", "-m", "app.worker", "--kind", "collection", "--concurrency", "${DENTRO_COLLECTION_CONCURRENCY:-2}"]
+    environment:
+      <<: *worker_environment
+      DENTRO_DEFER_PDF_EXTRACTION: "1"
+
+  download-worker:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "download", "--concurrency", "2"]
+    cpus: 1
+    mem_limit: 2g
+    environment:
+      <<: *worker_environment
+      DENTRO_DEFER_PDF_EXTRACTION: "1"
+
+  vision-worker:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "vision", "--concurrency", "1"]
+    cpus: 1
+    mem_limit: 2g
+    environment:
+      <<: *worker_environment
+      DENTRO_VISION_URL: ${DENTRO_OLLAMA_URL:-http://inference:8001}
+      DENTRO_VISION_MODEL: ${DENTRO_OLLAMA_MODEL:-qwen3.6:35b-a3b}
+
+  metrics-worker:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "metrics", "--concurrency", "1"]
+    cpus: 1
+    mem_limit: 2g
 
   coverage-worker:
     <<: *worker

@@ -1,0 +1,21 @@
+"""Bound download growth while preserving extraction capacity and original evidence."""
+import os
+from pathlib import Path
+import shutil
+
+
+def collection_pressure(repo):
+    """Report whether collectors must yield without consuming their failure retry budget."""
+    root = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE',
+                str(Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'source-archive')))
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    reserve = int(os.environ.get('DENTRO_DOWNLOAD_RESERVE_BYTES', str(2 * 1024 ** 3)))
+    maximum = int(os.environ.get('DENTRO_MAX_PENDING_DOCUMENTS', '5000'))
+    if reserve < 0 or maximum < 1:
+        raise ValueError('Invalid download storage budget')
+    with repo.connection() as db:
+        pending = db.execute("SELECT COUNT(*) AS count FROM extraction_documents WHERE status NOT IN ('extracted','scope_excluded')").fetchone()['count']
+    free = shutil.disk_usage(root).free
+    reason = 'archive_disk_reserve' if free < reserve + 25 * 1024 ** 2 else 'pending_document_budget' if pending >= maximum else None
+    return {'paused': reason is not None, 'reason': reason, 'pending_documents': pending,
+            'maximum_pending_documents': maximum, 'free_bytes': free, 'reserve_bytes': reserve}

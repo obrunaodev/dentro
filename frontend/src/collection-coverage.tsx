@@ -32,6 +32,7 @@ export function CollectionCoverage({ onCatalogChange, catalogRevision, preferenc
   }, []);
   if (error && !coverage) return <p className="detail-note" role="status">Situação da coleta temporariamente indisponível.</p>;
   if (!coverage) return <p className="detail-note" role="status">Consultando cobertura das fontes…</p>;
+  if (coverage.snapshot_ready === false) return <p className="detail-note" role="status">Preparando o resumo da coleta em segundo plano. O catálogo continua disponível.</p>;
   const backfills = coverage.sources.flatMap(source => source.backfill ? [source.backfill] : []);
   const total = backfills.reduce((sum, progress) => sum + (progress.windows_total || 0), 0);
   const done = backfills.reduce((sum, progress) => sum + (progress.windows_completed || 0), 0);
@@ -44,9 +45,11 @@ export function CollectionCoverage({ onCatalogChange, catalogRevision, preferenc
       <div><strong>{coverage.published_contests}</strong><span>CONCURSOS NO CATÁLOGO</span></div>
     </div>
     <p>A coleta consulta suas fontes cadastradas e os links oficiais observados nelas. Cada concurso reúne as evidências confirmadas nas fontes; os números não comprovam cobertura de todos os órgãos.</p>
+    {coverage.snapshot_updated_at !== undefined && <p>Resumo de cobertura atualizado em {new Date(coverage.snapshot_updated_at * 1000).toLocaleString('pt-BR')}. A leitura dos PDFs é acompanhada separadamente.</p>}
     {coverage.extraction && <div aria-label="Processamento de PDFs">
       <p>PDFs oficiais do acervo compartilhado: {coverage.extraction.statuses.filter(item => item.status === 'extracted').reduce((sum, item) => sum + item.documents, 0)} com leitura concluída · {coverage.extraction.statuses.filter(item => item.status !== 'extracted').reduce((sum, item) => sum + item.documents, 0)} com processamento pendente ou incompleto.</p>
       {coverage.extraction.failed_jobs > 0 && <p role="status">{coverage.extraction.failed_jobs} documentos atingiram o limite de tentativas. A extração precisa de correção técnica; não serão tratados como totalmente lidos.</p>}
+      <DocumentProcessingNotices extraction={coverage.extraction} />
       {!!coverage.extraction.semantic_indexing?.length && <p>Busca por significado: {coverage.extraction.semantic_indexing.filter(item => item.state === 'succeeded').reduce((sum, item) => sum + item.documents, 0)} documentos preparados · {coverage.extraction.semantic_indexing.filter(item => item.state === 'queued' || item.state === 'running').reduce((sum, item) => sum + item.documents, 0)} aguardando ou em processamento · {coverage.extraction.semantic_indexing.filter(item => item.state === 'dead').reduce((sum, item) => sum + item.documents, 0)} com falha. A busca por termos continua disponível.</p>}
     </div>}
     <details><summary>Períodos consultados e leitura por fonte</summary>
@@ -64,6 +67,15 @@ export function CollectionCoverage({ onCatalogChange, catalogRevision, preferenc
         <span>{gap.status === 'missing' ? 'Fonte não cadastrada' : gap.status === 'pending' ? 'Coleta pendente' : gap.status === 'failed' ? 'Falha na última coleta · recuperação automática' : 'Coleta em andamento · retomada automática'}</span><p>{gap.limitation}</p></div>)}</details>}
     {total > 0 && <p role="status">Histórico: {done} de {total} períodos com busca concluída{backfills.some(progress => !progress.complete) ? ' · busca em andamento' : ''}. A leitura dos documentos continua separadamente; os cargos de TI são identificados após a extração completa.</p>}
   </section>;
+}
+
+/** Explain retained failures and resource waits without describing them as completed extraction. */
+export function DocumentProcessingNotices({ extraction }: { extraction: NonNullable<Coverage['extraction']> }) {
+  return <>
+    {!!extraction.pipeline?.some(item => item.state === 'quarantined') && <p role="status">{extraction.pipeline.filter(item => item.state === 'quarantined').reduce((sum, item) => sum + item.documents, 0)} arquivos preservados para investigação: os métodos de extração não passaram na validação automática. Esses arquivos não são publicados como leitura concluída.</p>}
+    {!!extraction.pipeline?.some(item => item.state === 'waiting_vision') && <p>Aguardando leitura visual: {extraction.pipeline.filter(item => item.state === 'waiting_vision').reduce((sum, item) => sum + item.documents, 0)} documentos. O processamento dos demais arquivos continua.</p>}
+    {extraction.download_pressure?.paused && <p role="status">Novos downloads pausados por limite de armazenamento ou de documentos pendentes. A extração continua; a coleta retoma automaticamente quando houver capacidade.</p>}
+  </>;
 }
 
 /** Describe an uncovered user-selected region and power without exposing internal enum labels. */

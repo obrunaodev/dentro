@@ -656,6 +656,10 @@ class LocalRepository:
         result = normalize_source_result(result)
         from .publication_context import recover_publication_context
         observations = [recover_publication_context(self, item) for item in result['observations']]
+        if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
+            from .pdf_refresh import refresh_pdf_text
+            observations = [{**item, 'documents': [refresh_pdf_text(doc, repo=self)
+                if doc.get('archive_key') else doc for doc in item.get('documents', [])]} for item in observations]
         result = {**result, 'observations': [
             {**item, 'assessment': assess_observation(source_id, item)} for item in observations]}
         with self.connection() as db:
@@ -715,6 +719,10 @@ class LocalRepository:
             discover_publication_institutions(self, result)
             decisions = []
             for observation in self.source_observations(run_id):
+                if (os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1'
+                        and any(doc.get('validation_policy') for doc in observation.get('documents', []))):
+                    from .document_links import schedule_document_links
+                    schedule_document_links(self, source_id, observation, run_id)
                 candidate = automatic_opportunity(source_id, observation)
                 if candidate is not None:
                     self.put_reviewed_opportunity(candidate, automatic=True)

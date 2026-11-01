@@ -276,7 +276,7 @@ def catalog_item(opportunity_id: str):
 def catalog_documents(opportunity_id: str):
     opportunity = catalog_item(opportunity_id)
     documents = official_documents(REPO.opportunity_observations(opportunity_id), focus=opportunity)
-    return {'items': document_metadata([refresh_pdf_text(document) for document in documents])}
+    return {'items': document_metadata([refresh_pdf_text(document, repo=REPO) for document in documents])}
 
 
 @app.post('/api/auth/login')
@@ -503,7 +503,7 @@ def chat(body: ChatRequest, request: Request):
                 raise HTTPException(status_code=404, detail='Documento oficial não pertence a este concurso.')
             official = [document for document in official if document['id'] in body.official_document_ids]
         try:
-            official = [refresh_pdf_text(document) for document in official]
+            official = [refresh_pdf_text(document, repo=REPO) for document in official]
         except (OSError, ValueError, ExtractionError) as error:
             raise HTTPException(status_code=503, detail='Não foi possível atualizar a extração do PDF oficial.') from error
         selected.extend(document for document in official if document.get('pages'))
@@ -649,6 +649,14 @@ def worker_jobs(request: Request):
     admin_user(request)
     queue = JobQueue(REPO)
     return {'items': queue.list(), 'summary': queue.summary()}
+
+
+@app.get('/api/admin/document-processing')
+def document_processing_status(request: Request, state: Literal['quarantined', 'waiting_vision', 'processing', 'validated'] = 'quarantined'):
+    """Expose retained-document diagnostics without page contents or private study files."""
+    admin_user(request)
+    from .document_status import processing_documents
+    return {'items': processing_documents(REPO, state)}
 
 
 @app.get('/api/admin/discovery')

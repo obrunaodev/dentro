@@ -109,6 +109,17 @@ class JobQueue:
             db.execute('''UPDATE worker_jobs SET state=?,available_at=?,lease_token=NULL,lease_until=NULL,
                 last_error=?,updated_at=? WHERE id=?''', (state, retry_at, error[:1000] if error else None, now, job['id']))
 
+    def defer(self, job, reason, delay=60):
+        """Yield a live job for resource backpressure without spending an execution attempt."""
+        if not isinstance(reason, str) or not reason or type(delay) is not int or not 1 <= delay <= 3600:
+            raise ValueError('Invalid resource deferral')
+        now = int(self.clock())
+        with self.repo.connection() as db:
+            verify_lease(db, job, now)
+            db.execute('''UPDATE worker_jobs SET state='queued',available_at=?,updated_at=?,
+                attempts=attempts-1,lease_token=NULL,lease_until=NULL,last_error=? WHERE id=?''',
+                (now + delay, now, reason[:1000], job['id']))
+
     def get(self, key):
         """Read one operational job by its deduplication key."""
         if not isinstance(key, str):
