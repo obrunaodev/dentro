@@ -654,8 +654,10 @@ class LocalRepository:
                           checkpoint_source_id: str | None = None, job_lease: dict | None = None) -> int:
         """Persist observed evidence and advance progress independently of document failures."""
         result = normalize_source_result(result)
+        from .publication_context import recover_publication_context
+        observations = [recover_publication_context(self, item) for item in result['observations']]
         result = {**result, 'observations': [
-            {**item, 'assessment': assess_observation(source_id, item)} for item in result['observations']]}
+            {**item, 'assessment': assess_observation(source_id, item)} for item in observations]}
         with self.connection() as db:
             # A single writer owns the hash comparison and event insert for this run.
             db.execute('BEGIN IMMEDIATE')
@@ -711,12 +713,20 @@ class LocalRepository:
             from .publication_sources import discover_publication_institutions
             register_documents(self, result['observations'])
             discover_publication_institutions(self, result)
+            decisions = []
             for observation in self.source_observations(run_id):
                 candidate = automatic_opportunity(source_id, observation)
                 if candidate is not None:
                     self.put_reviewed_opportunity(candidate, automatic=True)
                 else:
-                    self._reconsider_automatic_evidence(source_id, observation)
+                    decisions.extend(self._reconsider_automatic_evidence(source_id, observation))
+            if decisions:
+                summary['publication_decisions'] = decisions
+                with self.connection() as db:
+                    if job_lease is not None:
+                        verify_lease(db, job_lease)
+                    db.execute('UPDATE source_runs SET result=? WHERE id=?',
+                               (json.dumps(summary, ensure_ascii=False), run_id))
         return run_id
 
     def _record_document_versions(self, db, source_id, result, run_id):
@@ -826,25 +836,31 @@ class LocalRepository:
                     targets.append((payload, {'observation': json.loads(row['observation_payload']),
                                               'notice_url': row['notice_url']}))
                     seen.add(payload['id'])
+        decisions = []
         for payload, associated in targets:
-            self._reconsider_notice(payload, observation, associated)
+            decision = self._reconsider_notice(payload, observation, associated)
+            if decision is not None:
+                decisions.append({'opportunity_id': payload['id'], 'observation_id': observation['id'],
+                                  'outcome': decision[0], 'reason': decision[1]})
+        return decisions
 
     def _reconsider_notice(self, payload, observation, associated):
         if payload.get('verification') != 'automatic_evidence':
             return
         prior_observation = associated['observation'] if associated is not None else self.observation(payload['observation_id'])
-        if prior_observation and prior_observation.get('research_context') != observation.get('research_context'):
-            # One account's role or region interests cannot retract another account's proven publication.
-            assessment = assess_observation('publication', {**observation,
-                'research_context': prior_observation.get('research_context', {})})
-            if assessment['auto_publish']:
-                return
-            observation = {**observation, 'assessment': assessment}
         source_url = associated['notice_url'] if associated is not None else payload['source_url']
         observed = next((doc for doc in observation.get('documents', [])
                          if doc['url'] == source_url or doc.get('act_url') == source_url), None)
         if observed is None:
-            return
+            return 'preserved', 'Previously verified document is absent from this collection batch.'
+        assessment = observation['assessment']
+        if observed.get('status') != 'extracted':
+            return 'preserved', 'Current document has not been completely extracted.'
+        if assessment.get('source_url') not in (observed['url'], observed.get('act_url')):
+            return 'preserved', 'Assessment evaluates a different document from the verified publication.'
+        if set(assessment['missing']) & {'jurisdiction', 'official_document', 'full_official_document',
+                                        'act_boundary', 'single_contest_document'}:
+            return 'preserved', 'Publisher context or document boundaries are insufficient for withdrawal.'
         prior_document = next((doc for doc in prior_observation.get('documents', [])
                                if doc['url'] == source_url or doc.get('act_url') == source_url), None) if prior_observation else None
         old_hash = prior_document.get('act_sha256', prior_document['sha256']) if prior_document else None
@@ -854,9 +870,12 @@ class LocalRepository:
             if previous_version == observation['assessment']['version'] or observed.get('status') != 'extracted':
                 return
         # Corrected rules can invalidate an old interpretation after a fresh extraction of unchanged bytes.
-        self.put_reviewed_opportunity(replace(Opportunity(**payload), observation_id=observation['id'],
-                                               requires_review=True, evidence=observation['assessment']['evidence']),
-                                      automatic=True)
+        changed = self.put_reviewed_opportunity(replace(Opportunity(**payload), observation_id=observation['id'],
+                                                requires_review=True, evidence=observation['assessment']['evidence']),
+                                               automatic=True)
+        if changed:
+            return 'review', 'Complete official evidence no longer satisfies publication requirements: ' + ', '.join(assessment['missing'])
+        return 'preserved', 'A newer or administratively reviewed decision prevented automatic withdrawal.'
 
     def _record_document_retries(self, db, source_id, result, run_id):
         for item in result['observations']:

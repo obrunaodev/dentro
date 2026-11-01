@@ -24,6 +24,7 @@ from .postgres import open_repository
 from .scheduler import _run_source, run_backfill_once, run_history_due, backfill_needs_extension
 from .snapshot import export_snapshot
 from .extraction_jobs import extract_archive, scan_archives, index_archive
+from .publication_jobs import reassess_publication
 
 
 def _heartbeat(queue, job, stopping, seconds):
@@ -37,8 +38,13 @@ def _heartbeat(queue, job, stopping, seconds):
 
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
-    if not isinstance(job, dict) or job.get('kind') not in ('collection', 'history', 'coverage', 'discovery', 'source_validation', 'research', 'source_assessment', 'source_repair', 'extraction', 'extraction_scan', 'semantic_index'):
+    if not isinstance(job, dict) or job.get('kind') not in ('collection', 'history', 'coverage', 'discovery', 'source_validation', 'research', 'source_assessment', 'source_repair', 'extraction', 'extraction_scan', 'semantic_index', 'publication_reassessment'):
         raise ValueError('Unsupported worker job')
+    if job['kind'] == 'publication_reassessment':
+        result = reassess_publication(repo, job)
+        if result is not None:
+            export_snapshot(repo, snapshot_path)
+        return result
     if job['kind'] == 'semantic_index':
         return index_archive(repo, job)
     if job['kind'] == 'extraction':
@@ -131,7 +137,7 @@ def process_job(repo, queue, job, snapshot_path, collector=collect_configured, l
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation', 'agent', 'extraction'), required=True)
+    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation', 'agent', 'extraction', 'publication'), required=True)
     parser.add_argument('--concurrency', type=int, default=1)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
@@ -143,7 +149,8 @@ def main():
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
     kinds = {'collection': ['collection', 'history'], 'coverage': ['coverage'],
              'discovery': ['discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
-             'extraction': ['extraction', 'extraction_scan', 'semantic_index']}[args.kind]
+             'extraction': ['extraction', 'extraction_scan', 'semantic_index'],
+             'publication': ['publication_reassessment']}[args.kind]
     stopping, running = threading.Event(), set()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
     signal.signal(signal.SIGINT, lambda *_: stopping.set())

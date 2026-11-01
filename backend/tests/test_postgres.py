@@ -7,6 +7,7 @@ from dataclasses import asdict, replace
 import uuid
 from pathlib import Path
 from datetime import datetime, timezone
+from unittest.mock import patch
 
 from app.domain import Opportunity
 from app.repository import LocalRepository
@@ -24,6 +25,15 @@ class PostgresIntegrationTest(unittest.TestCase):
             db.execute(f'CREATE SCHEMA {schema}')
         self.url = make_conninfo(base, options=f'-csearch_path={schema}')
         self.repo = PostgresRepository(self.url)
+
+    def test_shared_geography_reads_operational_territories_without_seed_dataset_copy(self):
+        from reference_data import classification_states
+        state = {'id': 31, 'sigla': 'MG', 'nome': 'Minas Gerais'}
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO registry_territories(id,kind,state,payload) VALUES (?,?,?,?)',
+                       ('31', 'state', 'MG', json.dumps(state)))
+        with patch.dict(os.environ, {'DATABASE_URL': self.url}):
+            self.assertEqual(classification_states(), [{'code': 'MG', 'name': 'Minas Gerais'}])
 
     def test_overdue_lease_recovery_precedes_fresh_priority_work(self):
         from app.job_queue import JobQueue, LeaseLost

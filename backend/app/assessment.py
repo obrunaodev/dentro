@@ -11,9 +11,10 @@ from .evidence_text import (document_passages, governing_regime, governing_workp
                             opening_document, vacancy_context, workplace_locations, employment_passages, role_is_job)
 from .notice_details import summarize_notice, document_notice_matches, notice_issuer
 from .lifecycle import lifecycle_for_observation
-from .research_context import context_for_observation, interest_pattern
+from .research_context import context_for_observation, interest_pattern, shared_classification_observation
+from .notice_evidence import supporting_notice_documents, reconcile_notice_fields
 
-ASSESSMENT_VERSION = 9
+ASSESSMENT_VERSION = 10
 
 
 PATTERNS = {
@@ -222,7 +223,10 @@ def _document_review_reasons(observation, document, fields, evidence):
 
 def _document_assessment(observation, document, today, lifecycle_clock):
     fields, evidence = classify_document(observation, document, today)
-    missing = _document_review_reasons(observation, document, fields, evidence)
+    supporting = supporting_notice_documents(observation, document, normalized)
+    facts = [classify_document(observation, entry, today) for entry in supporting]
+    fields, evidence, conflicts = reconcile_notice_fields(fields, evidence, facts)
+    missing = _document_review_reasons(observation, document, fields, evidence) + conflicts
     category = 'review'
     if not missing:
         candidate = Opportunity('', observation.get('title', ''), observation.get('institution') or '',
@@ -236,6 +240,9 @@ def _document_assessment(observation, document, today, lifecycle_clock):
                 for key, value in evidence.items()}
     details = (summarize_notice(observation, document, evidence, normalized)
                if (_opening_pdf(document) or document.get('act_isolated')) and opening_document(document, normalized) else None)
+    if details is not None and supporting:
+        details['supporting_documents'] = [{'url': entry['url'], 'sha256': entry.get('sha256')}
+                                           for entry in supporting]
     return {'fields': fields, 'evidence': evidence, 'missing': missing,
             'unknown_fields': ['registration_deadline'] if fields['registration_deadline'] is None and fields['status'] != 'authorized' else [],
             'details': details,
@@ -261,10 +268,10 @@ def _observation_documents(observation):
 
 
 def assess_observation(source, observation, today=None):
-    """Return review reasons and publish only a complete, single-document match."""
+    """Assess shared facts from an original notice and identity-bound official support."""
     if not isinstance(source, str) or not isinstance(observation, dict):
         raise ValueError('Invalid observation to classify')
-    context_for_observation(observation)
+    observation = shared_classification_observation(observation)
     definition = observation.get('source_definition', {})
     if not isinstance(definition, dict):
         raise ValueError('Invalid source definition')
@@ -274,6 +281,7 @@ def assess_observation(source, observation, today=None):
         return {'fields': {}, 'evidence': {}, 'missing': ['official_document'],
                 'category': 'review', 'auto_publish': False, 'version': ASSESSMENT_VERSION}
     selected = min(assessments, key=lambda item: (not item['auto_publish'], 'opening_notice' in item['missing'], len(item['missing'])))
+    selected['classification_reference'] = observation['classification_reference']
     geography = observation.get('geography', definition.get('geography'))
     if isinstance(geography, dict):
         details = dict(selected['details']) if selected.get('details') else {}

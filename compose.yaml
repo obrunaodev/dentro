@@ -136,6 +136,12 @@ services:
     <<: *worker
     command: ["python", "-m", "app.worker", "--kind", "coverage", "--concurrency", "1"]
 
+  publication-worker:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "publication", "--concurrency", "1"]
+    cpus: 2
+    mem_limit: 3g
+
   extraction-worker:
     <<: *worker
     image: ${DENTRO_EXTRACTION_IMAGE:-${DENTRO_IMAGE:-dentro-runtime:local}}

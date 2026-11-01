@@ -146,7 +146,7 @@ class RepositoryTest(unittest.TestCase):
         self.assertEqual(self.repo.catalog()[0]['revision'], revision)
         self.assertEqual(len(self.repo.opportunity_observations(item['id'])), 2)
 
-    def test_changed_unreadable_notice_from_associated_diary_suppresses_existing_auto_card(self):
+    def test_changed_unreadable_notice_preserves_verified_card_and_records_reason(self):
         self.repo.record_source_run('bh', self._opening_result())
         item_id = self.repo.catalog()[0]['id']
         diary = self._opening_result('bh_dom', 'https://dom-web.pbh.gov.br/edition#act-1')
@@ -154,9 +154,11 @@ class RepositoryTest(unittest.TestCase):
         diary['checked_at'] = '2026-10-31T12:01:00Z'
         diary['observations'][0]['documents'][0].update(sha256='changed-unreadable', status='extraction_failed', pages=[])
         self.repo.record_source_run('bh_dom', diary)
-        self.assertEqual(self.repo.catalog(), [])
-        self.assertTrue(self.repo.opportunity(item_id)['requires_review'])
-        self.assertEqual(len(self.repo.opportunity_observations(item_id)), 3)
+        self.assertEqual(self.repo.catalog()[0]['id'], item_id)
+        self.assertFalse(self.repo.opportunity(item_id)['requires_review'])
+        decisions = self.repo.source_runs()[0]['publication_decisions']
+        self.assertEqual(decisions[0]['outcome'], 'preserved')
+        self.assertIn('not been completely extracted', decisions[0]['reason'])
 
     def test_same_edition_hash_and_notice_number_do_not_merge_different_isolated_issuers(self):
         first = self._opening_result('bh_dom', 'https://dom-web.pbh.gov.br/edition#act-1')
@@ -482,7 +484,7 @@ class RepositoryTest(unittest.TestCase):
         self.repo.record_source_run('bh', result)
         self.assertEqual(self.repo.catalog()[0]['title'], 'Revisado pelo administrador')
 
-    def test_changed_unreadable_evidence_suppresses_automatic_record_but_failed_fetch_does_not(self):
+    def test_changed_unreadable_evidence_and_failed_fetch_preserve_verified_record(self):
         result = {'source': 'bh', 'status': 'partial', 'checked_at': '2026-10-31',
                   'observations': [configured_observation({'title': 'Edital', 'url': 'https://prefeitura.pbh.gov.br/concurso',
                                     'documents': [{'url': 'https://example.org/edital', 'status': 'extracted',
@@ -500,11 +502,11 @@ class RepositoryTest(unittest.TestCase):
         result['observations'][0]['documents'] = [{'url': item.source_url, 'status': 'needs_ocr',
                                                   'sha256': 'changed', 'evidence': []}]
         self.repo.record_source_run('bh', result)
-        self.assertEqual(self.repo.catalog(), [])
-        self.assertEqual(self.repo.opportunity_history(item.id)[-1]['category'], 'review')
+        self.assertEqual(self.repo.catalog()[0]['id'], item.id)
+        self.assertEqual(self.repo.opportunity_history(item.id)[-1]['category'], 'confirmed')
         target = self.repo.opportunity(item.id)
-        self.assertEqual(self.repo.review_targets()[0]['id'], item.id)
-        self.assertEqual(target['category'], 'review')
+        self.assertFalse(target['requires_review'])
+        self.assertEqual(target['category'], 'confirmed')
         repaired = replace(Opportunity(**{key: value for key, value in target.items() if key not in ('revision', 'category')}),
                            requires_review=False, verification='reviewed')
         self.assertTrue(self.repo.put_reviewed_opportunity(repaired, target['revision']))

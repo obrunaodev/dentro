@@ -1,6 +1,6 @@
 """Read immutable user research interests attached to collected evidence."""
 import re
-from reference_data import generic_role_terms
+from reference_data import generic_role_terms, research_terms, classification_states
 
 
 def context_for_observation(observation):
@@ -29,3 +29,15 @@ def interest_pattern(observation, normalize, allow_generic=False):
         generic = {normalize(term) for term in generic_role_terms()}
         terms = [term for term in terms if normalize(term) not in generic]
     return r'(?<!\w)(?:' + '|'.join(re.escape(normalize(term)) for term in terms) + r')(?!\w)' if terms else r'(?!)'
+
+
+def shared_classification_observation(observation):
+    """Use database-owned IT and IBGE vocabularies without mutating private search preferences."""
+    context_for_observation(observation)
+    reference = research_terms()
+    context = {'role_terms': reference['role_terms'], 'search_terms': reference['search_terms'],
+               'states': classification_states()}
+    context_for_observation({'research_context': context})
+    return {**observation, 'research_context': context, 'classification_reference': {
+        'roles_dataset': 'it_research.json', 'roles_generated_at': reference['generated_at'],
+        'geography_dataset': 'official_sources.json'}}

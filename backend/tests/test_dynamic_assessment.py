@@ -68,7 +68,7 @@ class DynamicAssessmentTest(unittest.TestCase):
             with self.subTest(identifier=identifier):
                 self.assertEqual(assess_observation(identifier, observation, date(2026, 10, 31)), first)
 
-    def test_role_interests_are_required_and_isolated_between_researches(self):
+    def test_shared_classification_is_independent_of_missing_or_different_personal_interests(self):
         original = self.observation()
         unchanged = deepcopy(original)
         other = deepcopy(original)
@@ -77,8 +77,8 @@ class DynamicAssessmentTest(unittest.TestCase):
         absent.pop('research_context')
         for observation in (other, absent):
             result = assess_observation('arbitrary', observation)
-            self.assertEqual(result['fields']['role_status'], 'unconfirmed')
-            self.assertFalse(result['auto_publish'])
+            self.assertEqual(result['fields']['role_status'], 'confirmed_it')
+            self.assertTrue(result['auto_publish'], result['missing'])
         self.assertTrue(assess_observation('arbitrary', original)['auto_publish'])
         self.assertEqual(original, unchanged)
 
@@ -92,7 +92,7 @@ class DynamicAssessmentTest(unittest.TestCase):
         self.assertIsNone(result['fields']['workplace'])
         self.assertIn('workplace', result['missing'])
 
-    def test_new_user_role_and_region_need_no_runtime_dictionary(self):
+    def test_unregistered_personal_role_cannot_define_shared_it_taxonomy(self):
         observation = self.observation()
         observation['documents'][0]['pages'][0]['text'] = (
             'EDITAL 08/2026 DE ABERTURA DE INSCRIÇÕES. Concurso público. '
@@ -104,11 +104,11 @@ class DynamicAssessmentTest(unittest.TestCase):
                                           'search_terms': ['concurso']}
         observation['geography'] = {'jurisdiction': 'municipal', 'state': 'ZX', 'municipality_id': '1234567'}
         result = assess_observation('user-registered-legislature', observation, date(2026, 10, 31))
-        self.assertTrue(result['auto_publish'], result['missing'])
+        self.assertFalse(result['auto_publish'])
         self.assertEqual(result['fields']['jurisdiction'], 'municipal')
-        self.assertEqual(result['fields']['workplace'], 'ZX')
+        self.assertIsNone(result['fields']['workplace'])
         self.assertEqual(result['details']['geography']['state'], 'ZX')
-        self.assertEqual(result['details']['it_roles'][0]['title'], 'Especialista em Infraestrutura Digital')
+        self.assertEqual(result['details']['it_roles'], [])
 
     def test_invalid_research_interests_are_rejected_at_input_boundary(self):
         for context in (None, {'role_terms': 'Informática'}, {'role_terms': ['']},
@@ -116,12 +116,12 @@ class DynamicAssessmentTest(unittest.TestCase):
             with self.subTest(context=context), self.assertRaises(ValueError):
                 assess_observation('arbitrary', {**self.observation(), 'research_context': context})
 
-    def test_role_terms_are_literal_even_when_they_contain_regex_syntax(self):
+    def test_personal_regex_terms_cannot_expand_shared_it_taxonomy(self):
         observation = self.observation()
         observation['research_context']['role_terms'] = ['C++', 'Especialista .*']
         observation['documents'][0]['pages'][0]['text'] = (
             'EDITAL 1/2026 DE ABERTURA DE INSCRIÇÕES. Concurso público. '
-            'Cargo: Desenvolvedor C++. Regime celetista.')
+            'Cargo: Analista de Sistemas C++. Regime celetista.')
         self.assertTrue(assess_observation('arbitrary', observation)['auto_publish'])
         observation['documents'][0]['pages'][0]['text'] = (
             'EDITAL 1/2026 DE ABERTURA DE INSCRIÇÕES. Concurso público. '

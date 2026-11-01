@@ -1,7 +1,7 @@
 import unittest
 from datetime import date
 
-from app.assessment import assess_observation, automatic_opportunity
+from app.assessment import ASSESSMENT_VERSION, assess_observation, automatic_opportunity
 from app.assessment import automatic_id, observation_identity, publication_identity
 from research_fixtures import configured_observation
 
@@ -217,7 +217,7 @@ class EvidenceAssessmentTest(unittest.TestCase):
         self.assertEqual(expired['fields']['registration_deadline'], '2022-08-19')
         self.assertEqual(expired['fields']['status'], 'closed')
         self.assertFalse(expired['auto_publish'])
-        self.assertEqual(expired['version'], 9)
+        self.assertEqual(expired['version'], ASSESSMENT_VERSION)
 
     def test_operative_future_contest_authorization_preserves_unconfirmed_it_roles(self):
         self.observation['documents'][0].update(kind='notice', url='https://prefeitura.pbh.gov.br/portaria.pdf',

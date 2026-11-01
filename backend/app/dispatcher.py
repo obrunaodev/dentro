@@ -14,6 +14,7 @@ from .source_registry import SourceRegistry
 from .discovery_registry import DiscoveryRegistry
 from .research_workflow import dispatch_research
 from .extraction_jobs import dispatch_extraction
+from .publication_jobs import dispatch_publication_reassessment
 
 
 def dispatch(repo, now=None):
@@ -29,7 +30,7 @@ def dispatch(repo, now=None):
     requested = {entry['source_id'] for entry in requests}
     backfills = repo.backfill_progress()
     attempts = {item['source_id']: item['last_attempt'] for item in repo.source_status()}
-    enqueued = []
+    enqueued = dispatch_publication_reassessment(repo, queue)
     for source_id, definition in active.items():
         attempt = attempts.get(source_id)
         if definition.get('registry_id') and attempt and (attempt['status'] == 'failed' or attempt.get('listing_status') == 'failed'):
