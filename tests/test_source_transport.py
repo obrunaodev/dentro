@@ -1,6 +1,8 @@
 import socket
 import ssl
 import os
+import json
+import hashlib
 import tempfile
 import unittest
 from http.client import BadStatusLine, HTTPSConnection, IncompleteRead, InvalidURL
@@ -162,6 +164,12 @@ class SourceTransportTest(unittest.TestCase):
         self.assertEqual(handler._context.verify_mode, ssl.CERT_REQUIRED)
         self.assertTrue(handler._context.check_hostname)
         self.assertFalse(handler._context.verify_flags & ssl.VERIFY_X509_PARTIAL_CHAIN)
+
+    def test_supplemental_certificate_matches_published_fingerprint(self):
+        policy = json.loads((Path(__file__).resolve().parents[1] / 'backend/reference_data/tls_provenance.json').read_text())
+        fingerprints = {hashlib.sha256(cert).hexdigest() for cert in PublicHTTPSHandler()._context.get_ca_certs(binary_form=True)}
+        for certificate in policy['supplemental_certificates']:
+            self.assertIn(certificate['sha256_der'], fingerprints)
 
     def test_invalid_intermediate_bundle_fails_without_insecure_retry(self):
         with tempfile.NamedTemporaryFile() as bundle:

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "supplemental_certificates": [
+    {
+      "subject": "RNP ICPEdu GR46 OV TLS CA 2025",
+      "issuer": "GlobalSign Root R46",
+      "source": "https://secure.globalsign.com/cacert/rnpicpedugr46ovtlsca2025.crt",
+      "sha256_der": "e10747d4da7bab09cba9952f019d3534cb9fba070bf13d8791b1699cd2ff59dd",
+      "purpose": "Complete publisher TLS chains while retaining trusted-root and hostname verification."
+    }
+  ]
+}
