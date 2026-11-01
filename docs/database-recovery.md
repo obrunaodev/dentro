@@ -6,6 +6,12 @@ cutover. Save container states, image/configuration settings and table counts in
 private maintenance directory. Do not restart Docker, change NVIDIA configuration,
 or start other projects' stopped containers.
 
+Wait for every writing container to exit and for running leases to finish or expire;
+requesting shutdown is insufficient. Compare the final read-only original with the
+recovery copy before cutover. Preserve any shutdown-time commits with a private
+before/after receipt and apply them to the isolated copy, never by guessing newer
+source metadata. The initial recovery caught and retained three such row changes.
+
 Take a physical backup with `pg_basebackup`, including streamed WAL and a SHA-256
 manifest, and run `pg_verifybackup`. Preserve this backup unchanged. A matching
 manifest establishes copy integrity, not the readability of stored document values.
@@ -54,6 +60,18 @@ dump, checks its archive listing, and saves a SHA-256 digest. Incomplete dumps r
 `.partial`; only a completed archive updates `last-success`. The health check fails
 when no backup has completed within 48 hours. Existing backups are never deleted;
 new backups stop when less than 20 GiB is free.
+
+`application_schema_state` stores the fingerprint of the applied PostgreSQL schema.
+Normal startup checks this small record and avoids schema DDL when it matches.
+Actual schema changes still run under the existing advisory lock. Replaying
+`ALTER TABLE` on every restart previously waited behind backup read locks and
+prevented the API from starting; a PostgreSQL lock regression test covers this.
+
+The metrics worker projects publication metadata with `jsonb_to_record`, parsing
+each stored publication once rather than casting its large text eight times.
+`DENTRO_METRICS_IMAGE` permits an independent worker deployment. A separate metrics
+projection table was considered, but requires another data migration; the query
+change removes repeated parsing while preserving existing count semantics.
 
 An archive listing is not a restore test. Record an actual isolated restore and data
 comparison for the release and repeat after schema/backup changes. These backups are
