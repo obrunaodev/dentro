@@ -8,6 +8,7 @@ Use one monorepo with independently deployed services. Keep the existing folder 
 | `backend/app/main.py` | Bare metal currently; Oracle is planned | Authentication, catalog, profiles, administrative requests |
 | `backend/app/dispatcher.py` | Bare metal | Creates durable jobs |
 | `backend/app/worker.py` | Bare metal, separate containers by worker kind | Collection, coverage checks, source discovery, sample validation, AI source assessment |
+| `backend/app/catalog_projection.py` | Bare-metal CPU workers | Prepare changed concursos and publish cached catalog generations independently |
 | `backend/collectors/` | Worker containers | Reusable publishing protocols and document collection |
 | `backend/reference_data/` | Bootstrap container | Versioned seed data; PostgreSQL owns operational updates |
 | `compose.yaml` | Bare metal | PostgreSQL and service lifecycle |
