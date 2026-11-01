@@ -27,13 +27,17 @@ class PostgresIntegrationTest(unittest.TestCase):
         self.repo = PostgresRepository(self.url)
 
     def test_shared_geography_reads_operational_territories_without_seed_dataset_copy(self):
-        from reference_data import classification_states
+        from reference_data import classification_states, classification_municipalities
         state = {'id': 31, 'sigla': 'MG', 'nome': 'Minas Gerais'}
+        city = {'id': '3106200', 'name': 'Belo Horizonte', 'state': 'MG'}
         with self.repo.connection() as db:
             db.execute('INSERT INTO registry_territories(id,kind,state,payload) VALUES (?,?,?,?)',
                        ('31', 'state', 'MG', json.dumps(state)))
+            db.execute('INSERT INTO registry_territories(id,kind,state,payload) VALUES (?,?,?,?)',
+                       (city['id'], 'municipal', 'MG', json.dumps(city)))
         with patch.dict(os.environ, {'DATABASE_URL': self.url}):
             self.assertEqual(classification_states(), [{'code': 'MG', 'name': 'Minas Gerais'}])
+            self.assertEqual(classification_municipalities(), [city])
 
     def test_overdue_lease_recovery_precedes_fresh_priority_work(self):
         from app.job_queue import JobQueue, LeaseLost

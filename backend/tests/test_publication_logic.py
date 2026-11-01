@@ -119,6 +119,10 @@ class PublicationRecoveryTest(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 reassess_publication(self.repo, {'payload': {'observation_id': value}})
 
+    def test_obsolete_policy_job_does_not_reassess_archived_evidence(self):
+        self.assertIsNone(reassess_publication(self.repo,
+            {'job_key': 'publication:10:1', 'payload': {'observation_id': 1}}))
+
     def test_publication_consumer_entrypoint_accepts_its_separate_queue_kind(self):
         environment = {**os.environ, 'DENTRO_DATA_DIR': self.directory.name}
         environment.pop('DATABASE_URL', None)

@@ -54,6 +54,25 @@ def classification_states():
     return [{'code': row['sigla'], 'name': row['nome']} for row in rows]
 
 
+@lru_cache(maxsize=2)
+def _database_municipalities(database_url, epoch):
+    import psycopg
+    with psycopg.connect(database_url) as db:
+        rows = db.execute("SELECT payload FROM registry_territories WHERE kind='municipal' ORDER BY id").fetchall()
+    return [json.loads(row[0]) for row in rows]
+
+
+def classification_municipalities():
+    """Return the sourced IBGE municipality identities used to resolve explicit issuer names."""
+    database_url = os.environ.get('DATABASE_URL')
+    rows = (_database_municipalities(database_url, int(time.time()) // 60) if database_url
+            else _read_file('official_sources.json')['municipalities'])
+    if not isinstance(rows, list) or not rows or any(not isinstance(row, dict)
+            or not all(isinstance(row.get(key), str) for key in ('id', 'name', 'state')) for row in rows):
+        raise ValueError('Invalid reference municipality vocabulary')
+    return rows
+
+
 def research_terms(repo=None):
     """Return sourced publication queries and literal IT interests without shared mutable state."""
     if repo is not None:

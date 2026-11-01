@@ -13,8 +13,9 @@ from .notice_details import summarize_notice, document_notice_matches, notice_is
 from .lifecycle import lifecycle_for_observation
 from .research_context import context_for_observation, interest_pattern, shared_classification_observation
 from .notice_evidence import supporting_notice_documents, reconcile_notice_fields
+from .publication_geography import issuer_geography
 
-ASSESSMENT_VERSION = 10
+ASSESSMENT_VERSION = 11
 
 
 PATTERNS = {
@@ -291,6 +292,13 @@ def assess_observation(source, observation, today=None):
             geography.pop('state', None)
             geography.pop('municipality_id', None)
         selected['details'] = {**details, 'geography': geography}
+    issuer = (selected.get('details') or {}).get('issuer')
+    if issuer:
+        territory = issuer_geography(issuer, selected['fields']['jurisdiction'],
+                                     context_for_observation(observation)['states'], normalized)
+        if territory is not None:
+            selected['details'] = {**selected['details'], 'geography': territory,
+                                   'geography_evidence': {**issuer, 'method': 'official_issuer_ibge_match'}}
     if definition.get('branch') in ('executive', 'legislative', 'judiciary', 'independent'):
         selected['details'] = {**(selected.get('details') or {}), 'branch': definition['branch']}
     return selected

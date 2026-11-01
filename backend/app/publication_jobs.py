@@ -37,6 +37,8 @@ def reassess_publication(repo, job):
     if (not isinstance(job, dict) or not isinstance(job.get('payload'), dict)
             or type(job['payload'].get('observation_id')) is not int or job['payload']['observation_id'] < 1):
         raise ValueError('Invalid publication reassessment job')
+    if job.get('job_key') != f'publication:{ASSESSMENT_VERSION}:{job["payload"]["observation_id"]}':
+        return None
     with repo.connection() as db:
         verify_lease(db, job)
         row = db.execute('''SELECT source_observations.payload,source_runs.source_id,source_runs.checked_at
