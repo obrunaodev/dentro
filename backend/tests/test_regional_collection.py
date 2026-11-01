@@ -212,7 +212,8 @@ class RegionalCollectionTest(unittest.TestCase):
         matched = [item for item in records if matches_regions(item, selected)]
         self.assertEqual([item['institution'] for item in matched], ['Prefeitura Municipal de Belo Horizonte'])
         self.assertEqual(matched[0]['details']['geography'],
-                         {'jurisdiction': 'municipal', 'state': 'MG', 'municipality_id': None})
+                         {'jurisdiction': 'municipal', 'state': 'MG', 'municipality_id': '3106200'})
+        self.assertEqual(matched[0]['details']['geography_evidence']['method'], 'official_issuer_ibge_match')
         uncertain = {'jurisdiction': 'municipal', 'institution': 'Órgão público',
                      'title': 'Prefeitura Municipal de Belo Horizonte',
                      'details': {'geography': {'jurisdiction': 'municipal', 'state': 'MG', 'municipality_id': None}}}
