@@ -34,6 +34,12 @@ def outside_catalog_window(source, url, label='', kind=None, now=None):
         return False
     caption = normalized(label)
     path = normalized(unquote(parsed.path)).replace('_', ' ')
+    # A child named "editais" still belongs to its explicitly dated concurso ancestor.
+    ancestor_years = {year for segment in path.split('/')[:-1]
+                      if TARGET.search(segment.replace('-', ' '))
+                      for year in re.findall(r'(?<!\d)(?:19|20)\d{2}(?!\d)', segment)}
+    if ancestor_years and all(int(year) < today.year - CATALOG_YEARS for year in ancestor_years):
+        return True
     if LATER_ACT.search(caption) or LATER_ACT.search(path.rsplit('/', 1)[-1]):
         return False
     years = set(YEAR.findall(caption)) if TARGET.search(caption) else set()

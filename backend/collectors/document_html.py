@@ -12,8 +12,13 @@ class DocumentHTML(HTMLParser):
         self.scoped_tag = scoped_tag
         self.blocks, self.link_contexts = [], {}
         self.headings, self.heading_parts = [], None
+        self.navigation_depth = 0
+        self.navigation_links = set()
+        self.anchor_navigation = False
 
     def handle_starttag(self, tag, attrs):
+        if tag in ('nav', 'footer'):
+            self.navigation_depth += 1
         attributes = dict(attrs)
         scope_tag = self.scoped_tag if self.scoped_tag else 'div'
         if self.scoped_class or self.scoped_tag:
@@ -39,16 +44,22 @@ class DocumentHTML(HTMLParser):
             if href:
                 self.links.append(href)
                 self.anchor, self.anchor_text = href, []
+                self.anchor_navigation = bool(self.navigation_depth)
                 self.anchor_continuation = ('next' in attributes.get('rel', '').split()
                     or {'next', 'page-numbers'} <= set(attributes.get('class', '').split()))
         if tag in ('p', 'div', 'br', 'tr', 'li', 'h1', 'h2', 'h3'):
             self.parts.append('\n')
 
     def handle_endtag(self, tag):
+        if self.navigation_depth and tag in ('nav', 'footer'):
+            self.navigation_depth -= 1
+            return
         if (self.scoped_class or self.scoped_tag) and not self.scope_depth:
             return
         if tag == 'a' and self.anchor is not None:
             self.labeled_links.append((self.anchor, ' '.join(''.join(self.anchor_text).split())))
+            if self.anchor_navigation:
+                self.navigation_links.add(len(self.labeled_links) - 1)
             if self.anchor_continuation:
                 self.continuation_links.append(self.labeled_links[-1])
             for block in self.blocks:
@@ -71,7 +82,11 @@ class DocumentHTML(HTMLParser):
             self.scope_depth -= 1
 
     def handle_data(self, text):
-        if not self.ignored and (not (self.scoped_class or self.scoped_tag) or self.scope_depth):
+        if self.navigation_depth:
+            if self.anchor is not None:
+                self.anchor_text.append(text)
+            return
+        if not self.navigation_depth and not self.ignored and (not (self.scoped_class or self.scoped_tag) or self.scope_depth):
             self.parts.append(text)
             if self.heading_parts is not None:
                 self.heading_parts.append(text)

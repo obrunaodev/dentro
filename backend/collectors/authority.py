@@ -1,5 +1,6 @@
 """Authorize contest publishers through explicit, archived links rather than arbitrary navigation."""
 import re
+from functools import lru_cache
 from urllib.parse import urlsplit
 
 from .banks import normalized, public_url
@@ -31,26 +32,33 @@ def publisher_role(url, roots, authorities):
     trusted = {source_host(root): role for root, role in roots if source_host(root)}
     if host in trusted:
         return trusted[host]
-    exact = set()
-    for _ in range(len(authorities)):
+    records = tuple((record['url'], record['role'], record['discovered_from']) for record in authorities
+        if isinstance(record, dict) and record.get('role') in ROLES
+        and isinstance(record.get('evidence'), str) and record['evidence'].strip()
+        and isinstance(record.get('url'), str) and isinstance(record.get('discovered_from'), str))
+    roles, exact = _publisher_permissions(tuple(trusted.items()), records)
+    return dict(roles).get(host) or ('document' if url in exact else None)
+
+
+@lru_cache(maxsize=32)
+def _publisher_permissions(roots, records):
+    # One immutable graph per evidence set; page links must not rebuild the same chain.
+    trusted, exact = dict(roots), set()
+    for _ in range(len(records)):
         changed = False
-        for record in authorities:
-            if (not isinstance(record, dict) or record.get('role') not in ROLES
-                    or not isinstance(record.get('evidence'), str) or not record['evidence'].strip()
-                    or (source_host(record.get('discovered_from')) not in trusted
-                        and record.get('discovered_from') not in exact)):
+        for candidate, role, parent in records:
+            if source_host(parent) not in trusted and parent not in exact:
                 continue
-            candidate = record.get('url')
             candidate_host = source_host(candidate)
             if candidate_host is None or not public_url(candidate):
                 continue
-            if record['role'] == 'document':
-                exact.add(candidate)
-            elif candidate_host not in trusted:
-                trusted[candidate_host] = record['role']; changed = True
+            if role == 'document' and candidate not in exact:
+                exact.add(candidate); changed = True
+            elif role != 'document' and candidate_host not in trusted:
+                trusted[candidate_host] = role; changed = True
         if not changed:
             break
-    return trusted.get(host) or ('document' if url in exact else None)
+    return tuple(trusted.items()), frozenset(exact)
 
 
 def link_authority(url, parent, label, context, roots, authorities, kind=None):

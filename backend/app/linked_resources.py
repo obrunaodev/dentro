@@ -1,0 +1,105 @@
+"""Share URL downloads while preserving each publication's independent evidence chain."""
+import hashlib
+import json
+import re
+import time
+from urllib.parse import urlsplit, urlunsplit
+
+from collectors.transport import transport_url
+from .job_queue import JobQueue, verify_lease
+
+REFRESH_SECONDS = 86400
+
+
+def normalized_resource_url(url):
+    """Normalize transport aliases without changing query order or document identifiers."""
+    parsed = urlsplit(transport_url(url))
+    host = parsed.hostname.lower()
+    if ':' in host:
+        host = '[' + host + ']'
+    path = re.sub(r'%[0-9a-fA-F]{2}', lambda match: match[0].upper(), parsed.path or '/')
+    return urlunsplit(('https', host, path, parsed.query, ''))
+
+
+def register_link(repo, source_id, observation, parent_url, url, transaction=None, refresh_after=0):
+    """Record provenance and atomically schedule one fetch per source and normalized URL."""
+    from contextlib import nullcontext
+    if (not isinstance(source_id, str) or not isinstance(observation, dict)
+            or type(observation.get('id')) is not int or not isinstance(observation.get('url'), str)
+            or not isinstance(parent_url, str) or type(refresh_after) is not int or refresh_after < 0):
+        raise ValueError('Invalid linked resource origin')
+    url = normalized_resource_url(url)
+    key = hashlib.sha256(json.dumps([source_id, url]).encode()).hexdigest()
+    notice = [observation.get('institution'), observation.get('notice_identifiers', []),
+              observation.get('diary_origin', {}).get('act_url')]
+    origin = hashlib.sha256(json.dumps([key, observation['url'], parent_url, notice], sort_keys=True).encode()).hexdigest()
+    queue, now = JobQueue(repo), int(time.time())
+    with (repo.connection() if transaction is None else nullcontext(transaction)) as db:
+        if not hasattr(db, 'raw') and not db.in_transaction:
+            db.execute('BEGIN IMMEDIATE')
+        db.execute('''INSERT INTO linked_resources(resource_key,source_id,url) VALUES (?,?,?)
+            ON CONFLICT(resource_key) DO NOTHING''', (key, source_id, url))
+        locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        resource = db.execute('SELECT * FROM linked_resources WHERE resource_key=?' + locking, (key,)).fetchone()
+        db.execute('''INSERT INTO linked_resource_origins
+            (origin_key,resource_key,observation_id,publication_url,parent_url) VALUES (?,?,?,?,?)
+            ON CONFLICT(origin_key) DO NOTHING''', (origin, key, observation['id'], observation['url'], parent_url))
+        if (resource['document'] is not None and now - resource['checked_at'] < REFRESH_SECONDS
+                and resource['checked_at'] >= refresh_after):
+            _enqueue_attachment(queue, db, origin, key, resource['checked_at'])
+            return 0
+        payload = {'source_id': source_id, 'url': url, 'resource_key': key,
+                   'observation_id': observation['id'], 'discovered_from': parent_url}
+        return int(queue.enqueue('document_links', 'documenturl:' + key, payload,
+                                 priority=30, transaction=db) is not None)
+
+
+def _enqueue_attachment(queue, db, origin_key, resource_key, checked_at):
+    key = f'documentattach:{origin_key}:{checked_at}'
+    # A completed attachment already establishes this exact provenance for this fetch.
+    if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', (key,)).fetchone() is None:
+        queue.enqueue('document_link_attach', key, {'origin_key': origin_key,
+            'resource_key': resource_key}, priority=30, transaction=db)
+
+
+def store_linked_resource(repo, job, document):
+    """Commit fetched content and all current attachment jobs under the fetch lease."""
+    if not isinstance(document, dict) or not isinstance(document.get('archive_key'), str):
+        raise ValueError('Invalid fetched resource')
+    payload = job.get('payload') if isinstance(job, dict) else None
+    if not isinstance(payload, dict) or not isinstance(payload.get('resource_key'), str):
+        raise ValueError('Invalid resource fetch job')
+    key, now = payload['resource_key'], int(time.time())
+    with repo.connection() as db:
+        # Use the same resource/job lock order as registration to avoid lock inversion.
+        locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        resource = db.execute('SELECT * FROM linked_resources WHERE resource_key=?' + locking, (key,)).fetchone()
+        if (resource is None or resource['source_id'] != payload.get('source_id')
+                or resource['url'] != normalized_resource_url(document.get('url'))
+                or resource['url'] != normalized_resource_url(payload.get('url'))):
+            raise ValueError('Fetched content does not match its resource')
+        verify_lease(db, job)
+        db.execute('UPDATE linked_resources SET document=?,checked_at=? WHERE resource_key=?',
+                   (json.dumps(document, ensure_ascii=False), now, key))
+        origins = db.execute('SELECT origin_key FROM linked_resource_origins WHERE resource_key=?', (key,)).fetchall()
+        queue = JobQueue(repo)
+        for origin in origins:
+            _enqueue_attachment(queue, db, origin['origin_key'], key, now)
+
+
+def attachment_resource(repo, job):
+    """Resolve a leased attachment to its shared content and immutable publication origin."""
+    payload = job.get('payload')
+    if (not isinstance(payload, dict) or not isinstance(payload.get('origin_key'), str)
+            or not isinstance(payload.get('resource_key'), str)):
+        raise ValueError('Invalid resource attachment')
+    with repo.connection() as db:
+        verify_lease(db, job)
+        row = db.execute('''SELECT o.observation_id,o.parent_url,r.source_id,r.url,r.document
+            FROM linked_resource_origins o JOIN linked_resources r ON r.resource_key=o.resource_key
+            WHERE o.origin_key=? AND r.resource_key=?''',
+            (payload['origin_key'], payload['resource_key'])).fetchone()
+    if row is None or row['document'] is None:
+        raise ValueError('Missing linked resource content')
+    return ({'observation_id': row['observation_id'], 'discovered_from': row['parent_url'],
+             'source_id': row['source_id'], 'url': row['url']}, json.loads(row['document']))

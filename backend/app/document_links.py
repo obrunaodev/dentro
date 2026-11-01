@@ -1,12 +1,12 @@
 """Discover official follow-up documents after deferred PDF extraction, without broad web searches."""
-import hashlib
 import json
 from datetime import datetime, timezone
 
-from collectors.documents import discovered_links, read_document, permitted_url
+from collectors.documents import discovered_links, read_document, permitted_url, eligible_followup
 from collectors.text_links import text_links
 from .assessment import ASSESSMENT_VERSION
-from .job_queue import JobQueue, verify_lease
+from .job_queue import verify_lease
+from .linked_resources import register_link, store_linked_resource, attachment_resource, normalized_resource_url
 
 
 def scan_document_links(repo, job):
@@ -33,7 +33,9 @@ def schedule_document_links(repo, source_id, observation, run_id):
     entries = repo.source_observations(run_id)
     origin = next(entry for entry in entries if entry['url'] == observation['url'])
     context = {**origin, 'source_authorities': list(origin.get('source_authorities', []))}
-    queue = JobQueue(repo)
+    with repo.connection() as db:
+        checked_at = db.execute('SELECT checked_at FROM source_runs WHERE id=?', (run_id,)).fetchone()['checked_at']
+    refresh_after = int(datetime.fromisoformat(checked_at.replace('Z', '+00:00')).timestamp())
     count = 0
     for document in origin.get('documents', []):
         if (document.get('status') != 'extracted' or document.get('relationship') == 'unassociated'
@@ -45,12 +47,9 @@ def schedule_document_links(repo, source_id, observation, run_id):
         for link in [*linked, *related, *document.get('linked_documents', []), *document.get('related_pages', [])]:
             if link['url'] in {entry['url'] for entry in origin.get('documents', [])}:
                 continue
-            fingerprint = hashlib.sha256((source_id + document['sha256'] + link['url']).encode()).hexdigest()
-            key = 'documentlink:' + fingerprint
-            if queue.get(key) is None:
-                queue.enqueue('document_links', key, {'observation_id': origin['id'], 'url': link['url'],
-                    'discovered_from': document['url'], 'source_id': source_id}, priority=30)
-                count += 1
+            if not eligible_followup(source_id, document['url'], link['url'], link.get('label', ''), context):
+                continue
+            count += register_link(repo, source_id, origin, document['url'], link['url'], refresh_after=refresh_after)
     return count
 
 
@@ -61,6 +60,30 @@ def collect_document_link(repo, job):
             or not isinstance(payload.get('source_id'), str) or not isinstance(payload.get('url'), str)
             or not isinstance(payload.get('discovered_from'), str)):
         raise ValueError('Invalid deferred document link job')
+    context = _link_context(repo, payload, job)
+    if context is None:
+        return None
+    observation, checked_at = context
+    document = read_document(payload['source_id'], payload['url'], context=observation,
+                             discovered_from=payload['discovered_from'])
+    document['downloaded_at'] = datetime.now(timezone.utc).isoformat()
+    if 'resource_key' in payload:
+        store_linked_resource(repo, job, document)
+        return {'downloaded': 1}
+    return _attach_document(repo, job, payload, observation, checked_at, document)
+
+
+def attach_document_link(repo, job):
+    """Associate shared content only after rechecking this publication's own authority chain."""
+    payload, document = attachment_resource(repo, job)
+    context = _link_context(repo, payload, job)
+    if context is None:
+        return None
+    observation, checked_at = context
+    return _attach_document(repo, job, payload, observation, checked_at, document)
+
+
+def _link_context(repo, payload, job):
     from .collection import configured_targets
     if payload['source_id'] not in {source['id'] for source in configured_targets(repo)}:
         return None
@@ -83,12 +106,18 @@ def collect_document_link(repo, job):
     linked, _, related = discovered_links(payload['source_id'], parent['url'],
         [(link['url'], link['evidence']) for link in literals], {**observation, 'literal_links': literals})
     observed = [*linked, *related, *parent.get('linked_documents', []), *parent.get('related_pages', [])]
-    if (payload['url'] not in {link['url'] for link in observed}
+    if (normalized_resource_url(payload['url']) not in {normalized_resource_url(link['url']) for link in observed}
             or not permitted_url(payload['source_id'], payload['url'], context=observation)):
         raise ValueError('Deferred document has no authorized publication chain')
-    document = read_document(payload['source_id'], payload['url'], context=observation,
-                             discovered_from=payload['discovered_from'])
-    document['downloaded_at'] = datetime.now(timezone.utc).isoformat()
+    label = next(link.get('label', '') for link in observed
+                 if normalized_resource_url(link['url']) == normalized_resource_url(payload['url']))
+    if not eligible_followup(payload['source_id'], parent['url'], payload['url'], label, observation):
+        return None
+    return observation, row['checked_at']
+
+
+def _attach_document(repo, job, payload, observation, checked_at, document):
+    document = {**document, 'source_authorities': list(observation['source_authorities'])}
     document['discovered_from'] = payload['discovered_from']
     from collectors.association import document_association
     association = document_association(document, observation)
@@ -96,7 +125,7 @@ def collect_document_link(repo, job):
         document['relationship'] = 'unassociated'
     observation['documents'] = [doc for doc in observation.get('documents', []) if doc['url'] != document['url']] + [document]
     run_id = repo.record_source_run(payload['source_id'], {'source': payload['source_id'], 'status': 'partial',
-        'checked_at': row['checked_at'], 'collection_mode': 'reclassification',
+        'checked_at': checked_at, 'collection_mode': 'reclassification',
         'reclassified_observation_id': payload['observation_id'], 'target_version': ASSESSMENT_VERSION,
         'extraction_archive_key': document['archive_key'], 'observations': [observation]}, job_lease=job)
     return {'downloaded': 1, 'run_id': run_id}

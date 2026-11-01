@@ -19,6 +19,7 @@ from .authority import link_authority, publisher_role, source_host
 
 MAX_PDFS = 8
 MAX_DISCOVERY_PAGES = 4
+UNRELATED_PUBLICATION = re.compile(r'licitac|pregao|compras|premi[oa]|congresso|lusofonia|cooperacao|contratacoes-publicas')
 
 
 def _publisher_roots(source, context):
@@ -87,7 +88,7 @@ def _relevant_links(source, url, links, context):
         link = public_content_url(link)
         if link is None:
             continue
-        if outside_catalog_window(source, link, label):
+        if not eligible_followup(source, url, link, label, context):
             continue
         kind = document_kind(link, label)
         known = permitted_url(source, link, context=context)
@@ -147,7 +148,7 @@ def _contest_page(parent, url, label, context):
     text = normalized(label + ' ' + urlparse(url).path)
     if re.search(r'licitac|pregao|compras|candidat', text):
         return False
-    if re.search(r'queijo|culinar|cultural|fotograf|literar|premiac', text):
+    if re.search(r'queijo|culinar|cultural|fotograf|literar|premi[oa]|congresso|lusofonia|cooperacao|contratacoes-publicas', text):
         return False
     years = set(re.findall(r'\b20\d{2}\b', label))
     expected = {str(item['identifier']).split('/')[-1] for item in context.get('notice_identifiers', [])} if context else set()
@@ -156,8 +157,25 @@ def _contest_page(parent, url, label, context):
     if re.search(r'concurso|edital|retific|comunicado|provas|gabaritos|homologac|resultado|processo-seletivo|\barquivos?\b|\banteriores\b|\bhistorico\b', text):
         return url != parent
     if re.fullmatch(r'(?:19|20)\d{2}', label.strip()):
-        return url != parent
+        return (url != parent and urlparse(url).path.rstrip('/')
+                == urlparse(parent).path.rstrip('/') + '/' + label.strip())
     return False
+
+
+def eligible_followup(source, parent, url, label, context):
+    """Bound follow-up requests to current concurso documents and their relevant navigation."""
+    if (not isinstance(source, str) or not isinstance(parent, str) or not isinstance(url, str)
+            or not isinstance(label, str) or not isinstance(context, dict)):
+        raise ValueError('Invalid follow-up target')
+    text = normalized(label + ' ' + unquote(urlparse(url).path))
+    if UNRELATED_PUBLICATION.search(text):
+        return False
+    if outside_catalog_window(source, url, label):
+        return False
+    if link_association(label, context):
+        return False
+    return bool(document_kind(url, label) or _contest_page(parent, url, label, context)
+                or re.search(r'\bbanca\b|organizadora|organizacao', normalized(label)))
 
 
 def publication_link_rank(link, terms):
@@ -334,7 +352,8 @@ def read_document(source, url, context=None, discovered_from=None):
         literal_links = [{**item, 'page': None} for item in text_links(text)]
         links = [(href, parser.link_contexts.get(index, label)
                   if expected_notices(context) or normalized(label) in ('saiba mais', 'clique aqui', 'detalhes', 'acessar', 'baixar', 'download') else label)
-                 for index, (href, label) in enumerate(parser.labeled_links)]
+                 for index, (href, label) in enumerate(parser.labeled_links)
+                 if index not in parser.navigation_links or re.search(r'\bconcursos?\b', normalized(label))]
         links.extend((item['url'], item['evidence']) for item in literal_links)
     is_act = is_act and bool(pages)
     if config.get('page_field') and context is not None and pages:
@@ -421,9 +440,11 @@ def _archive_candidate(source, url, retries, documents, errors, deferred, metada
 
 
 def _discover_pages(source, url, retries, cursor, context):
+    root_url = url
     documents, errors, deferred = [], [], []
     candidates = {} if cursor is None else {item['url']: item for item in cursor['inventory']
         if permitted_url(source, item['url'], context=context)
+        and not UNRELATED_PUBLICATION.search(normalized(item['label'] + ' ' + unquote(urlparse(item['url']).path)))
         and not outside_catalog_window(source, item['url'], item['label'], item['kind'])}
     banks = {} if cursor is None else {item['id']: item for item in cursor['banks']}
     pending = [url] if cursor is None else list(cursor['pending'])
@@ -437,6 +458,8 @@ def _discover_pages(source, url, retries, cursor, context):
         if not permitted_url(source, url, context=context):
             continue
         label = context.get('title', '') if context and url == context['url'] else ''
+        if url != root_url and UNRELATED_PUBLICATION.search(normalized(unquote(urlparse(url).path))):
+            continue
         if outside_catalog_window(source, url, label):
             continue
         if url in visited:

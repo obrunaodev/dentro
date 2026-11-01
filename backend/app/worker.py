@@ -28,7 +28,7 @@ from .extraction_jobs import extract_archive, scan_archives, index_archive, clas
 from .publication_jobs import reassess_publication
 from .catalog_metrics import refresh_metrics
 from .document_pipeline import advance_vision
-from .document_links import collect_document_link, scan_document_links
+from .document_links import collect_document_link, scan_document_links, attach_document_link
 from runtime.gpu_lock import GPUBusy
 
 
@@ -44,7 +44,7 @@ def _heartbeat(queue, job, stopping, seconds):
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
     handlers = {'catalog_project': project_catalog, 'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
-                'document_links': collect_document_link, 'semantic_index': index_archive,
+                'document_links': collect_document_link, 'document_link_attach': attach_document_link, 'semantic_index': index_archive,
                 'extraction_scan': scan_archives, 'research': select_research_sources,
                 'extraction': extract_archive, 'publication_reassessment': reassess_publication,
                 'document_classification': classify_archive, 'document_links_scan': scan_document_links}
@@ -194,7 +194,7 @@ def main():
     repo = open_repository(data, os.environ.get('DATABASE_URL'))
     queue = JobQueue(repo)
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
-    kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan'], 'coverage': ['coverage'],
+    kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan', 'document_link_attach'], 'coverage': ['coverage'],
              'discovery': ['discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
              'extraction': ['extraction', 'extraction_scan'], 'index': ['semantic_index'],
              'publication': ['publication_reassessment', 'document_classification'],

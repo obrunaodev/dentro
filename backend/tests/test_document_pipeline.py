@@ -313,6 +313,10 @@ class ProgressiveDocumentTest(unittest.TestCase):
         with patch.dict(os.environ, {'DENTRO_DEFER_PDF_EXTRACTION': '1'}), \
                 patch('collectors.documents.fetch', return_value=body):
             self.assertEqual(collect_document_link(self.repo, job)['downloaded'], 1)
+        attachment = self.queue.claim(['document_link_attach'])
+        self.assertIsNotNone(attachment)
+        from app.document_links import attach_document_link
+        attach_document_link(self.repo, attachment)
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) AS n FROM extraction_documents').fetchone()['n'], 2)
 

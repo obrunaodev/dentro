@@ -1,0 +1,138 @@
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+from app.job_queue import JobQueue, LeaseLost
+from app.linked_resources import register_link, normalized_resource_url, store_linked_resource, attachment_resource
+from app.repository import LocalRepository
+
+
+class LinkedResourceTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(); self.addCleanup(folder.cleanup)
+        self.repo = LocalRepository(str(Path(folder.name) / 'test.sqlite'))
+        self.queue = JobQueue(self.repo)
+        self.url = 'https://publisher.example.org/edital.pdf?id=1&v=2'
+        self.origin = {'id': 1, 'url': 'https://publisher.example.org/concurso/1'}
+        self.parent = self.origin['url'] + '/autorizacao.pdf'
+        self.document = {'url': self.url, 'archive_key': 'source/' + 'a' * 64, 'sha256': 'a' * 64}
+
+    def test_normalization_preserves_query_semantics_and_path_case(self):
+        self.assertEqual(normalized_resource_url('https://PUBLISHER.example.org:443/a%2fb.PDF?x=2&x=1#p=3'),
+                         'https://publisher.example.org/a%2Fb.PDF?x=2&x=1')
+        self.assertEqual(normalized_resource_url('https://publisher.example.org'), 'https://publisher.example.org/')
+        self.assertNotEqual(normalized_resource_url(self.url), normalized_resource_url(self.url.replace('id=1&v=2', 'v=2&id=1')))
+        with self.assertRaises(ValueError):
+            normalized_resource_url('https://publisher.example.org@untrusted.test:81/')
+
+    def test_one_fetch_preserves_distinct_publication_origins(self):
+        self.assertEqual(register_link(self.repo, 'source', self.origin, self.parent, self.url), 1)
+        self.assertEqual(register_link(self.repo, 'source', {**self.origin, 'id': 2}, self.parent, self.url + '#p=2'), 0)
+        second = {'id': 3, 'url': 'https://publisher.example.org/concurso/2'}
+        self.assertEqual(register_link(self.repo, 'source', second, self.parent, self.url), 0)
+        job = self.queue.claim(['document_links'])
+        store_linked_resource(self.repo, job, self.document)
+        self.queue.finish(job)
+        self.assertIsNone(self.queue.claim(['document_links']))
+        seen = []
+        for _ in range(2):
+            attach = self.queue.claim(['document_link_attach'])
+            payload, document = attachment_resource(self.repo, attach)
+            seen.append(payload['observation_id'])
+            self.assertEqual(document['archive_key'], self.document['archive_key'])
+            self.queue.finish(attach)
+        self.assertEqual(sorted(seen), [1, 3])
+        self.assertIsNone(self.queue.claim(['document_link_attach']))
+
+    def test_origin_arriving_after_fetch_gets_cached_content_without_download(self):
+        register_link(self.repo, 'source', self.origin, self.parent, self.url)
+        fetch = self.queue.claim(['document_links'])
+        store_linked_resource(self.repo, fetch, self.document)
+        self.queue.finish(fetch)
+        register_link(self.repo, 'source', {'id': 2, 'url': self.origin['url'] + '-new'}, self.parent, self.url)
+        self.assertIsNone(self.queue.claim(['document_links']))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) n FROM worker_jobs WHERE kind='document_link_attach'").fetchone()['n'], 2)
+
+    def test_existing_fetch_does_not_reset_a_live_lease(self):
+        register_link(self.repo, 'source', self.origin, self.parent, self.url)
+        job = self.queue.claim(['document_links'])
+        register_link(self.repo, 'source', {**self.origin, 'id': 2}, self.parent + '-other', self.url)
+        self.assertEqual(self.queue.get(job['job_key'])['lease_token'], job['lease_token'])
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (job['id'],))
+        with self.assertRaises(LeaseLost):
+            store_linked_resource(self.repo, job, self.document)
+        with self.repo.connection() as db:
+            self.assertIsNone(db.execute('SELECT document FROM linked_resources').fetchone()['document'])
+
+    def test_daily_recheck_and_source_isolation(self):
+        register_link(self.repo, 'source', self.origin, self.parent, self.url)
+        job = self.queue.claim(['document_links']); store_linked_resource(self.repo, job, self.document); self.queue.finish(job)
+        with self.repo.connection() as db:
+            db.execute('UPDATE linked_resources SET checked_at=0')
+        self.assertEqual(register_link(self.repo, 'source', self.origin, self.parent, self.url), 1)
+        self.assertEqual(register_link(self.repo, 'other-source', self.origin, self.parent, self.url), 1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resources').fetchone()['n'], 2)
+
+    def test_new_collection_clock_bypasses_fresh_resource_cache(self):
+        import time
+        register_link(self.repo, 'source', self.origin, self.parent, self.url)
+        job = self.queue.claim(['document_links'])
+        store_linked_resource(self.repo, job, self.document); self.queue.finish(job)
+        now = int(time.time())
+        with self.repo.connection() as db:
+            db.execute('UPDATE linked_resources SET checked_at=?', (now - 10,))
+        self.assertEqual(register_link(self.repo, 'source', self.origin, self.parent, self.url,
+                                       refresh_after=now - 1), 1)
+
+    def test_origin_and_fetch_handoff_rollback_together(self):
+        with self.assertRaises(ValueError):
+            with self.repo.connection() as db:
+                register_link(self.repo, 'source', self.origin, self.parent, self.url, transaction=db)
+                raise ValueError('Simulated transaction interruption')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resource_origins').fetchone()['n'], 0)
+            self.assertEqual(db.execute('SELECT COUNT(*) n FROM worker_jobs').fetchone()['n'], 0)
+
+
+@unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
+class PostgresLinkedResourceTest(LinkedResourceTest):
+    def setUp(self):
+        import uuid
+        import psycopg
+        from psycopg.conninfo import make_conninfo
+        from app.postgres import PostgresRepository
+        super().setUp()
+        schema = 'test_links_' + uuid.uuid4().hex
+        base = os.environ['DENTRO_TEST_DATABASE_URL']
+        with psycopg.connect(base, autocommit=True) as db:
+            db.execute(f'CREATE SCHEMA {schema}')
+        self.repo = PostgresRepository(make_conninfo(base, options=f'-csearch_path={schema}'))
+        self.queue = JobQueue(self.repo)
+
+    def test_concurrent_origins_schedule_only_one_fetch(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        barrier = Barrier(4)
+        def schedule(number):
+            barrier.wait()
+            return register_link(self.repo, 'source', {'id': number, 'url': self.origin['url'] + str(number)},
+                                 self.parent, self.url)
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            self.assertEqual(sum(executor.map(schedule, range(1, 5))), 1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resource_origins').fetchone()['n'], 4)
+        job = self.queue.claim(['document_links'])
+        store_linked_resource(self.repo, job, self.document)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) n FROM worker_jobs WHERE kind='document_link_attach'").fetchone()['n'], 4)
+
+    def test_distinct_notices_on_same_publication_page_keep_both_origins(self):
+        for identifier in ('1/2026', '2/2026'):
+            register_link(self.repo, 'source', {**self.origin, 'notice_identifiers': [{'identifier': identifier}]},
+                          self.parent, self.url)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resource_origins').fetchone()['n'], 2)
