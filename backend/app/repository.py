@@ -1163,13 +1163,7 @@ class LocalRepository:
             sources = {row['source_id']: {'publications': set(), 'acts': set(), 'documents': set(),
                        'extracted': set(), 'leads': set(), 'pending': set()}
                        for row in db.execute('SELECT DISTINCT source_id FROM source_runs')}
-            fields = {key: self._json_field(db, 'source_observations.payload', *path) for key, path in {
-                'url': ('url',), 'contest_key': ('contest_key',), 'role_status': ('assessment', 'fields', 'role_status'),
-                'missing': ('assessment', 'missing'), 'category': ('assessment', 'category'), 'act_url': ('diary_origin', 'act_url'),
-                'act_isolated': ('act_isolated',), 'origin_isolated': ('diary_origin', 'act_isolated')}.items()}
-            rows = db.execute('SELECT source_runs.source_id,' + ','.join(
-                f'{expression} AS {key}' for key, expression in fields.items()) + ''' FROM source_observations
-                JOIN source_runs ON source_runs.id=source_observations.run_id ORDER BY source_runs.checked_at,source_observations.rowid''')
+            rows = self._coverage_publications(db)
             contests, leads, reasons, latest_reasons = set(), set(), {}, {}
             for row in rows:
                 source = sources.setdefault(row['source_id'], {'publications': set(), 'acts': set(), 'documents': set(),
@@ -1222,6 +1216,28 @@ class LocalRepository:
                 'review_reasons': reasons, 'sources': details,
                 'publication_unit': 'distinct source and canonical publication URL',
                 'contest_unit': 'explicit contest key or persisted contest record; publications may contain multiple contests'}
+
+    def _coverage_publications(self, db):
+        if hasattr(db, 'raw'):
+            # FunctionScan evaluates the large payload once per observation instead
+            # of reparsing its entire PDF text for every projected metadata field.
+            return db.execute('''SELECT source_runs.source_id,publication.url,publication.contest_key,
+                publication.assessment #>> '{fields,role_status}' AS role_status,
+                publication.assessment->>'missing' AS missing,publication.assessment->>'category' AS category,
+                publication.diary_origin->>'act_url' AS act_url,publication.act_isolated,
+                publication.diary_origin->>'act_isolated' AS origin_isolated
+                FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
+                CROSS JOIN LATERAL jsonb_to_record(source_observations.payload::jsonb) AS publication(
+                    url TEXT,contest_key TEXT,assessment JSONB,diary_origin JSONB,act_isolated TEXT)
+                ORDER BY source_runs.checked_at,source_observations.id''')
+        fields = {key: self._json_field(db, 'source_observations.payload', *path) for key, path in {
+            'url': ('url',), 'contest_key': ('contest_key',), 'role_status': ('assessment', 'fields', 'role_status'),
+            'missing': ('assessment', 'missing'), 'category': ('assessment', 'category'), 'act_url': ('diary_origin', 'act_url'),
+            'act_isolated': ('act_isolated',), 'origin_isolated': ('diary_origin', 'act_isolated')}.items()}
+        return db.execute('SELECT source_runs.source_id,' + ','.join(
+            f'{expression} AS {key}' for key, expression in fields.items()) + ''' FROM source_observations
+            JOIN source_runs ON source_runs.id=source_observations.run_id
+            ORDER BY source_runs.checked_at,source_observations.rowid''')
 
     def _coverage_documents(self, db, sources):
         mode = self._json_field(db, 'source_runs.result', 'collection_mode')

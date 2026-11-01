@@ -161,6 +161,32 @@ class PostgresIntegrationTest(unittest.TestCase):
         self.assertEqual(coverage['sources'][0]['backfill']['anchor_date'], '2026-10-31')
         self.assertNotIn('collection_mode', self.repo.source_status()[0]['last_attempt'])
 
+    def test_single_parse_coverage_preserves_nested_and_absent_metadata(self):
+        observations = [
+            {'url': 'https://official.example/one', 'contest_key': 'notice:one', 'act_isolated': False,
+             'diary_origin': {'act_url': 'https://official.example/one#act', 'act_isolated': True},
+             'assessment': {'fields': {'role_status': 'confirmed_it'}, 'category': 'review',
+                            'missing': ['role_context']}, 'excerpt': 'Publication body. ' * 10000},
+            {'url': 'https://official.example/two', 'assessment': None}]
+        run = self.repo.record_source_run('publisher', {'status': 'partial',
+            'checked_at': '2026-11-01T00:00:00Z', 'observations': []})
+        with self.repo.connection() as db:
+            for observation in observations:
+                db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?)',
+                           (run, json.dumps(observation)))
+            rows = list(self.repo._coverage_publications(db))
+        self.assertEqual(rows[0]['act_isolated'], 'false')
+        self.assertEqual(rows[0]['origin_isolated'], 'true')
+        self.assertEqual(rows[0]['role_status'], 'confirmed_it')
+        self.assertEqual(json.loads(rows[0]['missing']), ['role_context'])
+        self.assertIsNone(rows[1]['missing'])
+        self.assertIsNone(rows[1]['contest_key'])
+        coverage = self.repo.collection_coverage()
+        self.assertEqual(coverage['unique_publications'], 2)
+        self.assertEqual(coverage['isolated_acts'], 1)
+        self.assertEqual(coverage['confirmed_it_leads'], 0)
+        self.assertEqual(coverage['review_reasons'], {'role_context': 1})
+
     def test_completed_child_epoch_uses_persisted_run_on_postgres(self):
         result = {'source': 'mg', 'status': 'partial', 'checked_at': '2026-10-30T12:00:00Z',
                   'document_batch': {'next_offset': 0}, 'observations': [
