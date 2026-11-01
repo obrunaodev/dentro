@@ -96,9 +96,12 @@ def dispatch_extraction(repo, queue, now):
     if type(now) is not int or now < 0:
         raise ValueError('Invalid extraction dispatch time')
     with repo.connection() as db:
+        db.execute("""UPDATE worker_jobs SET priority=20 WHERE kind='extraction' AND state='queued' AND priority<20
+            AND job_key IN (SELECT job_key FROM extraction_documents WHERE processed_pages>0
+                           AND status NOT IN ('extracted','scope_excluded'))""")
         pending = db.execute('''SELECT 1 FROM source_observations WHERE source_observations.rowid>
             (SELECT observation_id FROM extraction_scan WHERE id=1) LIMIT 1''').fetchone()
-        rows = db.execute("""SELECT extraction_documents.archive_key,extraction_documents.job_key FROM extraction_documents
+        rows = db.execute("""SELECT extraction_documents.archive_key,extraction_documents.job_key,extraction_documents.processed_pages FROM extraction_documents
             LEFT JOIN worker_jobs ON worker_jobs.job_key=extraction_documents.job_key
             WHERE extraction_documents.status NOT IN ('extracted','scope_excluded') AND
             (worker_jobs.state IS NULL OR worker_jobs.state IN ('succeeded','cancelled'))
@@ -109,7 +112,8 @@ def dispatch_extraction(repo, queue, now):
         key = row['job_key']
         previous = queue.get(key)
         if previous is None or now - previous['updated_at'] >= 30:
-            queue.enqueue('extraction', key, {'archive_key': row['archive_key']}, priority=10)
+            # Finish already-started documents before spreading one batch across the entire incoming backlog.
+            queue.enqueue('extraction', key, {'archive_key': row['archive_key']}, priority=20 if row['processed_pages'] else 10)
 
 
 def extract_archive(repo, job):

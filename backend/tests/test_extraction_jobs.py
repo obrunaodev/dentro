@@ -71,6 +71,25 @@ class ExtractionJobsTest(unittest.TestCase):
         register_documents(self.repo, [self.observation])
         self.assertEqual(extraction_summary(self.repo)['statuses'][0]['documents'], 1)
 
+    def test_unfinished_document_continuation_precedes_unstarted_backlog(self):
+        job = self.job()
+        self.assertEqual(job['priority'], 10)
+        with self.repo.connection() as db:
+            db.execute("UPDATE extraction_documents SET status='extracted_partial',processed_pages=1")
+        self.queue.finish(job)
+        dispatch_extraction(self.repo, self.queue, 2000000100)
+        continued = self.queue.claim(['extraction'])
+        self.assertEqual(continued['priority'], 20)
+
+    def test_existing_queued_continuation_is_also_prioritized(self):
+        job = self.job()
+        self.queue.finish(job)
+        self.queue.enqueue('extraction', job['job_key'], job['payload'], priority=10)
+        with self.repo.connection() as db:
+            db.execute("UPDATE extraction_documents SET status='extracted_partial',processed_pages=1")
+        dispatch_extraction(self.repo, self.queue, 2000000100)
+        self.assertEqual(self.queue.get(job['job_key'])['priority'], 20)
+
     def test_malformed_jobs_are_rejected_before_opening_archives(self):
         for job in (None, {}, {'payload': {'archive_key': '../private'}}):
             with self.assertRaises(ValueError):
