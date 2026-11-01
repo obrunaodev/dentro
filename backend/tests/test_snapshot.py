@@ -122,7 +122,8 @@ class SnapshotTest(unittest.TestCase):
                                'MG', 'clt', 'concurso', 'https://example.org/edital', details={'notice_id': '1/2026'})
             self.repo.put_reviewed_opportunity(item)
             second = export_snapshot(self.repo, self.snapshot)
-            self.repo.put_reviewed_opportunity(replace(item, title='Analista de TI'))
+            self.assertTrue(self.repo.put_reviewed_opportunity(replace(item, title='Analista de TI'),
+                            expected_revision=second['items'][0]['revision']))
             latest = export_snapshot(self.repo, self.snapshot)
         self.assertFalse((Path(self.snapshot).parent / original['snapshot_file']).exists())
         self.assertTrue((Path(self.snapshot).parent / second['snapshot_file']).exists())
