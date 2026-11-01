@@ -67,14 +67,15 @@ test('loads the personalized catalog with credentials and never falls back to an
   } finally { global.fetch = originalFetch; }
 });
 
-test('preserves the four-year catalog window and rejects malformed period metadata', async () => {
+test('preserves the server catalog window and rejects malformed period metadata', async () => {
   const originalFetch = global.fetch;
   try {
     const api = await loadApi('');
-    const snapshot = { ...catalog, catalog_window: { years: 4, from_date: '2022-10-31', as_of: '2026-10-31' } };
+    const snapshot = { ...catalog, catalog_window: { years: 5, from_date: '2021-10-31', as_of: '2026-10-31' } };
     global.fetch = async () => ({ status: 200, ok: true, json: async () => snapshot });
     assert.deepEqual((await api.catalog()).catalog_window, snapshot.catalog_window);
-    for (const invalid of [null, {}, { years: 5, from_date: '2022-10-31', as_of: '2026-10-31' },
+    for (const invalid of [null, {}, { years: 0, from_date: '2022-10-31', as_of: '2026-10-31' },
+      { years: 1.5, from_date: '2022-10-31', as_of: '2026-10-31' },
       { years: 4, from_date: null, as_of: '2026-10-31' }, { years: 4, from_date: '2022-10-31', as_of: 2026 }]) {
       snapshot.catalog_window = invalid;
       await assert.rejects(api.catalog(), /Período do catálogo inválido/);

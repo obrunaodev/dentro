@@ -21,7 +21,7 @@ from .source_validation import validate_candidate
 from .coverage_worker import check_source
 from .job_queue import JobQueue, LeaseLost
 from .postgres import open_repository
-from .scheduler import _run_source, run_backfill_once, run_history_due
+from .scheduler import _run_source, run_backfill_once, run_history_due, backfill_needs_extension
 from .snapshot import export_snapshot
 from .extraction_jobs import extract_archive, scan_archives, index_archive
 
@@ -71,7 +71,7 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
     mode = 'daily' if refresh else job['payload']['mode']
     if mode == 'backfill':
         progress = repo.backfill_progress().get(source)
-        if progress is not None and progress['version'] >= 2 and progress['complete']:
+        if progress is not None and progress['version'] >= 2 and progress['complete'] and not backfill_needs_extension(progress):
             return None
         result = run_backfill_once(repo, source, collector, date.today(), job_lease=job)
     elif mode == 'daily':

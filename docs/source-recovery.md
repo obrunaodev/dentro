@@ -22,7 +22,7 @@ The DOU recipe uses the date format and continuation fields observed in its own 
 
 An isolated browser service was considered for the court HTTP 403 failures. Five tested court portals instead accepted a complete compatibility User-Agent that explicitly identifies Dentro as a crawler, avoiding a new browser dependency. Website access alone still does not count as publication extraction.
 
-Court readers can scope listing and document HTML to observed content tags or classes. Validation and collection share publication-link ranking, exclude unrelated configured navigation, and preserve genuine organizer URLs printed in notice text. Models and unrelated forms cannot serve as reader-validation samples when excluded by the recipe. The four-year catalog boundary also applies during sample navigation.
+Court readers can scope listing and document HTML to observed content tags or classes. Validation and collection share publication-link ranking, exclude unrelated configured navigation, and preserve genuine organizer URLs printed in notice text. Models and unrelated forms cannot serve as reader-validation samples when excluded by the recipe. The five-year catalog boundary also applies during sample navigation.
 
 TSE is a separate case: the ordinary HTTP request remains denied, while an isolated diagnostic session in the host's existing Firefox loaded both the portal and diary. A reusable container-based browser fallback has been proposed but is not installed pending dependency approval. The diagnostic browser session was closed; it is not a deployed crawler service.
 

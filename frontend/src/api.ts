@@ -165,7 +165,7 @@ export interface Catalog {
   items: CatalogItem[];
   last_published_at: string | null;
   catalog_revision?: string;
-  catalog_window?: { years: 4; from_date: string; as_of: string };
+  catalog_window?: { years: number; from_date: string; as_of: string };
 }
 
 export interface RegistrySource {
@@ -217,7 +217,8 @@ function validateCatalog(value: unknown): Catalog {
   if (catalog.catalog_revision !== undefined && typeof catalog.catalog_revision !== 'string') throw new Error('Revisão do catálogo inválida.');
   if (catalog.catalog_window !== undefined) {
     const window = catalog.catalog_window as Record<string, unknown>;
-    if (!window || typeof window !== 'object' || window.years !== 4 ||
+    if (!window || typeof window !== 'object' || typeof window.years !== 'number' ||
+        !Number.isInteger(window.years) || window.years < 1 ||
         typeof window.from_date !== 'string' || typeof window.as_of !== 'string') throw new Error('Período do catálogo inválido.');
   }
   for (const entry of catalog.items) {

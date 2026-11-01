@@ -29,6 +29,7 @@ from .coverage_cache import CollectionCoverageCache
 from .catalog_search import personalized_catalog
 from .history_context import history_research
 from reference_data import research_terms
+from collectors.catalog_scope import CATALOG_YEARS
 from .source_registry import SourceRegistry, RegistryNotInitialized
 from .job_queue import JobQueue
 from .discovery_registry import DiscoveryRegistry
@@ -97,7 +98,7 @@ class SaveTarget(BaseModel):
 
 class RefreshRequest(BaseModel):
     source_id: str
-    lookback_days: int = Field(default=7, ge=1, le=1461)
+    lookback_days: int = Field(default=7, ge=1, le=CATALOG_YEARS * 366)
 
 
 class RegistryUpdate(BaseModel):

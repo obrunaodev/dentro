@@ -33,12 +33,12 @@ class CatalogWindowIntegrationTest(unittest.TestCase):
             @classmethod
             def now(cls, tz=None):
                 return cls(2026, 10, 31, 12, tzinfo=tz)
-        for identifier, publication in [('01/2022', '30/10/2022'), ('02/2022', '31/10/2022')]:
+        for identifier, publication in [('01/2021', '30/10/2021'), ('02/2021', '31/10/2021')]:
             self.repo.record_source_run('bh', self.opening(identifier, publication))
         with patch('app.catalog_window.datetime', Clock):
             snapshot = export_snapshot(self.repo, self.path)
-        self.assertEqual([item['details']['notice_id'] for item in snapshot['items']], ['02/2022'])
-        self.assertEqual(snapshot['catalog_window'], {'years': 4, 'from_date': '2022-10-31', 'as_of': '2026-10-31'})
+        self.assertEqual([item['details']['notice_id'] for item in snapshot['items']], ['02/2021'])
+        self.assertEqual(snapshot['catalog_window'], {'years': 5, 'from_date': '2021-10-31', 'as_of': '2026-10-31'})
         self.assertEqual(len(self.repo.catalog()), 2)
         self.assertEqual(len(self.repo.source_observations()), 2)
 
@@ -51,7 +51,7 @@ class CatalogWindowIntegrationTest(unittest.TestCase):
             @classmethod
             def now(cls, tz=None):
                 return cls(2026, 11, 1, 12, tzinfo=tz)
-        self.repo.record_source_run('bh', self.opening('01/2022', '31/10/2022'))
+        self.repo.record_source_run('bh', self.opening('01/2021', '31/10/2021'))
         with patch('app.catalog_window.datetime', OpeningDay):
             first = export_snapshot(self.repo, self.path)
         self.assertEqual(len(first['items']), 1)

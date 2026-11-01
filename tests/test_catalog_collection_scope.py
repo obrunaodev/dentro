@@ -40,7 +40,7 @@ class CatalogCollectionScopeTest(unittest.TestCase):
                 self.assertFalse(outside_catalog_window('history', url, label, now=date(2026, 10, 31)))
 
     def test_boundary_year_unknown_and_current_links_are_kept_to_learn_exact_dates(self):
-        targets = ((self.root + '/concurso-2022', 'Concurso de 2022'),
+        targets = ((self.root + '/concurso-2021', 'Concurso de 2021'),
                    (self.root + '/concurso-2026', 'Concurso de 2026'),
                    (self.root + '/files/a7f9.pdf', 'Edital'),
                    ('https://www.cmbh.mg.gov.br/sites/default/files/2017/12/edital.pdf', 'Edital'),
@@ -108,7 +108,7 @@ class CatalogCollectionScopeTest(unittest.TestCase):
         self.assertEqual(result['linked_document_batch']['next_offset'], 0)
 
     def test_current_boundary_and_unknown_resumed_links_are_still_fetched(self):
-        year = datetime.now(BRAZIL).year - 4
+        year = datetime.now(BRAZIL).year - 5
         targets = [self.root + f'/concurso-{year}', self.root + '/files/a7f9.pdf']
         inventory = [{'url': targets[1], 'label': 'Edital', 'kind': 'edital', 'discovered_from': self.root}]
         cursor = {'pending': [targets[0]], 'visited': [self.root], 'inventory': inventory, 'banks': []}

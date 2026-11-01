@@ -163,6 +163,31 @@ def _backfill_result(state, result):
     return updated
 
 
+def backfill_needs_extension(state):
+    """Detect a saved historical range that is shorter than the current catalog policy."""
+    if not isinstance(state, dict):
+        raise ValueError('Invalid historical state')
+    cutoff = catalog_window(date.fromisoformat(state['anchor_date']))['from_date']
+    return state['from_date'] > cutoff
+
+
+def _extend_backfill(state):
+    if not backfill_needs_extension(state):
+        return state
+    start = date.fromisoformat(catalog_window(date.fromisoformat(state['anchor_date']))['from_date'])
+    updated = {**state, 'from_date': start.isoformat()}
+    if state['complete']:
+        end = date.fromisoformat(state['from_date']) - timedelta(days=1)
+        window_start = max(start, end - timedelta(days=6)).isoformat()
+        updated.update(complete=False, window_start=window_start, window_end=end.isoformat(),
+                       collector_cursor={'source': state['source'], 'start_date': window_start,
+                                         'end_date': end.isoformat(), 'page': 1})
+    # Preserve the current weekly boundary and count its older continuation exactly.
+    remaining = (date.fromisoformat(updated['window_start']) - start).days
+    updated['windows_total'] = state['windows_completed'] + 1 + (remaining + 6) // 7
+    return updated
+
+
 def run_backfill_once(repo: LocalRepository, source: str, collector=collect_configured, as_of=None, job_lease=None) -> dict:
     """Persist one bounded historical batch without advancing the daily journal checkpoint."""
     checkpoint_key = 'backfill:' + source
@@ -170,6 +195,8 @@ def run_backfill_once(repo: LocalRepository, source: str, collector=collect_conf
     state = checkpoint['search_cursor']
     if state is None or state['version'] < 2:
         state = initial_backfill(source, date.today() if as_of is None else as_of)
+    else:
+        state = _extend_backfill(state)
     if state['complete']:
         raise ValueError('Backfill already complete')
     result = _collect_batch(repo, source, collector, checkpoint, search_cursor=state['collector_cursor'],
@@ -180,7 +207,7 @@ def run_backfill_once(repo: LocalRepository, source: str, collector=collect_conf
 
 
 def _backfill_due(state, now):
-    if state is None or state['version'] < 2:
+    if state is None or state['version'] < 2 or backfill_needs_extension(state):
         return True
     if state['complete']:
         return False

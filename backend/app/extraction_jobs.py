@@ -46,9 +46,9 @@ def register_documents(repo, observations):
             db.execute('''INSERT INTO extraction_documents(archive_key,job_key,document,status,updated_at)
                 VALUES (?,?,?,'pending',?) ON CONFLICT(archive_key) DO UPDATE SET document=excluded.document,
                 status='pending',updated_at=excluded.updated_at
-                WHERE extraction_documents.status='scope_excluded' AND ?=1''',
+                WHERE extraction_documents.status='scope_excluded' ''',
                 (key, 'extraction:' + hashlib.sha256(key.encode()).hexdigest(),
-                 json.dumps(stored, ensure_ascii=False), int(time.time()), int(stored['historical_research'])))
+                 json.dumps(stored, ensure_ascii=False), int(time.time())))
 
 
 def _outside_catalog(observation, document):
@@ -70,7 +70,7 @@ def _outside_catalog(observation, document):
             break
     if document.get('kind') == 'amendment' or not opening_document(document, normalized):
         return False
-    # A recent download of an old opening notice must not restart its four-year window.
+    # A recent download of an old opening notice must not restart its catalog window.
     age = contest_age({'source_url': document['url']}, [{**observation, 'documents': [document]}])
     return age['reason'] in ('before_window', 'future_publication')
 

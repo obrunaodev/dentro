@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 from .notice_details import document_notice_matches, canonical_notice_id, notice_identifier, governed_notice_ids
 from collectors.authority import publisher_role, source_host
+from collectors.catalog_scope import CATALOG_YEARS
 
 
 def _authorized_document(observation, document):
@@ -45,7 +46,7 @@ def _belongs_to_focus(observation, document, focus):
     if actual is not None:
         return actual == expected
     years = [int(year) for year in re.findall(r'/((?:19|20)\d{2})/', urlsplit(document['url']).path)]
-    cutoff_year = datetime.now(ZoneInfo('America/Sao_Paulo')).year - 4
+    cutoff_year = datetime.now(ZoneInfo('America/Sao_Paulo')).year - CATALOG_YEARS
     return not years or max(years) >= cutoff_year
 
 

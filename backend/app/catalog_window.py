@@ -1,4 +1,4 @@
-"""Restrict public discovery to four calendar years of original contest publications."""
+"""Restrict public discovery to the rolling window of original contest publications."""
 import calendar
 import re
 import unicodedata
@@ -9,6 +9,7 @@ from .evidence_text import opening_document
 from .notice_details import canonical_notice_id, notice_identifier
 from .official_context import official_documents
 from .lifecycle import original_registration_opening
+from collectors.catalog_scope import CATALOG_YEARS
 
 BRAZIL = ZoneInfo('America/Sao_Paulo')
 MONTHS = ('janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho',
@@ -42,11 +43,11 @@ def _today(now):
 def catalog_window(now=None):
     """Describe the inclusive rolling discovery window using the date in Brasília."""
     today = _today(now)
-    if today.year <= 4:
+    if today.year <= CATALOG_YEARS:
         raise ValueError('Catalog clock predates the supported window')
-    year = today.year - 4
+    year = today.year - CATALOG_YEARS
     first = date(year, today.month, min(today.day, calendar.monthrange(year, today.month)[1]))
-    return {'years': 4, 'from_date': first.isoformat(), 'as_of': today.isoformat()}
+    return {'years': CATALOG_YEARS, 'from_date': first.isoformat(), 'as_of': today.isoformat()}
 
 
 def _literal_date(text):

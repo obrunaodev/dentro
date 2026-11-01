@@ -71,6 +71,17 @@ class ExtractionJobsTest(unittest.TestCase):
         register_documents(self.repo, [self.observation])
         self.assertEqual(extraction_summary(self.repo)['statuses'][0]['documents'], 1)
 
+    def test_expanded_catalog_can_reactivate_a_previously_excluded_archive(self):
+        job = self.job()
+        with self.repo.connection() as db:
+            db.execute("UPDATE extraction_documents SET status='scope_excluded'")
+        self.queue.cancel(job)
+        document = {**self.document, 'title': 'Edital 01/2022', 'pages': [{'page': 1,
+            'text': 'EDITAL 01/2022 DE ABERTURA DE INSCRIÇÕES. CONCURSO PÚBLICO.'}]}
+        register_documents(self.repo, [{**self.observation, 'documents': [document]}])
+        dispatch_extraction(self.repo, self.queue, 2000000100)
+        self.assertIsNotNone(self.queue.claim(['extraction']))
+
     def test_unfinished_document_continuation_precedes_unstarted_backlog(self):
         job = self.job()
         self.assertEqual(job['priority'], 10)

@@ -1,4 +1,5 @@
 import tempfile
+import json
 import unittest
 from datetime import date, datetime, timedelta, timezone
 from threading import Event
@@ -11,7 +12,7 @@ from app.repository import LocalRepository
 from app.domain import Opportunity
 from app.history_context import history_research
 from app.scheduler import (CollectionWorker, initial_backfill, next_check_at, run_backfill_once,
-                           run_due, run_history_due, _run_source)
+                           run_due, run_history_due, _run_source, _backfill_due)
 
 
 class SchedulerTest(unittest.TestCase):
@@ -249,9 +250,9 @@ class SchedulerTest(unittest.TestCase):
         legacy = {'source': 'legacy-fixture', 'status': 'partial', 'checked_at': '2026-10-31T12:00:00Z', 'observations': []}
         self.assertEqual(next_check_at(legacy), datetime(2026, 10, 31, 12, 1, tzinfo=timezone.utc))
 
-    def test_backfill_partitions_four_years_without_gaps_or_overlapping_daily_window(self):
+    def test_backfill_partitions_five_years_without_gaps_or_overlapping_daily_window(self):
         state = initial_backfill(self.primary, date(2026, 10, 31))
-        self.assertEqual(state['from_date'], '2022-10-31')
+        self.assertEqual(state['from_date'], '2021-10-31')
         self.assertEqual(state['to_date'], '2026-10-23')
         windows = []
         def collector(source, **arguments):
@@ -266,7 +267,7 @@ class SchedulerTest(unittest.TestCase):
             run_backfill_once(self.repo, self.primary, collector, date(2026, 10, 31))
         progress = self.repo.backfill_progress()[self.primary]
         self.assertEqual(len(windows), progress['windows_total'])
-        self.assertEqual(windows[-1][0], date(2022, 10, 31))
+        self.assertEqual(windows[-1][0], date(2021, 10, 31))
         for newer, older in zip(windows, windows[1:]):
             self.assertEqual(older[1] + timedelta(days=1), newer[0])
         self.assertEqual(self.repo.source_checkpoint(self.primary)['generation'], 0)
@@ -303,6 +304,39 @@ class SchedulerTest(unittest.TestCase):
         current = self.repo.backfill_progress()[self.primary]
         self.assertEqual(current['version'], 2)
         self.assertEqual(current['windows_completed'], 1)
+        self.assertFalse(current['complete'])
+
+    def test_expanded_window_preserves_current_historical_cursor_and_completed_windows(self):
+        state = {**initial_backfill(self.primary, date(2026, 10, 31)), 'from_date': '2022-10-31',
+                 'windows_completed': 7, 'windows_total': 208}
+        state['collector_cursor']['page'] = 4
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO source_offsets(source_id,next_offset,generation,search_cursor) VALUES(?,0,0,?)',
+                       ('backfill:' + self.primary, json.dumps(state)))
+        def collector(source, **arguments):
+            self.assertEqual(arguments['search_cursor']['page'], 4)
+            return self.result(source, status='failed')
+        run_backfill_once(self.repo, self.primary, collector, date(2026, 10, 31))
+        current = self.repo.backfill_progress()[self.primary]
+        self.assertEqual(current['from_date'], '2021-10-31')
+        self.assertEqual(current['windows_completed'], 7)
+        self.assertEqual(current['collector_cursor']['page'], 4)
+        self.assertGreater(current['windows_total'], state['windows_total'])
+
+    def test_completed_shorter_history_resumes_only_the_added_older_range(self):
+        state = {**initial_backfill(self.primary, date(2026, 10, 31)), 'from_date': '2022-10-31',
+                 'complete': True, 'windows_completed': 208, 'windows_total': 208}
+        self.assertTrue(_backfill_due(state, datetime(2026, 10, 31, tzinfo=timezone.utc)))
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO source_offsets(source_id,next_offset,generation,search_cursor) VALUES(?,0,0,?)',
+                       ('backfill:' + self.primary, json.dumps(state)))
+        def collector(source, **arguments):
+            self.assertEqual(arguments['search_cursor']['end_date'], '2022-10-30')
+            return self.result(source, sweep_complete=True, search_batch={'listing_complete': True, 'next_cursor': None})
+        run_backfill_once(self.repo, self.primary, collector, date(2026, 10, 31))
+        current = self.repo.backfill_progress()[self.primary]
+        self.assertEqual(current['windows_completed'], 209)
+        self.assertEqual(current['from_date'], '2021-10-31')
         self.assertFalse(current['complete'])
 
     def test_backfill_restart_keeps_window_and_document_offset_and_failure_does_not_advance(self):
