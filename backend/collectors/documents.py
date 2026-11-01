@@ -158,7 +158,12 @@ def _contest_page(parent, url, label, context):
         return url != parent
     parent_path, path = urlparse(parent).path.rstrip('/'), urlparse(url).path.rstrip('/')
     if re.search(r'retific|comunicado|homologac|resultado', text):
+        contest_parent = parent == context.get('url') or any(
+            isinstance(record, dict) and record.get('role') == 'organizer'
+            and source_host(record.get('url')) == source_host(parent)
+            for record in context.get('source_authorities', []))
         return (url != parent and bool(parent_path) and path.startswith(parent_path + '/')
+                and contest_parent
                 and bool(re.search(r'concurso|edital', normalized(context.get('title', '')))))
     if re.fullmatch(r'arquivos?|anteriores|historico', normalized(label).strip()):
         return path.rsplit('/', 1)[0] == parent_path and url != parent

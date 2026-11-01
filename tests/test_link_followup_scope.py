@@ -29,6 +29,9 @@ class FollowupScopeTest(unittest.TestCase):
             self.assertFalse(eligible_followup(self.source, self.root, 'https://publisher.example.org' + path, label, {}))
         self.assertTrue(eligible_followup(self.source, self.root, self.root + '/2026', '2026', {}))
         self.assertTrue(eligible_followup(self.source, self.root, self.root + '/arquivo?id=1', 'Edital 01/2026', {}))
+        self.assertFalse(eligible_followup(self.source, 'https://publisher.example.org/transparencia/relatorios',
+            'https://publisher.example.org/transparencia/relatorios/planejamento', 'Planejamento jurisdicional',
+            {'title': 'Concursos', 'url': self.root}))
 
     def test_navigation_text_is_not_mistaken_for_document_body(self):
         parser = DocumentHTML()
