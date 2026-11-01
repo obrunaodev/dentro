@@ -49,7 +49,8 @@ def answer_question(question: str, documents: list[dict], *, ollama_url: str, mo
         "stream": False,
         "keep_alive": 0,
         "think": False,
-        "options": {"num_ctx": 16384, "num_predict": 2000, "temperature": 0},
+        "options": {"num_ctx": 16384, "num_predict": 2000, "temperature": 0.7,
+                    "top_p": 0.8, "top_k": 20, "min_p": 0, "presence_penalty": 1.5, "repeat_penalty": 1},
         "messages": [
             {"role": "system", "content": (
                 "Responda diretamente em português usando apenas os trechos fornecidos. "
@@ -66,7 +67,15 @@ def answer_question(question: str, documents: list[dict], *, ollama_url: str, mo
     try:
         with urlopen(request, timeout=1200) as response:
             result = json.load(response)
-    except (HTTPError, URLError, TimeoutError, OSError, ValueError) as exc:
+    except HTTPError as exc:
+        status = exc.code
+        exc.close()
+        if status == 503:
+            raise AssistantError('As GPUs estão ocupadas. Aguarde o trabalho atual terminar e tente novamente.') from exc
+        if status == 504:
+            raise AssistantError('O modelo excedeu o tempo de resposta. Tente uma pergunta mais específica.') from exc
+        raise AssistantError(f'O serviço de inferência falhou (HTTP {status}).') from exc
+    except (URLError, TimeoutError, OSError, ValueError) as exc:
         raise AssistantError("Não foi possível consultar o assistente local.") from exc
     if isinstance(result, dict) and result.get("done_reason") == "length":
         raise AssistantError("A resposta do assistente foi interrompida antes de terminar.")

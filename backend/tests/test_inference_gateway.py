@@ -23,7 +23,11 @@ class OllamaFixture(BaseHTTPRequestHandler):
             self.server.models.remove(body['model'])
             return self.send_json({'done': True})
         self.server.models.append(body['model'])
-        result = {'message': {'content': 'Resposta [1].'}, 'done': True}
+        if self.server.empty_responses:
+            self.server.empty_responses -= 1
+            result = {'message': {'content': ''}, 'done': True, 'done_reason': 'stop'}
+        else:
+            result = {'message': {'content': 'Resposta [1].'}, 'done': True}
         self.server.models.remove(body['model'])
         self.send_json(result)
 
@@ -43,6 +47,7 @@ class InferenceGatewayTest(unittest.TestCase):
         binary.write_text('#!/bin/sh\nprintf "18000, 0\\n18000, 0\\n"\n'); binary.chmod(0o700)
         self.server = HTTPServer(('127.0.0.1', 0), OllamaFixture)
         self.server.models, self.server.calls = ['old-model'], []
+        self.server.empty_responses = 0
         thread = threading.Thread(target=self.server.serve_forever, daemon=True); thread.start()
         self.addCleanup(self.server.server_close); self.addCleanup(thread.join); self.addCleanup(self.server.shutdown)
         environment = patch.dict(os.environ, {'DENTRO_GPU_LOCK_DIR': str(self.folder / 'queue'),
@@ -64,6 +69,20 @@ class InferenceGatewayTest(unittest.TestCase):
         with self.assertRaises(GPUBusy):
             wait_capacity(timeout=.01)
         self.assertEqual(self.server.calls, [])
+
+    def test_empty_completion_is_retried_without_releasing_gpu_admission(self):
+        self.server.empty_responses = 1
+        result = infer({'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}})
+        self.assertEqual(result['message']['content'], 'Resposta [1].')
+        self.assertEqual(sum(path == '/api/chat' for path, _ in self.server.calls), 2)
+        self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
+
+    def test_repeated_empty_completions_fail_after_one_retry_and_release_admission(self):
+        self.server.empty_responses = 2
+        with self.assertRaisesRegex(ValueError, 'empty completions twice'):
+            infer({'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}})
+        self.assertEqual(sum(path == '/api/chat' for path, _ in self.server.calls), 2)
+        self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
 
     def test_unknown_capacity_fails_closed(self):
         binary = self.folder / 'nvidia-smi'; binary.write_text('#!/bin/sh\nprintf "N/A\\n"\n')

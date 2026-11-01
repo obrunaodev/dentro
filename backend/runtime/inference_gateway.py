@@ -5,7 +5,7 @@ import subprocess
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from .gpu_lock import GPUBusy, gpu_lease
@@ -65,7 +65,16 @@ def infer(payload):
         release_models()
         wait_capacity()
         try:
-            return ollama_request('/api/chat', {**payload, 'keep_alive': 0})
+            for attempt in range(2):
+                result = ollama_request('/api/chat', {**payload, 'keep_alive': 0})
+                message = result.get('message') if isinstance(result, dict) else None
+                if (isinstance(message, dict) and isinstance(message.get('content'), str)
+                        and message['content'].strip()) or isinstance(result, dict) and result.get('done_reason') == 'length':
+                    return result
+                # An empty completion cannot answer the user; retry once while retaining GPU admission.
+                print(f'Empty Ollama completion; attempt={attempt + 1}; reason={result.get("done_reason") if isinstance(result, dict) else "invalid_json"}', flush=True)
+                release_models()
+            raise ValueError('Ollama returned empty completions twice')
         finally:
             release_models()
 
@@ -87,6 +96,13 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, result)
         except GPUBusy as error:
             self._send(503, {'error': str(error), 'retry_after': 30})
+        except TimeoutError:
+            self._send(504, {'error': 'Inference exceeded its response deadline'})
+        except HTTPError as error:
+            status = error.code
+            error.close()
+            print(f'Ollama request failed: HTTP {status}', flush=True)
+            self._send(503 if status == 503 else 502, {'error': 'Ollama request failed'})
         except (ValueError, OSError, URLError, subprocess.SubprocessError) as error:
             self._send(502, {'error': type(error).__name__})
 

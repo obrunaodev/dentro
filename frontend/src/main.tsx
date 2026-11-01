@@ -396,7 +396,7 @@ function Documents({ section, opportunity, clearOpportunity }: { section: 'mater
   async function ask(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); setAsking(true); setChatError(''); setAnswer(null);
     try { setAnswer(await api.chat(question, selected, includeProfile && profileAllowed, opportunity?.id || null, officialIds)); }
-    catch { setChatError('Não foi possível obter uma resposta. Verifique se há conteúdo processado e se o assistente está disponível.'); }
+    catch (error) { setChatError(error instanceof Error ? error.message : 'Não foi possível consultar o assistente.'); }
     finally { setAsking(false); }
   }
 

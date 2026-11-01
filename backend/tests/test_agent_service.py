@@ -8,12 +8,13 @@ from agent_service import AssistantError, answer_question
 
 class AssistantHandler(BaseHTTPRequestHandler):
     response = {"message": {"content": "A inscrição termina em 10 de maio [1]."}}
+    response_status = 200
 
     def do_POST(self):
         length = int(self.headers["Content-Length"])
         self.server.received = json.loads(self.rfile.read(length))
         data = json.dumps(self.response).encode()
-        self.send_response(200)
+        self.send_response(self.response_status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -37,6 +38,7 @@ class AssistantTests(unittest.TestCase):
         cls.server.server_close()
 
     def setUp(self):
+        AssistantHandler.response_status = 200
         AssistantHandler.response = {"message": {"content": "Inscrição até 10 de maio [1]."}}
         self.url = f"http://127.0.0.1:{self.server.server_port}"
         self.documents = [{"id": "edital-1", "title": "Edital", "pages": [
@@ -96,6 +98,13 @@ class AssistantTests(unittest.TestCase):
     def test_invalid_question_rejected(self):
         with self.assertRaises(ValueError):
             answer_question(" ", self.documents, ollama_url=self.url, model="test")
+
+    def test_busy_gpu_and_inference_timeout_have_distinct_errors(self):
+        for status, message in ((503, 'GPUs estão ocupadas'), (504, 'excedeu o tempo'), (502, 'HTTP 502')):
+            with self.subTest(status=status):
+                AssistantHandler.response_status = status
+                with self.assertRaisesRegex(AssistantError, message):
+                    answer_question('salario e cargos em ti', self.documents, ollama_url=self.url, model='test')
 
 
 if __name__ == "__main__":
