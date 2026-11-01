@@ -75,14 +75,19 @@ def wait_capacity(timeout=120, device=None):
         time.sleep(1)
 
 
-def infer(payload):
-    """Hold exclusive admission through inference and confirmed model unloading."""
+def validate_inference(payload):
+    """Reject streaming or unbounded requests before acquiring GPU resources."""
     if (not isinstance(payload, dict) or not isinstance(payload.get('model'), str)
             or not isinstance(payload.get('messages'), list) or payload.get('stream') is not False):
         raise ValueError('Only bounded non-streaming chat requests are supported')
     options = payload.get('options', {})
     if not isinstance(options, dict) or type(options.get('num_ctx')) is not int or not 1024 <= options['num_ctx'] <= 32768:
         raise ValueError('Invalid inference context limit')
+
+
+def infer(payload):
+    """Hold exclusive admission through inference and confirmed model unloading."""
+    validate_inference(payload)
     root = os.environ.get('DENTRO_GPU_LOCK_DIR', '/gpu-admission')
     with gpu_lease(root):
         release_models()
@@ -102,6 +107,38 @@ def infer(payload):
             release_models()
 
 
+def infer_batch(payloads):
+    """Reuse one loaded model for at most two requests, then release shared GPU capacity."""
+    if not isinstance(payloads, list) or not 1 <= len(payloads) <= 2:
+        raise ValueError('Inference batches require one or two requests')
+    for payload in payloads:
+        validate_inference(payload)
+    if len({payload['model'] for payload in payloads}) != 1:
+        raise ValueError('Inference batch models must match')
+    with gpu_lease(os.environ.get('DENTRO_GPU_LOCK_DIR', '/gpu-admission')):
+        release_models()
+        wait_capacity()
+        deadline = time.monotonic() + 90
+        results = []
+        try:
+            for payload in payloads:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    results.append({'error_kind': 'unavailable', 'error': 'Batch time budget exhausted'})
+                    continue
+                try:
+                    response = ollama_request('/api/chat', {**payload, 'keep_alive': 60}, timeout=remaining)
+                    results.append({'response': response})
+                except (OSError, URLError) as error:
+                    results.append({'error_kind': 'unavailable', 'error': type(error).__name__})
+                except ValueError:
+                    results.append({'error_kind': 'invalid_response', 'error': 'Invalid inference response JSON'})
+            return results
+        finally:
+            # Reuse is scoped to this lease. Never leave VRAM reserved for the next batch.
+            release_models()
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path != '/health':
@@ -109,13 +146,20 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, {'status': 'ok', 'queued': len(list(Path(os.environ.get('DENTRO_GPU_LOCK_DIR', '/gpu-admission')).glob('*.ticket')))})
 
     def do_POST(self):
-        if self.path != '/api/chat':
+        if self.path not in ('/api/chat', '/api/chat-batch'):
             return self.send_error(404)
         try:
             length = int(self.headers.get('Content-Length', '0'))
-            if not 0 < length <= 4 * 1024 * 1024:
+            limit = 8 * 1024 * 1024 if self.path == '/api/chat-batch' else 4 * 1024 * 1024
+            if not 0 < length <= limit:
                 raise ValueError('Invalid inference request size')
-            result = infer(json.loads(self.rfile.read(length)))
+            payload = json.loads(self.rfile.read(length))
+            if self.path == '/api/chat-batch':
+                if not isinstance(payload, dict) or not isinstance(payload.get('requests'), list):
+                    raise ValueError('Invalid inference batch envelope')
+                result = {'results': infer_batch(payload['requests'])}
+            else:
+                result = infer(payload)
             self._send(200, result)
         except GPUBusy as error:
             self._send(503, {'error': str(error), 'retry_after': 30})

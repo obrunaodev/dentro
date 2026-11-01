@@ -12,6 +12,22 @@ from app.layout_text import extract_layout_pdf
 
 
 class LayoutConfigurationTest(unittest.TestCase):
+    def test_markdown_furniture_is_preserved_without_relaxing_numeric_checks(self):
+        from app.layout_engine import _export_pages
+        from app.document_quality import page_quality
+        class Document:
+            def export_to_dict(self):
+                return {'pages': {'1': {}}, 'tables': [], 'texts': [
+                    {'label': 'page_footer', 'text': 'Página 1 de 12 · Edição 85/2026', 'prov': [{'page_no': 1}]}]}
+            def export_to_markdown(self, page_no):
+                return 'Cargo de analista com remuneração mensal de 5000 reais.'
+        page = _export_pages(Document(), 1, 1)[0]
+        native = {'page': 1, 'text': page['text']}
+        self.assertIn('85/2026', page['text'])
+        self.assertTrue(page_quality(page, 'layout', native)['accepted'])
+        changed = {**page, 'text': page['text'].replace('5000', '500')}
+        self.assertEqual(page_quality(changed, 'layout', native)['reason'], 'numeric_evidence_missing')
+
     def test_busy_dedicated_gpu_defers_without_loading_cpu_models(self):
         from app.layout_engine import _admission
         from runtime.gpu_lock import GPUBusy, gpu_lease

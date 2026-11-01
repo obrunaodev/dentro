@@ -103,12 +103,12 @@ def dispatch_extraction(repo, queue, now):
     with repo.connection() as db:
         db.execute("""UPDATE worker_jobs SET priority=20 WHERE kind='extraction' AND state='queued' AND priority<20
             AND job_key IN (SELECT job_key FROM extraction_documents WHERE processed_pages>0
-                           AND status NOT IN ('extracted','scope_excluded','quarantined','waiting_vision'))""")
+                           AND status NOT IN ('extracted','scope_excluded','quarantined','waiting_vision','waiting_ocr'))""")
         pending = db.execute('''SELECT 1 FROM source_observations WHERE source_observations.rowid>
             (SELECT observation_id FROM extraction_scan WHERE id=1) LIMIT 1''').fetchone()
-        rows = db.execute("""SELECT extraction_documents.archive_key,extraction_documents.job_key,extraction_documents.processed_pages FROM extraction_documents
+        rows = db.execute("""SELECT extraction_documents.archive_key,extraction_documents.job_key,extraction_documents.processed_pages,extraction_documents.document FROM extraction_documents
             LEFT JOIN worker_jobs ON worker_jobs.job_key=extraction_documents.job_key
-            WHERE extraction_documents.status NOT IN ('extracted','scope_excluded','quarantined','waiting_vision') AND
+            WHERE extraction_documents.status NOT IN ('extracted','scope_excluded','quarantined','waiting_vision','waiting_ocr') AND
             (worker_jobs.state IS NULL OR worker_jobs.state IN ('succeeded','cancelled'))
             ORDER BY extraction_documents.updated_at,extraction_documents.archive_key LIMIT 200""").fetchall()
     if pending:
@@ -118,7 +118,11 @@ def dispatch_extraction(repo, queue, now):
         previous = queue.get(key)
         if previous is None or now - previous['updated_at'] >= 30:
             # Finish already-started documents before spreading one batch across the entire incoming backlog.
-            queue.enqueue('extraction', key, {'archive_key': row['archive_key']}, priority=20 if row['processed_pages'] else 10)
+            document = json.loads(row['document'])
+            catalog = (os.environ.get('DENTRO_PRIORITIZE_CATALOG') == '1' and not document.get('historical_research')
+                       and document.get('kind') in ('edital', 'opening', 'authorization', 'amendment', 'later_act'))
+            queue.enqueue('catalog_extraction' if catalog else 'extraction', key,
+                          {'archive_key': row['archive_key']}, priority=40 if catalog else 20 if row['processed_pages'] else 10)
 
 
 def upgrade_extraction_policy(repo):
@@ -175,6 +179,8 @@ def extract_archive(repo, job):
     unresolved = sorted(set(range(1, total + 1)) - readable)
     status = (document['status'] if progressive else
               document['status'] if not unresolved else 'extracted_partial' if readable else 'needs_ocr')
+    if progressive and document.get('waiting_for_ocr'):
+        status = 'waiting_ocr'
     with repo.connection() as db:
         verify_lease(db, job)
         db.execute('''UPDATE extraction_documents SET status=?,readable_pages=?,total_pages=?,processed_pages=?,
@@ -299,7 +305,7 @@ def extraction_summary(repo):
     with repo.connection() as db:
         rows = db.execute('''SELECT status,COUNT(*) AS documents,SUM(readable_pages) AS readable_pages,
             SUM(total_pages) AS total_pages FROM extraction_documents WHERE status<>'scope_excluded' GROUP BY status''').fetchall()
-        dead = db.execute("SELECT COUNT(*) AS count FROM worker_jobs WHERE kind='extraction' AND state='dead'").fetchone()['count']
+        dead = db.execute("SELECT COUNT(*) AS count FROM worker_jobs WHERE kind IN ('extraction','catalog_extraction') AND state='dead'").fetchone()['count']
         indexing = db.execute("SELECT state,COUNT(*) AS documents FROM worker_jobs WHERE kind='semantic_index' GROUP BY state").fetchall()
         pipeline = db.execute('SELECT state,COUNT(*) AS documents FROM document_processing GROUP BY state').fetchall()
     from .storage_pressure import collection_pressure

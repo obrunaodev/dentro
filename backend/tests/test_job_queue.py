@@ -89,6 +89,15 @@ class JobQueueTest(unittest.TestCase):
         self.queue.enqueue('collection', 'fresh', {}, priority=100)
         self.assertEqual(self.queue.claim(['collection'])['job_key'], 'history')
 
+    def test_catalog_preference_can_yield_to_oldest_bulk_work(self):
+        self.queue.enqueue('extraction', 'bulk', {}, available_at=0)
+        self.queue.enqueue('catalog_extraction', 'catalog', {})
+        kinds = ['catalog_extraction', 'extraction']
+        self.assertEqual(self.queue.claim(kinds, preferred_kind='catalog_extraction')['job_key'], 'catalog')
+        self.assertEqual(self.queue.claim(kinds)['job_key'], 'bulk')
+        with self.assertRaises(ValueError):
+            self.queue.claim(kinds, preferred_kind='unknown')
+
     def test_expired_old_lease_recovers_ahead_of_new_priority_work(self):
         self.queue.enqueue('collection', 'history', {}, priority=0)
         previous = self.queue.claim(['collection'], lease_seconds=120)

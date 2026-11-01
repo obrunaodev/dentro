@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from runtime.inference_gateway import infer, wait_capacity
+from runtime.inference_gateway import infer, infer_batch, wait_capacity
 from runtime.gpu_lock import GPUBusy
 from runtime.gpu_worker_adapter import guarded
 
@@ -23,6 +23,9 @@ class OllamaFixture(BaseHTTPRequestHandler):
         if self.path == '/api/generate':
             self.server.models.remove(body['model'])
             return self.send_json({'done': True})
+        if self.server.chat_failures:
+            self.send_response(self.server.chat_failures.pop(0)); self.end_headers()
+            return
         self.server.models.append(body['model'])
         if self.server.empty_responses:
             self.server.empty_responses -= 1
@@ -49,6 +52,7 @@ class InferenceGatewayTest(unittest.TestCase):
         self.server = HTTPServer(('127.0.0.1', 0), OllamaFixture)
         self.server.models, self.server.calls = ['old-model'], []
         self.server.empty_responses = 0
+        self.server.chat_failures = []
         thread = threading.Thread(target=self.server.serve_forever, daemon=True); thread.start()
         self.addCleanup(self.server.server_close); self.addCleanup(thread.join); self.addCleanup(self.server.shutdown)
         environment = patch.dict(os.environ, {'DENTRO_GPU_LOCK_DIR': str(self.folder / 'queue'),
@@ -61,6 +65,32 @@ class InferenceGatewayTest(unittest.TestCase):
         self.assertEqual(result['message']['content'], 'Resposta [1].')
         self.assertEqual(self.server.calls[0], ('/api/generate', {'model': 'old-model', 'keep_alive': 0, 'stream': False}))
         self.assertEqual(self.server.calls[1][1]['keep_alive'], 0)
+        self.assertEqual(self.server.models, [])
+        self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
+
+    def test_two_page_batch_reuses_model_within_one_lease_and_unloads_afterward(self):
+        payload = {'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}}
+        results = infer_batch([payload, payload])
+        self.assertEqual(len(results), 2)
+        self.assertTrue(all(result['response']['message']['content'] for result in results))
+        chats = [body for path, body in self.server.calls if path == '/api/chat']
+        self.assertEqual([body['keep_alive'] for body in chats], [60, 60])
+        self.assertEqual(self.server.models, [])
+        self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
+
+    def test_batch_limit_and_model_mismatch_fail_before_gpu_admission(self):
+        payload = {'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}}
+        for batch in ([], [payload] * 3, [payload, {**payload, 'model': 'different'}]):
+            with self.subTest(batch=batch), self.assertRaises(ValueError):
+                infer_batch(batch)
+        self.assertEqual(self.server.calls, [])
+
+    def test_batch_transport_failure_does_not_discard_other_response_or_keep_gpu_lease(self):
+        self.server.chat_failures = [503]
+        payload = {'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}}
+        results = infer_batch([payload, payload])
+        self.assertEqual(results[0]['error_kind'], 'unavailable')
+        self.assertIn('response', results[1])
         self.assertEqual(self.server.models, [])
         self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
 
@@ -90,6 +120,7 @@ class InferenceGatewayTest(unittest.TestCase):
     def test_separate_model_servers_release_memory_under_the_same_admission(self):
         auxiliary = HTTPServer(('127.0.0.1', 0), OllamaFixture)
         auxiliary.models, auxiliary.calls, auxiliary.empty_responses = ['other-workload-model'], [], 0
+        auxiliary.chat_failures = []
         thread = threading.Thread(target=auxiliary.serve_forever, daemon=True); thread.start()
         self.addCleanup(auxiliary.server_close); self.addCleanup(thread.join); self.addCleanup(auxiliary.shutdown)
         with patch.dict(os.environ, {'DENTRO_INFERENCE_AUXILIARY_UPSTREAM': f'http://127.0.0.1:{auxiliary.server_port}'}):

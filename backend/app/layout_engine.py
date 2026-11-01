@@ -82,11 +82,20 @@ def _export_pages(document, start, end):
     for number in range(start, end + 1):
         def located(item):
             return any(proof['page_no'] == number for proof in item.get('prov', []))
-        pages.append({'page': number, 'text': document.export_to_markdown(page_no=number),
+        blocks = [item for item in exported['texts'] if located(item)]
+        text = document.export_to_markdown(page_no=number)
+        # Markdown intentionally excludes furniture. Preserve actual extracted headers
+        # and footers so page numbers and official edition identifiers are not lost.
+        furniture = [item['text'] for item in blocks if item.get('label') in ('page_header', 'page_footer')
+                     and item.get('text') and item['text'] not in text]
+        if furniture:
+            text += '\n\n' + '\n'.join(furniture)
+        pages.append({'page': number, 'text': text,
             'extraction_method': 'docling', 'layout': {'engine': 'docling', 'version': '2.145.0',
+                'export_revision': 2,
                 'page': exported['pages'][str(number)],
                 'tables': [table for table in exported['tables'] if located(table)],
-                'blocks': [item for item in exported['texts'] if located(item)]}})
+                'blocks': blocks}})
     return pages
 
 

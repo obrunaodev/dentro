@@ -12,17 +12,20 @@ import time
 from pypdf import PdfReader
 
 from .document_quality import POLICY_VERSION, STAGES, page_quality
-from .document_stages import layout_stage, ocr_stage, vision_stage, native_evidence
+from .document_stages import (layout_batch, ocr_stage, vision_stage, vision_batch, native_evidence,
+                              VisionResponseError, VisionServiceUnavailable)
 from .job_queue import verify_lease
 from .pdf_text import ExtractionError, native_pdf_pages
 
 
-def _record_pages(repo, job, digest, candidates):
+def _record_pages(repo, job, digest, candidates, replace=False):
     with repo.connection() as db:
         verify_lease(db, job)
+        conflict = ('DO UPDATE SET payload=excluded.payload,validation=excluded.validation,created_at=excluded.created_at'
+                    if replace else 'DO NOTHING')
         db.executemany('''INSERT INTO document_page_versions
             (digest,page,stage,policy_version,payload,validation,created_at) VALUES (?,?,?,?,?,?,?)
-            ON CONFLICT(digest,page,stage,policy_version) DO NOTHING''',
+            ON CONFLICT(digest,page,stage,policy_version) ''' + conflict,
             [(digest, page['page'], stage, POLICY_VERSION, json.dumps(page, ensure_ascii=False),
               json.dumps(check), int(time.time())) for stage, page, check in candidates])
 
@@ -72,30 +75,66 @@ def native_state(repo, job, path, digest, total):
     _record_pages(repo, job, digest, candidates)
 
 
+def next_page_stage(stages):
+    """Select pending work, including one upgrade of incomplete legacy Markdown exports."""
+    if not isinstance(stages, dict) or 'native' not in stages:
+        raise ValueError('Invalid page stage checkpoint')
+    if any(check['accepted'] for _, check in stages.values()):
+        return None
+    if ('layout' in stages and stages['layout'][1].get('reason') == 'numeric_evidence_missing'
+            and stages['layout'][0].get('layout', {}).get('export_revision', 0) < 2):
+        return 'layout'
+    return next((name for name in STAGES if name not in stages), None)
+
+
+def layout_state(repo, job, path, digest, versions, numbers):
+    """Checkpoint a contiguous batch before yielding GPU admission to another consumer."""
+    try:
+        pages = layout_batch(path, numbers[0], numbers[-1])
+    except (ExtractionError, ValueError, KeyError) as error:
+        pages = [{'page': number, 'text': '', 'extraction_method': 'docling',
+                  'layout': {'export_revision': 2}, 'stage_error': type(error).__name__,
+                  'stage_detail': str(error)[:300]} for number in numbers]
+    candidates = []
+    for page in pages:
+        number = page['page']
+        check = page_quality(page, 'layout', versions[number]['native'][0])
+        previous = versions[number].get('layout')
+        if previous is not None:
+            page['previous_layout'] = {'payload': previous[0], 'validation': previous[1]}
+        candidates.append(('layout', page, check))
+    _record_pages(repo, job, digest, candidates, replace=True)
+
+
+def ocr_state(path, number, stages):
+    """Compute page evidence outside the document lock so distinct OCR pages can overlap."""
+    try:
+        page = ocr_stage(path, number)
+        check = page_quality(page, 'ocr', stages['native'][0])
+    except (ExtractionError, ValueError, KeyError) as error:
+        page = {'page': number, 'text': '', 'extraction_method': 'ocr'}
+        check = {'accepted': False, 'stage': 'ocr', 'reason': type(error).__name__, 'detail': str(error)[:300]}
+    return page, check
+
+
 def escalation_state(repo, job, path, digest, versions):
-    """Advance each unresolved page by one stage within a bounded resumable batch."""
+    """Batch adjacent layout pages; optionally hand CPU OCR to a separate durable queue."""
     batch = int(os.environ.get('DENTRO_EXTRACTION_PAGE_BATCH', '8'))
     if not 1 <= batch <= 16:
         raise ValueError('Invalid progressive extraction batch size')
-    attempted = 0
-    for number, stages in sorted(versions.items()):
-        if any(check['accepted'] for _, check in stages.values()) or len(stages) == len(STAGES):
-            continue
-        stage = next(name for name in STAGES if name not in stages)
-        if stage == 'vision':
-            continue
-        try:
-            page = {'layout': layout_stage, 'ocr': ocr_stage, 'vision': vision_stage}[stage](path, number)
-            check = page_quality(page, stage, stages['native'][0])
-        except (ExtractionError, ValueError, KeyError) as error:
-            # Deterministic parser/quality failures advance to the next engine. Network
-            # failures propagate to the durable job retry policy without consuming this stage.
-            page = {'page': number, 'text': '', 'extraction_method': stage}
-            check = {'accepted': False, 'stage': stage, 'reason': type(error).__name__, 'detail': str(error)[:300]}
-        _record_pages(repo, job, digest, [(stage, page, check)])
-        attempted += 1
-        if attempted == batch:
-            break
+    layout = [number for number, stages in sorted(versions.items()) if next_page_stage(stages) == 'layout']
+    if layout:
+        numbers = [layout[0]]
+        for number in layout[1:batch]:
+            if number != numbers[-1] + 1:
+                break
+            numbers.append(number)
+        layout_state(repo, job, path, digest, versions, numbers)
+    elif os.environ.get('DENTRO_SEPARATE_OCR') != '1':
+        numbers = [number for number, stages in sorted(versions.items()) if next_page_stage(stages) == 'ocr']
+        for number in numbers[:batch]:
+            page, check = ocr_state(path, number, versions[number])
+            _record_pages(repo, job, digest, [('ocr', page, check)])
 
 
 def validation_state(repo, job, digest, total, byte_size):
@@ -113,9 +152,9 @@ def validation_state(repo, job, digest, total, byte_size):
             accepted.append({**candidate, 'validation': check})
         else:
             unresolved.append(number)
-            if len(stages) == len(STAGES):
+            if len(stages) == len(STAGES) and next_page_stage(stages) is None:
                 exhausted.append(number)
-    waiting = unresolved and all(number in exhausted or set(STAGES[:-1]).issubset(versions[number]) for number in unresolved)
+    waiting = unresolved and all(number in exhausted or next_page_stage(versions[number]) == 'vision' for number in unresolved)
     state = ('validated' if not unresolved else 'quarantined' if unresolved == exhausted
              else 'waiting_vision' if waiting else 'processing')
     validation = {'policy_version': POLICY_VERSION, 'accepted_pages': len(accepted), 'total_pages': total,
@@ -179,17 +218,94 @@ def advance_document(repo, job, document):
                     _record_pages(repo, job, digest, reused)
         else:
             escalation_state(repo, job, str(source), digest, versions)
-        from .job_queue import JobQueue
-        queue = JobQueue(repo)
-        for number, stages in _page_versions(repo, digest).items():
-            if (set(STAGES[:-1]).issubset(stages) and 'vision' not in stages
-                    and not any(check['accepted'] for _, check in stages.values())):
-                key = f'documentvision:{POLICY_VERSION}:{digest}:{number}'
-                if queue.get(key) is None:
-                    queue.enqueue('document_vision', key, {'archive_key': job['payload']['archive_key'], 'page': number}, priority=5)
+        versions = _page_versions(repo, digest)
+        queue_page_stages(repo, job, digest, versions)
         result = validation_state(repo, job, digest, total, len(body))
         write_document_cache(cache, result)
-    return {**document, **result, 'extraction_version': 3, 'validation_policy': POLICY_VERSION}
+        waiting_ocr = (os.environ.get('DENTRO_SEPARATE_OCR') == '1'
+                       and any(next_page_stage(stages) == 'ocr' for stages in versions.values())
+                       and not any(next_page_stage(stages) == 'layout' for stages in versions.values()))
+    return {**document, **result, 'extraction_version': 3, 'validation_policy': POLICY_VERSION, 'waiting_for_ocr': waiting_ocr}
+
+
+def queue_page_stages(repo, job, digest, versions):
+    """Persist independent OCR and vision work only after its preceding stage finishes."""
+    from .job_queue import JobQueue
+    if not isinstance(versions, dict) or not isinstance(digest, str):
+        raise ValueError('Invalid page stage queue')
+    queue = JobQueue(repo)
+    vision = []
+    for number, stages in versions.items():
+        stage = next_page_stage(stages)
+        if stage is None and _vision_stage_pending(stages):
+            stage = 'vision'
+        if stage != 'vision' and not (stage == 'ocr' and os.environ.get('DENTRO_SEPARATE_OCR') == '1'):
+            continue
+        if stage == 'vision':
+            vision.append(number)
+            continue
+        key = f'document{stage}:{POLICY_VERSION}:{digest}:{number}'
+        previous = queue.get(key)
+        if previous is None or previous['state'] == 'cancelled':
+            queue.enqueue('document_' + stage, key, {'archive_key': job['payload']['archive_key'], 'page': number}, priority=5)
+    _queue_vision_pages(repo, job, digest, versions, vision)
+
+
+def _queue_vision_pages(repo, job, digest, versions, vision):
+    from .job_queue import JobQueue
+    queue = JobQueue(repo)
+    batch = int(os.environ.get('DENTRO_VISION_BATCH_PAGES', '1'))
+    if batch not in (1, 2):
+        raise ValueError('Invalid vision page batch size')
+    with repo.connection() as db:
+        jobs = db.execute("SELECT payload FROM worker_jobs WHERE job_key LIKE ? AND state<>'cancelled'",
+                          (f'documentvision:{POLICY_VERSION}:{digest}:%',)).fetchall()
+    covered = set()
+    for row in jobs:
+        payload = json.loads(row['payload'])
+        covered.update(payload['pages'] if 'pages' in payload else [payload['page']])
+    pending = sorted(set(vision) - covered)
+    for offset in range(0, len(pending), batch):
+        numbers = pending[offset:offset + batch]
+        if len(numbers) < batch and any(next_page_stage(stages) in ('layout', 'ocr') for stages in versions.values()):
+            # Let the next CPU result fill the pair rather than enqueueing a single
+            # request immediately and losing all inference model reuse.
+            break
+        payload = {'archive_key': job['payload']['archive_key'], 'page': numbers[0]}
+        if len(numbers) > 1:
+            payload['pages'] = numbers
+        queue.enqueue('document_vision', f'documentvision:{POLICY_VERSION}:{digest}:{numbers[0]}', payload, priority=5)
+
+
+def advance_ocr(repo, job):
+    """Checkpoint one CPU OCR page and hand only remaining failures to vision."""
+    from .extraction_jobs import _validate_archive_job
+    _validate_archive_job(job)
+    number = job['payload'].get('page')
+    if type(number) is not int or number < 1:
+        raise ValueError('Invalid OCR page')
+    key = job['payload']['archive_key']
+    digest = key.split('/')[1]
+    data = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
+    source = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(data / 'source-archive'))) / key
+    body = source.read_bytes()
+    if hashlib.sha256(body).hexdigest() != digest:
+        raise ExtractionError('OCR archive failed integrity verification')
+    cache = data / 'pdf-text-cache' / (digest + '-v3.json.gz')
+    cache.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    stages = _page_versions(repo, digest).get(number)
+    if stages is None or next_page_stage(stages) != 'ocr':
+        return None
+    page, check = ocr_state(str(source), number, stages)
+    with cache.with_suffix('.pipeline-lock').open('a+b') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        stages = _page_versions(repo, digest).get(number)
+        if stages is None or next_page_stage(stages) != 'ocr':
+            return None
+        _record_pages(repo, job, digest, [('ocr', page, check)])
+        queue_page_stages(repo, job, digest, _page_versions(repo, digest))
+        result = _finish_vision(repo, job, digest, len(body), cache)
+    return {'ocr_page': number, 'status': result['status']}
 
 
 def stored_document(repo, digest):
@@ -212,8 +328,21 @@ def stored_document(repo, digest):
             'engine': 'progressive', 'total_pages': state['total_pages']}
 
 
+def _vision_stage_pending(stages):
+    if not set(STAGES[:-1]).issubset(stages) or any(check['accepted'] for _, check in stages.values()):
+        return False
+    if next_page_stage(stages) == 'layout':
+        return False
+    previous = stages.get('vision')
+    return previous is None or previous[1].get('reason') in (
+        'vision_retries_exhausted', 'vision_response_retries_exhausted', 'JSONDecodeError'
+    ) or previous[1].get('detail') == 'Invalid vision transcription'
+
+
 def advance_vision(repo, job):
     """Use a separate low-concurrency queue so vision waits cannot occupy CPU extraction workers."""
+    if 'pages' in job['payload']:
+        return advance_vision_batch(repo, job)
     from .extraction_jobs import _validate_archive_job
     _validate_archive_job(job)
     number = job['payload'].get('page')
@@ -231,14 +360,12 @@ def advance_vision(repo, job):
     with cache.with_suffix('.pipeline-lock').open('a+b') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         stages = _page_versions(repo, digest).get(number)
-        if stages is None or not set(STAGES[:-1]).issubset(stages):
+        if stages is None or not _vision_stage_pending(stages):
             return None
         previous = stages.get('vision')
         # Legacy malformed JSON was recorded as a terminal page result; an explicit
         # job retry must replace it, while genuine transcription rejections stay final.
-        retryable_failure = previous is not None and (
-            previous[1].get('reason') in ('vision_retries_exhausted', 'vision_response_retries_exhausted', 'JSONDecodeError')
-            or previous[1].get('detail') == 'Invalid vision transcription')
+        retryable_failure = previous is not None
         if previous is None or retryable_failure:
             try:
                 page = vision_stage(str(source), number)
@@ -254,6 +381,55 @@ def advance_vision(repo, job):
     return {'vision_page': number, 'status': result['status']}
 
 
+def advance_vision_batch(repo, job):
+    """Commit successful pages even when another response in the bounded batch needs retrying."""
+    from .extraction_jobs import _validate_archive_job
+    _validate_archive_job(job)
+    numbers = job['payload']['pages']
+    if (not isinstance(numbers, list) or not 1 <= len(numbers) <= 2
+            or any(type(number) is not int or number < 1 for number in numbers)
+            or numbers != sorted(set(numbers)) or numbers[0] != job['payload']['page']):
+        raise ValueError('Invalid vision job batch')
+    key = job['payload']['archive_key']
+    digest = key.split('/')[1]
+    data = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
+    source = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(data / 'source-archive'))) / key
+    body = source.read_bytes()
+    if hashlib.sha256(body).hexdigest() != digest:
+        raise ExtractionError('Vision archive failed integrity verification')
+    cache = data / 'pdf-text-cache' / (digest + '-v3.json.gz')
+    cache.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with cache.with_suffix('.pipeline-lock').open('a+b') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        versions = _page_versions(repo, digest)
+        pending = [number for number in numbers if number in versions and _vision_stage_pending(versions[number])]
+        if not pending:
+            return None
+        outcomes = vision_batch(str(source), pending)
+        errors = _checkpoint_vision_batch(repo, job, digest, versions, outcomes)
+        result = _finish_vision(repo, job, digest, len(body), cache)
+        if errors:
+            # Infrastructure failures preserve the batch allowance; successful page
+            # checkpoints prevent retranscribing them when the remaining page retries.
+            raise next((error for error in errors if isinstance(error, VisionServiceUnavailable)), errors[0])
+    return {'vision_pages': pending, 'status': result['status']}
+
+
+def _checkpoint_vision_batch(repo, job, digest, versions, outcomes):
+    errors = []
+    for number, outcome in outcomes:
+        if isinstance(outcome, (VisionResponseError, VisionServiceUnavailable)):
+            errors.append(outcome)
+            continue
+        check = page_quality(outcome, 'vision', versions[number]['native'][0])
+        previous = versions[number].get('vision')
+        if previous is None:
+            _record_pages(repo, job, digest, [('vision', outcome, check)])
+        else:
+            _record_vision_recovery(repo, job, digest, outcome, check, previous)
+    return errors
+
+
 def _finish_vision(repo, job, digest, byte_size, cache):
     with repo.connection() as db:
         state = db.execute('SELECT total_pages FROM document_processing WHERE digest=?', (digest,)).fetchone()
@@ -261,11 +437,14 @@ def _finish_vision(repo, job, digest, byte_size, cache):
     write_document_cache(cache, result)
     with repo.connection() as db:
         verify_lease(db, job)
-        status = 'quarantined' if result['status'] == 'quarantined' else 'extracted_partial'
+        versions = _page_versions(repo, digest)
+        waiting_ocr = (os.environ.get('DENTRO_SEPARATE_OCR') == '1'
+                       and any(next_page_stage(stages) == 'ocr' for stages in versions.values()))
+        status = 'quarantined' if result['status'] == 'quarantined' else 'waiting_ocr' if waiting_ocr else 'extracted_partial'
         # Recovered quarantined documents must re-enter extraction's durable
         # classification handoff after all pages pass validation.
         db.execute('''UPDATE extraction_documents SET status=? WHERE
-            substr(archive_key,length(archive_key)-63,64)=? AND status IN ('waiting_vision','quarantined') ''', (status, digest))
+            substr(archive_key,length(archive_key)-63,64)=? AND status IN ('waiting_vision','waiting_ocr','quarantined') ''', (status, digest))
     return result
 
 
@@ -284,6 +463,8 @@ def quarantine_vision_failure(repo, job, reason, evidence_reason='vision_retries
         fcntl.flock(lock, fcntl.LOCK_EX)
         versions = _page_versions(repo, digest)
         if job['payload']['page'] not in versions:
+            return
+        if not _vision_stage_pending(versions[job['payload']['page']]):
             return
         with repo.connection() as db:
             state = db.execute('SELECT byte_size FROM document_processing WHERE digest=?', (digest,)).fetchone()

@@ -58,12 +58,14 @@ class JobQueue:
                 (uuid.uuid4().hex, key, kind, encoded, priority, due, max_attempts, now, now)).fetchone()
         return row['id'] if row else None
 
-    def claim(self, kinds, lease_seconds=120):
+    def claim(self, kinds, lease_seconds=120, preferred_kind=None):
         """Claim due work using row locks on PostgreSQL and a write transaction in local tests."""
         if not isinstance(kinds, (list, tuple)) or not kinds or any(not isinstance(kind, str) for kind in kinds):
             raise ValueError('Worker kinds are required')
         if type(lease_seconds) is not int or not 1 <= lease_seconds <= 3600:
             raise ValueError('Invalid lease duration')
+        if preferred_kind is not None and preferred_kind not in kinds:
+            raise ValueError('Preferred job kind must be claimable')
         now = int(self.clock())
         with self.repo.connection() as db:
             if not hasattr(db, 'raw'):
@@ -76,12 +78,14 @@ class JobQueue:
             # After five minutes, oldest due work takes precedence over priority so recurring
             # high-priority producers cannot indefinitely starve history or lease recovery.
             overdue = now - 300
+            preference = 'CASE WHEN kind=? THEN 0 ELSE 1 END,' if preferred_kind is not None else ''
+            preference_args = (preferred_kind,) if preferred_kind is not None else ()
             row = db.execute(f'''SELECT id FROM worker_jobs WHERE kind IN ({slots}) AND attempts<max_attempts
                 AND ((state='queued' AND available_at<=?) OR (state='running' AND lease_until<=?))
-                ORDER BY CASE WHEN available_at<=? THEN 0 ELSE 1 END,
+                ORDER BY {preference} CASE WHEN available_at<=? THEN 0 ELSE 1 END,
                 CASE WHEN available_at<=? THEN available_at END,
                 priority DESC,available_at,id LIMIT 1''' + locking,
-                (*kinds, now, now, overdue, overdue)).fetchone()
+                (*kinds, now, now, *preference_args, overdue, overdue)).fetchone()
             if row is None:
                 return None
             result = db.execute('''UPDATE worker_jobs SET state='running',attempts=attempts+1,

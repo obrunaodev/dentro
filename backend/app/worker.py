@@ -27,7 +27,7 @@ from .catalog_projection import request_snapshot, project_catalog, publish_catal
 from .extraction_jobs import extract_archive, scan_archives, index_archive, classify_archive
 from .publication_jobs import reassess_publication
 from .catalog_metrics import refresh_metrics
-from .document_pipeline import advance_vision
+from .document_pipeline import advance_vision, advance_ocr
 from .document_stages import VisionResponseError, VisionServiceUnavailable
 from .document_links import collect_document_link, scan_document_links, attach_document_link
 from runtime.gpu_lock import GPUBusy
@@ -45,6 +45,7 @@ def _heartbeat(queue, job, stopping, seconds):
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
     handlers = {'catalog_project': project_catalog, 'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
+                'document_ocr': advance_ocr, 'catalog_extraction': extract_archive,
                 'document_links': collect_document_link, 'document_link_attach': attach_document_link, 'semantic_index': index_archive,
                 'extraction_scan': scan_archives, 'research': select_research_sources,
                 'extraction': extract_archive, 'publication_reassessment': reassess_publication,
@@ -191,14 +192,17 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
 def _fail_job(repo, queue, job, reason, evidence_reason='vision_retries_exhausted'):
     if job['kind'] == 'document_vision' and job['attempts'] >= job['max_attempts']:
         from .document_pipeline import quarantine_vision_failure
-        quarantine_vision_failure(repo, job, reason, evidence_reason)
+        numbers = job['payload']['pages'] if 'pages' in job['payload'] else [job['payload']['page']]
+        for number in numbers:
+            page_job = {**job, 'payload': {**job['payload'], 'page': number}}
+            quarantine_vision_failure(repo, page_job, reason, evidence_reason)
     queue.finish(job, reason)
 
 
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'inventory', 'validation', 'agent', 'extraction', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher'), required=True)
+    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'inventory', 'validation', 'agent', 'extraction', 'ocr', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher'), required=True)
     parser.add_argument('--concurrency', type=int, default=1)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
@@ -210,18 +214,23 @@ def main():
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
     kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan', 'document_link_attach'], 'coverage': ['coverage'],
              'discovery': ['discovery'], 'inventory': ['institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
-             'extraction': ['extraction', 'extraction_scan'], 'index': ['semantic_index'],
+             'extraction': ['catalog_extraction', 'extraction', 'extraction_scan'], 'ocr': ['document_ocr'], 'index': ['semantic_index'],
              'publication': ['publication_reassessment', 'document_classification'],
              'catalog': ['catalog_project'], 'catalog-publisher': ['catalog_publish'], 'vision': ['document_vision'],
              'metrics': ['catalog_metrics']}[args.kind]
     stopping, running = threading.Event(), set()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
     signal.signal(signal.SIGINT, lambda *_: stopping.set())
+    claims = 0
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         while not stopping.is_set():
             running = _harvest(running)
             while len(running) < args.concurrency:
-                job = queue.claim(kinds)
+                # Give catalog evidence three turns, then allow the ordinary oldest
+                # job a turn so archive work and discovery scans cannot starve.
+                preferred = 'catalog_extraction' if args.kind == 'extraction' and claims % 4 != 3 else None
+                job = queue.claim(kinds, preferred_kind=preferred)
+                claims += 1
                 if job is None:
                     break
                 running.add(pool.submit(process_job, repo, queue, job, snapshot))

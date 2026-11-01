@@ -205,6 +205,101 @@ class ProgressiveDocumentTest(unittest.TestCase):
         pages = refresh_pdf_text(document)['pages']
         self.assertTrue(all(page['extraction_method'] == 'ocr' for page in pages))
 
+    def test_cpu_ocr_queue_finishes_without_occupying_the_layout_worker(self):
+        from app.document_pipeline import advance_ocr
+        with patch.dict(os.environ, {'DENTRO_SEPARATE_OCR': '1'}):
+            self.register('scanned_official_act.pdf')
+            self.step()
+            with patch('app.layout_engine.convert_pages', side_effect=ExtractionError('Unsupported layout')):
+                self.assertEqual(self.step()['status'], 'waiting_ocr')
+            dispatch_extraction(self.repo, self.queue, int(time.time()) + 100)
+            self.assertIsNone(self.queue.claim(['extraction']))
+            ocr = self.queue.claim(['document_ocr'])
+            self.assertIsNotNone(ocr)
+            self.assertEqual(advance_ocr(self.repo, ocr)['status'], 'extracted')
+            self.queue.finish(ocr)
+            self.assertEqual(self.step()['status'], 'extracted')
+            self.assertIsNotNone(self.queue.claim(['document_classification']))
+
+    def test_opening_notices_enter_the_catalog_lane(self):
+        with patch.dict(os.environ, {'DENTRO_PRIORITIZE_CATALOG': '1'}):
+            self.register()
+            dispatch_extraction(self.repo, self.queue, int(time.time()) + 100)
+            self.assertIsNotNone(self.queue.claim(['catalog_extraction']))
+
+    def test_adjacent_layout_pages_share_one_conversion(self):
+        from app.document_pipeline import escalation_state
+        self.register()
+        self.queue.enqueue('extraction', 'layout-batch-test', {})
+        job = self.queue.claim(['extraction'])
+        native = {'page': 1, 'text': 'Official publication with sufficiently readable native text for testing.'}
+        versions = {number: {'native': ({**native, 'page': number}, {'accepted': False})} for number in (1, 2, 4)}
+        pages = [{**native, 'page': number, 'extraction_method': 'docling', 'layout': {'export_revision': 2}} for number in (1, 2)]
+        with patch('app.layout_engine.convert_pages', return_value=pages) as convert:
+            escalation_state(self.repo, job, 'unused.pdf', 'a' * 64, versions)
+        convert.assert_called_once_with('unused.pdf', 1, 2)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) AS n FROM document_page_versions').fetchone()['n'], 2)
+
+    def test_legacy_numeric_rejection_is_upgraded_once_with_old_evidence_preserved(self):
+        from app.document_pipeline import next_page_stage
+        document = self.register(text='Short')
+        self.step()
+        legacy = {'page': 1, 'text': 'Original layout omitted the footer.', 'layout': {'blocks': 2}}
+        check = {'accepted': False, 'reason': 'numeric_evidence_missing'}
+        with self.repo.connection() as db:
+            db.execute('''INSERT INTO document_page_versions
+                (digest,page,stage,policy_version,payload,validation,created_at) VALUES (?,?,?,?,?,?,?)''',
+                (document['sha256'], 1, 'layout', 1, json.dumps(legacy), json.dumps(check), int(time.time())))
+        pages = [{'page': number, 'text': 'Restored official publication with complete readable text.',
+                  'extraction_method': 'docling', 'layout': {'export_revision': 2}} for number in (1, 2)]
+        with patch('app.layout_engine.convert_pages', return_value=pages):
+            self.assertEqual(self.step()['status'], 'extracted')
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload FROM document_page_versions WHERE stage='layout' AND page=1").fetchone()
+        self.assertEqual(json.loads(row['payload'])['previous_layout']['payload'], legacy)
+        states = {'native': ({'page': 1, 'text': 'Native'}, {'accepted': False}),
+                  'layout': (pages[0], check)}
+        self.assertEqual(next_page_stage(states), 'ocr')
+
+    def test_batched_vision_preserves_other_page_results_when_one_json_response_is_bad(self):
+        with patch.dict(os.environ, {'DENTRO_VISION_BATCH_PAGES': '2'}):
+            document = self.register(text='Short')
+            self.step()
+            with patch('app.layout_engine.convert_pages', side_effect=ExtractionError('Unsupported layout')):
+                self.step()
+            with patch('app.pdf_ocr.shutil.which', return_value=None):
+                self.step()
+            job = self.queue.claim(['document_vision'])
+            self.assertEqual(job['payload']['pages'], [1, 2])
+            content = json.dumps({'text': 'This response is readable but correctly marked uncertain.', 'uncertain': True})
+            results = {'results': [{'response': {'message': {'content': '{broken'}}},
+                                   {'response': {'message': {'content': content}}}]}
+            with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
+                    patch('app.document_stages.urlopen', return_value=io.BytesIO(json.dumps(results).encode())):
+                self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'retry')
+            with self.repo.connection() as db:
+                rows = db.execute("SELECT page,validation FROM document_page_versions WHERE stage='vision'").fetchall()
+            self.assertEqual([row['page'] for row in rows], [2])
+            self.assertEqual(json.loads(rows[0]['validation'])['reason'], 'vision_not_independently_verified')
+            self.assertEqual(self.queue.get(job['job_key'])['state'], 'queued')
+
+    def test_vision_pair_waits_for_the_second_cpu_result(self):
+        from app.document_pipeline import queue_page_stages
+        page = {'page': 1, 'text': ''}
+        rejected = (page, {'accepted': False})
+        versions = {1: {'native': rejected, 'layout': rejected, 'ocr': rejected},
+                    2: {'native': rejected, 'layout': rejected}}
+        key = 'fixture/' + 'a' * 64
+        job = {'payload': {'archive_key': key}}
+        with patch.dict(os.environ, {'DENTRO_SEPARATE_OCR': '1', 'DENTRO_VISION_BATCH_PAGES': '2'}):
+            queue_page_stages(self.repo, job, 'a' * 64, versions)
+            self.assertIsNone(self.queue.claim(['document_vision']))
+            versions[2]['ocr'] = rejected
+            queue_page_stages(self.repo, job, 'a' * 64, versions)
+            queued = self.queue.claim(['document_vision'])
+            self.assertEqual(queued['payload']['pages'], [1, 2])
+
     def prepare_vision(self):
         document = self.register('scanned_official_act.pdf')
         self.step()
@@ -221,8 +316,9 @@ class ProgressiveDocumentTest(unittest.TestCase):
         content = json.dumps({'text': 'Uncertain recovered content from the image.', 'uncertain': True})
         response = io.BytesIO(json.dumps({'message': {'content': content}}).encode())
         with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example', 'DENTRO_VISION_MODEL': 'test-model'}), \
-                patch('app.document_stages.urlopen', return_value=response):
+                patch('app.document_stages.urlopen', return_value=response) as service:
             result = advance_vision(self.repo, job)
+        self.assertEqual(json.loads(service.call_args.args[0].data)['format']['required'], ['text', 'uncertain'])
         self.assertEqual(result['status'], 'quarantined')
         self.queue.finish(job)
         dispatch_extraction(self.repo, self.queue, int(time.time()) + 100)
