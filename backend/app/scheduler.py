@@ -11,7 +11,7 @@ from .collection import configured_targets, collect_configured
 from .lifecycle import profile_analysis_allowed
 from .postgres import open_repository
 from .repository import LocalRepository
-from .snapshot import export_snapshot
+from .catalog_projection import request_snapshot, catalog_items
 from .catalog_window import catalog_window
 from .history_context import history_research, history_options
 
@@ -51,7 +51,7 @@ def run_once(repo: LocalRepository, snapshot_path: str, collector=collect_config
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         futures = [pool.submit(_run_source, repo, source, collector) for source in selected]
         results = [future.result() for future in futures]
-    export_snapshot(repo, snapshot_path)
+    request_snapshot(repo, snapshot_path)
     return results
 
 
@@ -267,7 +267,7 @@ class CollectionWorker:
                 self.repo.record_source_run(source, result)
                 completed.append(result)
         if completed:
-            export_snapshot(self.repo, self.snapshot_path)
+            request_snapshot(self.repo, self.snapshot_path)
         return completed
 
     def close(self):
@@ -280,7 +280,7 @@ def run_history_due(repo: LocalRepository, snapshot_path: str, collector=collect
     now = datetime.now(timezone.utc) if now is None else now
     if not isinstance(now, datetime) or now.tzinfo is None:
         raise ValueError('Scheduler time must include a timezone')
-    opportunities = {item['id']: item for item in repo.public_records()}
+    opportunities = {item['id']: item for item in catalog_items(repo)}
     results = []
     for sweep in repo.history_sweeps():
         focus = opportunities.get(sweep['focus_opportunity_id'])
@@ -307,7 +307,7 @@ def run_history_due(repo: LocalRepository, snapshot_path: str, collector=collect
         repo.record_source_run('history', result, expected_checkpoint=checkpoint, job_lease=job_lease)
         results.append(result)
     if results:
-        export_snapshot(repo, snapshot_path)
+        request_snapshot(repo, snapshot_path)
     return results
 
 

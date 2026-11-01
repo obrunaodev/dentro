@@ -260,7 +260,7 @@ def reassess_archive(repo, archive_key, job):
         seen.add(identity)
         authorized = {document['url'] for document in official_documents([observation])}
         observation['documents'] = [refresh_pdf_text(document, repo=repo) if document['url'] in authorized
-                                   else document for document in observation.get('documents', [])]
+                                   and document.get('archive_key') == archive_key else document for document in observation.get('documents', [])]
         repo.record_source_run(row['source_id'], {'source': row['source_id'], 'status': 'partial',
             'checked_at': row['checked_at'], 'collection_mode': 'reclassification',
             'reclassified_observation_id': row['id'], 'target_version': ASSESSMENT_VERSION,

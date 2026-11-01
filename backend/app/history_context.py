@@ -1,4 +1,5 @@
 """Rehydrate private collection permissions for subscribed historical research."""
+from .catalog_projection import catalog_items
 import copy
 import hashlib
 import json
@@ -92,7 +93,7 @@ def history_research(repo, focus, user_id=None):
         result = _hydrate(repo, focus, definitions, context)
         if result is None:
             continue
-        result['history_candidates'] = [hydrated for item in repo.public_records()
+        result['history_candidates'] = [hydrated for item in catalog_items(repo)
                                         if (hydrated := _hydrate(repo, item, definitions, context)) is not None]
         # A changed subscriber or research permission must invalidate previous private traversal cursors.
         key = json.dumps([owner, identity, context, definitions], sort_keys=True, ensure_ascii=False)

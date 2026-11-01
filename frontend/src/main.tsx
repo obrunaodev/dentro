@@ -325,7 +325,7 @@ function Admin({ catalogItems, onPublished }: { catalogItems: CatalogItem[]; onP
     setSaving(true); setMessage('');
     try {
       const reviewed = await api.review({ observation_id: reviewing.id, evidence_document_url: value('evidence_document_url'), ...(target ? { opportunity_id: target.id, expected_revision: target.revision } : {}), registration_deadline: value('registration_deadline') || null, title: value('title'), institution: value('institution'), jurisdiction: value('jurisdiction'), state_code: value('state_code').toUpperCase() || null, municipality_id: value('municipality_id') || null, status: value('status'), role_status: value('role_status'), workplace: value('workplace') || null, regime: value('regime'), selection_kind: value('selection_kind') });
-      setReviewing(null); setReviewTarget(''); setMessage(reviewed.catalog_included === false
+      setReviewing(null); setReviewTarget(''); setMessage(reviewed.catalog_pending ? 'Revisão salva. A atualização do catálogo foi agendada.' : reviewed.catalog_included === false
         ? 'Revisão salva no arquivo. A publicação não atende à janela temporal do catálogo.'
         : 'Registro revisado e publicado no catálogo.');
       await Promise.all([load(), onPublished()]);

@@ -21,7 +21,8 @@ from .pdf_refresh import refresh_pdf_text
 from .official_context import document_metadata, official_documents
 from .contest_context import contest_context
 from .review_pages import observation_page
-from .snapshot import export_snapshot, read_snapshot
+from .snapshot import read_snapshot
+from .catalog_projection import request_snapshot, catalog_items
 from .lifecycle import refresh_lifecycle, profile_analysis_allowed
 from .catalog_window import catalog_window, contest_age, within_catalog_window
 from .regions import IBGEDirectory, RegionDirectoryError, region_match
@@ -407,7 +408,7 @@ def save(body: SaveTarget, request: Request):
 
 def require_profile_opportunity(opportunity_id):
     canonical_id = REPO.canonical_opportunity_id(opportunity_id)
-    item = next((record for record in REPO.public_records() if record['id'] == canonical_id), None)
+    item = next((record for record in catalog_items(REPO, canonical_id) if record['id'] == canonical_id), None)
     if item is None:
         raise HTTPException(status_code=404, detail='Concurso não encontrado.')
     if not profile_analysis_allowed(item):
@@ -766,10 +767,11 @@ def account_research_status(request: Request):
 def snapshot(request: Request):
     admin_user(request)
     try:
-        result = export_snapshot(REPO, SNAPSHOT_PATH)
+        result = request_snapshot(REPO, SNAPSHOT_PATH)
     except OSError as exc:
         raise HTTPException(status_code=503, detail='Não foi possível gerar o snapshot.') from exc
-    return {'last_published_at': result['last_published_at'], 'item_count': len(result['items'])}
+    return {'last_published_at': result['last_published_at'], 'item_count': len(result['items']),
+            'catalog_pending': result.get('catalog_pending', False)}
 
 
 @app.post('/api/admin/history', status_code=202)
@@ -833,9 +835,9 @@ def review(body: ReviewRequest, request: Request, response: Response):
     if not REPO.put_reviewed_opportunity(item, expected_revision=body.expected_revision):
         raise HTTPException(status_code=409, detail='A observação já foi publicada ou o concurso foi atualizado; recarregue e revise novamente.')
     try:
-        published = export_snapshot(REPO, SNAPSHOT_PATH)
+        published = request_snapshot(REPO, SNAPSHOT_PATH)
     except OSError as exc:
         raise HTTPException(status_code=503, detail='Revisão salva, mas snapshot indisponível; tente gerá-lo novamente.') from exc
     if body.opportunity_id:
         response.status_code = 200
-    return {**REPO.opportunity(item.id), 'catalog_included': any(record['id'] == item.id for record in published['items'])}
+    return {**REPO.opportunity(item.id), 'catalog_pending': published.get('catalog_pending', False), 'catalog_included': any(record['id'] == item.id for record in published['items'])}

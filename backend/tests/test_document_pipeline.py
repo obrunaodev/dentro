@@ -71,7 +71,7 @@ class ProgressiveDocumentTest(unittest.TestCase):
         self.repo = LocalRepository(str(self.root / 'test.sqlite'))
         self.queue = JobQueue(self.repo)
 
-    def register(self, fixture=None, source='fixture', url='https://publisher.example/notice.pdf', text=None):
+    def register(self, fixture=None, source='fixture', url='https://publisher.example.org/notice.pdf', text=None):
         if fixture is None:
             writer = PdfWriter()
             for _ in range(2):
@@ -91,7 +91,7 @@ class ProgressiveDocumentTest(unittest.TestCase):
         key = archive_response(source, body, hashlib.sha256(body).hexdigest())
         document = {'url': url, 'title': 'Edital', 'archive_key': key, 'media_type': 'application/pdf',
                     'kind': 'edital', 'sha256': key.split('/')[1], 'status': 'pending', 'pages': []}
-        register_documents(self.repo, [{'url': 'https://publisher.example/', 'title': 'Diário', 'documents': [document]}])
+        register_documents(self.repo, [{'url': 'https://publisher.example.org/', 'title': 'Diário', 'documents': [document]}])
         return document
 
     def step(self):
@@ -131,7 +131,7 @@ class ProgressiveDocumentTest(unittest.TestCase):
     def test_interrupted_publication_replays_effects_without_duplicate_source_runs(self):
         document = self.register()
         self.repo.record_source_run('fixture', {'status': 'partial', 'checked_at': '2026-11-01T10:00:00Z',
-            'observations': [{'url': 'https://publisher.example/', 'title': 'Publication', 'documents': [document]}]})
+            'observations': [{'url': 'https://publisher.example.org/', 'title': 'Publication', 'documents': [document]}]})
         self.step()
         job = self.queue.claim(['document_classification'])
         with patch('app.extraction_jobs.register_documents', side_effect=OSError('Storage temporarily unavailable')):
@@ -150,7 +150,7 @@ class ProgressiveDocumentTest(unittest.TestCase):
     def test_new_quality_policy_is_not_suppressed_by_an_older_classification_marker(self):
         document = self.register()
         original = self.repo.record_source_run('fixture', {'status': 'partial', 'checked_at': '2026-11-01T10:00:00Z',
-            'observations': [{'url': 'https://publisher.example/', 'title': 'Publication', 'documents': [document]}]})
+            'observations': [{'url': 'https://publisher.example.org/', 'title': 'Publication', 'documents': [document]}]})
         observation = self.repo.source_observations(original)[0]
         result = {'status': 'partial', 'checked_at': '2026-11-01T10:00:00Z', 'collection_mode': 'reclassification',
                   'reclassified_observation_id': observation['id'], 'target_version': 12,
@@ -175,7 +175,7 @@ class ProgressiveDocumentTest(unittest.TestCase):
         cache.unlink()
         with patch.dict(os.environ, {'DENTRO_REQUIRE_VALIDATED_PDF': '1'}):
             run = self.repo.record_source_run('fixture', {'status': 'partial', 'checked_at': '2026-11-01T10:00:00Z',
-                'observations': [{'url': 'https://publisher.example/', 'title': 'Publication', 'documents': [document]}]})
+                'observations': [{'url': 'https://publisher.example.org/', 'title': 'Publication', 'documents': [document]}]})
         stored = self.repo.source_observations(run)[0]['documents'][0]
         self.assertEqual(stored['status'], 'extracted')
         self.assertEqual(stored['validation_policy'], 1)
@@ -184,7 +184,7 @@ class ProgressiveDocumentTest(unittest.TestCase):
 
     def test_duplicate_urls_share_physical_bytes_and_page_extraction(self):
         first = self.register()
-        second = self.register(source='another', url='https://publisher.example/another.pdf')
+        second = self.register(source='another', url='https://publisher.example.org/another.pdf')
         with patch('app.pdf_text._bounded_output', wraps=_bounded_output) as process:
             self.step(); self.step()
         native_calls = [call for call in process.call_args_list if Path(call.args[0][0]).name == 'pdftotext']

@@ -5,6 +5,7 @@ x-worker: &worker
     DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the PostgreSQL connection URI}
     DENTRO_PROGRESSIVE_EXTRACTION: ${DENTRO_PROGRESSIVE_EXTRACTION:-1}
     DENTRO_REQUIRE_VALIDATED_PDF: ${DENTRO_REQUIRE_VALIDATED_PDF:-1}
+    DENTRO_INCREMENTAL_CATALOG: "1"
     DENTRO_STORED_COVERAGE: ${DENTRO_STORED_COVERAGE:-1}
     DENTRO_MAX_PENDING_DOCUMENTS: ${DENTRO_MAX_PENDING_DOCUMENTS:-5000}
     DENTRO_DOWNLOAD_RESERVE_BYTES: ${DENTRO_DOWNLOAD_RESERVE_BYTES:-2147483648}
@@ -54,6 +55,7 @@ services:
       DENTRO_BOOTSTRAP_PASSWORD: ${DENTRO_BOOTSTRAP_PASSWORD:-}
       DENTRO_ALLOWED_ORIGINS: ${DENTRO_ALLOWED_ORIGINS:-http://localhost:5173}
       DENTRO_SECURE_COOKIE: ${DENTRO_SECURE_COOKIE:-1}
+      DENTRO_INCREMENTAL_CATALOG: "1"
       DENTRO_OLLAMA_URL: ${DENTRO_OLLAMA_URL:-http://inference:8001}
       DENTRO_OLLAMA_MODEL: ${DENTRO_OLLAMA_MODEL:-qwen3.6:35b-a3b}
       DENTRO_SEMANTIC_URL: ${DENTRO_SEMANTIC_URL:-}
@@ -186,9 +188,21 @@ services:
 
   publication-worker:
     <<: *worker
-    command: ["python", "-m", "app.worker", "--kind", "publication", "--concurrency", "1"]
+    command: ["python", "-m", "app.worker", "--kind", "publication", "--concurrency", "2"]
     cpus: 2
-    mem_limit: 3g
+    mem_limit: 4g
+
+  catalog-worker:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "catalog", "--concurrency", "2"]
+    cpus: 2
+    mem_limit: 4g
+
+  catalog-publisher:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "catalog-publisher", "--concurrency", "1"]
+    cpus: 1
+    mem_limit: 1g
 
   extraction-worker:
     <<: *worker

@@ -386,6 +386,8 @@ class LocalRepository:
                        (item.id, payload, category, recorded_at))
             if item.observation_id is not None:
                 self._link_opportunity_evidence(db, item.id, item.observation_id, 'primary', proof)
+            from .catalog_projection import invalidate_catalog
+            invalidate_catalog(db, item.id)
             return True
 
     def _matching_publication(self, db, observation):
@@ -548,6 +550,8 @@ class LocalRepository:
             document_kind=COALESCE(excluded.document_kind,opportunity_evidence.document_kind),
             notice_text_sha256=COALESCE(excluded.notice_text_sha256,opportunity_evidence.notice_text_sha256)''',
                    (opportunity_id, observation_id, relationship, *values))
+        from .catalog_projection import invalidate_catalog
+        invalidate_catalog(db, opportunity_id)
 
     @staticmethod
     def _observation_clock(db, observation_id):
@@ -659,7 +663,8 @@ class LocalRepository:
         if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
             from .pdf_refresh import refresh_pdf_text
             observations = [{**item, 'documents': [refresh_pdf_text(doc, repo=self)
-                if doc.get('archive_key') else doc for doc in item.get('documents', [])]} for item in observations]
+                if doc.get('archive_key') and (not result.get('extraction_archive_key')
+                    or doc['archive_key'] == result['extraction_archive_key']) else doc for doc in item.get('documents', [])]} for item in observations]
         result = {**result, 'observations': [
             {**item, 'assessment': assess_observation(source_id, item)} for item in observations]}
         run_id = self._persist_source_run(source_id, result, expected_checkpoint, checkpoint_source_id, job_lease)
@@ -732,6 +737,9 @@ class LocalRepository:
                     summary['sweep_complete'] = False
                     db.execute('UPDATE source_runs SET result=? WHERE id=?',
                                (json.dumps(summary, ensure_ascii=False), run_id))
+            from .catalog_projection import invalidate_publication
+            for observation in retained:
+                invalidate_publication(self, db, source_id, observation)
             if not reclassification:
                 from .source_inventory import record_inventory
                 summary['resource_inventory'] = record_inventory(db, source_id,
@@ -1302,13 +1310,15 @@ class LocalRepository:
             return sorted(observations.values(), key=lambda observation: (
                 observation['checked_at'].replace('Z', '+00:00'), observation['id']))[-500:]
 
-    def public_records(self) -> list[dict]:
+    def public_records(self, opportunity_id: str | None = None) -> list[dict]:
         """Read approved fields and attach identity-matched official lifecycle evidence."""
         fields = ('id', 'title', 'institution', 'jurisdiction', 'status', 'role_status',
                   'workplace', 'regime', 'selection_kind', 'source_url')
         with self.connection() as db:
             db.execute('BEGIN')
-            rows = db.execute("SELECT payload,category FROM opportunities WHERE category IN ('confirmed','unconfirmed') ORDER BY id").fetchall()
+            query = "SELECT payload,category FROM opportunities WHERE category IN ('confirmed','unconfirmed')"
+            rows = db.execute(query + (' AND id=?' if opportunity_id is not None else '') + ' ORDER BY id',
+                              (opportunity_id,) if opportunity_id is not None else ()).fetchall()
             items = []
             for row in rows:
                 item = json.loads(row['payload'])

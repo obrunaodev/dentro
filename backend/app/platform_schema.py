@@ -1,6 +1,20 @@
 """Shared persistent registry and job contracts for PostgreSQL and local test storage."""
 
 SCHEMA = '''
+CREATE TABLE IF NOT EXISTS catalog_dirty (
+    opportunity_id TEXT PRIMARY KEY REFERENCES opportunities(id), generation BIGINT NOT NULL, updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS catalog_records (
+    opportunity_id TEXT PRIMARY KEY REFERENCES opportunities(id), generation BIGINT NOT NULL,
+    payload TEXT, updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS catalog_state (
+    id INTEGER PRIMARY KEY CHECK(id=1), revision BIGINT NOT NULL DEFAULT 0,
+    published_revision BIGINT NOT NULL DEFAULT 0, last_published_at BIGINT NOT NULL DEFAULT 0,
+    initialized INTEGER NOT NULL DEFAULT 0, calendar_day TEXT NOT NULL DEFAULT ''
+);
+INSERT INTO catalog_state(id) VALUES(1) ON CONFLICT(id) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS collection_manifests (
     run_id BIGINT PRIMARY KEY REFERENCES source_runs(id), source_id TEXT NOT NULL, payload TEXT NOT NULL
 );

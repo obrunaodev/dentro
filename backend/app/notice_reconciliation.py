@@ -60,6 +60,8 @@ def _record_alias(repo, db, canonical, duplicate):
         VALUES (?,?,?,?)''', (duplicate['id'], canonical['id'], json.dumps(proof, ensure_ascii=False),
                              datetime.now(timezone.utc).isoformat()))
     db.execute("UPDATE opportunities SET category='alias' WHERE id=?", (duplicate['id'],))
+    from .catalog_projection import invalidate_catalog
+    invalidate_catalog(db, duplicate['id'])
     return {'alias_id': duplicate['id'], 'canonical_id': canonical['id'], 'proof': proof}
 
 
@@ -105,4 +107,7 @@ def undo_exact_notice_alias(repo, alias_id):
             raise ValueError('Invalid original alias category')
         db.execute('UPDATE opportunities SET category=? WHERE id=?', (previous, alias_id))
         db.execute('DELETE FROM opportunity_aliases WHERE alias_id=?', (alias_id,))
+        from .catalog_projection import invalidate_catalog
+        invalidate_catalog(db, alias_id)
+        invalidate_catalog(db, row['canonical_id'])
         return {'restored': True, 'alias_id': alias_id, 'canonical_id': row['canonical_id'], 'category': previous}

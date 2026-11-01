@@ -54,7 +54,7 @@ def _prune_generations(target, retained):
         path.unlink(missing_ok=True)
 
 
-def export_snapshot(repo: LocalRepository, path: str) -> dict:
+def export_snapshot(repo: LocalRepository, path: str, records: list[dict] | None = None) -> dict:
     """Atomically replace the snapshot only when approved public records change."""
     target = Path(path)
     retained = int(os.environ.get('DENTRO_CATALOG_GENERATIONS', '20'))
@@ -63,7 +63,8 @@ def export_snapshot(repo: LocalRepository, path: str) -> dict:
     target.parent.mkdir(parents=True, exist_ok=True)
     with (target.parent / (target.name + '.lock')).open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        items = [item for item in repo.public_records() if within_catalog_window(item['catalog_age'])]
+        items = [item for item in (repo.public_records() if records is None else records)
+                 if within_catalog_window(item['catalog_age'])]
         window = catalog_window()
         try:
             previous = read_snapshot(str(target)) if target.exists() else None

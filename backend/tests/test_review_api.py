@@ -55,6 +55,14 @@ class ReviewApiTest(unittest.TestCase):
         options = {} if collector is None else {'collector': collector}
         return process_job(self.repo, queue, job, self.main.SNAPSHOT_PATH, **options)
 
+    def test_incremental_review_saves_without_rebuilding_the_catalog(self):
+        with patch.dict(os.environ, {'DENTRO_INCREMENTAL_CATALOG': '1'}):
+            result = self.request(jurisdiction='federal', state_code=None)
+        self.assertTrue(result['catalog_pending'])
+        self.assertFalse(Path(self.main.SNAPSHOT_PATH).exists())
+        with self.repo.connection() as db:
+            self.assertIsNotNone(db.execute("SELECT 1 FROM worker_jobs WHERE kind='catalog_project'").fetchone())
+
     def test_source_inventory_exposes_attachment_provenance_and_requires_admin(self):
         from fastapi import HTTPException
         manifest = self.main.source_inventory(self.observation['run_id'], None)

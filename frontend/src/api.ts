@@ -21,6 +21,7 @@ export interface ContestLifecycle {
 
 export interface CatalogItem {
   catalog_included?: boolean;
+  catalog_pending?: boolean;
   profile_analysis_allowed?: boolean;
   location_unconfirmed?: boolean;
   branch_unconfirmed?: boolean;

@@ -23,7 +23,7 @@ from .coverage_worker import check_source
 from .job_queue import JobQueue, LeaseLost
 from .postgres import open_repository
 from .scheduler import _run_source, run_backfill_once, run_history_due, backfill_needs_extension
-from .snapshot import export_snapshot
+from .catalog_projection import request_snapshot, project_catalog, publish_catalog, ProjectionSuperseded, enabled
 from .extraction_jobs import extract_archive, scan_archives, index_archive, classify_archive
 from .publication_jobs import reassess_publication
 from .catalog_metrics import refresh_metrics
@@ -43,21 +43,23 @@ def _heartbeat(queue, job, stopping, seconds):
 
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
-    handlers = {'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
+    handlers = {'catalog_project': project_catalog, 'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
                 'document_links': collect_document_link, 'semantic_index': index_archive,
                 'extraction_scan': scan_archives, 'research': select_research_sources,
                 'extraction': extract_archive, 'publication_reassessment': reassess_publication,
                 'document_classification': classify_archive, 'document_links_scan': scan_document_links}
     source_handlers = {'source_repair': repair_source, 'source_assessment': assess_source,
                        'source_validation': validate_candidate, 'coverage': check_source, 'discovery': discover_target}
-    if not isinstance(job, dict) or job.get('kind') not in {*handlers, *source_handlers, 'collection', 'history'}:
+    if not isinstance(job, dict) or job.get('kind') not in {*handlers, *source_handlers, 'collection', 'history', 'catalog_publish'}:
         raise ValueError('Unsupported worker job')
+    if job['kind'] == 'catalog_publish':
+        return publish_catalog(repo, job, snapshot_path)
     if job['kind'] in handlers:
         result = handlers[job['kind']](repo, job)
-        if result is not None and (job['kind'] in ('publication_reassessment', 'document_classification')
+        if not enabled() and result is not None and (job['kind'] in ('publication_reassessment', 'document_classification')
                 or job['kind'] == 'extraction' and result['status'] == 'extracted'
                 and os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') != '1'):
-            export_snapshot(repo, snapshot_path)
+            request_snapshot(repo, snapshot_path)
         return result
     if job['kind'] in source_handlers:
         key = 'target_id' if job['kind'] == 'discovery' else 'source_id'
@@ -85,7 +87,8 @@ def run_collection_job(repo, job, snapshot_path, collector):
         result = _run_source(repo, source, collector, job_lease=job, lookback_days=job['payload'].get('lookback_days', 7))
     else:
         raise ValueError('Unsupported collection mode')
-    export_snapshot(repo, snapshot_path)
+    if not enabled():
+        request_snapshot(repo, snapshot_path)
     return result
 
 
@@ -103,11 +106,24 @@ def run_requested_history(repo, job, snapshot_path):
     result = collect_history(research, **history_options(repo, research, previous))
     result['history_research_key'] = research['history_research_key']
     repo.record_source_run('history', result, expected_checkpoint=checkpoint, job_lease=job)
-    export_snapshot(repo, snapshot_path)
+    if not enabled():
+        request_snapshot(repo, snapshot_path)
     return result
 
 
 def process_job(repo, queue, job, snapshot_path, collector=collect_configured, lease_seconds=120):
+    """Measure queue waiting independently of actual worker execution."""
+    if not isinstance(job, dict) or not isinstance(job.get('kind'), str):
+        raise ValueError('Invalid timed job')
+    started = time.monotonic()
+    waiting = max(0, time.time() - job['available_at'])
+    outcome = _process_job(repo, queue, job, snapshot_path, collector, lease_seconds)
+    print(json.dumps({'event': 'job_timing', 'job_kind': job['kind'], 'outcome': outcome,
+        'ready_wait_seconds': round(waiting, 3), 'processing_seconds': round(time.monotonic() - started, 3)}), flush=True)
+    return outcome
+
+
+def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
     """Renew ownership during I/O and retain retries when execution fails."""
     stopping = threading.Event()
     heartbeat = threading.Thread(target=_heartbeat, args=(queue, job, stopping, lease_seconds), daemon=True)
@@ -129,9 +145,9 @@ def process_job(repo, queue, job, snapshot_path, collector=collect_configured, l
         return 'retry' if failed else 'succeeded'
     except LeaseLost:
         return 'lease_lost'
-    except GPUBusy:
+    except (GPUBusy, ProjectionSuperseded) as error:
         try:
-            queue.defer(job, 'GPU admission unavailable', delay=30)
+            queue.defer(job, 'GPU admission unavailable' if isinstance(error, GPUBusy) else 'Catalog revision changed', delay=30)
             return 'deferred'
         except LeaseLost:
             return 'lease_lost'
@@ -168,7 +184,7 @@ def _fail_job(repo, queue, job, reason):
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation', 'agent', 'extraction', 'publication', 'vision', 'metrics', 'download', 'index'), required=True)
+    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation', 'agent', 'extraction', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher'), required=True)
     parser.add_argument('--concurrency', type=int, default=1)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
@@ -181,7 +197,8 @@ def main():
     kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan'], 'coverage': ['coverage'],
              'discovery': ['discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
              'extraction': ['extraction', 'extraction_scan'], 'index': ['semantic_index'],
-             'publication': ['publication_reassessment', 'document_classification'], 'vision': ['document_vision'],
+             'publication': ['publication_reassessment', 'document_classification'],
+             'catalog': ['catalog_project'], 'catalog-publisher': ['catalog_publish'], 'vision': ['document_vision'],
              'metrics': ['catalog_metrics']}[args.kind]
     stopping, running = threading.Event(), set()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
