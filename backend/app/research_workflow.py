@@ -83,8 +83,8 @@ def select_research_sources(repo, job):
             definition = {**entry['definition'], 'registry_id': entry['id']}
             if definition['enabled'] and definition['id'] not in {item['id'] for item in definitions}:
                 definitions.append(definition)
-    if len(definitions) > 100:
-        raise ValueError('Selected scope exceeds the supported 100 active sources')
+    # Automatic scope selection grows with the verified institution inventory; worker
+    # concurrency, rather than an arbitrary source-count cutoff, bounds execution.
     if not _save_selection(repo, job, preferences, definitions):
         return None
     sources = configured_targets(repo, owner)
@@ -138,7 +138,8 @@ def _prioritize_scope(repo, preferences, entries):
     cities = {city['id'] for state in preferences['states'] for city in state['cities']}
     for target in targets:
         scope = json.loads(target['payload'])
-        if scope['jurisdiction'] not in preferences['scopes'] or scope['branch'] not in preferences['branches']:
+        if (scope['jurisdiction'] not in preferences['scopes']
+                or scope['kind'] != 'directory' and scope['branch'] not in preferences['branches']):
             continue
         if scope['jurisdiction'] == 'state' and scope['state'] not in states:
             continue

@@ -26,6 +26,7 @@ class SourceDiscoveryTest(unittest.TestCase):
         seed_registry(self.repo, self.directory.name)
         policy = json.loads((Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json').read_text())
         policy['request_interval_seconds'] = 0
+        policy['official_directories'] = []
         self.policy_path = Path(self.directory.name) / 'discovery_policy.json'
         self.policy_path.write_text(json.dumps(policy))
         initialize_discovery(self.repo, self.policy_path)
@@ -262,3 +263,29 @@ class SourceDiscoveryTest(unittest.TestCase):
             result = validate_candidate(self.repo, candidate['id'], self.job('source_validation', {'source_id': candidate['id']}))
         self.assertEqual(result['status'], 'needs_ocr')
         self.assertIsNone(self.registry.get(candidate['id'])['definition'])
+
+    def test_official_directory_resumes_detail_pages_without_repeating_completed_entries(self):
+        directory_id = 'directory:test-courts'
+        definition = {'id': 'test-courts', 'url': 'https://directory.jus.br/', 'jurisdiction': 'federal',
+            'branch': 'judiciary', 'entry_tag': 'body', 'host_suffixes': ['.jus.br'],
+            'exclude_labels': '^$', 'detail_pages': True}
+        policy = self.registry.dataset('discovery_policy.json')
+        policy['official_directories'], policy['max_pages'] = [definition], 1
+        with self.repo.connection() as db:
+            db.execute("UPDATE reference_datasets SET payload=? WHERE name='discovery_policy.json'", (json.dumps(policy),))
+            db.execute("INSERT INTO discovery_targets(id,payload,status) VALUES (?,?,'unresolved')",
+                (directory_id, json.dumps({'kind': 'directory', 'directory_id': 'test-courts'})))
+        pages = {'https://directory.jus.br/': b'<body><a href="/one">Tribunal (TRF1)</a><a href="/two">Tribunal (TRF2)</a></body>',
+                 'https://directory.jus.br/one': b'<a href="https://trf1.jus.br/">https://trf1.jus.br/</a>',
+                 'https://directory.jus.br/two': b'<a href="https://trf2.jus.br/">https://trf2.jus.br/</a>'}
+        with patch('app.institution_inventory.fetch', side_effect=lambda url, **kwargs: pages[url]):
+            first = discover_target(self.repo, directory_id, self.job(payload={'target_id': directory_id}))
+        self.queue.finish(self.queue.get('test-job'))
+        self.assertEqual(first['pending_detail_urls'], ['https://directory.jus.br/two'])
+        with patch('app.institution_inventory.fetch', side_effect=lambda url, **kwargs: pages[url]) as requests:
+            second = discover_target(self.repo, directory_id, self.job(payload={'target_id': directory_id}))
+        self.assertEqual([call.args[0] for call in requests.call_args_list],
+                         ['https://directory.jus.br/', 'https://directory.jus.br/two'])
+        self.assertTrue(second['complete_scan'])
+        self.assertEqual(len(second['candidate_ids']), 2)
+        self.assertFalse(second['complete'])

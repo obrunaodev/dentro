@@ -56,7 +56,7 @@ def probe_source(entry, policy, coverage):
             resources = _listing_resources(entry['url'], policy, result)
             for item in resources[:policy['max_sample_documents']]:
                 try:
-                    result['samples'].append(_read_sample(item['url'], policy, coverage))
+                    result['samples'].append(_read_sample(item['url'], policy, coverage, entry['kind']))
                 except (OSError, URLError, ValueError, ExtractionError) as exc:
                     result['errors'].append(_failure(item['url'], exc))
                 time.sleep(policy['request_interval_seconds'])
@@ -198,7 +198,7 @@ def _failure(url, error):
             'http_status': error.code if isinstance(error, HTTPError) else None}
 
 
-def _read_sample(url, policy, coverage):
+def _read_sample(url, policy, coverage, kind='gazette'):
     body = fetch(url, timeout=policy['request_timeout_seconds'], limit=PDF_LIMIT)
     if not body.startswith(b'%PDF-'):
         raise ValueError('Publication did not return a PDF')
@@ -213,7 +213,8 @@ def _read_sample(url, policy, coverage):
     manual = excluded_publication(header, policy['excluded_document_terms'])
     gazette = any(normalized(term) in text[:12000] for term in coverage['gazette_terms'])
     dated = re.search(r'\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b|\b\d{1,2} de [a-z]+ de \d{4}\b', text) is not None
-    outcome = 'needs_ocr' if status == 'needs_ocr' else 'readable' if gazette and dated and not manual and len(text) >= policy['minimum_sample_characters'] else 'inconclusive'
+    publication = gazette if kind == 'gazette' else bool(re.search(r'\bconcurso publico\b', text))
+    outcome = 'needs_ocr' if status == 'needs_ocr' else 'readable' if publication and dated and not manual and len(text) >= policy['minimum_sample_characters'] else 'inconclusive'
     return {'url': url, 'sha256': digest, 'archive_key': archive, 'status': outcome, 'pages': len(pages),
             'excerpt': ' '.join(page['text'] for page in pages)[:600]}
 
@@ -222,10 +223,13 @@ def _propose_mapping(entry, policy, result):
     listing = result['listing_url']
     samples = [sample['url'] for sample in result['samples'] if sample['status'] == 'readable']
     hosts = sorted({urlsplit(url).hostname for url in [listing, *samples]})
-    definition = {'label': entry['label'], 'url': listing, 'adapter': 'html', 'role': 'gazette',
+    definition = {'label': entry['label'], 'url': listing, 'adapter': 'html', 'role': 'institution' if entry['kind'] == 'institution' else 'gazette',
                   'jurisdiction': entry['jurisdiction'], 'branch': entry['branch'], 'geography': entry['geography'],
                   'allowed_hosts': hosts, 'path_prefix': '/', 'enabled': True,
                   'config': {'include_root': False, 'publication_links': True,
                              'exclude_terms': policy['excluded_document_terms'],
                              'include_terms': [*policy['publication_terms'], '.pdf']}}
+    if entry['kind'] == 'institution':
+        definition['config'].update(include_root=True, publication_links=False,
+                                    include_terms=['concurso público', 'edital'])
     return validate_source(definition)

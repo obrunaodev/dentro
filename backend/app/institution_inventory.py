@@ -1,0 +1,135 @@
+"""Enumerate official institutional directories using database-owned reader definitions."""
+import hashlib
+import json
+import re
+import time
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urlsplit
+
+from collectors.banks import normalized
+from collectors.sources import fetch, archive_response
+from .discovery_provider import public_https
+from .job_queue import verify_lease
+from .source_registry import SourceRegistry
+
+
+class DirectoryLinks(HTMLParser):
+    def __init__(self, definition):
+        super().__init__(convert_charrefs=True)
+        self.definition, self.depth, self.tail = definition, 0, ''
+        self.branch = definition.get('branch')
+        self.anchor, self.label, self.entries = None, [], []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == self.definition['entry_tag']:
+            self.depth += 1
+        if self.depth and tag == 'a':
+            self.anchor, self.label = dict(attrs).get('href'), []
+
+    def handle_data(self, text):
+        self.tail = (self.tail + ' ' + normalized(text))[-250:]
+        for branch, marker in self.definition.get('branch_markers', {}).items():
+            if marker in self.tail:
+                self.branch, self.tail = branch, ''
+        if self.anchor is not None:
+            self.label.append(text)
+
+    def handle_endtag(self, tag):
+        if tag == 'a' and self.anchor is not None:
+            self.entries.append((self.anchor, ' '.join(''.join(self.label).split()), self.branch))
+            self.anchor = None
+        if tag == self.definition['entry_tag'] and self.depth:
+            self.depth -= 1
+
+
+def directory_entries(body, definition):
+    """Read evidenced website links, excluding non-institution directory rows."""
+    if not isinstance(body, bytes) or not isinstance(definition, dict):
+        raise ValueError('Invalid official directory response')
+    parser = DirectoryLinks(definition)
+    parser.feed(body.decode('utf-8', errors='replace'))
+    found = {}
+    for href, label, branch in parser.entries:
+        if (branch is None or not label or re.search(definition['exclude_labels'], normalized(label))
+                or 'include_labels' in definition and not re.search(definition['include_labels'], normalized(label))):
+            continue
+        url = public_https(urljoin(definition['url'], href))
+        if url is None or not any(urlsplit(url).hostname.endswith(suffix) for suffix in definition['host_suffixes']):
+            continue
+        for name, pattern in definition.get('label_branches', {}).items():
+            if re.search(pattern, normalized(label)):
+                branch = name
+        found[(url, branch)] = {'url': url, 'label': label, 'branch': branch}
+    return list(found.values())
+
+
+def discover_directory(repo, target, policy, lease, previous=None):
+    """Persist institution targets and source candidates without assuming national completeness."""
+    definition = next(item for item in policy['official_directories'] if item['id'] == target['directory_id'])
+    body = fetch(definition['url'], timeout=policy['request_timeout_seconds'])
+    digest = hashlib.sha256(body).hexdigest()
+    archive = archive_response('institution_directories', body, digest)
+    entries = directory_entries(body, definition)
+    if not entries:
+        raise ValueError('Official directory returned no recognized institution entries')
+    previous = {} if previous is None or previous.get('complete_scan') else previous
+    processed = set(previous.get('processed_detail_urls', []))
+    registry, identifiers, errors, requests = SourceRegistry(repo), list(previous.get('candidate_ids', [])), [], 0
+    for item in entries:
+        if definition.get('detail_pages'):
+            if item['url'] in processed or requests >= policy['max_pages']:
+                continue
+            detail_url = item['url']
+            requests += 1
+            try:
+                item = _directory_website(item, definition, policy)
+            except (OSError, ValueError) as exc:
+                errors.append({'url': detail_url, 'error': type(exc).__name__})
+                continue
+            processed.add(detail_url)
+        identity = _store_institution(repo, registry, item, definition, archive, digest, lease)
+        identifiers.append(identity)
+    pending = [item['url'] for item in entries if definition.get('detail_pages') and item['url'] not in processed]
+    return {'directory_url': definition['url'], 'archive_key': archive, 'sha256': digest,
+            'institutions_observed': len(entries), 'candidate_ids': list(dict.fromkeys(identifiers)),
+            'processed_detail_urls': sorted(processed), 'pending_detail_urls': pending,
+            'complete_scan': not pending, 'errors': errors,
+            'complete': False, 'meaning': 'Institutions linked by this directory; not an exhaustive national inventory.'}
+
+
+def _store_institution(repo, registry, item, definition, archive, digest, lease):
+    geo = {'jurisdiction': definition['jurisdiction'], 'state': definition.get('state'), 'municipality_id': None}
+    identity = hashlib.sha256(json.dumps([item['url'], item['branch'], geo], sort_keys=True).encode()).hexdigest()[:24]
+    candidate = {**item, 'id': identity, 'kind': 'institution', 'jurisdiction': definition['jurisdiction'],
+        'geography': geo, 'provenance_url': item['directory_detail']['url'] if 'directory_detail' in item else definition['url'], 'status': 'discovered',
+        'authority_status': 'pending', 'definition': None, 'collection_status': 'unvalidated',
+        'discovery_evidence': {**({'directory_detail': item['directory_detail']} if 'directory_detail' in item else {}), 'official_directory': {'url': definition['url'], 'archive_key': archive, 'sha256': digest}}}
+    registry.discover(candidate, lease=lease)
+    payload = {'kind': 'institution', **geo, 'branch': item['branch'], 'label': item['label'],
+               'initial_urls': [item['url']], 'directory_provenance': definition['url']}
+    with repo.connection() as db:
+        verify_lease(db, lease)
+        db.execute('''INSERT INTO discovery_targets(id,payload,status) VALUES (?,?,'unresolved')
+            ON CONFLICT(id) DO NOTHING''', ('institution-directory:' + identity, json.dumps(payload, ensure_ascii=False)))
+    return identity
+
+
+def _directory_website(item, definition, policy):
+    detail = fetch(item['url'], timeout=policy['request_timeout_seconds'])
+    digest = hashlib.sha256(detail).hexdigest()
+    archive = archive_response('institution_directory_details', detail, digest)
+    from collectors.protocols import Links
+    parser = Links()
+    parser.feed(detail.decode('utf-8', errors='replace'))
+    acronym = re.search(r'\(([A-Z][A-Z0-9-]{1,15})\)', item['label'])
+    if acronym is None:
+        raise ValueError('Directory detail lacks a literal institution acronym')
+    identity = re.sub('[^a-z0-9]', '', acronym[1].lower())
+    for href, label, _ in parser.links:
+        url = public_https(urljoin(item['url'], href))
+        if (url is not None and public_https(label.strip().rstrip('/')) == url.rstrip('/')
+                and identity in re.sub('[^a-z0-9]', '', urlsplit(url).hostname)
+                and urlsplit(url).hostname != urlsplit(definition['url']).hostname
+                and any(urlsplit(url).hostname.endswith(suffix) for suffix in definition['host_suffixes'])):
+            return {**item, 'url': url, 'directory_detail': {'url': item['url'], 'sha256': digest, 'archive_key': archive}}
+    raise ValueError('Directory detail has no identity-matched official website')

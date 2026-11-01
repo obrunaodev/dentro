@@ -82,3 +82,22 @@ class ResearchWorkflowTest(unittest.TestCase):
         latest = self.queue.claim(['research'])
         self.assertTrue(latest['payload']['force'])
         self.assertEqual(latest['payload']['preferences_updated_at'], self.repo.get_region_preferences(self.owner)['updated_at'])
+
+    def test_verified_inventory_growth_does_not_hit_manual_source_input_limit(self):
+        import copy
+        from collectors.registry import validate_source
+        rows = []
+        for index in range(101):
+            entry = copy.deepcopy(self.entry)
+            entry['id'] = 'additional-' + str(index)
+            entry['url'] += '?institution=' + str(index)
+            entry['definition'] = validate_source({**entry['definition'], 'url': entry['url']})
+            rows.append((entry['id'], entry['jurisdiction'], entry['branch'], entry['geography']['state'],
+                         entry['geography']['municipality_id'], entry['url'], json.dumps(entry), 'test', 'seeded'))
+        with self.repo.connection() as db:
+            db.executemany("""INSERT INTO registry_sources
+                (id,jurisdiction,branch,state,municipality_id,url,payload,updated_at,authority_status)
+                VALUES (?,?,?,?,?,?,?,?,?)""", rows)
+        request_research(self.repo, self.owner)
+        result = select_research_sources(self.repo, self.queue.claim(['research']))
+        self.assertEqual(result['source_count'], 102)

@@ -37,7 +37,7 @@
         "executive": "BIND(?locality AS ?institution)",
         "legislative": "?locality wdt:P194 ?institution.",
         "judiciary": "?locality wdt:P209 ?institution.",
-        "independent": "{ ?institution wdt:P131* ?locality. } UNION { ?institution wdt:P159/wdt:P131* ?locality. } ?institution rdfs:label ?institutionLabel. FILTER(LANG(?institutionLabel)=\"pt\" && REGEX(STR(?institutionLabel),\"^(Ministério Público|Defensoria Pública)\",\"i\"))"
+        "independent": "{ ?institution wdt:P131* ?locality. } UNION { ?institution wdt:P159/wdt:P131* ?locality. } ?institution rdfs:label ?institutionLabel. FILTER(LANG(?institutionLabel)=\"pt\" && REGEX(STR(?institutionLabel),\"^(Ministério Público|Defensoria Pública|Tribunal de Contas)\",\"i\"))"
       },
       "results_path": "results.bindings",
       "website_path": "website.value",
@@ -53,7 +53,13 @@
     "transparencia",
     "legislação",
     "legislacao",
-    "imprensa oficial"
+    "imprensa oficial",
+    "concursos",
+    "concursos públicos",
+    "processos de seleção",
+    "entidades vinculadas",
+    "instituições vinculadas",
+    "órgãos vinculados"
   ],
   "publication_terms": [
     "diário",
@@ -83,5 +89,68 @@
     "politica de privacidade",
     "acessibilidade",
     "formulario"
+  ],
+  "official_directories": [
+    {
+      "id": "federal-executive-directory",
+      "url": "https://www.gov.br/pt-br/orgaos-do-governo",
+      "jurisdiction": "federal",
+      "branch": "executive",
+      "entry_tag": "h3",
+      "host_suffixes": [
+        ".gov.br"
+      ],
+      "exclude_labels": "^fundo\\b"
+    },
+    {
+      "id": "state-budget-directory-mg",
+      "url": "https://www.fazenda.mg.gov.br/tesouro-estadual/contadoria-geral/contadoria_geral/relacao_orgaos_entidades_cnpj/",
+      "jurisdiction": "state",
+      "state": "MG",
+      "entry_tag": "table",
+      "host_suffixes": [
+        ".gov.br",
+        ".jus.br",
+        ".leg.br",
+        ".mp.br",
+        ".def.br"
+      ],
+      "exclude_labels": "^fundo\\b",
+      "branch_markers": {
+        "legislative": "poder: 1 - legislativo",
+        "judiciary": "poder: 2 - judiciario",
+        "executive": "poder: 3 - executivo"
+      },
+      "label_branches": {
+        "independent": "^(?:tribunal de contas|procuradoria geral de justica|ministerio publico|defensoria publica)"
+      }
+    },
+    {
+      "id": "federal-judiciary-directory",
+      "url": "https://www.cnj.jus.br/tribunais/",
+      "jurisdiction": "federal",
+      "branch": "judiciary",
+      "entry_tag": "body",
+      "host_suffixes": [
+        ".jus.br"
+      ],
+      "exclude_labels": "^$",
+      "include_labels": "^(?:supremo tribunal|superior tribunal|tribunal superior|tribunal regional (?:federal|do trabalho|eleitoral))",
+      "detail_pages": true
+    }
+  ],
+  "institution_directory_terms": [
+    "entidades vinculadas",
+    "instituições vinculadas",
+    "órgãos vinculados"
+  ],
+  "institution_label_pattern": "^(?:universidade|instituto federal|centro federal|fundação|agência|autarquia|empresa pública)",
+  "institution_host_suffixes": [
+    ".gov.br",
+    ".edu.br",
+    ".jus.br",
+    ".leg.br",
+    ".mp.br",
+    ".def.br"
   ]
 }

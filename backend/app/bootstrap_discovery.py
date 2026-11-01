@@ -18,6 +18,7 @@ def initialize_discovery(repo, policy_path):
                        ('discovery_policy.json', json.dumps(policy, ensure_ascii=False), 'bootstrap'))
     _upgrade_validation_policy(repo, policy_path)
     _upgrade_institution_policy(repo, policy_path)
+    _upgrade_archive_policy(repo, policy_path)
     policy = SourceRegistry(repo).dataset('discovery_policy.json')
     with repo.connection() as db:
         places = [dict(row) for row in db.execute('SELECT * FROM registry_territories')]
@@ -27,6 +28,10 @@ def initialize_discovery(repo, policy_path):
         rows = [_territory_target(place, branch, known) for place in places
                 for branch in policy['territory_branches'][place['kind']]]
         rows.extend(_institution_target(source) for source in sources if source['kind'] == 'institution')
+        rows.extend(('directory:' + item['id'], json.dumps({'kind': 'directory', 'directory_id': item['id'],
+                        'jurisdiction': item['jurisdiction'], 'state': item.get('state'),
+                        'branch': item.get('branch'), 'municipality_id': None}), 'unresolved')
+                    for item in policy.get('official_directories', []))
         db.executemany('''INSERT INTO discovery_targets(id,payload,status) VALUES (?,?,?)
             ON CONFLICT(id) DO NOTHING''', rows)
         definition = repo._json_field(db, 'payload', 'definition')
@@ -98,6 +103,7 @@ def validate_policy(policy):
             raise ValueError('Invalid discovery provider fields')
         if not public_url(provider['url']) or not isinstance(provider.get('locality_patterns'), dict) or not isinstance(provider.get('institution_patterns'), dict):
             raise ValueError('Invalid discovery provider configuration')
+    _validate_directories(policy.get('official_directories', []))
     return policy
 
 
@@ -128,6 +134,45 @@ def main():
     print(json.dumps(initialize_discovery(repo, Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json')))
     from .reader_templates import install_reader_templates
     print(json.dumps({'staged_readers': install_reader_templates(repo, Path(__file__).resolve().parents[1] / 'reference_data/reader_templates.json')}))
+
+
+
+
+def _upgrade_archive_policy(repo, policy_path):
+    policy = SourceRegistry(repo).dataset('discovery_policy.json')
+    if policy.get('archive_discovery_version') == 1:
+        return
+    defaults = validate_policy(json.loads(Path(policy_path).read_bytes()))
+    for key in ('official_directories', 'institution_directory_terms', 'institution_label_pattern', 'institution_host_suffixes'):
+        if key in defaults:
+            policy[key] = defaults[key]
+    policy['navigation_terms'] = list(dict.fromkeys([*policy['navigation_terms'], 'concursos', 'concursos públicos', *defaults.get('institution_directory_terms', [])]))
+    for provider in policy['providers']:
+        pattern = provider['institution_patterns'].get('independent')
+        if isinstance(pattern, str) and 'Tribunal de Contas' not in pattern:
+            provider['institution_patterns']['independent'] = pattern.replace(
+                'Ministério Público|Defensoria Pública', 'Ministério Público|Defensoria Pública|Tribunal de Contas')
+    policy['archive_discovery_version'] = 1
+    with repo.connection() as db:
+        db.execute("UPDATE reference_datasets SET payload=? WHERE name='discovery_policy.json'",
+                   (json.dumps(validate_policy(policy), ensure_ascii=False),))
+
+
+
+
+def _validate_directories(definitions):
+    if not isinstance(definitions, list) or len(definitions) > 100:
+        raise ValueError('Invalid institution directory inventory')
+    for entry in definitions:
+        if (not isinstance(entry, dict) or not isinstance(entry.get('id'), str)
+                or not public_url(entry.get('url')) or entry.get('jurisdiction') not in ('federal', 'state', 'municipal')
+                or entry.get('entry_tag') not in ('h2', 'h3', 'table', 'article', 'section', 'body')
+                or not isinstance(entry.get('host_suffixes'), list) or not entry['host_suffixes']
+                or any(not isinstance(suffix, str) or not suffix.startswith('.') for suffix in entry['host_suffixes'])
+                or not isinstance(entry.get('exclude_labels'), str)):
+            raise ValueError('Invalid official directory reader')
+        if entry['jurisdiction'] == 'state' and not isinstance(entry.get('state'), str):
+            raise ValueError('State directory requires explicit geography')
 
 
 if __name__ == '__main__':

@@ -1,9 +1,11 @@
 """Find publication channels starting from unresolved localities rather than known diary URLs."""
 import hashlib
+import json
+import re
 import time
 from collections import deque
 from urllib.error import URLError
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from collectors.banks import normalized
 from collectors.protocols import Links
@@ -22,6 +24,12 @@ def discover_target(repo, target_id, lease):
         return None
     target = stored['payload']
     policy = registry.dataset('discovery_policy.json')
+    if target['kind'] == 'directory':
+        from .institution_inventory import discover_directory
+        result = discover_directory(repo, target, policy, lease, stored.get('result'))
+        delay = 60 if result.get('pending_detail_urls') else policy['review_retry_seconds']
+        targets.record(target_id, 'needs_review', result, int(time.time()) + delay, lease)
+        return result
     websites, evidence, errors = _find_websites(target, policy)
     result = {'provider_evidence': evidence, 'pages': [], 'visited_urls': [], 'candidate_ids': [], 'errors': errors}
     for website in websites[:policy['max_websites']]:
@@ -30,6 +38,8 @@ def discover_target(repo, target_id, lease):
             break
     status = 'needs_review' if result['candidate_ids'] else 'blocked' if result['errors'] and not result['pages'] else 'unresolved'
     delay = policy['review_retry_seconds'] if status == 'needs_review' else policy['failure_retry_seconds'] if status == 'blocked' else policy['unresolved_retry_seconds']
+    if result.get('candidates_deferred'):
+        delay = 60
     targets.record(target_id, status, result, int(time.time()) + delay, lease)
     return {'status': status, 'target': target_id, 'candidates': len(result['candidate_ids'])}
 
@@ -78,13 +88,21 @@ def _explore_website(registry, target_id, target, website, policy, lease, result
 
 
 def _register_candidates(registry, parent, body, coverage, target_id, website, trace, lease, result, policy):
-    for candidate in _diary_links(parent, body, coverage):
-        if len(result['candidate_ids']) >= policy['max_candidates']:
-            break
+    candidates = [*_contest_archives(parent, body), *_diary_links(parent, body, coverage),
+                  *_linked_institutions(parent, body, policy)]
+    for candidate in candidates:
         candidate['discovery_target_id'] = target_id
         candidate['discovery_evidence'] = {'website_lookup': website, 'official_link': trace}
-        registry.discover(candidate, lease=lease)
         identity = registry.identity_for(candidate)
+        if identity is None:
+            if result.get('new_candidates', 0) >= policy['max_candidates']:
+                result['candidates_deferred'] = True
+                continue
+            registry.discover(candidate, lease=lease)
+            identity = registry.identity_for(candidate)
+            result['new_candidates'] = result.get('new_candidates', 0) + 1
+        if candidate['kind'] == 'institution':
+            _queue_institution_target(registry.repo, candidate, identity, lease)
         if identity not in result['candidate_ids']:
             result['candidate_ids'].append(identity)
 
@@ -96,3 +114,57 @@ def _navigation(url, body, policy):
     return [link for href, label, _ in parser.links
             if any(term in normalized(label) for term in terms)
             and (link := public_https(urljoin(url, href))) is not None][:policy['max_pages']]
+
+
+def _contest_archives(parent, body):
+    """Discover same-site concurso archives without granting authority to external links."""
+    parser = Links()
+    parser.feed(body.decode('utf-8', errors='replace'))
+    found = {}
+    for href, label, _ in parser.links:
+        if not re.search(r'\bconcursos?(?: publicos?)?\b', normalized(label)) or len(label) > 160:
+            continue
+        url = public_https(urljoin(parent['url'], href).split('#')[0])
+        if (url is None or urlsplit(url).hostname != urlsplit(parent['url']).hostname
+                or urlsplit(url).path.lower().endswith(('.pdf', '.zip'))):
+            continue
+        key = hashlib.sha256((url + parent['id']).encode()).hexdigest()[:24]
+        found[url] = {'id': key, 'label': label, 'url': url, 'kind': 'institution',
+            'jurisdiction': parent['jurisdiction'], 'branch': parent['branch'],
+            'geography': parent['geography'], 'status': 'discovered', 'authority_status': 'pending',
+            'collection_status': 'unvalidated', 'definition': None, 'provenance_url': parent['url'],
+            'discovered_from': parent['id'], 'geography_status': 'inherited_unconfirmed'}
+    return list(found.values())
+
+
+def _linked_institutions(parent, body, policy):
+    # Only a directory explicitly reached through the institution's navigation can expand
+    # the institution inventory; ordinary news articles cannot grant publisher authority.
+    path = normalized(urlsplit(parent['url']).path).replace('-', ' ').replace('_', ' ')
+    if not any(normalized(term) in path for term in policy.get('institution_directory_terms', [])):
+        return []
+    parser = Links()
+    parser.feed(body.decode('utf-8', errors='replace'))
+    found = []
+    for href, label, _ in parser.links:
+        url = public_https(urljoin(parent['url'], href))
+        if (url is None or not re.search(policy['institution_label_pattern'], normalized(label))
+                or not any(urlsplit(url).hostname.endswith(suffix) for suffix in policy['institution_host_suffixes'])):
+            continue
+        found.append({'id': hashlib.sha256((url + parent['id']).encode()).hexdigest()[:24],
+            'label': label, 'url': url, 'kind': 'institution', 'jurisdiction': parent['jurisdiction'],
+            'branch': parent['branch'], 'geography': parent['geography'], 'status': 'discovered',
+            'authority_status': 'pending', 'collection_status': 'unvalidated', 'definition': None,
+            'provenance_url': parent['url'], 'discovered_from': parent['id'], 'geography_status': 'inherited_unconfirmed'})
+    return found
+
+
+def _queue_institution_target(repo, candidate, identity, lease):
+    from .job_queue import verify_lease
+    payload = {'kind': 'institution', 'jurisdiction': candidate['jurisdiction'], 'branch': candidate['branch'],
+               'state': candidate['geography']['state'], 'municipality_id': candidate['geography']['municipality_id'],
+               'label': candidate['label'], 'initial_urls': [candidate['url']], 'registry_id': identity}
+    with repo.connection() as db:
+        verify_lease(db, lease)
+        db.execute("""INSERT INTO discovery_targets(id,payload,status) VALUES (?,?,'unresolved')
+            ON CONFLICT(id) DO NOTHING""", ('institution:' + identity, json.dumps(payload, ensure_ascii=False)))
