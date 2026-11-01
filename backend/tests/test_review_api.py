@@ -177,18 +177,18 @@ class ReviewApiTest(unittest.TestCase):
             def now(cls, tz=None):
                 return cls.at.astimezone(tz) if tz else cls.at.replace(tzinfo=None)
 
-        url = 'https://example.org/opening-2022.pdf'
+        url = 'https://example.org/opening-2021.pdf'
         run = self.repo.record_source_run('bh', {
             'source': 'bh', 'status': 'partial', 'checked_at': '2026-10-31T10:00:00Z',
-            'observations': [configured_observation({'url': url, 'title': 'Edital 1/2022', 'documents': [
+            'observations': [configured_observation({'url': url, 'title': 'Edital 1/2021', 'documents': [
                 {'url': url, 'kind': 'edital', 'media_type': 'application/pdf', 'status': 'extracted',
-                 'sha256': 'opening-2022-fixture',
-                 'pages': [{'page': 1, 'text': 'EDITAL 1/2022, DE 31 DE OUTUBRO DE 2022. '
+                 'sha256': 'opening-2021-fixture',
+                 'pages': [{'page': 1, 'text': 'EDITAL 1/2021, DE 31 DE OUTUBRO DE 2021. '
                             'ABERTURA DE INSCRIÇÕES. Concurso público para provimento de cargos.'}]}]})]})
         observation = self.repo.source_observations(run)[0]
         item = Opportunity('rolling-window', 'Analista de TI', 'Órgão', 'state', 'published',
                            'confirmed_it', 'MG', 'statutory', 'concurso', url, observation['id'],
-                           details={'notice_id': '1/2022'})
+                           details={'notice_id': '1/2021'})
         self.repo.put_reviewed_opportunity(item)
         with patch('app.catalog_window.datetime', CatalogClock):
             original = export_snapshot(self.repo, self.main.SNAPSHOT_PATH)
@@ -314,7 +314,7 @@ class ReviewApiTest(unittest.TestCase):
         self.assertEqual(self.consume('collection', collector), 'retry')
         self.assertEqual(self.repo.source_runs()[0]['observations_count'], 0)
         with self.assertRaises(ValueError):
-            self.main.RefreshRequest(source_id=self.source_id, lookback_days=1462)
+            self.main.RefreshRequest(source_id=self.source_id, lookback_days=1831)
 
     def test_refresh_and_history_return_persisted_unicode_safe_summaries(self):
         import json
