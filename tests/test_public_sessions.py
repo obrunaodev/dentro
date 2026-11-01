@@ -34,6 +34,29 @@ class PublicSessionTest(unittest.TestCase):
         self.assertNotIn('headers', calls[-1][1])
         self.assertEqual(calls[0][1]['data'], b'{}')
 
+    def test_source_user_agent_is_limited_to_its_own_host(self):
+        source = register_source('https://publisher.org.br/search', config={'request': {'user_agent': 'Browser/1.0'}})
+        calls = []
+        def download(url, **options):
+            calls.append(options)
+            return b'public content'
+        request_public(source, source['url'], fetcher=download, headers={'Accept': 'application/pdf'})
+        request_public(source, 'https://files.org.br/notice.pdf', fetcher=download)
+        self.assertEqual(calls[0]['headers'], {'Accept': 'application/pdf', 'User-Agent': 'Browser/1.0'})
+        self.assertNotIn('headers', calls[1])
+
+    def test_source_user_agent_is_used_for_document_downloads(self):
+        source = register_source('https://publisher.org.br', config={'request': {'user_agent': 'Browser/1.0'}})
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'DENTRO_SOURCE_ARCHIVE': directory}), \
+                patch('backend.collectors.documents.fetch', return_value=b'<article>Public notice</article>') as download:
+            read_document(source['id'], 'https://publisher.org.br/notice')
+        self.assertEqual(download.call_args.kwargs['headers']['User-Agent'], 'Browser/1.0')
+
+    def test_user_agent_cannot_inject_headers(self):
+        for value in ('Browser\r\nAuthorization: secret', '', 42, 'x' * 513):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                register_source(config={'request': {'user_agent': value}})
+
     def test_expired_token_is_renewed_once_and_second_rejection_is_not_hidden(self):
         sessions, reads = [], []
 

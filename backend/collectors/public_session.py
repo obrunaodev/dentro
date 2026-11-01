@@ -16,6 +16,10 @@ def request_public(source, url, *, fetcher, headers=None, **options):
     """Use a configured anonymous session only on the exact token issuer's host."""
     if not isinstance(source, dict) or not isinstance(url, str) or not callable(fetcher):
         raise ValueError('Invalid public session request')
+    user_agent = source['config'].get('request', {}).get('user_agent')
+    # Portal-specific compatibility headers must not change requests to a linked organizer or CDN.
+    if user_agent is not None and urlsplit(url).hostname == urlsplit(source['url']).hostname:
+        headers = {**({} if headers is None else headers), 'User-Agent': user_agent}
     session = source['config'].get('public_session')
     if session is None or urlsplit(url).hostname != urlsplit(session['url']).hostname:
         return fetcher(url, **({'headers': headers} if headers is not None else {}), **options)

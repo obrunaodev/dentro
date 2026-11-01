@@ -17,7 +17,7 @@ def _field_mapping(adapter, config):
 
 def _public_request(config):
     request = config.get('request', {})
-    if set(request) - {'method', 'query', 'body', 'url'} or request.get('method', 'GET') not in ('GET', 'POST'):
+    if set(request) - {'method', 'query', 'body', 'url', 'user_agent'} or request.get('method', 'GET') not in ('GET', 'POST'):
         raise ValueError('Invalid public request configuration')
     if 'query' in request and (not isinstance(request['query'], dict) or any(not isinstance(key, str) or not key for key in request['query'])):
         raise ValueError('Invalid request query')
@@ -25,6 +25,9 @@ def _public_request(config):
         raise ValueError('Invalid request body')
     if 'url' in request and not isinstance(request['url'], str):
         raise ValueError('Invalid request URL')
+    if 'user_agent' in request and (not isinstance(request['user_agent'], str) or not 1 <= len(request['user_agent']) <= 512
+                                  or any(not 32 <= ord(char) <= 126 for char in request['user_agent'])):
+        raise ValueError('Invalid public request User-Agent')
     pagination = config.get('pagination', {})
     if set(pagination) - {'parameter', 'start', 'step', 'page_size_parameter', 'page_size', 'total_path', 'next_path', 'cursor_fields', 'previous_page_parameter'}:
         raise ValueError('Invalid pagination configuration')
