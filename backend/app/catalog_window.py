@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 from .evidence_text import opening_document
 from .notice_details import canonical_notice_id, notice_identifier
 from .official_context import official_documents
+from .lifecycle import original_registration_opening
 
 BRAZIL = ZoneInfo('America/Sao_Paulo')
 MONTHS = ('janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho',
@@ -131,6 +132,9 @@ def _authorization_observation_date(item, observations):
 
 def _age_reason(age, window):
     value, year = age['publication_date'], age['publication_year']
+    upper_bound = age.get('publication_not_after')
+    if upper_bound is not None and upper_bound < window['from_date']:
+        return 'before_window'
     if year is not None and year > int(window['as_of'][:4]):
         return 'future_publication'
     if value is not None:
@@ -155,7 +159,12 @@ def within_catalog_window(age, now=None):
         raise ValueError('Invalid original publication date')
     if year is not None and (type(year) is not int or not 1 <= year <= 9999):
         raise ValueError('Invalid original publication year')
-    return _age_reason({'publication_date': value, 'publication_year': year}, catalog_window(now)) == 'within_window'
+    upper_bound = age.get('publication_not_after')
+    if upper_bound is not None and (not isinstance(upper_bound, str)
+            or date.fromisoformat(upper_bound).isoformat() != upper_bound):
+        raise ValueError('Invalid publication upper bound')
+    return _age_reason({'publication_date': value, 'publication_year': year,
+                        'publication_not_after': upper_bound}, catalog_window(now)) == 'within_window'
 
 
 def contest_age(item, observations, now=None):
@@ -187,5 +196,10 @@ def contest_age(item, observations, now=None):
     age = {'publication_date': value, 'publication_year': year,
            'date_precision': 'day' if value else 'year' if year else 'unknown',
            'basis': basis, 'evidence': evidence}
+    registration = original_registration_opening(selected) if selected is not None and item.get('status') != 'authorized' else None
+    if registration is not None and value is None and (year is None or int(registration['value'][:4]) >= year):
+        # An original notice precedes its registration start; this can prove exclusion,
+        # but a recent registration date cannot prove when the notice was published.
+        age.update(publication_not_after=registration['value'][:10], registration_opening_evidence=registration)
     age['reason'] = _age_reason(age, catalog_window(now))
     return {**age, 'within_window': age['reason'] == 'within_window'}

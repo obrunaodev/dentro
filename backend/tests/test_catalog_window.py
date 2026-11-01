@@ -63,14 +63,15 @@ class CatalogWindowTest(unittest.TestCase):
                 self.assertEqual(age['publication_year'], year)
                 self.assertEqual(age['date_precision'], 'year')
 
-    def test_real_original_trt_2022_header_stays_outside_the_boundary_with_unknown_day(self):
+    def test_real_original_registration_proves_the_contest_predates_the_window(self):
         case = json.loads((Path(__file__).parent / 'fixtures/official_notice_pages.json').read_text())['trt3']
         document = case['document']
         observation = {'url': case['url'], 'title': case['institution'], 'documents': [document]}
         age = contest_age({'source_url': document['url'], 'status': 'closed'}, [observation], date(2026, 10, 31))
         self.assertEqual(age['publication_year'], 2022)
         self.assertIsNone(age['publication_date'])
-        self.assertEqual(age['reason'], 'boundary_date_unknown')
+        self.assertEqual(age['reason'], 'before_window')
+        self.assertEqual(age['publication_not_after'], '2022-08-11')
         self.assertFalse(age['within_window'])
 
     def test_real_opening_headers_keep_dates_separate_from_new_diary_mentions(self):
@@ -116,6 +117,24 @@ class CatalogWindowTest(unittest.TestCase):
         age = contest_age(item, [observation], date(2026, 10, 31))
         self.assertIsNone(age['publication_date'])
         self.assertFalse(age['within_window'])
+
+    def test_registration_before_cutoff_proves_exclusion_without_becoming_publication_date(self):
+        item, observation, document = self.opening('EDITAL 01/2022 DE ABERTURA DE INSCRIÇÕES')
+        document['pages'].append({'page': 9, 'text': '4.8. As inscrições serão recebidas a partir das 9 horas '
+            'do dia 11(onze) de agosto de 2022 até as 23h59min do dia 09 (nove) de setembro 2022.'})
+        age = contest_age(item, [observation], date(2026, 11, 1))
+        self.assertEqual(age['publication_not_after'], '2022-08-11')
+        self.assertIsNone(age['publication_date'])
+        self.assertEqual(age['reason'], 'before_window')
+        self.assertEqual(age['registration_opening_evidence']['page'], 9)
+        self.assertFalse(within_catalog_window(age, date(2026, 11, 1)))
+
+    def test_recent_registration_does_not_prove_publication_inside_cutoff(self):
+        item, observation, document = self.opening('EDITAL 01/2022 DE ABERTURA DE INSCRIÇÕES')
+        document['pages'].append({'page': 2, 'text': '4.1. Inscrições abertas de 11/11/2022 até 30/11/2022.'})
+        age = contest_age(item, [observation], date(2026, 11, 1))
+        self.assertEqual(age['publication_not_after'], '2022-11-11')
+        self.assertEqual(age['reason'], 'boundary_date_unknown')
 
     def test_literal_publication_wrapper_can_date_the_selected_original_opening(self):
         item, observation, _ = self.opening('Publicado em: 31/10/2022 | Edição 1. EDITAL 1/2022 DE ABERTURA DE INSCRIÇÕES')

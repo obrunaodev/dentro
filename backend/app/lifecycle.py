@@ -12,7 +12,8 @@ STAGES = ('authorized', 'published', 'registration_open', 'registration_closed',
 MONTHS = ('janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho',
           'agosto', 'setembro', 'outubro', 'novembro', 'dezembro')
 DATE_PATTERN = re.compile(r'\b(?:(\d{1,2})[/\.](\d{1,2})[/\.](\d{4})|'
-                          r'(\d{1,2})\s+de\s+(' + '|'.join(MONTHS) + r')\s+de\s+(\d{4}))\b')
+                          r'(\d{1,2})\s*(?:\([a-z\s-]{1,40}\)\s*)?de\s+('
+                          + '|'.join(MONTHS) + r')\s+(?:de\s+)?(\d{4}))\b')
 HOUR_PATTERN = re.compile(r'\b(\d{1,2})(?:\s*\([^)]{1,25}\))?\s*(?:h(?:oras?)?|:)'
                           r'\s*(\d{2})?(?:min(?:utos?)?)?\b')
 
@@ -107,6 +108,18 @@ def _document_sections(document):
         for section in sections:
             if section.strip():
                 yield {'source_url': document['url'], 'page': page.get('page'), 'passage': section.strip()}
+
+
+def original_registration_opening(document):
+    """Return an unambiguous registration start from the original opening notice."""
+    if not isinstance(document, dict):
+        raise ValueError('Invalid original notice')
+    if document.get('kind') == 'amendment' or not opening_document(document, _normalized):
+        return None
+    entries = [{**section, 'value': value, 'precision': precision}
+               for section in _document_sections(document)
+               for name, value, precision in _registration_events(section) if name == 'registration_opening']
+    return entries[0] if len({entry['value'][:10] for entry in entries}) == 1 else None
 
 
 def _same_contest(document, selected):
