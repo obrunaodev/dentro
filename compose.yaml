@@ -68,7 +68,8 @@ services:
     init: true
     command: ["python", "-m", "runtime.inference_gateway"]
     environment:
-      DENTRO_INFERENCE_UPSTREAM: ${DENTRO_INFERENCE_UPSTREAM:-http://host.docker.internal:11434}
+      DENTRO_INFERENCE_UPSTREAM: ${DENTRO_INFERENCE_UPSTREAM:-http://model:11434}
+      DENTRO_INFERENCE_AUXILIARY_UPSTREAM: ${DENTRO_INFERENCE_AUXILIARY_UPSTREAM:-}
       DENTRO_GPU_LOCK_DIR: /gpu-admission
       DENTRO_GPU_MIN_FREE_MIB: ${DENTRO_GPU_MIN_FREE_MIB:-26000}
       DENTRO_GPU_MAX_UTILIZATION: ${DENTRO_GPU_MAX_UTILIZATION:-20}
@@ -80,6 +81,47 @@ services:
       - ${DENTRO_GPU_ADMISSION_DIR:?Set the shared host GPU admission directory}:/gpu-admission
     restart: unless-stopped
     stop_grace_period: 120s
+    depends_on:
+      model:
+        condition: service_healthy
+
+  model:
+    profiles: [gpu]
+    image: ${DENTRO_MODEL_IMAGE:-ollama/ollama:0.40.13}
+    init: true
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_MODELS: /models
+      OLLAMA_KEEP_ALIVE: 0
+      OLLAMA_NUM_PARALLEL: 1
+      OLLAMA_MAX_LOADED_MODELS: 1
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    gpus: all
+    volumes:
+      - model_metadata:/models
+      - ${DENTRO_MODEL_STORAGE:?Set the existing Ollama model directory}/blobs:/models/blobs:ro
+    depends_on:
+      model-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    stop_grace_period: 120s
+
+  model-init:
+    profiles: [gpu]
+    image: ${DENTRO_IMAGE:-dentro-runtime:local}
+    command: ["python", "-m", "runtime.model_store"]
+    environment:
+      DENTRO_MODEL_MANIFESTS: /source
+      DENTRO_MODEL_METADATA: /models
+    volumes:
+      - ${DENTRO_MODEL_STORAGE:?Set the existing Ollama model directory}/manifests:/source:ro
+      - model_metadata:/models
+    restart: "no"
 
   scheduler:
     <<: *worker
@@ -112,5 +154,6 @@ services:
       - "host.docker.internal:host-gateway"
 
 volumes:
+  model_metadata:
   postgres_data:
   app_data:

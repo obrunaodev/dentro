@@ -93,3 +93,11 @@ A contest library admits its configured official publisher, the specifically ide
 Resumed discovery queues apply the same policy before I/O. Existing unrelated documents remain archived for audit but are excluded from the official library and chatbot. Older external documents without retained authority evidence require recollection rather than automatic trust. Merely blocking a list of social domains was rejected because that would still admit news, advertising, and unrelated publishers.
 
 The assistant retries an empty model completion once under the same GPU lock. Exhausted capacity and inference timeouts have distinct errors, and the browser displays the API error instead of replacing every failure with a generic content warning. A retry is bounded; it does not guarantee that the model will always answer.
+
+# Isolated model runtime
+
+The `gpu` profile includes a private `model` container pinned to Ollama 0.40.13. It shares weight blobs read-only with the existing host installation; `model-init` copies legacy manifests once into a separate `model_metadata` volume so runtime migration cannot modify the host metadata. No model port is published. The inference gateway remains the application entry point and holds the GPU lock through unloading.
+
+`DENTRO_INFERENCE_UPSTREAM` selects this private model service. `DENTRO_INFERENCE_AUXILIARY_UPSTREAM` optionally names the existing host server so idle model memory is released under the same lock before a handoff. The image worker retains its host-server connection. Consumers that bypass the lock remain outside this coordination contract.
+
+If Docker Hub is unavailable, `deploy/ollama-runtime.Dockerfile` packages the official Linux release archive into the existing application base image. The archive must match the size and SHA-256 digest published by the corresponding GitHub release asset before building; model weights are not included. Replacing the shared host installation was rejected because it would change the runtime used by unrelated applications.

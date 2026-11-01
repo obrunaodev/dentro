@@ -77,6 +77,17 @@ class InferenceGatewayTest(unittest.TestCase):
         self.assertEqual(sum(path == '/api/chat' for path, _ in self.server.calls), 2)
         self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
 
+    def test_separate_model_servers_release_memory_under_the_same_admission(self):
+        auxiliary = HTTPServer(('127.0.0.1', 0), OllamaFixture)
+        auxiliary.models, auxiliary.calls, auxiliary.empty_responses = ['other-workload-model'], [], 0
+        thread = threading.Thread(target=auxiliary.serve_forever, daemon=True); thread.start()
+        self.addCleanup(auxiliary.server_close); self.addCleanup(thread.join); self.addCleanup(auxiliary.shutdown)
+        with patch.dict(os.environ, {'DENTRO_INFERENCE_AUXILIARY_UPSTREAM': f'http://127.0.0.1:{auxiliary.server_port}'}):
+            infer({'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}})
+        self.assertEqual(auxiliary.models, [])
+        self.assertEqual(self.server.models, [])
+        self.assertEqual(auxiliary.calls[0][1]['model'], 'other-workload-model')
+
     def test_repeated_empty_completions_fail_after_one_retry_and_release_admission(self):
         self.server.empty_responses = 2
         with self.assertRaisesRegex(ValueError, 'empty completions twice'):

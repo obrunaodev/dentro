@@ -11,9 +11,12 @@ from urllib.request import Request, urlopen
 from .gpu_lock import GPUBusy, gpu_lease
 
 
-def ollama_request(path, payload=None, timeout=300):
+def ollama_request(path, payload=None, timeout=300, base=None):
     """Call the configured local inference server with bounded JSON responses."""
-    base = os.environ['DENTRO_INFERENCE_UPSTREAM'].rstrip('/')
+    base = os.environ['DENTRO_INFERENCE_UPSTREAM'] if base is None else base
+    if not isinstance(base, str) or not base.startswith(('http://', 'https://')):
+        raise ValueError('Invalid inference upstream')
+    base = base.rstrip('/')
     data = None if payload is None else json.dumps(payload).encode()
     request = Request(base + path, data=data, headers={'Content-Type': 'application/json'})
     with urlopen(request, timeout=timeout) as response:
@@ -25,13 +28,18 @@ def ollama_request(path, payload=None, timeout=300):
 
 def release_models():
     """Unload idle Ollama models under the shared admission lock and confirm memory release."""
-    for model in ollama_request('/api/ps')['models']:
-        ollama_request('/api/generate', {'model': model['name'], 'keep_alive': 0, 'stream': False})
-    deadline = time.monotonic() + 30
-    while ollama_request('/api/ps')['models']:
-        if time.monotonic() >= deadline:
-            raise GPUBusy('O modelo anterior ainda está liberando a memória da GPU.')
-        time.sleep(.2)
+    upstreams = [os.environ['DENTRO_INFERENCE_UPSTREAM']]
+    auxiliary = os.environ.get('DENTRO_INFERENCE_AUXILIARY_UPSTREAM')
+    if auxiliary and auxiliary not in upstreams:
+        upstreams.append(auxiliary)
+    for base in upstreams:
+        for model in ollama_request('/api/ps', base=base)['models']:
+            ollama_request('/api/generate', {'model': model['name'], 'keep_alive': 0, 'stream': False}, base=base)
+        deadline = time.monotonic() + 30
+        while ollama_request('/api/ps', base=base)['models']:
+            if time.monotonic() >= deadline:
+                raise GPUBusy('O modelo anterior ainda está liberando a memória da GPU.')
+            time.sleep(.2)
 
 
 def wait_capacity(timeout=120):
