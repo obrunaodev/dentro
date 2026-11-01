@@ -83,7 +83,8 @@ services:
       DENTRO_GPU_MIN_FREE_MIB: ${DENTRO_GPU_MIN_FREE_MIB:-26000}
       DENTRO_GPU_MAX_UTILIZATION: ${DENTRO_GPU_MAX_UTILIZATION:-20}
       NVIDIA_DRIVER_CAPABILITIES: utility
-    gpus: all
+    devices:
+      - "nvidia.com/gpu=all"
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -105,7 +106,8 @@ services:
       OLLAMA_NUM_PARALLEL: 1
       OLLAMA_MAX_LOADED_MODELS: 1
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
-    gpus: all
+    devices:
+      - "nvidia.com/gpu=all"
     volumes:
       - model_metadata:/models
       - ${DENTRO_MODEL_STORAGE:?Set the existing Ollama model directory}/blobs:/models/blobs:ro

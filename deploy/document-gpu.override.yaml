@@ -34,7 +34,8 @@ services:
 
   extraction-worker:
     <<: *document-worker
-    gpus: all
+    devices:
+      - "nvidia.com/gpu=all"
     environment:
       <<: *document-environment
       CUDA_VISIBLE_DEVICES: "0"
@@ -46,7 +47,8 @@ services:
 
   extraction-gpu-1:
     <<: *document-worker
-    gpus: all
+    devices:
+      - "nvidia.com/gpu=all"
     environment:
       <<: *document-environment
       CUDA_VISIBLE_DEVICES: "1"
