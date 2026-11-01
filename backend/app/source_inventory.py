@@ -1,6 +1,7 @@
 """Persist observed publisher resources and attachment relationships with each source transaction."""
 import hashlib
 import json
+from datetime import datetime, timezone
 
 from collectors.banks import public_url
 from collectors.progress import collection_complete
@@ -48,7 +49,7 @@ def record_inventory(db, source_id, result, run_id):
     manifest = resource_manifest({**result, 'source': source_id})
     db.execute('INSERT INTO collection_manifests(run_id,source_id,payload) VALUES (?,?,?)',
                (run_id, source_id, json.dumps(manifest, ensure_ascii=False)))
-    record_candidates(db, source_id, result['observations'], run_id)
+    record_candidates(db, source_id, result['observations'], run_id, result['checked_at'])
     for item in manifest['resources']:
         db.execute('''INSERT INTO collection_resources
             (source_id,url,parent_url,resource_id,kind,first_seen_run,last_seen_run,sha256,archive_key)
@@ -63,18 +64,24 @@ def record_inventory(db, source_id, result, run_id):
             'listing_complete': manifest['listing_complete'], 'collection_complete': manifest['collection_complete']}
 
 
-def record_candidates(db, source_id, observations, run_id):
+def record_candidates(db, source_id, observations, run_id, checked_at):
     """Retain decisions transactionally and allow newer official metadata to reopen a candidate."""
+    from .repository import LocalRepository
+    clock = datetime.fromisoformat(checked_at.replace('Z', '+00:00'))
+    clock = clock.replace(tzinfo=timezone.utc) if clock.tzinfo is None else clock
+    instant = int(clock.timestamp())
+    stored_clock = LocalRepository._json_field(db, 'contest_candidates.payload', 'source_checked_at')
     for observation in observations:
         decision = observation.get('admission')
         if decision is None:
             decision = candidate_decision(source_id, observation)
         payload = {key: observation[key] for key in
                    ('title', 'url', 'institution', 'published_at', 'contest_metadata') if key in observation}
-        payload['admission'] = decision
-        db.execute("""INSERT INTO contest_candidates
+        payload.update(admission=decision, source_checked_at=instant)
+        db.execute(f"""INSERT INTO contest_candidates
             (source_id,url,payload,action,reason,first_seen_run,last_seen_run) VALUES (?,?,?,?,?,?,?)
             ON CONFLICT(source_id,url) DO UPDATE SET payload=excluded.payload,action=excluded.action,
-            reason=excluded.reason,last_seen_run=excluded.last_seen_run""",
+            reason=excluded.reason,last_seen_run=excluded.last_seen_run
+            WHERE {stored_clock} IS NULL OR CAST({stored_clock} AS BIGINT)<=?""",
             (source_id, observation['url'], json.dumps(payload, ensure_ascii=False),
-             decision['action'], decision['reason'], run_id, run_id))
+             decision['action'], decision['reason'], run_id, run_id, instant))

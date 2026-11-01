@@ -60,3 +60,5 @@ OK
 The collector run excludes the pre-existing fake HTTP response test that lacks `.status`, and local SSH-tunnel tests that require the Mac checkout. Three API deadline/window boundary tests passed separately. Frontend: 42 tests passed; TypeScript and production build passed. A separate PostgreSQL container verified candidate upserts, reopening and subscriber origin lookup without touching production data.
 
 Live directory reads observed 40 federal executive entries, 58 linked MG institutions and 62 federal judiciary entries. STF, STJ and STM detail pages resolved to their literal official websites. These counts describe those directories, not complete national or selected-region coverage.
+
+Candidate decision updates also compare the original source-check timestamp. A delayed processing run cannot replace a newer official status merely because it received a higher run ID. This guard passed six inventory tests and a separate PostgreSQL stale-update check.

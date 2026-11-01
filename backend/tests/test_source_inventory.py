@@ -68,3 +68,16 @@ class CandidateLedgerTest(unittest.TestCase):
                 self.assertEqual(row['action'], 'inspect')
                 self.assertEqual(row['first_seen_run'], first)
                 self.assertEqual(row['last_seen_run'], second)
+
+    def test_delayed_old_processing_cannot_replace_a_newer_official_decision(self):
+        with tempfile.TemporaryDirectory() as folder:
+            repo = LocalRepository(str(Path(folder) / 'ledger.db'))
+            item = {'url': 'https://publisher.org.br/contest', 'title': 'Concurso 01/2026',
+                'contest_metadata': {'notice_id': '01/2026', 'status_text': 'Inscrições encerradas'}}
+            fresh = repo.record_source_run('archive', {'status': 'partial', 'checked_at': '2026-11-01T12:00:00Z', 'observations': [item]})
+            item['contest_metadata']['status_text'] = 'Inscrições abertas'
+            repo.record_source_run('archive', {'status': 'partial', 'checked_at': '2026-11-01T11:00:00Z', 'observations': [item]})
+            with repo.connection() as db:
+                row = db.execute('SELECT action,last_seen_run FROM contest_candidates').fetchone()
+                self.assertEqual(row['action'], 'exclude')
+                self.assertEqual(row['last_seen_run'], fresh)
