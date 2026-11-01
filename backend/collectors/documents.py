@@ -15,7 +15,7 @@ from .sources import LIMIT, PDF_LIMIT, archive_response, fetch
 from .text_links import public_content_url, text_links
 from .association import document_association, expected_notices, link_association
 from .catalog_scope import excluded_observation, outside_catalog_window, on_demand_document
-from .authority import link_authority, publisher_role, source_host
+from .authority import link_authority, publisher_role, source_host, merge_authorities
 
 MAX_PDFS = 8
 MAX_DISCOVERY_PAGES = 4
@@ -528,7 +528,7 @@ def _scoped_cursor(source, cursor, context):
     if not isinstance(origins, dict) or any(not public_url(child) or not public_url(parent)
                                            for child, parent in origins.items()):
         raise ValueError('Invalid discovery provenance')
-    context['source_authorities'].extend(cursor.get('source_authorities', []))
+    context['source_authorities'] = merge_authorities(context['source_authorities'], cursor.get('source_authorities', []))
     if any(not isinstance(url, str) for key in ('pending', 'visited') for url in cursor[key]):
         raise ValueError('Invalid discovery cursor URL')
     # Legacy cursors inherited arbitrary external links; authorization is required before resuming I/O.
@@ -553,7 +553,7 @@ def enrich_observation(source, observation, document_retry_after=None, linked_do
     """Archive official and linked bank evidence, rotating the bounded PDF batch."""
     if not isinstance(observation, dict) or not isinstance(observation.get('url'), str):
         raise ValueError('Observation must have a URL')
-    observation = {**observation, 'source_authorities': list(observation.get('source_authorities', []))}
+    observation = {**observation, 'source_authorities': merge_authorities(observation.get('source_authorities', []))}
     if type(linked_document_offset) is not int or linked_document_offset < 0:
         raise ValueError('Invalid linked document offset')
     if document_retry_after is not None and not isinstance(document_retry_after, dict):

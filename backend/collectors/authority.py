@@ -93,3 +93,27 @@ def link_authority(url, parent, label, context, roots, authorities, kind=None):
     if role is None:
         return None
     return {'url': url, 'role': role, 'discovered_from': parent, 'evidence': label.strip() or url}
+
+
+def merge_authorities(*groups):
+    """Merge recorded authority evidence without multiplying it when discovery resumes."""
+    import json
+    records = {}
+    for group in groups:
+        if not isinstance(group, list) or any(not isinstance(record, dict) for record in group):
+            raise ValueError('Invalid authority evidence list')
+        for record in group:
+            identity = json.dumps(record, ensure_ascii=False, sort_keys=True, allow_nan=False)
+            records.setdefault(identity, record)
+    return list(records.values())
+
+
+def compact_authority_evidence(value):
+    """Preserve every distinct proof while removing exact duplicates from nested snapshots."""
+    if not isinstance(value, (dict, list)):
+        raise ValueError('Invalid authority evidence snapshot')
+    if isinstance(value, list):
+        return [compact_authority_evidence(item) if isinstance(item, (dict, list)) else item for item in value]
+    return {key: merge_authorities(item) if key == 'source_authorities' else
+            compact_authority_evidence(item) if isinstance(item, (dict, list)) else item
+            for key, item in value.items()}

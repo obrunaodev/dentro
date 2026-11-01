@@ -18,11 +18,13 @@ from .notice_details import canonical_notice_id, document_notice_matches, notice
 from .notice_identity import complete_notice_text_hash
 from .security import hash_password, token_digest, verify_password
 from .source_text import normalize_source_result
+from .publication_storage import encode_source_record
 from .catalog_metadata import institution_aliases, public_lifecycle
 from .catalog_window import contest_age
 from .regions import empty_preferences, validate_preferences, research_configured
 from .publication_facts import merge_unchanged_notice
 from collectors.catalog_scope import outside_catalog_window
+from collectors.authority import compact_authority_evidence
 from .platform_schema import SCHEMA as PLATFORM_SCHEMA
 
 
@@ -669,7 +671,7 @@ class LocalRepository:
     def record_source_run(self, source_id: str, result: dict, expected_checkpoint: dict | None = None,
                           checkpoint_source_id: str | None = None, job_lease: dict | None = None) -> int:
         """Persist observed evidence and advance progress independently of document failures."""
-        result = normalize_source_result(result)
+        result = normalize_source_result(compact_authority_evidence(result))
         from .publication_context import recover_publication_context
         observations = [recover_publication_context(self, item) for item in result['observations']]
         if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
@@ -724,20 +726,20 @@ class LocalRepository:
                 summary['document_retry_urls'] = sorted({entry['url'] for item in result['observations']
                     for entry in item.get('document_errors', []) + item.get('document_deferred', [])})
             cursor = db.execute('INSERT INTO source_runs(source_id,status,checked_at,result) VALUES (?,?,?,?)',
-                                (source_id, result['status'], result['checked_at'], json.dumps(summary, ensure_ascii=False)))
+                                (source_id, result['status'], result['checked_at'], encode_source_record(summary)))
             run_id = cursor.lastrowid
             if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
                 from .job_queue import JobQueue
                 queue = JobQueue(self)
                 for item in retained:
                     inserted = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING rowid AS id',
-                                          (run_id, json.dumps(item, ensure_ascii=False))).fetchone()
+                                          (run_id, encode_source_record(item))).fetchone()
                     if any(doc.get('validation_policy') for doc in item.get('documents', [])):
                         queue.enqueue('document_links_scan', f'documentlinkscan:{inserted["id"]}',
                             {'observation_id': inserted['id'], 'source_id': source_id}, priority=30, transaction=db)
             else:
                 db.executemany('INSERT INTO source_observations(run_id,payload) VALUES (?,?)',
-                               [(run_id, json.dumps(item, ensure_ascii=False)) for item in retained])
+                               [(run_id, encode_source_record(item)) for item in retained])
             if not reclassification:
                 self._record_document_versions(db, source_id, result, run_id)
                 self._record_document_retries(db, source_id, result, run_id)

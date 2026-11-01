@@ -18,7 +18,31 @@ x-worker: &worker
   volumes:
     - app_data:/data
   depends_on:
-    registry-init:
+    database-backup:
+    profiles: [maintenance]
+    image: postgres:16-alpine
+    user: postgres
+    command: ["sh", "/maintenance/database-backup.sh"]
+    environment:
+      PGHOST: db
+      PGDATABASE: dentro
+      PGUSER: dentro
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      PGOPTIONS: -c default_transaction_read_only=on
+    volumes:
+      - database_backups:/backups
+      - ./deploy/database-backup.sh:/maintenance/database-backup.sh:ro
+    cpus: 1
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", 'test -f /backups/last-success && test $$(( $$(date +%s) - $$(cat /backups/last-success) )) -lt 172800']
+      interval: 60s
+      timeout: 5s
+      start_period: 15m
+      retries: 3
+
+  registry-init:
       condition: service_completed_successfully
   stop_grace_period: 120s
   restart: unless-stopped
@@ -27,6 +51,7 @@ services:
   db:
     image: postgres:16-alpine
     environment:
+      POSTGRES_INITDB_ARGS: --data-checksums
       POSTGRES_DB: dentro
       POSTGRES_USER: dentro
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment}
@@ -333,4 +358,7 @@ volumes:
   extraction_models:
   model_metadata:
   postgres_data:
+    name: ${DENTRO_POSTGRES_VOLUME:-dentro_postgres_data}
+  database_backups:
+    name: ${DENTRO_DATABASE_BACKUP_VOLUME:-dentro_database_backups}
   app_data:
