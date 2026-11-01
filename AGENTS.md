@@ -11,3 +11,10 @@
 # Version control
 
 - Use Conventional Commits and keep each commit focused on one logical change.
+
+# Shared bare-metal GPU services
+
+- GPU runtime maintenance must account for Dentro, Cisca, BH Maps and any other discovered GPU consumers, including stopped containers that may run on demand.
+- Preserve each project's runtime configuration and intentional stopped/running state; do not start BH Maps as a smoke test while Dentro is processing.
+- Before host-wide NVIDIA toolkit, Docker, cgroup or systemd changes, prepare a service inventory, rollback and a maintenance window; systemd reloads can invalidate legacy GPU access.
+- Prefer a staged, per-service migration and verify application CUDA execution, not only container health or `nvidia-smi`. Keep shared GPU clocks and unrelated project code unchanged unless specifically authorized.
