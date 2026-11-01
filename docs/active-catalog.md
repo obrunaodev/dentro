@@ -64,3 +64,5 @@ Live directory reads observed 40 federal executive entries, 58 linked MG institu
 Candidate decision updates also compare the original source-check timestamp. A delayed processing run cannot replace a newer official status merely because it received a higher run ID. This guard passed six inventory tests and a separate PostgreSQL stale-update check.
 
 Institution and directory research uses `institution_discovery` jobs consumed by `inventory-worker` (one CPU, 512 MiB, concurrency one). Nationwide locality discovery keeps its existing consumer. This prevents the queue's old-job fairness rule from putting new institutional research behind thousands of municipality jobs. Existing locality-queue institutional jobs hand off without fetching again. Queue routing and associated discovery tests passed: `Ran 35 tests ... OK`.
+
+Directory candidates reuse the existing registry ID when a website was already known. Inventory checkpoint version 2 refreshes older candidate-ID lists once while preserving the original discovery attempt history. The directory regression group passed 23 tests.

@@ -297,3 +297,17 @@ class SourceDiscoveryTest(unittest.TestCase):
         self.queue.enqueue('discovery', 'old-locality', {'target_id': self.target_id}, available_at=1)
         self.queue.enqueue(kind, key, {'target_id': 'institution:official'})
         self.assertEqual(self.queue.claim(['institution_discovery'])['job_key'], key)
+
+    def test_directory_reuses_the_existing_registry_identity(self):
+        from app.institution_inventory import discover_directory
+        with self.repo.connection() as db:
+            identity = db.execute('SELECT id FROM registry_sources ORDER BY id LIMIT 1').fetchone()['id']
+        source = self.registry.get(identity)
+        definition = {'id': 'existing', 'url': 'https://directory.gov.br/', 'jurisdiction': source['jurisdiction'],
+            'state': source['geography']['state'], 'branch': source['branch'], 'entry_tag': 'h3',
+            'host_suffixes': ['.org'], 'exclude_labels': '^$'}
+        policy = {**self.policy, 'official_directories': [definition]}
+        body = f'<h3><a href="{source["url"]}">Existing institution</a></h3>'.encode()
+        with patch('app.institution_inventory.fetch', return_value=body):
+            result = discover_directory(self.repo, {'directory_id': 'existing'}, policy, self.job())
+        self.assertEqual(result['candidate_ids'], [source['id']])

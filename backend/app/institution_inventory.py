@@ -12,6 +12,8 @@ from .discovery_provider import public_https
 from .job_queue import verify_lease
 from .source_registry import SourceRegistry
 
+INVENTORY_VERSION = 2
+
 
 class DirectoryLinks(HTMLParser):
     def __init__(self, definition):
@@ -72,7 +74,8 @@ def discover_directory(repo, target, policy, lease, previous=None):
     entries = directory_entries(body, definition)
     if not entries:
         raise ValueError('Official directory returned no recognized institution entries')
-    previous = {} if previous is None or previous.get('complete_scan') else previous
+    previous = {} if (previous is None or previous.get('complete_scan')
+                      or previous.get('inventory_version') != INVENTORY_VERSION) else previous
     processed = set(previous.get('processed_detail_urls', []))
     registry, identifiers, errors, requests = SourceRegistry(repo), list(previous.get('candidate_ids', [])), [], 0
     for item in entries:
@@ -90,7 +93,7 @@ def discover_directory(repo, target, policy, lease, previous=None):
         identity = _store_institution(repo, registry, item, definition, archive, digest, lease)
         identifiers.append(identity)
     pending = [item['url'] for item in entries if definition.get('detail_pages') and item['url'] not in processed]
-    return {'directory_url': definition['url'], 'archive_key': archive, 'sha256': digest,
+    return {'inventory_version': INVENTORY_VERSION, 'directory_url': definition['url'], 'archive_key': archive, 'sha256': digest,
             'institutions_observed': len(entries), 'candidate_ids': list(dict.fromkeys(identifiers)),
             'processed_detail_urls': sorted(processed), 'pending_detail_urls': pending,
             'complete_scan': not pending, 'errors': errors,
@@ -105,6 +108,7 @@ def _store_institution(repo, registry, item, definition, archive, digest, lease)
         'authority_status': 'pending', 'definition': None, 'collection_status': 'unvalidated',
         'discovery_evidence': {**({'directory_detail': item['directory_detail']} if 'directory_detail' in item else {}), 'official_directory': {'url': definition['url'], 'archive_key': archive, 'sha256': digest}}}
     registry.discover(candidate, lease=lease)
+    identity = registry.identity_for(candidate)
     payload = {'kind': 'institution', **geo, 'branch': item['branch'], 'label': item['label'],
                'initial_urls': [item['url']], 'directory_provenance': definition['url']}
     with repo.connection() as db:
