@@ -70,7 +70,8 @@ def export_snapshot(repo: LocalRepository, path: str) -> dict:
         except ValueError:
             previous = None
         if (isinstance(previous, dict) and previous.get('items') == items
-                and previous.get('catalog_window') == window and previous.get('last_published_at')):
+                and previous.get('catalog_window') == window and previous.get('last_published_at')
+                and previous.get('snapshot_id') and previous.get('content_sha256')):
             return previous
         content = {'items': items, 'catalog_window': window}
         digest = hashlib.sha256(json.dumps(content, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()

@@ -130,6 +130,15 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual(read_snapshot(self.snapshot), latest)
         self.assertEqual(unrelated.read_text(), 'keep')
 
+    def test_legacy_snapshot_is_upgraded_even_when_public_items_are_unchanged(self):
+        original = export_snapshot(self.repo, self.snapshot)
+        legacy = {key: original[key] for key in ('items', 'catalog_window', 'last_published_at')}
+        Path(self.snapshot).write_text(json.dumps(legacy))
+        migrated = export_snapshot(self.repo, self.snapshot)
+        self.assertEqual(migrated['items'], legacy['items'])
+        self.assertTrue(migrated['snapshot_id'])
+        self.assertEqual(export_snapshot(self.repo, self.snapshot), migrated)
+
 
 if __name__ == '__main__':
     unittest.main()
