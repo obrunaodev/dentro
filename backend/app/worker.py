@@ -49,7 +49,8 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
                 'extraction': extract_archive, 'publication_reassessment': reassess_publication,
                 'document_classification': classify_archive, 'document_links_scan': scan_document_links}
     source_handlers = {'source_repair': repair_source, 'source_assessment': assess_source,
-                       'source_validation': validate_candidate, 'coverage': check_source, 'discovery': discover_target}
+                       'source_validation': validate_candidate, 'coverage': check_source, 'discovery': discover_target,
+                       'institution_discovery': discover_target}
     if not isinstance(job, dict) or job.get('kind') not in {*handlers, *source_handlers, 'collection', 'history', 'catalog_publish'}:
         raise ValueError('Unsupported worker job')
     if job['kind'] == 'catalog_publish':
@@ -62,7 +63,7 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
             request_snapshot(repo, snapshot_path)
         return result
     if job['kind'] in source_handlers:
-        key = 'target_id' if job['kind'] == 'discovery' else 'source_id'
+        key = 'target_id' if job['kind'] in ('discovery', 'institution_discovery') else 'source_id'
         return source_handlers[job['kind']](repo, job['payload'][key], job)
     if job['kind'] == 'history':
         if 'opportunity_id' in job['payload']:
@@ -184,7 +185,7 @@ def _fail_job(repo, queue, job, reason):
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'validation', 'agent', 'extraction', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher'), required=True)
+    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'inventory', 'validation', 'agent', 'extraction', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher'), required=True)
     parser.add_argument('--concurrency', type=int, default=1)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
@@ -195,7 +196,7 @@ def main():
     queue = JobQueue(repo)
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
     kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan', 'document_link_attach'], 'coverage': ['coverage'],
-             'discovery': ['discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
+             'discovery': ['discovery'], 'inventory': ['institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
              'extraction': ['extraction', 'extraction_scan'], 'index': ['semantic_index'],
              'publication': ['publication_reassessment', 'document_classification'],
              'catalog': ['catalog_project'], 'catalog-publisher': ['catalog_publish'], 'vision': ['document_vision'],

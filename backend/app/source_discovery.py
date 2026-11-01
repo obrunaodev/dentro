@@ -12,7 +12,7 @@ from collectors.protocols import Links
 from collectors.sources import archive_response, fetch
 from .coverage_worker import _diary_links
 from .discovery_provider import provider_websites, public_https
-from .discovery_registry import DiscoveryRegistry
+from .discovery_registry import DiscoveryRegistry, discovery_job
 from .source_registry import SourceRegistry
 
 
@@ -23,6 +23,12 @@ def discover_target(repo, target_id, lease):
     if stored is None:
         return None
     target = stored['payload']
+    kind, key = discovery_job(target_id, target['kind'])
+    if lease['kind'] == 'discovery' and kind == 'institution_discovery':
+        if stored['next_check_at'] <= int(time.time()):
+            from .job_queue import JobQueue
+            JobQueue(repo).enqueue(kind, key, {'target_id': target_id}, priority=10)
+        return {'routed_to': kind, 'target': target_id}
     policy = registry.dataset('discovery_policy.json')
     if target['kind'] == 'directory':
         from .institution_inventory import discover_directory

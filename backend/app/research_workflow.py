@@ -8,6 +8,7 @@ from reference_data import source_directory
 from .collection import configured_targets
 from .job_queue import JobQueue, verify_lease
 from .source_registry import SourceRegistry
+from .discovery_registry import discovery_job
 
 
 def request_research(repo, owner, force=False):
@@ -145,8 +146,9 @@ def _prioritize_scope(repo, preferences, entries):
             continue
         if scope['jurisdiction'] == 'municipal' and scope['municipality_id'] not in cities:
             continue
-        key, payload = 'discovery:' + target['id'], {'target_id': target['id']}
-        queue.enqueue('discovery', key, payload, priority=80)
+        kind, key = discovery_job(target['id'], scope['kind'])
+        payload = {'target_id': target['id']}
+        queue.enqueue(kind, key, payload, priority=80)
         queue.promote(key, payload)
 
 

@@ -62,3 +62,5 @@ The collector run excludes the pre-existing fake HTTP response test that lacks `
 Live directory reads observed 40 federal executive entries, 58 linked MG institutions and 62 federal judiciary entries. STF, STJ and STM detail pages resolved to their literal official websites. These counts describe those directories, not complete national or selected-region coverage.
 
 Candidate decision updates also compare the original source-check timestamp. A delayed processing run cannot replace a newer official status merely because it received a higher run ID. This guard passed six inventory tests and a separate PostgreSQL stale-update check.
+
+Institution and directory research uses `institution_discovery` jobs consumed by `inventory-worker` (one CPU, 512 MiB, concurrency one). Nationwide locality discovery keeps its existing consumer. This prevents the queue's old-job fairness rule from putting new institutional research behind thousands of municipality jobs. Existing locality-queue institutional jobs hand off without fetching again. Queue routing and associated discovery tests passed: `Ran 35 tests ... OK`.

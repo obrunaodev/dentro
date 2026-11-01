@@ -279,13 +279,21 @@ class SourceDiscoveryTest(unittest.TestCase):
                  'https://directory.jus.br/one': b'<a href="https://trf1.jus.br/">https://trf1.jus.br/</a>',
                  'https://directory.jus.br/two': b'<a href="https://trf2.jus.br/">https://trf2.jus.br/</a>'}
         with patch('app.institution_inventory.fetch', side_effect=lambda url, **kwargs: pages[url]):
-            first = discover_target(self.repo, directory_id, self.job(payload={'target_id': directory_id}))
+            first = discover_target(self.repo, directory_id, self.job('institution_discovery', payload={'target_id': directory_id}))
         self.queue.finish(self.queue.get('test-job'))
         self.assertEqual(first['pending_detail_urls'], ['https://directory.jus.br/two'])
         with patch('app.institution_inventory.fetch', side_effect=lambda url, **kwargs: pages[url]) as requests:
-            second = discover_target(self.repo, directory_id, self.job(payload={'target_id': directory_id}))
+            second = discover_target(self.repo, directory_id, self.job('institution_discovery', payload={'target_id': directory_id}))
         self.assertEqual([call.args[0] for call in requests.call_args_list],
                          ['https://directory.jus.br/', 'https://directory.jus.br/two'])
         self.assertTrue(second['complete_scan'])
         self.assertEqual(len(second['candidate_ids']), 2)
         self.assertFalse(second['complete'])
+
+    def test_institution_jobs_have_a_separate_consumer_from_old_locality_jobs(self):
+        from app.discovery_registry import discovery_job
+        kind, key = discovery_job('institution:official', 'institution')
+        self.assertEqual(kind, 'institution_discovery')
+        self.queue.enqueue('discovery', 'old-locality', {'target_id': self.target_id}, available_at=1)
+        self.queue.enqueue(kind, key, {'target_id': 'institution:official'})
+        self.assertEqual(self.queue.claim(['institution_discovery'])['job_key'], key)

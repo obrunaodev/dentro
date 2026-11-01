@@ -11,7 +11,7 @@ from .job_queue import JobQueue
 from .postgres import open_repository
 from .scheduler import due_sources, _backfill_due
 from .source_registry import SourceRegistry
-from .discovery_registry import DiscoveryRegistry
+from .discovery_registry import DiscoveryRegistry, discovery_job
 from .research_workflow import dispatch_research
 from .extraction_jobs import dispatch_extraction
 from .publication_jobs import dispatch_publication_reassessment
@@ -80,7 +80,9 @@ def dispatch_discovery(repo, queue, now):
     """Keep unresolved geographic research and pending protocol checks on a separate consumer queue."""
     jobs = []
     for target_id in DiscoveryRegistry(repo).due(now):
-        job = queue.enqueue('discovery', 'discovery:' + target_id, {'target_id': target_id}, priority=-30)
+        target = DiscoveryRegistry(repo).get(target_id)
+        kind, key = discovery_job(target_id, target['payload']['kind'])
+        job = queue.enqueue(kind, key, {'target_id': target_id}, priority=10 if kind == 'institution_discovery' else -30)
         if job:
             jobs.append(job)
     with repo.connection() as db:

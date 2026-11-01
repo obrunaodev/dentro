@@ -66,3 +66,12 @@ class DiscoveryRegistry:
         with self.repo.connection() as db:
             row = db.execute("UPDATE discovery_targets SET next_check_at=0,status='unresolved' WHERE id=? RETURNING id", (target_id,)).fetchone()
         return row is not None
+
+
+def discovery_job(target_id, target_kind):
+    """Separate institution inventory work from the nationwide locality backlog."""
+    if not isinstance(target_id, str) or not target_id or not isinstance(target_kind, str):
+        raise ValueError('Invalid discovery routing target')
+    institutional = target_kind in ('directory', 'institution')
+    return ('institution_discovery' if institutional else 'discovery',
+            ('institution-discovery:' if institutional else 'discovery:') + target_id)
