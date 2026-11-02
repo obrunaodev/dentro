@@ -4,6 +4,7 @@ import json
 import os
 import re
 import time
+from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 from collectors.transport import transport_url
@@ -60,7 +61,11 @@ def register_link(repo, source_id, observation, parent_url, url, transaction=Non
         from .contest_workspaces import workspace_origin
         kind = ('contest_download' if os.environ.get('DENTRO_CONTEST_FIRST') == '1'
                 and workspace_origin(db, source_id, observation['url']) else 'document_links')
-        existing_job = db.execute('SELECT state FROM worker_jobs WHERE job_key=?', ('documenturl:' + key,)).fetchone()
+        existing_job = db.execute('SELECT state,payload FROM worker_jobs WHERE job_key=?', ('documenturl:' + key,)).fetchone()
+        if existing_job and existing_job['state'] == 'cancelled':
+            recovery = json.loads(existing_job['payload']).get('fetch_recovery', {})
+            if recovery.get('outcome') in ('excluded', 'unresolved', 'needs_reader', 'needs_authority') and now - recovery['checked_at'] < REFRESH_SECONDS:
+                return 0
         if kind == 'contest_download' and existing_job and existing_job['state'] == 'queued':
             db.execute("UPDATE worker_jobs SET kind='contest_download' WHERE job_key=? AND state='queued'", ('documenturl:' + key,))
         return int(queue.enqueue(kind, 'documenturl:' + key, payload,
@@ -95,9 +100,18 @@ def store_linked_resource(repo, job, document):
         # Use the same resource/job lock order as registration to avoid lock inversion.
         locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         resource = db.execute('SELECT * FROM linked_resources WHERE resource_key=?' + locking, (key,)).fetchone()
-        if (resource is None or resource['url'] != normalized_resource_url(document.get('url'))
+        recovered = document.get('fetch_recovery', {})
+        requested = recovered.get('requested_url') if recovered.get('outcome') == 'recovered' else document.get('url')
+        if (resource is None or resource['url'] != normalized_resource_url(requested)
                 or resource['url'] != normalized_resource_url(payload.get('url'))):
             raise ValueError('Fetched content does not match its resource')
+        if normalized_resource_url(document['url']) != resource['url']:
+            from .fetch_recovery import authorized_recovery
+            with_origin = db.execute('SELECT payload FROM source_observations WHERE rowid=?',
+                                    (payload['observation_id'],)).fetchone()
+            archive = os.environ.get('DENTRO_SOURCE_ARCHIVE', str(Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'source-archive'))
+            if with_origin is None or not authorized_recovery(payload['source_id'], document, payload['url'], json.loads(with_origin['payload']), archive):
+                raise ValueError('Fetched replacement has no verified publication chain')
         verify_lease(db, job)
         db.execute('UPDATE linked_resources SET document=?,checked_at=? WHERE resource_key=?',
                    (json.dumps(document, ensure_ascii=False), now, key))

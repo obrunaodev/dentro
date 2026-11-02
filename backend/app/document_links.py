@@ -1,8 +1,10 @@
 """Discover official follow-up documents after deferred PDF extraction, without broad web searches."""
 import json
+import os
+from pathlib import Path
 from datetime import datetime, timezone
 
-from collectors.documents import discovered_links, read_document, permitted_url, eligible_followup
+from collectors.documents import discovered_links, permitted_url, eligible_followup
 from collectors.text_links import text_links
 from .assessment import ASSESSMENT_VERSION
 from .job_queue import verify_lease
@@ -70,8 +72,8 @@ def collect_document_link(repo, job):
     if context is None:
         return None
     observation, checked_at = context
-    document = read_document(payload['source_id'], payload['url'], context=observation,
-                             discovered_from=payload['discovered_from'])
+    from .fetch_recovery import fetch_document
+    document = fetch_document(repo, job, observation)
     document['downloaded_at'] = datetime.now(timezone.utc).isoformat()
     if 'resource_key' in payload:
         store_linked_resource(repo, job, document)
@@ -131,6 +133,17 @@ def _link_context(repo, payload, job):
 
 
 def _attach_document(repo, job, payload, observation, checked_at, document):
+    if normalized_resource_url(document['url']) != normalized_resource_url(payload['url']):
+        from .fetch_recovery import authorized_recovery
+        archive = os.environ.get('DENTRO_SOURCE_ARCHIVE', str(Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'source-archive'))
+        if not authorized_recovery(payload['source_id'], document, payload['url'], observation, archive):
+            raise PublicationLinkRejected('Replacement has no verified authority and identity for this publication')
+        with repo.connection() as db:
+            verify_lease(db, job)
+            # Resolve only this origin's inventory alias after its independent authority check.
+            db.execute('''UPDATE workspace_documents SET archive_key=? WHERE url=? AND workspace_id IN
+                (SELECT workspace_id FROM workspace_publications WHERE source_id=? AND url=?)''',
+                (document['archive_key'], payload['url'], payload['source_id'], observation['url']))
     # Rebuild child permissions in this origin's context; a shared fetch cannot donate approvals.
     proofs = [(proof['url'], proof['evidence']) for proof in document.get('source_authorities', [])
               if proof.get('discovered_from') == document['url']]

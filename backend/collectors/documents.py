@@ -193,6 +193,9 @@ def eligible_followup(source, parent, url, label, context):
             or not isinstance(label, str) or not isinstance(context, dict)):
         raise ValueError('Invalid follow-up target')
     text = normalized(label + ' ' + unquote(urlparse(url).path))
+    from .fetch_recovery import fetch_exclusion
+    if fetch_exclusion(url, context, source):
+        return False
     if UNRELATED_PUBLICATION.search(text):
         return False
     # Official hosts also contain procurement and construction files; host authority is not relevance.
@@ -291,9 +294,11 @@ def _declared_organizer_links(parser):
             yield href, prefix + label
 
 
-def read_document(source, url, context=None, discovered_from=None):
+def read_document(source, url, context=None, discovered_from=None, timeout=10):
     """Archive an official root or an explicitly observed public child document."""
     context = {} if context is None else context
+    if type(timeout) is not int or not 1 <= timeout <= 30:
+        raise ValueError('Invalid document request timeout')
     context.setdefault('source_authorities', [])
     if not permitted_url(source, url, discovered_from, context):
         raise ValueError('Document URL is outside the source allowlist')
@@ -309,8 +314,8 @@ def read_document(source, url, context=None, discovered_from=None):
         from .form_protocol import form_document
         body, transport_evidence = form_document(definition, context.get('form_publication'))
     else:
-        body = (fetch(url, timeout=10, limit=limit) if definition is None
-                else request_public(definition, url, fetcher=fetch, timeout=10, limit=limit))
+        body = (fetch(url, timeout=timeout, limit=limit) if definition is None
+                else request_public(definition, url, fetcher=fetch, timeout=timeout, limit=limit))
     if hasattr(body, 'http_evidence'):
         transport_evidence.append({'protocol': 'https', **body.http_evidence})
     if hasattr(body, 'browser_evidence'):
@@ -379,14 +384,17 @@ def read_document(source, url, context=None, discovered_from=None):
         literal_links = [{**item, 'page': page['page']} for page in pages for item in text_links(page['text'])]
         links = [(item['url'], item['evidence']) for item in literal_links]
     else:
+        from .fetch_recovery import DocumentContentError, UnsupportedDocumentFormat
+        if body.startswith((b'PK\x03\x04', b'\xd0\xcf\x11\xe0', b'{\\rtf')):
+            raise UnsupportedDocumentFormat('Official binary format requires a separate reader')
         if urlparse(url).path.lower().endswith('.pdf'):
-            raise ValueError('Expected PDF but source returned another format')
+            raise DocumentContentError('Expected PDF but source returned another format', body)
         parser = DocumentHTML(config.get('html_class'), config.get('html_tag'))
         html, decoding_warning = decode_html(body)
         parser.feed(html)
         headings = parser.headings
         if (config.get('html_class') or config.get('html_tag')) and not parser.scope_found:
-            raise ValueError('Configured document body was not found')
+            raise DocumentContentError('Configured document body was not found', body)
         text = ''.join(parser.parts)
         if 'acesso bloqueado' in text.casefold():
             raise ValueError('Source blocked automated access')

@@ -19,6 +19,7 @@ def workspace_documents(repo, identity, include_preview=False):
             LEFT JOIN extraction_documents e ON e.archive_key=d.archive_key
             WHERE d.workspace_id=? ORDER BY d.priority DESC,d.url''', (identity,)).fetchall()
     result = []
+    fetches = workspace_fetches(repo, [row['url'] for row in rows]) if include_preview else {}
     for row in rows:
         item = dict(row)
         metadata = json.loads(item.pop('metadata'))
@@ -28,9 +29,35 @@ def workspace_documents(repo, identity, include_preview=False):
             item['first_page'] = {'page': 1, 'text': evidence['text'][:1200], 'engine': evidence['engine'],
                                   'notice_identifiers': evidence.get('notice_identifiers', [])}
         item.update(metadata)
+        if item['url'] in fetches:
+            item['fetch'] = fetches[item['url']]
         item['analysis_on_demand'] = item['kind'] in ('exam', 'answer_key')
         result.append(item)
     return result
+
+
+def workspace_fetches(repo, urls):
+    """Expose bounded download recovery receipts alongside the authenticated file inventory."""
+    from .linked_resources import normalized_resource_url
+    if not isinstance(urls, list) or any(not isinstance(url, str) for url in urls):
+        raise ValueError('Invalid workspace fetch URLs')
+    if not urls:
+        return {}
+    normalized = {url: normalized_resource_url(url) for url in urls}
+    with repo.connection() as db:
+        rows = db.execute('''SELECT r.url,j.state,j.payload FROM linked_resources r JOIN worker_jobs j
+            ON j.job_key='documenturl:' || r.resource_key WHERE r.url IN (''' + ','.join('?' for _ in normalized) + ')',
+            tuple(normalized.values())).fetchall()
+    by_url = {}
+    for row in rows:
+        report = json.loads(row['payload']).get('fetch_recovery', {})
+        if not report and row['state'] != 'dead':
+            continue
+        by_url[row['url']] = {'state': row['state'], 'outcome': report.get('outcome', 'retries_exhausted'),
+                             'category': report.get('category')}
+        if report.get('outcome') == 'recovered':
+            by_url[row['url']]['resolved_url'] = report['resolved_url']
+    return {url: by_url[value] for url, value in normalized.items() if value in by_url}
 
 
 def workspace_matches(item, preferences):

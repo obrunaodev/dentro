@@ -63,6 +63,7 @@ export interface Discovery {
   document_counts: { inventoried: number; downloaded: number; inspected: number; processed: number };
   documents: { url: string; kind: string; priority: number; label?: string; title?: string;
     triage_status: string | null; extraction_status: string | null; analysis_on_demand: boolean;
+    fetch?: { state: string; outcome: string; category: string | null; resolved_url?: string };
     first_page?: { page: number; text: string; engine: string } }[];
   timeline?: { url: string; published_at: string | null; sort_date: string | null }[];
 }
@@ -409,7 +410,10 @@ function validateDiscovery(value: unknown): Discovery {
   const counts = item.document_counts as Record<string, unknown>;
   if (!['inventoried', 'downloaded', 'inspected', 'processed'].every(key => Number.isSafeInteger(counts[key]) && Number(counts[key]) >= 0)) throw new Error('Progresso da descoberta inválido.');
   if (item.documents.some(document => !document || typeof document !== 'object' || !validSource(document.url) ||
-      typeof document.kind !== 'string' || typeof document.analysis_on_demand !== 'boolean')) throw new Error('Documento da descoberta inválido.');
+      typeof document.kind !== 'string' || typeof document.analysis_on_demand !== 'boolean' ||
+      document.fetch !== undefined && (!document.fetch || typeof document.fetch !== 'object' ||
+        typeof document.fetch.state !== 'string' || typeof document.fetch.outcome !== 'string' ||
+        document.fetch.resolved_url !== undefined && !validSource(document.fetch.resolved_url)))) throw new Error('Documento da descoberta inválido.');
   if (item.timeline !== undefined && (!Array.isArray(item.timeline) || item.timeline.some(entry =>
       !entry || !validSource(entry.url) || entry.sort_date !== null && typeof entry.sort_date !== 'string'))) throw new Error('Cronologia inválida.');
   return item as unknown as Discovery;

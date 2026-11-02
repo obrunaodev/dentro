@@ -8,6 +8,18 @@ const processingLabels: Record<string, string> = {
   recovery_needed: 'Recuperação necessária',
 };
 
+const fetchLabels: Record<string, string> = {
+  excluded: 'Arquivo excluído da coleta automática por escopo',
+  unresolved: 'Arquivo indisponível · nenhum substituto oficial único foi confirmado',
+  needs_reader: 'Download suspenso · o formato ou tamanho exige suporte adicional',
+  needs_authority: 'Download suspenso · o destino precisa de comprovação oficial',
+  retry: 'Falha temporária · nova tentativa automática agendada',
+  recovered: 'Link oficial recuperado automaticamente',
+  available: 'Arquivo disponível novamente no endereço original',
+  replacement_failed: 'Falha ao baixar o substituto · sujeito ao limite de tentativas',
+  retries_exhausted: 'Arquivo indisponível · limite de tentativas atingido',
+};
+
 export function Discoveries({ revision }: { revision?: string }) {
   const [items, setItems] = useState<Discovery[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -57,7 +69,8 @@ function DiscoveryDetail({ item, close }: { item: Discovery; close: () => void }
     <p>A primeira página ajuda a identificar o arquivo. Ela não confirma a leitura completa nem todos os requisitos do concurso.</p>
     <a className="primary-link" href={item.source_url} target="_blank" rel="noreferrer">Publicação oficial ↗</a>
     {item.documents.map(document => <div className="run-row" key={document.url}>
-      <a href={document.url} target="_blank" rel="noreferrer">{document.title || document.label || document.kind} ↗</a>
+      <a href={document.fetch?.resolved_url || document.url} target="_blank" rel="noreferrer">{document.title || document.label || document.kind} ↗</a>
+      {document.fetch && <span>{document.fetch.state === 'dead' ? fetchLabels.retries_exhausted : fetchLabels[document.fetch.outcome] || 'Recuperação de download em andamento'}</span>}
       <span>{document.analysis_on_demand ? 'Material para análise sob demanda' : document.extraction_status === 'extracted' ? 'Texto processado' : document.triage_status === 'inspected' ? 'Primeira página inspecionada · restante pendente' : 'Inspeção pendente'}</span>
       {document.first_page && <details><summary>Trecho da primeira página</summary><p>{document.first_page.text}</p></details>}
     </div>)}

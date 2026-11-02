@@ -32,6 +32,7 @@ from .document_facts import seed_document_facts
 from .layout_jobs import advance_layout, validate_layout, check_layout_capacity, LayoutBackpressure
 from .document_stages import VisionResponseError, VisionServiceUnavailable, VisionOutputLimit
 from .document_links import collect_document_link, scan_document_links, attach_document_link, PublicationLinkRejected
+from .fetch_recovery import FetchUnavailable
 from .workspace_triage import triage_document
 from .workspace_backfill import backfill_workspaces
 from runtime.gpu_lock import GPUBusy
@@ -160,7 +161,7 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
         return 'retry' if failed else 'succeeded'
     except LeaseLost:
         return 'lease_lost'
-    except PublicationLinkRejected as error:
+    except (PublicationLinkRejected, FetchUnavailable) as error:
         try:
             queue.cancel(job, str(error))
             return 'cancelled'

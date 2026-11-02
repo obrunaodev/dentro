@@ -132,6 +132,8 @@ class DocumentCollectionTest(unittest.TestCase):
 
     def test_both_download_limits_are_enforced(self):
         class Response:
+            status = 200
+            headers = {}
             def __init__(self, size):
                 self.size = size
 
