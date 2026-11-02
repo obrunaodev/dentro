@@ -83,6 +83,9 @@ class LocalRepository:
                     checked_at TEXT NOT NULL, result TEXT NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS source_run_focus ON source_runs(json_extract(result, '$.focus_opportunity_id'));
+                CREATE INDEX IF NOT EXISTS source_run_reclassification ON source_runs
+                    (CAST(json_extract(result, '$.reclassified_observation_id') AS TEXT),
+                     CAST(json_extract(result, '$.extraction_archive_key') AS TEXT));
                 CREATE TABLE IF NOT EXISTS source_observations (
                     run_id INTEGER NOT NULL, payload TEXT NOT NULL,
                     FOREIGN KEY(run_id) REFERENCES source_runs(id)
