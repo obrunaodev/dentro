@@ -66,3 +66,36 @@ The alternative of downloading every gazette before discovering concurso edition
 was rejected because it expands unrelated work and misses órgão/banca-only material.
 The implemented workflow retains official metadata and observed links first, then
 uses the existing download, extraction, validation and catalog queues.
+
+## Rollout verification — 2026-11-01
+
+Runtime `d71a4f9` was deployed on the bare metal. The browser and research services
+are running; existing account searches were queued for a refresh without editing
+their preferences. The production registry accepted the CGU news page with
+`navigation_validated`, validator version 5 and an active reader. The other known
+CGU listing was still awaiting its scheduled revalidation at this check.
+
+The live integration test followed the official CGU portal to Cebraspe and found
+six opening-notice/amendment resources, including official HTML and PDF versions.
+The bounded render took 3.03 seconds and fetched assets only from
+`www.cebraspe.org.br` and `apis.cebraspe.org.br`. These were reader tests, not
+manually inserted catalog records. Background collection and classification remain
+asynchronous. The saved account remains MG-only; no DF/PA/AP preference was added.
+
+Verification output:
+
+- Focused discovery, authority, browser and document tests: `Ran 134 tests` / `OK`.
+- Collector suite: `Ran 245 tests` / `OK`, excluding one broken existing fixture.
+- That fixture also failed unchanged on the prior revision with
+  `AttributeError: 'Response' object has no attribute 'status'`.
+- Frontend: `tests 46`, `pass 46`, `fail 0`; production build and TypeScript passed.
+- Dedicated research CLI with `--kind research --once`: exit 0.
+- Local API: `{"status":"ok","storage":"postgresql"}`; automatic admin login and
+  authenticated catalog request succeeded.
+- Browser health: `{"status":"ok","concurrency":1,"device":"cpu"}`. Docker
+  inspection confirmed user `10001:10001`, read-only storage, 2 CPU cores, 1 GiB,
+  no database credentials, no mounted volumes, no published ports and no GPU devices.
+- All 29 unrelated containers retained their running/stopped states and process IDs.
+
+Deployment configuration backup, build logs and the container comparison receipt
+are under `/home/iaia/dentro-maintenance/source-handoffs-release` on the server.
