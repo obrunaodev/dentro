@@ -12,7 +12,7 @@ from .discovery_provider import public_https
 from .job_queue import verify_lease
 from .source_registry import SourceRegistry
 
-INVENTORY_VERSION = 3
+INVENTORY_VERSION = 4
 
 
 class DirectoryLinks(HTMLParser):
@@ -77,19 +77,27 @@ def discover_directory(repo, target, policy, lease, previous=None):
     previous = {} if (previous is None or previous.get('complete_scan')
                       or previous.get('inventory_version') != INVENTORY_VERSION) else previous
     processed = set(previous.get('processed_detail_urls', []))
+    attempts = dict(previous.get('detail_attempts', {}))
+    entries.sort(key=lambda item: attempts.get(item['url'], 0))
     municipalities = _municipality_index(repo, definition)
     registry, identifiers, errors, requests = SourceRegistry(repo), list(previous.get('candidate_ids', [])), [], 0
     for item in entries:
         if definition.get('detail_pages'):
-            if item['url'] in processed or requests >= policy['max_pages']:
+            if item['url'] in processed:
                 continue
             detail_url = item['url']
-            requests += 1
-            try:
-                item = _directory_website(item, definition, policy)
-            except (OSError, ValueError) as exc:
-                errors.append({'url': detail_url, 'error': type(exc).__name__})
-                continue
+            # External links already name the institution's site; only directory-hosted
+            # detail pages need a second lookup before creating an unapproved candidate.
+            if urlsplit(detail_url).hostname == urlsplit(definition['url']).hostname:
+                if requests >= policy['max_pages']:
+                    continue
+                requests += 1
+                attempts[detail_url] = attempts.get(detail_url, 0) + 1
+                try:
+                    item = _directory_website(item, definition, policy)
+                except (OSError, ValueError) as exc:
+                    errors.append({'url': detail_url, 'error': type(exc).__name__, 'message': str(exc)[:300]})
+                    continue
             processed.add(detail_url)
         scoped = _municipal_scope(municipalities, item, definition)
         if scoped is None:
@@ -101,6 +109,7 @@ def discover_directory(repo, target, policy, lease, previous=None):
     return {'inventory_version': INVENTORY_VERSION, 'directory_url': definition['url'], 'archive_key': archive, 'sha256': digest,
             'institutions_observed': len(entries), 'candidate_ids': list(dict.fromkeys(identifiers)),
             'processed_detail_urls': sorted(processed), 'pending_detail_urls': pending,
+            'detail_attempts': attempts,
             'complete_scan': not pending, 'errors': errors,
             'complete': False, 'meaning': 'Institutions linked by this directory; not an exhaustive national inventory.'}
 

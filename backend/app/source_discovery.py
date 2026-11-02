@@ -36,18 +36,15 @@ def discover_target(repo, target_id, lease):
         delay = 60 if result.get('pending_detail_urls') else policy['review_retry_seconds']
         targets.record(target_id, 'needs_review', result, int(time.time()) + delay, lease)
         return result
-    previous = stored.get('result')
-    frontiers = previous.get('frontiers', []) if previous else []
-    if any(state['pending'] for state in frontiers):
-        websites, evidence, errors = [state['website'] for state in frontiers if state['pending']], [], []
-    else:
-        websites, evidence, errors = _find_websites(target, policy, repo)
-        frontiers = [{'website': website, 'pending': [[website['url'], 0]], 'seen': []}
-                     for website in websites[:policy['max_websites']]]
+    frontiers, evidence, errors, lookup_at = _resume_websites(repo, target, policy, stored.get('result'))
+    websites = [state['website'] for state in frontiers if state['pending']]
     result = {'provider_evidence': evidence, 'pages': [], 'visited_urls': [], 'candidate_ids': [],
-              'errors': errors, 'frontiers': frontiers}
+              'errors': errors, 'frontiers': frontiers, 'lookup_checked_at': lookup_at}
     for website in websites[:policy['max_websites']]:
         _explore_website(registry, target_id, target, website, policy, lease, result)
+        state = next(state for state in frontiers if state['website']['url'] == website['url'])
+        frontiers.remove(state)
+        frontiers.append(state)
         if len(result['visited_urls']) >= policy['max_pages']:
             break
     status = 'needs_review' if result['candidate_ids'] else 'blocked' if result['errors'] and not result['pages'] else 'unresolved'
@@ -56,9 +53,26 @@ def discover_target(repo, target_id, lease):
     if retry_times and not result['pages']:
         delay = max(60, min(retry_times) - int(time.time()))
     if result.get('candidates_deferred') or any(state['pending'] for state in result['frontiers']):
-        delay = policy['failure_retry_seconds'] if result['errors'] and not result['pages'] else 60
+        untried = any(state['pending'] and 'attempted_at' not in state for state in frontiers)
+        delay = policy['failure_retry_seconds'] if result['errors'] and not result['pages'] and not untried else 60
     targets.record(target_id, status, result, int(time.time()) + delay, lease)
     return {'status': status, 'target': target_id, 'candidates': len(result['candidate_ids'])}
+
+
+def _resume_websites(repo, target, policy, previous):
+    previous = {} if previous is None else previous
+    frontiers = previous.get('frontiers', [])
+    pending = any(state['pending'] for state in frontiers)
+    lookup_at, now = previous.get('lookup_checked_at', 0), int(time.time())
+    if pending and now - lookup_at < policy['unresolved_retry_seconds']:
+        return frontiers, [], [], lookup_at
+    websites, evidence, errors = _find_websites(target, policy, repo)
+    if not pending:
+        frontiers = []
+    known = {state['website']['url'] for state in frontiers}
+    frontiers.extend({'website': website, 'pending': [[website['url'], 0]], 'seen': []}
+                     for website in websites if website['url'] not in known)
+    return frontiers, evidence, errors, now
 
 
 def _find_websites(target, policy, repo=None):
@@ -106,6 +120,7 @@ def _explore_website(registry, target_id, target, website, policy, lease, result
         state = {'website': website, 'pending': [[website['url'], 0]], 'seen': []}
         result['frontiers'].append(state)
     pending, seen, failed = deque(state['pending']), set(state['seen']), []
+    state['attempted_at'] = int(time.time())
     coverage = registry.dataset('coverage_policy.json')
     while pending and len(result['visited_urls']) < policy['max_pages']:
         url, depth = pending.popleft()
@@ -128,7 +143,7 @@ def _explore_website(registry, target_id, target, website, policy, lease, result
             if depth < policy['max_depth']:
                 pending.extend((link, depth + 1) for link in _navigation(url, body, policy))
         except (OSError, URLError, ValueError) as exc:
-            result['errors'].append({'stage': 'website', 'url': url, 'error': type(exc).__name__})
+            result['errors'].append({'stage': 'website', 'url': url, 'error': type(exc).__name__, 'message': str(exc)[:300]})
             failed.append((url, depth))
         time.sleep(policy['request_interval_seconds'])
     state.update(pending=[list(item) for item in dict.fromkeys(tuple(item) for item in [*pending, *failed])

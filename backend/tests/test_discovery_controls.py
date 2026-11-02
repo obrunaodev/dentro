@@ -105,6 +105,26 @@ class DiscoveryControlsTest(unittest.TestCase):
         dispatch_discovery(self.repo, queue, now)
         self.assertEqual(queue.get(key)['state'], 'dead')
 
+    def test_failed_directory_job_recovers_after_its_cooldown(self):
+        import time
+        from app.dispatcher import dispatch_discovery
+        from app.job_queue import JobQueue
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO reference_datasets VALUES (?,?,?)',
+                       ('discovery_policy.json', json.dumps(self.policy), 'test'))
+            db.execute("INSERT INTO discovery_targets(id,payload,status) VALUES ('directory',?,'unresolved')",
+                       (json.dumps({'kind': 'directory'}),))
+        queue = JobQueue(self.repo)
+        key = 'official-directory:directory'
+        queue.enqueue('official_directory', key, {'target_id': 'directory'})
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET state='dead' WHERE job_key=?", (key,))
+        now = int(time.time())
+        dispatch_discovery(self.repo, queue, now)
+        self.assertEqual(queue.get(key)['state'], 'dead')
+        dispatch_discovery(self.repo, queue, now + self.policy['failure_retry_seconds'] + 1)
+        self.assertEqual(queue.get(key)['state'], 'queued')
+
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
 class PostgresDiscoveryControlsTest(DiscoveryControlsTest):

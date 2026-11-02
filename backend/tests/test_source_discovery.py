@@ -19,6 +19,26 @@ from platform_fixtures import seed_registry
 
 
 class SourceDiscoveryTest(unittest.TestCase):
+    def test_website_limit_does_not_discard_or_starve_later_provider_roots(self):
+        policy = {**self.policy, 'max_websites': 1, 'max_pages': 1}
+        with self.repo.connection() as db:
+            db.execute('UPDATE reference_datasets SET payload=? WHERE name=?', (json.dumps(policy), 'discovery_policy.json'))
+        body = json.loads(self.provider_body())
+        original = body['results']['bindings'][0]
+        body['results']['bindings'] = [original, {**original, 'website': {'value': 'https://second.example.org'}}]
+        with patch('app.discovery_provider.fetch', return_value=json.dumps(body).encode()), \
+                patch('app.source_discovery.fetch', side_effect=URLError('First website offline')):
+            discover_target(self.repo, self.target_id, self.job())
+        stored = self.targets.get(self.target_id)
+        self.assertEqual(len(stored['result']['frontiers']), 2)
+        self.assertEqual(stored['result']['frontiers'][0]['website']['url'], 'https://second.example.org')
+        self.assertLessEqual(stored['next_check_at'], int(time.time()) + 61)
+        self.queue.finish(self.queue.get('test-job'))
+        with patch('app.discovery_provider.fetch', side_effect=AssertionError('Do not restart lookup')), \
+                patch('app.source_discovery.fetch', return_value=b'<main>Publicacoes oficiais</main>') as fetcher:
+            discover_target(self.repo, self.target_id, self.job())
+        self.assertEqual(fetcher.call_args.args[0], 'https://second.example.org')
+
     def test_discovery_resumes_unvisited_navigation_instead_of_restarting(self):
         policy = {**self.policy, 'max_pages': 2}
         with self.repo.connection() as db:

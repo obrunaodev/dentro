@@ -86,6 +86,12 @@ def dispatch_discovery(repo, queue, now):
     for target_id in DiscoveryRegistry(repo).due(now):
         target = DiscoveryRegistry(repo).get(target_id)
         kind, key = discovery_job(target_id, target['payload']['kind'])
+        previous = queue.get(key)
+        if previous and previous['state'] == 'dead':
+            policy = SourceRegistry(repo).dataset('discovery_policy.json')
+            if now - previous['updated_at'] < policy['failure_retry_seconds']:
+                continue
+            queue.retry(previous['id'])
         job = queue.enqueue(kind, key, {'target_id': target_id}, priority=10 if kind == 'institution_discovery' else -30)
         if job:
             jobs.append(job)
