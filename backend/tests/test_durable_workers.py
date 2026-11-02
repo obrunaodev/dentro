@@ -64,7 +64,9 @@ class DurableWorkerTest(unittest.TestCase):
         with patch.dict('os.environ', {'DENTRO_PROGRESSIVE_EXTRACTION': '1',
                 'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
             self.repo.record_source_run(source['id'], {**self.result(source['id']), 'metadata_only': True,
-                                                       'observations': [observation]})
+                                                       'observations': [observation]},
+                                        expected_checkpoint=self.repo.source_checkpoint(source['id']))
+            self.assertTrue(self.repo.discovery_cursors(source['id']))
             job = self.queue.claim(['document_links'])
             self.assertEqual(job['payload']['url'], url)
             rejected = {**job, 'payload': {**job['payload'], 'url': 'https://youtube.com/unrelated'}}
@@ -72,12 +74,20 @@ class DurableWorkerTest(unittest.TestCase):
                 collect_document_link(self.repo, rejected)
             with patch('collectors.documents.fetch', return_value=b'<html><body>Concurso publico edital com informacoes oficiais.</body></html>'):
                 self.assertEqual(collect_document_link(self.repo, job)['downloaded'], 1)
+            self.queue.finish(job)
             attachment = self.queue.claim(['document_link_attach'])
             self.assertIsNotNone(attachment)
             result = attach_document_link(self.repo, attachment)
             stored = self.repo.source_observations(result['run_id'])[0]
             self.assertIsNone(stored['discovery_cursor'])
+            self.assertEqual(self.repo.discovery_cursors(source['id']), {})
             self.assertIsNotNone(self.queue.claim(['document_links_scan']))
+            self.queue.finish(attachment)
+            from datetime import timedelta
+            refreshed = {**self.result(source['id']), 'metadata_only': True, 'observations': [observation],
+                         'checked_at': (datetime.now(timezone.utc) + timedelta(seconds=2)).isoformat()}
+            self.repo.record_source_run(source['id'], refreshed)
+            self.assertIsNotNone(self.queue.claim(['document_links']))
 
     def test_producer_and_consumer_share_only_persistent_job_state(self):
         self.assertEqual(len(dispatch(self.repo)), 4)
@@ -87,6 +97,30 @@ class DurableWorkerTest(unittest.TestCase):
         self.assertEqual(self.repo.source_runs()[0]['source_id'], job['payload']['source_id'])
         self.assertTrue(Path(self.snapshot).exists())
         self.assertEqual(dispatch(self.repo), [])
+
+    def test_inspected_closed_root_does_not_expand_into_pdf_downloads(self):
+        from app.document_links import collect_document_link, attach_document_link, scan_document_links
+        self.repo.set_collection_sources(self.owner, [{**self.entry['definition'], 'role': 'institution'}])
+        source = configured_targets(self.repo, self.owner)[0]
+        url = 'https://publisher.example.org/concurso/1'
+        observation = {'url': url, 'title': 'Concurso 01/2025', 'source_definition': source,
+                       'discovery_cursor': {'pending': [url]}}
+        body = b'<h1>Concurso Edital 01/2025</h1><p>Inscricoes de 01/01/2025 a 31/01/2025.</p><a href="/edital.pdf">Edital de abertura</a>'
+        with patch.dict('os.environ', {'DENTRO_PROGRESSIVE_EXTRACTION': '1',
+                'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
+            self.repo.record_source_run(source['id'], {**self.result(source['id']), 'metadata_only': True,
+                                                       'observations': [observation]})
+            job = self.queue.claim(['document_links'])
+            with patch('collectors.documents.fetch', return_value=body):
+                collect_document_link(self.repo, job)
+            self.queue.finish(job)
+            attach = self.queue.claim(['document_link_attach'])
+            result = attach_document_link(self.repo, attach)
+            stored = self.repo.source_observations(result['run_id'])[0]
+            self.assertEqual(stored['admission']['action'], 'exclude')
+            scan = self.queue.claim(['document_links_scan'])
+            self.assertEqual(scan_document_links(self.repo, scan)['queued_document_links'], 0)
+            self.assertIsNone(self.queue.claim(['document_links']))
 
     def test_removed_account_source_cancels_queued_work_before_any_network_access(self):
         job = self.collection_job()

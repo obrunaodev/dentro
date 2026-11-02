@@ -749,7 +749,8 @@ class LocalRepository:
                         from collectors.documents import permitted_url
                         root = item.get('document_url', item['url'])
                         if not item.get('scope_excluded') and permitted_url(source_id, root, context=item):
-                            register_link(self, source_id, {**item, 'id': inserted['id']}, item['url'], root, transaction=db)
+                            register_link(self, source_id, {**item, 'id': inserted['id']}, item['url'], root,
+                                          transaction=db, refresh_after=int(_utc_timestamp(result['checked_at']).timestamp()))
                     if any(doc.get('validation_policy') or doc.get('status') == 'extracted'
                            and doc.get('media_type') != 'application/pdf' for doc in item.get('documents', [])):
                         queue.enqueue('document_links_scan', f'documentlinkscan:{inserted["id"]}',
@@ -761,6 +762,8 @@ class LocalRepository:
                 self._record_document_versions(db, source_id, result, run_id)
                 self._record_document_retries(db, source_id, result, run_id)
                 self._advance_source_progress(db, source_id, result, expected_checkpoint, checkpoint_source_id, run_id)
+            elif result.get('download_handoff'):
+                self._save_document_progress(db, source_id, result['observations'], run_id, result['downloaded_at'])
             if source_id != 'history' and summary.get('sweep_complete') is True:
                 pending = db.execute('''SELECT 1 FROM source_linked_offsets WHERE source_id=?
                     AND (next_offset<>0 OR discovery_cursor IS NOT NULL) LIMIT 1''', (source_id,)).fetchone()

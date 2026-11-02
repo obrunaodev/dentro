@@ -142,10 +142,18 @@ def _attach_document(repo, job, payload, observation, checked_at, document):
     if association is not None and association['status'] != 'matched_notice':
         document['relationship'] = 'unassociated'
     observation['documents'] = [doc for doc in observation.get('documents', []) if doc['url'] != document['url']] + [document]
-    if normalized_resource_url(payload['url']) == normalized_resource_url(observation.get('document_url', observation['url'])):
+    root_download = normalized_resource_url(payload['url']) == normalized_resource_url(observation.get('document_url', observation['url']))
+    if root_download:
+        # Child discovery now has durable jobs, so the inline download cursor must not stay pending.
         observation['discovery_cursor'] = None
+        observation['linked_document_batch'] = {'next_offset': 0}
+    from collectors.admission import inspected_decision
+    admission = inspected_decision(payload['source_id'], document, observation)
+    if admission is not None:
+        observation['admission'] = admission
     run_id = repo.record_source_run(payload['source_id'], {'source': payload['source_id'], 'status': 'partial',
         'checked_at': checked_at, 'collection_mode': 'reclassification',
+        'download_handoff': root_download, 'downloaded_at': document.get('downloaded_at', checked_at),
         'reclassified_observation_id': payload['observation_id'], 'target_version': ASSESSMENT_VERSION,
         'extraction_archive_key': document['archive_key'], 'observations': [observation]}, job_lease=job)
     return {'downloaded': 1, 'run_id': run_id}

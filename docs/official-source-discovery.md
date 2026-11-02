@@ -120,6 +120,18 @@ complete. The site registry is still not verified nationwide. Private deployment
 and container-comparison receipts are under the server's
 `/home/iaia/dentro-maintenance/discovery-fixes` directory.
 
+The legacy handoff inspected 25,831 configured pending publication origins, queued
+22,354 missing root jobs and 17 link scans through the existing authority rules.
+These are publication/job counts, not concurso counts; downloads retain their
+normal pressure limit. The receipt is `/data/metadata-download-handoff-recovery.json`.
+
+Deferred root attachment now clears its inline progress marker transactionally,
+uses the actual download time to reject stale checkpoint updates, and repeats the
+single-concurso HTML admission check before expanding PDF links. New listing checks
+also require resources newer than that listing's check instead of reusing an older
+24-hour cache entry. Verification reported `Ran 64 tests` / `OK (skipped=9)` and
+`Ran 2 tests` / `OK` for the root handoff against isolated PostgreSQL.
+
 The inventory is not a verified mapping of every Brazilian publisher or organizer.
 Reader success, discovered publications and complete historical enumeration remain
 different measurements. Paginated APIs and forms still require tested declarative
