@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS workspace_documents (
     PRIMARY KEY(workspace_id,url)
 );
 CREATE INDEX IF NOT EXISTS workspace_document_archive ON workspace_documents(archive_key);
+CREATE INDEX IF NOT EXISTS workspace_document_url ON workspace_documents(url);
 CREATE TABLE IF NOT EXISTS workspace_triage (
     archive_key TEXT PRIMARY KEY, payload TEXT NOT NULL, status TEXT NOT NULL, updated_at BIGINT NOT NULL
 );

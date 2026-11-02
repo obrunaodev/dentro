@@ -167,6 +167,13 @@ class ContestWorkspaceTest(unittest.TestCase):
         self.assertEqual(self.queue.get(key)['kind'], 'contest_extraction')
         self.assertIsNotNone(self.queue.claim(['contest_extraction']))
 
+    def test_retained_download_is_promoted_after_concurso_identification(self):
+        observation = self.observation()
+        self.queue.enqueue('document_links', 'already-queued', {'url': observation['documents'][0]['url']})
+        self.record(observation)
+        dispatch_workspaces(self.repo, self.queue, int(time.time()))
+        self.assertEqual(self.queue.get('already-queued')['kind'], 'contest_download')
+
     def test_exams_are_inventoried_without_automatic_processing(self):
         observation = self.observation()
         observation['documents'].append({'url': 'https://official.example.org/prova.pdf', 'kind': 'exam'})

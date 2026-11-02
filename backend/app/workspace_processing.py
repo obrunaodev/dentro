@@ -34,6 +34,7 @@ def dispatch_workspaces(repo, queue, now):
     if type(now) is not int or now < 0:
         raise ValueError('Invalid workspace dispatch time')
     reconcile_workspaces(repo, now)
+    promote_workspace_downloads(repo)
     with repo.connection() as db:
         triage = db.execute('''SELECT DISTINCT d.archive_key FROM workspace_documents d
             JOIN extraction_documents e ON e.archive_key=d.archive_key
@@ -47,6 +48,17 @@ def dispatch_workspaces(repo, queue, now):
     active = admit_sessions(repo, now)
     for workspace in active:
         schedule_session_file(repo, queue, workspace, now)
+
+
+def promote_workspace_downloads(repo):
+    """Move retained essential downloads into the foreground when a concurso is identified later."""
+    with repo.connection() as db:
+        url = repo._json_field(db, 'worker_jobs.payload', 'url')
+        db.execute(f'''UPDATE worker_jobs SET kind='contest_download' WHERE kind='document_links' AND state='queued'
+            AND (EXISTS (SELECT 1 FROM workspace_documents d JOIN contest_workspaces w ON w.id=d.workspace_id
+                WHERE d.url={url} AND d.priority>0 AND w.processing_state NOT IN ('excluded','redirected'))
+            OR EXISTS (SELECT 1 FROM workspace_publications p JOIN contest_workspaces w ON w.id=p.workspace_id
+                WHERE p.url={url} AND w.processing_state NOT IN ('excluded','redirected')))''')
 
 
 def admit_sessions(repo, now):
