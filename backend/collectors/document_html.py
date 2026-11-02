@@ -37,7 +37,7 @@ class DocumentHTML(HTMLParser):
             self.ignored += 1
         if tag in ('h1', 'h2', 'h3'):
             self.heading_parts = []
-        if tag in ('div', 'article', 'li', 'tr'):
+        if tag in ('p', 'div', 'article', 'li', 'tr'):
             self.blocks.append({'tag': tag, 'text': [], 'links': []})
         if tag == 'a':
             href = dict(attrs).get('href')

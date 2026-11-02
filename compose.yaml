@@ -16,6 +16,7 @@ x-worker: &worker
     DENTRO_STORED_COVERAGE: ${DENTRO_STORED_COVERAGE:-1}
     DENTRO_MAX_PENDING_DOCUMENTS: ${DENTRO_MAX_PENDING_DOCUMENTS:-5000}
     DENTRO_DOWNLOAD_RESERVE_BYTES: ${DENTRO_DOWNLOAD_RESERVE_BYTES:-2147483648}
+    DENTRO_BROWSER_URL: ${DENTRO_BROWSER_URL:-}
   volumes:
     - app_data:/data
   depends_on:
@@ -356,6 +357,32 @@ services:
       DENTRO_SOURCE_MODEL: ${DENTRO_SOURCE_MODEL:-qwen3.6:35b-a3b}
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+  research-worker:
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "research", "--concurrency", "1"]
+    cpus: 1
+    mem_limit: 512m
+
+  browser-worker:
+    profiles: [browser]
+    image: ${DENTRO_BROWSER_IMAGE:-dentro-browser:local}
+    init: true
+    cpus: 2
+    mem_limit: 1g
+    pids_limit: 256
+    read_only: true
+    tmpfs:
+      - /tmp:size=268435456,mode=1777
+    shm_size: 256m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8003/health', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
 volumes:
   extraction_models:

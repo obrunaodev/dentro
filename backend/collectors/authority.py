@@ -83,12 +83,16 @@ def link_authority(url, parent, label, context, roots, authorities, kind=None):
     isolated = bool(context.get('diary_origin', {}).get('act_isolated') or context.get('act_isolated'))
     role = None
     if parent_role != 'gazette' or isolated:
-        if re.search(r'\bbanca\b|organizadora|organizador|executora|responsavel pela (?:execucao|organizacao)|'
+        if re.search(r'\bdiario oficial\b', text):
+            role = 'gazette'
+        elif re.search(r'\bbanca\b|organizadora|organizador|executora|responsavel pela (?:execucao|organizacao)|'
                      r'(?:execucao|organizacao).{0,100}responsabilidade|executad[oa].{0,60}responsabilidade', text):
             role = 'organizer'
         elif matches and re.search(r'oficial|portal|site|endereco|concurso', text):
             role = 'organizer' if parent_role == 'organizer' else 'institution'
-        elif kind and parent_role in ('institution', 'organizer', 'document'):
+        elif parent_role in ('institution', 'organizer', 'document') and (kind or
+                urlsplit(url).path.lower().endswith(('.html', '.htm'))
+                and re.search(r'\bedital\b|\bretific\w*\b', text)):
             role = 'document'
     if role is None:
         return None

@@ -17,7 +17,7 @@ from .job_queue import verify_lease
 from .pdf_text import ExtractionError, extract_pdf
 from .source_registry import SourceRegistry
 
-VALIDATOR_VERSION = 4
+VALIDATOR_VERSION = 5
 
 
 def validate_candidate(repo, source_id, lease):
@@ -34,7 +34,7 @@ def validate_candidate(repo, source_id, lease):
         entry['definition'] = entry['proposed_definition']
         entry['url'] = entry['definition']['url']
     registry.revise(entry, entry['revision'], 'protocol_sample_validation', entry['next_check_at'], lease=lease)
-    retry = policy['review_retry_seconds'] if result['status'] == 'sample_validated' else policy['failure_retry_seconds']
+    retry = policy['review_retry_seconds'] if result['status'] in ('sample_validated', 'navigation_validated') else policy['failure_retry_seconds']
     with repo.connection() as db:
         verify_lease(db, lease)
         db.execute('UPDATE source_validation_tasks SET next_check_at=? WHERE source_id=?',
@@ -52,6 +52,8 @@ def probe_source(entry, policy, coverage):
     try:
         if entry.get('reader_template') is not None:
             _probe_configured(entry, policy, coverage, result)
+        elif entry['kind'] == 'institution':
+            _probe_institution(entry, policy, result)
         else:
             resources = _listing_resources(entry['url'], policy, result)
             for item in resources[:policy['max_sample_documents']]:
@@ -66,6 +68,41 @@ def probe_source(entry, policy, coverage):
         result['errors'].append(_failure(entry['url'], exc))
     result.update(checked_at=int(time.time()), validator_version=VALIDATOR_VERSION, historical_coverage_verified=False)
     return result
+
+
+def _probe_institution(entry, policy, result):
+    from collectors.document_html import DocumentHTML
+    from collectors.text_links import public_content_url
+    from urllib.parse import urljoin
+    url = public_https(entry['url'])
+    if url is None:
+        raise ValueError('Institution requires a public URL')
+    body = fetch(url, timeout=policy['request_timeout_seconds'])
+    archive = archive_response('validation_pages', body, hashlib.sha256(body).hexdigest())
+    result['pages'].append({'url': url, 'archive_key': archive})
+    parser = DocumentHTML()
+    parser.feed(body.decode('utf-8', errors='replace'))
+    text = normalized(' '.join(parser.parts))
+    terms = policy['contest_navigation_terms']
+    links = [{'url': link, 'label': label} for href, label in parser.labeled_links
+             if (link := public_content_url(urljoin(url, href))) is not None
+             and urlsplit(link).hostname == urlsplit(url).hostname
+             and any(normalized(term) in normalized(label + ' ' + urlsplit(link).path) for term in terms)
+             and not excluded_publication(label + ' ' + link, policy['excluded_document_terms'])]
+    contest_text = 'concurso publico' in text and 'edital' in text
+    if len(text) < policy['minimum_sample_characters'] or not (links or contest_text):
+        result['reason'] = 'no_contest_navigation_or_notice'
+        return
+    result.update(status='navigation_validated', reason='institution_contest_navigation_readable',
+                  listing_url=url, navigation_links=links[:policy['max_pages']],
+                  document_extraction_verified=False)
+    # Navigation proves that discovery can start, not that a complete edital was extracted.
+    entry['proposed_definition'] = validate_source({
+        'label': entry['label'], 'url': url, 'adapter': 'html', 'role': 'institution',
+        'jurisdiction': entry['jurisdiction'], 'branch': entry['branch'], 'geography': entry['geography'],
+        'allowed_hosts': [urlsplit(url).hostname], 'path_prefix': '/', 'enabled': True,
+        'config': {'include_root': True, 'include_terms': terms,
+                   'exclude_terms': policy['excluded_document_terms']}})
 
 
 def _probe_configured(entry, policy, coverage, result):

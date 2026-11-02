@@ -11,6 +11,30 @@ from platform_fixtures import seed_registry, configure_owner
 
 
 class ResearchWorkflowTest(unittest.TestCase):
+    def test_periodic_research_retries_unreadable_sources_without_manual_refresh(self):
+        registry = SourceRegistry(self.repo)
+        entry = registry.get(self.entry['id'])
+        entry['definition'] = None
+        registry.revise(entry, entry['revision'], 'unreadable_fixture')
+        request_research(self.repo, self.owner)
+        result = select_research_sources(self.repo, self.queue.claim(['research']))
+        self.assertEqual(result['source_count'], 0)
+        self.assertEqual(self.queue.claim(['source_validation'])['payload']['source_id'], entry['id'])
+
+    def test_current_failed_reader_respects_retry_date(self):
+        import time
+        from app.source_validation import VALIDATOR_VERSION
+        registry = SourceRegistry(self.repo)
+        entry = registry.get(self.entry['id'])
+        entry.update(definition=None, protocol_validation={'validator_version': VALIDATOR_VERSION, 'status': 'unsupported'})
+        registry.revise(entry, entry['revision'], 'unreadable_fixture')
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO source_validation_tasks(source_id,next_check_at) VALUES (?,?)',
+                       (entry['id'], int(time.time()) + 3600))
+        request_research(self.repo, self.owner)
+        select_research_sources(self.repo, self.queue.claim(['research']))
+        self.assertIsNone(self.queue.claim(['source_validation']))
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

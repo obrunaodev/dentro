@@ -67,6 +67,10 @@ def _upgrade_validation_policy(repo, policy_path):
             defaults = json.loads(Path(policy_path).read_bytes())
             policy['excluded_document_terms'] = defaults['excluded_document_terms']
             db.execute("UPDATE reference_datasets SET payload=? WHERE name='discovery_policy.json'", (json.dumps(policy, ensure_ascii=False),))
+        if 'contest_navigation_terms' not in policy:
+            defaults = json.loads(Path(policy_path).read_bytes())
+            policy['contest_navigation_terms'] = defaults['contest_navigation_terms']
+            db.execute("UPDATE reference_datasets SET payload=? WHERE name='discovery_policy.json'", (json.dumps(policy, ensure_ascii=False),))
         version = repo._json_field(db, 'payload', 'protocol_validation', 'validator_version')
         db.execute(f"""UPDATE source_validation_tasks SET next_check_at=0 WHERE source_id IN (
             SELECT id FROM registry_sources WHERE authority_status IN ('pending','approved','seeded')
@@ -88,6 +92,10 @@ def validate_policy(policy):
     for key in ('navigation_terms', 'publication_terms'):
         if not isinstance(policy.get(key), list) or not policy[key] or any(not isinstance(term, str) or not term for term in policy[key]):
             raise ValueError('Invalid discovery terms: ' + key)
+    if 'contest_navigation_terms' in policy and (not isinstance(policy['contest_navigation_terms'], list)
+            or not policy['contest_navigation_terms'] or any(not isinstance(term, str) or not term.strip()
+                for term in policy['contest_navigation_terms'])):
+        raise ValueError('Invalid contest navigation terms')
     branches = policy.get('territory_branches')
     if not isinstance(branches, dict) or set(branches) != {'municipal', 'state'}:
         raise ValueError('Invalid discovery territory kinds')

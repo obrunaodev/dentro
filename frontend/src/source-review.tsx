@@ -3,8 +3,10 @@ import { api, type RegistrySource, type SourceDecisionBody, type RegistryPage, t
 import { governmentBranches, regionalScopes } from './regions';
 
 const authorityLabels: Record<string, string> = { pending: 'Identidade a confirmar', approved: 'Fonte confirmada', rejected: 'Fonte rejeitada', seeded: 'Fonte do inventário inicial' };
-const technicalLabels: Record<string, string> = { sample_validated: 'Amostra de publicação legível', unsupported: 'Leitor precisa de configuração ou extensão', needs_ocr: 'PDF com páginas que o OCR não conseguiu ler', blocked: 'Falha de acesso ou leitura', document_only: 'Documento isolado; falta um canal de publicações' };
+const technicalLabels: Record<string, string> = { sample_validated: 'Amostra de publicação legível', navigation_validated: 'Navegação de concursos legível; documentos ainda não validados', unsupported: 'Leitor precisa de configuração ou extensão', needs_ocr: 'PDF com páginas que o OCR não conseguiu ler', blocked: 'Falha de acesso ou leitura', document_only: 'Documento isolado; falta um canal de publicações' };
 const reasons: Record<string, string> = { no_supported_document_links: 'O leitor não encontrou links de publicações que consiga processar.',
+  institution_contest_navigation_readable: 'O portal permite descobrir concursos. Os editais e seus dados ainda precisam ser coletados e validados.',
+  no_contest_navigation_or_notice: 'A página não apresentou navegação de concursos ou texto de edital suficiente para iniciar a coleta.',
   listing_request_failed: 'Não foi possível acessar a página da fonte.', document_request_failed: 'Os arquivos encontrados não puderam ser lidos.',
   publication_sample_readable: 'Uma amostra de diário datada foi extraída. Isso não comprova todas as edições nem o histórico.',
   configured_publication_readable: 'O crawler executou a configuração de busca e extraiu uma publicação datada. Isso não comprova todo o histórico.',

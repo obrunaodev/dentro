@@ -45,7 +45,9 @@ def public_content_url(url):
                                               for key in ('cpf=', 'senha=', 'password=', 'token=')):
             return None
         if parsed.scheme == 'http':
-            return urlunsplit(parsed._replace(scheme='https', fragment=''))
-        return url
+            url = urlunsplit(parsed._replace(scheme='https', fragment=''))
+        from .publication_links import embedded_pdf_url
+        resolved = embedded_pdf_url(url)
+        return public_content_url(resolved) if resolved != url else url
     except ValueError:
         return None

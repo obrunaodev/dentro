@@ -36,16 +36,24 @@ def discover_target(repo, target_id, lease):
         delay = 60 if result.get('pending_detail_urls') else policy['review_retry_seconds']
         targets.record(target_id, 'needs_review', result, int(time.time()) + delay, lease)
         return result
-    websites, evidence, errors = _find_websites(target, policy)
-    result = {'provider_evidence': evidence, 'pages': [], 'visited_urls': [], 'candidate_ids': [], 'errors': errors}
+    previous = stored.get('result')
+    frontiers = previous.get('frontiers', []) if previous else []
+    if any(state['pending'] for state in frontiers):
+        websites, evidence, errors = [state['website'] for state in frontiers if state['pending']], [], []
+    else:
+        websites, evidence, errors = _find_websites(target, policy)
+        frontiers = [{'website': website, 'pending': [[website['url'], 0]], 'seen': []}
+                     for website in websites[:policy['max_websites']]]
+    result = {'provider_evidence': evidence, 'pages': [], 'visited_urls': [], 'candidate_ids': [],
+              'errors': errors, 'frontiers': frontiers}
     for website in websites[:policy['max_websites']]:
         _explore_website(registry, target_id, target, website, policy, lease, result)
         if len(result['visited_urls']) >= policy['max_pages']:
             break
     status = 'needs_review' if result['candidate_ids'] else 'blocked' if result['errors'] and not result['pages'] else 'unresolved'
     delay = policy['review_retry_seconds'] if status == 'needs_review' else policy['failure_retry_seconds'] if status == 'blocked' else policy['unresolved_retry_seconds']
-    if result.get('candidates_deferred'):
-        delay = 60
+    if result.get('candidates_deferred') or any(state['pending'] for state in result['frontiers']):
+        delay = policy['failure_retry_seconds'] if result['errors'] and not result['pages'] else 60
     targets.record(target_id, status, result, int(time.time()) + delay, lease)
     return {'status': status, 'target': target_id, 'candidates': len(result['candidate_ids'])}
 
@@ -53,6 +61,9 @@ def discover_target(repo, target_id, lease):
 def _find_websites(target, policy):
     websites = [{'url': public_https(url), 'provenance_url': public_https(url)} for url in target['initial_urls']]
     websites = [site for site in websites if site['url']]
+    if target['kind'] == 'institution' and websites:
+        # Verified institution roots already supply a starting point; external lookup adds no authority.
+        return list({site['url']: site for site in websites}.values()), [], []
     evidence, errors = [], []
     for provider in policy['providers']:
         try:
@@ -69,13 +80,16 @@ def _find_websites(target, policy):
 
 
 def _explore_website(registry, target_id, target, website, policy, lease, result):
-    pending, seen = deque([(website['url'], 0)]), set(result['visited_urls'])
+    state = next((item for item in result['frontiers'] if item['website']['url'] == website['url']), None)
+    if state is None:
+        state = {'website': website, 'pending': [[website['url'], 0]], 'seen': []}
+        result['frontiers'].append(state)
+    pending, seen, failed = deque(state['pending']), set(state['seen']), []
     coverage = registry.dataset('coverage_policy.json')
     while pending and len(result['visited_urls']) < policy['max_pages']:
         url, depth = pending.popleft()
         if url in seen:
             continue
-        seen.add(url)
         result['visited_urls'].append(url)
         try:
             body = fetch(url, timeout=policy['request_timeout_seconds'])
@@ -86,11 +100,18 @@ def _explore_website(registry, target_id, target, website, policy, lease, result
             parent = {'id': target_id, 'url': url, 'jurisdiction': target['jurisdiction'],
                       'branch': target['branch'], 'geography': {key: target[key] for key in ('jurisdiction', 'state', 'municipality_id')}}
             _register_candidates(registry, parent, body, coverage, target_id, website, trace, lease, result, policy)
+            if result.get('candidates_deferred'):
+                pending.appendleft((url, depth))
+                break
+            seen.add(url)
             if depth < policy['max_depth']:
                 pending.extend((link, depth + 1) for link in _navigation(url, body, policy))
         except (OSError, URLError, ValueError) as exc:
             result['errors'].append({'stage': 'website', 'url': url, 'error': type(exc).__name__})
+            failed.append((url, depth))
         time.sleep(policy['request_interval_seconds'])
+    state.update(pending=[list(item) for item in dict.fromkeys(tuple(item) for item in [*pending, *failed])
+                          if item[0] not in seen], seen=sorted(seen))
 
 
 def _register_candidates(registry, parent, body, coverage, target_id, website, trace, lease, result, policy):
@@ -119,7 +140,7 @@ def _navigation(url, body, policy):
     terms = [normalized(term) for term in policy['navigation_terms']]
     return [link for href, label, _ in parser.links
             if any(term in normalized(label) for term in terms)
-            and (link := public_https(urljoin(url, href))) is not None][:policy['max_pages']]
+            and (link := public_https(urljoin(url, href))) is not None]
 
 
 def _contest_archives(parent, body):

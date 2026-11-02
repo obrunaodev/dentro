@@ -70,6 +70,13 @@
     "publicação",
     "publicacao"
   ],
+  "contest_navigation_terms": [
+    "concurso",
+    "edital",
+    "certame",
+    "banca",
+    "organizadora"
+  ],
   "max_websites": 3,
   "max_pages": 5,
   "max_depth": 2,

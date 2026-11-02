@@ -6,6 +6,22 @@ from collectors.protocols import parse_html
 
 
 class PublicationResourceTest(unittest.TestCase):
+    def test_viewers_resolve_literal_encoded_pdf_addresses_and_deduplicate(self):
+        body = b'<a href="/viewer?file=%2Fdocs%2Fedital.pdf">Edital</a><a href="/docs/edital.pdf">Edital completo</a>'
+        result = publication_resources('https://publisher.example.org/', body)
+        self.assertEqual(result, [{'url': 'https://publisher.example.org/docs/edital.pdf', 'label': 'Edital completo'}])
+
+    def test_unsafe_or_ambiguous_viewer_targets_are_not_selected(self):
+        from collectors.publication_links import embedded_pdf_url
+        root = 'https://publisher.example.org/viewer'
+        for query in ('?file=https://127.0.0.1/edital.pdf',
+                      '?file=https://user:secret@files.example.org/edital.pdf',
+                      '?file=/one.pdf&file=/two.pdf'):
+            self.assertEqual(embedded_pdf_url(root + query), root + query)
+        from collectors.text_links import public_content_url
+        self.assertIsNone(public_content_url(root + '?file=%2Fprivate%2Flogin%2Ffile.pdf'))
+        self.assertIsNone(public_content_url(root + '?file=%2Fedital.pdf%3Ftoken%3Dsecret'))
+
     def test_reads_observed_hidden_pdf_and_query_urls_without_constructing_addresses(self):
         body = b'<input type="hidden" value="https://files.example.org/?id=edition.pdf"><iframe src="/view.pdf"></iframe><a href="/download?id=8">Baixar edicao</a>'
         result = publication_resources('https://publisher.example.org/', body)

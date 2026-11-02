@@ -241,7 +241,7 @@ def claim_preparation(queue, claims):
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'inventory', 'validation', 'agent', 'extraction', 'layout', 'stage-validation', 'ocr', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher'), required=True)
+    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'inventory', 'validation', 'research', 'agent', 'extraction', 'layout', 'stage-validation', 'ocr', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher'), required=True)
     parser.add_argument('--concurrency', type=int, default=1)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
@@ -253,6 +253,7 @@ def main():
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
     kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan', 'document_link_attach'], 'coverage': ['coverage'],
              'discovery': ['discovery'], 'inventory': ['institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
+             'research': ['research'],
              'extraction': ['document_resume', 'catalog_extraction', 'extraction', 'extraction_scan'],
              'layout': ['document_layout'], 'stage-validation': ['layout_validation'], 'ocr': ['document_ocr'], 'index': ['semantic_index'],
              'publication': ['publication_reassessment', 'document_classification', 'document_facts_seed'],

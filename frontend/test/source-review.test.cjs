@@ -18,6 +18,14 @@ function load(filename) {
 const review = () => load(path.join(__dirname, '../src/source-review.tsx'));
 const api = () => load(path.join(__dirname, '../src/api.ts')).api;
 
+test('readable navigation is not presented as a validated edital', () => {
+  const source = { id: 'fixture', protocol_validation: { status: 'navigation_validated',
+    reason: 'institution_contest_navigation_readable', samples: [], errors: [] } };
+  const html = renderToStaticMarkup(React.createElement(review().TechnicalResult, { source }));
+  assert.match(html, /documentos ainda não validados/);
+  assert.match(html, /editais e seus dados ainda precisam ser coletados e validados/);
+});
+
 test('admin workspace explains authority confirmation separately from technical work', () => {
   const html = renderToStaticMarkup(React.createElement(review().SourceRegistryReview));
   assert.match(html, /Confirmar publicadores oficiais/);

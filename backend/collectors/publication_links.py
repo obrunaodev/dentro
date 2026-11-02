@@ -1,10 +1,27 @@
 """Read literal document addresses embedded in HTML without executing page scripts."""
 import re
 from html.parser import HTMLParser
-from urllib.parse import unquote, urljoin, urlsplit
+from urllib.parse import parse_qsl, unquote, urljoin, urlsplit
 
 from .banks import public_url
 from .protocols import Links
+
+
+def embedded_pdf_url(url):
+    """Resolve a literal PDF address in a viewer query without inventing a document route."""
+    if not isinstance(url, str) or not public_url(url):
+        raise ValueError('Invalid publication URL')
+    if urlsplit(url).path.lower().endswith('.pdf'):
+        return url
+    candidates = set()
+    for key, value in parse_qsl(urlsplit(url).query, max_num_fields=100):
+        if key.casefold() not in ('file', 'url', 'pdf', 'document'):
+            continue
+        candidate = urljoin(url, value).split('#')[0]
+        if public_url(candidate) and urlsplit(candidate).path.lower().endswith('.pdf'):
+            candidates.add(candidate)
+    # Ambiguous viewers must remain visible instead of selecting an arbitrary attachment.
+    return candidates.pop() if len(candidates) == 1 else url
 
 
 def excluded_publication(value, terms):
@@ -63,8 +80,12 @@ def publication_resources(url, body, excluded_terms=(), scope_tag=None, scope_cl
     for href, label in [*((href, label) for href, label, _ in anchors.links), *fields.resources]:
         if not href.strip() or href.strip().startswith('#'):
             continue
-        link = urljoin(url, href).split('#')[0]
-        if not public_url(link):
+        try:
+            link = urljoin(url, href).split('#')[0]
+            if not public_url(link):
+                continue
+            link = embedded_pdf_url(link)
+        except ValueError:
             continue
         context = normalized(unquote(link) + ' ' + label)
         if excluded_publication(context, excluded_terms):

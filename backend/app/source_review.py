@@ -14,7 +14,7 @@ class ReviewConflict(ValueError):
 
 def review_page(repo, authority='pending', validation='all', after=None, query='', limit=30):
     """Page publisher candidates and technical results without hiding later discoveries."""
-    if authority not in ('pending', 'approved', 'rejected', 'all') or validation not in ('all', 'sample_validated', 'unsupported', 'needs_ocr', 'blocked', 'document_only'):
+    if authority not in ('pending', 'approved', 'rejected', 'all') or validation not in ('all', 'sample_validated', 'navigation_validated', 'unsupported', 'needs_ocr', 'blocked', 'document_only'):
         raise ValueError('Invalid source review filter')
     if type(limit) is not int or not 1 <= limit <= 100 or not isinstance(query, str) or len(query) > 160 or after is not None and not isinstance(after, str):
         raise ValueError('Invalid source review page')
@@ -60,7 +60,7 @@ def decide_source(repo, source_id, expected_revision, decision, actor):
         entry['authority_status'] = 'approved'
         validation = entry.get('protocol_validation', {})
         entry['definition'] = None
-        if validation.get('status') == 'sample_validated' and validation.get('validator_version') == VALIDATOR_VERSION:
+        if validation.get('status') in ('sample_validated', 'navigation_validated') and validation.get('validator_version') == VALIDATOR_VERSION:
             proposal = {**entry['proposed_definition'], 'geography': entry['geography'], 'jurisdiction': entry['jurisdiction'],
                         'branch': entry['branch'], 'label': entry['label']}
             entry['definition'] = validate_source(proposal)

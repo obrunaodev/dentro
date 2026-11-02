@@ -14,11 +14,64 @@ from app.job_queue import JobQueue, LeaseLost
 from app.repository import LocalRepository
 from app.source_discovery import discover_target
 from app.source_registry import SourceRegistry
-from app.source_validation import validate_candidate
+from app.source_validation import VALIDATOR_VERSION, validate_candidate
 from platform_fixtures import seed_registry
 
 
 class SourceDiscoveryTest(unittest.TestCase):
+    def test_discovery_resumes_unvisited_navigation_instead_of_restarting(self):
+        policy = {**self.policy, 'max_pages': 2}
+        with self.repo.connection() as db:
+            db.execute('UPDATE reference_datasets SET payload=? WHERE name=?', (json.dumps(policy), 'discovery_policy.json'))
+        pages = {'https://city.example.org': b'<main><a href="/one">Transparencia</a><a href="/two">Publicacoes</a></main>',
+                 'https://city.example.org/one': b'<main>Transparencia</main>',
+                 'https://city.example.org/two': b'<main><a href="https://diary.example.org">Diario Oficial</a></main>',
+                 'https://diary.example.org': b'<main>Publicacoes oficiais</main>'}
+        with patch('app.discovery_provider.fetch', return_value=self.provider_body()), \
+                patch('app.source_discovery.fetch', side_effect=lambda url, **kwargs: pages[url]):
+            discover_target(self.repo, self.target_id, self.job())
+        stored = self.targets.get(self.target_id)
+        self.assertEqual(stored['result']['frontiers'][0]['pending'], [['https://city.example.org/two', 1]])
+        self.queue.finish(self.queue.get('test-job'))
+        with patch('app.discovery_provider.fetch', side_effect=AssertionError('Provider must not restart')), \
+                patch('app.source_discovery.fetch', side_effect=lambda url, **kwargs: pages[url]) as fetcher:
+            discover_target(self.repo, self.target_id, self.job())
+        self.assertEqual([call.args[0] for call in fetcher.call_args_list],
+                         ['https://city.example.org/two', 'https://diary.example.org'])
+        self.assertEqual(self.registry.pending()[0]['url'], 'https://diary.example.org')
+
+    def test_known_institution_discovery_does_not_require_an_external_provider(self):
+        from app.source_discovery import _find_websites
+        target = {**self.target, 'kind': 'institution', 'initial_urls': ['https://institution.example.org/']}
+        with patch('app.discovery_provider.fetch', side_effect=AssertionError('Unexpected provider request')):
+            websites, evidence, errors = _find_websites(target, self.policy)
+        self.assertEqual(websites[0]['url'], target['initial_urls'][0])
+        self.assertEqual((evidence, errors), ([], []))
+
+    def test_institution_html_navigation_activates_discovery_without_claiming_extraction(self):
+        candidate = self.registry.get('publisher_fixture')
+        candidate.update(kind='institution', definition=None)
+        self.registry.revise(candidate, candidate['revision'], 'institution_fixture')
+        body = ('<main><h1>Concursos públicos</h1><p>' + 'Publicações oficiais e informações de seleção. ' * 5
+                + '</p><a href="/concursos/2026">Edital de abertura 2026</a></main>').encode()
+        with patch('app.source_validation.fetch', return_value=body):
+            result = validate_candidate(self.repo, candidate['id'], self.job('source_validation', {'source_id': candidate['id']}))
+        entry = self.registry.get(candidate['id'])
+        self.assertEqual(result['status'], 'navigation_validated')
+        self.assertFalse(entry['protocol_validation']['document_extraction_verified'])
+        self.assertEqual(entry['definition']['allowed_hosts'], ['publisher.example.org'])
+        self.assertEqual(entry['definition']['role'], 'institution')
+        self.assertTrue(entry['definition']['config']['include_root'])
+
+    def test_institution_without_contest_navigation_stays_unreadable(self):
+        from app.source_validation import probe_source
+        candidate = {**self.registry.get('publisher_fixture'), 'kind': 'institution', 'definition': None}
+        body = ('<main>Portal oficial. ' + 'Serviços públicos e transparência. ' * 10 + '</main>').encode()
+        with patch('app.source_validation.fetch', return_value=body):
+            result = probe_source(candidate, self.policy, {})
+        self.assertEqual(result['status'], 'unsupported')
+        self.assertNotIn('proposed_definition', candidate)
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
@@ -202,7 +255,7 @@ class SourceDiscoveryTest(unittest.TestCase):
             result = validate_candidate(self.repo, candidate['id'], self.job('source_validation', {'source_id': candidate['id']}))
         entry = self.registry.get(candidate['id'])
         self.assertEqual(result['status'], 'sample_validated')
-        self.assertEqual(entry['protocol_validation']['validator_version'], 4)
+        self.assertEqual(entry['protocol_validation']['validator_version'], VALIDATOR_VERSION)
         self.assertTrue(entry['proposed_definition']['config']['publication_links'])
         self.assertIn('files.example.org', entry['proposed_definition']['allowed_hosts'])
 

@@ -59,7 +59,7 @@ def assess_source(repo, source_id, lease):
     if linked and result['official'] and result['scope_matches']:
         entry['authority_status'] = 'approved'
         validation = entry.get('protocol_validation', {})
-        if validation.get('status') == 'sample_validated' and validation.get('validator_version') == VALIDATOR_VERSION:
+        if validation.get('status') in ('sample_validated', 'navigation_validated') and validation.get('validator_version') == VALIDATOR_VERSION:
             entry['definition'] = entry['proposed_definition']
     registry.revise(entry, entry['revision'], 'agent_authority_assessment', entry['next_check_at'], lease=lease)
     if entry['authority_status'] == 'approved' and entry.get('definition') is None:

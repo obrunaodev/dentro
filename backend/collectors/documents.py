@@ -67,6 +67,16 @@ def extract_pdf(body, defer_allowed=True):
         os.unlink(path)
 
 
+def _within_organizer_contest(parent, link, label, context, bank):
+    if bank is None or bank['landing_page'] or source_host(link) != source_host(parent):
+        return True
+    path = urlparse(parent).path.rstrip('/')
+    if '.' in path.rsplit('/', 1)[-1]:
+        path = path.rsplit('/', 1)[0]
+    return (urlparse(link).path.startswith(path + '/')
+            or _matches_contest_context({'url': link, 'label': label}, context))
+
+
 def _relevant_links(source, url, links, context):
     from .registry import target
     from .publication_links import excluded_publication
@@ -75,6 +85,8 @@ def _relevant_links(source, url, links, context):
         definition = target(source)
     excluded = definition['config'].get('exclude_terms', []) if definition is not None else []
     literal_urls = {item['url'] for item in context.get('literal_links', [])} if context else set()
+    parent_role = publisher_role(url, _publisher_roots(source, context), context.get('source_authorities', []))
+    parent_bank = bank_link(url) if parent_role == 'organizer' else None
     for href, label in links:
         if not expected_notices(context) and excluded_publication(unquote(href) + ' ' + label, excluded):
             continue
@@ -91,6 +103,8 @@ def _relevant_links(source, url, links, context):
         if not eligible_followup(source, url, link, label, context):
             continue
         kind = document_kind(link, label)
+        if kind is None and not _within_organizer_contest(url, link, label, context, parent_bank):
+            continue
         known = permitted_url(source, link, context=context)
         proof = None
         if not known:
@@ -259,6 +273,21 @@ def decode_html(body):
         return body.decode(encoding, errors='replace'), True
 
 
+def _declared_organizer_links(parser):
+    for index, (href, label) in enumerate(parser.labeled_links):
+        if not label or index in parser.navigation_links:
+            continue
+        paragraph = parser.link_contexts.get(index, '')
+        position = paragraph.rfind(label)
+        if position < 0:
+            continue
+        # Only the declaration preceding this anchor establishes its role; a later
+        # banca sentence in the same paragraph cannot turn a Diário Oficial into a banca.
+        prefix = re.split(r'[.!?]\s+', paragraph[:position])[-1][-300:]
+        if re.search(r'\bbanca\b|organizadora|executora|responsavel pela (?:execucao|organizacao)', normalized(prefix)):
+            yield href, prefix + label
+
+
 def read_document(source, url, context=None, discovered_from=None):
     """Archive an official root or an explicitly observed public child document."""
     context = {} if context is None else context
@@ -281,6 +310,8 @@ def read_document(source, url, context=None, discovered_from=None):
                 else request_public(definition, url, fetcher=fetch, timeout=10, limit=limit))
     if hasattr(body, 'http_evidence'):
         transport_evidence.append({'protocol': 'https', **body.http_evidence})
+    if hasattr(body, 'browser_evidence'):
+        transport_evidence.append({'protocol': 'browser', **body.browser_evidence})
     media_type = 'application/pdf' if body.startswith(b'%PDF-') else 'text/html'
     digest = hashlib.sha256(body).hexdigest()
     archive_key = archive_response(source, body, digest)
@@ -366,6 +397,13 @@ def read_document(source, url, context=None, discovered_from=None):
                  for index, (href, label) in enumerate(parser.labeled_links)
                  if index not in parser.navigation_links or re.search(r'\bconcursos?\b', normalized(label))]
         links.extend((item['url'], item['evidence']) for item in literal_links)
+        links.extend(_declared_organizer_links(parser))
+        from .publication_links import publication_resources
+        links.extend((item['url'], item['label']) for item in publication_resources(
+            url, body, scope_tag=config.get('html_tag'), scope_class=config.get('html_class')))
+        embedded = public_content_url(url)
+        if embedded is not None and embedded != url:
+            links.append((embedded, context.get('title', '')))
     is_act = is_act and bool(pages)
     if config.get('page_field') and context is not None and pages:
         selected_page = context.get(config['page_field'])

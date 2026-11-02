@@ -74,8 +74,8 @@ def select_research_sources(repo, job):
     if not preferences['configured']:
         return None
     entries = matching_sources(repo, preferences)
-    if job['payload'].get('force'):
-        _prioritize_scope(repo, preferences, entries)
+    _queue_unreadable_sources(repo, entries, job['payload'].get('force', False))
+    _prioritize_scope(repo, preferences, job['payload'].get('force', False))
     pending = _queue_assessments(repo, entries, job['payload'].get('force', False))
     entries = matching_sources(repo, preferences, ('seeded', 'approved'))
     definitions = []
@@ -125,16 +125,13 @@ def dispatch_research(repo, queue, now):
     return jobs
 
 
-def _prioritize_scope(repo, preferences, entries):
+def _prioritize_scope(repo, preferences, force):
     queue = JobQueue(repo)
-    for entry in entries:
-        if entry['definition'] is None:
-            key = 'source_validation:' + entry['id']
-            payload = {'source_id': entry['id']}
-            queue.enqueue('source_validation', key, payload, priority=80)
-            queue.promote(key, payload)
     with repo.connection() as db:
-        targets = [dict(row) for row in db.execute('SELECT id,payload FROM discovery_targets')]
+        targets = [dict(row) for row in db.execute(
+            'SELECT id,payload FROM discovery_targets' +
+            ('' if force else " WHERE next_check_at<=? AND status<>'source_known'"),
+            () if force else (int(time.time()),))]
     states = {state['code'] for state in preferences['states']}
     cities = {city['id'] for state in preferences['states'] for city in state['cities']}
     for target in targets:
@@ -148,8 +145,33 @@ def _prioritize_scope(repo, preferences, entries):
             continue
         kind, key = discovery_job(target['id'], scope['kind'])
         payload = {'target_id': target['id']}
-        queue.enqueue(kind, key, payload, priority=80)
-        queue.promote(key, payload)
+        queue.enqueue(kind, key, payload, priority=80 if force else 50)
+        if force:
+            queue.promote(key, payload)
+
+
+def _queue_unreadable_sources(repo, entries, force):
+    from .source_validation import VALIDATOR_VERSION
+    queue, now = JobQueue(repo), int(time.time())
+    with repo.connection() as db:
+        due = {row['source_id'] for row in db.execute(
+            'SELECT source_id FROM source_validation_tasks WHERE next_check_at<=?', (now,))}
+    for entry in entries:
+        if entry['definition'] is not None or entry['authority_status'] not in ('seeded', 'approved'):
+            continue
+        validation = entry.get('protocol_validation', {})
+        stale = validation.get('validator_version') != VALIDATOR_VERSION
+        if not force and not stale and entry['id'] not in due:
+            continue
+        key, payload = 'source_validation:' + entry['id'], {'source_id': entry['id']}
+        previous = queue.get(key)
+        if previous and previous['state'] == 'dead':
+            if not force and not stale and now - previous['updated_at'] < 86400:
+                continue
+            queue.retry(previous['id'])
+        queue.enqueue('source_validation', key, payload, priority=80 if force else 50)
+        if force:
+            queue.promote(key, payload)
 
 
 def _queue_assessments(repo, entries, force):

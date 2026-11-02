@@ -9,6 +9,51 @@ from tests.collector_config import register_source
 
 
 class ConfiguredDocumentTest(unittest.TestCase):
+    def test_focused_organizer_page_does_not_expand_into_its_national_directory(self):
+        from backend.collectors.documents import discovered_links
+        source = register_source('https://publisher.org.br/concursos/', role='institution')
+        parent = 'https://organizer.org.br/concursos/current'
+        context = {'source_definition': source, 'source_authorities': [{'url': parent, 'role': 'organizer',
+                   'discovered_from': source['url'], 'evidence': 'Banca organizadora'}]}
+        links = [('https://organizer.org.br/concursos/novos', 'Novos concursos'),
+                 (parent + '/editais', 'Editais'), (parent + '/edital.pdf', 'Edital de abertura')]
+        documents, _, related = discovered_links(source['id'], parent, links, context)
+        self.assertEqual([item['url'] for item in documents], [parent + '/edital.pdf'])
+        self.assertEqual([item['url'] for item in related], [parent + '/editais'])
+
+    def test_named_organizer_link_uses_its_explicit_paragraph_declaration(self):
+        source = register_source('https://publisher.org.br/concursos/', role='institution')
+        body = b'<main><p>Inscricoes pelo site da banca organizadora <a href="https://organizer.org.br/concursos/current">Instituto Exemplo</a>.</p><p><a href="https://unrelated.org.br/">Outro site</a></p></main>'
+        with patch('backend.collectors.documents.fetch', return_value=body):
+            document = read_document(source['id'], source['url'])
+        self.assertEqual([item['url'] for item in document['bank_links']], ['https://organizer.org.br/concursos/current'])
+
+        self.assertEqual(len(document['source_authorities']), 1)
+        self.assertEqual(document['source_authorities'][0]['role'], 'organizer')
+
+    def test_banca_declaration_does_not_authorize_an_earlier_gazette_link(self):
+        source = register_source('https://publisher.org.br/concursos/', role='institution')
+        body = b'<main><p>Edital publicado no <a href="https://gazette.org.br/edital-2026">Diario Oficial</a>. Inscricoes no site da banca <a href="https://organizer.org.br/concursos/current">Instituto Exemplo</a>.</p></main>'
+        with patch('backend.collectors.documents.fetch', return_value=body):
+            document = read_document(source['id'], source['url'])
+        self.assertEqual([item['url'] for item in document['bank_links']], ['https://organizer.org.br/concursos/current'])
+        roles = {item['url']: item['role'] for item in document['source_authorities']}
+        self.assertEqual(roles['https://gazette.org.br/edital-2026'], 'gazette')
+
+    def test_embedded_pdf_is_discovered_with_its_official_authority_chain(self):
+        source = register_source('https://publisher.org.br/concursos/', role='institution')
+        body = b'<main>Concurso atual<iframe title="Edital" src="/viewer?file=%2Fdocs%2Fedital.pdf"></iframe></main>'
+        with patch('backend.collectors.documents.fetch', return_value=body):
+            document = read_document(source['id'], source['url'])
+        self.assertEqual(document['linked_documents'][0]['url'], 'https://publisher.org.br/docs/edital.pdf')
+
+    def test_existing_viewer_resource_exposes_its_pdf_without_inventing_a_url(self):
+        source = register_source('https://publisher.org.br/concursos/', role='institution')
+        viewer = 'https://publisher.org.br/viewer?file=%2Fdocs%2Fedital.pdf'
+        with patch('backend.collectors.documents.fetch', return_value=b'<main>Visualizador PDF</main>'):
+            document = read_document(source['id'], viewer)
+        self.assertEqual(document['linked_documents'][0]['url'], 'https://publisher.org.br/docs/edital.pdf')
+
     def test_nested_archive_pagination_is_not_lost_during_document_discovery(self):
         source = register_source('https://publisher.org.br/concursos/', role='institution')
         body = b'<main>Concursos<a rel="next" href="/page/2/">Proxima</a></main>'

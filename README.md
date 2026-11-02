@@ -47,6 +47,11 @@ As fases são **Autorizado**, **Edital publicado**, **Inscrições abertas**, **
 
 ## Infraestrutura e operação
 
+O fluxo de descoberta oficial, retomada de páginas, seleção por conta e fallback
+para portais JavaScript está descrito em [docs/official-source-discovery.md](docs/official-source-discovery.md).
+Navegação legível permite iniciar a descoberta; não comprova extração dos editais
+nem cobertura nacional completa.
+
 O Compose mantém PostgreSQL, inicialização do registro, agendador e trabalhadores separados de coleta, cobertura, descoberta e validação no bare metal. O agendador não consulta publicadores. A API aceita pedidos de atualização e histórico com HTTP 202; a coleta acontece nos trabalhadores. Nenhuma dependência Redis foi adicionada.
 
 `registry-init` importa fontes, localidades, vocabulário e política de cobertura em uma transação; depois inicializa a política de descoberta e seus alvos de pesquisa, sem substituir revisões existentes. Reinícios ignoram os arquivos quando a base já está inicializada. `--merge-seed` permite acrescentar referências explicitamente, sem substituir fontes revisadas nem vocabulários existentes. Correções operacionais pertencem ao banco e sobrevivem à troca da imagem.

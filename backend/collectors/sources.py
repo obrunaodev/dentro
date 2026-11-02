@@ -59,7 +59,11 @@ def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, cookie_jar=None
     try:
         from .http_cache import revalidated_get
         if cookie_jar is None:
-            return revalidated_get(build_opener(*handlers), request, timeout, limit)
+            body = revalidated_get(build_opener(*handlers), request, timeout, limit)
+            if data is None and not headers:
+                from .browser_client import render_application_shell
+                return render_application_shell(url, body, limit)
+            return body
         with build_opener(*handlers).open(request, timeout=timeout) as response:
             if urlparse(response.geturl()).scheme != 'https':
                 raise ValueError('Source redirected away from HTTPS')

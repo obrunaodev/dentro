@@ -1,0 +1,68 @@
+# Official-source discovery
+
+The PostgreSQL registry is the operational source inventory. It stores publisher
+identity, government level, power, geography, provenance and reader configuration.
+Discovery adds candidates; authority assessment and reader validation are separate.
+Neither a reachable URL nor readable navigation proves complete concurso coverage.
+
+Saved account preferences select subscriptions from this shared inventory. Periodic
+research queues due discovery and unreadable approved sources without requiring a
+manual refresh. A dedicated `research-worker` prevents location selection from
+waiting behind model-driven source repairs. Downloads and extracted evidence remain
+shared across accounts; account preferences are not changed by discovery.
+
+## Discovery and document handoffs
+
+- Institution readers can start from readable concurso navigation without first
+  finding a PDF. Their status is `navigation_validated`, with
+  `document_extraction_verified: false`; publication checks still apply afterward.
+- Discovery stores pending links, visited URLs and their original website evidence
+  in `discovery_targets.result.frontiers`. Bounded runs resume the remaining links
+  instead of repeatedly searching only the first pages. Completed walks are
+  rediscovered on the configured schedule; failed requests remain retryable.
+- Known institution URLs do not require an external directory lookup to start.
+  External directories remain optional discovery inputs for unknown institutions.
+- Explicit official links establish relationships with gazettes, institutions,
+  organizers and individual documents. Banca declarations are associated with the
+  particular anchor they precede, not every link in the paragraph.
+- PDF addresses embedded in viewer query parameters and HTML resource attributes
+  enter normal document discovery. Private destinations and ambiguous viewer
+  targets do not acquire authority through unwrapping.
+
+## Browser fallback
+
+Ordinary HTTP remains the default. When a page contains scripts, almost no visible
+text and no links, `DENTRO_BROWSER_URL` enables the internal `/render` fallback.
+The browser returns rendered HTML; the ordinary authority and relevance rules then
+decide which links to collect. It does not submit login forms or infer endpoints.
+
+The optional Compose `browser` profile runs Playwright 1.64.1 with Chromium headless
+shell, one session at a time, two CPU cores, 1 GiB RAM, 256 process IDs and a
+read-only filesystem. Temporary browser state is confined to tmpfs. There are no
+published host ports, database credentials, persistent data mounts or GPU devices.
+The subprocess and its browser children are terminated after 55 seconds. Requests
+reject non-HTTPS/private DNS destinations, block images/media and external scripts,
+and stop accepting resources after 100 requests. This is bounded rendering, not a
+general-purpose browser agent or a mechanism for bypassing access restrictions.
+
+The initial isolated CGU measurement found the opening edital and amendments in
+3.6 seconds with a 265,252,864-byte peak container memory reading. The image was
+1,579,927,363 bytes, about 752 MB above the existing runtime. These measurements
+describe one page and do not establish throughput for every publisher.
+
+Build with `deploy/browser-worker.Dockerfile`, set `DENTRO_BROWSER_IMAGE` and
+`DENTRO_BROWSER_URL=http://browser-worker:8003`, then enable the `browser` profile.
+`tools/benchmark_browser.py` runs inside that image without using PostgreSQL.
+
+## Coverage limits
+
+The inventory is not a verified mapping of every Brazilian publisher or organizer.
+Reader success, discovered publications and complete historical enumeration remain
+different measurements. Paginated APIs and forms still require tested declarative
+protocol mappings; JavaScript rendering does not automatically solve every search
+interface. PCI and AcheConcursos are not runtime dependencies or publication evidence.
+
+The alternative of downloading every gazette before discovering concurso editions
+was rejected because it expands unrelated work and misses órgão/banca-only material.
+The implemented workflow retains official metadata and observed links first, then
+uses the existing download, extraction, validation and catalog queues.
