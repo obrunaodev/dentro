@@ -777,6 +777,9 @@
       "synonyms.csv",
       "fundacentro.html",
       "saude.html"
+    ],
+    "gazette_queries": [
+      "concurso"
     ]
   },
   "provenance": [
@@ -805,5 +808,8 @@
       "sha256": "0d74c38ab1c1213dabd43962a8e8b38da055d068ed38f11a78e49958aff90d51"
     }
   ],
-  "limitation": "Vocabulário expansível; CBO não é uma lista exaustiva de cargos públicos. Títulos genéricos exigem especialidade de TI no cargo; conteúdo programático e escolaridade não comprovam vaga de TI."
+  "limitation": "Vocabulário expansível; CBO não é uma lista exaustiva de cargos públicos. Títulos genéricos exigem especialidade de TI no cargo; conteúdo programático e escolaridade não comprovam vaga de TI.",
+  "gazette_queries": [
+    "concurso"
+  ]
 }

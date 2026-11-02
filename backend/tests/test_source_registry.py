@@ -6,13 +6,35 @@ from pathlib import Path
 from unittest.mock import patch
 
 from app.bootstrap_registry import import_registry
-from app.collection import configured_targets
+from app.collection import configured_targets, selected_publication_source
 from app.repository import LocalRepository
 from app.source_registry import SourceRegistry, RegistryNotInitialized
 from platform_fixtures import seed_registry, configure_owner
 
 
 class SourceRegistryTest(unittest.TestCase):
+    def test_gazette_queries_use_managed_policy_and_keep_old_evidence_accessible(self):
+        from collectors.registry import collection_targets
+        definition = self.registry.directory({'scopes': ['state'], 'branches': ['executive'],
+            'states': [{'code': 'AA', 'name': 'Fixture state', 'cities': []}]})['items'][0]['definition']
+        owner = configure_owner(self.repo, definition)
+        prefs = self.repo.get_region_preferences(owner)
+        prefs['search_terms'] = ['edital', 'autorização']
+        self.repo.set_region_preferences(owner, prefs)
+        legacy = collection_targets([{**prefs, 'sources': [definition]}])[0]
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload FROM reference_datasets WHERE name='it_research.json'").fetchone()
+            value = json.loads(row['payload']); value['gazette_queries'] = ['concurso']
+            db.execute("UPDATE reference_datasets SET payload=? WHERE name='it_research.json'", (json.dumps(value),))
+        selected = configured_targets(self.repo, owner)
+        self.assertEqual(len(selected), 1)
+        self.assertEqual(selected[0]['research_context']['search_terms'], ['concurso'])
+        self.assertEqual(self.repo.get_region_preferences(owner)['search_terms'], prefs['search_terms'])
+        observation = {'source_definition': definition, 'research_context': legacy['research_context']}
+        self.assertTrue(selected_publication_source(self.repo, legacy['id'], observation))
+        observation['research_context'] = {**legacy['research_context'], 'states': []}
+        self.assertFalse(selected_publication_source(self.repo, legacy['id'], observation))
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)

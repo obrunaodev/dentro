@@ -18,13 +18,13 @@ def scan_document_links(repo, job):
     payload = job.get('payload')
     if not isinstance(payload, dict) or type(payload.get('observation_id')) is not int or not isinstance(payload.get('source_id'), str):
         raise ValueError('Invalid document link discovery job')
-    from .collection import configured_targets
-    if payload['source_id'] not in {source['id'] for source in configured_targets(repo)}:
-        return None
     with repo.connection() as db:
         verify_lease(db, job)
     observation = repo.observation(payload['observation_id'])
     if observation is None:
+        return None
+    from .collection import selected_publication_source
+    if not selected_publication_source(repo, payload['source_id'], observation):
         return None
     count = schedule_document_links(repo, payload['source_id'], observation, observation['run_id'])
     return {'queued_document_links': count}
@@ -90,9 +90,6 @@ def attach_document_link(repo, job):
 
 
 def _link_context(repo, payload, job):
-    from .collection import configured_targets
-    if payload['source_id'] not in {source['id'] for source in configured_targets(repo)}:
-        return None
     with repo.connection() as db:
         verify_lease(db, job)
         row = db.execute('''SELECT source_observations.payload,source_runs.checked_at,source_runs.source_id FROM source_observations
@@ -101,6 +98,9 @@ def _link_context(repo, payload, job):
     if row is None:
         return None
     observation = json.loads(row['payload'])
+    from .collection import selected_publication_source
+    if not selected_publication_source(repo, payload['source_id'], observation):
+        return None
     if not _admission_allows_links(observation):
         return None
     if row['source_id'] != payload['source_id']:

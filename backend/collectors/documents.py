@@ -195,6 +195,9 @@ def eligible_followup(source, parent, url, label, context):
     text = normalized(label + ' ' + unquote(urlparse(url).path))
     if UNRELATED_PUBLICATION.search(text):
         return False
+    # Official hosts also contain procurement and construction files; host authority is not relevance.
+    if re.search(r'prestacao-de-contas|(?:^|/)obras/', text) and not re.search(r'\bconcurso\b', text):
+        return False
     if outside_catalog_window(source, url, label) or on_demand_document(source, url, label):
         return False
     if link_association(label, context):

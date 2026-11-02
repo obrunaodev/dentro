@@ -8,6 +8,14 @@ from tests.collector_config import source_definition
 
 
 class DynamicSourceTest(unittest.TestCase):
+    def test_official_construction_files_are_not_concurso_followups(self):
+        from backend.collectors.documents import eligible_followup
+        parent = 'https://publisher.example.org/concursos'
+        self.assertFalse(eligible_followup('fixture', parent,
+            'https://publisher.example.org/transparencia/prestacao-de-contas/obras/download/cronograma.pdf',
+            'Cronograma', {}))
+        self.assertTrue(eligible_followup('fixture', parent,
+            'https://publisher.example.org/concurso/2026/cronograma.pdf', 'Cronograma do concurso', {}))
     def preferences(self, **changes):
         value = {'scopes':['federal','state','municipal'], 'branches':['executive','legislative','judiciary','independent'],
                  'states':[{'code':'XY','name':'User state','cities':[{'id':'1234567','name':'User city'}]}],

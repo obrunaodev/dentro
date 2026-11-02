@@ -59,7 +59,7 @@ def taxonomy(cache, policy, evidence, timestamp):
                 if row['CODIGO'] in selected and folded(row['TITULO']) not in {folded(term) for term in policy['ambiguous_aliases']}]
     role_terms = sorted({row['TITULO'] for row in occupations + synonyms} | set(policy['specialties']) | set(policy['additional_titles']), key=folded)
     return {'schema_version': 1, 'generated_at': timestamp, 'label': policy['label'],
-            'search_terms': policy['publication_terms'], 'role_terms': role_terms,
+            'search_terms': policy['publication_terms'], 'gazette_queries': policy['gazette_queries'], 'role_terms': role_terms,
             'occupations': occupations, 'synonyms': synonyms, 'policy': policy,
             'provenance': [item for item in evidence if item['file'] in policy['provenance_files']],
             'limitation': 'Vocabulário expansível; CBO não é uma lista exaustiva de cargos públicos. Títulos genéricos exigem especialidade de TI no cargo; conteúdo programático e escolaridade não comprovam vaga de TI.'}

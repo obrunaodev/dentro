@@ -585,6 +585,9 @@
       "synonyms.csv",
       "fundacentro.html",
       "saude.html"
+    ],
+    "gazette_queries": [
+      "concurso"
     ]
   },
   "entity_directory": {
