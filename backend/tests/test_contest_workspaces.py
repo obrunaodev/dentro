@@ -124,6 +124,13 @@ class ContestWorkspaceTest(unittest.TestCase):
             item = json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (canonical,)).fetchone()['payload'])
         self.assertEqual(item['title'], self.observation()['title'])
 
+    def test_non_recruitment_competitions_are_not_concursos_and_highlights_are_removed(self):
+        cultural = {**self.observation(), 'title': 'Edital do concurso de fotografia', 'excerpt': 'Concurso de fotografia aberto aos participantes.'}
+        self.assertIsNone(self.record(cultural))
+        observed = {**self.observation(), 'title': "<span class='highlight'>Concurso</span> Público — Edital 1/2026"}
+        item = workspace_identity(self.source['id'], observed)
+        self.assertEqual(item['title'], self.observation()['title'])
+
     def test_geography_and_power_bound_the_preliminary_view(self):
         self.record(self.observation())
         for changes in ({'branches': ['executive']}, {'states': [{'code': 'BB', 'name': 'Other', 'cities': []}]}, {'configured': False}):

@@ -1,6 +1,7 @@
 """Admit identifiable concurso discoveries without treating them as confirmed opportunities."""
 import hashlib
 import re
+from html import unescape
 from datetime import datetime
 
 from collectors.association import notice_references
@@ -52,8 +53,11 @@ def workspace_identity(source_id, observation):
     excerpt = observation.get('excerpt', '')
     if not isinstance(title, str) or not isinstance(excerpt, str):
         raise ValueError('Invalid concurso discovery text')
+    title = unescape(re.sub('<[^>]+>', '', title))
     text = normalized(title + ' ' + re.sub('<[^>]+>', ' ', excerpt))
     if not re.search(r'\bconcurso(?:s)?\b', text) or re.search(r'processo seletivo simplificado|licitac|pregao|vagas? temporari[oa]s?|contratacao temporaria', text):
+        return None
+    if not re.search(r'\bconcursos? publicos?\b|\b(?:provimento|cargos?|empregos?|carreiras?|servidor\w*|magistratura|docentes?|professor\w*|juiz)\b', text):
         return None
     if outside_catalog_window(source_id, observation['url'], title):
         return None
