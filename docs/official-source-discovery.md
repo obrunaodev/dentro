@@ -175,3 +175,58 @@ Verification output:
 
 Deployment configuration backup, build logs and the container comparison receipt
 are under `/home/iaia/dentro-maintenance/source-handoffs-release` on the server.
+
+## Queue and coverage audit — 2026-11-01
+
+Release `601e98a` contains the following verified corrections:
+
+- A reclassification lookup scanned 26,032 unrelated run rows while holding the
+  shared write lock. The new expression index changed the measured query from
+  `2005.126 ms` to `0.113 ms`. These are lookup timings, not whole-crawler speedups.
+- CPU preparation checks the bounded layout queue before claiming input. The
+  transactional capacity check remains to prevent concurrent admission races.
+- Download workers rotate fetch, attachment and link-scan turns. Storage pressure
+  suppresses fetch claims without blocking the other two stages. Recent live
+  examples completed in approximately 0.2–0.7 seconds; earlier attachments took
+  6–10 seconds. These samples are not a sustained throughput benchmark.
+- Links rejected by their current publication authority chain are cancelled with
+  the rejection reason instead of repeatedly consuming transient-failure retries.
+- Website limits bound each run without discarding later candidates. Unfinished
+  roots rotate, and provider roots are refreshed periodically while walks remain
+  pending. Failed directory details cannot permanently hide later entries; direct
+  external institution links remain unapproved candidates rather than being parsed
+  as directory-hosted detail pages. Directory inventory version is now 4.
+- Exhausted discovery jobs can re-enter the queue after the policy's failure
+  cooldown. Provider cooldowns and HTTP diagnostics remain independently persisted.
+- A real OCR job failed with `_csv.Error: field larger than field limit (131072)`.
+  Tesseract TSV now treats quotation marks literally. Parser failures become
+  recoverable OCR validation errors. The affected page's OCR job subsequently
+  succeeded, returning 25,799 characters; numeric consistency still failed, so its
+  text was not accepted and visual recovery remained necessary.
+- Progressive publication no longer suppresses completed-PDF semantic indexing.
+  Four failed search jobs with usable text were retried successfully, and 194
+  completed PDFs missing an indexing job were queued. Three older indexing failures
+  still had no accepted text and were not presented as indexed documents.
+
+Verification output: `Ran 128 tests` / `OK` across queue, discovery, staged layout,
+SQLite and isolated PostgreSQL checks; `Ran 9 tests` / `OK` for OCR and its failure
+handoff; `Ran 2 tests` / `OK` for progressive indexing and OCR handoffs. No new
+dependencies or frontend changes were required. Production API health returned
+`{"status":"ok","storage":"postgresql"}`. Deployment receipts are in
+`/home/iaia/dentro-maintenance/crawler-audit`; recovery counters are also stored in
+`/data/crawler-audit-recovery.json`.
+
+Increasing worker concurrency was rejected as the primary correction: it would
+increase competition for the same database lock, full layout queue and shared GPU
+admission. The broad write lock remains an architectural scaling limit, although
+its indexed duplicate check now holds it much less time. Replacing it requires
+database-enforced duplicate constraints and narrower transaction ownership.
+
+Coverage is still not certified nationwide. At inspection, 3,123 source candidates
+were pending authority assessment, and 8,272 municipal/power research targets plus
+82 state/power targets remained blocked. These are research targets, not counts of
+municipalities or concursos. Wikidata throttling, unavailable portals and incomplete
+reader validation still limit the inventory. Both GPUs were processing; layout
+examples waited about 100 seconds for shared admission before 1–4 seconds of actual
+conversion. Hard OCR/vision pages retain validation requirements and may remain
+quarantined. Neither these waits nor running containers prove complete coverage.
