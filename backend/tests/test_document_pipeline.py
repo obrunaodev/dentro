@@ -114,6 +114,15 @@ class ProgressiveDocumentTest(unittest.TestCase):
         self.assertEqual(stored['validation']['accepted_pages'], 2)
         self.assertTrue((self.root / 'source-archive' / document['archive_key']).exists())
 
+    def test_progressive_publication_does_not_disable_semantic_indexing(self):
+        with patch.dict(os.environ, {'DENTRO_PROGRESSIVE_PUBLICATION': '1',
+                                    'DENTRO_SEMANTIC_URL': 'http://semantic.example'}):
+            document = self.register()
+            self.assertEqual(self.step()['status'], 'extracted')
+            job = self.queue.claim(['semantic_index'])
+            self.assertIsNotNone(job)
+            self.assertEqual(job['payload']['archive_key'], document['archive_key'])
+
     def test_validated_files_handoff_classification_without_blocking_extraction(self):
         document = self.register()
         self.assertEqual(self.step()['status'], 'extracted')
@@ -220,6 +229,25 @@ class ProgressiveDocumentTest(unittest.TestCase):
             self.queue.finish(ocr)
             self.assertEqual(self.step()['status'], 'extracted')
             self.assertIsNotNone(self.queue.claim(['document_classification']))
+
+    def test_malformed_ocr_words_handoff_to_vision_without_stranding_document(self):
+        from app.document_pipeline import advance_ocr
+        with patch.dict(os.environ, {'DENTRO_SEPARATE_OCR': '1'}):
+            document = self.register('scanned_official_act.pdf')
+            self.step()
+            with patch('app.layout_engine.convert_pages', side_effect=ExtractionError('Unsupported layout')):
+                self.assertEqual(self.step()['status'], 'waiting_ocr')
+            job = self.queue.claim(['document_ocr'])
+            with patch('app.document_stages.recognize_page', side_effect=ValueError('Malformed OCR word data')):
+                result = advance_ocr(self.repo, job)
+            self.assertNotEqual(result['status'], 'waiting_ocr')
+            self.assertIsNotNone(self.queue.claim(['document_vision']))
+            with self.repo.connection() as db:
+                row = db.execute("SELECT validation FROM document_page_versions WHERE digest=? AND stage='ocr'",
+                                 (document['sha256'],)).fetchone()
+            check = json.loads(row['validation'])
+            self.assertFalse(check['accepted'])
+            self.assertEqual(check['detail'], 'Malformed OCR word data')
 
     def test_opening_notices_enter_the_catalog_lane(self):
         with patch.dict(os.environ, {'DENTRO_PRIORITIZE_CATALOG': '1'}):

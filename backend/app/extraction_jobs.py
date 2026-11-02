@@ -192,12 +192,13 @@ def extract_archive(repo, job):
             readable_pages=?,total_pages=?,processed_pages=?,
             unresolved_pages=?,updated_at=? WHERE archive_key=?''',
             (status, status, len(readable), total, len(document['pages']), json.dumps(unresolved), int(time.time()), row['archive_key']))
-        if status == 'extracted' and progressive and os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') != '1':
+        if status == 'extracted' and progressive:
             from .document_quality import POLICY_VERSION
             queue = JobQueue(repo)
             fingerprint = hashlib.sha256(row['archive_key'].encode()).hexdigest()
-            queue.enqueue('document_classification', f'documentclassify:{ASSESSMENT_VERSION}:{POLICY_VERSION}:{fingerprint}',
-                          {'archive_key': row['archive_key']}, priority=30, transaction=db)
+            if os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') != '1':
+                queue.enqueue('document_classification', f'documentclassify:{ASSESSMENT_VERSION}:{POLICY_VERSION}:{fingerprint}',
+                              {'archive_key': row['archive_key']}, priority=30, transaction=db)
             if os.environ.get('DENTRO_SEMANTIC_URL'):
                 queue.enqueue('semantic_index', 'semantic:' + fingerprint,
                               {'archive_key': row['archive_key']}, priority=20, transaction=db)
