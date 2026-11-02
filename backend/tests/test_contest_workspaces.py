@@ -113,6 +113,17 @@ class ContestWorkspaceTest(unittest.TestCase):
         self.assertEqual(result['status'], 'authorized')
         self.assertEqual(result['eligibility']['status'], 'unconfirmed')
 
+    def test_temporary_calls_and_results_do_not_create_a_new_concurso(self):
+        temporary = {**self.observation(), 'title': 'Edital 02/2026 — Recrutamento para vagas temporárias de aprovados no concurso público'}
+        self.assertIsNone(self.record(temporary))
+        result = {**self.observation(), 'title': 'Resultado final do concurso público — Edital 1/2026'}
+        self.assertIsNone(self.record(result))
+        canonical = self.record(self.observation())
+        self.assertEqual(self.record(result), canonical)
+        with self.repo.connection() as db:
+            item = json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (canonical,)).fetchone()['payload'])
+        self.assertEqual(item['title'], self.observation()['title'])
+
     def test_geography_and_power_bound_the_preliminary_view(self):
         self.record(self.observation())
         for changes in ({'branches': ['executive']}, {'states': [{'code': 'BB', 'name': 'Other', 'cities': []}]}, {'configured': False}):

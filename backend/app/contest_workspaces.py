@@ -37,12 +37,14 @@ def record_workspace(db, source_id, observation):
         compatible = [row for row in candidates if json.loads(row['payload']).get('notice_id') in (None, identity['notice_id'])]
         if len({row['id'] for row in compatible}) == 1:
             existing = compatible[0]
+    if identity['requires_existing'] and existing is None:
+        return None
     workspace_id = existing['id'] if existing else identity['id']
     now = int(time.time())
     if existing:
         previous = json.loads(existing['payload'])
-        identity = {**previous, **identity, 'id': workspace_id,
-                    'notice_id': identity['notice_id'] or previous.get('notice_id')}
+        identity = (previous if identity['requires_existing'] else
+                    {**previous, **identity, 'id': workspace_id, 'notice_id': identity['notice_id'] or previous.get('notice_id')})
     db.execute('''INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES (?,?,?,?)
         ON CONFLICT(id) DO UPDATE SET identity_key=excluded.identity_key,payload=excluded.payload,updated_at=excluded.updated_at''',
         (workspace_id, identity['identity_key'], json.dumps(identity, ensure_ascii=False), now))

@@ -73,7 +73,7 @@ def preliminary_workspaces(repo, preferences, after='', limit=30, identity=None)
     selected, cursor = [], after
     # Bounded pages avoid an HTTP scan through the source ledger. The cursor advances even over nonmatching records.
     with repo.connection() as db:
-        rows = db.execute('SELECT id,payload FROM contest_workspaces WHERE canonical_id IS NULL AND ' +
+        rows = db.execute("SELECT id,payload FROM contest_workspaces WHERE canonical_id IS NULL AND processing_state<>'excluded' AND " +
             ('id=?' if identity is not None else 'id>?') + ' ORDER BY id LIMIT 250', (identity if identity is not None else after,)).fetchall()
     for row in rows:
         cursor = row['id']
