@@ -97,6 +97,29 @@ discovery selection reported `Ran 49 tests` / `OK`; the metadata-only daily sche
 check reported `Ran 1 test` / `OK`. Frontend output was `tests 46`, `pass 46`,
 `fail 0`; production build and TypeScript completed successfully.
 
+### Live verification of discovery controls — 2026-11-01
+
+Runtime `3835d15` is deployed; research and source-agent workers additionally run
+`56fe2b8` to apply the same exhausted-validator cooldown through account research.
+That correction reported `Ran 10 tests` / `OK`. The API and frontend proxy returned
+healthy responses. A live listing run completed with 5,000 pending PDFs, confirming
+that download pressure no longer stops metadata checks. The coverage response showed
+135 of 138 configured sources with recorded checks at that observation time.
+
+The previously failing Assembleia Legislativa de Mato Grosso page returned 10,785
+HTML bytes and three publication links without `AttributeError`. Fifteen dead
+validation jobs from the previous validator were requeued with version 6. The three
+existing official directory targets completed inventory-version-3 runs. None of the
+34 protected container states or process IDs changed during deployment; this
+comparison includes Cisca, BH Maps and the shared model services.
+
+External failures remain explicit: Wikidata still returned HTTP 429 with a durable
+retry deadline, and the Paraná directory closed the server connection without an
+HTTP response. Its job remains retryable; it has not been reported as searched or
+complete. The site registry is still not verified nationwide. Private deployment
+and container-comparison receipts are under the server's
+`/home/iaia/dentro-maintenance/discovery-fixes` directory.
+
 The inventory is not a verified mapping of every Brazilian publisher or organizer.
 Reader success, discovered publications and complete historical enumeration remain
 different measurements. Paginated APIs and forms still require tested declarative
