@@ -1,9 +1,18 @@
 import unittest
 import hashlib
-from app.passage_search import select_passages
+from app.passage_search import select_passages, document_passages
 
 
 class PassageSearchTest(unittest.TestCase):
+    def test_long_whitespace_regions_do_not_produce_embedding_requests(self):
+        text = 'Beginning of table.' + ' ' * 7000 + 'End of table.'
+        passages = list(document_passages([{'id': 'notice', 'title': 'Edital',
+                                           'pages': [{'page': 1, 'text': text}]}]))
+        self.assertTrue(passages)
+        self.assertTrue(all(passage['text'].strip() for passage in passages))
+        for passage in passages:
+            evidence = passage['evidence']
+            self.assertEqual(passage['text'], text[evidence['start_char']:evidence['end_char']])
     def test_passage_evidence_identifies_the_exact_stored_text_and_document(self):
         text = 'Vencimento inicial: R$ 8.000,00. Jornada: 30 horas.'
         result = select_passages('salário', [{'id': 'notice', 'title': 'Edital', 'sha256': 'document-digest',

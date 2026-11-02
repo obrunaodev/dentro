@@ -49,6 +49,8 @@ def document_passages(documents):
                 if end < len(text) and boundary != -1:
                     end = boundary
                 chunk = text[start:end]
+                if not chunk.strip():
+                    continue
                 yield {'document_id': document['id'], 'title': document['title'], 'page': page['page'],
                        'text': chunk, 'offset': offset, 'tokens': Counter(terms(chunk)),
                        'evidence': {'start_char': start, 'end_char': end,

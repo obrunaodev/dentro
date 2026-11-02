@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from .pdf_text import ExtractionError, extract_pdf
+from .pdf_cache import read_cache
 
 EXTRACTION_VERSION = 3
 
@@ -16,11 +17,7 @@ EXTRACTION_VERSION = 3
 def _read_cache(cache):
     if not cache.exists():
         return None
-    with gzip.open(cache, 'rb') as stream:
-        raw = stream.read(16 * 1024 * 1024 + 1)
-    if len(raw) > 16 * 1024 * 1024:
-        raise ExtractionError('Cached PDF text exceeded its size limit')
-    result = json.loads(raw)
+    result = read_cache(cache)
     if (not isinstance(result, dict) or result.get('status') not in ('extracted', 'extracted_partial', 'needs_ocr', 'quarantined', 'waiting_vision')
             or not isinstance(result.get('pages'), list) or any(not isinstance(page, dict)
                 or type(page.get('page')) is not int or not isinstance(page.get('text'), str) for page in result['pages'])):
