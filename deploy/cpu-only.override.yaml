@@ -1,0 +1,58 @@
+x-cpu-document: &cpu-document
+  image: ${DENTRO_EXTRACTION_IMAGE:?Set the CPU document image}
+  init: true
+  cpus: 2
+  mem_limit: 4g
+  restart: unless-stopped
+  stop_grace_period: 120s
+  environment:
+    DATABASE_URL: ${DATABASE_URL:?Set the PostgreSQL connection URI}
+    DENTRO_DATA_DIR: /data
+    DENTRO_CONTEST_FIRST: "1"
+    DENTRO_AGENT_ENABLED: "0"
+    DENTRO_PROGRESSIVE_EXTRACTION: "1"
+    DENTRO_STAGED_LAYOUT: "1"
+    DENTRO_INCREMENTAL_CATALOG: "1"
+    DENTRO_PDF_LAYOUT: "1"
+    DENTRO_LAYOUT_DEVICE: cpu
+    DENTRO_LAYOUT_PERSISTENT: "1"
+    DENTRO_LAYOUT_THREADS: "2"
+    DOCLING_ARTIFACTS_PATH: /models
+    HF_HUB_OFFLINE: "1"
+    OMP_NUM_THREADS: "2"
+    CUDA_VISIBLE_DEVICES: ""
+  volumes:
+    - app_data:/data
+    - extraction_models:/models:ro
+
+services:
+  extraction-worker:
+    profiles: [gpu-paused]
+    deploy:
+      replicas: 0
+  extraction-gpu-1:
+    profiles: [gpu-paused]
+    deploy:
+      replicas: 0
+  model:
+    profiles: [gpu-paused]
+    deploy:
+      replicas: 0
+  inference:
+    profiles: [gpu-paused]
+    deploy:
+      replicas: 0
+  vision-worker:
+    profiles: [gpu-paused]
+    deploy:
+      replicas: 0
+  source-agent:
+    profiles: [gpu-paused]
+    deploy:
+      replicas: 0
+  cpu-layout-worker:
+    <<: *cpu-document
+    command: ["python", "-m", "app.worker", "--kind", "layout", "--concurrency", "1"]
+  triage-worker:
+    <<: *cpu-document
+    command: ["python", "-m", "app.worker", "--kind", "triage", "--concurrency", "1"]

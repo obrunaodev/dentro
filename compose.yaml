@@ -17,6 +17,8 @@ x-worker: &worker
     DENTRO_MAX_PENDING_DOCUMENTS: ${DENTRO_MAX_PENDING_DOCUMENTS:-5000}
     DENTRO_DOWNLOAD_RESERVE_BYTES: ${DENTRO_DOWNLOAD_RESERVE_BYTES:-2147483648}
     DENTRO_BROWSER_URL: ${DENTRO_BROWSER_URL:-}
+    DENTRO_CONTEST_FIRST: ${DENTRO_CONTEST_FIRST:-0}
+    DENTRO_AGENT_ENABLED: ${DENTRO_AGENT_ENABLED:-1}
   volumes:
     - app_data:/data
   depends_on:
@@ -85,6 +87,8 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL to the PostgreSQL connection URI}
       DENTRO_AUTO_ADMIN: ${DENTRO_AUTO_ADMIN:-0}
+      DENTRO_CONTEST_FIRST: ${DENTRO_CONTEST_FIRST:-0}
+      DENTRO_AGENT_ENABLED: ${DENTRO_AGENT_ENABLED:-1}
       DENTRO_BOOTSTRAP_PASSWORD: ${DENTRO_BOOTSTRAP_PASSWORD:-}
       DENTRO_ALLOWED_ORIGINS: ${DENTRO_ALLOWED_ORIGINS:-http://localhost:5173}
       DENTRO_SECURE_COOKIE: ${DENTRO_SECURE_COOKIE:-1}
@@ -226,6 +230,13 @@ services:
       DENTRO_EXTRACTION_PAGE_BATCH: ${DENTRO_EXTRACTION_PAGE_BATCH:-4}
       OMP_THREAD_LIMIT: "1"
       DENTRO_SEMANTIC_URL: ${DENTRO_SEMANTIC_URL:-}
+
+  workspace-worker:
+    profiles: [contest]
+    <<: *worker
+    command: ["python", "-m", "app.worker", "--kind", "workspace", "--concurrency", "1"]
+    cpus: 1
+    mem_limit: 768m
 
   stage-validation-worker:
     profiles: [staged]

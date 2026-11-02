@@ -1,0 +1,121 @@
+"""Serve scoped preliminary concursos separately from the verified active catalog."""
+import json
+from datetime import datetime
+
+from collectors.banks import normalized
+from .catalog_projection import catalog_items
+from .regions import region_match
+from .workspace_processing import processing_status
+
+
+def workspace_documents(repo, identity, include_preview=False):
+    """Read a concurso's file inventory without reconstructing full extraction histories."""
+    if not isinstance(identity, str) or not identity or type(include_preview) is not bool:
+        raise ValueError('Invalid workspace document request')
+    with repo.connection() as db:
+        rows = db.execute('''SELECT d.*,t.status AS triage_status,t.payload AS triage_payload,
+            e.status AS extraction_status,e.readable_pages,e.total_pages FROM workspace_documents d
+            LEFT JOIN workspace_triage t ON t.archive_key=d.archive_key
+            LEFT JOIN extraction_documents e ON e.archive_key=d.archive_key
+            WHERE d.workspace_id=? ORDER BY d.priority DESC,d.url''', (identity,)).fetchall()
+    result = []
+    for row in rows:
+        item = dict(row)
+        metadata = json.loads(item.pop('metadata'))
+        triage = item.pop('triage_payload')
+        if include_preview and triage:
+            evidence = json.loads(triage)
+            item['first_page'] = {'page': 1, 'text': evidence['text'][:1200], 'engine': evidence['engine'],
+                                  'notice_identifiers': evidence.get('notice_identifiers', [])}
+        item.update(metadata)
+        item['analysis_on_demand'] = item['kind'] in ('exam', 'answer_key')
+        result.append(item)
+    return result
+
+
+def workspace_matches(item, preferences):
+    """Allow uncertain federal workplaces only in this explicitly preliminary discovery view."""
+    if not isinstance(item, dict) or not isinstance(preferences, dict):
+        raise ValueError('Invalid discovery scope')
+    if not preferences['configured']:
+        return False
+    geo = item['details']['geography']
+    branch = item['details']['branch']
+    if branch not in preferences['branches']:
+        return False
+    if geo.get('jurisdiction') == 'federal' and not geo.get('state'):
+        return 'federal' in preferences['scopes']
+    return region_match(item, preferences)['matches']
+
+
+def known_concurso(item, documents, catalog):
+    """Match an existing catalog record by official document URL or explicit issuer/notice identity."""
+    urls = {item['source_url'], *(doc['url'] for doc in documents)}
+    for contest in catalog:
+        details = contest.get('details') or {}
+        if contest['source_url'] in urls or details.get('notice_url') in urls:
+            if item.get('notice_id') and details.get('notice_id') and item['notice_id'] != details['notice_id']:
+                continue
+            return contest
+        if (item.get('notice_id') and details.get('notice_id') == item['notice_id']
+                and normalized(contest['institution']) == normalized(item['institution'])):
+            return contest
+    return None
+
+
+def preliminary_workspaces(repo, preferences, after='', limit=30, identity=None):
+    """Return authenticated account-scoped discoveries; known catalog records remain in their existing views."""
+    if not isinstance(preferences, dict) or not isinstance(after, str) or type(limit) is not int or not 1 <= limit <= 100:
+        raise ValueError('Invalid discovery page')
+    if not preferences['configured']:
+        return {'items': [], 'next_cursor': None, 'ai_enabled': False}
+    catalog = catalog_items(repo)
+    selected, cursor = [], after
+    # Bounded pages avoid an HTTP scan through the source ledger. The cursor advances even over nonmatching records.
+    with repo.connection() as db:
+        rows = db.execute('SELECT id,payload FROM contest_workspaces WHERE canonical_id IS NULL AND ' +
+            ('id=?' if identity is not None else 'id>?') + ' ORDER BY id LIMIT 250', (identity if identity is not None else after,)).fetchall()
+    for row in rows:
+        cursor = row['id']
+        item = json.loads(row['payload'])
+        if not workspace_matches(item, preferences):
+            continue
+        documents = workspace_documents(repo, row['id'], include_preview=identity is not None)
+        known = known_concurso(item, documents, catalog)
+        if known is not None:
+            from .catalog_eligibility import catalog_eligibility
+            decision = catalog_eligibility(known)
+            if decision['eligible'] or decision['stage'] in ('registration_closed', 'finalized') or decision['cancelled']:
+                continue
+        item.update(processing_status=processing_status(documents),
+                    documents=documents if identity is not None else [],
+                    document_counts={'inventoried': len(documents), 'downloaded': sum(bool(doc['archive_key']) for doc in documents),
+                        'inspected': sum(doc['triage_status'] is not None for doc in documents),
+                        'processed': sum(doc['extraction_status'] == 'extracted' for doc in documents)},
+                    profile_analysis_allowed=False)
+        selected.append(item)
+        if len(selected) == limit:
+            break
+    return {'items': selected, 'next_cursor': cursor if len(selected) == limit or len(rows) == 250 else None}
+
+
+def workspace_timeline(repo, identity):
+    """Order official publication events by their declared publication date, retaining unknown dates explicitly."""
+    if not isinstance(identity, str) or not identity:
+        raise ValueError('Invalid workspace timeline')
+    with repo.connection() as db:
+        rows = db.execute('SELECT url,published_at FROM workspace_publications WHERE workspace_id=?', (identity,)).fetchall()
+    entries = {row['url']: dict(row) for row in rows}
+    for doc in workspace_documents(repo, identity):
+        entries.setdefault(doc['url'], {'url': doc['url'], 'published_at': doc.get('published_at')})
+    for item in entries.values():
+        value = item['published_at']
+        item['sort_date'] = None
+        if isinstance(value, str):
+            for pattern in ('%Y-%m-%d', '%d/%m/%Y', '%d-%m-%Y'):
+                try:
+                    item['sort_date'] = datetime.strptime(value[:10], pattern).date().isoformat()
+                    break
+                except ValueError:
+                    continue
+    return sorted(entries.values(), key=lambda item: (item['sort_date'] is None, item['sort_date'] or '', item['url']))

@@ -271,6 +271,8 @@ def queue_page_stages(repo, job, digest, versions):
 
 def _queue_vision_pages(repo, job, digest, versions, vision):
     from .job_queue import JobQueue
+    if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1':
+        return
     queue = JobQueue(repo)
     batch = int(os.environ.get('DENTRO_VISION_BATCH_PAGES', '1'))
     if batch not in (1, 2):

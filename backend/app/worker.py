@@ -32,6 +32,8 @@ from .document_facts import seed_document_facts
 from .layout_jobs import advance_layout, validate_layout, check_layout_capacity, LayoutBackpressure
 from .document_stages import VisionResponseError, VisionServiceUnavailable, VisionOutputLimit
 from .document_links import collect_document_link, scan_document_links, attach_document_link, PublicationLinkRejected
+from .workspace_triage import triage_document
+from .workspace_backfill import backfill_workspaces
 from runtime.gpu_lock import GPUBusy
 
 
@@ -47,6 +49,9 @@ def _heartbeat(queue, job, stopping, seconds):
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
     handlers = {'catalog_project': project_catalog, 'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
+                'document_triage': triage_document, 'workspace_backfill': backfill_workspaces,
+                'contest_extraction': extract_archive, 'contest_resume': extract_archive,
+                'contest_download': collect_document_link, 'contest_attach': attach_document_link, 'contest_scan': scan_document_links,
                 'document_ocr': advance_ocr, 'catalog_extraction': extract_archive, 'document_facts_seed': seed_document_facts,
                 'document_layout': advance_layout, 'layout_validation': validate_layout, 'document_resume': extract_archive,
                 'document_links': collect_document_link, 'document_link_attach': attach_document_link, 'semantic_index': index_archive,
@@ -136,9 +141,9 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
     heartbeat = threading.Thread(target=_heartbeat, args=(queue, job, stopping, lease_seconds), daemon=True)
     heartbeat.start()
     try:
-        if job['kind'] in ('collection', 'history', 'document_links') and os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
+        if job['kind'] in ('collection', 'history', 'document_links', 'contest_download') and os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
             from .storage_pressure import collection_pressure
-            pressure = collection_pressure(repo)
+            pressure = collection_pressure(repo, contest_only=os.environ.get('DENTRO_CONTEST_FIRST') == '1' and job['kind'] != 'document_links')
             if pressure['paused'] and (job['kind'] != 'collection' or pressure['reason'] == 'archive_disk_reserve'):
                 queue.defer(job, pressure['reason'])
                 return 'deferred'
@@ -236,6 +241,8 @@ def claim_preparation(queue, claims):
     """Drain GPU continuations before admitting more PDFs, then preserve catalog fairness."""
     if type(claims) is not int or claims < 0:
         raise ValueError('Invalid preparation claim count')
+    if os.environ.get('DENTRO_CONTEST_FIRST') == '1':
+        return queue.claim(['contest_extraction', 'contest_resume'], preferred_kind='contest_resume')
     if os.environ.get('DENTRO_STAGED_LAYOUT') == '1':
         try:
             check_layout_capacity(queue.repo)
@@ -255,10 +262,14 @@ def claim_download(queue, claims):
     if type(claims) is not int or claims < 0:
         raise ValueError('Invalid download claim count')
     kinds = ['document_links', 'document_link_attach', 'document_links_scan']
+    if os.environ.get('DENTRO_CONTEST_FIRST') == '1':
+        kinds = ['contest_download', 'contest_attach', 'contest_scan', *kinds]
     if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
         from .storage_pressure import collection_pressure
         if collection_pressure(queue.repo)['paused']:
             kinds.remove('document_links')
+        if 'contest_download' in kinds and collection_pressure(queue.repo, contest_only=True)['paused']:
+            kinds.remove('contest_download')
     preferred = kinds[claims % len(kinds)]
     return queue.claim(kinds, preferred_kind=preferred)
 
@@ -266,17 +277,20 @@ def claim_download(queue, claims):
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'inventory', 'validation', 'research', 'agent', 'extraction', 'layout', 'stage-validation', 'ocr', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher'), required=True)
+    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'inventory', 'validation', 'research', 'agent', 'extraction', 'layout', 'stage-validation', 'ocr', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher', 'triage', 'workspace'), required=True)
     parser.add_argument('--concurrency', type=int, default=1)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
+    if args.kind in ('agent', 'vision') and os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1':
+        parser.error('AI processing is paused by DENTRO_AGENT_ENABLED')
     if not 1 <= args.concurrency <= 8:
         parser.error('Concurrency must be between 1 and 8')
     data = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
     repo = open_repository(data, os.environ.get('DATABASE_URL'))
     queue = JobQueue(repo)
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
-    kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan', 'document_link_attach'], 'coverage': ['coverage'],
+    kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan', 'document_link_attach', 'contest_download', 'contest_attach', 'contest_scan'], 'coverage': ['coverage'],
+             'triage': ['document_triage'], 'workspace': ['workspace_backfill'],
              'discovery': ['discovery'], 'inventory': ['official_directory', 'institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
              'research': ['research'],
              'extraction': ['document_resume', 'catalog_extraction', 'extraction', 'extraction_scan'],

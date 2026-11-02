@@ -60,6 +60,17 @@ def extract_pdf(path: str) -> tuple[str, list[dict]]:
     return _recover_pages(path, [page['text'] for page in native_pdf_pages(path)])
 
 
+def native_pdf_page(path: str, number: int) -> dict:
+    """Extract one physical page with bounded Poppler output and no OCR or model loading."""
+    if not isinstance(path, str) or not path or type(number) is not int or number < 1:
+        raise ValueError('Invalid PDF page')
+    executable = shutil.which('pdftotext')
+    if executable is None:
+        raise ExtractionError('Single-page extraction requires Poppler')
+    output = _bounded_output([executable, '-f', str(number), '-l', str(number), '-layout', '-enc', 'UTF-8', path, '-'])
+    return {'page': number, 'text': output.decode('utf-8', errors='replace').strip(), 'extraction_method': 'native'}
+
+
 def native_pdf_pages(path: str) -> list[dict]:
     """Read the native text layer without invoking OCR or loading document models."""
     if not isinstance(path, str) or not path:

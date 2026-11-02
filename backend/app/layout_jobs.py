@@ -74,7 +74,7 @@ def prepare_layout(repo, job, path, digest, versions):
         if previous is not None and previous['state'] != 'cancelled':
             return
         _capacity(db)
-        if job['kind'] != 'document_resume' and db.execute("""SELECT 1 FROM worker_jobs
+        if os.environ.get('DENTRO_CONTEST_FIRST') != '1' and job['kind'] != 'document_resume' and db.execute("""SELECT 1 FROM worker_jobs
                 WHERE kind='document_resume' AND state IN ('queued','running') LIMIT 1""").fetchone():
             raise LayoutBackpressure('GPU continuations have reserved the next preparation slot')
         prepared, _ = _paths(key)
@@ -193,7 +193,9 @@ def _resume_document(repo, job, digest):
             WHERE substr(archive_key,length(archive_key)-63,64)=? AND status='waiting_layout'""", (digest,))
         # The resume job is committed with the status update, so scheduler timing
         # or a process restart cannot strand the next CPU stage.
-        JobQueue(repo).enqueue('document_resume', 'layoutresume:' + job['job_key'],
+        scoped = db.execute('SELECT 1 FROM workspace_documents WHERE archive_key=? LIMIT 1', (job['payload']['archive_key'],)).fetchone()
+        kind = 'contest_resume' if os.environ.get('DENTRO_CONTEST_FIRST') == '1' and scoped else 'document_resume'
+        JobQueue(repo).enqueue(kind, 'layoutresume:' + job['job_key'],
             {'archive_key': job['payload']['archive_key']}, priority=job['priority'], transaction=db)
 
 

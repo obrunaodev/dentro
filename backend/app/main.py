@@ -200,6 +200,34 @@ def catalog(request: Request = None, view: str = 'active'):
         raise HTTPException(status_code=503, detail='Snapshot indisponível.') from exc
 
 
+@app.get('/api/discoveries')
+def discoveries(request: Request, after: str = '', limit: int = 30):
+    """Expose preliminary discoveries separately from confirmed opportunities."""
+    from .workspace_views import preliminary_workspaces
+    user = current_user(request)
+    if len(after) > 100 or not 1 <= limit <= 100:
+        raise HTTPException(422, 'Paginação inválida.')
+    return preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), after, limit)
+
+
+@app.get('/api/discoveries/{identity}')
+def discovery_details(identity: str, request: Request):
+    """Return the scoped document checklist and ordered official publications for one preliminary concurso."""
+    from .workspace_views import preliminary_workspaces, workspace_timeline
+    user = current_user(request)
+    result = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), identity=identity)
+    if not result['items']:
+        raise HTTPException(404, 'Concurso em verificação não encontrado.')
+    return {**result['items'][0], 'timeline': workspace_timeline(REPO, identity)}
+
+
+@app.get('/api/runtime')
+def runtime_status():
+    """Expose operational feature availability without model credentials or infrastructure details."""
+    return {'agent_enabled': os.environ.get('DENTRO_AGENT_ENABLED', '1') == '1',
+            'contest_first': os.environ.get('DENTRO_CONTEST_FIRST') == '1'}
+
+
 @app.get('/api/coverage')
 def collection_coverage(request: Request = None):
     """Expose unique collection counts and historical progress without internal cursors."""
@@ -505,6 +533,8 @@ def delete_document(document_id: str, request: Request):
 @app.post('/api/chat')
 def chat(body: ChatRequest, request: Request):
     user = current_user(request)
+    if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1':
+        raise HTTPException(503, 'Assistente pausado. O sistema está processando documentos somente com CPU.')
     owned = REPO.documents(user['id'])
     selected = [doc for doc in owned if doc['id'] in body.document_ids]
     if len(selected) != len(set(body.document_ids)):

@@ -1,6 +1,7 @@
 """Share URL downloads while preserving each publication's independent evidence chain."""
 import hashlib
 import json
+import os
 import re
 import time
 from urllib.parse import urlsplit, urlunsplit
@@ -56,7 +57,13 @@ def register_link(repo, source_id, observation, parent_url, url, transaction=Non
             return 0
         payload = {'source_id': source_id, 'url': url, 'resource_key': key,
                    'observation_id': observation['id'], 'discovered_from': parent_url}
-        return int(queue.enqueue('document_links', 'documenturl:' + key, payload,
+        from .contest_workspaces import workspace_origin
+        kind = ('contest_download' if os.environ.get('DENTRO_CONTEST_FIRST') == '1'
+                and workspace_origin(db, source_id, observation['url']) else 'document_links')
+        existing_job = db.execute('SELECT state FROM worker_jobs WHERE job_key=?', ('documenturl:' + key,)).fetchone()
+        if kind == 'contest_download' and existing_job and existing_job['state'] == 'queued':
+            db.execute("UPDATE worker_jobs SET kind='contest_download' WHERE job_key=? AND state='queued'", ('documenturl:' + key,))
+        return int(queue.enqueue(kind, 'documenturl:' + key, payload,
                                  priority=30, transaction=db) is not None)
 
 
@@ -64,7 +71,15 @@ def _enqueue_attachment(queue, db, origin_key, resource_key, checked_at):
     key = f'documentattach:{origin_key}:{checked_at}'
     # A completed attachment already establishes this exact provenance for this fetch.
     if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', (key,)).fetchone() is None:
-        queue.enqueue('document_link_attach', key, {'origin_key': origin_key,
+        kind = 'document_link_attach'
+        if os.environ.get('DENTRO_CONTEST_FIRST') == '1':
+            from .contest_workspaces import workspace_origin
+            origin = db.execute('''SELECT s.source_id,o.publication_url FROM linked_resource_origins o
+                JOIN source_observations p ON p.rowid=o.observation_id JOIN source_runs s ON s.id=p.run_id
+                WHERE o.origin_key=?''', (origin_key,)).fetchone()
+            if origin and workspace_origin(db, origin['source_id'], origin['publication_url']):
+                kind = 'contest_attach'
+        queue.enqueue(kind, key, {'origin_key': origin_key,
             'resource_key': resource_key}, priority=30, transaction=db)
 
 

@@ -1,6 +1,29 @@
 """Shared persistent registry and job contracts for PostgreSQL and local test storage."""
 
 SCHEMA = '''
+CREATE TABLE IF NOT EXISTS contest_workspaces (
+    id TEXT PRIMARY KEY, identity_key TEXT UNIQUE NOT NULL, payload TEXT NOT NULL, updated_at BIGINT NOT NULL,
+    processing_state TEXT NOT NULL DEFAULT 'queued', processing_started_at BIGINT NOT NULL DEFAULT 0,
+    reconciled_at BIGINT NOT NULL DEFAULT 0, canonical_id TEXT
+);
+CREATE TABLE IF NOT EXISTS workspace_publications (
+    workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id), url TEXT NOT NULL, source_id TEXT NOT NULL,
+    observation_id BIGINT NOT NULL, published_at TEXT, PRIMARY KEY(workspace_id,url,source_id)
+);
+CREATE INDEX IF NOT EXISTS workspace_publication_origin ON workspace_publications(source_id,url);
+CREATE TABLE IF NOT EXISTS workspace_documents (
+    workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id), url TEXT NOT NULL, kind TEXT NOT NULL,
+    priority INTEGER NOT NULL, archive_key TEXT, metadata TEXT NOT NULL, updated_at BIGINT NOT NULL,
+    PRIMARY KEY(workspace_id,url)
+);
+CREATE INDEX IF NOT EXISTS workspace_document_archive ON workspace_documents(archive_key);
+CREATE TABLE IF NOT EXISTS workspace_triage (
+    archive_key TEXT PRIMARY KEY, payload TEXT NOT NULL, status TEXT NOT NULL, updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS workspace_scan (
+    id INTEGER PRIMARY KEY CHECK(id=1), source_id TEXT NOT NULL, url TEXT NOT NULL, complete INTEGER NOT NULL
+);
+INSERT INTO workspace_scan VALUES(1,'','',0) ON CONFLICT(id) DO NOTHING;
 CREATE TABLE IF NOT EXISTS contest_candidates (
     source_id TEXT NOT NULL, url TEXT NOT NULL, payload TEXT NOT NULL,
     action TEXT NOT NULL, reason TEXT NOT NULL,

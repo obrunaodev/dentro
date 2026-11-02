@@ -436,6 +436,11 @@ def read_document(source, url, context=None, discovered_from=None):
         research = context.get('research_context', {}) if context else definition.get('research_context', {})
         related.sort(key=lambda link: publication_link_rank(link, terms + research.get('search_terms', [])), reverse=True)
     gaps = unresolved_links(source, url, links, act_context=is_act, context=context)
+    observed_files = []
+    if os.environ.get('DENTRO_CONTEST_FIRST') == '1':
+        # Inventory-only links never enter automatic download traversal or bypass per-publication authority.
+        inventory_context = {**context, 'source_authorities': list(context['source_authorities'])}
+        observed_files, _, _ = discovered_links('history', url, links, inventory_context)
     return {'url': url, 'sha256': digest, 'archive_key': archive_key, 'status': status,
             'source_authorities': list(context['source_authorities']),
             'media_type': 'application/pdf' if body.startswith(b'%PDF-') else media_type,
@@ -448,6 +453,7 @@ def read_document(source, url, context=None, discovered_from=None):
             'decoding_warning': decoding_warning,
             'literal_links': literal_links,
             'headings': headings,
+            **({'observed_files': observed_files} if observed_files else {}),
             'unassociated_links': unassociated_links(url, links, context),
             'discovery_gaps': gaps,
             **({'kind': 'gazette_act', 'act_isolated': True, 'act_url': url,

@@ -747,6 +747,9 @@ class LocalRepository:
                 for item in retained:
                     inserted = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING rowid AS id',
                                           (run_id, encode_source_record(item))).fetchone()
+                    if os.environ.get('DENTRO_CONTEST_FIRST') == '1':
+                        from .contest_workspaces import record_workspace
+                        record_workspace(db, source_id, {**item, 'id': inserted['id']})
                     if result.get('metadata_only') and item.get('admission', {}).get('action') != 'exclude':
                         from .linked_resources import register_link
                         from collectors.documents import permitted_url
@@ -756,7 +759,10 @@ class LocalRepository:
                                           transaction=db, refresh_after=int(_utc_timestamp(result['checked_at']).timestamp()))
                     if any(doc.get('validation_policy') or doc.get('status') == 'extracted'
                            and doc.get('media_type') != 'application/pdf' for doc in item.get('documents', [])):
-                        queue.enqueue('document_links_scan', f'documentlinkscan:{inserted["id"]}',
+                        from .contest_workspaces import workspace_origin
+                        scan_kind = ('contest_scan' if os.environ.get('DENTRO_CONTEST_FIRST') == '1'
+                                     and workspace_origin(db, source_id, item['url']) else 'document_links_scan')
+                        queue.enqueue(scan_kind, f'documentlinkscan:{inserted["id"]}',
                             {'observation_id': inserted['id'], 'source_id': source_id}, priority=30, transaction=db)
             else:
                 db.executemany('INSERT INTO source_observations(run_id,payload) VALUES (?,?)',

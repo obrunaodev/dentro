@@ -10,6 +10,24 @@ const catalog = {
   last_published_at: null,
 };
 
+test('preliminary discoveries use authenticated pagination and reject unsafe official links', async () => {
+  const originalFetch = global.fetch;
+  try {
+    const api = await loadApi('');
+    const item = { id: 'candidate', title: 'Concurso', institution: 'Órgão', status: 'unknown', notice_id: null,
+      source_url: 'https://official.example.org/concurso', processing_status: 'initial_inspection',
+      profile_analysis_allowed: false, documents: [], document_counts: { inventoried: 1, downloaded: 0, inspected: 0, processed: 0 } };
+    global.fetch = async (url, options) => {
+      assert.equal(url, '/api/discoveries?after=source%3A1');
+      assert.equal(options.credentials, 'include');
+      return { status: 200, ok: true, json: async () => ({ items: [item], next_cursor: null }) };
+    };
+    assert.equal((await api.discoveries('source:1')).items[0].profile_analysis_allowed, false);
+    item.source_url = 'javascript:alert(1)';
+    await assert.rejects(api.discoveries('source:1'), /Descoberta inválida/);
+  } finally { global.fetch = originalFetch; }
+});
+
 async function loadApi(base) {
   const js = ts.transpileModule(source.replace('import.meta.env.VITE_API_BASE_URL', JSON.stringify(base)), {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2021 },

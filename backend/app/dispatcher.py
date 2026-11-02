@@ -42,7 +42,7 @@ def dispatch(repo, now=None):
     enqueued = dispatch_publication_reassessment(repo, queue) + dispatch_catalog(repo, snapshot, int(now.timestamp()))
     for source_id, definition in active.items():
         attempt = attempts.get(source_id)
-        if definition.get('registry_id') and attempt and (attempt['status'] == 'failed' or attempt.get('listing_status') == 'failed'):
+        if os.environ.get('DENTRO_AGENT_ENABLED', '1') == '1' and definition.get('registry_id') and attempt and (attempt['status'] == 'failed' or attempt.get('listing_status') == 'failed'):
             from .source_repair import request_source_repair
             request_source_repair(repo, definition['registry_id'], priority=40)
         historical = definition['config'].get('backfill') is True and _backfill_due(backfills.get(source_id), now)
@@ -76,6 +76,11 @@ def dispatch(repo, now=None):
         job = queue.enqueue('coverage', 'coverage:' + source_id, {'source_id': source_id}, priority=-20)
         if job:
             enqueued.append(job)
+    if os.environ.get('DENTRO_CONTEST_FIRST') == '1':
+        with repo.connection() as db:
+            unfinished = db.execute('SELECT complete FROM workspace_scan WHERE id=1').fetchone()['complete'] == 0
+        if unfinished:
+            queue.enqueue('workspace_backfill', 'workspace_backfill', {}, priority=50)
     return enqueued + dispatch_discovery(repo, queue, int(now.timestamp())) + dispatch_research(repo, queue, int(now.timestamp()))
 
 

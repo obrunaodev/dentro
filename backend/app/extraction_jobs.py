@@ -98,6 +98,10 @@ def dispatch_extraction(repo, queue, now):
     """Schedule unfinished extraction without resetting exhausted jobs or repeating complete PDFs."""
     if type(now) is not int or now < 0:
         raise ValueError('Invalid extraction dispatch time')
+    if os.environ.get('DENTRO_CONTEST_FIRST') == '1':
+        from .workspace_processing import dispatch_workspaces
+        dispatch_workspaces(repo, queue, now)
+        return
     if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
         upgrade_extraction_policy(repo)
     with repo.connection() as db:
@@ -149,7 +153,14 @@ def extract_archive(repo, job):
                          (job['payload']['archive_key'],)).fetchone()
     if row is None:
         return None
-    if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1' and job['kind'] != 'document_resume' and job['job_key'] != row['job_key']:
+    if job['kind'] == 'contest_extraction':
+        with repo.connection() as db:
+            workspace = db.execute('''SELECT w.processing_state FROM contest_workspaces w JOIN workspace_documents d
+                ON d.workspace_id=w.id WHERE w.id=? AND d.archive_key=?''',
+                (job['payload'].get('workspace_id'), job['payload']['archive_key'])).fetchone()
+        if workspace is None or workspace['processing_state'] == 'excluded':
+            return None
+    if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1' and job['kind'] not in ('document_resume', 'contest_resume') and job['job_key'] != row['job_key']:
         return None
     document = json.loads(row['document'])
     context = {'url': document['url'], 'title': document['title']}

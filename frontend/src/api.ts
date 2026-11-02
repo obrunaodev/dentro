@@ -57,6 +57,18 @@ export interface CatalogItem {
   } | null;
 }
 
+export interface Discovery {
+  id: string; title: string; institution: string; institution_unconfirmed?: boolean; status: string; source_url: string; notice_id: string | null;
+  processing_status: string; profile_analysis_allowed: false;
+  document_counts: { inventoried: number; downloaded: number; inspected: number; processed: number };
+  documents: { url: string; kind: string; priority: number; label?: string; title?: string;
+    triage_status: string | null; extraction_status: string | null; analysis_on_demand: boolean;
+    first_page?: { page: number; text: string; engine: string } }[];
+  timeline?: { url: string; published_at: string | null; sort_date: string | null }[];
+}
+
+export interface DiscoveryPage { items: Discovery[]; next_cursor: string | null }
+
 export interface CollectionCoverage {
   search_coverage?: { configured: number; checked: number; unchecked: number; listing_complete: number; failed: number; national_coverage_verified: boolean };
   discovery_health?: { targets: { status: string; targets: number }[];
@@ -388,7 +400,31 @@ function validateSourceReference(value: unknown): SourceReference {
   return value as SourceReference;
 }
 
+function validateDiscovery(value: unknown): Discovery {
+  if (!value || typeof value !== 'object') throw new Error('Descoberta inválida.');
+  const item = value as Record<string, unknown>;
+  if (!['id', 'title', 'institution', 'status', 'processing_status'].every(key => typeof item[key] === 'string') ||
+      !validSource(item.source_url) || item.profile_analysis_allowed !== false || !Array.isArray(item.documents) ||
+      !item.document_counts || typeof item.document_counts !== 'object') throw new Error('Descoberta inválida.');
+  const counts = item.document_counts as Record<string, unknown>;
+  if (!['inventoried', 'downloaded', 'inspected', 'processed'].every(key => Number.isSafeInteger(counts[key]) && Number(counts[key]) >= 0)) throw new Error('Progresso da descoberta inválido.');
+  if (item.documents.some(document => !document || typeof document !== 'object' || !validSource(document.url) ||
+      typeof document.kind !== 'string' || typeof document.analysis_on_demand !== 'boolean')) throw new Error('Documento da descoberta inválido.');
+  if (item.timeline !== undefined && (!Array.isArray(item.timeline) || item.timeline.some(entry =>
+      !entry || !validSource(entry.url) || entry.sort_date !== null && typeof entry.sort_date !== 'string'))) throw new Error('Cronologia inválida.');
+  return item as unknown as Discovery;
+}
+
 export const api = {
+  discoveries: async (after = '') => {
+    const result = await request<unknown>(`/api/discoveries?after=${encodeURIComponent(after)}`, { cache: 'no-store' });
+    if (!result || typeof result !== 'object') throw new Error('Lista de descobertas inválida.');
+    const page = result as Record<string, unknown>;
+    if (!Array.isArray(page.items) || page.next_cursor !== null && typeof page.next_cursor !== 'string') throw new Error('Lista de descobertas inválida.');
+    return { items: page.items.map(validateDiscovery), next_cursor: page.next_cursor as string | null };
+  },
+  discovery: async (id: string) => validateDiscovery(await request<unknown>(`/api/discoveries/${encodeURIComponent(id)}`, { cache: 'no-store' })),
+  runtime: () => request<{ agent_enabled: boolean; contest_first: boolean }>('/api/runtime'),
   registryPage: async (authority: string, validation: string, after: string | null, query: string) => {
     const params = new URLSearchParams({ authority, validation, q: query });
     if (after !== null) params.set('after', after);
