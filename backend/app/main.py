@@ -220,6 +220,9 @@ def collection_coverage(request: Request = None):
     for source in coverage['sources']:
         source['label'] = labels[source['source_id']]
     coverage['configured_sources'] = len(definitions)
+    from .search_coverage import search_coverage, discovery_health
+    coverage['search_coverage'] = search_coverage(REPO, definitions)
+    coverage['discovery_health'] = discovery_health(REPO)
     coverage['gaps'] = collection_gaps(definitions, statuses)
     if user is not None:
         preferences = REPO.get_region_preferences(user['id'])

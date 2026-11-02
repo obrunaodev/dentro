@@ -129,4 +129,12 @@ CREATE TABLE IF NOT EXISTS source_validation_tasks (
     source_id TEXT PRIMARY KEY REFERENCES registry_sources(id),
     next_check_at BIGINT NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS discovery_provider_state (
+    provider_key TEXT PRIMARY KEY, next_allowed_at BIGINT NOT NULL,
+    failures INTEGER NOT NULL DEFAULT 0, last_status INTEGER, last_error TEXT,
+    updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS discovery_provider_cache (
+    query_key TEXT PRIMARY KEY, body TEXT NOT NULL, fetched_at BIGINT NOT NULL
+);
 '''

@@ -475,8 +475,8 @@ class ProgressiveDocumentTest(unittest.TestCase):
         checkpoint = self.repo.source_checkpoint('fixture')
         with patch.dict(os.environ, {'DENTRO_MAX_PENDING_DOCUMENTS': '1'}):
             self.assertTrue(collection_pressure(self.repo)['paused'])
-            self.queue.enqueue('collection', 'pressure-test', {'source_id': 'fixture', 'mode': 'daily'})
-            job = self.queue.claim(['collection'])
+            self.queue.enqueue('document_links', 'pressure-test', {'source_id': 'fixture'})
+            job = self.queue.claim(['document_links'])
             self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'deferred')
         queued = self.queue.get('pressure-test')
         self.assertEqual(queued['attempts'], 0)

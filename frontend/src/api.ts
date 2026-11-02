@@ -58,6 +58,9 @@ export interface CatalogItem {
 }
 
 export interface CollectionCoverage {
+  search_coverage?: { configured: number; checked: number; unchecked: number; listing_complete: number; failed: number; national_coverage_verified: boolean };
+  discovery_health?: { targets: { status: string; targets: number }[];
+    providers: { provider_key: string; next_allowed_at: number; last_status: number | null; last_error: string | null }[] };
   candidate_admission?: { action: string; reason: string; count: number }[];
   snapshot_ready?: boolean;
   snapshot_updated_at?: number;

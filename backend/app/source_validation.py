@@ -17,7 +17,7 @@ from .job_queue import verify_lease
 from .pdf_text import ExtractionError, extract_pdf
 from .source_registry import SourceRegistry
 
-VALIDATOR_VERSION = 5
+VALIDATOR_VERSION = 6
 
 
 def validate_candidate(repo, source_id, lease):

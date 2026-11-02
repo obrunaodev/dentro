@@ -19,6 +19,7 @@ def initialize_discovery(repo, policy_path):
     _upgrade_validation_policy(repo, policy_path)
     _upgrade_institution_policy(repo, policy_path)
     _upgrade_archive_policy(repo, policy_path)
+    _upgrade_discovery_controls(repo, policy_path)
     policy = SourceRegistry(repo).dataset('discovery_policy.json')
     with repo.connection() as db:
         places = [dict(row) for row in db.execute('SELECT * FROM registry_territories')]
@@ -111,6 +112,12 @@ def validate_policy(policy):
             raise ValueError('Invalid discovery provider fields')
         if not public_url(provider['url']) or not isinstance(provider.get('locality_patterns'), dict) or not isinstance(provider.get('institution_patterns'), dict):
             raise ValueError('Invalid discovery provider configuration')
+        if 'minimum_interval_seconds' in provider and (type(provider['minimum_interval_seconds']) is not int
+                or not 1 <= provider['minimum_interval_seconds'] <= 86400):
+            raise ValueError('Invalid provider interval')
+        if 'batch_query' in provider and any(not isinstance(provider.get(key), str) or not provider[key]
+                for key in ('batch_query', 'batch_locality_pattern', 'municipality_path')):
+            raise ValueError('Incomplete provider batch mapping')
     _validate_directories(policy.get('official_directories', []))
     return policy
 
@@ -179,8 +186,29 @@ def _validate_directories(definitions):
                 or any(not isinstance(suffix, str) or not suffix.startswith('.') for suffix in entry['host_suffixes'])
                 or not isinstance(entry.get('exclude_labels'), str)):
             raise ValueError('Invalid official directory reader')
-        if entry['jurisdiction'] == 'state' and not isinstance(entry.get('state'), str):
+        if entry['jurisdiction'] in ('state', 'municipal') and not isinstance(entry.get('state'), str):
             raise ValueError('State directory requires explicit geography')
+
+
+def _upgrade_discovery_controls(repo, policy_path):
+    policy = SourceRegistry(repo).dataset('discovery_policy.json')
+    if policy.get('discovery_controls_version') == 1:
+        return
+    defaults = validate_policy(json.loads(Path(policy_path).read_bytes()))
+    templates = {item['id']: item for item in defaults['providers']}
+    for provider in policy['providers']:
+        template = templates.get(provider['id'], {})
+        for key in ('minimum_interval_seconds', 'batch_query', 'batch_locality_pattern', 'municipality_path'):
+            if key in template:
+                provider.setdefault(key, template[key])
+    known = {item['id'] for item in policy.get('official_directories', [])}
+    policy.setdefault('official_directories', []).extend(item for item in defaults.get('official_directories', [])
+                                                       if item['id'] not in known and item['jurisdiction'] == 'municipal')
+    policy['discovery_controls_version'] = 1
+    with repo.connection() as db:
+        db.execute("UPDATE reference_datasets SET payload=? WHERE name='discovery_policy.json'", (json.dumps(validate_policy(policy)),))
+        kind = repo._json_field(db, 'payload', 'kind')
+        db.execute(f"UPDATE discovery_targets SET next_check_at=0 WHERE {kind}='directory'")
 
 
 if __name__ == '__main__':

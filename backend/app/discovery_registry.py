@@ -25,9 +25,10 @@ class DiscoveryRegistry:
         if type(now) is not int or type(limit) is not int or not 1 <= limit <= 200:
             raise ValueError('Invalid discovery batch')
         with self.repo.connection() as db:
-            return [row['id'] for row in db.execute('''SELECT id FROM discovery_targets
+            kind = self.repo._json_field(db, 'payload', 'kind')
+            return [row['id'] for row in db.execute(f'''SELECT id FROM discovery_targets
                 WHERE next_check_at<=? AND status<>'source_known'
-                ORDER BY next_check_at,updated_at,id LIMIT ?''', (now, limit))]
+                ORDER BY CASE WHEN {kind}='directory' THEN 0 ELSE 1 END,next_check_at,updated_at,id LIMIT ?''', (now, limit))]
 
     def record(self, target_id, status, result, next_check_at, lease):
         """Fence an attempt's evidence and retry date with the executing job lease."""
@@ -73,5 +74,7 @@ def discovery_job(target_id, target_kind):
     if not isinstance(target_id, str) or not target_id or not isinstance(target_kind, str):
         raise ValueError('Invalid discovery routing target')
     institutional = target_kind in ('directory', 'institution')
+    if target_kind == 'directory':
+        return 'official_directory', 'official-directory:' + target_id
     return ('institution_discovery' if institutional else 'discovery',
             ('institution-discovery:' if institutional else 'discovery:') + target_id)

@@ -35,10 +35,11 @@ def _collect_batch(repo, source_id, collector, checkpoint, search_cursor=None, c
                      **({'followed_urls': repo.followed_publication_urls(source_id)} if collector is collect_configured else {}))
 
 
-def _run_source(repo, source_id, collector, job_lease=None, lookback_days=7):
+def _run_source(repo, source_id, collector, job_lease=None, lookback_days=7, inventory_only=False):
     requests = [item for item in repo.pending_collection_refreshes() if item['source_id'] == source_id]
     checkpoint = repo.source_checkpoint(source_id)
-    result = _collect_batch(repo, source_id, collector, checkpoint, force_refresh=bool(requests), lookback_days=lookback_days)
+    result = _collect_batch(repo, source_id, collector, checkpoint, force_refresh=bool(requests),
+                            lookback_days=lookback_days, inventory_only=inventory_only)
     repo.record_source_run(source_id, result, expected_checkpoint=checkpoint, job_lease=job_lease)
     if requests and result['status'] != 'failed':
         repo.complete_collection_refresh(source_id, max(item['requested_at'] for item in requests))
@@ -74,6 +75,10 @@ def next_check_at(result: dict) -> datetime:
     checked = _checked_time(result)
     if result['status'] == 'failed':
         return checked + timedelta(hours=1)
+    if result.get('metadata_only'):
+        listing_done = (result.get('search_batch', {}).get('listing_complete') is True
+                        and result['search_batch'].get('next_cursor') is None)
+        return checked + (timedelta(days=1) if listing_done else timedelta(seconds=60))
     deferred_until = _retained_backoff(result)
     if deferred_until is not None:
         return max(deferred_until, checked + timedelta(seconds=60))

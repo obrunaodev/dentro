@@ -27,8 +27,12 @@
   "providers": [
     {
       "id": "wikidata-official-websites",
+      "minimum_interval_seconds": 60,
       "url": "https://query.wikidata.org/sparql",
       "query": "SELECT DISTINCT ?website ?institution WHERE { $locality_pattern $institution_pattern ?institution wdt:P856 ?website. } LIMIT 5",
+      "batch_query": "SELECT DISTINCT ?website ?institution ?municipalityCode WHERE { $locality_pattern $institution_pattern ?institution wdt:P856 ?website. } LIMIT 5000",
+      "batch_locality_pattern": "?locality wdt:P1585 ?municipalityCode. FILTER(STRSTARTS(STR(?municipalityCode), \"$state_ibge_prefix\"))",
+      "municipality_path": "municipalityCode.value",
       "locality_patterns": {
         "municipal": "?locality wdt:P1585 \"$municipality_id\".",
         "state": "?locality wdt:P300 \"BR-$state\"."
@@ -98,6 +102,17 @@
     "formulario"
   ],
   "official_directories": [
+    {
+      "id": "municipal-government-directory-pr",
+      "url": "https://www.parana.pr.gov.br/Pagina/Sites-das-Prefeituras-e-Camaras-Municipais",
+      "jurisdiction": "municipal",
+      "state": "PR",
+      "branch": "executive",
+      "entry_tag": "body",
+      "host_suffixes": [".gov.br", ".leg.br"],
+      "exclude_labels": "^$",
+      "branch_markers": {"executive": "prefeituras", "legislative": "camaras"}
+    },
     {
       "id": "federal-executive-directory",
       "url": "https://www.gov.br/pt-br/orgaos-do-governo",

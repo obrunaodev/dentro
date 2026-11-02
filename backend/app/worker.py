@@ -55,7 +55,7 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
                 'document_classification': classify_archive, 'document_links_scan': scan_document_links}
     source_handlers = {'source_repair': repair_source, 'source_assessment': assess_source,
                        'source_validation': validate_candidate, 'coverage': check_source, 'discovery': discover_target,
-                       'institution_discovery': discover_target}
+                       'institution_discovery': discover_target, 'official_directory': discover_target}
     if not isinstance(job, dict) or job.get('kind') not in {*handlers, *source_handlers, 'collection', 'history', 'catalog_publish'}:
         raise ValueError('Unsupported worker job')
     if job['kind'] == 'catalog_publish':
@@ -68,7 +68,7 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
             request_snapshot(repo, snapshot_path)
         return result
     if job['kind'] in source_handlers:
-        key = 'target_id' if job['kind'] in ('discovery', 'institution_discovery') else 'source_id'
+        key = 'target_id' if job['kind'] in ('discovery', 'institution_discovery', 'official_directory') else 'source_id'
         return source_handlers[job['kind']](repo, job['payload'][key], job)
     if job['kind'] == 'history':
         if 'opportunity_id' in job['payload']:
@@ -90,7 +90,8 @@ def run_collection_job(repo, job, snapshot_path, collector):
             return None
         result = run_backfill_once(repo, source, collector, date.today(), job_lease=job)
     elif mode == 'daily':
-        result = _run_source(repo, source, collector, job_lease=job, lookback_days=job['payload'].get('lookback_days', 7))
+        result = _run_source(repo, source, collector, job_lease=job, lookback_days=job['payload'].get('lookback_days', 7),
+                             inventory_only=os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1')
     else:
         raise ValueError('Unsupported collection mode')
     if not enabled():
@@ -138,7 +139,7 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
         if job['kind'] in ('collection', 'history', 'document_links') and os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
             from .storage_pressure import collection_pressure
             pressure = collection_pressure(repo)
-            if pressure['paused']:
+            if pressure['paused'] and (job['kind'] != 'collection' or pressure['reason'] == 'archive_disk_reserve'):
                 queue.defer(job, pressure['reason'])
                 return 'deferred'
         if (os.environ.get('DENTRO_STAGED_LAYOUT') == '1'
@@ -252,7 +253,7 @@ def main():
     queue = JobQueue(repo)
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
     kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan', 'document_link_attach'], 'coverage': ['coverage'],
-             'discovery': ['discovery'], 'inventory': ['institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
+             'discovery': ['discovery'], 'inventory': ['official_directory', 'institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
              'research': ['research'],
              'extraction': ['document_resume', 'catalog_extraction', 'extraction', 'extraction_scan'],
              'layout': ['document_layout'], 'stage-validation': ['layout_validation'], 'ocr': ['document_ocr'], 'index': ['semantic_index'],
@@ -267,7 +268,8 @@ def main():
         while not stopping.is_set():
             running = _harvest(running)
             while len(running) < args.concurrency:
-                job = claim_preparation(queue, claims) if args.kind == 'extraction' else queue.claim(kinds)
+                job = (claim_preparation(queue, claims) if args.kind == 'extraction' else
+                       queue.claim(kinds, preferred_kind='official_directory' if args.kind == 'inventory' else None))
                 claims += 1
                 if job is None:
                     break

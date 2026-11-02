@@ -12,7 +12,7 @@ from .discovery_provider import public_https
 from .job_queue import verify_lease
 from .source_registry import SourceRegistry
 
-INVENTORY_VERSION = 2
+INVENTORY_VERSION = 3
 
 
 class DirectoryLinks(HTMLParser):
@@ -56,7 +56,7 @@ def directory_entries(body, definition):
                 or 'include_labels' in definition and not re.search(definition['include_labels'], normalized(label))):
             continue
         url = public_https(urljoin(definition['url'], href))
-        if url is None or not any(urlsplit(url).hostname.endswith(suffix) for suffix in definition['host_suffixes']):
+        if url is None:
             continue
         for name, pattern in definition.get('label_branches', {}).items():
             if re.search(pattern, normalized(label)):
@@ -77,6 +77,7 @@ def discover_directory(repo, target, policy, lease, previous=None):
     previous = {} if (previous is None or previous.get('complete_scan')
                       or previous.get('inventory_version') != INVENTORY_VERSION) else previous
     processed = set(previous.get('processed_detail_urls', []))
+    municipalities = _municipality_index(repo, definition)
     registry, identifiers, errors, requests = SourceRegistry(repo), list(previous.get('candidate_ids', [])), [], 0
     for item in entries:
         if definition.get('detail_pages'):
@@ -90,7 +91,11 @@ def discover_directory(repo, target, policy, lease, previous=None):
                 errors.append({'url': detail_url, 'error': type(exc).__name__})
                 continue
             processed.add(detail_url)
-        identity = _store_institution(repo, registry, item, definition, archive, digest, lease)
+        scoped = _municipal_scope(municipalities, item, definition)
+        if scoped is None:
+            errors.append({'url': item['url'], 'label': item['label'], 'error': 'MunicipalityIdentityUnresolved'})
+            continue
+        identity = _store_institution(repo, registry, item, scoped, archive, digest, lease)
         identifiers.append(identity)
     pending = [item['url'] for item in entries if definition.get('detail_pages') and item['url'] not in processed]
     return {'inventory_version': INVENTORY_VERSION, 'directory_url': definition['url'], 'archive_key': archive, 'sha256': digest,
@@ -101,7 +106,8 @@ def discover_directory(repo, target, policy, lease, previous=None):
 
 
 def _store_institution(repo, registry, item, definition, archive, digest, lease):
-    geo = {'jurisdiction': definition['jurisdiction'], 'state': definition.get('state'), 'municipality_id': None}
+    geo = {'jurisdiction': definition['jurisdiction'], 'state': definition.get('state'),
+           'municipality_id': definition.get('municipality_id')}
     identity = hashlib.sha256(json.dumps([item['url'], item['branch'], geo], sort_keys=True).encode()).hexdigest()[:24]
     candidate = {**item, 'id': identity, 'kind': 'institution', 'jurisdiction': definition['jurisdiction'],
         'geography': geo, 'provenance_url': item['directory_detail']['url'] if 'directory_detail' in item else definition['url'], 'status': 'discovered',
@@ -133,7 +139,24 @@ def _directory_website(item, definition, policy):
         url = public_https(urljoin(item['url'], href))
         if (url is not None and public_https(label.strip().rstrip('/')) == url.rstrip('/')
                 and identity in re.sub('[^a-z0-9]', '', urlsplit(url).hostname)
-                and urlsplit(url).hostname != urlsplit(definition['url']).hostname
-                and any(urlsplit(url).hostname.endswith(suffix) for suffix in definition['host_suffixes'])):
+                and urlsplit(url).hostname != urlsplit(definition['url']).hostname):
             return {**item, 'url': url, 'directory_detail': {'url': item['url'], 'sha256': digest, 'archive_key': archive}}
     raise ValueError('Directory detail has no identity-matched official website')
+
+
+def _municipality_index(repo, definition):
+    if definition['jurisdiction'] != 'municipal':
+        return {}
+    index = {}
+    with repo.connection() as db:
+        rows = db.execute("SELECT id,payload FROM registry_territories WHERE kind='municipal' AND state=?", (definition['state'],))
+        for row in rows:
+            index.setdefault(normalized(json.loads(row['payload'])['name']), []).append(row['id'])
+    return index
+
+
+def _municipal_scope(municipalities, item, definition):
+    if definition['jurisdiction'] != 'municipal':
+        return definition
+    matches = municipalities.get(normalized(item['label']), [])
+    return {**definition, 'municipality_id': matches[0]} if len(matches) == 1 else None

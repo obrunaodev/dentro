@@ -30,8 +30,8 @@ test('explains quarantine, separate vision waits, and automatic storage backpres
   assert.match(markup, /3 arquivos preservados para investigação/);
   assert.match(markup, /não são publicados como leitura concluída/);
   assert.match(markup, /Aguardando leitura visual: 2 documentos/);
-  assert.match(markup, /Novos downloads pausados/);
-  assert.match(markup, /retoma automaticamente/);
+  assert.match(markup, /Downloads de documentos pausados/);
+  assert.match(markup, /busca de publicações e metadados continua independentemente da fila de PDFs/);
   assert.equal(renderToStaticMarkup(React.createElement(DocumentProcessingNotices,
     { extraction: { statuses: [], failed_jobs: 0 } })), '');
 });

@@ -99,7 +99,8 @@ class SourceDiscoveryTest(unittest.TestCase):
 
     def provider_body(self, url='https://city.example.org'):
         return json.dumps({'results': {'bindings': [{'website': {'value': url},
-            'institution': {'value': 'http://www.wikidata.org/entity/Q1'}}]}}).encode()
+            'institution': {'value': 'http://www.wikidata.org/entity/Q1'},
+            'municipalityCode': {'value': '1100001'}}]}}).encode()
 
     def test_legacy_policy_gains_autonomous_discovery_without_replacing_limits(self):
         policy = self.registry.dataset('discovery_policy.json')

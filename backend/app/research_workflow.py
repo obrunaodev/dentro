@@ -163,7 +163,7 @@ def _queue_unreadable_sources(repo, entries, force):
         stale = validation.get('validator_version') != VALIDATOR_VERSION
         if not force and not stale and entry['id'] not in due:
             continue
-        key, payload = 'source_validation:' + entry['id'], {'source_id': entry['id']}
+        key, payload = 'source_validation:' + entry['id'], {'source_id': entry['id'], 'validator_version': VALIDATOR_VERSION}
         previous = queue.get(key)
         if previous and previous['state'] == 'dead':
             if not force and not stale and now - previous['updated_at'] < 86400:

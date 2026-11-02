@@ -744,7 +744,14 @@ class LocalRepository:
                 for item in retained:
                     inserted = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING rowid AS id',
                                           (run_id, encode_source_record(item))).fetchone()
-                    if any(doc.get('validation_policy') for doc in item.get('documents', [])):
+                    if result.get('metadata_only') and item.get('admission', {}).get('action') != 'exclude':
+                        from .linked_resources import register_link
+                        from collectors.documents import permitted_url
+                        root = item.get('document_url', item['url'])
+                        if not item.get('scope_excluded') and permitted_url(source_id, root, context=item):
+                            register_link(self, source_id, {**item, 'id': inserted['id']}, item['url'], root, transaction=db)
+                    if any(doc.get('validation_policy') or doc.get('status') == 'extracted'
+                           and doc.get('media_type') != 'application/pdf' for doc in item.get('documents', [])):
                         queue.enqueue('document_links_scan', f'documentlinkscan:{inserted["id"]}',
                             {'observation_id': inserted['id'], 'source_id': source_id}, priority=30, transaction=db)
             else:

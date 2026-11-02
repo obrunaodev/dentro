@@ -341,6 +341,8 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
               'url': source['url'], 'sha256': None, 'archive_key': None, 'observations': [],
               'geography': source['geography'], 'source_definition': source, 'sweep_complete': False,
               'limitation': 'Somente fontes e termos configurados; conclusão do lote não comprova cobertura de todas as instituições.'}
+    if inventory_only:
+        result['metadata_only'] = True
     try:
         cursor = search_window(source, search_cursor, lookback_days)
         observations = _listing(source, result, cursor, page_limit)

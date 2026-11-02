@@ -6,6 +6,21 @@ from app.source_discovery import _contest_archives
 
 
 class InstitutionInventoryTest(unittest.TestCase):
+    def test_evidenced_official_links_do_not_require_a_government_suffix(self):
+        definition = {'url': 'https://directory.gov.br', 'entry_tag': 'h3', 'branch': 'executive',
+                      'host_suffixes': ['.gov.br'], 'exclude_labels': '^$'}
+        body = b'<h3><a href="https://public-university.example.br">University</a></h3><h3><a href="https://public-company.com.br">Company</a></h3>'
+        self.assertEqual(len(directory_entries(body, definition)), 2)
+
+    def test_municipal_directory_requires_an_exact_unambiguous_city_identity(self):
+        from app.institution_inventory import _municipal_scope
+        definition = {'jurisdiction': 'municipal', 'state': 'AA'}
+        cities = {'cidade exemplo': ['1100001'], 'ambigua': ['1100002', '1100003']}
+        result = _municipal_scope(cities, {'label': 'Cidade Exemplo'}, definition)
+        self.assertEqual(result['municipality_id'], '1100001')
+        self.assertIsNone(_municipal_scope(cities, {'label': 'Unknown'}, definition))
+        self.assertIsNone(_municipal_scope(cities, {'label': 'Ambigua'}, definition))
+
     def test_directory_scope_and_funds_are_not_inferred_from_unrelated_links(self):
         definition = {'url': 'https://directory.gov.br', 'entry_tag': 'table',
             'host_suffixes': ['.gov.br', '.jus.br'], 'exclude_labels': r'^fundo\b',

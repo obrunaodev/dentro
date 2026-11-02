@@ -27,10 +27,14 @@ def resource_manifest(result):
         observe(page, '', 'listing')
     for publication in result['observations']:
         observe(publication, '', 'publication')
+        if result.get('metadata_only') and publication.get('admission', {}).get('action') != 'exclude':
+            observe({'url': publication.get('document_url', publication['url'])}, publication['url'], 'document')
         for child in publication.get('document_inventory', []):
             observe(child, child.get('discovered_from', publication['url']), child.get('kind', 'document'))
         for child in publication.get('documents', []):
             observe(child, child.get('discovered_from', publication['url']), child.get('kind', 'document'))
+            for link in [*child.get('linked_documents', []), *child.get('related_pages', [])]:
+                observe(link, child['url'], link.get('kind', 'document'))
     resources = sorted(entries.values(), key=lambda item: (item['parent_url'], item['url']))
     expected = {item['url'] for item in resources if item['parent_url']}
     downloaded = {item['url'] for item in resources if item.get('archive_key')}

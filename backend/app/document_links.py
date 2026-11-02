@@ -101,6 +101,12 @@ def _link_context(repo, payload, job):
         return None
     if row['source_id'] != payload['source_id']:
         raise ValueError('Deferred document source does not match its stored origin')
+    root = observation.get('document_url', observation['url'])
+    if (normalized_resource_url(payload['url']) == normalized_resource_url(root)
+            and payload['discovered_from'] == observation['url']
+            and permitted_url(payload['source_id'], root, context=observation)):
+        observation['source_authorities'] = list(observation.get('source_authorities', []))
+        return observation, row['checked_at']
     parent = next((doc for doc in observation.get('documents', []) if doc['url'] == payload['discovered_from']), None)
     if (parent is None or parent.get('status') != 'extracted'
             or parent.get('media_type') == 'application/pdf' and not parent.get('validation_policy')):
@@ -136,6 +142,8 @@ def _attach_document(repo, job, payload, observation, checked_at, document):
     if association is not None and association['status'] != 'matched_notice':
         document['relationship'] = 'unassociated'
     observation['documents'] = [doc for doc in observation.get('documents', []) if doc['url'] != document['url']] + [document]
+    if normalized_resource_url(payload['url']) == normalized_resource_url(observation.get('document_url', observation['url'])):
+        observation['discovery_cursor'] = None
     run_id = repo.record_source_run(payload['source_id'], {'source': payload['source_id'], 'status': 'partial',
         'checked_at': checked_at, 'collection_mode': 'reclassification',
         'reclassified_observation_id': payload['observation_id'], 'target_version': ASSESSMENT_VERSION,

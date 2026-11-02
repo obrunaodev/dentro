@@ -56,6 +56,47 @@ Build with `deploy/browser-worker.Dockerfile`, set `DENTRO_BROWSER_IMAGE` and
 
 ## Coverage limits
 
+### Independent discovery and download budgets
+
+With progressive extraction enabled, daily collection reads listing metadata and
+queues the observed original resources through `document_links`. A full pending-PDF
+budget pauses downloads, not listing enumeration. Low disk space still pauses both
+to protect PostgreSQL and the evidence archive. Downloaded HTML receives its own
+durable link scan; document attachment rechecks the publication's authority chain.
+
+Discovery request slots are shared by provider hostname in PostgreSQL. The default
+Wikidata interval is 60 seconds, with persisted HTTP status, Retry-After and bounded
+backoff. Municipal lookups share a cached state/power query for 24 hours and select
+only rows with the requested IBGE municipality code. A result at the query limit is
+explicitly marked as possibly truncated. A cached response is not proof of coverage.
+
+Known approved sites remain usable during provider cooldowns. Official directories
+have their own prioritized queue route, independent from locality requests. The
+reference policy includes Paraná's official prefeitura/câmara directory as another
+discovery input; its labels must match one unambiguous municipality in that state.
+Unmatched entries retain an explicit error. This addition does not map every state.
+
+Official directory links are candidates even when their domains lack a government
+suffix. Institution identity and source authority still require validation; social
+and private destinations remain excluded. Validator version 6 also accepts HTML's
+boolean `download` attribute. Dead validation jobs are retried after a validator
+upgrade, then subject to a 24-hour exhausted-job cooldown.
+
+`/api/coverage` reports configured sources with recorded listing checks, actual
+periods, failed checks and listing completion separately from PDFs and discovered
+sites. It explicitly reports `national_coverage_verified: false`.
+
+Increasing the PDF queue limit was considered and rejected: it would allow more
+downloads while leaving discovery coupled to the same backlog and increasing disk
+pressure. Independent metadata scheduling fixes that coupling directly.
+
+Verification for these controls: the combined discovery, document pipeline,
+scheduler, linked-resource and collector selection reported `Ran 200 tests` / `OK`
+against SQLite and an isolated PostgreSQL instance. A final focused PostgreSQL and
+discovery selection reported `Ran 49 tests` / `OK`; the metadata-only daily schedule
+check reported `Ran 1 test` / `OK`. Frontend output was `tests 46`, `pass 46`,
+`fail 0`; production build and TypeScript completed successfully.
+
 The inventory is not a verified mapping of every Brazilian publisher or organizer.
 Reader success, discovered publications and complete historical enumeration remain
 different measurements. Paginated APIs and forms still require tested declarative

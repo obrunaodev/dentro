@@ -16,6 +16,14 @@ from app.scheduler import (CollectionWorker, initial_backfill, next_check_at, ru
 
 
 class SchedulerTest(unittest.TestCase):
+    def test_completed_metadata_listing_stays_daily_while_documents_are_pending(self):
+        result = {'status': 'partial', 'checked_at': '2026-10-31T12:00:00Z',
+                  'metadata_only': True, 'sweep_complete': False,
+                  'search_batch': {'listing_complete': True, 'next_cursor': None}}
+        self.assertEqual(next_check_at(result), datetime(2026, 11, 1, 12, tzinfo=timezone.utc))
+        result['search_batch']['next_cursor'] = {'page': 2}
+        self.assertEqual(next_check_at(result), datetime(2026, 10, 31, 12, 1, tzinfo=timezone.utc))
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)

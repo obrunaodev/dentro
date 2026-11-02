@@ -24,7 +24,7 @@ def discover_target(repo, target_id, lease):
         return None
     target = stored['payload']
     kind, key = discovery_job(target_id, target['kind'])
-    if lease['kind'] == 'discovery' and kind == 'institution_discovery':
+    if lease['kind'] == 'discovery' and kind in ('institution_discovery', 'official_directory'):
         if stored['next_check_at'] <= int(time.time()):
             from .job_queue import JobQueue
             JobQueue(repo).enqueue(kind, key, {'target_id': target_id}, priority=10)
@@ -41,7 +41,7 @@ def discover_target(repo, target_id, lease):
     if any(state['pending'] for state in frontiers):
         websites, evidence, errors = [state['website'] for state in frontiers if state['pending']], [], []
     else:
-        websites, evidence, errors = _find_websites(target, policy)
+        websites, evidence, errors = _find_websites(target, policy, repo)
         frontiers = [{'website': website, 'pending': [[website['url'], 0]], 'seen': []}
                      for website in websites[:policy['max_websites']]]
     result = {'provider_evidence': evidence, 'pages': [], 'visited_urls': [], 'candidate_ids': [],
@@ -52,31 +52,52 @@ def discover_target(repo, target_id, lease):
             break
     status = 'needs_review' if result['candidate_ids'] else 'blocked' if result['errors'] and not result['pages'] else 'unresolved'
     delay = policy['review_retry_seconds'] if status == 'needs_review' else policy['failure_retry_seconds'] if status == 'blocked' else policy['unresolved_retry_seconds']
+    retry_times = [error['retry_at'] for error in result['errors'] if error.get('retry_at')]
+    if retry_times and not result['pages']:
+        delay = max(60, min(retry_times) - int(time.time()))
     if result.get('candidates_deferred') or any(state['pending'] for state in result['frontiers']):
         delay = policy['failure_retry_seconds'] if result['errors'] and not result['pages'] else 60
     targets.record(target_id, status, result, int(time.time()) + delay, lease)
     return {'status': status, 'target': target_id, 'candidates': len(result['candidate_ids'])}
 
 
-def _find_websites(target, policy):
+def _find_websites(target, policy, repo=None):
     websites = [{'url': public_https(url), 'provenance_url': public_https(url)} for url in target['initial_urls']]
     websites = [site for site in websites if site['url']]
     if target['kind'] == 'institution' and websites:
         # Verified institution roots already supply a starting point; external lookup adds no authority.
         return list({site['url']: site for site in websites}.values()), [], []
+    if repo is not None:
+        websites.extend(_registry_websites(repo, target))
     evidence, errors = [], []
     for provider in policy['providers']:
         try:
-            found, trace = provider_websites(target, provider, policy['request_timeout_seconds'])
+            found, trace = provider_websites(target, provider, policy['request_timeout_seconds'], **({'repo': repo} if repo is not None else {}))
             websites.extend(found)
             if trace is not None:
                 evidence.append(trace)
         except (OSError, URLError, ValueError, KeyError, TypeError) as exc:
-            errors.append({'stage': 'provider', 'provider': provider['id'], 'error': type(exc).__name__})
+            errors.append({'stage': 'provider', 'provider': provider['id'], 'error': type(exc).__name__,
+                           'http_status': getattr(exc, 'code', None), 'retry_at': getattr(exc, 'retry_at', None),
+                           'message': str(getattr(exc, 'reason', exc))[:300]})
         finally:
             time.sleep(policy['request_interval_seconds'])
     unique = {site['url']: site for site in websites}
     return list(unique.values()), evidence, errors
+
+
+def _registry_websites(repo, target):
+    if target['kind'] not in ('municipal', 'state'):
+        return []
+    clause = 'municipality_id=?' if target['kind'] == 'municipal' else 'municipality_id IS NULL'
+    values = (target['municipality_id'],) if target['kind'] == 'municipal' else ()
+    with repo.connection() as db:
+        rows = db.execute("SELECT payload FROM registry_sources WHERE jurisdiction=? AND state=? AND " + clause +
+                          " AND authority_status IN ('approved','seeded') ORDER BY CASE WHEN branch=? THEN 0 ELSE 1 END,id LIMIT 5",
+                          (target['jurisdiction'], target['state'], *values, target['branch']))
+        entries = [json.loads(row['payload']) for row in rows]
+    return [{'url': entry['url'], 'provenance_url': entry['provenance_url'],
+             'registry_id': entry['id']} for entry in entries if public_https(entry['url'])]
 
 
 def _explore_website(registry, target_id, target, website, policy, lease, result):
@@ -175,8 +196,7 @@ def _linked_institutions(parent, body, policy):
     found = []
     for href, label, _ in parser.links:
         url = public_https(urljoin(parent['url'], href))
-        if (url is None or not re.search(policy['institution_label_pattern'], normalized(label))
-                or not any(urlsplit(url).hostname.endswith(suffix) for suffix in policy['institution_host_suffixes'])):
+        if url is None or not re.search(policy['institution_label_pattern'], normalized(label)):
             continue
         found.append({'id': hashlib.sha256((url + parent['id']).encode()).hexdigest()[:24],
             'label': label, 'url': url, 'kind': 'institution', 'jurisdiction': parent['jurisdiction'],

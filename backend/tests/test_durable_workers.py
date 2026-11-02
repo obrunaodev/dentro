@@ -37,6 +37,48 @@ class DurableWorkerTest(unittest.TestCase):
         self.queue.enqueue('collection', 'collection:' + source, {'source_id': source, 'mode': 'daily'})
         return self.queue.claim(['collection'])
 
+    def test_full_pdf_queue_does_not_stop_metadata_collection(self):
+        with self.repo.connection() as db:
+            db.execute('''INSERT INTO extraction_documents(archive_key,job_key,document,status,updated_at)
+                VALUES ('pending','pending','{}','pending',0)''')
+        seen = []
+        def listing(source, **options):
+            seen.append(options)
+            return {**self.result(source), 'metadata_only': True,
+                    'search_batch': {'listing_complete': True, 'next_cursor': None}}
+        with patch.dict('os.environ', {'DENTRO_PROGRESSIVE_EXTRACTION': '1',
+                'DENTRO_MAX_PENDING_DOCUMENTS': '1', 'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
+            job = self.collection_job()
+            self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot, listing), 'succeeded')
+        self.assertTrue(seen[0]['inventory_only'])
+        self.assertEqual(seen[0]['document_limit'], 0)
+        self.assertEqual(seen[0]['pending_observations'], [])
+
+    def test_metadata_root_enters_authorized_shared_download_queue(self):
+        from app.document_links import collect_document_link, attach_document_link
+        source = configured_targets(self.repo, self.owner)[0]
+        url = 'https://publisher.example.org/concurso/1'
+        observation = {'url': url, 'title': 'Concurso público 01/2026', 'source_definition': source,
+                       'discovery_cursor': {'pending': [url]},
+                       'admission': {'action': 'inspect', 'reason': 'metadata_incomplete'}}
+        with patch.dict('os.environ', {'DENTRO_PROGRESSIVE_EXTRACTION': '1',
+                'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
+            self.repo.record_source_run(source['id'], {**self.result(source['id']), 'metadata_only': True,
+                                                       'observations': [observation]})
+            job = self.queue.claim(['document_links'])
+            self.assertEqual(job['payload']['url'], url)
+            rejected = {**job, 'payload': {**job['payload'], 'url': 'https://youtube.com/unrelated'}}
+            with self.assertRaises(ValueError):
+                collect_document_link(self.repo, rejected)
+            with patch('collectors.documents.fetch', return_value=b'<html><body>Concurso publico edital com informacoes oficiais.</body></html>'):
+                self.assertEqual(collect_document_link(self.repo, job)['downloaded'], 1)
+            attachment = self.queue.claim(['document_link_attach'])
+            self.assertIsNotNone(attachment)
+            result = attach_document_link(self.repo, attachment)
+            stored = self.repo.source_observations(result['run_id'])[0]
+            self.assertIsNone(stored['discovery_cursor'])
+            self.assertIsNotNone(self.queue.claim(['document_links_scan']))
+
     def test_producer_and_consumer_share_only_persistent_job_state(self):
         self.assertEqual(len(dispatch(self.repo)), 4)
         self.assertEqual(dispatch(self.repo), [])

@@ -6,6 +6,12 @@ from collectors.protocols import parse_html
 
 
 class PublicationResourceTest(unittest.TestCase):
+    def test_boolean_download_attribute_is_valid_html_not_a_parser_error(self):
+        body = b'<a href="/edital.pdf" download>Edital</a><a href="/arquivo" download="edital.pdf">Edital</a>'
+        result = publication_resources('https://publisher.example.org/', body)
+        self.assertEqual([item['url'] for item in result],
+                         ['https://publisher.example.org/edital.pdf', 'https://publisher.example.org/arquivo'])
+
     def test_viewers_resolve_literal_encoded_pdf_addresses_and_deduplicate(self):
         body = b'<a href="/viewer?file=%2Fdocs%2Fedital.pdf">Edital</a><a href="/docs/edital.pdf">Edital completo</a>'
         result = publication_resources('https://publisher.example.org/', body)

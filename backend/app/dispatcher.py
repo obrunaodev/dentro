@@ -81,6 +81,7 @@ def dispatch(repo, now=None):
 
 def dispatch_discovery(repo, queue, now):
     """Keep unresolved geographic research and pending protocol checks on a separate consumer queue."""
+    from .source_validation import VALIDATOR_VERSION
     jobs = []
     for target_id in DiscoveryRegistry(repo).due(now):
         target = DiscoveryRegistry(repo).get(target_id)
@@ -89,12 +90,23 @@ def dispatch_discovery(repo, queue, now):
         if job:
             jobs.append(job)
     with repo.connection() as db:
-        sources = [row['source_id'] for row in db.execute('''SELECT task.source_id FROM source_validation_tasks task
+        version = repo._json_field(db, 'job.payload', 'validator_version')
+        sources = [row['source_id'] for row in db.execute(f'''SELECT task.source_id FROM source_validation_tasks task
             JOIN registry_sources source ON source.id=task.source_id
+            LEFT JOIN worker_jobs job ON job.job_key='source_validation:' || task.source_id
             WHERE task.next_check_at<=? AND source.authority_status IN ('pending','approved','seeded')
-            ORDER BY task.next_check_at,task.source_id LIMIT 20''', (now,))]
+            AND (job.state IS NULL OR job.state<>'dead' OR job.updated_at<=?
+                 OR COALESCE(CAST({version} AS INTEGER),0)<>?)
+            ORDER BY task.next_check_at,task.source_id LIMIT 20''', (now, now - 86400, VALIDATOR_VERSION))]
     for source_id in sources:
-        job = queue.enqueue('source_validation', 'source_validation:' + source_id, {'source_id': source_id}, priority=0)
+        key = 'source_validation:' + source_id
+        payload = {'source_id': source_id, 'validator_version': VALIDATOR_VERSION}
+        previous = queue.get(key)
+        if previous and previous['state'] == 'dead' and (previous['payload'].get('validator_version') != VALIDATOR_VERSION
+                or now - previous['updated_at'] >= 86400):
+            queue.retry(previous['id'])
+            queue.promote(key, payload)
+        job = queue.enqueue('source_validation', key, payload, priority=0)
         if job:
             jobs.append(job)
     return jobs

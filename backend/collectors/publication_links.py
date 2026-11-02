@@ -50,7 +50,9 @@ class ResourceFields(HTMLParser):
                 return
         attrs = dict(attributes)
         fields = {'input': 'value', 'iframe': 'src', 'embed': 'src', 'object': 'data'}
-        if tag == 'a' and attrs.get('href') and (attrs.get('type') == 'application/pdf' or attrs.get('download', '').lower().endswith('.pdf')):
+        download = attrs.get('download')
+        if tag == 'a' and attrs.get('href') and (attrs.get('type') == 'application/pdf'
+                or isinstance(download, str) and download.lower().endswith('.pdf')):
             self.resources.append((attrs['href'], 'Baixar PDF publicado'))
         if tag in fields and attrs.get(fields[tag]):
             self.resources.append((attrs[fields[tag]], attrs.get('title', attrs.get('aria-label', 'Arquivo publicado'))))

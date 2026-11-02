@@ -43,6 +43,24 @@ class SourceInventoryTest(unittest.TestCase):
         second = resource_manifest({**self.result, 'source': 'other-user-query'})['resources']
         self.assertEqual([row['id'] for row in first], [row['id'] for row in second])
 
+    def test_metadata_root_is_pending_and_listing_completion_is_separate(self):
+        result = resource_manifest({**self.result, 'metadata_only': True})
+        self.assertIn('https://publisher.org.br/contest', result['pending_download_urls'])
+        self.assertTrue(result['listing_complete'])
+        self.assertFalse(result['collection_complete'])
+
+    def test_search_coverage_reports_actual_periods_and_unchecked_sources(self):
+        from app.search_coverage import search_coverage
+        self.repo.record_source_run('dynamic-source', self.result)
+        definitions = [{'id': 'dynamic-source'}, {'id': 'unchecked'}]
+        result = search_coverage(self.repo, definitions)
+        self.assertEqual((result['checked'], result['unchecked'], result['listing_complete']), (1, 1, 1))
+        self.assertEqual(result['checks'][0]['window']['start_date'], '2021-11-01')
+        self.assertFalse(result['national_coverage_verified'])
+        self.repo.record_source_run('dynamic-source', {**self.result, 'status': 'failed', 'observations': []})
+        result = search_coverage(self.repo, definitions)
+        self.assertEqual((result['failed'], result['listing_complete']), (1, 0))
+
     def test_invalid_manifest_rolls_back_run_and_checkpoint_together(self):
         self.result['observations'][0]['document_inventory'][0]['url'] = 'https://127.0.0.1/private'
         with self.assertRaises(ValueError):

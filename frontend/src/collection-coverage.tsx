@@ -45,6 +45,8 @@ export function CollectionCoverage({ onCatalogChange, catalogRevision, preferenc
       <div><strong>{coverage.published_contests}</strong><span>CONCURSOS NO CATÁLOGO</span></div>
     </div>
     <p>A coleta consulta suas fontes cadastradas e os links oficiais observados nelas. Cada concurso reúne as evidências confirmadas nas fontes; os números não comprovam cobertura de todos os órgãos.</p>
+    {coverage.search_coverage && <p>Busca nas fontes configuradas: {coverage.search_coverage.checked} de {coverage.search_coverage.configured} com consulta registrada · {coverage.search_coverage.listing_complete} com paginação concluída na última consulta · {coverage.search_coverage.unchecked} ainda sem consulta · {coverage.search_coverage.failed} com falha. Isso não comprova cobertura nacional.</p>}
+    {coverage.discovery_health?.providers.filter(provider => provider.last_status === 429).map(provider => <p role="status" key={provider.provider_key}>Descoberta de sites limitada pelo provedor {provider.provider_key}: HTTP 429. Nova tentativa permitida a partir de {new Date(provider.next_allowed_at * 1000).toLocaleString('pt-BR')}; a descoberta pelos portais oficiais conhecidos continua.</p>)}
     {coverage.snapshot_updated_at !== undefined && <p>Resumo de cobertura atualizado em {new Date(coverage.snapshot_updated_at * 1000).toLocaleString('pt-BR')}. A leitura dos PDFs é acompanhada separadamente.</p>}
     {coverage.candidate_admission && <p>Triagem do acervo compartilhado: {coverage.candidate_admission.filter(item => item.action === 'exclude').reduce((sum, item) => sum + item.count, 0)} registros dispensaram expansão de documentos por prazo, situação ou data. Metadados incompletos continuam para inspeção; esses números não representam concursos ativos.</p>}
     {coverage.extraction && <div aria-label="Processamento de PDFs">
@@ -75,7 +77,7 @@ export function DocumentProcessingNotices({ extraction }: { extraction: NonNulla
   return <>
     {!!extraction.pipeline?.some(item => item.state === 'quarantined') && <p role="status">{extraction.pipeline.filter(item => item.state === 'quarantined').reduce((sum, item) => sum + item.documents, 0)} arquivos preservados para investigação: os métodos de extração não passaram na validação automática. Esses arquivos não são publicados como leitura concluída.</p>}
     {!!extraction.pipeline?.some(item => item.state === 'waiting_vision') && <p>Aguardando leitura visual: {extraction.pipeline.filter(item => item.state === 'waiting_vision').reduce((sum, item) => sum + item.documents, 0)} documentos. O processamento dos demais arquivos continua.</p>}
-    {extraction.download_pressure?.paused && <p role="status">Novos downloads pausados por limite de armazenamento ou de documentos pendentes. A extração continua; a coleta retoma automaticamente quando houver capacidade.</p>}
+    {extraction.download_pressure?.paused && <p role="status">Downloads de documentos pausados por limite de armazenamento ou de documentos pendentes. A extração continua. Com espaço disponível, a busca de publicações e metadados continua independentemente da fila de PDFs.</p>}
   </>;
 }
 
