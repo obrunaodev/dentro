@@ -14,6 +14,18 @@ FIXTURES = Path(__file__).resolve().parents[2] / 'tests/fixtures/collectors'
 
 
 class OCRTest(unittest.TestCase):
+    def test_literal_quotes_do_not_merge_tesseract_word_rows(self):
+        from app.pdf_ocr import _recognized_lines
+        data = b'page_num\tblock_num\tpar_num\tline_num\tconf\ttext\n1\t1\t1\t1\t80\t"\n1\t1\t1\t1\t90\tAnalista\n'
+        self.assertEqual(_recognized_lines(data), ('" Analista', 85.0))
+
+    def test_oversized_word_becomes_a_recoverable_ocr_validation_error(self):
+        import csv
+        from app.pdf_ocr import _recognized_lines
+        data = b'page_num\tblock_num\tpar_num\tline_num\tconf\ttext\n1\t1\t1\t1\t80\t' + b'A' * (csv.field_size_limit() + 1)
+        with self.assertRaisesRegex(ValueError, 'Malformed OCR word data'):
+            _recognized_lines(data)
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

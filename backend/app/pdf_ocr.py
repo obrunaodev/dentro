@@ -21,18 +21,23 @@ def page_needs_ocr(text):
 
 def _recognized_lines(output):
     lines, confidences = {}, []
-    for row in csv.DictReader(io.StringIO(output.decode('utf-8')), delimiter='\t'):
-        if any(not isinstance(row.get(field), str) for field in ('text', 'conf', 'page_num', 'block_num', 'par_num', 'line_num')):
-            raise ValueError('Malformed OCR word data')
-        text = row['text'].strip()
-        confidence = float(row['conf'])
-        if not math.isfinite(confidence) or not -1 <= confidence <= 100:
-            raise ValueError('Invalid OCR confidence')
-        if not text or confidence < 0:
-            continue
-        key = tuple(row[field] for field in ('page_num', 'block_num', 'par_num', 'line_num'))
-        lines.setdefault(key, []).append(text)
-        confidences.append(confidence)
+    try:
+        # Tesseract writes literal quotes in TSV words; CSV quoting would merge
+        # subsequent lines into one field and can exceed the parser's field limit.
+        for row in csv.DictReader(io.StringIO(output.decode('utf-8')), delimiter='\t', quoting=csv.QUOTE_NONE):
+            if any(not isinstance(row.get(field), str) for field in ('text', 'conf', 'page_num', 'block_num', 'par_num', 'line_num')):
+                raise ValueError('Malformed OCR word data')
+            text = row['text'].strip()
+            confidence = float(row['conf'])
+            if not math.isfinite(confidence) or not -1 <= confidence <= 100:
+                raise ValueError('Invalid OCR confidence')
+            if not text or confidence < 0:
+                continue
+            key = tuple(row[field] for field in ('page_num', 'block_num', 'par_num', 'line_num'))
+            lines.setdefault(key, []).append(text)
+            confidences.append(confidence)
+    except csv.Error as error:
+        raise ValueError('Malformed OCR word data: ' + str(error)) from error
     return '\n'.join(' '.join(words) for words in lines.values()), (sum(confidences) / len(confidences) if confidences else 0)
 
 
