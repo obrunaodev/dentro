@@ -17,6 +17,15 @@ class LinkedResourceTest(unittest.TestCase):
         self.origin = {'id': 1, 'url': 'https://publisher.example.org/concurso/1'}
         self.parent = self.origin['url'] + '/autorizacao.pdf'
         self.document = {'url': self.url, 'archive_key': 'source/' + 'a' * 64, 'sha256': 'a' * 64}
+        self._origins()
+
+    def _origins(self):
+        with self.repo.connection() as db:
+            db.execute("INSERT INTO source_runs(id,source_id,status,checked_at,result) VALUES (1,'source','success','2026-11-02','{}')")
+            db.execute("INSERT INTO source_runs(id,source_id,status,checked_at,result) VALUES (2,'other-source','success','2026-11-02','{}')")
+            for number in range(1, 5):
+                db.execute('INSERT INTO source_observations(rowid,run_id,payload) VALUES (?,?,?)',
+                           (number, 2 if number == 4 else 1, '{}'))
 
     def test_normalization_preserves_query_semantics_and_path_case(self):
         self.assertEqual(normalized_resource_url('https://PUBLISHER.example.org:443/a%2fb.PDF?x=2&x=1#p=3'),
@@ -67,15 +76,28 @@ class LinkedResourceTest(unittest.TestCase):
         with self.repo.connection() as db:
             self.assertIsNone(db.execute('SELECT document FROM linked_resources').fetchone()['document'])
 
-    def test_daily_recheck_and_source_isolation(self):
+    def test_daily_recheck_is_shared_across_sources(self):
         register_link(self.repo, 'source', self.origin, self.parent, self.url)
         job = self.queue.claim(['document_links']); store_linked_resource(self.repo, job, self.document); self.queue.finish(job)
         with self.repo.connection() as db:
             db.execute('UPDATE linked_resources SET checked_at=0')
         self.assertEqual(register_link(self.repo, 'source', self.origin, self.parent, self.url), 1)
-        self.assertEqual(register_link(self.repo, 'other-source', self.origin, self.parent, self.url), 1)
+        self.assertEqual(register_link(self.repo, 'other-source', {**self.origin, 'id': 4}, self.parent, self.url), 0)
         with self.repo.connection() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resources').fetchone()['n'], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resources').fetchone()['n'], 1)
+
+    def test_shared_download_preserves_attachment_source(self):
+        register_link(self.repo, 'source', self.origin, self.parent, self.url)
+        register_link(self.repo, 'other-source', {**self.origin, 'id': 4}, self.parent, self.url)
+        fetch = self.queue.claim(['document_links'])
+        store_linked_resource(self.repo, fetch, self.document)
+        sources = []
+        for _ in range(2):
+            attach = self.queue.claim(['document_link_attach'])
+            payload, _ = attachment_resource(self.repo, attach)
+            sources.append(payload['source_id'])
+            self.queue.finish(attach)
+        self.assertEqual(sorted(sources), ['other-source', 'source'])
 
     def test_new_collection_clock_bypasses_fresh_resource_cache(self):
         import time
@@ -112,6 +134,7 @@ class PostgresLinkedResourceTest(LinkedResourceTest):
             db.execute(f'CREATE SCHEMA {schema}')
         self.repo = PostgresRepository(make_conninfo(base, options=f'-csearch_path={schema}'))
         self.queue = JobQueue(self.repo)
+        self._origins()
 
     def test_concurrent_origins_schedule_only_one_fetch(self):
         from concurrent.futures import ThreadPoolExecutor
@@ -119,7 +142,7 @@ class PostgresLinkedResourceTest(LinkedResourceTest):
         barrier = Barrier(4)
         def schedule(number):
             barrier.wait()
-            return register_link(self.repo, 'source', {'id': number, 'url': self.origin['url'] + str(number)},
+            return register_link(self.repo, 'other-source' if number == 4 else 'source', {'id': number, 'url': self.origin['url'] + str(number)},
                                  self.parent, target)
         with ThreadPoolExecutor(max_workers=4) as executor:
             for batch in range(10):
@@ -139,3 +162,34 @@ class PostgresLinkedResourceTest(LinkedResourceTest):
                           self.parent, self.url)
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resource_origins').fetchone()['n'], 2)
+
+    def test_legacy_duplicates_merge_without_losing_provenance_or_cached_content(self):
+        import json
+        from app.download_recovery import consolidate_downloads
+        a, b = 'a' * 64, 'b' * 64
+        with self.repo.connection() as db:
+            for key, source in ((a, 'source'), (b, 'other-source')):
+                db.execute('INSERT INTO linked_resources(resource_key,source_id,url) VALUES (?,?,?)', (key, source, self.url))
+            db.execute('UPDATE linked_resources SET document=?,checked_at=100 WHERE resource_key=?', (json.dumps(self.document), b))
+            db.execute('INSERT INTO linked_resource_origins VALUES (?,?,?,?,?)', ('first', a, 1, self.origin['url'], self.parent))
+            db.execute('INSERT INTO linked_resource_origins VALUES (?,?,?,?,?)', ('second', b, 4, self.origin['url'], self.parent))
+        for key in (a, b):
+            self.queue.enqueue('document_links', 'documenturl:' + key, {'resource_key': key, 'url': self.url})
+        self.queue.enqueue('document_link_attach', 'old-attachment', {'resource_key': b, 'origin_key': 'second'})
+        result = consolidate_downloads(self.repo, apply=True)
+        self.assertEqual(result['duplicate_fetches_cancelled'], 1)
+        self.assertEqual(result['origins_moved'], 1)
+        self.assertEqual(self.queue.get('documenturl:' + b)['state'], 'cancelled')
+        self.assertEqual(self.queue.get('old-attachment')['payload']['resource_key'], a)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resources').fetchone()['n'], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resource_origins').fetchone()['n'], 2)
+            self.assertEqual(db.execute('SELECT checked_at FROM linked_resources WHERE resource_key=?', (a,)).fetchone()['checked_at'], 100)
+        self.assertEqual(consolidate_downloads(self.repo, apply=True)['duplicate_fetches_cancelled'], 0)
+
+    def test_legacy_recovery_refuses_active_download_leases(self):
+        from app.download_recovery import consolidate_downloads
+        self.queue.enqueue('document_links', 'live', {})
+        self.queue.claim(['document_links'])
+        with self.assertRaises(RuntimeError):
+            consolidate_downloads(self.repo, apply=True)

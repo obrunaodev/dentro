@@ -22,21 +22,27 @@ def normalized_resource_url(url):
 
 
 def register_link(repo, source_id, observation, parent_url, url, transaction=None, refresh_after=0):
-    """Record provenance and atomically schedule one fetch per source and normalized URL."""
+    """Share a URL fetch while retaining source-specific publication origins."""
     from contextlib import nullcontext
     if (not isinstance(source_id, str) or not isinstance(observation, dict)
             or type(observation.get('id')) is not int or not isinstance(observation.get('url'), str)
             or not isinstance(parent_url, str) or type(refresh_after) is not int or refresh_after < 0):
         raise ValueError('Invalid linked resource origin')
     url = normalized_resource_url(url)
-    key = hashlib.sha256(json.dumps([source_id, url]).encode()).hexdigest()
-    notice = [observation.get('institution'), observation.get('notice_identifiers', []),
-              observation.get('diary_origin', {}).get('act_url')]
-    origin = hashlib.sha256(json.dumps([key, observation['url'], parent_url, notice], sort_keys=True).encode()).hexdigest()
     queue, now = JobQueue(repo), int(time.time())
     with (repo.connection() if transaction is None else nullcontext(transaction)) as db:
         if not hasattr(db, 'raw') and not db.in_transaction:
             db.execute('BEGIN IMMEDIATE')
+        if hasattr(db, 'raw'):
+            # The URL may not have a row yet; a row lock alone cannot serialize first registration.
+            db.execute('SELECT pg_advisory_xact_lock(?)',
+                       (int.from_bytes(hashlib.sha256(url.encode()).digest()[:8], 'big', signed=True),))
+        existing = db.execute('SELECT resource_key FROM linked_resources WHERE url=? ORDER BY resource_key LIMIT 1',
+                              (url,)).fetchone()
+        key = existing['resource_key'] if existing else hashlib.sha256(url.encode()).hexdigest()
+        notice = [observation.get('institution'), observation.get('notice_identifiers', []),
+                  observation.get('diary_origin', {}).get('act_url')]
+        origin = hashlib.sha256(json.dumps([key, source_id, observation['url'], parent_url, notice], sort_keys=True).encode()).hexdigest()
         db.execute('''INSERT INTO linked_resources(resource_key,source_id,url) VALUES (?,?,?)
             ON CONFLICT DO NOTHING''', (key, source_id, url))
         locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
@@ -74,8 +80,7 @@ def store_linked_resource(repo, job, document):
         # Use the same resource/job lock order as registration to avoid lock inversion.
         locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         resource = db.execute('SELECT * FROM linked_resources WHERE resource_key=?' + locking, (key,)).fetchone()
-        if (resource is None or resource['source_id'] != payload.get('source_id')
-                or resource['url'] != normalized_resource_url(document.get('url'))
+        if (resource is None or resource['url'] != normalized_resource_url(document.get('url'))
                 or resource['url'] != normalized_resource_url(payload.get('url'))):
             raise ValueError('Fetched content does not match its resource')
         verify_lease(db, job)
@@ -95,8 +100,9 @@ def attachment_resource(repo, job):
         raise ValueError('Invalid resource attachment')
     with repo.connection() as db:
         verify_lease(db, job)
-        row = db.execute('''SELECT o.observation_id,o.parent_url,r.source_id,r.url,r.document
+        row = db.execute('''SELECT o.observation_id,o.parent_url,s.source_id,r.url,r.document
             FROM linked_resource_origins o JOIN linked_resources r ON r.resource_key=o.resource_key
+            JOIN source_observations p ON p.rowid=o.observation_id JOIN source_runs s ON s.id=p.run_id
             WHERE o.origin_key=? AND r.resource_key=?''',
             (payload['origin_key'], payload['resource_key'])).fetchone()
     if row is None or row['document'] is None:

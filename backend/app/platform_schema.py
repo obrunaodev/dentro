@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS linked_resource_origins (
     origin_key TEXT PRIMARY KEY, resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key),
     observation_id BIGINT NOT NULL, publication_url TEXT NOT NULL, parent_url TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS linked_resource_url ON linked_resources(url,resource_key);
 CREATE INDEX IF NOT EXISTS linked_resource_origin_resource ON linked_resource_origins(resource_key);
 CREATE TABLE IF NOT EXISTS catalog_dirty (
     opportunity_id TEXT PRIMARY KEY REFERENCES opportunities(id), generation BIGINT NOT NULL, updated_at BIGINT NOT NULL
