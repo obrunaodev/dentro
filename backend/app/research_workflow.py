@@ -166,9 +166,11 @@ def _queue_unreadable_sources(repo, entries, force):
         key, payload = 'source_validation:' + entry['id'], {'source_id': entry['id'], 'validator_version': VALIDATOR_VERSION}
         previous = queue.get(key)
         if previous and previous['state'] == 'dead':
-            if not force and not stale and now - previous['updated_at'] < 86400:
+            same_validator = previous['payload'].get('validator_version') == VALIDATOR_VERSION
+            if not force and same_validator and now - previous['updated_at'] < 86400:
                 continue
             queue.retry(previous['id'])
+            queue.promote(key, payload)
         queue.enqueue('source_validation', key, payload, priority=80 if force else 50)
         if force:
             queue.promote(key, payload)

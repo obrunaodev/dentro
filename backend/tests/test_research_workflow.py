@@ -11,6 +11,25 @@ from platform_fixtures import seed_registry, configure_owner
 
 
 class ResearchWorkflowTest(unittest.TestCase):
+    def test_stale_result_does_not_bypass_current_validator_failure_cooldown(self):
+        from app.research_workflow import _queue_unreadable_sources
+        from app.source_validation import VALIDATOR_VERSION
+        entry = {**self.entry, 'definition': None, 'authority_status': 'seeded',
+                 'protocol_validation': {'validator_version': VALIDATOR_VERSION - 1}}
+        key = 'source_validation:' + entry['id']
+        self.queue.enqueue('source_validation', key,
+                           {'source_id': entry['id'], 'validator_version': VALIDATOR_VERSION})
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET state='dead' WHERE job_key=?", (key,))
+        _queue_unreadable_sources(self.repo, [entry], False)
+        self.assertEqual(self.queue.get(key)['state'], 'dead')
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET payload=? WHERE job_key=?",
+                       (json.dumps({'source_id': entry['id'], 'validator_version': VALIDATOR_VERSION - 1}), key))
+        _queue_unreadable_sources(self.repo, [entry], False)
+        self.assertEqual(self.queue.get(key)['state'], 'queued')
+        self.assertEqual(self.queue.get(key)['payload']['validator_version'], VALIDATOR_VERSION)
+
     def test_periodic_research_retries_unreadable_sources_without_manual_refresh(self):
         registry = SourceRegistry(self.repo)
         entry = registry.get(self.entry['id'])
