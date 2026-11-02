@@ -31,7 +31,7 @@ from .document_pipeline import advance_vision, advance_ocr
 from .document_facts import seed_document_facts
 from .layout_jobs import advance_layout, validate_layout, check_layout_capacity, LayoutBackpressure
 from .document_stages import VisionResponseError, VisionServiceUnavailable, VisionOutputLimit
-from .document_links import collect_document_link, scan_document_links, attach_document_link
+from .document_links import collect_document_link, scan_document_links, attach_document_link, PublicationLinkRejected
 from runtime.gpu_lock import GPUBusy
 
 
@@ -155,6 +155,12 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
         return 'retry' if failed else 'succeeded'
     except LeaseLost:
         return 'lease_lost'
+    except PublicationLinkRejected as error:
+        try:
+            queue.cancel(job, str(error))
+            return 'cancelled'
+        except LeaseLost:
+            return 'lease_lost'
     except VisionServiceUnavailable as error:
         try:
             queue.defer(job, str(error), delay=120)
@@ -204,7 +210,7 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
     except Exception as exc:
         # Worker boundaries contain network/database failures; they must leave an observable bounded retry.
         try:
-            _fail_job(repo, queue, job, type(exc).__name__)
+            _fail_job(repo, queue, job, type(exc).__name__ + ': ' + str(exc)[:400])
         except LeaseLost:
             return 'lease_lost'
         return 'retry'
@@ -230,6 +236,11 @@ def claim_preparation(queue, claims):
     """Drain GPU continuations before admitting more PDFs, then preserve catalog fairness."""
     if type(claims) is not int or claims < 0:
         raise ValueError('Invalid preparation claim count')
+    if os.environ.get('DENTRO_STAGED_LAYOUT') == '1':
+        try:
+            check_layout_capacity(queue.repo)
+        except LayoutBackpressure:
+            return None
     resumed = queue.claim(['document_resume'])
     if resumed is not None:
         return resumed
@@ -237,6 +248,19 @@ def claim_preparation(queue, claims):
     # can fill it again; ordinary input still shares three catalog turns to one bulk.
     preferred = 'catalog_extraction' if claims % 4 != 3 else None
     return queue.claim(['catalog_extraction', 'extraction', 'extraction_scan'], preferred_kind=preferred)
+
+
+def claim_download(queue, claims):
+    """Give fetches, attachments and link scans turns without claiming blocked downloads."""
+    if type(claims) is not int or claims < 0:
+        raise ValueError('Invalid download claim count')
+    kinds = ['document_links', 'document_link_attach', 'document_links_scan']
+    if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
+        from .storage_pressure import collection_pressure
+        if collection_pressure(queue.repo)['paused']:
+            kinds.remove('document_links')
+    preferred = kinds[claims % len(kinds)]
+    return queue.claim(kinds, preferred_kind=preferred)
 
 
 def main():
@@ -269,6 +293,7 @@ def main():
             running = _harvest(running)
             while len(running) < args.concurrency:
                 job = (claim_preparation(queue, claims) if args.kind == 'extraction' else
+                       claim_download(queue, claims) if args.kind == 'download' else
                        queue.claim(kinds, preferred_kind='official_directory' if args.kind == 'inventory' else None))
                 claims += 1
                 if job is None:

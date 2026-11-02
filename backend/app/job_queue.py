@@ -161,12 +161,15 @@ class JobQueue:
             db.execute('''UPDATE worker_jobs SET priority=100,payload=?,available_at=?,updated_at=?
                 WHERE job_key=? AND state='queued' ''', (encoded, int(self.clock()), int(self.clock()), key))
 
-    def cancel(self, job):
+    def cancel(self, job, reason=None):
         """Retire work whose subscription or configuration is no longer active."""
+        if reason is not None and (not isinstance(reason, str) or not reason or len(reason) > 1000):
+            raise ValueError('Invalid cancellation reason')
         with self.repo.connection() as db:
             verify_lease(db, job, self.clock())
-            db.execute("UPDATE worker_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?",
-                       (int(self.clock()), job['id']))
+            db.execute("""UPDATE worker_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,
+                last_error=COALESCE(CAST(? AS TEXT),last_error),updated_at=? WHERE id=?""",
+                       (reason, int(self.clock()), job['id']))
 
     def list(self, limit=100):
         """Expose bounded operational records without returning lease tokens or research payloads."""

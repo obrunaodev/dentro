@@ -16,6 +16,16 @@ import test_document_pipeline as pipeline_tests
 
 
 class StagedLayoutTest(TestCase):
+    def test_full_layout_queue_leaves_preparation_jobs_unclaimed(self):
+        from app.worker import claim_preparation
+        self.queue.enqueue('document_layout', 'full-layout', {})
+        self.queue.enqueue('catalog_extraction', 'waiting-input', {})
+        with patch.dict(os.environ, {'DENTRO_LAYOUT_QUEUE_LIMIT': '2'}):
+            self.assertIsNone(claim_preparation(self.queue, 0))
+        job = self.queue.get('waiting-input')
+        self.assertEqual(job['state'], 'queued')
+        self.assertEqual(job['attempts'], 0)
+
     setUp = pipeline_tests.ProgressiveDocumentTest.setUp
     register = pipeline_tests.ProgressiveDocumentTest.register
     step = pipeline_tests.ProgressiveDocumentTest.step

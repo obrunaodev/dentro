@@ -9,6 +9,10 @@ from .job_queue import verify_lease
 from .linked_resources import register_link, store_linked_resource, attachment_resource, normalized_resource_url
 
 
+class PublicationLinkRejected(ValueError):
+    """Reject a queued link whose stored publication no longer authorizes it."""
+
+
 def scan_document_links(repo, job):
     """Resume link discovery independently from the transaction that stored the validated publication."""
     payload = job.get('payload')
@@ -118,7 +122,7 @@ def _link_context(repo, payload, job):
     observed = [*linked, *related, *parent.get('linked_documents', []), *parent.get('related_pages', [])]
     if (normalized_resource_url(payload['url']) not in {normalized_resource_url(link['url']) for link in observed}
             or not permitted_url(payload['source_id'], payload['url'], context=observation)):
-        raise ValueError('Deferred document has no authorized publication chain')
+        raise PublicationLinkRejected('Deferred document has no authorized publication chain')
     label = next(link.get('label', '') for link in observed
                  if normalized_resource_url(link['url']) == normalized_resource_url(payload['url']))
     if not eligible_followup(payload['source_id'], parent['url'], payload['url'], label, observation):

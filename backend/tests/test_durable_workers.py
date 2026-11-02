@@ -19,6 +19,49 @@ from platform_fixtures import seed_registry, configure_owner
 
 
 class DurableWorkerTest(unittest.TestCase):
+    def test_download_stages_each_get_a_turn_despite_old_attachment_backlog(self):
+        from app.worker import claim_download
+        self.queue.enqueue('document_link_attach', 'old-attachment', {}, available_at=1)
+        self.queue.enqueue('document_links_scan', 'scan', {})
+        self.queue.enqueue('document_links', 'fetch', {})
+        claimed = []
+        for turn in range(3):
+            job = claim_download(self.queue, turn)
+            claimed.append(job['kind'])
+            self.queue.finish(job)
+        self.assertEqual(claimed, ['document_links', 'document_link_attach', 'document_links_scan'])
+
+    def test_download_pressure_does_not_claim_or_defer_fetches_repeatedly(self):
+        from app.worker import claim_download
+        with self.repo.connection() as db:
+            db.execute('''INSERT INTO extraction_documents(archive_key,job_key,document,status,updated_at)
+                VALUES ('pending','pending','{}','pending',0)''')
+        self.queue.enqueue('document_links', 'fetch', {})
+        self.queue.enqueue('document_link_attach', 'attach', {})
+        with patch.dict('os.environ', {'DENTRO_PROGRESSIVE_EXTRACTION': '1', 'DENTRO_MAX_PENDING_DOCUMENTS': '1',
+                                      'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
+            self.assertEqual(claim_download(self.queue, 0)['kind'], 'document_link_attach')
+        self.assertEqual(self.queue.get('fetch')['attempts'], 0)
+        self.assertEqual(self.queue.get('fetch')['state'], 'queued')
+
+    def test_removed_publication_permission_cancels_instead_of_retrying(self):
+        source = configured_targets(self.repo, self.owner)[0]
+        url = 'https://publisher.example.org/concurso/1'
+        document = {'url': url, 'media_type': 'text/html', 'status': 'extracted',
+                    'sha256': 'a' * 64,
+                    'pages': [{'page': None, 'text': 'Official publication without follow-up links.'}]}
+        run = self.repo.record_source_run(source['id'], {**self.result(source['id']), 'observations': [
+            {'url': url, 'title': 'Concurso', 'source_definition': source, 'documents': [document]}]})
+        origin = self.repo.source_observations(run)[0]
+        self.queue.enqueue('document_links', 'rejected-link', {'source_id': source['id'],
+            'observation_id': origin['id'], 'discovered_from': url, 'url': 'https://publisher.example.org/unobserved.pdf'})
+        job = self.queue.claim(['document_links'])
+        with patch('collectors.documents.fetch', side_effect=AssertionError('Unexpected download')):
+            self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot), 'cancelled')
+        stored = self.queue.get('rejected-link')
+        self.assertEqual(stored['state'], 'cancelled')
+        self.assertEqual(stored['last_error'], 'Deferred document has no authorized publication chain')
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
@@ -150,7 +193,7 @@ class DurableWorkerTest(unittest.TestCase):
         self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot, failure), 'retry')
         current = self.queue.get(job['job_key'])
         self.assertEqual(current['state'], 'queued')
-        self.assertEqual(current['last_error'], 'URLError')
+        self.assertEqual(current['last_error'], 'URLError: <urlopen error Publisher is unavailable>')
 
     def test_gpu_contention_defers_without_consuming_failure_attempts(self):
         from app.layout_engine import _admission
