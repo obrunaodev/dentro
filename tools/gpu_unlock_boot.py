@@ -95,7 +95,7 @@ def _verify_test_image(run, image, firmware):
     for name in firmware:
         if not (main / 'lib/firmware' / name).is_file():
             raise RuntimeError('Firmware not present in test boot image: ' + name)
-    if not list(main.glob('lib/modules/*/extra/gpu_unlock.ko')):
+    if not list(main.glob('lib/modules/**/gpu_unlock.ko*')):
         raise RuntimeError('Unlock module not present in test boot image')
 
 
