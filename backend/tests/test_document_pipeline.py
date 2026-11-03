@@ -45,6 +45,21 @@ class PageQualityTest(unittest.TestCase):
         for check in ({'large_image_region': True}, {'missing_numeric_tokens': ['5000']}):
             self.assertFalse(page_quality({**page, 'native_verification': check}, 'native')['accepted'])
 
+    def test_secondary_parser_errors_escalate_instead_of_killing_extraction(self):
+        from app.document_stages import native_evidence
+        from pypdf.errors import LimitReachedError, PdfStreamError
+        class UnreadableSecondary:
+            def __init__(self, error):
+                self.error = error
+            def extract_text(self, **kwargs):
+                raise self.error
+        text = 'Official native text with salary 5000 and enough letters for verification.'
+        for error in (LimitReachedError('token budget'), PdfStreamError('LZW stream')):
+            proof = native_evidence(UnreadableSecondary(error), text)
+            page = {'page': 1, 'text': text, 'native_verification': proof}
+            self.assertEqual(page_quality(page, 'native')['reason'], 'secondary_parser_unavailable')
+            self.assertTrue(page_quality({**page, 'ocr_confidence': 95}, 'ocr', page)['accepted'])
+
     def test_damaged_text_and_columns_require_escalation(self):
         for text in ('texto (cid:123) ilegível com letras suficientes',
                      'Cargo   Vagas   Salário\nAnalista   2   5000'):

@@ -68,7 +68,7 @@ def native_state(repo, job, path, digest, total):
     candidates = []
     for number in range(1, total + 1):
         page = indexed.get(number, {'page': number, 'text': '', 'extraction_method': 'native'})
-        if not page['text'].strip() and reader.pages[number - 1].get_contents() is None:
+        if not page['text'].strip() and reader.pages[number - 1].get('/Contents') is None:
             page['blank_confirmed'] = True
         page['native_verification'] = native_evidence(reader.pages[number - 1], page['text'])
         candidates.append(('native', page, page_quality(page, 'native')))
@@ -348,12 +348,19 @@ def stored_document(repo, digest):
             'engine': 'progressive', 'total_pages': state['total_pages']}
 
 
-def _vision_stage_pending(stages):
+def _vision_stage_pending(stages, verification_version=None):
+    from .vision_evidence import VERIFICATION_VERSION
+    if verification_version is not None and (type(verification_version) is not int or verification_version != VERIFICATION_VERSION):
+        raise ValueError('Invalid vision verification revision')
     if not set(STAGES[:-1]).issubset(stages) or any(check['accepted'] for _, check in stages.values()):
         return False
     if next_page_stage(stages) == 'layout':
         return False
     previous = stages.get('vision')
+    if (previous is not None and verification_version is not None
+            and previous[0].get('verification_version', 1) < verification_version
+            and previous[1].get('reason') == 'vision_not_independently_verified'):
+        return True
     model = os.environ.get('DENTRO_VISION_MODEL')
     if previous is not None and model and previous[0].get('model') != model:
         return True
@@ -383,7 +390,7 @@ def advance_vision(repo, job):
     with cache.with_suffix('.pipeline-lock').open('a+b') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         stages = _page_versions(repo, digest).get(number)
-        if stages is None or not _vision_stage_pending(stages):
+        if stages is None or not _vision_stage_pending(stages, job['payload'].get('verification_version')):
             return None
         previous = stages.get('vision')
         # Legacy malformed JSON was recorded as a terminal page result; an explicit
@@ -426,7 +433,7 @@ def advance_vision_batch(repo, job):
     with cache.with_suffix('.pipeline-lock').open('a+b') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         versions = _page_versions(repo, digest)
-        pending = [number for number in numbers if number in versions and _vision_stage_pending(versions[number])]
+        pending = [number for number in numbers if number in versions and _vision_stage_pending(versions[number], job['payload'].get('verification_version'))]
         if not pending:
             return None
         parts = job['payload'].get('vision_parts')

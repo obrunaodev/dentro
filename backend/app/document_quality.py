@@ -1,6 +1,7 @@
 """Conservative, reproducible page checks independent of an extraction model's self-assessment."""
 import re
 import os
+import math
 
 POLICY_VERSION = 1
 STAGES = ('native', 'layout', 'ocr', 'vision')
@@ -54,6 +55,8 @@ def page_quality(page, stage, original=None):
         return {'accepted': False, 'reason': 'sparse_or_damaged_text', 'stage': stage}
     if stage == 'native' and letters < 40:
         return {'accepted': False, 'reason': 'sparse_native_layer', 'stage': stage}
+    if stage == 'native' and page.get('native_verification', {}).get('secondary_parser_error'):
+        return {'accepted': False, 'reason': 'secondary_parser_unavailable', 'stage': stage}
     if stage == 'native' and page.get('native_verification', {}).get('large_image_region'):
         return {'accepted': False, 'reason': 'substantial_image_content', 'stage': stage}
     if stage == 'native' and page.get('native_verification', {}).get('missing_numeric_tokens'):
@@ -72,12 +75,24 @@ def page_quality(page, stage, original=None):
     return {'accepted': True, 'reason': 'automatic_quality_checks_passed', 'stage': stage}
 
 
-def corroborates_vision(text, ocr):
-    """Require independent OCR agreement before accepting model transcription as document evidence."""
-    if not isinstance(text, str) or not isinstance(ocr, dict) or not isinstance(ocr.get('text'), str):
+def vision_verification(text, ocr, confirmed_numbers=()):
+    """Report OCR agreement, accepting additional numbers only from independent regional evidence."""
+    if (not isinstance(text, str) or not isinstance(ocr, dict) or not isinstance(ocr.get('text'), str)
+            or not isinstance(confirmed_numbers, (list, tuple))
+            or any(not isinstance(value, str) or not value.isdecimal() for value in confirmed_numbers)):
         raise ValueError('Invalid vision verification input')
+    confidence = ocr.get('confidence', 0)
+    if type(confidence) not in (int, float) or not math.isfinite(confidence) or not 0 <= confidence <= 100:
+        raise ValueError('Invalid OCR confidence')
     words = set(re.findall(r'\w+', text.casefold()))
     observed = set(re.findall(r'\w+', ocr['text'].casefold()))
-    digits = set(re.findall(r'\d+', text))
-    return (len(words) >= 5 and len(words & observed) / len(words) >= .9
-            and digits.issubset(set(re.findall(r'\d+', ocr['text']))) and ocr.get('confidence', 0) >= 75)
+    agreement = len(words & observed) / len(words) if words else 0
+    missing = set(re.findall(r'\d+', text)) - set(re.findall(r'\d+', ocr['text'])) - set(confirmed_numbers)
+    sufficient = len(words) >= 5 and agreement >= .9 and confidence >= 75
+    return {'accepted': sufficient and not missing, 'word_agreement': agreement,
+            'ocr_confidence': confidence, 'missing_numbers': sorted(missing), 'sufficient_words': sufficient}
+
+
+def corroborates_vision(text, ocr):
+    """Require independent full-page OCR agreement before accepting model transcription."""
+    return vision_verification(text, ocr)['accepted']

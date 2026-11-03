@@ -12,8 +12,10 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 from pypdf import PdfReader
+from pypdf.errors import PyPdfError
 
-from .document_quality import corroborates_vision
+from .document_quality import vision_verification
+from .vision_evidence import confirm_numeric_regions, VERIFICATION_VERSION
 from .pdf_text import ExtractionError, _bounded_output
 from .pdf_ocr import recognize_page
 
@@ -97,7 +99,10 @@ def native_evidence(pdf_page, text):
     def image_region(operator, operands, matrix, text_matrix):
         if operator == b'Do':
             regions.append(abs(float(matrix[0] * matrix[3] - matrix[1] * matrix[2])))
-    secondary = pdf_page.extract_text(visitor_operand_before=image_region) or ''
+    try:
+        secondary = pdf_page.extract_text(visitor_operand_before=image_region) or ''
+    except PyPdfError as error:
+        return {'secondary_parser_error': type(error).__name__}
     area = float(pdf_page.mediabox.width * pdf_page.mediabox.height)
     return {'secondary_text_sha256': hashlib.sha256(secondary.encode()).hexdigest(),
             'missing_numeric_tokens': sorted(set(re.findall(r'\d+', secondary)) - set(re.findall(r'\d+', text))),
@@ -165,10 +170,15 @@ def _vision_payload(path, number, part=0, parts=1):
 
 def _verified_vision_page(path, number, content, model):
     independent = recognize_page(path, number, _bounded_output)
-    verified = (not content['uncertain'] and independent is not None
-                and corroborates_vision(content['text'], independent))
+    verification = {'accepted': False, 'reason': 'independent_ocr_unavailable'}
+    if not content['uncertain'] and independent is not None:
+        verification = vision_verification(content['text'], independent)
+        if verification['sufficient_words'] and verification['missing_numbers']:
+            proof = confirm_numeric_regions(path, number, verification['missing_numbers'], _bounded_output)
+            verification = {**vision_verification(content['text'], independent, proof['confirmed']), 'numeric_regions': proof}
     return {'page': number, 'text': content['text'], 'extraction_method': 'vision',
-            'model': model, 'independent_verification': verified}
+            'model': model, 'uncertain': content['uncertain'], 'verification_version': VERIFICATION_VERSION,
+            'independent_verification': verification['accepted'], 'verification': verification}
 
 
 def vision_stage(path, number, parts=1):

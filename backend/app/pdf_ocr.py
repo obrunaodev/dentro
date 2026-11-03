@@ -100,3 +100,30 @@ def recognize_page(path, page, run, cached_only=False):
         if os.path.exists(temporary):
             os.unlink(temporary)
     return {**result, 'cached': False}
+
+
+def recognize_region(path, page, bounds, run):
+    """OCR a bounded native-text region without hints about its expected contents."""
+    if (not isinstance(path, str) or type(page) is not int or page < 1 or not callable(run)
+            or not isinstance(bounds, (tuple, list)) or len(bounds) != 4
+            or any(type(value) not in (int, float) or not math.isfinite(value) for value in bounds)):
+        raise ValueError('Invalid OCR region')
+    x, y, width, height = bounds
+    if min(x, y) < 0 or not 0 < width <= 216 or not 0 < height <= 216:
+        raise ValueError('OCR region exceeds bounds')
+    render, engine = shutil.which('pdftoppm'), shutil.which('tesseract')
+    if not render or not engine:
+        return None
+    language = os.environ.get('DENTRO_OCR_LANGUAGES', 'por+eng')
+    with tempfile.TemporaryDirectory(prefix='dentro-ocr-region-') as directory:
+        prefix = str(Path(directory) / 'region')
+        pixels = [str(math.floor(x * 600 / 72)), str(math.floor(y * 600 / 72)),
+                  str(math.ceil(width * 600 / 72)), str(math.ceil(height * 600 / 72))]
+        run([render, '-f', str(page), '-l', str(page), '-r', '600', '-x', pixels[0], '-y', pixels[1],
+             '-W', pixels[2], '-H', pixels[3], '-singlefile', '-png', path, prefix])
+        candidates = []
+        for mode in ('7', '6', '11'):
+            text, confidence = _recognized_lines(run([engine, prefix + '.png', 'stdout', '-l', language, '--psm', mode, 'tsv']))
+            candidates.append({'text': text, 'confidence': round(confidence, 2), 'psm': mode})
+    best = max(candidates, key=lambda item: item['confidence'] * min(40, sum(c.isalnum() for c in item['text'])))
+    return {**best, 'candidates': candidates}
