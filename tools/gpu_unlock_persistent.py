@@ -30,9 +30,18 @@ UNIT = Path('/etc/systemd/system/dentro-gpu-observer.service')
 
 def render_settings(target):
     """Opt in one PCI function and expose the recovery menu without replacing existing boot options."""
-    if not isinstance(target, str) or not re.fullmatch(r'[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]', target):
-        raise ValueError('Exactly one PCI function is required')
-    return (f'GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT gpu_unlock.targets={target} gpu_unlock.resume=0"\n'
+    return render_target_settings([target])
+
+
+def render_target_settings(targets):
+    """Render one or two explicit unique PCI targets; never permit the unrestricted all selector."""
+    if not isinstance(targets, list) or not 1 <= len(targets) <= 2:
+        raise ValueError('One or two explicit PCI functions are required')
+    if any(not isinstance(target, str) or not re.fullmatch(r'[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]', target) for target in targets):
+        raise ValueError('Each target must be one PCI function')
+    if len(set(targets)) != len(targets):
+        raise ValueError('Duplicate PCI targets are not allowed')
+    return (f'GRUB_CMDLINE_LINUX_DEFAULT="$GRUB_CMDLINE_LINUX_DEFAULT gpu_unlock.targets={",".join(targets)} gpu_unlock.resume=0"\n'
             'GRUB_TIMEOUT_STYLE=menu\nGRUB_TIMEOUT=5\n')
 
 
