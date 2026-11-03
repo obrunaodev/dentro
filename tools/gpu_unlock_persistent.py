@@ -56,6 +56,15 @@ def render_recovery(kernel, root_uuid, cmdline):
             f'  initrd {RECOVERY}/initrd.img\n' + '}\nDENTRO_STOCK\n')
 
 
+def render_hook():
+    """Include the module when built for that kernel while allowing older stock kernels to update."""
+    return ('#!/bin/sh\nset -eu\ncase ${1:-} in prereqs) exit 0;; esac\n'
+            'if ! modinfo -k "$version" gpu_unlock >/dev/null 2>&1; then\n'
+            '  echo "W: gpu_unlock is not built for $version; keeping this kernel stock" >&2\n'
+            '  exit 0\nfi\n'
+            '. /usr/share/initramfs-tools/hook-functions\nmanual_add_modules gpu_unlock\n')
+
+
 def _save(run, receipt):
     destination = run / 'persistent-install.json'
     temporary = destination.with_suffix('.tmp')
@@ -131,10 +140,7 @@ def _install_payload(run, receipt, firmware):
 
 
 def _install_boot_hooks(run, receipt):
-    hook = ('#!/bin/sh\nset -eu\ncase ${1:-} in prereqs) exit 0;; esac\n'
-            '. /usr/share/initramfs-tools/hook-functions\n'
-            'modinfo -k "$version" gpu_unlock >/dev/null\nmanual_add_modules gpu_unlock\n')
-    _record(run, receipt, HOOK, text=hook, executable=True)
+    _record(run, receipt, HOOK, text=render_hook(), executable=True)
     _record(run, receipt, LOADER, source=run / 'source/packaging/boot/initramfs-tools-init-top', executable=True)
     udev = Path('/usr/share/initramfs-tools/scripts/init-top/udev').read_text()
     udev, count = re.subn(r'^PREREQS=""$', 'PREREQS="00-dentro-gpu-unlock"', udev, flags=re.M)
@@ -238,6 +244,16 @@ def activate(run):
     subprocess.run(['systemctl', 'reboot'], check=True)
 
 
+def refresh_hook(run):
+    """Update only the verified build hook without rebuilding boot images or touching running services."""
+    receipt = verify_installation(run)
+    HOOK.write_text(render_hook())
+    HOOK.chmod(0o755)
+    receipt['files'][str(HOOK)] = _checksum(HOOK)
+    _save(run, receipt)
+    print(json.dumps({'hook_updated': True, 'running_services_changed': False, 'reboot_required': False}))
+
+
 def rollback(run):
     """Remove this installation's verified files and restore the saved stock initramfs before reboot."""
     _require_root(run)
@@ -297,7 +313,7 @@ def rollback(run):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('install', 'verify', 'activate', 'rollback'))
+    parser.add_argument('action', choices=('install', 'verify', 'activate', 'refresh-hook', 'rollback'))
     parser.add_argument('run', type=Path)
     parser.add_argument('--backup', type=Path)
     parser.add_argument('--target')
@@ -311,6 +327,8 @@ def main():
         print(json.dumps(verify_installation(run)))
     elif args.action == 'activate':
         activate(run)
+    elif args.action == 'refresh-hook':
+        refresh_hook(run)
     else:
         rollback(run)
 

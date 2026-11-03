@@ -19,6 +19,11 @@ prove compatibility with future kernels or drivers; inspect rebuild results
 and retain recovery access during host upgrades. No new APT dependency is
 required by this installer.
 
+The build hook skips kernels without a matching unlock module and prints a
+warning, allowing older stock kernels to receive boot-image updates. The
+installer separately requires the module and firmware in the validated
+current kernel's image before enabling activation.
+
 Before activation, preserve the running/stopped service inventory, pause the
 active GPU consumers and run a passing stock CUDA benchmark on the target.
 `gpu_unlock_persistent.py activate RUN` checks the installation hashes and

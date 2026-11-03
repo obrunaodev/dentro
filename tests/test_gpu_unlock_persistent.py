@@ -2,8 +2,10 @@ import unittest
 import json
 from pathlib import Path
 import tempfile
+import os
+import subprocess
 
-from tools.gpu_unlock_persistent import _record, render_recovery, render_settings
+from tools.gpu_unlock_persistent import _record, render_hook, render_recovery, render_settings
 
 
 class PersistentGPUSettingsTest(unittest.TestCase):
@@ -46,6 +48,21 @@ class PersistentGPUFileTest(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 _record(run, receipt, destination, text='replacement')
             self.assertEqual(destination.read_text(), 'original')
+
+
+class PersistentGPUHookTest(unittest.TestCase):
+    def test_missing_module_does_not_break_an_older_stock_kernel_update(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            modinfo = directory / 'modinfo'
+            modinfo.write_text('#!/bin/sh\nexit 1\n')
+            modinfo.chmod(0o755)
+            hook = directory / 'hook'
+            hook.write_text(render_hook())
+            environment = dict(os.environ, PATH=str(directory) + ':' + os.environ['PATH'], version='older-fixture')
+            result = subprocess.run(['/bin/sh', str(hook)], env=environment, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('keeping this kernel stock', result.stderr)
 
 
 if __name__ == '__main__':
