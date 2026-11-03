@@ -1,6 +1,6 @@
 import unittest
 
-from tools.gpu_unlock_boot import render_entry
+from tools.gpu_unlock_boot import ENTRY_ID, render_entry, validate_boot_selection
 
 
 class UnlockBootEntryTest(unittest.TestCase):
@@ -30,6 +30,21 @@ class UnlockBootEntryTest(unittest.TestCase):
                                (self.cmdline, '/boot/initrd.img-' + self.kernel)):
             with self.assertRaises(ValueError):
                 render_entry(self.kernel, self.uuid, cmdline, '0000:01:00.0', image)
+
+
+class UnlockBootSelectionTest(unittest.TestCase):
+    def test_consumed_empty_selection_allows_rollback(self):
+        validate_boot_selection('next_entry=\n')
+
+    def test_unset_and_own_trial_selection_are_allowed(self):
+        for environment in ('', 'saved_entry=0\n', 'next_entry=' + ENTRY_ID + '\n'):
+            with self.subTest(environment=environment):
+                validate_boot_selection(environment)
+
+    def test_other_or_ambiguous_selection_is_preserved(self):
+        for environment in ('next_entry=another-kernel\n', 'next_entry=\nnext_entry=' + ENTRY_ID + '\n'):
+            with self.subTest(environment=environment), self.assertRaisesRegex(RuntimeError, 'must not be overwritten'):
+                validate_boot_selection(environment)
 
 
 if __name__ == '__main__':

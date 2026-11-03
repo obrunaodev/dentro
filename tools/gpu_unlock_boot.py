@@ -154,6 +154,16 @@ def verify_stock(run):
     return receipt
 
 
+def validate_boot_selection(environment):
+    """Allow an unset, consumed or trial selection without overwriting another scheduled boot."""
+    if not isinstance(environment, str):
+        raise ValueError('GRUB environment must be text')
+    selections = [line.partition('=')[2] for line in environment.splitlines() if line.startswith('next_entry=')]
+    # GRUB consumes a one-time boot by saving an empty value, not removing the key.
+    if len(selections) > 1 or any(value not in ('', ENTRY_ID) for value in selections):
+        raise RuntimeError('A different one-time boot selection must not be overwritten')
+
+
 def boot_test(run):
     """Arm one test boot only after baseline verification and all GPU consumers have stopped."""
     _require_root(run)
@@ -166,6 +176,8 @@ def boot_test(run):
         raise RuntimeError('GPU consumers must be stopped before the test reboot')
     if any(token.startswith('gpu_unlock.') for token in Path('/proc/cmdline').read_text().split()):
         raise RuntimeError('Already running a GPU test boot')
+    environment = subprocess.check_output(['grub-editenv', '/boot/grub/grubenv', 'list'], text=True)
+    validate_boot_selection(environment)
     subprocess.run(['grub-reboot', ENTRY_ID], check=True)
     environment = subprocess.check_output(['grub-editenv', '/boot/grub/grubenv', 'list'], text=True)
     if 'next_entry=' + ENTRY_ID not in environment.splitlines():
@@ -179,9 +191,7 @@ def rollback(run):
     _require_root(run)
     receipt = verify_stock(run)
     environment = subprocess.check_output(['grub-editenv', '/boot/grub/grubenv', 'list'], text=True)
-    next_entries = [line for line in environment.splitlines() if line.startswith('next_entry=')]
-    if next_entries and next_entries != ['next_entry=' + ENTRY_ID]:
-        raise RuntimeError('A different one-time boot selection must not be overwritten')
+    validate_boot_selection(environment)
     subprocess.run(['grub-editenv', '/boot/grub/grubenv', 'unset', 'next_entry'], check=True)
     CUSTOM.unlink()
     subprocess.run(['update-grub'], check=True)
