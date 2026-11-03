@@ -1,6 +1,9 @@
 import unittest
+from pathlib import Path
+import tempfile
+from unittest.mock import patch
 
-from tools.gpu_unlock_boot import ENTRY_ID, render_entry, validate_boot_selection
+from tools.gpu_unlock_boot import ENTRY_ID, _verify_test_image, render_entry, validate_boot_selection
 
 
 class UnlockBootEntryTest(unittest.TestCase):
@@ -45,6 +48,28 @@ class UnlockBootSelectionTest(unittest.TestCase):
         for environment in ('next_entry=another-kernel\n', 'next_entry=\nnext_entry=' + ENTRY_ID + '\n'):
             with self.subTest(environment=environment), self.assertRaisesRegex(RuntimeError, 'must not be overwritten'):
                 validate_boot_selection(environment)
+
+
+class UnlockInitramfsTest(unittest.TestCase):
+    def test_dkms_module_is_accepted_and_late_unlock_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            run = Path(temporary)
+            main = run / 'verified-test-initramfs/main'
+            order = main / 'scripts/init-top/ORDER'
+            order.parent.mkdir(parents=True)
+            order.write_text('/scripts/init-top/00-dentro-gpu-unlock "$@"\n/scripts/init-top/udev "$@"\n')
+            module = main / 'lib/modules/fixture/updates/dkms/gpu_unlock.ko.zst'
+            module.parent.mkdir(parents=True)
+            module.write_bytes(b'fixture')
+            firmware = main / 'lib/firmware/gpu-unlock/fixture.bin'
+            firmware.parent.mkdir(parents=True)
+            firmware.write_bytes(b'fixture')
+            with patch('tools.gpu_unlock_boot.subprocess.run') as unpack:
+                _verify_test_image(run, run / 'fixture.img', ['gpu-unlock/fixture.bin'])
+                unpack.assert_called_once()
+                order.write_text('/scripts/init-top/udev "$@"\n/scripts/init-top/00-dentro-gpu-unlock "$@"\n')
+                with self.assertRaisesRegex(RuntimeError, 'before udev'):
+                    _verify_test_image(run, run / 'fixture.img', ['gpu-unlock/fixture.bin'])
 
 
 if __name__ == '__main__':
