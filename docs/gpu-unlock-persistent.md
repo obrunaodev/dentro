@@ -74,3 +74,37 @@ The observer records evidence; it does not classify the machine as stable,
 automatically reboot it or send alerts. There is no browser dashboard for
 these records. Longer application runs and inspection of these logs are
 still required to assess sustained stability.
+
+## Deployment verified — 3 November 2026
+
+The persistent configuration is active on GPU 0. The normal boot command line
+contains `gpu_unlock.targets=0000:01:00.0`, the loaded module reports that exact
+target, and the kernel reports `gpu_unlock: unlocked`. GPU 1 is not targeted.
+Driver 565.77, both GPUs' 1200/5001 MHz clocks and their 370/350 W power limits
+remain unchanged.
+
+The fresh stock benchmark measured 49.99/49.98/24.79 TFLOPS for the large
+FP16/BF16/TF32 matrix workloads. After persistent activation, those results
+were 95.49/95.46/48.23 TFLOPS. The numerical check hashes matched exactly;
+the benchmark's peak sampled GPU 0 temperature was 51°C. These are synthetic
+results, not measured end-to-end application gains.
+
+All 68 saved container configurations, images and running/stopped states were
+restored. BH Maps loaded its pipeline across both GPUs and started generation
+30601. Dentro's GPU services and previously stopped training containers remain
+stopped. The observer is enabled for boot and running, with no collection
+failures or GPU kernel errors during the initial three-minute observation.
+That short interval does not prove sustained stability.
+
+The older kernel's build hook initially failed because its unlock module was
+absent. The verified hook refresh corrected that case without another reboot;
+a direct invocation for kernel 6.9.3 then exited successfully with an explicit
+stock-mode warning. All 23 maintenance tests passed.
+
+The private run directory is
+`/home/iaia/dentro-gpu-unlock-persistent/20261103T132004Z`; the Mac evidence copy
+is `/Users/bruno/.local/state/dentro/gpu-maintenance/20261103T132004Z`.
+`activation-verification.json` records the active boot, observer and service
+restoration checks. Both directories retain the verified pre-install backup;
+the root snapshot also remains at
+`/var/backups/dentro-gpu-unlock/20261103T132004Z`.
