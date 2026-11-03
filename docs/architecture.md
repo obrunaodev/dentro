@@ -115,6 +115,9 @@ the private model, admission gateway and single vision worker. It allows the
 CPU preparation/layout/OCR stages to enqueue vision fallbacks while leaving the
 source agent and GPU layout services paused. Apply only after the chosen model
 has passed an isolated PDF evaluation and GPU capacity has been made available.
+The override requires `DENTRO_MODEL_GPU_DEVICES` to identify the tested CUDA
+devices. The GPU lease still reserves exclusive admission; selecting one model
+GPU alone does not permit an uncoordinated workload on the other card.
 
 `tools/evaluate_pdf_model.py CASES --model MODEL --output REPORT` compares
 explicitly supplied reference facts and the unchanged production OCR checks.
@@ -129,6 +132,9 @@ batch. Its default remains 90 seconds; configured values must be between 30 and
 270 seconds, leaving part of the PDF client's 300-second response window for
 cleanup and delivery. A slower model needs a measured budget rather than an
 unbounded retry. GPU admission and confirmed model unloading remain mandatory.
+Set `DENTRO_INFERENCE_STOP_GRACE` to cover the selected batch budget and model
+unloading; its default remains 180 seconds. The PDF override gives the vision
+worker 330 seconds to finish a bounded request before shutdown.
 
 `DENTRO_INFERENCE_UPSTREAM` selects this private model service. `DENTRO_INFERENCE_AUXILIARY_UPSTREAM` optionally names the existing host server so idle model memory is released under the same lock before a handoff. The image worker retains its host-server connection. Consumers that bypass the lock remain outside this coordination contract.
 

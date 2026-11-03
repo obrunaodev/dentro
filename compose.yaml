@@ -131,7 +131,7 @@ services:
     volumes:
       - ${DENTRO_GPU_ADMISSION_DIR:?Set the shared host GPU admission directory}:/gpu-admission
     restart: unless-stopped
-    stop_grace_period: 180s
+    stop_grace_period: ${DENTRO_INFERENCE_STOP_GRACE:-180s}
     depends_on:
       model:
         condition: service_healthy

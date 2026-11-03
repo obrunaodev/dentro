@@ -4,12 +4,15 @@ services:
     profiles: [gpu]
     deploy:
       replicas: 1
+    environment:
+      CUDA_VISIBLE_DEVICES: ${DENTRO_MODEL_GPU_DEVICES:?Set the tested CUDA-visible GPU UUIDs}
   inference:
     profiles: [gpu]
     deploy:
       replicas: 1
   vision-worker:
     profiles: [gpu]
+    stop_grace_period: 330s
     deploy:
       replicas: 1
     environment:
