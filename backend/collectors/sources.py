@@ -57,7 +57,7 @@ def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, cookie_jar=None
     if cookie_jar is not None:
         handlers.append(HTTPCookieProcessor(cookie_jar))
     try:
-        from .http_cache import revalidated_get
+        from .http_cache import revalidated_get, read_http_body
         if cookie_jar is None:
             body = revalidated_get(build_opener(*handlers), request, timeout, limit)
             if data is None and not headers:
@@ -67,10 +67,7 @@ def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, cookie_jar=None
         with build_opener(*handlers).open(request, timeout=timeout) as response:
             if urlparse(response.geturl()).scheme != 'https':
                 raise ValueError('Source redirected away from HTTPS')
-            body = response.read(limit + 1)
-            if len(body) > limit:
-                raise ValueError('Source exceeded the download limit')
-            return body
+            return read_http_body(response, limit)
     except HTTPException as exc:
         raise URLError(exc) from exc
 

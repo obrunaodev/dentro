@@ -5,10 +5,10 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
-from collectors.http_cache import revalidated_get
+from collectors.http_cache import revalidated_get, read_http_body
 
 
 class Response(io.BytesIO):
@@ -22,7 +22,7 @@ class Response(io.BytesIO):
 
 class Publisher:
     def __init__(self):
-        self.body, self.etag, self.requests = b'%PDF-original', '"one"', []
+        self.body, self.etag, self.requests = b'%PDF-original\n%%EOF', '"one"', []
         self.fail, self.headers = False, {}
 
     def open(self, request, timeout):
@@ -51,14 +51,14 @@ class RevalidationTest(unittest.TestCase):
         cached = self.fetch()
         self.assertEqual(cached, original)
         self.assertEqual(cached.http_evidence['status'], 304)
-        self.publisher.body, self.publisher.etag = b'%PDF-amendment', '"two"'
+        self.publisher.body, self.publisher.etag = b'%PDF-amendment\n%%EOF', '"two"'
         revised = self.fetch()
-        self.assertEqual(revised, b'%PDF-amendment')
+        self.assertEqual(revised, b'%PDF-amendment\n%%EOF')
         self.assertNotEqual(original.http_evidence['sha256'], revised.http_evidence['sha256'])
 
     def test_daily_full_check_detects_change_even_when_publisher_keeps_incorrect_etag(self):
         self.fetch()
-        self.publisher.body = b'%PDF-replaced-without-new-etag'
+        self.publisher.body = b'%PDF-replaced-without-new-etag\n%%EOF'
         record_path = next((Path(self.folder.name) / 'http-cache').glob('*.json'))
         record = json.loads(record_path.read_text())
         record['full_checked_at'] = 0
@@ -82,3 +82,28 @@ class RevalidationTest(unittest.TestCase):
         self.publisher.headers = {'Cache-Control': 'no-store'}
         self.fetch()
         self.assertFalse((Path(self.folder.name) / 'http-cache').exists())
+
+
+class CompleteResponseTest(unittest.TestCase):
+    def test_truncated_content_length_is_not_accepted(self):
+        with self.assertRaisesRegex(URLError, 'Incomplete HTTP response'):
+            read_http_body(Response(b'short', {'Content-Length': '100'}), 1000)
+
+    def test_unsolicited_partial_response_is_not_accepted(self):
+        response = Response(b'partial', {'Content-Range': 'bytes 0-6/100'})
+        with self.assertRaisesRegex(URLError, 'partial HTTP'):
+            read_http_body(response, 1000)
+
+    def test_incomplete_pdf_without_length_is_not_accepted(self):
+        with self.assertRaisesRegex(URLError, 'end marker'):
+            read_http_body(Response(b'%PDF-1.7\ntruncated', {}), 1000)
+
+    def test_complete_pdf_can_have_trailing_whitespace(self):
+        body = b'%PDF-1.7\nfixture\n%%EOF\n  '
+        self.assertEqual(read_http_body(Response(body, {'Content-Length': str(len(body))}), 1000), body)
+
+    def test_oversized_response_is_rejected_before_reading(self):
+        response = Response(b'body', {'Content-Length': '10001'})
+        with self.assertRaisesRegex(ValueError, 'download limit'):
+            read_http_body(response, 1000)
+        self.assertEqual(response.tell(), 0)

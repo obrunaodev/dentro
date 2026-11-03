@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import time
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request
 
 FULL_CHECK_SECONDS = 86400
@@ -35,7 +35,8 @@ def _cached(path, limit):
         root = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE',
                     str(Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'source-archive')))
         body = (root / 'http' / record['sha256']).read_bytes()
-        if len(body) > limit or hashlib.sha256(body).hexdigest() != record['sha256']:
+        if (len(body) > limit or hashlib.sha256(body).hexdigest() != record['sha256']
+                or body.startswith(b'%PDF-') and b'%%EOF' not in body[-16384:]):
             return None
         return record, body
     except (OSError, ValueError, TypeError):
@@ -52,6 +53,27 @@ def _save(path, record):
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
+
+
+def read_http_body(response, limit):
+    """Reject truncated or unsolicited partial responses before they enter the cache."""
+    if not callable(getattr(response, 'read', None)) or type(limit) is not int or limit < 1:
+        raise ValueError('Invalid HTTP response reader')
+    if response.headers.get('Content-Range') is not None or getattr(response, 'status', None) == 206:
+        raise URLError('Unsolicited partial HTTP response')
+    length = response.headers.get('Content-Length')
+    if length is not None and (not isinstance(length, str) or not length.strip().isascii() or not length.strip().isdigit()):
+        raise ValueError('Invalid HTTP Content-Length')
+    if length is not None and int(length) > limit:
+        raise ValueError('Source exceeded the download limit')
+    body = response.read(limit + 1)
+    if len(body) > limit:
+        raise ValueError('Source exceeded the download limit')
+    if length is not None and len(body) != int(length):
+        raise URLError('Incomplete HTTP response body')
+    if body.startswith(b'%PDF-') and b'%%EOF' not in body[-16384:]:
+        raise URLError('Incomplete PDF response: end marker is missing')
+    return body
 
 
 def revalidated_get(opener, request, timeout, limit):
@@ -74,9 +96,7 @@ def revalidated_get(opener, request, timeout, limit):
                 request.add_header(name, value)
     try:
         with opener.open(request, timeout=timeout) as response:
-            body = response.read(limit + 1)
-            if len(body) > limit:
-                raise ValueError('Source exceeded the download limit')
+            body = read_http_body(response, limit)
             record = {'schema': 1, 'url': request.full_url, 'final_url': response.geturl(),
                       'status': response.status, 'checked_at': now, 'full_checked_at': now,
                       'etag': response.headers.get('ETag'), 'last_modified': response.headers.get('Last-Modified'),
