@@ -1,0 +1,27 @@
+[
+  {
+    "id": "scanned-official-act",
+    "pdf": "collectors/scanned_official_act.pdf",
+    "page": 1,
+    "required_text": [
+      "DIÁRIO OFICIAL DA UNIÃO",
+      "01/06/2026",
+      "0032972b",
+      "5052344-75.2025.4.04.7200",
+      "JOÃO BATISTA PINTO"
+    ]
+  },
+  {
+    "id": "notice-role-and-salary-table",
+    "pdf": "collectors/emater_2026_base.pdf",
+    "page": 2,
+    "required_text": [
+      "Analista de Sistemas I",
+      "R$ 5.516,72",
+      "Belo Horizonte",
+      "Ciência da Computação",
+      "Assistente Administrativo II",
+      "R$ 3.008,66"
+    ]
+  }
+]
