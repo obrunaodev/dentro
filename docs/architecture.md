@@ -69,7 +69,7 @@ The deployment must allow the API and source-agent containers to reach the host'
 
 Concurso identity continues to use exact official opening evidence and institution/notice identifiers, preserving aliases and linked publications. A diary edition URL alone is not a contest identifier: it may contain unrelated official acts. Documents are shown oldest first by recorded publication date, with unknown dates last and explicitly labeled. Chat retrieves relevant chunks throughout every accessible document, plus the selected contest's recorded facts and publication index; unavailable PDF text is never invented.
 
-The configured model is `qwen3.6:35b-a3b` (Q4_K_M, vision-capable), downloaded into host Ollama storage rather than Git or the application image. The older `dentro-assistant` alias remains available for rollback. Its template workaround is specific to the older model and is not applied to Qwen3.6, which uses Ollama's qwen3.5 renderer/parser. GPU clocks remain unchanged.
+The original shared model is `qwen3.6:35b-a3b` (Q4_K_M, vision-capable), downloaded into host Ollama storage rather than Git or the application image. Its weights remain available for rollback. PDF extraction now selects `qwen3.8:27b-q4_K_M` from a separate model store; see [deployment measurements and limits](pdf-model-upgrade.md). Chat and source agents remain paused in that deployment. The older `dentro-assistant` template workaround is not applied to either vision model. GPU clocks remain unchanged.
 
 Chat preserves unconfirmed IT-role status explicitly, links metadata citations to official evidence, recognizes grouped citations, and hides model protocol reasoning blocks. Source assessment cache entries expire when the configured model or assessment policy changes.
 
