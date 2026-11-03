@@ -108,3 +108,38 @@ is `/Users/bruno/.local/state/dentro/gpu-maintenance/20261103T132004Z`.
 restoration checks. Both directories retain the verified pre-install backup;
 the root snapshot also remains at
 `/var/backups/dentro-gpu-unlock/20261103T132004Z`.
+
+## Expanding the selection to GPU 1
+
+The installed module already accepts explicit PCI lists. Expansion therefore
+uses `tools/gpu_unlock_targets.py` to change only the GRUB selection and the
+installation's managed-file receipt. No driver, firmware, module or initramfs
+replacement is necessary. This is preferable to reinstalling the module or
+using `targets=all`, which would broaden the change beyond the inspected cards.
+
+The change directory is
+`/home/iaia/dentro-gpu-unlock-expansion/20261103T140003Z`.
+It retains a fresh snapshot and the current container inventory. Its backup
+is also copied to the Mac evidence directory with the same timestamp.
+
+1. `gpu_unlock_targets.py stage CHANGE --backup BACKUP --target 0000:06:00.0`
+   verifies the current GPU 0 installation and stores the prior selection,
+   then prepares `0000:01:00.0,0000:06:00.0` for future normal boots.
+2. Pause the originally active GPU consumers and save a passing stock
+   benchmark for GPU 1 as `CHANGE/gpu1-baseline.json`.
+3. `gpu_unlock_targets.py activate CHANGE` verifies the target configuration,
+   requires that GPU 1 baseline and no active GPU compute processes, then
+   requests a reboot. Onsite recovery must be available.
+4. Verify unlock success and CUDA computation on both cards before restoring
+   only the originally running services.
+
+To return to GPU 0 only, pause GPU workloads and run
+`gpu_unlock_targets.py revert CHANGE` as root. It verifies and restores the
+saved selection and requests a reboot. The existing full-stock recovery menu
+entry also remains available if the new boot fails. Reversion to GPU 0 only
+has not yet been exercised; the full-stock recovery files remain unchanged.
+
+The 27 target-change and existing maintenance tests pass. GPU 1's stock CUDA
+baseline passed with a peak sampled core temperature of 69°C; its 8192-square
+FP16/BF16/TF32 results were 49.91/49.97/24.76 TFLOPS. This describes the baseline,
+not activation of the second GPU.
