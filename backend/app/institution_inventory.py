@@ -6,13 +6,13 @@ import time
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
-from collectors.banks import normalized
+from collectors.banks import label_matches, normalized
 from collectors.sources import fetch, archive_response
 from .discovery_provider import public_https
 from .job_queue import verify_lease
 from .source_registry import SourceRegistry
 
-INVENTORY_VERSION = 4
+INVENTORY_VERSION = 5
 
 
 class DirectoryLinks(HTMLParser):
@@ -52,14 +52,14 @@ def directory_entries(body, definition):
     parser.feed(body.decode('utf-8', errors='replace'))
     found = {}
     for href, label, branch in parser.entries:
-        if (branch is None or not label or re.search(definition['exclude_labels'], normalized(label))
-                or 'include_labels' in definition and not re.search(definition['include_labels'], normalized(label))):
+        if (branch is None or not label or label_matches(definition['exclude_labels'], label)
+                or 'include_labels' in definition and not label_matches(definition['include_labels'], label)):
             continue
         url = public_https(urljoin(definition['url'], href))
         if url is None:
             continue
         for name, pattern in definition.get('label_branches', {}).items():
-            if re.search(pattern, normalized(label)):
+            if label_matches(pattern, label):
                 branch = name
         found[(url, branch)] = {'url': url, 'label': label, 'branch': branch}
     return list(found.values())

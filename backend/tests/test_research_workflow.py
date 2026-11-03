@@ -30,6 +30,22 @@ class ResearchWorkflowTest(unittest.TestCase):
         self.assertEqual(self.queue.get(key)['state'], 'queued')
         self.assertEqual(self.queue.get(key)['payload']['validator_version'], VALIDATOR_VERSION)
 
+    def test_periodic_scope_research_includes_known_gazettes_and_respects_cooldown(self):
+        import time
+        from app.research_workflow import _prioritize_scope
+        preferences = self.repo.get_region_preferences(self.owner)
+        target = {'kind': 'state', 'jurisdiction': 'state', 'branch': preferences['branches'][0],
+                  'state': preferences['states'][0]['code'], 'municipality_id': None}
+        with self.repo.connection() as db:
+            db.execute("INSERT INTO discovery_targets(id,payload,status) VALUES (?,?,'source_known')", ('known', json.dumps(target)))
+        _prioritize_scope(self.repo, preferences, False)
+        self.assertEqual(self.queue.get('discovery:known')['priority'], 50)
+        claimed = self.queue.claim(['discovery']); self.queue.finish(claimed)
+        with self.repo.connection() as db:
+            db.execute('UPDATE discovery_targets SET next_check_at=? WHERE id=?', (int(time.time()) + 3600, 'known'))
+        _prioritize_scope(self.repo, preferences, False)
+        self.assertEqual(self.queue.get('discovery:known')['state'], 'succeeded')
+
     def test_periodic_research_retries_unreadable_sources_without_manual_refresh(self):
         registry = SourceRegistry(self.repo)
         entry = registry.get(self.entry['id'])

@@ -21,13 +21,13 @@ class DiscoveryRegistry:
                 'result': json.loads(row['result']) if row['result'] else None} if row else None
 
     def due(self, now, limit=100):
-        """Read bounded missing-source work in oldest-attempt order."""
+        """Read due channel research, including scopes that already have a gazette."""
         if type(now) is not int or type(limit) is not int or not 1 <= limit <= 200:
             raise ValueError('Invalid discovery batch')
         with self.repo.connection() as db:
             kind = self.repo._json_field(db, 'payload', 'kind')
             return [row['id'] for row in db.execute(f'''SELECT id FROM discovery_targets
-                WHERE next_check_at<=? AND status<>'source_known'
+                WHERE next_check_at<=?
                 ORDER BY CASE WHEN {kind}='directory' THEN 0 ELSE 1 END,next_check_at,updated_at,id LIMIT ?''', (now, limit))]
 
     def record(self, target_id, status, result, next_check_at, lease):

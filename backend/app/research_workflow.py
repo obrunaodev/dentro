@@ -130,7 +130,7 @@ def _prioritize_scope(repo, preferences, force):
     with repo.connection() as db:
         targets = [dict(row) for row in db.execute(
             'SELECT id,payload FROM discovery_targets' +
-            ('' if force else " WHERE next_check_at<=? AND status<>'source_known'"),
+            ('' if force else " WHERE next_check_at<=?"),
             () if force else (int(time.time()),))]
     states = {state['code'] for state in preferences['states']}
     cities = {city['id'] for state in preferences['states'] for city in state['cities']}

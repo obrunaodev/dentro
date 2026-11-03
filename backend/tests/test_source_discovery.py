@@ -160,7 +160,24 @@ class SourceDiscoveryTest(unittest.TestCase):
         self.assertEqual(self.targets.get('state:11:executive')['status'], 'source_known')
         initialize_discovery(self.repo, '/absent/discovery-policy.json')
         self.assertEqual(self.targets.get(self.target_id), original)
-        self.assertEqual(len(self.targets.due(int(time.time()))), 5)
+        self.assertEqual(len(self.targets.due(int(time.time()))), 6)
+
+    def test_label_upgrade_revisits_old_roots_without_repeating_provider_lookup(self):
+        from app.source_discovery import _resume_websites
+        previous = {'lookup_checked_at': int(time.time()), 'frontiers': [{
+            'website': {'url': 'https://official.example.org'},
+            'pending': [['https://official.example.org/later', 1]], 'seen': ['https://official.example.org']} ]}
+        with patch('app.discovery_provider.fetch', side_effect=AssertionError('Keep existing provider evidence')):
+            frontiers, _, _, _ = _resume_websites(self.repo, self.target, self.policy, previous)
+        self.assertEqual(frontiers[0]['pending'], [['https://official.example.org', 0]])
+        self.assertEqual(frontiers[0]['seen'], [])
+
+    def test_known_gazette_does_not_end_periodic_territory_research(self):
+        known = 'state:11:executive'
+        self.assertIn(known, self.targets.due(int(time.time())))
+        with self.repo.connection() as db:
+            db.execute('UPDATE discovery_targets SET next_check_at=? WHERE id=?', (int(time.time()) + 3600, known))
+        self.assertNotIn(known, self.targets.due(int(time.time())))
 
     def test_unresolved_locality_is_researched_without_a_preexisting_publisher_url(self):
         self.assertEqual(self.target['initial_urls'], [])
@@ -244,7 +261,7 @@ class SourceDiscoveryTest(unittest.TestCase):
     def test_dispatcher_enqueues_missing_targets_and_validation_as_separate_job_kinds(self):
         self.discover()
         jobs = dispatch_discovery(self.repo, self.queue, int(time.time()))
-        self.assertEqual(len(jobs), 5)
+        self.assertEqual(len(jobs), 6)
         self.assertIsNotNone(self.queue.claim(['source_validation']))
         self.assertIsNotNone(self.queue.claim(['discovery']))
         self.assertEqual(dispatch_discovery(self.repo, self.queue, int(time.time())), [])

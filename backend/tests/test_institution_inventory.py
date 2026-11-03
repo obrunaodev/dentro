@@ -99,6 +99,23 @@ class InstitutionInventoryTest(unittest.TestCase):
         self.assertEqual(result['url'], 'https://portal.trf6.jus.br/')
         self.assertEqual(result['directory_detail']['url'], item['url'])
 
+    def test_accented_institution_vocabulary_matches_official_directory_links(self):
+        import json
+        from pathlib import Path
+        from app.source_discovery import _linked_institutions
+        policy = json.loads((Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json').read_text())
+        parent = {'id': 'ministry', 'url': 'https://ministry.gov.br/entidades-vinculadas',
+                  'jurisdiction': 'federal', 'branch': 'executive',
+                  'geography': {'jurisdiction': 'federal', 'state': None, 'municipality_id': None}}
+        names = ['Fundação Pública de Pesquisa', 'Agência de Tecnologia', 'Empresa Pública de Transportes']
+        body = ''.join(f'<a href="https://institution{n}.gov.br">{name}</a>' for n, name in enumerate(names)).encode()
+        self.assertEqual([entry['label'] for entry in _linked_institutions(parent, body, policy)], names)
+
+    def test_pattern_normalization_preserves_uppercase_regex_operators(self):
+        from collectors.banks import label_matches
+        self.assertTrue(label_matches(r'^AGÊNCIA \S+$', 'Agencia Técnica'))
+        self.assertFalse(label_matches(r'^AGÊNCIA \S+$', 'Agencia Técnica Federal'))
+
     def test_subordinate_institutions_require_a_directory_page(self):
         from app.source_discovery import _linked_institutions
         parent = {'id': 'ministry', 'url': 'https://ministry.gov.br/entidades-vinculadas',

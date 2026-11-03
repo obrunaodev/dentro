@@ -7,13 +7,15 @@ from collections import deque
 from urllib.error import URLError
 from urllib.parse import urljoin, urlsplit
 
-from collectors.banks import normalized
+from collectors.banks import normalized, label_matches
 from collectors.protocols import Links
 from collectors.sources import archive_response, fetch
 from .coverage_worker import _diary_links
 from .discovery_provider import provider_websites, public_https
 from .discovery_registry import DiscoveryRegistry, discovery_job
 from .source_registry import SourceRegistry
+
+DISCOVERY_VERSION = 2
 
 
 def discover_target(repo, target_id, lease):
@@ -39,7 +41,8 @@ def discover_target(repo, target_id, lease):
     frontiers, evidence, errors, lookup_at = _resume_websites(repo, target, policy, stored.get('result'))
     websites = [state['website'] for state in frontiers if state['pending']]
     result = {'provider_evidence': evidence, 'pages': [], 'visited_urls': [], 'candidate_ids': [],
-              'errors': errors, 'frontiers': frontiers, 'lookup_checked_at': lookup_at}
+              'errors': errors, 'frontiers': frontiers, 'lookup_checked_at': lookup_at,
+              'discovery_version': DISCOVERY_VERSION}
     for website in websites[:policy['max_websites']]:
         _explore_website(registry, target_id, target, website, policy, lease, result)
         state = next(state for state in frontiers if state['website']['url'] == website['url'])
@@ -62,6 +65,10 @@ def discover_target(repo, target_id, lease):
 def _resume_websites(repo, target, policy, previous):
     previous = {} if previous is None else previous
     frontiers = previous.get('frontiers', [])
+    if previous.get('discovery_version', 1) < DISCOVERY_VERSION:
+        # Revisit old roots once: previous label rules could have skipped institutions.
+        frontiers = [{'website': state['website'], 'pending': [[state['website']['url'], 0]], 'seen': []}
+                     for state in frontiers]
     pending = any(state['pending'] for state in frontiers)
     lookup_at, now = previous.get('lookup_checked_at', 0), int(time.time())
     if pending and now - lookup_at < policy['unresolved_retry_seconds']:
@@ -211,7 +218,7 @@ def _linked_institutions(parent, body, policy):
     found = []
     for href, label, _ in parser.links:
         url = public_https(urljoin(parent['url'], href))
-        if url is None or not re.search(policy['institution_label_pattern'], normalized(label)):
+        if url is None or not label_matches(policy['institution_label_pattern'], label):
             continue
         found.append({'id': hashlib.sha256((url + parent['id']).encode()).hexdigest()[:24],
             'label': label, 'url': url, 'kind': 'institution', 'jurisdiction': parent['jurisdiction'],

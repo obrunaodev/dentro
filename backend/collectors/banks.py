@@ -11,6 +11,16 @@ def normalized(text):
                    if not unicodedata.combining(c))
 
 
+def label_matches(pattern, label):
+    """Match publisher vocabulary without accents while preserving regex escape semantics."""
+    if not isinstance(pattern, str) or not isinstance(label, str):
+        raise ValueError('Invalid publication label pattern')
+    # Case-folding the regex would turn \S and \D into different operators.
+    folded = ''.join(c for c in unicodedata.normalize('NFKD', pattern)
+                     if not unicodedata.combining(c))
+    return re.search(folded, normalized(label), re.IGNORECASE) is not None
+
+
 def public_url(url):
     """Reject malformed, authenticated and nonstandard transport URLs."""
     if not isinstance(url, str):
