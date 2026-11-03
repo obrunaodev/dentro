@@ -11,7 +11,8 @@ def reconcile_workspaces(repo, now):
         raise ValueError('Invalid reconciliation time')
     catalog = repo.catalog()
     with repo.connection() as db:
-        rows = db.execute('''SELECT id,payload FROM contest_workspaces WHERE reconciled_at<? OR updated_at>reconciled_at
+        rows = db.execute('''SELECT id,payload,processing_state FROM contest_workspaces
+            WHERE canonical_id IS NULL AND (reconciled_at<? OR updated_at>reconciled_at)
             ORDER BY reconciled_at,id LIMIT 200''', (now - 60,)).fetchall()
     for row in rows:
         item = json.loads(row['payload'])
@@ -24,6 +25,11 @@ def reconcile_workspaces(repo, now):
             if excluded:
                 item['eligibility'] = {'status': 'excluded', 'reason': decision['reason']}
                 db.execute("UPDATE contest_workspaces SET processing_state='excluded',payload=?,reconciled_at=? WHERE id=?",
+                           (json.dumps(item, ensure_ascii=False), now, row['id']))
+            elif decision is not None and decision['eligible'] and row['processing_state'] == 'excluded':
+                item['eligibility'] = {'status': 'eligible', 'reason': decision['reason']}
+                db.execute("""UPDATE contest_workspaces SET processing_state='queued',payload=?,reconciled_at=?
+                    WHERE id=? AND canonical_id IS NULL AND processing_state='excluded'""",
                            (json.dumps(item, ensure_ascii=False), now, row['id']))
             else:
                 db.execute('UPDATE contest_workspaces SET reconciled_at=? WHERE id=?', (now, row['id']))

@@ -203,6 +203,54 @@ class ContestWorkspaceTest(unittest.TestCase):
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT processing_state FROM contest_workspaces WHERE id=?', (identity,)).fetchone()['processing_state'], 'excluded')
 
+    def test_reopened_registration_restores_excluded_processing(self):
+        from dataclasses import replace
+        from datetime import datetime, timedelta, timezone
+        from app.domain import Opportunity
+        identity, _, key = self.prepare(1)
+        closed = Opportunity('reopened', 'Concurso TI', 'Official institution',
+            'state', 'closed', 'confirmed_it', 'AA', 'statutory', 'concurso', self.observation()['url'])
+        self.repo.put_reviewed_opportunity(closed)
+        dispatch_workspaces(self.repo, self.queue, int(time.time()))
+        now = datetime.now(timezone.utc)
+        updated = replace(closed, status='published', lifecycle={
+            'registration_opens_at': (now - timedelta(days=1)).isoformat(),
+            'registration_closes_at': (now + timedelta(days=1)).isoformat()})
+        self.assertTrue(self.repo.put_reviewed_opportunity(updated, expected_revision=self.repo.opportunity(closed.id)['revision']))
+        dispatch_workspaces(self.repo, self.queue, int(time.time()) + 120)
+        self.assertIsNotNone(self.queue.get(key))
+        with self.repo.connection() as db:
+            row = db.execute('SELECT processing_state,payload FROM contest_workspaces WHERE id=?', (identity,)).fetchone()
+        self.assertEqual(row['processing_state'], 'active')
+        self.assertEqual(json.loads(row['payload'])['eligibility']['status'], 'eligible')
+
+    def test_unknown_registration_does_not_restore_excluded_processing(self):
+        from dataclasses import replace
+        from app.domain import Opportunity
+        identity, _, key = self.prepare(1)
+        closed = Opportunity('unknown', 'Concurso TI', 'Official institution',
+            'state', 'closed', 'confirmed_it', 'AA', 'statutory', 'concurso', self.observation()['url'])
+        self.repo.put_reviewed_opportunity(closed)
+        dispatch_workspaces(self.repo, self.queue, int(time.time()))
+        self.assertTrue(self.repo.put_reviewed_opportunity(replace(closed, status='published'),
+            expected_revision=self.repo.opportunity(closed.id)['revision']))
+        dispatch_workspaces(self.repo, self.queue, int(time.time()) + 120)
+        self.assertIsNone(self.queue.get(key))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT processing_state FROM contest_workspaces WHERE id=?', (identity,)).fetchone()['processing_state'], 'excluded')
+
+    def test_reconciliation_preserves_redirected_aliases(self):
+        from app.domain import Opportunity
+        identity, _, _ = self.prepare(1)
+        canonical = self.record(self.observation(2))
+        self.repo.put_reviewed_opportunity(Opportunity('closed', 'Concurso TI', 'Official institution',
+            'state', 'closed', 'confirmed_it', 'AA', 'statutory', 'concurso', self.observation()['url']))
+        with self.repo.connection() as db:
+            db.execute("UPDATE contest_workspaces SET processing_state='redirected',canonical_id=? WHERE id=?", (canonical, identity))
+        dispatch_workspaces(self.repo, self.queue, int(time.time()))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT processing_state FROM contest_workspaces WHERE id=?', (identity,)).fetchone()['processing_state'], 'redirected')
+
     def test_existing_bulk_job_is_reused_for_the_concurso_instead_of_duplicated(self):
         _, archive, key = self.prepare(1)
         self.queue.enqueue('extraction', key, {'archive_key': archive})
