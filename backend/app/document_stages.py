@@ -26,9 +26,13 @@ class VisionResponseError(RuntimeError):
     """Retry malformed model responses within the document's attempt limit."""
 
 
-class VisionOutputLimit(VisionResponseError):
-    """Escalate a dense page to bounded image regions instead of repeating the same request."""
+class VisionRegionRequired(VisionResponseError):
+    """Retry smaller image regions when full-page output cannot be verified."""
     page = None
+
+
+class VisionOutputLimit(VisionRegionRequired):
+    """Distinguish truncated output from an independently rejected transcription."""
 
 
 def decode_vision_response(raw):
@@ -180,10 +184,13 @@ def vision_stage(path, number, parts=1):
     payload = _vision_payload(path, number)
     try:
         content = request_vision_transcription(base, payload)
-    except VisionOutputLimit as error:
+        page = _verified_vision_page(path, number, content, payload['model'])
+        if os.environ.get('DENTRO_VISION_VERIFY_REGIONS') == '1' and not page['independent_verification']:
+            raise VisionRegionRequired('Vision transcription failed verification; smaller image regions are required')
+        return page
+    except VisionRegionRequired as error:
         error.page = number
         raise
-    return _verified_vision_page(path, number, content, payload['model'])
 
 
 def _read_vision_batch(base, requests):
@@ -231,7 +238,7 @@ def vision_batch(path, numbers, parts=None):
         chunk = requests[offset:offset + batch_size]
         results = _read_vision_batch(base, [request for _, request in chunk])
         for (number, _), result in zip(chunk, results):
-            if isinstance(result, VisionOutputLimit):
+            if isinstance(result, VisionRegionRequired):
                 result.page = number
             collected[number].append(result)
     outcomes = []
@@ -245,5 +252,11 @@ def vision_batch(path, numbers, parts=None):
                    'uncertain': any(result['uncertain'] for result in results)}
         page = _verified_vision_page(path, number, content, requests[0][1]['model'])
         page['vision_regions'] = len(results)
+        if (os.environ.get('DENTRO_VISION_VERIFY_REGIONS') == '1'
+                and not page['independent_verification'] and len(results) < 4):
+            error = VisionRegionRequired('Vision transcription failed verification; smaller image regions are required')
+            error.page = number
+            outcomes.append((number, error))
+            continue
         outcomes.append((number, page))
     return outcomes

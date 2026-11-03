@@ -354,6 +354,9 @@ def _vision_stage_pending(stages):
     if next_page_stage(stages) == 'layout':
         return False
     previous = stages.get('vision')
+    model = os.environ.get('DENTRO_VISION_MODEL')
+    if previous is not None and model and previous[0].get('model') != model:
+        return True
     return previous is None or previous[1].get('reason') in (
         'vision_retries_exhausted', 'vision_response_retries_exhausted', 'JSONDecodeError'
     ) or previous[1].get('detail') == 'Invalid vision transcription'

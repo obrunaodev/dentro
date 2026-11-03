@@ -30,7 +30,7 @@ from .catalog_metrics import refresh_metrics
 from .document_pipeline import advance_vision, advance_ocr
 from .document_facts import seed_document_facts
 from .layout_jobs import advance_layout, validate_layout, check_layout_capacity, LayoutBackpressure
-from .document_stages import VisionResponseError, VisionServiceUnavailable, VisionOutputLimit
+from .document_stages import VisionResponseError, VisionServiceUnavailable, VisionRegionRequired
 from .document_links import collect_document_link, scan_document_links, attach_document_link, PublicationLinkRejected
 from .fetch_recovery import FetchUnavailable
 from .workspace_triage import triage_document
@@ -173,7 +173,7 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
             return 'deferred'
         except LeaseLost:
             return 'lease_lost'
-    except VisionOutputLimit as error:
+    except VisionRegionRequired as error:
         try:
             if job['kind'] == 'document_vision' and error.page is not None:
                 parts = job['payload'].get('vision_parts', {})

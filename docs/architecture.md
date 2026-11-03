@@ -142,6 +142,15 @@ existing two-page jobs and regional recovery also respect the slower model's
 request budget without rewriting queue history. Only one- or two-request calls
 are allowed. Page results still use the same independent acceptance checks.
 
+The PDF override also enables `DENTRO_VISION_VERIFY_REGIONS=1`. Transcriptions
+that fail independent OCR verification then use the same bounded two-region,
+four-region recovery as truncated responses. A four-region rejection is retained
+as unaccepted evidence with its original PDF; it is not retried indefinitely or
+promoted into the catalog. The default outside this override remains disabled.
+An explicitly requeued rejected page can be reconsidered when its recorded
+vision model differs from the configured one. Already accepted page evidence
+remains untouched; changing the model alone does not erase checkpoints.
+
 `DENTRO_INFERENCE_UPSTREAM` selects this private model service. `DENTRO_INFERENCE_AUXILIARY_UPSTREAM` optionally names the existing host server so idle model memory is released under the same lock before a handoff. The image worker retains its host-server connection. Consumers that bypass the lock remain outside this coordination contract.
 
 An optional server refusing its TCP connection is treated as stopped, with no resident model to unload; the shared lock and GPU capacity checks still apply. Other auxiliary failures and every primary-server failure block inference. Gateway failures log their exception class without request bodies. If container GPU queries fail while host queries succeed, recreate the affected container and verify GPU visibility before retrying inference.

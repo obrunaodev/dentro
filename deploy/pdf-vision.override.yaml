@@ -18,6 +18,7 @@ services:
     environment:
       DENTRO_AGENT_ENABLED: "1"
       DENTRO_VISION_REQUESTS_PER_BATCH: "1"
+      DENTRO_VISION_VERIFY_REGIONS: "1"
   preparation-worker:
     environment:
       DENTRO_AGENT_ENABLED: "1"

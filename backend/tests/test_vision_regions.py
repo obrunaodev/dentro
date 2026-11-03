@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from app.document_stages import _vision_payload, decode_vision_response, vision_batch, VisionOutputLimit
 from app.worker import process_job
-from app.document_pipeline import stored_document
+from app.document_pipeline import stored_document, _vision_stage_pending
 import test_document_pipeline as pipeline_tests
 
 
@@ -65,12 +65,48 @@ class VisionRegionRenderingTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'one or two requests'):
                 vision_batch('/unused.pdf', [1])
 
+    def test_model_upgrade_only_revisits_rejected_evidence(self):
+        rejected = ({'text': 'Unaccepted source'}, {'accepted': False, 'reason': 'sparse_or_damaged_text'})
+        stages = dict.fromkeys(('native', 'layout', 'ocr'), rejected)
+        stages['vision'] = ({'model': 'previous-model'},
+                            {'accepted': False, 'reason': 'vision_not_independently_verified'})
+        with patch.dict(os.environ, {'DENTRO_VISION_MODEL': 'previous-model'}):
+            self.assertFalse(_vision_stage_pending(stages))
+        with patch.dict(os.environ, {'DENTRO_VISION_MODEL': 'new-model'}):
+            self.assertTrue(_vision_stage_pending(stages))
+            stages['vision'] = ({'model': 'previous-model'}, {'accepted': True})
+            self.assertFalse(_vision_stage_pending(stages))
+
 
 class VisionRegionRetryTest(unittest.TestCase):
     setUp = pipeline_tests.ProgressiveDocumentTest.setUp
     register = pipeline_tests.ProgressiveDocumentTest.register
     step = pipeline_tests.ProgressiveDocumentTest.step
     prepare_vision = pipeline_tests.ProgressiveDocumentTest.prepare_vision
+
+    def test_failed_verification_retries_regions_and_retains_a_final_rejection(self):
+        document, job = self.prepare_vision()
+        def uncertain(request, timeout):
+            payload = json.loads(request.data)
+            message = {'message': {'content': json.dumps({'text': 'Uncertain text cannot become accepted evidence.', 'uncertain': True})}}
+            result = {'results': [{'response': message} for _ in payload['requests']]} if 'requests' in payload else message
+            return io.BytesIO(json.dumps(result).encode())
+        with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://gateway.example',
+                'DENTRO_VISION_MODEL': 'fixture-model', 'DENTRO_VISION_VERIFY_REGIONS': '1'}):
+            with patch('app.document_stages.urlopen', side_effect=uncertain):
+                for parts in (2, 4):
+                    self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'retry')
+                    current = self.queue.get(job['job_key'])
+                    self.assertEqual(current['payload']['vision_parts'][str(job['payload']['page'])], parts)
+                    with self.repo.connection() as db:
+                        db.execute('UPDATE worker_jobs SET available_at=0 WHERE id=?', (job['id'],))
+                    job = self.queue.claim(['document_vision'])
+                self.assertEqual(process_job(self.repo, self.queue, job, str(self.root / 'catalog.json')), 'succeeded')
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload,validation FROM document_page_versions WHERE stage='vision'").fetchone()
+        self.assertEqual(json.loads(row['payload'])['vision_regions'], 4)
+        self.assertFalse(json.loads(row['validation'])['accepted'])
+        self.assertTrue((self.root / 'source-archive' / document['archive_key']).exists())
 
     def test_dense_page_escalates_to_two_then_four_regions_with_bounded_admission(self):
         document, job = self.prepare_vision()
