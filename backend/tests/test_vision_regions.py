@@ -3,10 +3,11 @@ import io
 import json
 import os
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
-from app.document_stages import _vision_payload, decode_vision_response, VisionOutputLimit
+from app.document_stages import _vision_payload, decode_vision_response, vision_batch, VisionOutputLimit
 from app.worker import process_job
 from app.document_pipeline import stored_document
 import test_document_pipeline as pipeline_tests
@@ -40,6 +41,29 @@ class VisionRegionRenderingTest(unittest.TestCase):
     def test_truncation_has_a_distinct_typed_failure(self):
         with self.assertRaises(VisionOutputLimit):
             decode_vision_response(json.dumps({'done_reason': 'length', 'message': {'content': '{}'}}))
+
+    def test_existing_two_page_jobs_can_issue_one_request_at_a_time(self):
+        fixture = str(Path(__file__).resolve().parents[2] / 'tests/fixtures/collectors/emater_2026_base.pdf')
+        requests = []
+        def respond(request, timeout):
+            payload = json.loads(request.data)
+            requests.append(payload)
+            content = {'text': 'Unverified fixture transcription.', 'uncertain': True}
+            result = {'message': {'content': json.dumps(content)}}
+            return io.BytesIO(json.dumps({'results': [{'response': result}]}).encode())
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {
+                'DENTRO_VISION_MODEL': 'fixture-model', 'DENTRO_VISION_URL': 'http://gateway.example',
+                'DENTRO_VISION_REQUESTS_PER_BATCH': '1', 'DENTRO_DATA_DIR': directory}):
+            with patch('app.document_stages.urlopen', side_effect=respond):
+                results = vision_batch(fixture, [2, 3])
+        self.assertEqual([number for number, _ in results], [2, 3])
+        self.assertEqual([len(request['requests']) for request in requests], [1, 1])
+        self.assertTrue(all(page['independent_verification'] is False for _, page in results))
+
+    def test_invalid_request_batch_size_is_rejected_before_rendering(self):
+        with patch.dict(os.environ, {'DENTRO_VISION_REQUESTS_PER_BATCH': '3'}):
+            with self.assertRaisesRegex(ValueError, 'one or two requests'):
+                vision_batch('/unused.pdf', [1])
 
 
 class VisionRegionRetryTest(unittest.TestCase):

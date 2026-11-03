@@ -136,6 +136,12 @@ Set `DENTRO_INFERENCE_STOP_GRACE` to cover the selected batch budget and model
 unloading; its default remains 180 seconds. The PDF override gives the vision
 worker 330 seconds to finish a bounded request before shutdown.
 
+`DENTRO_VISION_REQUESTS_PER_BATCH` controls requests per HTTP call independently
+of pages per queued job. Its default remains two; the PDF override uses one so
+existing two-page jobs and regional recovery also respect the slower model's
+request budget without rewriting queue history. Only one- or two-request calls
+are allowed. Page results still use the same independent acceptance checks.
+
 `DENTRO_INFERENCE_UPSTREAM` selects this private model service. `DENTRO_INFERENCE_AUXILIARY_UPSTREAM` optionally names the existing host server so idle model memory is released under the same lock before a handoff. The image worker retains its host-server connection. Consumers that bypass the lock remain outside this coordination contract.
 
 An optional server refusing its TCP connection is treated as stopped, with no resident model to unload; the shared lock and GPU capacity checks still apply. Other auxiliary failures and every primary-server failure block inference. Gateway failures log their exception class without request bodies. If container GPU queries fail while host queries succeed, recreate the affected container and verify GPU visibility before retrying inference.

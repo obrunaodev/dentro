@@ -215,6 +215,9 @@ def vision_batch(path, numbers, parts=None):
     if (not isinstance(path, str) or not isinstance(numbers, list) or not 1 <= len(numbers) <= 2
             or any(type(number) is not int or number < 1 for number in numbers)):
         raise ValueError('Invalid vision batch')
+    batch_size = int(os.environ.get('DENTRO_VISION_REQUESTS_PER_BATCH', '2'))
+    if batch_size not in (1, 2):
+        raise ValueError('Vision request batches require one or two requests')
     parts = {} if parts is None else parts
     if not isinstance(parts, dict) or any(type(count) is not int or count not in (1, 2, 4) for count in parts.values()):
         raise ValueError('Invalid vision region counts')
@@ -224,8 +227,8 @@ def vision_batch(path, numbers, parts=None):
     requests = [(number, _vision_payload(path, number, part, parts.get(str(number), 1)))
                 for number in numbers for part in range(parts.get(str(number), 1))]
     collected = {number: [] for number in numbers}
-    for offset in range(0, len(requests), 2):
-        chunk = requests[offset:offset + 2]
+    for offset in range(0, len(requests), batch_size):
+        chunk = requests[offset:offset + batch_size]
         results = _read_vision_batch(base, [request for _, request in chunk])
         for (number, _), result in zip(chunk, results):
             if isinstance(result, VisionOutputLimit):
