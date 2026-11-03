@@ -105,3 +105,77 @@ and managed query policy; changing only the image tags would not undo consolidat
 The strongest alternative was keeping separate downloads per query and adding workers.
 It was rejected because it preserves duplicated work. Raising the whole-cache size limit alone
 was also rejected because it leaves decompression and decoding bounded only by total document size.
+
+## Processing dependency recovery — 2026-11-03
+
+Worker release `42daa41` includes `53f0f85` (durable failure recovery) and
+`42daa41` (reactivating eligible workspaces). Twenty services, comprising 23
+running containers, were updated on the bare metal. The API, model, inference
+gateway, database and shared projects retained their existing containers.
+
+Only queued/running layout jobs consume runnable capacity. Exhausted spool files
+remain on disk and still count toward the actual free-space reserve. A failed
+file therefore cannot permanently occupy a queue slot, while disk protection
+continues to apply.
+
+Normal exhaustion and final lease expiry commit a `processing_recovery` job in
+the same transaction as the dead job state. The stage-validation worker consumes
+these recovery jobs. The scheduler also supplies bounded recovery tasks for
+legacy failures. No schema migration or package installation is needed.
+
+Recovery checks current ownership, document completion and page checkpoints.
+Already committed work receives a durable continuation when needed. An unresolved
+exhausted dependency becomes `quarantined` in `extraction_documents`; processing
+validation retains the failure's job ID and reason. Failed initial inspections
+also receive a `workspace_triage` record with `recovery_needed`. Existing browser
+cards display **Recuperação necessária**. Recovery jobs and diagnostics use the
+existing administrator API; no new administration screen was added. The original
+jobs retain their retry counts and errors. Explicit retries remain available;
+successful retried inspections restore processing admission.
+
+Quarantined documents release concurso processing sessions. An excluded workspace
+can also return to the queue when the current catalog establishes eligibility,
+such as reopened inscrições. Missing or uncertain dates cannot reactivate it, and
+redirected duplicate workspaces retain their identity.
+
+Final built-image verification, including isolated PostgreSQL:
+
+```text
+Ran 65 tests in 33.517s
+
+OK
+```
+
+Additional SQLite recovery/queue/workspace checks reported `Ran 61 tests` / `OK`;
+the subsequent reopening checks reported `Ran 28 tests` / `OK`. A broader
+bare-metal selection reported `Ran 98 tests`, with 30 skips and 17 setup errors.
+All 17 errors were `RegistryNotInitialized` in the unchanged scheduler fixture;
+the unchanged baseline independently reported `Ran 17 tests` /
+`FAILED (errors=17)`. Those fixture defects were left outside this fix.
+
+Production recovery completed **30 tasks**, with zero exhausted recovery tasks.
+Fourteen stalled files moved to quarantine: eleven initial inspections and three
+extraction dependencies. This records unresolved files accurately; it does not
+claim their content was extracted. All 25 original files checked against the
+pre-deployment affected-document inventory remained present. Layout processing
+then completed a batch in 98.477 seconds and its continuation in 0.369 seconds.
+These are observed job durations, not a throughput estimate.
+
+All 57 protected pre-existing containers retained configuration, running/stopped
+state and PID. Selected worker environment values and resource settings were
+preserved; environment ordering and empty/null DNS-list serialization were
+normalized during comparison. GPU clocks remained 1200/5001 MHz and power limits
+370/350 W. The API returned `{"status":"ok","storage":"postgresql"}`, and the
+saved account preference hash remained unchanged.
+
+Private inventory, configuration backup, image rollback override, test logs and
+verification receipts are in
+`/home/iaia/dentro-maintenance/processing-blockages`. Affected document/job state
+snapshots are under `/data/maintenance/processing-blockages` in application
+storage. Existing images remain available. Application rollback must preserve
+newly committed page evidence; it must not restore the old database snapshot over
+work completed since deployment. The isolated test database was stopped.
+
+Increasing queue limits or worker counts was considered and rejected because
+neither reconciles an exhausted dependency with the document/session waiting on
+it. Source discovery fixes and extraction model changes are separate work.
