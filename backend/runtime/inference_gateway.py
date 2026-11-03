@@ -163,6 +163,11 @@ def infer_batch(payloads):
             release_models()
 
 
+class InferenceServer(ThreadingHTTPServer):
+    # The standard server uses daemon handlers, which can exit before CUDA cleanup.
+    daemon_threads = False
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path != '/health':
@@ -213,7 +218,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     """Stop accepting work on SIGTERM while active handlers unload models before exiting."""
     _batch_timeout_seconds()
-    with ThreadingHTTPServer(('0.0.0.0', 8001), Handler) as server:
+    with InferenceServer(('0.0.0.0', 8001), Handler) as server:
         def stop(*_):
             _shutdown.set()
             # HTTPServer.shutdown must run outside the serve_forever thread.

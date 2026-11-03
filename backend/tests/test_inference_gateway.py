@@ -7,8 +7,9 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
+from urllib.request import Request, urlopen
 
-from runtime.inference_gateway import infer, infer_batch, wait_capacity, _batch_timeout_seconds
+from runtime.inference_gateway import Handler, InferenceServer, infer, infer_batch, wait_capacity, _batch_timeout_seconds
 from runtime.gpu_lock import GPUBusy
 from runtime.gpu_worker_adapter import guarded
 
@@ -27,6 +28,8 @@ class OllamaFixture(BaseHTTPRequestHandler):
             self.send_response(self.server.chat_failures.pop(0)); self.end_headers()
             return
         self.server.models.append(body['model'])
+        self.server.chat_started.set()
+        self.server.chat_release.wait(10)
         if self.server.empty_responses:
             self.server.empty_responses -= 1
             result = {'message': {'content': ''}, 'done': True, 'done_reason': 'stop'}
@@ -53,6 +56,9 @@ class InferenceGatewayTest(unittest.TestCase):
         self.server.models, self.server.calls = ['old-model'], []
         self.server.empty_responses = 0
         self.server.chat_failures = []
+        self.server.chat_started = threading.Event()
+        self.server.chat_release = threading.Event()
+        self.server.chat_release.set()
         thread = threading.Thread(target=self.server.serve_forever, daemon=True); thread.start()
         self.addCleanup(self.server.server_close); self.addCleanup(thread.join); self.addCleanup(self.server.shutdown)
         environment = patch.dict(os.environ, {'DENTRO_GPU_LOCK_DIR': str(self.folder / 'queue'),
@@ -101,6 +107,41 @@ class InferenceGatewayTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     infer_batch([payload])
         self.assertEqual(self.server.calls, [])
+        self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
+
+    def test_shutdown_waits_for_active_requests_to_finish_and_release_admission(self):
+        self.server.chat_release.clear()
+        gateway = InferenceServer(('127.0.0.1', 0), Handler)
+        serving = threading.Thread(target=gateway.serve_forever, daemon=True)
+        serving.start()
+        self.addCleanup(gateway.server_close)
+        self.addCleanup(gateway.shutdown)
+        self.addCleanup(self.server.chat_release.set)
+        results = []
+        def request():
+            payload = {'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}}
+            message = Request(f'http://127.0.0.1:{gateway.server_port}/api/chat',
+                              data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json'})
+            with urlopen(message, timeout=10) as response:
+                results.append(json.load(response))
+        client = threading.Thread(target=request, daemon=True)
+        client.start()
+        self.assertTrue(self.server.chat_started.wait(2))
+        gateway.shutdown()
+        closed = threading.Event()
+        def close():
+            gateway.server_close()
+            closed.set()
+        closing = threading.Thread(target=close, daemon=True)
+        closing.start()
+        self.assertFalse(closed.wait(.05))
+        self.server.chat_release.set()
+        client.join(2)
+        closing.join(2)
+        serving.join(2)
+        self.assertTrue(closed.is_set())
+        self.assertEqual(results[0]['message']['content'], 'Resposta [1].')
+        self.assertEqual(self.server.models, [])
         self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
 
     def test_stopping_gateway_does_not_start_new_model_work(self):
