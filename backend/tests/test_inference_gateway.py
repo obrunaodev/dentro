@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest.mock import patch
 
-from runtime.inference_gateway import infer, infer_batch, wait_capacity
+from runtime.inference_gateway import infer, infer_batch, wait_capacity, _batch_timeout_seconds
 from runtime.gpu_lock import GPUBusy
 from runtime.gpu_worker_adapter import guarded
 
@@ -84,6 +84,24 @@ class InferenceGatewayTest(unittest.TestCase):
             with self.subTest(batch=batch), self.assertRaises(ValueError):
                 infer_batch(batch)
         self.assertEqual(self.server.calls, [])
+
+    def test_larger_configured_batch_budget_preserves_cleanup(self):
+        payload = {'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}}
+        with patch.dict(os.environ, {'DENTRO_INFERENCE_BATCH_SECONDS': '240'}):
+            self.assertEqual(_batch_timeout_seconds(), 240)
+            results = infer_batch([payload, payload])
+        self.assertTrue(all('response' in result for result in results))
+        self.assertEqual(self.server.models, [])
+        self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
+
+    def test_invalid_batch_budget_fails_before_gpu_admission(self):
+        payload = {'model': 'new-model', 'messages': [], 'stream': False, 'options': {'num_ctx': 8192}}
+        for value in ('29', '271', 'invalid', ''):
+            with self.subTest(value=value), patch.dict(os.environ, {'DENTRO_INFERENCE_BATCH_SECONDS': value}):
+                with self.assertRaises(ValueError):
+                    infer_batch([payload])
+        self.assertEqual(self.server.calls, [])
+        self.assertEqual(list((self.folder / 'queue').glob('*.ticket')), [])
 
     def test_stopping_gateway_does_not_start_new_model_work(self):
         from runtime.inference_gateway import _shutdown

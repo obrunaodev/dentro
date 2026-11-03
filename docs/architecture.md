@@ -124,6 +124,12 @@ salary-table cases are under `tests/fixtures/pdf_model_cases.json`; references
 must come from inspected source pages, not the model being evaluated. Passing
 these selected facts does not prove complete accuracy on every page.
 
+`DENTRO_INFERENCE_BATCH_SECONDS` bounds the inference work of a one- or two-request
+batch. Its default remains 90 seconds; configured values must be between 30 and
+270 seconds, leaving part of the PDF client's 300-second response window for
+cleanup and delivery. A slower model needs a measured budget rather than an
+unbounded retry. GPU admission and confirmed model unloading remain mandatory.
+
 `DENTRO_INFERENCE_UPSTREAM` selects this private model service. `DENTRO_INFERENCE_AUXILIARY_UPSTREAM` optionally names the existing host server so idle model memory is released under the same lock before a handoff. The image worker retains its host-server connection. Consumers that bypass the lock remain outside this coordination contract.
 
 An optional server refusing its TCP connection is treated as stopped, with no resident model to unload; the shared lock and GPU capacity checks still apply. Other auxiliary failures and every primary-server failure block inference. Gateway failures log their exception class without request bodies. If container GPU queries fail while host queries succeed, recreate the affected container and verify GPU visibility before retrying inference.

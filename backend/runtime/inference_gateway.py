@@ -115,6 +115,14 @@ def infer(payload):
             release_models()
 
 
+def _batch_timeout_seconds():
+    seconds = int(os.environ.get('DENTRO_INFERENCE_BATCH_SECONDS', '90'))
+    # PDF clients allow 300 seconds; retain time for unloading and the response.
+    if not 30 <= seconds <= 270:
+        raise ValueError('Inference batch deadline must be between 30 and 270 seconds')
+    return seconds
+
+
 def infer_batch(payloads):
     """Reuse one loaded model for at most two requests, then release shared GPU capacity."""
     if not isinstance(payloads, list) or not 1 <= len(payloads) <= 2:
@@ -123,6 +131,7 @@ def infer_batch(payloads):
         validate_inference(payload)
     if len({payload['model'] for payload in payloads}) != 1:
         raise ValueError('Inference batch models must match')
+    budget = _batch_timeout_seconds()
     with gpu_lease(os.environ.get('DENTRO_GPU_LOCK_DIR', '/gpu-admission')):
         if _shutdown.is_set():
             raise GPUBusy('Inference gateway is stopping')
@@ -130,7 +139,7 @@ def infer_batch(payloads):
         wait_capacity()
         if _shutdown.is_set():
             raise GPUBusy('Inference gateway is stopping')
-        deadline = time.monotonic() + 90
+        deadline = time.monotonic() + budget
         results = []
         try:
             for payload in payloads:
@@ -203,6 +212,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     """Stop accepting work on SIGTERM while active handlers unload models before exiting."""
+    _batch_timeout_seconds()
     with ThreadingHTTPServer(('0.0.0.0', 8001), Handler) as server:
         def stop(*_):
             _shutdown.set()
