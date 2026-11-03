@@ -99,6 +99,31 @@ The assistant retries an empty model completion once under the same GPU lock. Ex
 
 The `gpu` profile includes a private `model` container pinned to Ollama 0.40.13. It shares weight blobs read-only with the existing host installation; `model-init` copies legacy manifests once into a separate `model_metadata` volume so runtime migration cannot modify the host metadata. No model port is published. The inference gateway remains the application entry point and holds the GPU lock through unloading.
 
+`DENTRO_MODEL_METADATA_STORAGE` optionally selects a dedicated absolute metadata
+directory instead of the default named volume. A model upgrade can then use a
+separate downloaded store without replacing the host's existing weights or
+metadata. `DENTRO_MODEL_STORAGE` still selects the directory containing the
+read-only `blobs` mount. Keep the previous environment and model store for
+rollback; the image does not contain model weights. The model container defaults
+to four CPU cores, 40 GiB RAM and an 8192-token default context, configurable
+through `DENTRO_MODEL_CPUS`, `DENTRO_MODEL_MEMORY` and `DENTRO_MODEL_CONTEXT`.
+
+`DENTRO_VISION_MODEL` selects PDF transcription independently of chat and source
+assessment; when unset, it retains the existing `DENTRO_OLLAMA_MODEL` fallback.
+Applying `deploy/pdf-vision.override.yaml` after the CPU-only override resumes
+the private model, admission gateway and single vision worker. It allows the
+CPU preparation/layout/OCR stages to enqueue vision fallbacks while leaving the
+source agent and GPU layout services paused. Apply only after the chosen model
+has passed an isolated PDF evaluation and GPU capacity has been made available.
+
+`tools/evaluate_pdf_model.py CASES --model MODEL --output REPORT` compares
+explicitly supplied reference facts and the unchanged production OCR checks.
+It uses the existing GPU lease, writes a private report after each case, and
+does not modify production documents or PostgreSQL. The committed scan and
+salary-table cases are under `tests/fixtures/pdf_model_cases.json`; references
+must come from inspected source pages, not the model being evaluated. Passing
+these selected facts does not prove complete accuracy on every page.
+
 `DENTRO_INFERENCE_UPSTREAM` selects this private model service. `DENTRO_INFERENCE_AUXILIARY_UPSTREAM` optionally names the existing host server so idle model memory is released under the same lock before a handoff. The image worker retains its host-server connection. Consumers that bypass the lock remain outside this coordination contract.
 
 An optional server refusing its TCP connection is treated as stopped, with no resident model to unload; the shared lock and GPU capacity checks still apply. Other auxiliary failures and every primary-server failure block inference. Gateway failures log their exception class without request bodies. If container GPU queries fail while host queries succeed, recreate the affected container and verify GPU visibility before retrying inference.

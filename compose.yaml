@@ -139,17 +139,20 @@ services:
     profiles: [gpu]
     image: ${DENTRO_MODEL_IMAGE:-ollama/ollama:0.40.13}
     init: true
+    cpus: ${DENTRO_MODEL_CPUS:-4}
+    mem_limit: ${DENTRO_MODEL_MEMORY:-40g}
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
       OLLAMA_MODELS: /models
       OLLAMA_KEEP_ALIVE: 0
       OLLAMA_NUM_PARALLEL: 1
       OLLAMA_MAX_LOADED_MODELS: 1
+      OLLAMA_CONTEXT_LENGTH: ${DENTRO_MODEL_CONTEXT:-8192}
       NVIDIA_DRIVER_CAPABILITIES: compute,utility
     devices:
       - "nvidia.com/gpu=all"
     volumes:
-      - model_metadata:/models
+      - ${DENTRO_MODEL_METADATA_STORAGE:-model_metadata}:/models
       - ${DENTRO_MODEL_STORAGE:?Set the existing Ollama model directory}/blobs:/models/blobs:ro
     depends_on:
       model-init:
@@ -172,7 +175,7 @@ services:
       DENTRO_MODEL_METADATA: /models
     volumes:
       - ${DENTRO_MODEL_STORAGE:?Set the existing Ollama model directory}/manifests:/source:ro
-      - model_metadata:/models
+      - ${DENTRO_MODEL_METADATA_STORAGE:-model_metadata}:/models
     restart: "no"
 
   scheduler:
@@ -204,7 +207,7 @@ services:
     environment:
       <<: *worker_environment
       DENTRO_VISION_URL: ${DENTRO_OLLAMA_URL:-http://inference:8001}
-      DENTRO_VISION_MODEL: ${DENTRO_OLLAMA_MODEL:-qwen3.6:35b-a3b}
+      DENTRO_VISION_MODEL: ${DENTRO_VISION_MODEL:-${DENTRO_OLLAMA_MODEL:-qwen3.6:35b-a3b}}
       DENTRO_VISION_BATCH_PAGES: ${DENTRO_VISION_BATCH_PAGES:-1}
 
   ocr-worker:

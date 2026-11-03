@@ -1,0 +1,25 @@
+# Apply after cpu-only.override.yaml to enable PDF vision without resuming source agents or GPU layout workers.
+services:
+  model:
+    profiles: [gpu]
+    deploy:
+      replicas: 1
+  inference:
+    profiles: [gpu]
+    deploy:
+      replicas: 1
+  vision-worker:
+    profiles: [gpu]
+    deploy:
+      replicas: 1
+    environment:
+      DENTRO_AGENT_ENABLED: "1"
+  preparation-worker:
+    environment:
+      DENTRO_AGENT_ENABLED: "1"
+  cpu-layout-worker:
+    environment:
+      DENTRO_AGENT_ENABLED: "1"
+  ocr-worker:
+    environment:
+      DENTRO_AGENT_ENABLED: "1"
