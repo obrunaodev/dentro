@@ -1,9 +1,11 @@
-# Persistent GPU 0 unlock
+# Persistent GPU unlock
 
 The installer uses the same gpu-unlock source revision as the successful
-one-GPU trial. It targets PCI function `0000:01:00.0` through the kernel command
-line. It does not target GPU 1, replace the NVIDIA driver, change GPU clocks
-or power limits, or edit another project's container configuration.
+one-GPU trial. The initial installation targeted PCI function `0000:01:00.0`;
+the verified expansion also targets `0000:06:00.0` through the kernel command
+line. Both GPUs are now selected for normal boots. The maintenance preserves
+the NVIDIA driver, GPU clocks, power limits and other projects' container
+configurations.
 
 ## Installation and activation
 
@@ -75,11 +77,11 @@ automatically reboot it or send alerts. There is no browser dashboard for
 these records. Longer application runs and inspection of these logs are
 still required to assess sustained stability.
 
-## Deployment verified — 3 November 2026
+## Initial GPU 0 deployment — 3 November 2026
 
-The persistent configuration is active on GPU 0. The normal boot command line
+The initial persistent configuration was activated on GPU 0. Its boot command line
 contains `gpu_unlock.targets=0000:01:00.0`, the loaded module reports that exact
-target, and the kernel reports `gpu_unlock: unlocked`. GPU 1 is not targeted.
+target, and the kernel reported `gpu_unlock: unlocked`. GPU 1 was not targeted.
 Driver 565.77, both GPUs' 1200/5001 MHz clocks and their 370/350 W power limits
 remain unchanged.
 
@@ -139,7 +141,48 @@ saved selection and requests a reboot. The existing full-stock recovery menu
 entry also remains available if the new boot fails. Reversion to GPU 0 only
 has not yet been exercised; the full-stock recovery files remain unchanged.
 
-The 27 target-change and existing maintenance tests pass. GPU 1's stock CUDA
+The 29 target-change and existing maintenance tests pass. GPU 1's stock CUDA
 baseline passed with a peak sampled core temperature of 69°C; its 8192-square
 FP16/BF16/TF32 results were 49.91/49.97/24.76 TFLOPS. This describes the baseline,
 not activation of the second GPU.
+
+## Both GPUs activated — 3 November 2026
+
+Boot `cb240341-ff84-42d7-954f-403a666ceee2` loaded the explicit target list
+`0000:01:00.0,0000:06:00.0`. The module reports the same list and the kernel
+reports `gpu_unlock: unlocked` for each address. Driver 565.77, the 1200/5001 MHz
+clocks and the respective 370/350 W power limits remain unchanged.
+
+Both cards passed the deterministic FP16/BF16/TF32 numerical checks with hashes
+identical to their saved references. Large 8192-square matrix results were:
+
+| GPU | FP16 TFLOPS | BF16 TFLOPS | TF32 TFLOPS | Peak sampled temperature |
+| --- | ---: | ---: | ---: | ---: |
+| GPU 0, retaining its unlock | 95.02 | 95.34 | 48.23 | 51°C |
+| GPU 1, newly unlocked | 95.23 | 94.34 | 48.05 | 73°C |
+
+GPU 1's large-matrix throughput increased by 89–94% over its stock baseline;
+GPU 0's corresponding results remained within 0.5% of its prior unlocked run.
+These are synthetic CUDA measurements, not end-to-end application speedups.
+
+GPU 1's first attempt stopped at the benchmark's conservative 75°C limit and
+produced no completed report. After cooling to 62°C, the unchanged benchmark
+passed with a peak sampled temperature of 73°C. No clock, fan, power-limit or
+temperature-guard changes were made. The failed first attempt remains recorded
+as `gpu1-first-attempt.json`; the passing reports are `gpu0-verification.json`
+and `gpu1-unlocked.json` in the expansion directory and the private Mac evidence
+copy. This temperature difference requires attention during sustained workloads;
+passing the retry does not establish long-term thermal stability.
+
+BH Maps was restored after the CUDA checks. All 68 saved container configurations,
+images and running/stopped states matched the original inventory. The observer
+remains active with no collection failures in this boot. Both GPUs executed
+the restored BH Maps CUDA workload; the first three observer samples after
+restoration peaked at 48°C and 72°C respectively. No NVIDIA Xid, adapter or
+bus-failure messages appeared in this boot's kernel log. This short application
+observation does not establish sustained stability. BH Maps still logs its
+pre-existing Signoz authentication error; that separate integration was unchanged.
+
+`activation-verification.json` in the expansion directory and private Mac copy
+records these checks. The GPU 0-only reversion command and independent stock
+recovery entry remain available; neither was exercised during this expansion.
