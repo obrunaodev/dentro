@@ -60,6 +60,11 @@ def _inspect_first_page(path):
 def _store_triage(repo, job, key, result):
     with repo.connection() as db:
         verify_lease(db, job)
+        previous = db.execute('SELECT payload FROM workspace_triage WHERE archive_key=?', (key,)).fetchone()
+        if (previous is not None and result['check']['accepted']
+                and json.loads(previous['payload']).get('check', {}).get('reason') == 'triage_retries_exhausted'):
+            db.execute("UPDATE extraction_documents SET status='pending',updated_at=? WHERE archive_key=? AND status='quarantined'",
+                       (int(time.time()), key))
         db.execute('''INSERT INTO workspace_triage VALUES (?,?,?,?) ON CONFLICT(archive_key) DO UPDATE
             SET payload=excluded.payload,status=excluded.status,updated_at=excluded.updated_at''',
             (key, json.dumps(result, ensure_ascii=False), 'inspected' if result['check']['accepted'] else 'recovery_needed', int(time.time())))

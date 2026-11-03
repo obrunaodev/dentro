@@ -70,9 +70,7 @@ class JobQueue:
         with self.repo.connection() as db:
             if not hasattr(db, 'raw'):
                 db.execute('BEGIN IMMEDIATE')
-            db.execute('''UPDATE worker_jobs SET state='dead',lease_token=NULL,lease_until=NULL,
-                last_error='Lease expired at retry limit',updated_at=?
-                WHERE state='running' AND lease_until<=? AND attempts>=max_attempts''', (now, now))
+            self._expire(db, now)
             locking = ' FOR UPDATE SKIP LOCKED' if hasattr(db, 'raw') else ''
             slots = ','.join('?' for _ in kinds)
             # After five minutes, oldest due work takes precedence over priority so recurring
@@ -92,6 +90,17 @@ class JobQueue:
                 lease_token=?,lease_until=?,updated_at=? WHERE id=? RETURNING *''',
                 (uuid.uuid4().hex, now + lease_seconds, now, row['id'])).fetchone()
         return {**dict(result), 'payload': json.loads(result['payload'])}
+
+    def _expire(self, db, now):
+        from .processing_recovery import enqueue_recovery
+        locking = ' FOR UPDATE SKIP LOCKED' if hasattr(db, 'raw') else ''
+        rows = db.execute("""SELECT * FROM worker_jobs WHERE state='running' AND lease_until<=?
+            AND attempts>=max_attempts ORDER BY lease_until,id LIMIT 100""" + locking, (now,)).fetchall()
+        for row in rows:
+            job = {**dict(row), 'payload': json.loads(row['payload'])}
+            db.execute("""UPDATE worker_jobs SET state='dead',lease_token=NULL,lease_until=NULL,
+                last_error='Lease expired at retry limit',updated_at=? WHERE id=?""", (now, job['id']))
+            enqueue_recovery(self, db, job, now)
 
     def renew(self, job, lease_seconds=120):
         """Extend only the current unexpired owner's lease."""
@@ -115,6 +124,9 @@ class JobQueue:
             retry_at = now + min(3600, 30 * 2 ** (row['attempts'] - 1)) if error else now
             db.execute('''UPDATE worker_jobs SET state=?,available_at=?,lease_token=NULL,lease_until=NULL,
                 last_error=?,updated_at=? WHERE id=?''', (state, retry_at, error[:1000] if error else None, now, job['id']))
+            if state == 'dead':
+                from .processing_recovery import enqueue_recovery
+                enqueue_recovery(self, db, job, now)
 
     def defer(self, job, reason, delay=60):
         """Yield a live job for resource backpressure without spending an execution attempt."""

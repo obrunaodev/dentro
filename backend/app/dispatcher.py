@@ -29,6 +29,8 @@ def dispatch(repo, now=None):
         previous = queue.get('catalog_metrics')
         if previous is None or previous['state'] == 'succeeded' and now.timestamp() - previous['updated_at'] >= 300:
             queue.enqueue('catalog_metrics', 'catalog_metrics', {}, priority=10)
+    from .processing_recovery import backfill_recovery
+    backfill_recovery(repo, queue)
     dispatch_extraction(repo, queue, int(now.timestamp()))
     if os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') == '1':
         dispatch_document_facts(repo, queue)

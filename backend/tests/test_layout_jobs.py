@@ -209,6 +209,16 @@ class StagedLayoutTest(TestCase):
         self.assertIsNone(self.queue.claim(['document_layout']))
 
 
+    def test_exhausted_layout_jobs_do_not_reserve_runnable_capacity(self):
+        for number in range(16):
+            self.queue.enqueue('document_layout', 'dead-layout-' + str(number), {})
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET state='dead' WHERE kind='document_layout'")
+        check_layout_capacity(self.repo)
+        self.register()
+        self.assertEqual(self.step()['status'], 'extracted')
+
+
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
 class PostgresStagedLayoutTest(StagedLayoutTest):
     def setUp(self):

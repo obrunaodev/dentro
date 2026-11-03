@@ -168,6 +168,31 @@ class ContestWorkspaceTest(unittest.TestCase):
             self.assertEqual(db.execute('SELECT processing_state FROM contest_workspaces WHERE id=?', (first,)).fetchone()['processing_state'], 'finished')
             self.assertEqual(db.execute("SELECT COUNT(*) n FROM contest_workspaces WHERE processing_state='active'").fetchone()['n'], 2)
 
+    def test_exhausted_dependencies_release_both_processing_slots(self):
+        from app.processing_recovery import recover_processing
+        prepared = [self.prepare(number) for number in range(1, 5)]
+        dispatch_workspaces(self.repo, self.queue, int(time.time()))
+        with self.repo.connection() as db:
+            active = {row['id'] for row in db.execute("SELECT id FROM contest_workspaces WHERE processing_state='active'")}
+        for identity, archive, _ in prepared:
+            if identity not in active:
+                continue
+            with self.repo.connection() as db:
+                db.execute("UPDATE extraction_documents SET status='waiting_layout' WHERE archive_key=?", (archive,))
+            self.queue.enqueue('document_layout', 'expired:' + archive, {'archive_key': archive, 'pages': [1]}, max_attempts=1)
+            layout = self.queue.claim(['document_layout'])
+            with self.repo.connection() as db:
+                db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (layout['id'],))
+        self.queue.claim(['unrelated'])
+        for _ in active:
+            recovery = self.queue.claim(['processing_recovery'])
+            self.assertEqual(recover_processing(self.repo, recovery)['status'], 'quarantined')
+            self.queue.finish(recovery)
+        dispatch_workspaces(self.repo, self.queue, int(time.time()) + 30)
+        with self.repo.connection() as db:
+            admitted = {row['id'] for row in db.execute("SELECT id FROM contest_workspaces WHERE processing_state='active'")}
+        self.assertEqual(admitted, {identity for identity, _, _ in prepared} - active)
+
     def test_confirmed_closed_concurso_does_not_consume_processing_resources(self):
         from app.domain import Opportunity
         identity, _, key = self.prepare(1)

@@ -33,6 +33,7 @@ from .layout_jobs import advance_layout, validate_layout, check_layout_capacity,
 from .document_stages import VisionResponseError, VisionServiceUnavailable, VisionRegionRequired
 from .document_links import collect_document_link, scan_document_links, attach_document_link, PublicationLinkRejected
 from .fetch_recovery import FetchUnavailable
+from .processing_recovery import recover_processing
 from .workspace_triage import triage_document
 from .workspace_backfill import backfill_workspaces
 from runtime.gpu_lock import GPUBusy
@@ -49,7 +50,7 @@ def _heartbeat(queue, job, stopping, seconds):
 
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
-    handlers = {'catalog_project': project_catalog, 'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
+    handlers = {'processing_recovery': recover_processing, 'catalog_project': project_catalog, 'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
                 'document_triage': triage_document, 'workspace_backfill': backfill_workspaces,
                 'contest_extraction': extract_archive, 'contest_resume': extract_archive,
                 'contest_download': collect_document_link, 'contest_attach': attach_document_link, 'contest_scan': scan_document_links,
@@ -295,7 +296,7 @@ def main():
              'discovery': ['discovery'], 'inventory': ['official_directory', 'institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
              'research': ['research'],
              'extraction': ['document_resume', 'catalog_extraction', 'extraction', 'extraction_scan'],
-             'layout': ['document_layout'], 'stage-validation': ['layout_validation'], 'ocr': ['document_ocr'], 'index': ['semantic_index'],
+             'layout': ['document_layout'], 'stage-validation': ['layout_validation', 'processing_recovery'], 'ocr': ['document_ocr'], 'index': ['semantic_index'],
              'publication': ['publication_reassessment', 'document_classification', 'document_facts_seed'],
              'catalog': ['catalog_project'], 'catalog-publisher': ['catalog_publish'], 'vision': ['document_vision'],
              'metrics': ['catalog_metrics']}[args.kind]

@@ -35,7 +35,7 @@ def _capacity(db):
     if not 2 <= limit <= 256 or reserve < 0:
         raise ValueError('Invalid staged extraction limits')
     pending = db.execute("""SELECT COALESCE(SUM(CASE WHEN kind='document_layout' THEN 2 ELSE 1 END),0) AS count FROM worker_jobs
-        WHERE kind IN ('document_layout','layout_validation') AND state IN ('queued','running','dead')""").fetchone()['count']
+        WHERE kind IN ('document_layout','layout_validation') AND state IN ('queued','running')""").fetchone()['count']
     if pending + 2 > limit or shutil.disk_usage(_root()).free < reserve:
         raise LayoutBackpressure('Layout queue or stage storage is full')
 
