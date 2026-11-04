@@ -1,6 +1,6 @@
 # Concurso ingestion v2 — implementation progress
 
-Status on 2026-11-04: **R1 storage/ownership primitives and migration tooling implemented and tested locally; the redesigned crawler is not activated.** This is a progress receipt for the [specification](../specs/concurso-ingestion-v2.md), not acceptance of all five releases.
+Status on 2026-11-04: **R1 primitives and part of R2 implemented and tested locally; the redesigned crawler is not activated.** This is a progress receipt for the [specification](../specs/concurso-ingestion-v2.md), not acceptance of all five releases.
 
 ## Implemented
 
@@ -11,8 +11,15 @@ Status on 2026-11-04: **R1 storage/ownership primitives and migration tooling im
 - Durable source, shared-resource and catalog ownership epochs. A paused/replaced owner prevents old workers from starting or committing affected work. Shadow routes cannot write canonical production work.
 - Compatibility checks at legacy materialization writes, including document registration and automatic opportunity updates.
 - Read-only migration preview and resumable raw-version backfill. Legacy membership alone does not prove ownership, so ambiguous relationships remain unresolved. No legacy archive, account, original observation or job is deleted by this tool.
+- Typed HTML/JSON/workbook records retain native identities, literal metadata and surrounding evidence; equal target URLs do not collapse separate rows. Typed records cannot enter the legacy document traversal path.
+- URL permissions preserve path segments and shared-platform query discriminators through HTTP redirects, sessions and browser navigation. Scoped browser calls require acknowledgement from the updated worker; an older browser image cannot silently ignore the grants.
+- Durable inspection budgets survive unchanged rediscovery. Stable registry channels retain recipe aliases; changing the reader revision preserves previous evidence and coverage rather than resetting subscriptions.
+- Reader readiness and connected listing coverage are stored separately from authority. Coverage requires an uninterrupted receipt chain from the initial partition; a terminal last page alone cannot certify it. Edition indexing is a separate stage and is not inferred from listing completion.
+- An internal deterministic directory verifier reparses immutable archived records before approving an explicitly identified institution and jurisdiction. Seed trust, a readable document, a model answer, or a directory link alone cannot establish a gazette/organizer relationship. The verifier is not yet connected to the new production dispatch workflow.
 
 The APIs above are internal Python/database boundaries. They have no new browser interface. Production dispatch/consumption of the full v2 workflow depends on the subsequent releases; configuring a route to `v2` is not sufficient to operate the new crawler.
+
+The existing source editor now accepts the explicit organizer role; its frontend tests/build/typecheck passed. It does not yet display the new coverage, inspection or independent reader states.
 
 ## Verification
 
@@ -32,7 +39,7 @@ Ran 98 tests in 27.786s
 OK
 ```
 
-These include real PostgreSQL concurrent registration and refresh-between-start-and-commit tests, 10,000 provenance edges requiring one association/job, 100 revisions coalescing into one outstanding task, lease reclamation, database rollback before commit, failed-generation retry exhaustion and actual migration CLI execution.
+These include real PostgreSQL concurrent registration and refresh-between-start-and-commit tests, 10,000 provenance edges requiring one association/job, 100 revisions coalescing into one outstanding task, lease reclamation, database rollback before commit and failed-generation retry exhaustion.
 
 The CLI was also rehearsed separately: [preview/pause/apply/repeat receipt](ingestion-r1-cli.json). [Query plans](ingestion-r1-query-plans.json) cover pending subjects, dirty associations and the keyset migration cursor. The plans use a small isolated fixture; they are not a production throughput benchmark. PostgreSQL chose a sequential resource scan for the tiny migration fixture, while the dirty-association lookup used its index. None of these queries loads the observation corpus.
 
@@ -50,12 +57,40 @@ The failing test-ID sets were identical: [baseline comparison](ingestion-r1-base
 
 `git diff --check` and Python compilation passed. No dependency declaration was changed. The runtime image was rebuilt from the existing Dockerfile because the old local image lacked its declared Poppler/Tesseract executables.
 
+### Partial R2 verification
+
+At commits `746de66`, `37c9da5`, `a3e6c61` and `0829617`, the isolated runtime observed:
+
+```text
+Collector suite: Ran 316 tests in 2.922s — OK
+Contracts and PostgreSQL suites: Ran 132 tests in 38.878s — OK
+Transport/browser-boundary subset: Ran 51 tests in 4.691s — OK
+Backend suite: Ran 1045 tests in 287.424s
+FAILED (failures=3, errors=57, skipped=222)
+Frontend: 47 tests passed; production build and TypeScript checks passed
+```
+
+The broad backend's 60 failing test IDs match the reproduced baseline. PostgreSQL concurrency verification comes from the separate 132-test command, with `DENTRO_TEST_DATABASE_URL` configured, not from the broad suite's skipped cases. The browser subset tests the client/server permission boundary and intercepted requests; it is **not** an actual Chromium or product UI smoke receipt. The test image predates these commits and tests bind-mount the current source; no deployable image for these commits is claimed.
+
+The 132-test command uses `test_ingestion_contracts`, `test_ingestion_fetch`, `test_ingestion_migrate`, `test_ingestion_discovery`, `test_ingestion_registry`, `test_ingestion_authority`, `test_platform_postgres`, `test_catalog_projection_postgres`, `test_durable_workers` and `test_fetch_recovery`. Concrete new assertions include:
+
+| Acceptance scope | Executable assertions | Gate state |
+| --- | --- | --- |
+| SRC-04 | `AuthorityAssertions.test_archived_explicit_identity_and_scope_approve_without_model`, `test_seeded_parent_is_not_automatic_approval`, `test_revoked_parent_invalidates_acquisition_authority`, `test_rejection_is_not_automatically_overwritten` | Deterministic verifier passes on SQLite and PostgreSQL; full discovery dispatch remains pending |
+| SRC-05 | `PublisherNamespaceTest`, `SourceTransportTest.test_scoped_redirect_cannot_enter_a_sibling_institution_or_tenant`, `BrowserFallbackTest.test_browser_intercepts_sibling_documents_and_xhr_before_network` | Parser/HTTP/browser boundary assertions pass; live browser audit pending |
+| ENUM-01/02 | `TypedListingTest`, `StructuredRecordTest`, `DiscoveryAssertions.test_source_run_persists_typed_records_without_old_attachment_jobs` | Typed admission and metadata assertions pass; integrated directory-to-catalog chain pending |
+| ENUM-03/04 | `RegistryAssertions.test_coverage_requires_connected_receipts_from_the_first_page`, `test_unproven_end_is_blocked_and_not_lost_by_a_later_terminal_page`, `TypedListingTest.test_ignored_daily_date_filter_retains_a_gap_without_advancing_the_day` | Narrow connected-listing assertions pass; source-family completeness gate pending |
+| ENUM-06 | `DiscoveryAssertions.test_unchanged_record_keeps_its_spent_inspection_budget`, `test_changed_semantic_input_has_a_new_budget_and_history` | Durable counters pass on SQLite and PostgreSQL; bounded inspection consumer pending |
+| MIG-02 | `RegistryAssertions.test_reader_change_preserves_channel_aliases_and_old_coverage` | Channel/recipe alias assertion passes; association consolidation and full migration gate pending |
+
+These are partial acceptance mappings, not a claim that the entire ID or release passed. No live source coverage or nationwide completeness was established.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |
 | --- | --- |
-| R1 integration | Preserve stable channel aliases through real reader upgrades; complete proven legacy association consolidation and its race tests. Keep ambiguous legacy inventories unresolved. |
-| R2 | Official authority/reader/coverage separation; typed contextual readers; positive pagination proof; bounded inspections and gazette indexing. |
+| R1 integration | Complete proven legacy association consolidation and its race tests. Keep ambiguous legacy inventories unresolved. |
+| R2 | Connect deterministic authority and reader/coverage state to dispatch and administration; execute bounded inspections and resumable gazette indexing; verify live source families. |
 | R3 | Proven edition identity and authorization links; ownership admission; scoped lifecycle and preliminary projections. |
 | R4 | Wire the new work primitives into production handlers; finite CPU stages, durable execution slots, fair subjects, incremental link scans and recovery. |
 | R5 | Browser/API visibility, official canaries, complete migration/rollback rehearsal and controlled activation. |
@@ -69,9 +104,12 @@ Run these only against the intended database using the existing `DATABASE_URL`/`
 ```sh
 python -m app.ingestion_migrate preview
 python -m app.ingestion_migrate schema
+python -m app.ingestion_migrate channels --batch-size 100
 ```
 
 `preview` opens the existing database read-only and performs no constructor migration. `schema` explicitly installs additive storage and leaves ownership routes unchanged.
+
+`channels` installs stable aliases in bounded registry-ID order; continue with its returned `--after` cursor until `complete` is true. It does not approve sources or activate readers.
 
 `route` requires its exact current epoch and a reason; `apply` refuses to run until `shared-resources` is paused and active affected leases have drained:
 
@@ -83,3 +121,5 @@ python -m app.ingestion_migrate apply --migration-id operator-chosen-run-id --ba
 The epoch `0` is valid only when the route does not exist. Read the actual route state before an existing-owner change; a conflicting epoch is rejected. Repeat `apply` with the same migration ID to continue, until `complete` is true. This raw-version backfill does not retire the legacy backlog, approve sources or activate ingestion.
 
 The strongest alternative was to retain per-origin/per-revision jobs and only pin their bytes. It was rejected because immutable pinning would fix wrong inputs while preserving unnecessary work proportional to discovery paths and superseded versions.
+
+For retained libraries, the strongest alternative was immediate rejection of every historical document missing new namespace metadata. It was rejected because that would retract existing public evidence before migration established its grants. The compatibility reader is explicitly separate from acquisition; new typed records cannot use it to authorize a fetch.
