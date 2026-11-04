@@ -68,6 +68,13 @@ class HtmlConsumerAssertions:
             download_owned_resource(self.repo, job)
         materialize_resource(self.repo, self.queue.claim(['ingestion_materialize']))
         self.assertEqual(reconcile_pdf(self.repo, self.queue.claim(['ingestion_reconcile'])), Acknowledged('succeeded'))
+        from app.ingestion_workspace_text import owned_text_batch
+        with self.repo.connection() as db:
+            association = db.execute('SELECT id,workspace_id FROM contest_resources').fetchone()
+        content = owned_text_batch(self.repo, association['workspace_id'], association['id'])
+        self.assertTrue(content['document_complete'])
+        self.assertIn('Inscricoes ate 15/11/2026', content['pages'][0]['text'])
+        self.assertNotIn('Menu A', content['pages'][0]['text'])
         resource = job['payload']['resource_key']
         for content, expected in ((body.replace(b'Menu A', b'Menu B'), 1), (body.replace(b'15/11', b'16/11'), 2)):
             request_fetch(self.repo, resource, self.source, 1, force=True)

@@ -39,6 +39,12 @@ class UnitAssertions:
             self.assertFalse(any('Instituto Um' in text and 'Tribunal Dois' in text for text in texts))
             self.assertEqual(db.execute('SELECT COUNT(*) FROM document_page_versions').fetchone()[0], 1)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM processing_turns').fetchone()[0], 0)
+        from app.ingestion_workspace_text import owned_text_batch
+        views = [owned_text_batch(self.repo, row['workspace_id'], row['id']) for row in rows]
+        self.assertEqual(sum('Instituto Um' in view['pages'][0]['text'] for view in views), 1)
+        self.assertFalse(any('Instituto Um' in view['pages'][0]['text'] and 'Tribunal Dois' in view['pages'][0]['text'] for view in views))
+        with self.assertRaisesRegex(ValueError, 'does not belong'):
+            owned_text_batch(self.repo, rows[0]['workspace_id'], rows[1]['id'])
 
     def test_act_longer_than_eight_pages_retains_a_bounded_reference_continuation(self):
         first = self.act()[:-1]

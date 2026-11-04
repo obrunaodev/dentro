@@ -330,6 +330,12 @@ The account research-status API and regional settings now expose separate counts
 
 The PostgreSQL-enabled command `python -m unittest test_research_workflow test_ingestion_listing test_ingestion_resource_refresh -v` reported `Ran 53 tests in 24.612s — OK`. `npm test` reported `# tests 50`, `# pass 50`, `# fail 0`; `npm run build` reported `✓ built in 129ms`. A combined ingestion run after the resource-refresh changes reported `Ran 389 tests in 167.240s — OK (skipped=1)`. The strongest alternative was hiding unresolved records after the inspection budget ended; it was rejected because the user would have no indication that an official source remains incomplete.
 
+## Owned stored-text reader
+
+The backend can now read at most eight physical PDF pages at a time from an exact, currently authorized v2 workspace association. It returns only accepted cached page text and reports whether the document is complete. For isolated gazette acts, it returns only the committed line ranges for that act; a neighbouring act on the same page remains inaccessible. Validated scoped HTML is also readable. Unqualified fixture/migration associations and revoked ownership are rejected. The caller must separately enforce the account's geographic scope; this reader is not yet connected to an HTTP endpoint, the browser or the chatbot.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_workspace_text test_ingestion_units test_ingestion_html -v` reported `Ran 21 tests in 10.151s — OK`. It covered partial and complete PDFs, scoped HTML, shared-page isolation, revoked authority and unqualified inputs. The strongest alternative was reading the entire shared PDF by digest; it was rejected because an edition can contain unrelated publications and institutions.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |
