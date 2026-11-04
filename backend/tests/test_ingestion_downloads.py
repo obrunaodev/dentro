@@ -67,6 +67,39 @@ class DownloadsAssertions:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM resource_versions').fetchone()[0], 0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_materialize'").fetchone()[0], 0)
 
+    def test_fenced_source_retargets_to_another_current_evidence_route(self):
+        from app.ingestion_registry import bind_observed_channel
+        from app.ingestion_routes import set_route
+        from app.ingestion_storage import transaction
+        from app.worker import process_job
+        _, job = self.pending()
+        old_source = self.source
+        other_source = 'independent-source'
+        set_route(self.repo, 'source:' + other_source, 'v2', 0, {'reason': 'second selected source'})
+        with transaction(self.repo) as db:
+            bind_observed_channel(db, other_source, {**self.entry['definition'], 'registry_id': self.entry['id']})
+        self.source = other_source
+        record, = self.retain(self.record('second-proof', document_url='https://cdn.example.net/783910.pdf'))
+        admit_record(self.repo, self.job(record))
+        set_route(self.repo, 'source:' + old_source, 'paused', 1, {'reason': 'source removed'})
+        with patch('app.ingestion_downloads.fetch', side_effect=AssertionError('Fenced work must not download')):
+            self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'retargeted')
+        replacement = self.queue.claim(['ingestion_fetch'])
+        self.assertEqual(replacement['payload']['source_id'], other_source)
+        with patch('app.ingestion_downloads.fetch', return_value=edition_pdf([['Concurso publico. Edital 01/2026.']])):
+            self.assertEqual(process_job(self.repo, self.queue, replacement, '/unused/catalog.json'), 'succeeded')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM resource_versions').fetchone()[0], 1)
+
+    def test_fenced_source_without_current_evidence_is_not_retargeted(self):
+        from app.ingestion_routes import set_route
+        from app.worker import process_job
+        _, job = self.pending()
+        set_route(self.repo, 'source:' + self.source, 'paused', 1, {'reason': 'source removed'})
+        with patch('app.ingestion_downloads.fetch', side_effect=AssertionError('No authorized download')):
+            self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'superseded')
+        self.assertIsNone(self.queue.claim(['ingestion_fetch']))
+
     def test_html_disguised_as_pdf_is_not_accepted_as_extraction_input(self):
         _, job = self.pending()
         with patch('app.ingestion_downloads.fetch', return_value=b'<html><main>Access denied</main></html>'), \

@@ -306,6 +306,12 @@ The preliminary view no longer treats a shared gazette or document URL as proof 
 
 The PostgreSQL-enabled command `python -m unittest test_contest_workspaces test_ingestion_admission test_ingestion_inspection -v` reported `Ran 113 tests in 40.864s — OK`. `npm test` reported `# tests 49`, `# pass 49`, `# fail 0`; `npm run build` reported `✓ built in 115ms`. These are local test and build results, not browser or deployment acceptance evidence. The strongest alternative was matching by the shared official URL or institution name; it was rejected because one gazette edition can contain several institutions and concursos.
 
+## Shared fetch route recovery
+
+When a shared fetch loses its source route, the worker now checks a bounded set of current document grants and gazette-edition proofs. It can requeue the same resource under a different verified source route or updated route epoch without accepting the fenced result. With no current proof, it cancels that execution; it does not download using an unverified alternative. This does not yet provide an exhaustive repair scan beyond the first 32 grants and 32 edition proofs or repair resource-materialization handoffs.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_downloads test_ingestion_fetch test_ingestion_contracts -v` reported `Ran 71 tests in 26.214s — OK`. The tests cover two source routes sharing bytes and the absence of any valid alternative. The strongest alternative was to reuse the old route or retry the original URL without qualification; it was rejected because another concurso's cached file does not establish permission for the current source.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |

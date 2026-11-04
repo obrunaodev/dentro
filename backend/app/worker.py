@@ -187,6 +187,10 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
         return 'retry' if failed else 'succeeded'
     except RouteChanged as error:
         try:
+            if job['kind'] == 'ingestion_fetch':
+                from .ingestion_fetch_retarget import retarget_fenced_fetch
+                if retarget_fenced_fetch(repo, job):
+                    return 'retargeted'
             queue.cancel_superseded(job, str(error))
             return 'superseded'
         except LeaseLost:
