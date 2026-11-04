@@ -1,6 +1,6 @@
 # Concurso ingestion v2 — implementation progress
 
-Status on 2026-11-04: **R1 primitives and part of R2 implemented and tested locally; the redesigned crawler is not activated.** This is a progress receipt for the [specification](../specs/concurso-ingestion-v2.md), not acceptance of all five releases.
+Status on 2026-11-04: **R1 primitives, bounded R2 indexing and part of R3 implemented and tested locally; the redesigned crawler is not activated.** This is a progress receipt for the [specification](../specs/concurso-ingestion-v2.md), not acceptance of all five releases.
 
 ## Implemented
 
@@ -84,6 +84,36 @@ The 132-test command uses `test_ingestion_contracts`, `test_ingestion_fetch`, `t
 | MIG-02 | `RegistryAssertions.test_reader_change_preserves_channel_aliases_and_old_coverage` | Channel/recipe alias assertion passes; association consolidation and full migration gate pending |
 
 These are partial acceptance mappings, not a claim that the entire ID or release passed. No live source coverage or nationwide completeness was established.
+
+### Bounded gazette indexing and partial R3 verification
+
+Commit `9de1793` added native PDF indexing in finite page batches. The focused indexing/reader run reported `Ran 109 tests in 43.639s — OK`; the collector suite reported `Ran 318 tests in 2.969s — OK`. Actual Poppler/Pypdf fixtures cover an act after page eight, cross-batch boundaries, two issuers, unreadable pages, undated editions, masthead date recovery and reuse of extracted public pages. A preview never proves complete indexing. Durable fair CPU admissions and production dispatch are still pending.
+
+The subsequent identity and ownership run, with real PostgreSQL enabled, reported:
+
+```text
+python -m unittest test_ingestion_admission test_ingestion_merge test_ingestion_contracts test_ingestion_fetch test_ingestion_gazette test_ingestion_discovery test_ingestion_authority -v
+Ran 160 tests in 55.248s
+OK
+
+python -m unittest discover -s tests -v
+Ran 318 tests in 4.059s
+OK
+```
+
+The additive schema is version 6. Tests use bind-mounted source in the existing test runtime; there is no rebuilt deployable image or production activation. One preceding run exhausted the disposable PostgreSQL container's temporary storage after repeated independent schemas accumulated. That run failed with 25 `DiskFull` errors and is not a pass. Restarting only that disposable container restored its empty test database; the 160-test command above then passed without skips.
+
+| Acceptance scope | Executable assertions | Gate state |
+| --- | --- | --- |
+| PROC-01/03 | `GazetteAssertions.test_act_after_page_eight_is_found_without_whole_edition_workspace`, `test_act_boundary_continues_across_page_batch_turns`, `test_same_public_bytes_reuse_page_cache_in_another_partition` | Actual bounded native extraction and page-cache reuse pass; controlled CPU-slot integration remains pending |
+| ID-01/02 | `AdmissionAssertions.test_distinct_editions_sharing_url_are_not_merged`, `test_later_identity_confirmation_keeps_alias_and_merges_the_provisional_duplicate`, `test_one_record_with_a_new_literal_edition_does_not_overwrite_its_previous_edition` | Literal identity, opaque IDs and alias behavior pass; authorization allocation and full canaries remain pending |
+| ID-04 / QUEUE-01 | `AdmissionAssertions.test_exact_document_field_inventories_and_schedules_one_shared_download`, `test_independent_equivalent_proofs_do_not_increment_reconciliation_generation` | Explicit mapped links create inventory and one shared fetch; extra proofs add provenance without another reconciliation generation |
+| ID-05 | `GazetteAssertions.test_two_acts_share_bytes_but_create_separate_owned_units_and_workspaces` | Two acts share extracted bytes while retaining separate workspaces, units and permissions |
+| QUEUE-07/10 | `MergeAssertions` in `test_ingestion_merge.py`; `AdmissionAssertions.test_cached_bytes_do_not_authorize_an_unproven_concurso`, `test_authority_revoked_during_extraction_fences_fact_commit` | Alias/permission storage assertions pass on SQLite and PostgreSQL, including an independent connection paused before merge; full consumer integration remains pending |
+
+Typed admissions bind the original observation ledger; gazette CPU indexing is not recorded as a new successful publisher check. Generic roles remain preliminary rather than being rejected before annex processing. Unknown issuers remain unknown, a new amendment cannot refresh an old original-publication date, and rediscovery preserves established facts. Admission, proved inventory, required fetch/apply work and acknowledgement commit together. Internal Python boundaries have no new browser surface yet.
+
+The strongest identity alternative was redirecting workspace IDs without consolidating their executable associations. It was rejected because old leased jobs could still apply duplicate results. The strongest ownership alternative was treating every admitted page's outgoing links as its documents. It was rejected because shared listings can link unrelated concursos; only positive relationships enter automatic inventory.
 
 ## Remaining implementation and activation gates
 

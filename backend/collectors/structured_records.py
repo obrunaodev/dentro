@@ -36,6 +36,7 @@ def typed_row(row, result, source, listing_url):
     return {**result, 'record_key': key, 'record_type': config.get('kind', 'unresolved'),
             'record_locator': locator, 'field_evidence': evidence, 'source_record_url': listing_url,
             'published_at': _published_date(result['published_at']),
+            'original_published_at': _published_date(result.get('original_published_at')),
             'authority_claim': {key: result[key] for key in ('institution_id', 'jurisdiction', 'branch', 'state', 'municipality_id', 'publisher_role')
                                 if key in result and result[key] is not None},
             'observed_links': links}

@@ -48,18 +48,46 @@ def locked_row(db, table, key, value):
     return row
 
 
+def workspace_plan(db, workspace_ids):
+    """Snapshot a bounded alias set before choosing the transaction's complete lock set."""
+    if not isinstance(workspace_ids, (list, tuple)) or not 1 <= len(workspace_ids) <= 64:
+        raise ValueError('Invalid workspace lock set')
+    expected, roots = {}, {}
+    for requested in workspace_ids:
+        current, chain = identifier(requested), set()
+        while current is not None:
+            if current in chain or len(chain) >= 32:
+                raise ValueError('Invalid workspace alias chain')
+            chain.add(current)
+            if current not in expected:
+                row = db.execute('SELECT canonical_id FROM contest_workspaces WHERE id=?', (current,)).fetchone()
+                if row is None:
+                    raise ValueError('Unknown workspace')
+                expected[current] = row['canonical_id']
+            following = expected[current]
+            if following is None:
+                roots[requested] = current
+            current = following
+    return {'aliases': expected, 'roots': roots}
+
+
+def lock_workspace_plan(db, plan):
+    """Lock every planned workspace in ID order and reject a changed alias graph."""
+    if not isinstance(plan, dict) or set(plan) != {'aliases', 'roots'}:
+        raise ValueError('Invalid workspace lock plan')
+    for key in sorted(plan['aliases']):
+        row = locked_row(db, 'contest_workspaces', 'id', key)
+        if row['canonical_id'] != plan['aliases'][key]:
+            raise ValueError('Workspace alias changed; retry transaction')
+    return plan['roots']
+
+
 def canonical_workspace(db, workspace_id):
     """Resolve and lock aliases in stable order before any resource or job lock."""
-    expected, current = {}, identifier(workspace_id)
-    while current is not None:
-        if current in expected or len(expected) >= 32:
-            raise ValueError('Invalid workspace alias chain')
-        row = db.execute('SELECT canonical_id FROM contest_workspaces WHERE id=?', (current,)).fetchone()
-        if row is None:
-            raise ValueError('Unknown workspace')
-        expected[current], current = row['canonical_id'], row['canonical_id']
-    for key in sorted(expected):
-        row = locked_row(db, 'contest_workspaces', 'id', key)
-        if row['canonical_id'] != expected[key]:
-            raise ValueError('Workspace alias changed; retry transaction')
-    return next(key for key, target in expected.items() if target is None)
+    return lock_workspace_plan(db, workspace_plan(db, [workspace_id]))[workspace_id]
+
+
+def lock_admission_pool(db):
+    """Serialize processing admission and identity merges before subject or workspace locks."""
+    if hasattr(db, 'raw'):
+        db.execute('SELECT pg_advisory_xact_lock(74201946)')

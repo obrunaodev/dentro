@@ -1,0 +1,317 @@
+import hashlib
+import json
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from app.ingestion_admission import admit_record, admission_decision
+from app.ingestion_authority import publisher_scope
+from app.ingestion_registry import validate_reader_result
+from app.ingestion_merge import merge_workspaces
+from app.ingestion_resources import record_version
+from app.ingestion_work import begin_association, complete_association, request_association
+from app.ingestion_routes import capture_routes, set_route, RouteChanged
+from app.ingestion_storage import transaction
+from app.source_registry import SourceRegistry
+from collectors.protocols import parse_json
+from collectors.registry import validate_source
+from collectors.sources import archive_response
+from platform_fixtures import seed_registry
+import test_ingestion_contracts as contracts
+
+
+class AdmissionAssertions:
+    def prepare(self, institution='Instituto de Pesquisa', role='institution'):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        environment = patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder.name + '/archive'})
+        environment.start()
+        self.addCleanup(environment.stop)
+        seed = seed_registry(self.repo, folder.name)
+        self.source = seed['id']
+        set_route(self.repo, 'source:' + self.source, 'v2', 0, {'reason': 'isolated admission fixture'})
+        self.registry = SourceRegistry(self.repo)
+        entry = self.registry.get(self.source)
+        entry.update(kind='institution', authority_status='approved')
+        entry['authority_review'] = {'reviewer_id': 1, 'evidence_url': entry['url'],
+            'verified_namespace': entry['url'], 'verified_scope': publisher_scope(entry), 'verified_institution': institution}
+        entry['definition'].update(adapter='json', role=role, path_prefix='/journal')
+        entry['definition']['config'] = {'items_path': 'items',
+            'record_mapping': {'id_path': 'id', 'kind': 'contest_candidate', 'end_path': 'end'},
+            'fields': {name: name for name in ('title', 'url', 'institution', 'excerpt', 'published_at', 'original_published_at', 'document_url')}}
+        self.registry.revise(entry, entry['revision'], 'verified admission fixture')
+        self.entry = self.registry.get(self.source)
+        with transaction(self.repo) as db:
+            validate_reader_result(db, self.entry, {'status': 'sample_validated', 'enumeration_verified': True})
+
+    def record(self, native='one', notice='01/2026', **changes):
+        return {'id': native, 'title': 'Concurso público — Edital ' + notice,
+            'url': 'https://publisher.example.org/journal/concurso/' + native,
+            'excerpt': 'Provimento de cargos de Analista. Requisitos em anexo.',
+            'institution': 'Instituto de Pesquisa', 'published_at': '2026-11-04',
+            'original_published_at': '2026-10-01', **changes}
+
+    def retain(self, *rows):
+        body = json.dumps({'items': rows, 'end': True}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        archive = archive_response('admission_fixture', body, digest)
+        records, _ = parse_json(body, validate_source(self.entry['definition']), self.entry['definition']['url'])
+        records = [{**record, 'listing_evidence': {'url': self.entry['definition']['url'],
+                    'sha256': digest, 'archive_key': archive}} for record in records]
+        with patch.dict('os.environ', {'DENTRO_PROGRESSIVE_EXTRACTION': '0'}):
+            self.repo.record_source_run(self.source, {'status': 'partial', 'checked_at': '2026-11-04T12:00:00Z',
+                                                     'metadata_only': True, 'observations': records})
+        return records
+
+    def job(self, record):
+        with transaction(self.repo) as db:
+            revision = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?',
+                                  (self.source, record['record_key'])).fetchone()[0]
+            fence = capture_routes(db, ['shared-resources', 'source:' + self.source], 'v2')
+            self.queue.enqueue('ingestion_admission', 'admit:' + record['record_key'], {'source_id': self.source,
+                'record_key': record['record_key'], 'record_revision': revision, '_ingestion_fence': fence}, transaction=db)
+        return self.queue.claim(['ingestion_admission'])
+
+    def workspace(self, record):
+        with self.repo.connection() as db:
+            row = db.execute('SELECT w.* FROM contest_workspaces w JOIN discovery_records r ON r.workspace_id=w.id '
+                             'WHERE r.source_id=? AND r.record_key=?', (self.source, record['record_key'])).fetchone()
+        return dict(row)
+
+    def test_generic_role_is_admitted_without_it_words_and_with_literal_identity(self):
+        self.prepare()
+        record, = self.retain(self.record())
+        job = self.job(record)
+        self.assertIsNotNone(admit_record(self.repo, job))
+        payload = json.loads(self.workspace(record)['payload'])
+        self.assertEqual(payload['identity_state'], 'confirmed')
+        self.assertEqual(payload['notice_id'], '1/2026')
+        self.assertIn('it_roles', payload['eligibility']['unknown_fields'])
+        self.assertEqual(payload['status'], 'unknown')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT state FROM worker_jobs WHERE id=?', (job['id'],)).fetchone()[0], 'succeeded')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM workspace_publications').fetchone()[0], 1)
+
+    def test_distinct_editions_sharing_url_are_not_merged(self):
+        self.prepare()
+        first, second = self.retain(self.record('one'), self.record('two', '02/2026',
+            url='https://publisher.example.org/journal/concurso/one'))
+        for record in (first, second):
+            admit_record(self.repo, self.job(record))
+        self.assertNotEqual(self.workspace(first)['id'], self.workspace(second)['id'])
+
+    def test_same_confirmed_edition_from_two_records_has_one_workspace(self):
+        self.prepare()
+        first, second = self.retain(self.record('one'), self.record('another', '1/2026'))
+        for record in (first, second):
+            admit_record(self.repo, self.job(record))
+        self.assertEqual(self.workspace(first)['id'], self.workspace(second)['id'])
+
+    def test_later_identity_confirmation_keeps_alias_and_merges_the_provisional_duplicate(self):
+        self.prepare()
+        first, = self.retain(self.record(institution=None))
+        admit_record(self.repo, self.job(first))
+        old = self.workspace(first)['id']
+        second, = self.retain(self.record('another'))
+        admit_record(self.repo, self.job(second))
+        canonical = self.workspace(second)['id']
+        first, = self.retain(self.record())
+        admit_record(self.repo, self.job(first))
+        merger = self.queue.claim(['ingestion_merge'])
+        self.assertEqual(merger['payload']['alias_id'], old)
+        self.assertEqual(merger['payload']['canonical_id'], canonical)
+        merge_workspaces(self.repo, old, canonical, merger['payload']['proof'], merger)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT canonical_id FROM contest_workspaces WHERE id=?', (old,)).fetchone()[0], canonical)
+        self.assertEqual(self.workspace(first)['id'], canonical)
+
+    def test_one_record_with_a_new_literal_edition_does_not_overwrite_its_previous_edition(self):
+        self.prepare()
+        first, = self.retain(self.record())
+        admit_record(self.repo, self.job(first))
+        old = self.workspace(first)['id']
+        second, = self.retain(self.record(notice='02/2026'))
+        admit_record(self.repo, self.job(second))
+        self.assertNotEqual(self.workspace(second)['id'], old)
+        with self.repo.connection() as db:
+            self.assertEqual(json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (old,)).fetchone()[0])['notice_id'], '1/2026')
+
+    def test_rediscovery_does_not_erase_applied_facts_or_dirty_unchanged_projection(self):
+        self.prepare()
+        record, = self.retain(self.record())
+        admit_record(self.repo, self.job(record))
+        workspace = self.workspace(record)
+        payload = json.loads(workspace['payload'])
+        payload.update(status='registration_open', facts={'salary': {'amount': 10000, 'page': 4}})
+        with self.repo.connection() as db:
+            db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(payload), workspace['id']))
+            generation = db.execute('SELECT desired_generation FROM ingestion_projection_requests WHERE workspace_id=?', (workspace['id'],)).fetchone()[0]
+        record, = self.retain(self.record())
+        admit_record(self.repo, self.job(record))
+        self.assertEqual(json.loads(self.workspace(record)['payload']), payload)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT desired_generation FROM ingestion_projection_requests WHERE workspace_id=?', (workspace['id'],)).fetchone()[0], generation)
+
+    def test_unknown_issuer_stays_provisional_instead_of_using_source_label(self):
+        self.prepare()
+        record, = self.retain(self.record(institution=None))
+        admit_record(self.repo, self.job(record))
+        payload = json.loads(self.workspace(record)['payload'])
+        self.assertIsNone(payload['institution_id'])
+        self.assertIsNone(payload['institution'])
+        self.assertEqual(payload['identity_state'], 'provisional')
+
+    def test_recent_amendment_cannot_reset_original_publication_window(self):
+        self.prepare()
+        record, = self.retain(self.record('old', '1/2010', original_published_at='2010-01-01'))
+        admit_record(self.repo, self.job(record))
+        with self.repo.connection() as db:
+            row = db.execute('SELECT outcome,workspace_id FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()
+            self.assertEqual(row['outcome'], 'original_publication_before_window')
+            self.assertIsNone(row['workspace_id'])
+
+    def test_missing_date_is_not_invented_from_fetch_or_amendment_date(self):
+        self.prepare()
+        record, = self.retain(self.record(original_published_at=None))
+        admit_record(self.repo, self.job(record))
+        payload = json.loads(self.workspace(record)['payload'])
+        self.assertIsNone(payload['original_published_at'])
+        self.assertIn('original_publication_date', payload['eligibility']['unknown_fields'])
+
+    def test_generic_archive_and_multiple_editions_do_not_create_workspace(self):
+        self.prepare()
+        first, second = self.retain(self.record('archive', title='Concursos 2026'),
+            self.record('mixed', title='Concurso público — Edital 01/2026 e Edital 02/2026'))
+        self.assertIsNotNone(admit_record(self.repo, self.job(first)))
+        self.assertIsNone(admit_record(self.repo, self.job(second)))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM workspace_record_links').fetchone()[0], 0)
+
+    def test_authorization_is_separate_event_without_invented_it_roles(self):
+        self.prepare(role='authorization')
+        record, = self.retain(self.record(title='Fica autorizado concurso público para provimento de cargos', original_published_at=None))
+        admit_record(self.repo, self.job(record))
+        payload = json.loads(self.workspace(record)['payload'])
+        self.assertEqual(payload['kind'], 'authorization')
+        self.assertEqual(payload['status'], 'authorized')
+        self.assertIsNone(payload['notice_id'])
+        self.assertIn('it_roles', payload['eligibility']['unknown_fields'])
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM workspace_authorizations').fetchone()[0], 1)
+
+    def test_rejected_authority_cannot_admit_previously_archived_record(self):
+        self.prepare()
+        record, = self.retain(self.record())
+        job = self.job(record)
+        entry = self.registry.get(self.source)
+        entry['authority_status'] = 'rejected'
+        self.registry.revise(entry, entry['revision'], 'revoked authority')
+        with self.assertRaises(RouteChanged):
+            admit_record(self.repo, job)
+
+    def test_exact_document_field_inventories_and_schedules_one_shared_download(self):
+        self.prepare()
+        url = 'https://storage.example.net/shared/edital.pdf?sig=A&sig=B'
+        first, second = self.retain(self.record(document_url=url), self.record('another', document_url=url))
+        for record in (first, second):
+            admit_record(self.repo, self.job(record))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM workspace_documents').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_resource_grants').fetchone()[0], 2)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_fetch'").fetchone()[0], 1)
+            resource = db.execute("SELECT l.url FROM linked_resources l JOIN ingestion_resource_state r ON r.resource_key=l.resource_key WHERE r.desired_fetch>0").fetchone()[0]
+            self.assertEqual(resource, url)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_resources').fetchone()[0], 0)
+
+    def test_admitted_container_without_a_document_proof_does_not_download_all_its_links(self):
+        self.prepare()
+        record, = self.retain(self.record())
+        admit_record(self.repo, self.job(record))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM workspace_documents').fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_fetch'").fetchone()[0], 0)
+
+    def test_inventory_failure_rolls_back_admission_and_job_acknowledgement(self):
+        self.prepare()
+        record, = self.retain(self.record(document_url='https://storage.example.net/edital.pdf'))
+        job = self.job(record)
+        with self.repo.connection() as db:
+            # A missing database table reproduces an actual storage failure inside the transaction.
+            db.execute('ALTER TABLE ingestion_resource_grants RENAME TO unavailable_grants')
+        with self.assertRaises(Exception):
+            admit_record(self.repo, job)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM workspace_record_links').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT state FROM worker_jobs WHERE id=?', (job['id'],)).fetchone()[0], 'running')
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_fetch'").fetchone()[0], 0)
+
+    def downloaded_record(self):
+        record, = self.retain(self.record(document_url='https://publisher.example.org/journal/edital.pdf'))
+        admit_record(self.repo, self.job(record))
+        with self.repo.connection() as db:
+            resource = db.execute('SELECT resource_key FROM ingestion_resource_grants LIMIT 1').fetchone()[0]
+        from test_ingestion_gazette import edition_pdf
+        body = edition_pdf([['Concurso publico Edital 01/2026', 'Instituto de Pesquisa']])
+        digest = hashlib.sha256(body).hexdigest()
+        archive = archive_response('owned_document', body, digest)
+        record_version(self.repo, resource, {'url': record['document_url'], 'media_type': 'application/pdf', 'sha256': digest, 'archive_key': archive})
+        admit_record(self.repo, self.job(record))
+        return record, resource
+
+    def test_independent_equivalent_proofs_do_not_increment_reconciliation_generation(self):
+        self.prepare()
+        first, resource = self.downloaded_record()
+        second, = self.retain(self.record('another', document_url=first['document_url']))
+        admit_record(self.repo, self.job(second))
+        with self.repo.connection() as db:
+            associations = db.execute('SELECT desired_generation FROM contest_resources WHERE resource_key=?', (resource,)).fetchall()
+            self.assertEqual([row[0] for row in associations], [1])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM resource_provenance').fetchone()[0], 2)
+            db.execute('UPDATE ingestion_resource_grants SET active=0 WHERE record_key=?', (first['record_key'],))
+        job = self.queue.claim(['ingestion_reconcile'])
+        execution = begin_association(self.repo, job)
+        complete_association(self.repo, job, execution['id'], {'verified': True})
+
+    def test_cached_bytes_do_not_authorize_an_unproven_concurso(self):
+        self.prepare()
+        first, resource = self.downloaded_record()
+        second, = self.retain(self.record('two', '02/2026'))
+        admit_record(self.repo, self.job(second))
+        target = self.workspace(second)['id']
+        with self.repo.connection() as db:
+            context = json.loads(db.execute('SELECT desired_input FROM contest_resources WHERE resource_key=?', (resource,)).fetchone()[0])['context']
+        with self.assertRaisesRegex(ValueError, 'another concurso'):
+            request_association(self.repo, target, resource, 'whole', context, {'source_id': self.source}, self.source)
+        context['permission']['workspace_id'] = target
+        association = request_association(self.repo, target, resource, 'whole', context, {'source_id': self.source}, self.source)
+        job = self.queue.claim(['ingestion_reconcile'])
+        if job['payload']['association_id'] != association:
+            self.queue.finish(job)
+            job = self.queue.claim(['ingestion_reconcile'])
+        with self.assertRaisesRegex(RouteChanged, 'No current official ownership'):
+            begin_association(self.repo, job)
+
+    def test_authority_revoked_during_extraction_fences_fact_commit(self):
+        self.prepare()
+        self.downloaded_record()
+        job = self.queue.claim(['ingestion_reconcile'])
+        execution = begin_association(self.repo, job)
+        entry = self.registry.get(self.source)
+        entry['authority_status'] = 'rejected'
+        self.registry.revise(entry, entry['revision'], 'revoked during extraction')
+        with self.assertRaises(RouteChanged):
+            complete_association(self.repo, job, execution['id'], {'salary': 10000})
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_applications').fetchone()[0], 0)
+
+
+class IngestionAdmissionTest(AdmissionAssertions, unittest.TestCase):
+    setUp = contracts.IngestionContractsTest.setUp
+    repository = contracts.IngestionContractsTest.repository
+
+
+@unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
+class IngestionAdmissionPostgresTest(AdmissionAssertions, unittest.TestCase):
+    setUp = contracts.IngestionContractsTest.setUp
+    repository = contracts.IngestionPostgresTest.repository

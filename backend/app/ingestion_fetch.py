@@ -2,6 +2,7 @@
 import json
 import time
 import uuid
+from contextlib import nullcontext
 
 from .ingestion_resources import store_version
 from .ingestion_routes import RouteChanged, capture_routes, guard_routes
@@ -10,13 +11,13 @@ from .job_queue import Acknowledged, JobQueue, verify_lease
 from .linked_resources import normalized_resource_url
 
 
-def request_fetch(repo, resource_key, source_id, freshness_floor, force=False):
+def request_fetch(repo, resource_key, source_id, freshness_floor, force=False, connection=None):
     """Persist a refresh demand and one shared fetch task in the same transaction."""
     identifier(resource_key)
     identifier(source_id)
     if type(freshness_floor) is not int or freshness_floor < 0 or type(force) is not bool:
         raise ValueError('Invalid resource freshness request')
-    with transaction(repo) as db:
+    with transaction(repo) if connection is None else nullcontext(connection) as db:
         fence = capture_routes(db, ['shared-resources', 'source:' + source_id], 'v2')
         state = locked_row(db, 'ingestion_resource_state', 'resource_key', resource_key)
         if not force and state['checked_at'] >= freshness_floor and state['raw_revision'] > 0:

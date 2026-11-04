@@ -8,6 +8,8 @@ INSERT INTO ingestion_schema_versions VALUES (1,'concurso ingestion contracts') 
 INSERT INTO ingestion_schema_versions VALUES (2,'typed records and bounded inspection') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (3,'stable registry channels and independent coverage') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (4,'bounded native gazette indexing') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (5,'typed evidence and edition identity') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (6,'record-qualified document ownership') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_routes (
     id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK(mode IN ('legacy','shadow','v2','paused')),
     epoch BIGINT NOT NULL CHECK(epoch>0), receipt TEXT NOT NULL, updated_at BIGINT NOT NULL
@@ -55,6 +57,37 @@ CREATE TABLE IF NOT EXISTS discovery_record_versions (
     source_id TEXT NOT NULL, record_key TEXT NOT NULL, revision BIGINT NOT NULL,
     payload TEXT NOT NULL, created_at BIGINT NOT NULL,
     PRIMARY KEY(source_id,record_key,revision)
+);
+CREATE TABLE IF NOT EXISTS discovery_record_observations (
+    source_id TEXT NOT NULL, record_key TEXT NOT NULL, revision BIGINT NOT NULL,
+    observation_id BIGINT NOT NULL,
+    PRIMARY KEY(source_id,record_key,revision,observation_id),
+    FOREIGN KEY(source_id,record_key,revision) REFERENCES discovery_record_versions(source_id,record_key,revision)
+);
+CREATE INDEX IF NOT EXISTS discovery_record_evidence ON discovery_record_observations(source_id,record_key,revision);
+CREATE TABLE IF NOT EXISTS workspace_identity_aliases (
+    alias_key TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id),
+    payload TEXT NOT NULL, created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS workspace_record_links (
+    source_id TEXT NOT NULL, record_key TEXT NOT NULL, revision BIGINT NOT NULL,
+    workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id),
+    PRIMARY KEY(source_id,record_key,revision),
+    FOREIGN KEY(source_id,record_key,revision) REFERENCES discovery_record_versions(source_id,record_key,revision)
+);
+CREATE INDEX IF NOT EXISTS workspace_record_owner ON workspace_record_links(workspace_id,source_id,record_key);
+CREATE TABLE IF NOT EXISTS workspace_identity_conflicts (
+    id TEXT PRIMARY KEY, left_id TEXT NOT NULL REFERENCES contest_workspaces(id),
+    right_id TEXT NOT NULL REFERENCES contest_workspaces(id), payload TEXT NOT NULL, created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS workspace_authorizations (
+    id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id),
+    institution_id TEXT, payload TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS authorization_editions (
+    authorization_id TEXT NOT NULL REFERENCES workspace_authorizations(id),
+    workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id), scope_key TEXT NOT NULL,
+    payload TEXT NOT NULL, PRIMARY KEY(authorization_id,workspace_id,scope_key)
 );
 CREATE TABLE IF NOT EXISTS ingestion_inspection_policy (
     id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, payload TEXT NOT NULL
@@ -112,6 +145,14 @@ CREATE TABLE IF NOT EXISTS ingestion_applications (
     association_id TEXT NOT NULL REFERENCES contest_resources(id), generation BIGINT NOT NULL,
     result TEXT NOT NULL, created_at BIGINT NOT NULL, PRIMARY KEY(association_id,generation)
 );
+CREATE TABLE IF NOT EXISTS ingestion_resource_grants (
+    id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id),
+    resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key), unit_key TEXT NOT NULL,
+    source_id TEXT NOT NULL, record_key TEXT NOT NULL, record_revision BIGINT NOT NULL,
+    method TEXT NOT NULL CHECK(method IN ('container','isolated_act','document_identity')),
+    payload TEXT NOT NULL, active INTEGER NOT NULL CHECK(active IN (0,1)), updated_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ingestion_grant_resource ON ingestion_resource_grants(resource_key,active,workspace_id);
 CREATE TABLE IF NOT EXISTS ingestion_projection_requests (
     workspace_id TEXT PRIMARY KEY REFERENCES contest_workspaces(id),
     desired_generation BIGINT NOT NULL, applied_generation BIGINT NOT NULL DEFAULT 0,

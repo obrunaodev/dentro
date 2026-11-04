@@ -69,6 +69,7 @@ def decide_source(repo, source_id, expected_revision, decision, actor):
         entry.update(authority_status='rejected', definition=None)
     entry['authority_review'] = {'reviewer_id': actor['id'], 'reviewer': actor['username'], 'note': decision['note'],
                                'evidence_url': decision.get('evidence_url'), 'reviewed_at': datetime.now(timezone.utc).isoformat(),
+                               'verified_institution': decision['institution'].strip(),
                                'verified_namespace': entry['url'], 'verified_scope': publisher_scope(entry)}
     try:
         registry.revise(entry, expected_revision, 'authority_' + decision['action'])

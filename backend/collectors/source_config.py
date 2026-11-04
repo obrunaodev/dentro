@@ -2,7 +2,7 @@
 import re
 
 _FIELDS = {'title', 'url', 'published_at', 'excerpt', 'institution', 'page', 'journal_id', 'document_url', 'contest_metadata', 'notice_id', 'status_text',
-           'institution_id', 'jurisdiction', 'branch', 'state', 'municipality_id', 'publisher_role'}
+           'institution_id', 'jurisdiction', 'branch', 'state', 'municipality_id', 'publisher_role', 'original_published_at'}
 
 
 def _field_mapping(adapter, config):

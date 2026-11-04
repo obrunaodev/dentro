@@ -2,18 +2,19 @@
 import json
 import re
 import time
+from contextlib import nullcontext
 
 from .ingestion_routes import capture_routes
 from .ingestion_storage import encode, identifier, identity, locked_row, transaction
 from .linked_resources import normalized_resource_url
 
 
-def register_resource(repo, source_id, url):
+def register_resource(repo, source_id, url, connection=None):
     """Register a public URL without fetching it or granting document ownership."""
     identifier(source_id)
     url = normalized_resource_url(url)
     key = identity({'public_url': url})
-    with transaction(repo) as db:
+    with transaction(repo) if connection is None else nullcontext(connection) as db:
         capture_routes(db, ['shared-resources'], 'v2')
         # The URL may already have a legacy key; preserve that key instead of duplicating it.
         if hasattr(db, 'raw'):

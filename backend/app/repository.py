@@ -752,7 +752,7 @@ class LocalRepository:
                                           (run_id, encode_source_record(item))).fetchone()
                     if 'record_type' in item:
                         from .ingestion_discovery import retain_record
-                        retain_record(db, source_id, item)
+                        retain_record(db, source_id, item, inserted['id'])
                         continue
                     if os.environ.get('DENTRO_CONTEST_FIRST') == '1':
                         from .contest_workspaces import record_workspace
@@ -774,10 +774,12 @@ class LocalRepository:
             else:
                 db.executemany('INSERT INTO source_observations(run_id,payload) VALUES (?,?)',
                                [(run_id, encode_source_record(item)) for item in retained])
-                for item in retained:
+                inserted = db.execute('SELECT source_observations.rowid AS id FROM source_observations WHERE run_id=? ORDER BY source_observations.rowid',
+                                      (run_id,)).fetchall()
+                for item, observation in zip(retained, inserted, strict=True):
                     if 'record_type' in item:
                         from .ingestion_discovery import retain_record
-                        retain_record(db, source_id, item)
+                        retain_record(db, source_id, item, observation['id'])
             if not reclassification:
                 from .ingestion_registry import retain_listing_coverage
                 retain_listing_coverage(db, {**result, 'source': source_id})
@@ -1158,7 +1160,7 @@ class LocalRepository:
         """Return each source's latest attempt and latest successful contact."""
         with self.connection() as db:
             mode = self._json_field(db, 'source_runs.result', 'collection_mode')
-            daily = f"COALESCE({mode}, 'daily') NOT IN ('backfill','reclassification')"
+            daily = f"COALESCE({mode}, 'daily') NOT IN ('backfill','reclassification','gazette_index')"
             rows = db.execute(f"""WITH attempts AS (
                     SELECT id,ROW_NUMBER() OVER (PARTITION BY source_id ORDER BY checked_at DESC,id DESC) AS rank
                     FROM source_runs WHERE {daily}), successes AS (

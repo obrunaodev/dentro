@@ -1,6 +1,7 @@
 """Recognize separately bounded gazette acts across finite physical-page batches."""
 import copy
 import re
+import hashlib
 
 from collectors.banks import normalized
 from .ingestion_storage import identity
@@ -23,10 +24,11 @@ def advance_acts(cursor, pages, boundary, at_end=False):
             _close_act(state, completed, False, 'unreadable_boundary')
             gaps.append({'page': page['page'], 'reason': 'unreadable_page'})
             continue
+        page_hash = hashlib.sha256(page['text'].encode()).hexdigest()
         for number, line in enumerate(page['text'].splitlines(), 1):
             if ignored is not None and ignored.search(line):
                 continue
-            locator = {'page': page['page'], 'line': number}
+            locator = {'page': page['page'], 'line': number, 'text_sha256': page_hash}
             _consume_line(state, completed, gaps, line, locator, start, end)
     if at_end:
         _close_act(state, completed, end is None, 'edition_end' if end is None else 'missing_end_marker')

@@ -10,12 +10,14 @@ from .job_queue import verify_lease
 
 SEMANTIC_FIELDS = ('record_key', 'record_type', 'record_locator', 'title', 'url', 'institution',
                    'published_at', 'excerpt', 'contest_metadata', 'observed_links', 'field_evidence', 'authority_claim',
-                   'unit_locator', 'boundary_evidence', 'document_url')
+                   'unit_locator', 'boundary_evidence', 'document_url', 'original_published_at')
 
 
-def retain_record(db, source_id, item):
+def retain_record(db, source_id, item, observation_id=None):
     """Persist one revision without resetting its budget for new fetch clocks or archive paths."""
     identifier(source_id)
+    if observation_id is not None and (type(observation_id) is not int or observation_id < 1):
+        raise ValueError('Invalid discovery observation identity')
     if not isinstance(item, dict) or item.get('record_type') not in KINDS:
         raise ValueError('Invalid typed discovery record')
     if not public_url(item.get('url')) or not isinstance(item.get('title'), str) or not item['title'].strip():
@@ -33,7 +35,9 @@ def retain_record(db, source_id, item):
                      (source_id, key)).fetchone()
     if old is not None:
         previous = json.loads(old['payload'])
-        if {name: previous[name] for name in SEMANTIC_FIELDS if name in previous} == semantic:
+        if _semantic_record(previous) == _semantic_record(semantic):
+            if observation_id is not None:
+                _bind_observation(db, source_id, key, old['revision'], observation_id, semantic)
             return old['revision']
     revision = 1 if old is None else old['revision'] + 1
     policy = db.execute('SELECT revision FROM ingestion_inspection_policy WHERE id=1').fetchone()['revision']
@@ -46,6 +50,40 @@ def retain_record(db, source_id, item):
         payload=excluded.payload,outcome=excluded.outcome,budget=excluded.budget,workspace_id=NULL,updated_at=excluded.updated_at''',
         (source_id, key, revision, item['record_type'], encoded, outcome, encode(budget), now))
     db.execute('INSERT INTO discovery_record_versions VALUES (?,?,?,?,?)', (source_id, key, revision, encoded, now))
+    if observation_id is not None:
+        _bind_observation(db, source_id, key, revision, observation_id, semantic)
+    return revision
+
+
+def _bind_observation(db, source, key, revision, observation_id, semantic):
+    row = db.execute('''SELECT r.source_id,o.payload FROM source_observations o
+        JOIN source_runs r ON r.id=o.run_id WHERE o.rowid=?''', (observation_id,)).fetchone()
+    if row is None or row['source_id'] != source:
+        raise ValueError('Discovery observation belongs to another source')
+    observed = json.loads(row['payload'])
+    if _semantic_record(observed) != _semantic_record(semantic):
+        raise ValueError('Discovery observation does not match its semantic record revision')
+    db.execute('INSERT INTO discovery_record_observations VALUES (?,?,?,?) ON CONFLICT DO NOTHING',
+               (source, key, revision, observation_id))
+
+
+def _semantic_record(item):
+    # Absent optional metadata and an explicit unknown mean the same thing.
+    return {name: item.get(name) for name in SEMANTIC_FIELDS}
+
+
+def retain_derived_record(db, source_id, run_id, item):
+    """Bind an indexed official act to the existing evidence ledger without duplicating unchanged records."""
+    if type(run_id) is not int or run_id < 1:
+        raise ValueError('Invalid derived-record run')
+    revision = retain_record(db, source_id, item)
+    row = db.execute('SELECT 1 FROM discovery_record_observations WHERE source_id=? AND record_key=? AND revision=? LIMIT 1',
+                     (source_id, item['record_key'], revision)).fetchone()
+    if row is None:
+        observation = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING rowid AS id',
+                                 (run_id, encode(item))).fetchone()
+        semantic = {name: item[name] for name in SEMANTIC_FIELDS if name in item}
+        _bind_observation(db, source_id, item['record_key'], revision, observation['id'], semantic)
     return revision
 
 

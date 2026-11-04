@@ -104,6 +104,22 @@ class IngestionContractsTest(unittest.TestCase):
         complete_association(self.repo, new_job, new_execution['id'], {'value': 'B'})
         self.assertEqual(self.row('contest_resources', 'id', association)['applied_generation'], 2)
 
+    def test_superseded_completion_does_not_revive_nonrunnable_inputs(self):
+        self.version('A')
+        for state in ('waiting', 'suppressed', 'failed'):
+            with self.subTest(state=state):
+                association = request_association(self.repo, 'workspace', self.resource, 'unit:' + state,
+                                                  self.context, {'reason': state}, 'source')
+                job = self.queue.claim(['ingestion_reconcile'])
+                execution = begin_association(self.repo, job)
+                with self.repo.connection() as db:
+                    db.execute('UPDATE contest_resources SET state=?,desired_generation=desired_generation+1 WHERE id=?',
+                               (state, association))
+                self.assertEqual(complete_association(self.repo, job, execution['id'], {'obsolete': True}), Acknowledged('superseded'))
+                self.assertEqual(self.row('contest_resources', 'id', association)['state'], state)
+                self.assertEqual(self.row('contest_resources', 'id', association)['applied_generation'], 0)
+                self.assertIsNone(self.queue.claim(['ingestion_reconcile']))
+
     def test_unchanged_bytes_and_archive_alias_do_not_repeat_work(self):
         self.version('A')
         self.associate()

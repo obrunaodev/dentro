@@ -1,4 +1,5 @@
 import os
+import json
 import unittest
 from unittest.mock import patch
 
@@ -34,6 +35,7 @@ class DiscoveryAssertions:
         self.assertFalse(reserve_inspection(self.repo, job, item['record_key'], 1, {'page_fetches': 1})['allowed'])
         item['listing_evidence']['archive_key'] = 'source/' + 'b' * 64
         item['listing_evidence']['sha256'] = 'b' * 64
+        item['original_published_at'] = None
         self.assertEqual(self.retain(item), 1)
         self.queue.finish(job)
         retry = self.inspection_job()
@@ -91,6 +93,20 @@ class DiscoveryAssertions:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM worker_jobs').fetchone()[0], 0)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM linked_resources').fetchone()[0], 1)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_candidates').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_record_observations').fetchone()[0], 2)
+
+    def test_observation_binding_rejects_a_different_source_or_record_revision(self):
+        item = self.record()
+        with transaction(self.repo) as db:
+            run = db.execute('INSERT INTO source_runs(source_id,status,checked_at,result) VALUES (?,?,?,?)',
+                             ('another-source', 'partial', '2026-11-04T12:00:00Z', '{}')).lastrowid
+            observation = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING rowid AS id',
+                                     (run, json.dumps(item))).fetchone()['id']
+        with self.assertRaisesRegex(ValueError, 'another source'), transaction(self.repo) as db:
+            retain_record(db, 'source', item, observation)
+        changed = {**item, 'excerpt': 'A different semantic revision'}
+        with self.assertRaisesRegex(ValueError, 'semantic record revision'), transaction(self.repo) as db:
+            retain_record(db, 'another-source', changed, observation)
 
 
 class IngestionDiscoveryTest(DiscoveryAssertions, unittest.TestCase):

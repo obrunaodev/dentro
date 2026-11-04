@@ -1,0 +1,75 @@
+"""Resolve typed candidates back to current official publishers and immutable evidence."""
+import json
+
+from .ingestion_authority import _archived_record, require_authority, qualified_definition
+from .ingestion_registry import reader_status
+from .ingestion_routes import RouteChanged, guard_routes
+from .ingestion_storage import identifier, transaction
+from .job_queue import verify_lease
+
+
+def record_context(repo, job):
+    """Verify a record's legal namespace and original card or bounded act before admission."""
+    if not isinstance(job, dict) or not isinstance(job.get('payload'), dict):
+        raise ValueError('Invalid record task')
+    source, key = identifier(job['payload'].get('source_id')), identifier(job['payload'].get('record_key'))
+    revision = job['payload'].get('record_revision')
+    if type(revision) is not int or revision < 1:
+        raise ValueError('Invalid pinned record revision')
+    with transaction(repo) as db:
+        guard_routes(db, job['kind'], job['payload'])
+        reader = reader_status(db, source)
+        if reader['channel_id'] is None or reader['state'] != 'enumeration_ready':
+            raise RouteChanged('Record reader is not ready')
+        channel = db.execute('SELECT payload FROM ingestion_channels WHERE id=?', (reader['channel_id'],)).fetchone()
+        registry_id = json.loads(channel['payload'])['registry_source_id']
+        publisher = require_authority(db, registry_id)
+        row = db.execute('SELECT * FROM discovery_records WHERE source_id=? AND record_key=?', (source, key)).fetchone()
+        if row is None or row['revision'] != revision:
+            raise RouteChanged('Record input was superseded')
+        record = json.loads(row['payload'])
+        definition = qualified_definition(publisher)
+        if 'unit_locator' in record:
+            _verify_act(db, source, record, reader, definition)
+        verify_lease(db, job)
+    if 'unit_locator' not in record:
+        _archived_record(record, definition)
+    return {'source_id': source, 'record_key': key, 'record_revision': revision, 'record': record,
+            'registry_id': registry_id, 'publisher': publisher, 'definition': definition,
+            'channel_id': reader['channel_id'], 'reader_revision': reader['reader_revision']}
+
+
+def _verify_act(db, source, record, reader, definition):
+    unit = record['unit_locator']
+    if not isinstance(unit, dict) or not {'resource_key', 'raw_revision', 'unit_key', 'start', 'end'} <= unit.keys():
+        raise ValueError('Invalid act locator')
+    rows = db.execute('''SELECT a.payload AS act,i.payload AS edition FROM gazette_index_acts a
+        JOIN gazette_indexing i ON i.id=a.index_id JOIN ingestion_resource_state r ON r.resource_key=i.resource_key
+        WHERE i.resource_key=? AND i.raw_revision=? AND r.raw_revision=i.raw_revision
+        AND a.unit_key=? ''', (unit['resource_key'], unit['raw_revision'], unit['unit_key'])).fetchall()
+    for row in rows:
+        act, edition = json.loads(row['act']), json.loads(row['edition'])
+        if (edition['source_id'] == source and edition['reader_revision'] == reader['reader_revision']
+                and edition['definition'] == definition and act['start'] == unit['start'] and act['end'] == unit['end']
+                and act['issuer'] == record['institution'] and act['excerpt'] == record['excerpt']
+                and act['boundary_confirmed'] == record.get('boundary_evidence', {}).get('confirmed')
+                and edition['edition_date'] == record['published_at']):
+            return
+    raise RouteChanged('Act boundaries or source context require revalidation')
+
+
+def require_record_context(db, context):
+    """Recheck publisher and reader ownership in the transaction applying record decisions."""
+    publisher = require_authority(db, context['registry_id'])
+    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    record = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?' + suffix,
+                        (context['source_id'], context['record_key'])).fetchone()
+    if record is None or record['revision'] != context['record_revision']:
+        raise RouteChanged('Record was superseded before commit')
+    reader = reader_status(db, context['source_id'])
+    if (reader['reader_revision'] != context['reader_revision'] or reader['state'] != 'enumeration_ready'
+            or qualified_definition(publisher) != context['definition']):
+        raise RouteChanged('Record authority or reader changed before commit')
+    if 'unit_locator' in context['record']:
+        _verify_act(db, context['source_id'], context['record'], reader, context['definition'])
+    return publisher

@@ -12,10 +12,11 @@ from unittest.mock import patch
 from pypdf import PdfWriter
 from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject
 from app.ingestion_discovery import retain_record
+from app.ingestion_admission import admit_record
 from app.ingestion_gazette import advance_edition, register_edition, schedule_edition
 from app.ingestion_registry import validate_reader_result
 from app.ingestion_resources import register_resource, record_version
-from app.ingestion_routes import set_route, RouteChanged
+from app.ingestion_routes import set_route, RouteChanged, capture_routes
 from app.ingestion_storage import transaction
 from app.ingestion_authority import publisher_scope
 from app.source_registry import SourceRegistry
@@ -121,6 +122,7 @@ class GazetteAssertions:
             self.assertEqual(act['unit_locator']['start']['page'], 9)
             self.assertTrue(act['boundary_evidence']['confirmed'])
             self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_workspaces').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_record_observations').fetchone()[0], 1)
 
     def test_two_issuers_keep_separate_acts_and_unreadable_page_keeps_gap(self):
         self.prepare([self.act('A1', 'Instituto Um'), [], self.act('A2', 'Tribunal Dois')])
@@ -130,6 +132,25 @@ class GazetteAssertions:
         with self.repo.connection() as db:
             rows = db.execute("SELECT payload FROM discovery_records WHERE kind='contest_candidate'").fetchall()
         self.assertEqual({json.loads(row['payload'])['institution'] for row in rows}, {'Instituto Um', 'Tribunal Dois'})
+
+    def test_two_acts_share_bytes_but_create_separate_owned_units_and_workspaces(self):
+        self.prepare([self.act('A1', 'Instituto Um') + self.act('A2', 'Tribunal Dois')])
+        self.run_turn()
+        with transaction(self.repo) as db:
+            records = db.execute("SELECT record_key,revision FROM discovery_records WHERE kind='contest_candidate'").fetchall()
+            fence = capture_routes(db, ['shared-resources', 'source:' + self.source], 'v2')
+            for record in records:
+                self.queue.enqueue('ingestion_admission', 'admit:' + record['record_key'], {'source_id': self.source,
+                    'record_key': record['record_key'], 'record_revision': record['revision'], '_ingestion_fence': fence}, transaction=db)
+        for _ in records:
+            admit_record(self.repo, self.queue.claim(['ingestion_admission']))
+        with self.repo.connection() as db:
+            associations = db.execute('SELECT workspace_id,resource_key,unit_key FROM contest_resources').fetchall()
+            self.assertEqual(len({row['workspace_id'] for row in associations}), 2)
+            self.assertEqual({row['resource_key'] for row in associations}, {self.resource})
+            self.assertEqual(len({row['unit_key'] for row in associations}), 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM document_page_versions').fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_fetch'").fetchone()[0], 0)
 
     def test_unknown_edition_date_does_not_certify_period_coverage(self):
         self.prepare([self.act()] * 9, date=None)
@@ -264,6 +285,12 @@ class GazetteAssertions:
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_index_acts').fetchone()[0], 0)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM document_page_versions').fetchone()[0], 0)
+
+
+    def test_processing_a_saved_edition_is_not_a_new_publisher_check(self):
+        self.prepare([self.act()])
+        self.run_turn()
+        self.assertEqual(self.repo.source_status(), [])
 
 
 class IngestionGazetteTest(GazetteAssertions, unittest.TestCase):

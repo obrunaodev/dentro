@@ -2,6 +2,7 @@
 import json
 import time
 import uuid
+from contextlib import nullcontext
 
 from .ingestion_resources import immutable_input
 from .ingestion_routes import capture_routes, guard_routes
@@ -9,7 +10,7 @@ from .ingestion_storage import canonical_workspace, encode, identifier, identity
 from .job_queue import Acknowledged, JobQueue, verify_lease
 
 
-def request_association(repo, workspace_id, resource_key, unit_key, context, provenance, source_id):
+def request_association(repo, workspace_id, resource_key, unit_key, context, provenance, source_id, connection=None):
     """Coalesce effective evidence changes while retaining every independent provenance edge."""
     for value in (workspace_id, resource_key, unit_key, source_id):
         identifier(value)
@@ -20,9 +21,10 @@ def request_association(repo, workspace_id, resource_key, unit_key, context, pro
     if not isinstance(edges, list) or not 1 <= len(edges) <= 10000:
         raise ValueError('Association provenance requires between 1 and 10000 evidence edges')
     proofs = [(identity(edge), encode(edge)) for edge in edges]
-    with transaction(repo) as db:
+    with transaction(repo) if connection is None else nullcontext(connection) as db:
         fence = capture_routes(db, ['shared-resources', 'source:' + source_id], 'v2')
         canonical = canonical_workspace(db, workspace_id)
+        _permission_subject(context, canonical, resource_key, unit_key)
         resource = locked_row(db, 'ingestion_resource_state', 'resource_key', resource_key)
         pinned = immutable_input(db, resource_key, resource['semantic_generation'])
         association_id = identity({'workspace': canonical, 'resource': resource_key, 'unit': unit_key})
@@ -64,6 +66,10 @@ def _locked_association(db, association_id):
     if canonical != row['workspace_id']:
         from .ingestion_routes import RouteChanged
         raise RouteChanged('Association belongs to a superseded workspace alias')
+    workspace = locked_row(db, 'contest_workspaces', 'id', canonical)
+    if workspace['processing_state'] == 'merging':
+        from .ingestion_routes import RouteChanged
+        raise RouteChanged('Workspace identity merge must finish before reconciliation')
     locked_row(db, 'ingestion_resource_state', 'resource_key', row['resource_key'])
     return locked_row(db, 'contest_resources', 'id', association_id)
 
@@ -75,6 +81,7 @@ def begin_association(repo, job):
     association_id = identifier(job['payload'].get('association_id'))
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
+        _require_association_permission(db, association_id)
         association = _locked_association(db, association_id)
         verify_lease(db, job)
         if association['state'] in ('failed', 'suppressed', 'waiting') or association['attempts'] >= association['max_attempts']:
@@ -100,9 +107,8 @@ def complete_association(repo, job, execution_id, result):
     encoded = encode(result)
     with transaction(repo) as db:
         execution, association = _execution_context(db, job, execution_id)
-        if association['state'] == 'suppressed':
-            raise ValueError('Suppressed association cannot apply deep results')
-        current = execution['generation'] == association['desired_generation']
+        current = (execution['generation'] == association['desired_generation']
+                   and association['state'] not in ('waiting', 'suppressed', 'failed'))
         if current:
             _apply_result(db, association, execution, encoded)
         db.execute('UPDATE ingestion_executions SET state=? WHERE id=?', ('applied' if current else 'superseded', execution_id))
@@ -115,9 +121,27 @@ def _execution_context(db, job, execution_id):
     if execution is None or execution['job_id'] != job['id'] or execution['lease_token'] != job['lease_token']:
         raise ValueError('Execution does not belong to the job lease')
     guard_routes(db, job['kind'], {'_ingestion_fence': json.loads(execution['routes'])})
+    from .ingestion_permissions import require_resource_permission
+    require_resource_permission(db, json.loads(execution['input']))
     association = _locked_association(db, execution['association_id'])
     verify_lease(db, job)
     return execution, association
+
+
+def _require_association_permission(db, association_id):
+    from .ingestion_permissions import require_resource_permission
+    row = db.execute('SELECT desired_input,workspace_id,resource_key,unit_key FROM contest_resources WHERE id=?', (association_id,)).fetchone()
+    if row is None:
+        raise ValueError('Unknown concurso/resource association')
+    target = json.loads(row['desired_input'])
+    _permission_subject(target['context'], row['workspace_id'], row['resource_key'], row['unit_key'])
+    require_resource_permission(db, target)
+
+
+def _permission_subject(context, workspace, resource, unit):
+    permission = context.get('permission', {})
+    if 'workspace_id' in permission and permission != {'workspace_id': workspace, 'resource_key': resource, 'unit_key': unit}:
+        raise ValueError('Permission belongs to another concurso/resource unit')
 
 
 def fail_association(repo, job, execution_id, reason):
@@ -156,6 +180,9 @@ def _acknowledge(db, job, association, current):
     if current:
         db.execute("""UPDATE worker_jobs SET state='succeeded',lease_token=NULL,lease_until=NULL,last_error=NULL,
             updated_at=? WHERE id=?""", (int(time.time()), job['id']))
+    elif association['state'] in ('waiting', 'suppressed', 'failed'):
+        db.execute("""UPDATE worker_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,
+            last_error='Desired association is not runnable',updated_at=? WHERE id=?""", (int(time.time()), job['id']))
     else:
         target = json.loads(association['desired_input'])
         payload = {'association_id': association['id'], 'source_id': target['source_id'], '_ingestion_fence': target['_ingestion_fence']}

@@ -2,12 +2,13 @@
 import json
 import time
 import re
+from datetime import datetime, timezone
 
 from collectors.protocols import permitted_record_target
 from .document_quality import POLICY_VERSION
 from .ingestion_acts import advance_acts
 from .ingestion_authority import _archived_record, require_authority, qualified_definition
-from .ingestion_discovery import retain_record, reserve_inspection
+from .ingestion_discovery import retain_derived_record, reserve_inspection
 from .catalog_window import catalog_window
 from collectors.listing_records import _published_date
 from .ingestion_page_cache import obtain_native_batch, retain_native_batch
@@ -208,8 +209,9 @@ def _checkpoint_edition(repo, job, payload, batch, acts):
             db.execute("UPDATE discovery_records SET outcome='outside_window' WHERE source_id=? AND record_key=?",
                        (current['source_id'], current['record_key']))
         else:
+            run_id = _derived_run(db, row, current, batch) if acts['acts'] else None
             for act in acts['acts']:
-                _retain_act(db, row, current, act)
+                _retain_act(db, row, current, act, run_id)
         unresolved = db.execute("SELECT COUNT(*) FROM gazette_index_acts WHERE index_id=? AND state='unresolved'", (row['id'],)).fetchone()[0]
         indexed = db.execute('SELECT COUNT(*) FROM gazette_index_pages WHERE index_id=? AND accepted=1', (row['id'],)).fetchone()[0]
         complete = (not outside and current['cursor'] is None and current['edition_date'] is not None
@@ -263,7 +265,17 @@ def _fail_checkpoint(db, job, row, payload, reason):
     return Acknowledged('blocked' if exhausted else 'retry')
 
 
-def _retain_act(db, index, edition, act):
+def _derived_run(db, index, edition, batch):
+    result = {'collection_mode': 'gazette_index', 'edition_index_id': index['id'],
+        'raw_revision': index['raw_revision'], 'context_generation': edition['generation'],
+        'pages_indexed': [page['page'] for page in batch['pages']],
+        'archive_key': edition['document']['archive_key'], 'sha256': edition['document']['sha256']}
+    inserted = db.execute('INSERT INTO source_runs(source_id,status,checked_at,result) VALUES (?,?,?,?)',
+        (edition['source_id'], 'partial', datetime.now(timezone.utc).isoformat(), encode(result)))
+    return inserted.lastrowid
+
+
+def _retain_act(db, index, edition, act, run_id):
     act = {**act, 'index_generation': edition['generation']}
     unit = act.get('unit_key') or 'unresolved:' + identity({'start': act['start'], 'index': index['id']})
     old = db.execute('SELECT payload FROM gazette_index_acts WHERE index_id=? AND unit_key=?', (index['id'], unit)).fetchone()
@@ -287,6 +299,7 @@ def _retain_act(db, index, edition, act):
         'url': document['url'].split('#', 1)[0] + '#act-' + identity({'unit': unit})[:24],
         'excerpt': act['excerpt'], 'published_at': edition['edition_date'],
         'field_evidence': {'selection': act.get('candidate_evidence')},
+        'source_definition': edition['definition'], 'geography': edition['definition']['geography'],
         'unit_locator': locator, 'boundary_evidence': {'confirmed': act['boundary_confirmed'], 'reason': act['reason'],
             'archive_key': document['archive_key'], 'sha256': document['sha256']}}
-    retain_record(db, edition['source_id'], record)
+    retain_derived_record(db, edition['source_id'], run_id, record)

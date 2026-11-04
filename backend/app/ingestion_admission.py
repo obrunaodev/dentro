@@ -1,0 +1,216 @@
+"""Admit specific official records without making navigation or a shared URL an edition."""
+import json
+import re
+import time
+
+from collectors.banks import normalized
+from .catalog_window import catalog_window
+from .ingestion_authority import publisher_scope
+from .ingestion_inventory import retain_record_inventory
+from .ingestion_record_context import record_context, require_record_context
+from .ingestion_routes import RouteChanged, guard_routes
+from .ingestion_storage import encode, identity, lock_admission_pool, lock_workspace_plan, locked_row, transaction, workspace_plan
+from .job_queue import Acknowledged, JobQueue, verify_lease
+from .notice_details import canonical_notice_id, notice_identifier
+
+
+def admission_decision(context):
+    """Keep acquisition independent of IT vocabulary and require specific concurso evidence."""
+    if not isinstance(context, dict) or not isinstance(context.get('record'), dict):
+        raise ValueError('Invalid candidate admission context')
+    record, definition = context['record'], context['definition']
+    title = normalized(record['title'])
+    text = normalized(record['title'] + '\n' + record.get('excerpt', ''))
+    if definition['config'].get('authority_directory'):
+        return {'action': 'directory', 'reason': 'institution_directory_record'}
+    if record['record_type'] in ('navigation', 'listing') or re.fullmatch(r'(?:concursos?(?: publicos?)?|editais|arquivo)(?: (?:de )?20\d{2})?', title):
+        return {'action': 'listing', 'reason': 'listing_navigation_only'}
+    if 'unit_locator' in record and not record.get('boundary_evidence', {}).get('confirmed'):
+        return {'action': 'inspect', 'reason': 'act_boundary_unconfirmed'}
+    if re.match(r'^(?:edital (?:de )?)?(?:processo seletivo simplificado|estagio|licitacao|pregao|fomento)\b', title):
+        return {'action': 'exclude', 'reason': 'unsupported_selection_kind'}
+    if not re.search(r'\bconcurso publico\b', text):
+        return {'action': 'inspect', 'reason': 'specific_concurso_evidence_missing'}
+    metadata = record.get('contest_metadata', {})
+    notice = canonical_notice_id(metadata.get('notice_id'))
+    if notice is None:
+        notices = {canonical_notice_id('/'.join(match)) for match in re.findall(
+            r'\bedital\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', text)}
+        if len(notices) > 1:
+            return {'action': 'inspect', 'reason': 'multiple_edition_references'}
+        notice = canonical_notice_id(notice_identifier({'pages': [{'page': 1, 'text': record['title'] + '\n' + record.get('excerpt', '')}]}))
+    operative = re.search(r'\b(?:fica[m]? autorizad[oa]s?|autorizo|autorizar)\b.{0,160}\bconcurso publico\b', text) is not None
+    authorization = operative and (definition['role'] == 'authorization' or record.get('boundary_evidence', {}).get('confirmed') is True)
+    original = record.get('original_published_at') if not authorization else record.get('published_at')
+    if original is not None and original < catalog_window()['from_date']:
+        return {'action': 'exclude', 'reason': 'original_publication_before_window'}
+    return {'action': 'admit', 'kind': 'authorization' if authorization else 'edition',
+            'notice_id': None if authorization else notice, 'original_published_at': original,
+            'authorization_reference': metadata.get('notice_id') if authorization else None}
+
+
+def admit_record(repo, job):
+    """Commit admission and its ledger links; return None when bounded inspection must supply evidence."""
+    context = record_context(repo, job)
+    decision = admission_decision(context)
+    if decision['action'] == 'inspect':
+        return None
+    with transaction(repo) as db:
+        guard_routes(db, job['kind'], job['payload'])
+        publisher = require_record_context(db, context)
+        lock_admission_pool(db)
+        suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        record = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?' + suffix,
+                            (context['source_id'], context['record_key'])).fetchone()
+        if record is None or record['revision'] != context['record_revision']:
+            raise RouteChanged('Record changed before admission')
+        if decision['action'] != 'admit':
+            _record_disposition(db, context, decision)
+            _acknowledge_admission(db, job)
+            return Acknowledged(decision['action'])
+        employer = _known_employer(db, publisher, context['record'])
+        key = _edition_key(context, decision, employer)
+        workspace, merge = _choose_workspace(db, context, decision, employer, key)
+        existing_ids = [row['id'] for row in db.execute('SELECT id FROM contest_workspaces WHERE id IN (?,?)', (workspace, merge))]
+        if existing_ids:
+            lock_workspace_plan(db, workspace_plan(db, existing_ids))
+        payload = _workspace_payload(context, decision, employer, workspace, key)
+        changed = _persist_workspace(db, payload)
+        if merge is not None:
+            _request_identity_merge(db, repo, context, merge, workspace, payload, job['payload']['_ingestion_fence'])
+        _bind_workspace_record(db, context, payload, changed)
+        retain_record_inventory(db, repo, context, payload)
+        _acknowledge_admission(db, job)
+    return Acknowledged('admitted')
+
+
+def _known_employer(db, publisher, record):
+    if publisher['kind'] != 'institution':
+        return None
+    declared = record.get('institution')
+    organization = publisher.get('institution_id')
+    existing = db.execute('SELECT payload FROM ingestion_organizations WHERE id=?', (organization,)).fetchone() if organization is not None else None
+    name = json.loads(existing['payload']).get('name') if existing is not None else publisher.get('authority_review', {}).get('verified_institution')
+    if not isinstance(name, str) or not isinstance(declared, str):
+        return None
+    strip_acronym = lambda value: normalized(re.sub(r'\s*\([A-Z0-9 .-]{2,25}\)', '', value))
+    if strip_acronym(name) != strip_acronym(declared):
+        return None
+    key = organization if organization is not None else 'organization:' + identity({'registry': publisher['id'], 'name': normalized(name)})
+    if existing is None:
+        db.execute('INSERT INTO ingestion_organizations VALUES (?,?) ON CONFLICT DO NOTHING',
+                   (key, encode({'name': name, 'scope': publisher_scope(publisher), 'registry_id': publisher['id']})))
+    return {'id': key, 'name': name, 'scope': publisher_scope(publisher)}
+
+
+def _edition_key(context, decision, employer):
+    if decision['kind'] == 'edition' and employer is not None and decision['notice_id'] is not None:
+        return 'edition:' + identity({'institution': employer['id'], 'notice': decision['notice_id']})
+    return decision['kind'] + ':' + identity({'channel': context['channel_id'], 'record': context['record_key'],
+        'notice': decision['notice_id'], 'authorization': decision['authorization_reference']})
+
+
+def _choose_workspace(db, context, decision, employer, key):
+    if hasattr(db, 'raw'):
+        db.execute('SELECT pg_advisory_xact_lock(hashtext(?))', ('workspace-identity:' + key,))
+    current = db.execute('SELECT id FROM contest_workspaces WHERE identity_key=?', (key,)).fetchone()
+    previous = db.execute('''SELECT w.id,w.payload FROM workspace_record_links r JOIN contest_workspaces w ON w.id=r.workspace_id
+        WHERE r.source_id=? AND r.record_key=? ORDER BY r.revision DESC LIMIT 1''',
+        (context['source_id'], context['record_key'])).fetchone()
+    compatible = False
+    if previous is not None:
+        old = json.loads(previous['payload'])
+        compatible = (old.get('kind') == decision['kind'] and old.get('notice_id') in (None, decision['notice_id'])
+            and old.get('institution_id') in (None, employer['id'] if employer is not None else None))
+    if current is not None:
+        merge = previous['id'] if compatible and previous['id'] != current['id'] and employer is not None and decision['notice_id'] is not None else None
+        return current['id'], merge
+    if compatible:
+        return previous['id'], None
+    return 'discovered-' + identity({'identity_key': key})[:24], None
+
+
+def _workspace_payload(context, decision, employer, workspace, key):
+    record, publisher = context['record'], context['publisher']
+    confirmed = employer is not None and decision['notice_id'] is not None
+    missing = ['it_roles', 'regime', 'workplace', 'current_registration_status']
+    if not confirmed:
+        missing.append('confirmed_edition_identity')
+    if decision['original_published_at'] is None:
+        missing.append('original_publication_date')
+    return {'id': workspace, 'identity_key': key, 'identity_state': 'confirmed' if confirmed else 'provisional',
+        'kind': decision['kind'], 'title': record['title'], 'institution': employer['name'] if employer is not None else record.get('institution'),
+        'institution_id': employer['id'] if employer is not None else None, 'notice_id': decision['notice_id'],
+        'source_url': record['url'], 'published_at': record.get('published_at'),
+        'original_published_at': decision['original_published_at'], 'status': 'authorized' if decision['kind'] == 'authorization' else 'unknown',
+        'details': {'geography': publisher['geography'], 'branch': publisher['branch'],
+                    'scope_basis': 'verified_institution' if employer is not None else 'publisher_hint', 'notice_id': decision['notice_id']},
+        'eligibility': {'status': 'unconfirmed', 'unknown_fields': missing}, 'ingestion_version': 2,
+        'identity_evidence': {'source_id': context['source_id'], 'record_key': context['record_key'],
+                              'record_revision': context['record_revision'], 'registry_id': context['registry_id']}}
+
+
+def _persist_workspace(db, payload):
+    previous = db.execute('SELECT identity_key,payload FROM contest_workspaces WHERE id=?', (payload['id'],)).fetchone()
+    if previous is not None:
+        old = json.loads(previous['payload'])
+        # Admission owns identity, not facts already established by reconciliation.
+        for field in ('status', 'eligibility', 'lifecycle', 'facts', 'processing', 'it_eligibility', 'regime', 'workplace'):
+            if field in old:
+                payload[field] = old[field]
+        payload['details'] = {**old.get('details', {}), **payload['details']}
+        if old.get('original_published_at') is not None and payload['original_published_at'] is None:
+            payload['original_published_at'] = old['original_published_at']
+        unknown = payload['eligibility']['unknown_fields']
+        payload['eligibility']['unknown_fields'] = [name for name in unknown if not (
+            name == 'original_publication_date' and payload['original_published_at'] is not None
+            or name == 'confirmed_edition_identity' and payload['identity_state'] == 'confirmed')]
+        if previous['identity_key'] != payload['identity_key']:
+            db.execute('INSERT INTO workspace_identity_aliases VALUES (?,?,?,?) ON CONFLICT DO NOTHING',
+                       (previous['identity_key'], payload['id'], encode(payload['identity_evidence']), int(time.time())))
+        if old == payload:
+            return False
+    db.execute('''INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES (?,?,?,?)
+        ON CONFLICT(id) DO UPDATE SET identity_key=excluded.identity_key,payload=excluded.payload,updated_at=excluded.updated_at''',
+        (payload['id'], payload['identity_key'], encode(payload), int(time.time())))
+    if payload['kind'] == 'authorization':
+        db.execute('INSERT INTO workspace_authorizations VALUES (?,?,?,?) ON CONFLICT DO NOTHING',
+                   (payload['identity_key'], payload['id'], payload['institution_id'], encode(payload['identity_evidence'])))
+    return True
+
+
+def _request_identity_merge(db, repo, context, alias, canonical, payload, fence):
+    old = locked_row(db, 'contest_workspaces', 'id', alias)
+    source = json.loads(old['payload'])
+    source.update(institution_id=payload['institution_id'], notice_id=payload['notice_id'], identity_state='confirmed')
+    db.execute("UPDATE contest_workspaces SET payload=?,processing_state='merging' WHERE id=?", (encode(source), alias))
+    proof = {'method': 'verified_record_identity', 'citations': [payload['identity_evidence']]}
+    JobQueue(repo).enqueue('ingestion_merge', 'workspace_merge:' + alias, {'alias_id': alias, 'canonical_id': canonical,
+        'proof': proof, 'source_id': context['source_id'], '_ingestion_fence': fence}, transaction=db)
+
+
+def _bind_workspace_record(db, context, payload, changed):
+    source, key, revision = context['source_id'], context['record_key'], context['record_revision']
+    evidence = db.execute('''SELECT observation_id FROM discovery_record_observations WHERE
+        source_id=? AND record_key=? AND revision=? ORDER BY observation_id DESC LIMIT 1''', (source, key, revision)).fetchone()
+    if evidence is None:
+        raise ValueError('Admitted record requires its original ledger observation')
+    db.execute('INSERT INTO workspace_record_links VALUES (?,?,?,?) ON CONFLICT DO NOTHING', (source, key, revision, payload['id']))
+    db.execute('''INSERT INTO workspace_publications VALUES (?,?,?,?,?) ON CONFLICT(workspace_id,url,source_id)
+        DO UPDATE SET observation_id=excluded.observation_id,published_at=excluded.published_at''',
+        (payload['id'], payload['source_url'], source, evidence['observation_id'], payload['published_at']))
+    db.execute("UPDATE discovery_records SET workspace_id=?,outcome='admitted' WHERE source_id=? AND record_key=? AND revision=?",
+               (payload['id'], source, key, revision))
+    if changed:
+        db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
+            ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (payload['id'],))
+
+
+def _record_disposition(db, context, decision):
+    db.execute('UPDATE discovery_records SET outcome=?,updated_at=? WHERE source_id=? AND record_key=? AND revision=?',
+        (decision['reason'], int(time.time()), context['source_id'], context['record_key'], context['record_revision']))
+
+
+def _acknowledge_admission(db, job):
+    verify_lease(db, job)
+    db.execute("UPDATE worker_jobs SET state='succeeded',lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?", (int(time.time()), job['id']))
