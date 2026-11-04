@@ -1,11 +1,11 @@
 """Make gazette indexing share the same durable physical CPU pool as concurso extraction."""
-import json
 import sys
 
 from .ingestion_admission_pool import abandon_unlaunched_turn, admit_turn, finish_turn, ready_subject
 from .ingestion_controlled_process import run_controlled_process
 from .ingestion_gazette import _index_context, advance_edition
 from .ingestion_pdf import _page_result
+from .ingestion_page_packets import decode_page_packets
 from .ingestion_storage import identity, transaction
 from .job_queue import Acknowledged
 from .pdf_text import ExtractionError
@@ -35,10 +35,7 @@ def index_edition_cpu(repo, job):
         result = run_controlled_process(repo, job, turn,
             [sys.executable, '-m', 'app.ingestion_cpu', path, 'native' if stage == 'inspection' else stage, str(first), str(count)])
         receipt = result['receipt']
-        try:
-            packets = [json.loads(line) for line in result['output'].splitlines(keepends=True) if line.endswith('\n')]
-        except (ValueError, UnicodeError) as error:
-            raise ExtractionError('Gazette CPU turn returned invalid packets') from error
+        packets = decode_page_packets(result['output'], result['complete'])
         batch = _page_result(packets, not result['complete'])
         if packets[0]['first_page'] != first or len(batch['pages']) > count:
             raise ExtractionError('Gazette CPU turn returned another page batch')

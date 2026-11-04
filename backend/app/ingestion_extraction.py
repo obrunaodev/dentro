@@ -6,6 +6,7 @@ from .document_quality import POLICY_VERSION, page_quality
 from .ingestion_admission_pool import admit_turn, finish_turn, processing_policy, ready_subject
 from .ingestion_controlled_process import run_controlled_process
 from .ingestion_page_plan import native_originals, page_plan, retain_page_batch
+from .ingestion_page_packets import decode_page_packets
 from .ingestion_pdf import archived_pdf_path
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
@@ -110,15 +111,9 @@ def _prepare_turn(repo, job, subject, snapshot, target, plan):
 
 
 def _decode_batch(repo, digest, plan, output):
-    try:
-        lines = output['output'].splitlines(keepends=True)
-        packets = [json.loads(line) for line in lines if line.endswith('\n')]
-    except (ValueError, UnicodeError) as error:
-        raise ExtractionError('CPU turn returned invalid page packets') from error
+    packets = decode_page_packets(output['output'], output['complete'])
     if not packets or not isinstance(packets[0], dict):
         raise ExtractionError('CPU turn returned no physical page count')
-    if output['complete'] and lines and not lines[-1].endswith('\n'):
-        raise ExtractionError('Successful CPU turn returned an incomplete packet')
     total = packets[0].get('total_pages')
     if (type(total) is not int or total < 1 or packets[0].get('first_page') != plan['first']
             or 'total_pages' in plan and plan['total_pages'] != total):

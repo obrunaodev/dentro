@@ -43,5 +43,19 @@ def _emit(packet):
     print(json.dumps(packet, ensure_ascii=False, allow_nan=False), flush=True)
 
 
+def main():
+    """Return a bounded failure code without exposing paths, credentials or third-party diagnostics."""
+    from .pdf_text import ExtractionError
+    try:
+        extract_pages(sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))
+    except Exception as error:
+        # PDF parsing and optional model initialization are external runtime boundaries.
+        code = ('cpu_dependency_unavailable' if isinstance(error, ImportError) else
+                'cpu_file_or_model_unavailable' if isinstance(error, FileNotFoundError) else
+                'cpu_extraction_failed' if isinstance(error, ExtractionError) else 'cpu_stage_failed')
+        _emit({'error': {'code': code, 'exception': type(error).__name__[:128]}})
+        raise SystemExit(1) from None
+
+
 if __name__ == '__main__':
-    extract_pages(sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]))
+    main()

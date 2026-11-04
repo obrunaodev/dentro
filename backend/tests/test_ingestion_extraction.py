@@ -1,4 +1,5 @@
 import hashlib
+import importlib.util
 import json
 import os
 import sys
@@ -202,3 +203,35 @@ class ExtractionSqliteTest(ExtractionAssertions, unittest.TestCase):
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
 class ExtractionPostgresTest(ExtractionSqliteTest):
     repository = contracts.IngestionPostgresTest.repository
+
+
+@unittest.skipUnless(importlib.util.find_spec('docling') and os.environ.get('DOCLING_ARTIFACTS_PATH'),
+                     'Dedicated CPU Docling image and models required')
+class CpuLayoutConsumerTest(unittest.TestCase):
+    setUp = contracts.IngestionContractsTest.setUp
+    repository = contracts.IngestionContractsTest.repository
+    associate = contracts.IngestionContractsTest.associate
+    row = contracts.IngestionContractsTest.row
+    pending_pdf = ExtractionAssertions.pending_pdf
+    claim_stage = ExtractionAssertions.claim_stage
+
+    def test_real_layout_turns_override_inherited_gpu_config_and_obey_two_page_limit(self):
+        association, digest = self.pending_pdf(3)
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO ingestion_pdf_metadata VALUES (?,?,3)', (digest, POLICY_VERSION))
+            for number in range(1, 4):
+                page = {'page': number, 'text': 'Concurso publico para cargos de tecnologia da informacao e desenvolvimento.\n'
+                    'Edital de abertura com remuneracao de 12345 e requisitos especificos.'}
+                db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,0)',
+                    (digest, number, 'native', POLICY_VERSION, json.dumps(page), json.dumps({'accepted': False})))
+        with patch.dict(os.environ, {'DENTRO_LAYOUT_DEVICE': 'cuda:0', 'CUDA_VISIBLE_DEVICES': '0,1'}):
+            self.assertEqual(reconcile_pdf(self.repo, self.claim_stage()), Acknowledged('deferred'))
+            self.assertEqual(reconcile_pdf(self.repo, self.claim_stage()), Acknowledged('checkpointed'))
+            self.assertEqual(reconcile_pdf(self.repo, self.claim_stage()), Acknowledged('succeeded'))
+        self.assertEqual(self.row('contest_resources', 'id', association)['state'], 'idle')
+        with self.repo.connection() as db:
+            pages = db.execute("SELECT payload FROM document_page_versions WHERE stage='layout'").fetchall()
+            turns = db.execute('SELECT payload FROM processing_turns').fetchall()
+        self.assertEqual(len(pages), 3)
+        self.assertTrue(all(json.loads(page['payload'])['layout']['device'] == 'cpu' for page in pages))
+        self.assertEqual(sorted(json.loads(turn['payload'])['input']['count'] for turn in turns), [1, 2])

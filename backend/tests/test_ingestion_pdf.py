@@ -7,6 +7,7 @@ from pathlib import Path
 
 from pypdf import PdfReader, PdfWriter
 from app.ingestion_pdf import native_batch, run_page_process
+from app.ingestion_page_packets import decode_page_packets
 from app.pdf_text import ExtractionError
 
 
@@ -76,3 +77,28 @@ class BoundedNativeTest(unittest.TestCase):
                         {'count': 1, 'timeout': 31, 'preview': True}):
             with self.subTest(options=options), self.assertRaises(ValueError):
                 native_batch(str(self.path), **options)
+
+
+class PagePacketTest(unittest.TestCase):
+    def test_dependency_failure_remains_explicit_instead_of_looking_like_an_empty_pdf(self):
+        raw = json.dumps({'error': {'code': 'cpu_dependency_unavailable', 'exception': 'ModuleNotFoundError'}}) + '\n'
+        with self.assertRaisesRegex(ExtractionError, 'cpu_dependency_unavailable: ModuleNotFoundError'):
+            decode_page_packets(raw, False)
+
+    def test_completed_pages_survive_a_later_engine_failure(self):
+        packets = [{'total_pages': 3, 'first_page': 1}, {'page': 1, 'text': 'Completed page'},
+                   {'error': {'code': 'cpu_extraction_failed', 'exception': 'ExtractionError'}}]
+        raw = ''.join(json.dumps(packet) + '\n' for packet in packets)
+        self.assertEqual(decode_page_packets(raw, False), packets[:2])
+        self.assertEqual(decode_page_packets(raw + '{"page":2', False), packets[:2])
+        with self.assertRaisesRegex(ExtractionError, 'incomplete packet'):
+            decode_page_packets(raw + '{"page":2', True)
+
+    def test_real_cpu_entrypoint_emits_a_bounded_failure_without_a_private_path(self):
+        import subprocess
+        result = subprocess.run([sys.executable, '-m', 'app.ingestion_cpu', '/private/missing/document.pdf', 'native', '1', '1'],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 1)
+        packet = json.loads(result.stdout)
+        self.assertEqual(packet, {'error': {'code': 'cpu_file_or_model_unavailable', 'exception': 'FileNotFoundError'}})
+        self.assertNotIn('/private/', result.stdout + result.stderr)

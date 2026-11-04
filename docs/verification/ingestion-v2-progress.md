@@ -187,6 +187,25 @@ Unresolved candidates keep a stable `ingestion_inspection` handoff. That consume
 
 The strongest alternative was acknowledging a source run and scheduling candidates afterward. It was rejected because interruption between those writes could leave observed concursos without any processing task. Listing completion still describes only its declared source/window, not nationwide coverage.
 
+### CPU layout smoke and resumed regression
+
+The existing `deploy/document-worker.Dockerfile` built locally with the prepared base runtime, without changing dependency declarations. Image `dentro-ingestion-v2-cpu:test` has digest `sha256:5d403422ca9aa52026eb2777d8ae5a1eb5a549cdfb6ecf59a5ab83fbb6c88550` and Docker-reported size 1,900,769,552 bytes on this Mac's architecture. Layout/table models are in the local disposable `dentro-ingestion-v2-models` volume; no bare-metal files or services changed.
+
+With networking disabled, no GPU devices, two CPUs and four GiB RAM, the command `python -m unittest test_ingestion_extraction.CpuLayoutConsumerTest test_layout_text.LayoutExtractionTest.test_real_table_diagnostics_do_not_corrupt_subprocess_json -v` reported:
+
+```text
+Ran 2 tests in 31.450s
+OK
+```
+
+The real consumer processed three pages in two-page/one-page supervised turns, overrode inherited CUDA layout configuration to CPU, retained layout coordinates and reached the applied generation. The separate official-document fixture recovered actual tables without contaminating the JSON protocol. This verifies CPU execution only, not GPU behavior or bare-metal throughput.
+
+CPU failures now emit bounded machine-readable dependency/engine codes rather than private paths or third-party diagnostics. Complete page packets preceding a failure remain checkpointable. The PostgreSQL-enabled command `python -m unittest test_ingestion_pdf test_ingestion_extraction test_ingestion_gazette_cpu -v` reported `Ran 36 tests in 24.795s — OK (skipped=1)`; its skipped Docling consumer is exercised separately by the image smoke above.
+
+The resumed collector command reported `Ran 319 tests in 2.967s — OK`. The broad backend command reported `Ran 1262 tests in 369.803s — FAILED (failures=3, errors=57, skipped=316)`. Its 60 failing IDs exactly match the recorded baseline, with no introduced or missing failing IDs. That broad invocation began before the final packet-error changes; their focused command above covers the final packet code. These are regression receipts, not full specification acceptance.
+
+The strongest failure-handling alternative was retaining raw subprocess stderr as the public reason. It was rejected because third-party diagnostics can expose local paths and are not a stable dependency contract.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |
