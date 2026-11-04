@@ -116,7 +116,7 @@ def processing_status(documents):
     """Describe document coverage independently of concurso lifecycle and eligibility."""
     if not isinstance(documents, list):
         raise ValueError('Invalid workspace processing inventory')
-    essential = [doc for doc in documents if doc['priority'] >= 60]
+    essential = [doc for doc in documents if (doc['priority'] <= 2 if doc.get('ingestion_version') == 2 else doc['priority'] >= 60)]
     if not essential or any(not doc.get('archive_key') for doc in essential):
         return 'initial_inspection'
     if any(doc.get('triage_status') is None for doc in essential):
@@ -124,7 +124,8 @@ def processing_status(documents):
     if any(doc.get('extraction_status') in ('quarantined', 'waiting_vision') or doc.get('triage_status') == 'recovery_needed' for doc in essential):
         return 'recovery_needed'
     if all(doc.get('extraction_status') == 'extracted' for doc in essential):
-        if any(doc['priority'] > 0 and doc.get('extraction_status') != 'extracted' for doc in documents):
+        if any((doc['priority'] >= 3 if doc.get('ingestion_version') == 2 else doc['priority'] > 0)
+               and doc.get('extraction_status') != 'extracted' for doc in documents):
             return 'processing_supplementary'
         return 'essential_documents_processed'
     return 'processing_documents'

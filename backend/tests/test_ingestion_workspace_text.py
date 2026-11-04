@@ -24,6 +24,8 @@ class OwnedTextAssertions:
     pending = DownloadsAssertions.pending
 
     def test_accepted_pdf_pages_are_scoped_and_recheck_authority(self):
+        from app.workspace_processing import processing_status
+        from app.workspace_views import workspace_documents
         _, job = self.pending()
         body = edition_pdf([['Concurso publico para cargos de tecnologia da informacao e desenvolvimento.',
                              'Edital de abertura com remuneracao de 12345 e requisitos especificos.']])
@@ -37,11 +39,19 @@ class OwnedTextAssertions:
         self.assertTrue(content['document_complete'])
         self.assertIn('12345', content['pages'][0]['text'])
         self.assertIsNone(content['next_after'])
+        inventory = workspace_documents(self.repo, association['workspace_id'], include_preview=True)
+        self.assertEqual(inventory[0]['extraction_status'], 'extracted')
+        self.assertEqual(inventory[0]['triage_status'], 'inspected')
+        self.assertIn('12345', inventory[0]['first_page']['text'])
+        self.assertEqual(processing_status(inventory), 'essential_documents_processed')
         publisher = SourceRegistry(self.repo).get(self.source)
         publisher['authority_status'] = 'rejected'
         SourceRegistry(self.repo).revise(publisher, publisher['revision'], 'publisher permission revoked')
         with self.assertRaises(RouteChanged):
             owned_text_batch(self.repo, association['workspace_id'], association['id'])
+        revoked = workspace_documents(self.repo, association['workspace_id'], include_preview=True)
+        self.assertEqual(revoked[0]['extraction_status'], 'pending')
+        self.assertNotIn('first_page', revoked[0])
 
     def test_unqualified_storage_fixture_cannot_be_exposed_as_owned_text(self):
         self.version('fixture')
@@ -50,6 +60,8 @@ class OwnedTextAssertions:
             owned_text_batch(self.repo, 'workspace', association)
 
     def test_partial_pdf_returns_bounded_pages_without_claiming_complete_extraction(self):
+        from app.workspace_processing import processing_status
+        from app.workspace_views import workspace_documents
         _, job = self.pending()
         body = edition_pdf([['Concurso publico para cargos de tecnologia da informacao e desenvolvimento.',
                              'Edital de abertura com remuneracao de 12345 e requisitos especificos.']] * 10)
@@ -63,6 +75,9 @@ class OwnedTextAssertions:
         self.assertFalse(partial['document_complete'])
         self.assertEqual([page['page'] for page in partial['pages']], [1])
         self.assertEqual(partial['next_after'], 8)
+        inventory = workspace_documents(self.repo, association['workspace_id'])
+        self.assertEqual(inventory[0]['extraction_status'], 'extracted_partial')
+        self.assertEqual(processing_status(inventory), 'processing_documents')
         reconcile_pdf(self.repo, self.queue.claim(['ingestion_reconcile']))
         reconcile_pdf(self.repo, self.queue.claim(['ingestion_reconcile']))
         first = owned_text_batch(self.repo, association['workspace_id'], association['id'])

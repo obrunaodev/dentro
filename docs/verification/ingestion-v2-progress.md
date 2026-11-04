@@ -352,6 +352,10 @@ Exact storage-file access is supported without granting the storage host as a pu
 
 The strongest alternative was to follow every link on the official page. It was rejected because official websites also contain menus, previous editions and unrelated public documents. This first container implementation still requires a configured institution content selector and a unique edital heading. Organizer-only pages, opaque download endpoints without PDF metadata, multi-step containers, unchanged-page refresh, inspected legacy payload migration and integrated coverage canaries remain incomplete. It is not deployed or activated.
 
+## V2 document status in preliminary views
+
+Preliminary file views now read extraction status from current v2 association results and the shared validated page cache, instead of requiring legacy triage/extraction rows. A first-page preview is reported as partial; an applied complete generation is reported as processed. Revoked ownership removes the preview and the processed claim. Isolated units cannot borrow a whole-gazette preview, and several units sharing a URL cannot hide an unfinished unit. V2's smaller-number essential priorities are handled independently of legacy priorities. The PostgreSQL-enabled stored-text and legacy workspace command reported `Ran 67 tests in 29.228s — OK`. This local API change feeds the existing browser status fields; it has not been deployed or verified in a browser.
+
 ## Remaining implementation and activation gates
 
 The scheduler now invokes association handoff repair only for selected v2 sources. Repair requires a current qualified document grant, does not revive exhausted queue jobs, and skips a source whose route is paused. Schema 18 adds a durable keyset cursor that advances past invalid records and wraps around to revisit repaired evidence. The PostgreSQL-enabled download, contract and listing command reported `Ran 89 tests in 36.162s — OK`, including a blocked-prefix and wraparound regression. This is not deployed; explicit recovery blocker visibility and the remaining activation gates below are still pending.

@@ -19,6 +19,9 @@ def workspace_documents(repo, identity, include_preview=False):
             LEFT JOIN extraction_documents e ON e.archive_key=d.archive_key
             WHERE d.workspace_id=? ORDER BY d.priority DESC,d.url''', (identity,)).fetchall()
     result = []
+    from .ingestion_workspace_status import document_progress
+    from .linked_resources import normalized_resource_url
+    progress = document_progress(repo, identity, preview=include_preview)
     fetches = workspace_fetches(repo, [row['url'] for row in rows]) if include_preview else {}
     for row in rows:
         item = dict(row)
@@ -29,9 +32,12 @@ def workspace_documents(repo, identity, include_preview=False):
             item['first_page'] = {'page': 1, 'text': evidence['text'][:1200], 'engine': evidence['engine'],
                                   'notice_identifiers': evidence.get('notice_identifiers', [])}
         item.update(metadata)
+        if metadata.get('ingestion_version') == 2:
+            item.pop('first_page', None)
+            item.update(progress.get(normalized_resource_url(item['url']), {'triage_status': None, 'extraction_status': 'pending'}))
         if item['url'] in fetches:
             item['fetch'] = fetches[item['url']]
-        item['analysis_on_demand'] = item['kind'] in ('exam', 'answer_key')
+        item['analysis_on_demand'] = item['kind'] in ('exam', 'answer_key', 'historical_exam')
         result.append(item)
     return result
 
