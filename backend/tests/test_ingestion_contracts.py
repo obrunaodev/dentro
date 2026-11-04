@@ -222,6 +222,15 @@ class IngestionContractsTest(unittest.TestCase):
         self.associate()
         self.assertIsNotNone(self.queue.claim(['ingestion_reconcile']))
 
+    def test_repair_skips_association_with_paused_route(self):
+        self.version('A')
+        association = self.associate()
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET state='cancelled' WHERE job_key=?", ('contest_resource:' + association,))
+        set_route(self.repo, 'source:source', 'paused', 1, {'reason': 'source paused'})
+        self.assertEqual(repair_association_jobs(self.repo), 1)
+        self.assertEqual(self.queue.get('contest_resource:' + association)['state'], 'cancelled')
+
     def test_alias_resolution_prevents_duplicate_new_association(self):
         self.version('A')
         expected = self.associate()

@@ -5,7 +5,7 @@ import uuid
 from contextlib import nullcontext
 
 from .ingestion_resources import immutable_input
-from .ingestion_routes import capture_routes, guard_routes
+from .ingestion_routes import RouteChanged, capture_routes, guard_routes
 from .ingestion_storage import canonical_workspace, encode, identifier, identity, locked_row, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 
@@ -230,20 +230,23 @@ def repair_association_jobs(repo, limit=100):
             AND (j.state IS NULL OR j.state IN ('succeeded','cancelled','dead'))
             ORDER BY c.updated_at,c.id LIMIT ?''', (limit,)).fetchall()
     for row in rows:
-        with transaction(repo) as db:
-            target = json.loads(row['desired_input'])
-            guard_routes(db, 'ingestion_reconcile', target)
-            current = lock_association(db, row['id'])
-            if current['desired_input'] != row['desired_input']:
-                continue
-            suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
-            queued = db.execute('SELECT state FROM worker_jobs WHERE job_key=?' + suffix,
-                                ('contest_resource:' + row['id'],)).fetchone()
-            if queued is not None and queued['state'] in ('queued', 'running'):
-                continue
-            if queued is not None and queued['state'] == 'dead':
-                db.execute("UPDATE contest_resources SET state='failed',reason='Queue execution allowance exhausted' WHERE id=?", (row['id'],))
-            elif current['state'] in ('ready', 'running') and current['attempts'] < current['max_attempts']:
-                db.execute("UPDATE contest_resources SET state='ready' WHERE id=?", (row['id'],))
-                _schedule(db, repo, row['id'], json.loads(current['desired_input']))
+        try:
+            with transaction(repo) as db:
+                target = json.loads(row['desired_input'])
+                guard_routes(db, 'ingestion_reconcile', target)
+                current = lock_association(db, row['id'])
+                if current['desired_input'] != row['desired_input']:
+                    continue
+                suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+                queued = db.execute('SELECT state FROM worker_jobs WHERE job_key=?' + suffix,
+                                    ('contest_resource:' + row['id'],)).fetchone()
+                if queued is not None and queued['state'] in ('queued', 'running'):
+                    continue
+                if queued is not None and queued['state'] == 'dead':
+                    db.execute("UPDATE contest_resources SET state='failed',reason='Queue execution allowance exhausted' WHERE id=?", (row['id'],))
+                elif current['state'] in ('ready', 'running') and current['attempts'] < current['max_attempts']:
+                    db.execute("UPDATE contest_resources SET state='ready' WHERE id=?", (row['id'],))
+                    _schedule(db, repo, row['id'], json.loads(current['desired_input']))
+        except RouteChanged:
+            continue
     return len(rows)
