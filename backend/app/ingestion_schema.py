@@ -14,6 +14,14 @@ INSERT INTO ingestion_schema_versions VALUES (7,'durable fair CPU admission') ON
 INSERT INTO ingestion_schema_versions VALUES (8,'coalesced resource handoffs') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (9,'bounded historical edition frontiers') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (10,'atomic scoped listing handoffs') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (11,'workspace-independent edition acquisition') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_edition_requests (
+    id TEXT PRIMARY KEY, resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key),
+    source_id TEXT NOT NULL, record_key TEXT NOT NULL, record_revision BIGINT NOT NULL,
+    partition_key TEXT NOT NULL, lane TEXT NOT NULL CHECK(lane IN ('current','historical')),
+    payload TEXT NOT NULL, applied_raw BIGINT NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ingestion_edition_resource ON ingestion_edition_requests(resource_key,id);
 CREATE TABLE IF NOT EXISTS ingestion_listing_requests (
     source_id TEXT NOT NULL, lane TEXT NOT NULL CHECK(lane IN ('current','historical')),
     desired_generation BIGINT NOT NULL, applied_generation BIGINT NOT NULL DEFAULT 0,

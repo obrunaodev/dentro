@@ -136,16 +136,21 @@ def _commit_page(repo, job, pinned, target, result, started):
             records.append((item['record_key'], revision))
         retain_listing_coverage(db, {**result, 'source': current['source_id']})
         for key, revision in records:
-            _schedule_record(db, repo, current['source_id'], key, revision, target['_ingestion_fence'])
+            request_record_admission(db, repo, current['source_id'], key, revision, target['_ingestion_fence'], current['lane'])
         verify_lease(db, job)
         return _finish_page(db, job, current, pinned, target, batch, result, started)
 
 
-def _schedule_record(db, repo, source, key, revision, fence):
+def request_record_admission(db, repo, source, key, revision, fence, lane):
+    """Coalesce one typed record's admission inside its listing or gazette checkpoint transaction."""
+    identifier(source)
+    identifier(key)
+    if type(revision) is not int or revision < 1 or lane not in ('current', 'historical'):
+        raise ValueError('Invalid candidate admission handoff')
     row = db.execute('SELECT outcome,kind FROM discovery_records WHERE source_id=? AND record_key=?', (source, key)).fetchone()
     if row['kind'] in ('navigation', 'listing') or row['outcome'] not in ('needs_inspection', 'enumerated'):
         return
-    payload = {'source_id': source, 'record_key': key, 'record_revision': revision, '_ingestion_fence': fence}
+    payload = {'source_id': source, 'record_key': key, 'record_revision': revision, 'lane': lane, '_ingestion_fence': fence}
     job_key = 'admission:' + source + ':' + key
     JobQueue(repo).enqueue('ingestion_admission', job_key, payload, transaction=db)
     current = db.execute('SELECT state,payload FROM worker_jobs WHERE job_key=?', (job_key,)).fetchone()

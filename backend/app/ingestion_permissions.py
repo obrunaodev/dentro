@@ -53,9 +53,15 @@ def _current_grant(db, grant, context):
 
 def require_fetch_permission(db, context, resource_key, url):
     """Fence a download against the exact current record-qualified grant used for its request."""
-    if not isinstance(context, dict) or not isinstance(context.get('grant_id'), str):
+    if not isinstance(context, dict):
         raise ValueError('Download requires its verified ownership context')
     guard_routes(db, 'ingestion_fetch', {'source_id': context['source_id'], '_ingestion_fence': context['permission_fence']})
+    if 'edition_request_id' in context:
+        from .ingestion_edition_acquisition import require_edition_permission
+        require_edition_permission(db, context, resource_key, url)
+        return
+    if not isinstance(context.get('grant_id'), str):
+        raise ValueError('Download requires its verified ownership context')
     require_record_context(db, context)
     suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
     grant = db.execute('SELECT * FROM ingestion_resource_grants WHERE id=?' + suffix, (context['grant_id'],)).fetchone()

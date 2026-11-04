@@ -3,6 +3,7 @@ import io
 import json
 import os
 import tempfile
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
@@ -18,6 +19,7 @@ from app.ingestion_registry import validate_reader_result
 from app.ingestion_resources import register_resource, record_version
 from app.ingestion_routes import set_route, RouteChanged, capture_routes
 from app.ingestion_storage import transaction
+from app.job_queue import Acknowledged
 from app.ingestion_authority import publisher_scope
 from app.source_registry import SourceRegistry
 from collectors.protocols import parse_json
@@ -138,10 +140,6 @@ class GazetteAssertions:
         self.run_turn()
         with transaction(self.repo) as db:
             records = db.execute("SELECT record_key,revision FROM discovery_records WHERE kind='contest_candidate'").fetchall()
-            fence = capture_routes(db, ['shared-resources', 'source:' + self.source], 'v2')
-            for record in records:
-                self.queue.enqueue('ingestion_admission', 'admit:' + record['record_key'], {'source_id': self.source,
-                    'record_key': record['record_key'], 'record_revision': record['revision'], '_ingestion_fence': fence}, transaction=db)
         for _ in records:
             admit_record(self.repo, self.queue.claim(['ingestion_admission']))
         with self.repo.connection() as db:
@@ -302,3 +300,36 @@ class IngestionGazetteTest(GazetteAssertions, unittest.TestCase):
 class IngestionGazettePostgresTest(GazetteAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp
     repository = contracts.IngestionPostgresTest.repository
+
+    def test_reindex_waits_for_candidate_records_before_locking_shared_bytes(self):
+        from app.ingestion_discovery import lock_record_keys
+        irrelevant = ['BEGIN OTHER Instituicao Administrativa',
+                      'Texto administrativo suficientemente comprido para leitura nativa segura.', 'END OTHER']
+        self.prepare([self.act()] + [irrelevant] * 7 + [self.act()])
+        self.run_turn()
+        with self.repo.connection() as db:
+            key = db.execute("SELECT record_key FROM discovery_records WHERE kind='contest_candidate'").fetchone()[0]
+        job = self.queue.claim(['ingestion_gazette'])
+        self.assertIsNotNone(job)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with transaction(self.repo) as db:
+                # This is the same record-before-resource order used by candidate admission.
+                lock_record_keys(db, self.source, [key])
+                future = pool.submit(advance_edition, self.repo, job)
+                deadline = time.monotonic() + 5
+                waiting = False
+                while time.monotonic() < deadline:
+                    if future.done():
+                        future.result()
+                        self.fail('Index checkpoint bypassed the held candidate record')
+                    db.execute('SELECT pg_stat_clear_snapshot()')
+                    count = db.execute("""SELECT COUNT(*) FROM pg_stat_activity WHERE pid<>pg_backend_pid()
+                        AND wait_event_type='Lock' AND query LIKE ?""", ('%pg_advisory_xact_lock%',)).fetchone()[0]
+                    if count:
+                        waiting = True
+                        break
+                    time.sleep(.05)
+                self.assertTrue(waiting, 'Index checkpoint did not reach its record-lock boundary')
+                db.execute('SELECT raw_revision FROM ingestion_resource_state WHERE resource_key=? FOR UPDATE NOWAIT',
+                           (self.resource,)).fetchone()
+            self.assertEqual(future.result(timeout=5), Acknowledged('partial'))

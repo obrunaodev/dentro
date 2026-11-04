@@ -3,12 +3,13 @@ import json
 import time
 import re
 from datetime import datetime, timezone
+from contextlib import nullcontext
 
 from collectors.protocols import permitted_record_target
 from .document_quality import POLICY_VERSION
 from .ingestion_acts import advance_acts
 from .ingestion_authority import _archived_record, require_authority, qualified_definition
-from .ingestion_discovery import retain_derived_record, reserve_inspection
+from .ingestion_discovery import lock_record_keys, retain_derived_record, reserve_inspection
 from .catalog_window import catalog_window
 from collectors.listing_records import _published_date
 from .ingestion_page_cache import obtain_native_batch, retain_native_batch
@@ -19,14 +20,14 @@ from .job_queue import Acknowledged, JobQueue, verify_lease
 from .pdf_text import ExtractionError
 
 
-def register_edition(repo, source_id, record_key, resource_key, raw_revision, partition, lane='current'):
+def register_edition(repo, source_id, record_key, resource_key, raw_revision, partition, lane='current', connection=None):
     """Admit only a gazette edition evidenced by a verified official typed listing."""
     for value in (source_id, record_key, resource_key, partition):
         identifier(value)
     if type(raw_revision) is not int or raw_revision < 1 or lane not in ('current', 'historical'):
         raise ValueError('Invalid gazette raw revision')
-    reader, record, registry_id, definition, observed = _verified_edition_listing(repo, source_id, record_key)
-    with transaction(repo) as db:
+    reader, record, registry_id, definition, observed = _verified_edition_listing(repo, source_id, record_key, connection)
+    with transaction(repo) if connection is None else nullcontext(connection) as db:
         fence = capture_routes(db, ['shared-resources', 'source:' + source_id], 'v2')
         current = require_authority(db, registry_id)
         if qualified_definition(current) != definition or reader_status(db, source_id)['reader_revision'] != reader['reader_revision']:
@@ -44,8 +45,9 @@ def register_edition(repo, source_id, record_key, resource_key, raw_revision, pa
         if raw is None:
             raise ValueError('Gazette edition requires immutable downloaded bytes')
         document = json.loads(raw['payload'])
-        if (document['media_type'] != 'application/pdf' or document.get('url') != observed['url']
-                or not permitted_record_target(definition, observed['url'], 'publication')):
+        edition_url = observed.get('document_url') or observed['url']
+        if (document['media_type'] != 'application/pdf' or document.get('url') != edition_url
+                or not permitted_record_target(definition, edition_url, 'publication')):
             raise ValueError('Gazette bytes do not match the permitted edition record')
         index_policy = {'reader_revision': reader['reader_revision'], 'reader_fingerprint': reader['fingerprint'],
                         'native_policy_version': POLICY_VERSION, 'boundary_policy_version': 1}
@@ -55,7 +57,7 @@ def register_edition(repo, source_id, record_key, resource_key, raw_revision, pa
         payload = {'source_id': source_id, 'registry_id': registry_id, 'record_key': record_key, 'record_revision': record['revision'],
             'reader_revision': reader['reader_revision'], 'document': document, 'definition': definition,
             'processing_policy': json.loads(policy['payload']), 'processing_policy_revision': policy['revision'],
-            'native_policy_version': POLICY_VERSION,
+            'native_policy_version': POLICY_VERSION, 'lane': lane,
             'cursor': 1, 'act_cursor': {'open': None}, 'total_pages': None, 'gaps': 0,
             'edition_date': observed['published_at'], 'generation': 1, '_ingestion_fence': fence}
         db.execute("INSERT INTO gazette_indexing VALUES (?,?,?,?,?,?,'ready') ON CONFLICT DO NOTHING",
@@ -69,15 +71,14 @@ def register_edition(repo, source_id, record_key, resource_key, raw_revision, pa
     return key
 
 
-def _verified_edition_listing(repo, source_id, record_key):
-    with repo.connection() as db:
+def _verified_edition_listing(repo, source_id, record_key, connection=None):
+    with transaction(repo) if connection is None else nullcontext(connection) as db:
         reader = reader_status(db, source_id)
         channel = db.execute('SELECT payload FROM ingestion_channels WHERE id=?', (reader['channel_id'],)).fetchone()
         record = db.execute('SELECT revision,payload FROM discovery_records WHERE source_id=? AND record_key=?', (source_id, record_key)).fetchone()
-    if channel is None or record is None or reader['state'] != 'enumeration_ready':
-        raise ValueError('Gazette indexing requires a validated listing reader and record')
-    registry_id = json.loads(channel['payload'])['registry_source_id']
-    with transaction(repo) as db:
+        if channel is None or record is None or reader['state'] != 'enumeration_ready':
+            raise ValueError('Gazette indexing requires a validated listing reader and record')
+        registry_id = json.loads(channel['payload'])['registry_source_id']
         entry = require_authority(db, registry_id)
     definition = qualified_definition(entry)
     observed, _ = _archived_record(json.loads(record['payload']), definition)
@@ -109,10 +110,10 @@ def _refresh_index_context(db, key, desired):
     db.execute("UPDATE gazette_indexing SET payload=?,state='ready' WHERE id=?", (encode(desired), key))
 
 
-def schedule_edition(repo, index_id):
+def schedule_edition(repo, index_id, connection=None):
     """Queue one stable edition task without duplicating already completed or exhausted work."""
     identifier(index_id)
-    with transaction(repo) as db:
+    with transaction(repo) if connection is None else nullcontext(connection) as db:
         row = db.execute('SELECT payload,state FROM gazette_indexing WHERE id=?', (index_id,)).fetchone()
         if row is None or row['state'] not in ('ready', 'running'):
             return None
@@ -137,7 +138,7 @@ def schedule_edition(repo, index_id):
         return inserted
 
 
-def _index_context(db, job):
+def _index_context(db, job, lock_execution=True):
     if not isinstance(job, dict) or job.get('kind') != 'ingestion_gazette' or not isinstance(job.get('payload'), dict):
         raise ValueError('Invalid gazette indexing task')
     guard_routes(db, job['kind'], job['payload'])
@@ -157,6 +158,13 @@ def _index_context(db, job):
             or payload['native_policy_version'] != POLICY_VERSION
             or qualified_definition(entry) != payload['definition']):
         raise RouteChanged('Gazette authority or reader changed')
+    lock_record_keys(db, payload['source_id'], [payload['record_key']])
+    record = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?',
+                        (payload['source_id'], payload['record_key'])).fetchone()
+    if record is None or record['revision'] != payload['record_revision']:
+        raise RouteChanged('Gazette edition listing evidence was superseded')
+    if not lock_execution:
+        return dict(row), payload
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
     resource = db.execute('SELECT raw_revision FROM ingestion_resource_state WHERE resource_key=?' + suffix, (row['resource_key'],)).fetchone()
     if resource['raw_revision'] != row['raw_revision']:
@@ -196,6 +204,8 @@ def advance_edition(repo, job, native_reader=None):
 
 def _checkpoint_edition(repo, job, payload, batch, acts):
     with transaction(repo) as db:
+        planned, _ = _index_context(db, job, lock_execution=False)
+        _lock_act_records(db, planned, payload, acts['acts'])
         row, current = _index_context(db, job)
         if current != payload:
             raise RouteChanged('Edition batch was superseded')
@@ -218,8 +228,12 @@ def _checkpoint_edition(repo, job, payload, batch, acts):
                        (current['source_id'], current['record_key']))
         else:
             run_id = _derived_run(db, row, current, batch) if acts['acts'] else None
-            for act in acts['acts']:
-                _retain_act(db, row, current, act, run_id)
+            records = [_retain_act(db, row, current, act, run_id) for act in acts['acts']]
+            from .ingestion_listing import request_record_admission
+            for record in records:
+                if record is not None:
+                    request_record_admission(db, repo, current['source_id'], record['record_key'], record['revision'],
+                                     current['_ingestion_fence'], current.get('lane', 'current'))
         unresolved = db.execute("SELECT COUNT(*) FROM gazette_index_acts WHERE index_id=? AND state='unresolved'", (row['id'],)).fetchone()[0]
         indexed = db.execute('SELECT COUNT(*) FROM gazette_index_pages WHERE index_id=? AND accepted=1', (row['id'],)).fetchone()[0]
         complete = (not outside and current['cursor'] is None and current['edition_date'] is not None
@@ -234,6 +248,15 @@ def _checkpoint_edition(repo, job, payload, batch, acts):
             lease_token=NULL,lease_until=NULL,available_at=?,updated_at=?,last_error=NULL WHERE id=?''',
             (queue_state, bool(batch['pages']), int(time.time()), int(time.time()), job['id']))
     return Acknowledged(state)
+
+
+def _lock_act_records(db, index, edition, acts):
+    keys = []
+    for act in acts:
+        unit = act.get('unit_key') or 'unresolved:' + identity({'start': act['start'], 'index': index['id']})
+        alternatives = (unit, 'conflict:' + identity({'unit': unit, 'start': act['start']}))
+        keys.extend(identity({'resource': index['resource_key'], 'unit': candidate}) for candidate in alternatives)
+    lock_record_keys(db, edition['source_id'], keys)
 
 
 def _edition_date(pages, document_config):
@@ -310,4 +333,5 @@ def _retain_act(db, index, edition, act, run_id):
         'source_definition': edition['definition'], 'geography': edition['definition']['geography'],
         'unit_locator': locator, 'boundary_evidence': {'confirmed': act['boundary_confirmed'], 'reason': act['reason'],
             'archive_key': document['archive_key'], 'sha256': document['sha256']}}
-    retain_derived_record(db, edition['source_id'], run_id, record)
+    revision = retain_derived_record(db, edition['source_id'], run_id, record)
+    return {'record_key': record['record_key'], 'revision': revision}

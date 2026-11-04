@@ -14,22 +14,25 @@ def admit_candidate(repo, job):
     if not isinstance(job, dict) or job.get('kind') != 'ingestion_admission':
         raise ValueError('Invalid candidate admission job')
     try:
+        context = record_context(repo, job)
+        if context['publisher']['kind'] == 'gazette' and context['record']['record_type'] == 'publication':
+            from .ingestion_edition_acquisition import request_edition_acquisition
+            return request_edition_acquisition(repo, job, context)
         result = admit_record(repo, job)
+        if result is not None:
+            return result
+        with transaction(repo) as db:
+            guard_routes(db, job['kind'], job['payload'])
+            require_record_context(db, context)
+            verify_lease(db, job)
+            db.execute('''UPDATE worker_jobs SET kind='ingestion_inspection',state='queued',attempts=0,
+                lease_token=NULL,lease_until=NULL,available_at=?,last_error='candidate_identity_needs_bounded_inspection'
+                WHERE id=?''', (int(time.time()), job['id']))
+        return Acknowledged('waiting_inspection')
     except RouteChanged:
         if _continue_new_record(repo, job):
             return Acknowledged('superseded')
         raise
-    if result is not None:
-        return result
-    context = record_context(repo, job)
-    with transaction(repo) as db:
-        guard_routes(db, job['kind'], job['payload'])
-        require_record_context(db, context)
-        verify_lease(db, job)
-        db.execute('''UPDATE worker_jobs SET kind='ingestion_inspection',state='queued',attempts=0,
-            lease_token=NULL,lease_until=NULL,available_at=?,last_error='candidate_identity_needs_bounded_inspection'
-            WHERE id=?''', (int(time.time()), job['id']))
-    return Acknowledged('waiting_inspection')
 
 
 def _continue_new_record(repo, job):

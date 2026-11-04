@@ -54,7 +54,8 @@ def _fetch_context(repo, job, url):
             return context
         except RouteChanged:
             continue
-    raise RouteChanged('No current official record authorizes this resource download')
+    from .ingestion_edition_acquisition import edition_download_context
+    return edition_download_context(repo, job, url)
 
 
 def _archive_download(body, url):

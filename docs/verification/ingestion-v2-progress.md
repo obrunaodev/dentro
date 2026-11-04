@@ -206,6 +206,23 @@ The resumed collector command reported `Ran 319 tests in 2.967s — OK`. The bro
 
 The strongest failure-handling alternative was retaining raw subprocess stderr as the public reason. It was rejected because third-party diagnostics can expose local paths and are not a stable dependency contract.
 
+### Gazette acquisition before concurso admission
+
+Schema version 11 retains exact edition acquisition requests independently of concurso ownership. A verified gazette listing can now request shared public bytes without creating a concurso workspace. The download rechecks the publisher, reader, record revision and exact URL before storing bytes. Materialization registers and schedules the finite index; indexed acts atomically receive their own admission handoffs. Known editions outside the five-year window are retained as metadata without downloading them.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_edition_acquisition test_ingestion_gazette test_ingestion_discovery test_ingestion_history_frontier test_ingestion_downloads test_ingestion_listing -v` reported:
+
+```text
+Ran 84 tests in 34.589s
+OK
+```
+
+The integration traverses the actual queue dispatch path from an official listing record through download, materialization, native extraction, act isolation and candidate admission, with only external HTTP bytes mocked. It proves that the entire edition is not assigned to a concurso and that revocation before download prevents network access. It is an archived fixture receipt, not a live coverage canary or catalog projection gate.
+
+Gazette checkpoints now prelock the complete derived-record set before shared resource and job rows. The PostgreSQL test `test_reindex_waits_for_candidate_records_before_locking_shared_bytes` holds a candidate record through an independent connection, observes the waiting index transaction, and acquires the resource with `FOR UPDATE NOWAIT`; the index then completes after the candidate transaction releases its locks. This guards against an index/admission deadlock. Indexed candidate jobs are produced directly by the checkpoint, rather than inserted manually by the tests.
+
+The strongest alternative was inventing a temporary concurso workspace to download an edition. It was rejected because a shared edition can contain many institutions and unrelated acts. Generic contest-page inspection, HTML/unit reconciliation and full projection/cutover remain pending; no source dispatcher or production route has been activated.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |

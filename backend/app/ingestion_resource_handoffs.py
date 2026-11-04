@@ -15,7 +15,8 @@ def request_handoff(db, repo, resource, revision, target):
     if type(revision) is not int or revision < 1:
         raise ValueError('Invalid materialization raw revision')
     grant = db.execute('SELECT 1 FROM ingestion_resource_grants WHERE resource_key=? AND active=1 LIMIT 1', (resource,)).fetchone()
-    if grant is None:
+    edition = db.execute('SELECT 1 FROM ingestion_edition_requests WHERE resource_key=? LIMIT 1', (resource,)).fetchone()
+    if grant is None and edition is None:
         return
     payload = {'resource_key': resource, 'source_id': target['source_id'], '_ingestion_fence': target['_ingestion_fence']}
     db.execute('''INSERT INTO ingestion_resource_handoffs(resource_key,desired_raw,payload) VALUES (?,?,?)
@@ -33,19 +34,30 @@ def materialize_resource(repo, job):
         handoff = db.execute('SELECT * FROM ingestion_resource_handoffs WHERE resource_key=?', (resource,)).fetchone()
         if handoff is None:
             raise ValueError('Missing resource handoff')
-        grants = db.execute('''SELECT * FROM ingestion_resource_grants WHERE resource_key=? AND active=1 AND id>?
+        edition_cursor = handoff['cursor'].startswith('edition:')
+        grants = [] if edition_cursor else db.execute('''SELECT * FROM ingestion_resource_grants WHERE resource_key=? AND active=1 AND id>?
             ORDER BY id LIMIT 32''', (resource, handoff['cursor'])).fetchall()
+        editions = db.execute('''SELECT * FROM ingestion_edition_requests WHERE resource_key=? AND id>?
+            ORDER BY id LIMIT ?''', (resource, handoff['cursor'][8:] if edition_cursor else '', 32 - len(grants))).fetchall()
     # Each grant has its own transaction and namespace. A revoked one cannot retract another's permission.
     for grant in grants:
         _materialize_grant(repo, job, grant)
+    from .ingestion_edition_acquisition import materialize_edition
+    from .ingestion_routes import RouteChanged
+    for edition in editions:
+        try:
+            materialize_edition(repo, job, dict(edition))
+        except RouteChanged:
+            continue
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         current = db.execute('SELECT * FROM ingestion_resource_handoffs WHERE resource_key=?' + suffix, (resource,)).fetchone()
         verify_lease(db, job)
         latest = current['desired_raw'] != handoff['desired_raw'] or current['cursor'] != handoff['cursor']
-        continuation = latest or len(grants) == 32
-        cursor = current['cursor'] if latest else grants[-1]['id'] if continuation else ''
+        continuation = latest or len(grants) + len(editions) == 32
+        cursor = (current['cursor'] if latest else 'edition:' + editions[-1]['id'] if continuation and editions
+                  else grants[-1]['id'] if continuation else '')
         db.execute('UPDATE ingestion_resource_handoffs SET cursor=?,applied_raw=? WHERE resource_key=?',
                    (cursor, current['applied_raw'] if continuation else current['desired_raw'], resource))
         db.execute('''UPDATE worker_jobs SET state=?,payload=?,attempts=?,available_at=?,lease_token=NULL,lease_until=NULL,

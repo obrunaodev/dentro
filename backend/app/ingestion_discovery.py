@@ -26,11 +26,7 @@ def retain_record(db, source_id, item, observation_id=None):
     semantic = {name: item[name] for name in SEMANTIC_FIELDS if name in item}
     encoded = encode({**semantic, **{name: item[name] for name in ('listing_evidence', 'source_record_url', 'workbook_url', 'sheet', 'row') if name in item}})
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
-    # Serialize first insertion too; there is no row to lock on the first observation.
-    if hasattr(db, 'raw'):
-        import hashlib
-        lock = int.from_bytes(hashlib.sha256((source_id + ':' + key).encode()).digest()[:8], 'big', signed=True)
-        db.execute('SELECT pg_advisory_xact_lock(?)', (lock,))
+    lock_record_keys(db, source_id, [key])
     old = db.execute('SELECT revision,payload FROM discovery_records WHERE source_id=? AND record_key=?' + suffix,
                      (source_id, key)).fetchone()
     if old is not None:
@@ -53,6 +49,21 @@ def retain_record(db, source_id, item, observation_id=None):
     if observation_id is not None:
         _bind_observation(db, source_id, key, revision, observation_id, semantic)
     return revision
+
+
+def lock_record_keys(db, source_id, keys):
+    """Lock an entire derived-record set before resource/job rows, including first insertions."""
+    identifier(source_id)
+    if not isinstance(keys, list) or len(keys) > 10000:
+        raise ValueError('Invalid discovery record lock set')
+    keys = sorted({identifier(key) for key in keys})
+    if hasattr(db, 'raw'):
+        import hashlib
+        for key in keys:
+            lock = int.from_bytes(hashlib.sha256((source_id + ':' + key).encode()).digest()[:8], 'big', signed=True)
+            db.execute('SELECT pg_advisory_xact_lock(?)', (lock,))
+            db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=? FOR UPDATE',
+                       (source_id, key)).fetchone()
 
 
 def _bind_observation(db, source, key, revision, observation_id, semantic):
