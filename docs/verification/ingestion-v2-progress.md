@@ -231,6 +231,16 @@ The PostgreSQL-enabled command `python -m unittest test_ingestion_listing test_i
 
 The strongest alternative was replacing the cursor whenever a user requests freshness. It was rejected because repeated requests could indefinitely prevent later listing pages from being searched.
 
+### Interrupted jobs cannot block the ready queue
+
+Fenced preparation and interrupted completion now leave an unchanged scheduling subject waiting for revalidation rather than ready without runnable work. Exhausted gazette indexes become failed subjects; delayed retries wait outside the ready order until a consumer claims their due job. Physical receipt recovery also requires a subsequent consumer to revalidate work before making it ready again. This changes scheduling metadata, not source authority or canonical facts.
+
+CPU output after a failed renewal/ownership check cannot enter the page cache, even if the database becomes reachable before the old queue lease expires. Deadline expiration is distinguished from database/lease failure at the supervisor's boundary, avoiding an inconsistent reason when those checks meet the same fixed deadline.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_extraction test_ingestion_gazette_cpu test_ingestion_admission_pool -v` reported `Ran 66 tests in 44.996s — OK (skipped=1)`. The one skip is the separately verified Docling-image consumer. New assertions revoke a publisher between physical exit and result commit, successfully admit an unrelated source afterward, exhaust a gazette's retries without leaving it ready, and inject an actual renewal I/O failure while a child has printed a complete page. That interrupted page is not committed.
+
+The strongest alternative was releasing the physical slot and unconditionally restoring ready state. It was rejected because a cancelled, delayed or exhausted job could then occupy the oldest scheduling position and block unrelated CPU work.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |

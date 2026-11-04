@@ -192,6 +192,46 @@ class ExtractionAssertions:
         with self.repo.connection() as db:
             self.assertEqual(page_plan(db, digest)['first'], 4)
 
+    def test_revoked_completion_does_not_leave_a_phantom_ready_subject_blocking_other_sources(self):
+        self.pending_pdf(1)
+        from app.ingestion_routes import capture_routes, set_route
+        from app.ingestion_storage import transaction
+        from app.worker import process_job
+        def process(repo, job, turn, command):
+            result = run_controlled_process(repo, job, turn, command)
+            set_route(repo, 'source:source', 'paused', 1, {'reason': 'revoke between CPU exit and commit'})
+            return result
+        with patch('app.ingestion_extraction.run_controlled_process', side_effect=process):
+            self.assertEqual(process_job(self.repo, self.queue, self.claim_stage(), '/unused/catalog.json'), 'superseded')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT state FROM ingestion_subjects').fetchone()[0], 'waiting')
+        set_route(self.repo, 'source:independent', 'v2', 0, {'reason': 'independent official publisher'})
+        subject = ready_subject(self.repo, 'inspection', 'independent', {'revision': 1}, 'independent')
+        with transaction(self.repo) as db:
+            fence = capture_routes(db, ['shared-resources', 'source:independent'], 'v2')
+            self.queue.enqueue('ingestion_cpu', 'independent-cpu', {'source_id': 'independent', 'subject_id': subject,
+                '_ingestion_fence': fence}, transaction=db)
+        job = self.queue.claim(['ingestion_cpu'])
+        turn = admit_turn(self.repo, job, subject, 'native', {'digest': 'independent'})
+        self.assertTrue(turn['admitted'])
+        from app.ingestion_admission_pool import abandon_unlaunched_turn
+        self.assertTrue(abandon_unlaunched_turn(self.repo, job, turn, 'finished'))
+
+    def test_failed_renewal_discards_uncommitted_pages_and_waits_outside_ready_queue(self):
+        association, _ = self.pending_pdf(3)
+        header = json.dumps({'total_pages': 3, 'first_page': 1})
+        page = json.dumps({'page': 1, 'text': 'Texto oficial suficientemente longo sobre concurso de tecnologia e remuneracao 12345'})
+        command = [sys.executable, '-c', f'import time; print({header!r},flush=True); print({page!r},flush=True); time.sleep(60)']
+        def process(repo, job, turn, ignored):
+            with patch('app.ingestion_controlled_process.JobQueue.renew', side_effect=OSError('temporary database failure')):
+                return run_controlled_process(repo, job, turn, command)
+        with patch('app.ingestion_extraction.run_controlled_process', side_effect=process):
+            self.assertEqual(reconcile_pdf(self.repo, self.claim_stage()), Acknowledged('retry'))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM document_page_versions').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT state FROM ingestion_subjects').fetchone()[0], 'waiting')
+        self.assertEqual(self.row('contest_resources', 'id', association)['applied_generation'], 0)
+
 
 class ExtractionSqliteTest(ExtractionAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp

@@ -105,6 +105,17 @@ def renew_turn(repo, job, turn_id):
         db.execute('UPDATE processing_turns SET lease_until=? WHERE id=?', (min(now + 15, row['deadline']), turn_id))
 
 
+def wait_subject(repo, subject_id, expected_payload, reason):
+    """Demote only unchanged idle readiness after a fenced preparation; never interrupt another turn."""
+    identifier(subject_id)
+    if not isinstance(reason, str) or not reason:
+        raise ValueError('Waiting CPU subject requires an explicit reason')
+    with transaction(repo) as db:
+        lock_admission_pool(db)
+        db.execute("UPDATE ingestion_subjects SET state='waiting',reason=? WHERE id=? AND state='ready' AND payload=?",
+                   (reason, subject_id, encode(expected_payload)))
+
+
 def finish_turn(repo, turn, disposition='ready', reason=None):
     """Release admission only after the independent supervisor has recorded physical exit."""
     if not isinstance(turn, dict) or disposition not in SUBJECT_STATES or reason is not None and not isinstance(reason, str):
@@ -120,7 +131,7 @@ def finish_turn(repo, turn, disposition='ready', reason=None):
         if receipt is None or receipt.get('confirmed_exit') is not True:
             raise ValueError('Physical exit is unconfirmed; CPU slot must remain occupied')
         subject = locked_row(db, 'ingestion_subjects', 'id', row['subject_id'])
-        if json.loads(subject['payload']) != json.loads(row['payload'])['subject_payload']:
+        if disposition != 'waiting' and json.loads(subject['payload']) != json.loads(row['payload'])['subject_payload']:
             disposition, reason = 'ready', None
         if subject['reason'] is not None and subject['reason'].startswith('identity_merged_into:'):
             disposition, reason = 'waiting', subject['reason']

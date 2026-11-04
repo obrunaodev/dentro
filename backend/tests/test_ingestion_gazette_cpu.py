@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -7,6 +8,7 @@ from unittest.mock import patch
 from app.ingestion_admission_pool import admit_turn, ready_subject
 from app.ingestion_gazette import schedule_edition
 from app.ingestion_gazette_cpu import index_edition_cpu
+from app.ingestion_controlled_process import run_controlled_process
 from app.job_queue import Acknowledged
 from test_ingestion_admission_pool import AdmissionPoolAssertions
 from test_ingestion_gazette import GazetteAssertions
@@ -59,6 +61,21 @@ class GazetteCpuAssertions:
         receipts = [json.loads(row['process_receipt']) for row in rows]
         self.assertTrue(all(row['state'] == 'finished' for row in rows))
         self.assertEqual(sum(receipt.get('process_started') is False for receipt in receipts), 1)
+
+    def test_exhausted_index_does_not_reserve_a_ready_scheduler_position(self):
+        self.prepare([self.act()])
+        job = self.claim_edition()
+        job['max_attempts'] = 1
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET max_attempts=1 WHERE id=?', (job['id'],))
+        def process(repo, job, turn, command):
+            return run_controlled_process(repo, job, turn, [sys.executable, '-c', 'raise SystemExit(1)'])
+        with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'DENTRO_DATA_DIR': data}), \
+                patch('app.ingestion_gazette_cpu.run_controlled_process', side_effect=process):
+            self.assertEqual(index_edition_cpu(self.repo, job), Acknowledged('blocked'))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT state FROM ingestion_subjects').fetchone()[0], 'failed')
+            self.assertEqual(db.execute('SELECT state FROM worker_jobs WHERE id=?', (job['id'],)).fetchone()[0], 'dead')
 
 
 class GazetteCpuSqliteTest(GazetteCpuAssertions, unittest.TestCase):

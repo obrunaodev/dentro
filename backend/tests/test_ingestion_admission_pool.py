@@ -330,6 +330,9 @@ class IngestionAdmissionPoolTest(AdmissionPoolAssertions, unittest.TestCase):
             self.assertEqual(recovered['recovered'], [turn['id']])
             with self.repo.connection() as db:
                 self.assertEqual(db.execute('SELECT state FROM processing_turns WHERE id=?', (turn['id'],)).fetchone()[0], 'finished')
+                subject_row = db.execute('SELECT state,reason FROM ingestion_subjects WHERE id=?', (subject,)).fetchone()
+                self.assertEqual(subject_row['state'], 'waiting')
+                self.assertEqual(subject_row['reason'], 'recovery_requires_revalidation')
 
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')

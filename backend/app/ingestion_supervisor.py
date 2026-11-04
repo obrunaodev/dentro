@@ -138,7 +138,7 @@ def _observe(repo, job, turn, process, liveness_fd, seconds):
             for key, _ in selector.select(min(.25, max(0, deadline - time.monotonic()))):
                 if key.data == 'owner':
                     os.read(liveness_fd, 1)
-                    return bytes(output), 'worker_or_renewal_lost'
+                    return bytes(output), 'deadline' if time.time() >= turn['deadline'] else 'worker_or_renewal_lost'
                 chunk = os.read(process.stdout.fileno(), 65536)
                 if chunk:
                     output.extend(chunk)
@@ -154,7 +154,7 @@ def _observe(repo, job, turn, process, liveness_fd, seconds):
                     _check_ownership(repo, job, turn)
                 except Exception:
                     # Database/network validation is a boundary: inability to prove ownership stops CPU work.
-                    return bytes(output), 'lease_or_database_lost'
+                    return bytes(output), 'deadline' if time.time() >= turn['deadline'] else 'lease_or_database_lost'
                 next_check = time.monotonic() + .5
 
 
@@ -225,7 +225,7 @@ def recover_exit_receipts(repo, directory):
     for row in rows:
         stored = json.loads(row['process_receipt']) if row['process_receipt'] is not None else None
         if stored is not None and stored.get('confirmed_exit') is True:
-            finish_turn(repo, {'id': row['id'], 'lease_token': row['lease_token']})
+            finish_turn(repo, {'id': row['id'], 'lease_token': row['lease_token']}, 'waiting', 'recovery_requires_revalidation')
             recovered.append(row['id'])
             continue
         target = root / (row['id'] + '.exit.json')
@@ -240,7 +240,7 @@ def recover_exit_receipts(repo, directory):
         if receipt.get('turn_id') != row['id']:
             raise ValueError('Physical receipt names a different turn')
         persist_exit_receipt(repo, receipt)
-        finish_turn(repo, {'id': row['id'], 'lease_token': row['lease_token']})
+        finish_turn(repo, {'id': row['id'], 'lease_token': row['lease_token']}, 'waiting', 'recovery_requires_revalidation')
         recovered.append(row['id'])
     return {'recovered': recovered, 'physical_exit_unconfirmed': waiting}
 

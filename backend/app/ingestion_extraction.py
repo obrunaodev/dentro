@@ -3,7 +3,7 @@ import json
 import sys
 
 from .document_quality import POLICY_VERSION, page_quality
-from .ingestion_admission_pool import admit_turn, finish_turn, processing_policy, ready_subject
+from .ingestion_admission_pool import admit_turn, finish_turn, processing_policy, ready_subject, wait_subject
 from .ingestion_controlled_process import run_controlled_process
 from .ingestion_page_plan import native_originals, page_plan, retain_page_batch
 from .ingestion_page_packets import decode_page_packets
@@ -35,19 +35,25 @@ def reconcile_pdf(repo, job):
     if job['kind'] != STAGE_KINDS[plan['stage']]:
         return _handoff_stage(repo, job, plan['stage'])
     path = archived_pdf_path(target['document'])
-    subject = ready_subject(repo, 'workspace', snapshot['workspace_id'],
-        {'association_id': snapshot['id'], 'generation': snapshot['desired_generation']},
-        target['source_id'], wake_dependency=True)
-    prepared = _prepare_turn(repo, job, subject, snapshot, target, plan)
+    subject_payload = {'association_id': snapshot['id'], 'generation': snapshot['desired_generation']}
+    subject = ready_subject(repo, 'workspace', snapshot['workspace_id'], subject_payload, target['source_id'], wake_dependency=True)
+    try:
+        prepared = _prepare_turn(repo, job, subject, snapshot, target, plan)
+    except Exception:
+        # Preparation is a database boundary; a rejected lease cannot leave phantom readiness at the queue's head.
+        wait_subject(repo, subject, subject_payload, 'execution_requires_revalidation')
+        raise
     if not prepared['turn']['admitted']:
         return Acknowledged('deferred')
     turn, execution = prepared['turn'], prepared['execution']
     physical_exit = False
-    disposition, reason = 'ready', None
+    disposition, reason = 'waiting', 'execution_requires_revalidation'
     try:
         output = run_controlled_process(repo, job, turn, [sys.executable, '-m', 'app.ingestion_cpu',
             path, plan['stage'], str(plan['first']), str(plan['count'])])
         physical_exit = True
+        if output['receipt']['reason'] not in ('finished', 'deadline'):
+            raise ExtractionError('CPU turn cannot checkpoint pages: ' + output['receipt']['reason'])
         batch = _decode_batch(repo, execution['input']['document']['sha256'], plan, output)
         if not batch['pages']:
             raise ExtractionError('CPU turn made no complete page progress: ' + output['receipt']['reason'])
@@ -58,7 +64,8 @@ def reconcile_pdf(repo, job):
         return result
     except ExtractionError as error:
         result = fail_association(repo, job, execution['id'], str(error)[:1000])
-        disposition = 'failed' if result.outcome == 'failed' else 'ready'
+        disposition = 'failed' if result.outcome == 'failed' else 'waiting'
+        reason = str(error)[:1000]
         return result
     finally:
         if physical_exit:
