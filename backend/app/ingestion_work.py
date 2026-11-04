@@ -229,17 +229,15 @@ def repair_association_jobs(repo, limit=100, source_ids=None):
         sources = sorted({identifier(source) for source in source_ids})
         if not sources:
             return 0
-    with repo.connection() as db:
-        source_filter = ''
-        parameters = []
-        if source_ids is not None:
-            source_filter = ' AND ' + repo._json_field(db, 'c.desired_input', 'source_id') + ' IN (' + ','.join('?' for _ in sources) + ')'
-            parameters.extend(sources)
-        rows = db.execute('''SELECT c.id,c.desired_input,j.state AS job_state FROM contest_resources c
-            LEFT JOIN worker_jobs j ON j.job_key='contest_resource:' || c.id
-            WHERE c.state IN ('ready','running') AND c.desired_generation>c.applied_generation
-            AND (j.state IS NULL OR j.state IN ('succeeded','cancelled','dead'))'''
-            + source_filter + ' ORDER BY c.updated_at,c.id LIMIT ?', (*parameters, limit)).fetchall()
+        from .ingestion_repair_cursor import association_repair_batch
+        rows = association_repair_batch(repo, sources, limit)
+    else:
+        with repo.connection() as db:
+            rows = db.execute('''SELECT c.id,c.desired_input,j.state AS job_state FROM contest_resources c
+                LEFT JOIN worker_jobs j ON j.job_key='contest_resource:' || c.id
+                WHERE c.state IN ('ready','running') AND c.desired_generation>c.applied_generation
+                AND (j.state IS NULL OR j.state IN ('succeeded','cancelled','dead'))
+                ORDER BY c.updated_at,c.id LIMIT ?''', (limit,)).fetchall()
     for row in rows:
         try:
             with transaction(repo) as db:

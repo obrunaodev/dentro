@@ -21,6 +21,10 @@ INSERT INTO ingestion_schema_versions VALUES (14,'semantic materialization requi
 INSERT INTO ingestion_schema_versions VALUES (15,'source dispatch blockers') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (16,'bounded candidate inspection evidence') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (17,'bounded source resource refresh') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (18,'resumable association repair scan') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_repair_cursors (
+    kind TEXT PRIMARY KEY, cursor TEXT NOT NULL, updated_at BIGINT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ingestion_resource_refresh_scans (
     source_id TEXT PRIMARY KEY, desired_generation BIGINT NOT NULL, applied_generation BIGINT NOT NULL,
     active_generation BIGINT NOT NULL, active_floor BIGINT NOT NULL, active_force INTEGER NOT NULL,

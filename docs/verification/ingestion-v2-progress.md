@@ -346,7 +346,7 @@ An additional PostgreSQL-enabled `python -m unittest test_ingestion_workspace_te
 
 ## Remaining implementation and activation gates
 
-The scheduler now invokes association handoff repair only for selected v2 sources. Repair requires a current qualified document grant, does not revive exhausted queue jobs, and skips a source whose route is paused. The local download and contract suites reported `Ran 65 tests in 24.234s — OK`; the listing and scheduler suite reported `Ran 22 tests in 7.891s — OK`. This is not deployed. The repair scan still uses a fixed batch: persistent invalid entries can occupy the first batch, so pagination and explicit blocker visibility remain required before production activation.
+The scheduler now invokes association handoff repair only for selected v2 sources. Repair requires a current qualified document grant, does not revive exhausted queue jobs, and skips a source whose route is paused. Schema 18 adds a durable keyset cursor that advances past invalid records and wraps around to revisit repaired evidence. The PostgreSQL-enabled download, contract and listing command reported `Ran 89 tests in 36.162s — OK`, including a blocked-prefix and wraparound regression. This is not deployed; explicit recovery blocker visibility and the remaining activation gates below are still pending.
 
 | Release | Remaining work |
 | --- | --- |

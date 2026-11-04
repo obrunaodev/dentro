@@ -48,6 +48,34 @@ class DownloadsAssertions:
         repair_association_jobs(self.repo, source_ids={self.source})
         self.assertEqual(self.queue.get('contest_resource:' + association)['state'], 'cancelled')
 
+    def test_repair_cursor_passes_blocked_prefix_and_revisits_repaired_evidence(self):
+        from app.ingestion_work import repair_association_jobs
+        self.prepare()
+        records = self.retain(*(self.record(str(index), notice=f'{index}/2026',
+            document_url='https://cdn.example.net/783910.pdf') for index in range(1, 4)))
+        for record in records:
+            admit_record(self.repo, self.job(record))
+        with patch('app.ingestion_downloads.fetch', return_value=edition_pdf([['Concurso publico.']])):
+            download_owned_resource(self.repo, self.queue.claim(['ingestion_fetch']))
+        materialize_resource(self.repo, self.queue.claim(['ingestion_materialize']))
+        with self.repo.connection() as db:
+            associations = db.execute('SELECT id,workspace_id FROM contest_resources ORDER BY id').fetchall()
+            self.assertEqual(len(associations), 3)
+            db.execute("UPDATE worker_jobs SET state='cancelled' WHERE kind='ingestion_reconcile'")
+            for association in associations[:2]:
+                db.execute('UPDATE ingestion_resource_grants SET active=0 WHERE workspace_id=?', (association['workspace_id'],))
+        for index in range(3):
+            self.assertEqual(repair_association_jobs(self.repo, limit=1, source_ids={self.source}), 1)
+            with self.repo.connection() as db:
+                cursor = db.execute("SELECT cursor FROM ingestion_repair_cursors WHERE kind='associations'").fetchone()['cursor']
+            self.assertEqual(cursor, associations[index]['id'])
+        self.assertEqual(self.queue.get('contest_resource:' + associations[2]['id'])['state'], 'queued')
+        with self.repo.connection() as db:
+            db.execute('UPDATE ingestion_resource_grants SET active=1 WHERE workspace_id=?', (associations[0]['workspace_id'],))
+        repair_association_jobs(self.repo, limit=1, source_ids={self.source})
+        self.assertEqual(self.queue.get('contest_resource:' + associations[0]['id'])['state'], 'queued')
+        self.assertEqual(self.queue.get('contest_resource:' + associations[1]['id'])['state'], 'cancelled')
+
     def test_download_is_byte_only_and_handoff_creates_one_reconciliation(self):
         _, job = self.pending(two=True)
         body = edition_pdf([['Concurso publico. Instituto de Pesquisa. Edital 01/2026.']])
