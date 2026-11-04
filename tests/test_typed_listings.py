@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 from backend.collectors.authority import publisher_role
 from backend.collectors.documents import permitted_url
 from backend.collectors.protocols import parse_html, permitted_listing, request_for
-from backend.collectors.sources import collect
+from backend.collectors.sources import collect, _retain_listing_batch
 from tests.collector_config import register_source, source_definition
 
 
@@ -93,6 +93,23 @@ class TypedListingTest(unittest.TestCase):
         self.assertEqual(second['search_batch']['start_date'], '2026-10-01')
         self.assertEqual(second['search_batch']['blocked'], 'pagination_unproven')
         self.assertEqual(len(second['observations']), 1)
+
+    def test_typed_refresh_fetches_live_content_even_with_a_retained_legacy_listing_cache(self):
+        cursor = {'source': self.source['id'], 'start_date': '2026-10-01', 'end_date': '2026-10-31', 'page': 4}
+        old_body = ('<main>' + self.card('old') + '</main>').encode()
+        new_body = ('<main>' + self.card('new') + '</main>').encode()
+        with tempfile.TemporaryDirectory() as folder, patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder}):
+            with patch('backend.collectors.sources.fetch', return_value=old_body):
+                previous = collect(self.source['id'], search_cursor=cursor, document_limit=0, page_limit=1)
+            cached = _retain_listing_batch(self.source['id'], previous, previous['observations'], cursor)
+            for force in (False, True):
+                with patch('backend.collectors.sources.fetch', return_value=new_body) as requests:
+                    result = collect(self.source['id'], search_cursor={**cursor, 'listing_cache': cached},
+                                     force_refresh=force, document_limit=1, page_limit=1)
+                self.assertEqual(requests.call_count, 1)
+                self.assertEqual(result['observations'][0]['url'], 'https://publisher.org.br/orgao/new')
+                self.assertEqual(result['search_batch']['next_cursor']['page'], 4)
+                self.assertNotIn('listing_cache', result['search_batch']['next_cursor'])
 
     def test_typed_listing_cannot_bypass_document_admission(self):
         body = ('<main>' + self.card() + '<span class="end">Fim</span></main>').encode()

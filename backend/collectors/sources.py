@@ -390,6 +390,9 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
         document_offset, document_limit = 0, 0
     retained_offsets, retained_cursors = linked_document_offsets, discovery_cursors
     retained_retries = None if force_refresh else document_retry_after
+    if search_cursor is not None and any(name in source['config'] for name in ('record_reader', 'record_mapping')):
+        # Typed listings never resume document enrichment from a cached response.
+        search_cursor = {name: value for name, value in search_cursor.items() if name != 'listing_cache'}
     if force_refresh and not (search_cursor is not None and any(
             name in source['config'] for name in ('record_reader', 'record_mapping'))):
         search_cursor, document_offset = None, 0
@@ -405,10 +408,10 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
         observations = _listing(source, result, cursor, page_limit)
         for observation in observations:
             observation['retain_documents'] = observation['url'] in (followed_urls or [])
-        if document_limit and len(observations) > document_limit and 'listing_cache' not in cursor:
-            cursor['listing_cache'] = _retain_listing_batch(source_id, result, observations, cursor)
         # Typed records cross the durable inspection/admission boundary before any document work.
         processable_indices = [index for index, item in enumerate(observations) if 'record_type' not in item]
+        if document_limit and len(processable_indices) > document_limit and 'listing_cache' not in cursor:
+            cursor['listing_cache'] = _retain_listing_batch(source_id, result, observations, cursor)
         processable = [observations[index] for index in processable_indices]
         result['document_batch'] = enrich_batch(source_id, processable, document_offset, document_limit,
                                                  document_retry_after, linked_document_offsets, discovery_cursors)
