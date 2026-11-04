@@ -1,0 +1,141 @@
+import json
+import os
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+from app.ingestion_listing import enumerate_listing, request_listing
+from app.ingestion_registry import validate_reader_result
+from app.ingestion_storage import transaction
+from app.worker import process_job
+from test_ingestion_admission import AdmissionAssertions
+import test_ingestion_contracts as contracts
+
+
+class InspectionAssertions:
+    prepare = AdmissionAssertions.prepare
+    record = AdmissionAssertions.record
+
+    def candidate(self, selector=True, url=None):
+        self.prepare()
+        if selector:
+            entry = self.registry.get(self.source)
+            entry['definition']['config']['document'] = {'html_tag': 'main'}
+            self.registry.revise(entry, entry['revision'], 'inspection reader fixture')
+            self.entry = self.registry.get(self.source)
+            with transaction(self.repo) as db:
+                validate_reader_result(db, self.entry, {'status': 'sample_validated', 'enumeration_verified': True})
+        definition = {**self.entry['definition'], 'registry_id': self.entry['id']}
+        request_listing(self.repo, self.source, definition)
+        item = self.record(title='Publicação sem identidade completa', excerpt='Detalhes no conteúdo oficial.',
+                           **({'url': url} if url else {}))
+        body = json.dumps({'items': [item], 'end': True}).encode()
+        with patch('collectors.sources.fetch', return_value=body):
+            enumerate_listing(self.repo, self.queue.claim(['ingestion_listing']))
+        admission = self.queue.claim(['ingestion_admission'])
+        self.assertEqual(process_job(self.repo, self.queue, admission, '/unused/catalog.json'), 'waiting_inspection')
+
+    def run_inspection_fetch(self, body):
+        job = self.queue.claim(['ingestion_inspection'])
+        with patch('app.ingestion_inspection.fetch', return_value=body) as fetch:
+            outcome = process_job(self.repo, self.queue, job, '/unused/catalog.json')
+        return outcome, fetch.call_count
+
+    def test_scoped_official_page_can_supply_one_unique_contest_identity(self):
+        self.candidate()
+        page = b'<html><main><h1>Concurso publico - Edital 01/2026</h1><p>Instituto de Pesquisa.</p></main></html>'
+        self.assertEqual(self.run_inspection_fetch(page), ('awaiting_inspection_cpu', 1))
+        job = self.queue.claim(['ingestion_inspection_cpu'])
+        self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'inspection_verified')
+        self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_admission']), '/unused/catalog.json'), 'admitted')
+        with self.repo.connection() as db:
+            record = db.execute('SELECT outcome,workspace_id,budget FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()
+            workspace = json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (record['workspace_id'],)).fetchone()[0])
+            evidence = json.loads(db.execute('SELECT payload FROM ingestion_inspection_evidence').fetchone()[0])
+        self.assertEqual(record['outcome'], 'admitted')
+        self.assertEqual(workspace['notice_id'], '1/2026')
+        self.assertEqual(workspace['identity_evidence']['inspection']['sha256'], evidence['sha256'])
+        self.assertEqual(json.loads(record['budget'])['page_fetches'], 1)
+        self.assertEqual(json.loads(record['budget'])['active_seconds'], 30)
+
+    def test_ambiguous_page_is_retained_without_creating_a_contest(self):
+        self.candidate()
+        page = b'<html><main><h1>Concurso publico - Edital 01/2026</h1><p>Edital 02/2026.</p></main></html>'
+        self.assertEqual(self.run_inspection_fetch(page), ('awaiting_inspection_cpu', 1))
+        self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_inspection_cpu']), '/unused/catalog.json'), 'inspection_incomplete')
+        with self.repo.connection() as db:
+            record = db.execute('SELECT outcome,workspace_id FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()
+            evidence = db.execute('SELECT state,payload FROM ingestion_inspection_evidence').fetchone()
+        self.assertEqual((record['outcome'], record['workspace_id']), ('inspection_incomplete', None))
+        self.assertEqual(evidence['state'], 'incomplete')
+        self.assertEqual(json.loads(evidence['payload'])['reason'], 'inspection_identity_ambiguous')
+        self.assertIsNone(self.queue.claim(['ingestion_admission']))
+
+    def test_generic_heading_cannot_admit_a_single_contest_link(self):
+        self.candidate()
+        page = b'<html><main><h1>Concurso publico</h1><p>Edital 01/2026</p></main></html>'
+        self.assertEqual(self.run_inspection_fetch(page), ('awaiting_inspection_cpu', 1))
+        self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_inspection_cpu']), '/unused/catalog.json'), 'inspection_incomplete')
+        with self.repo.connection() as db:
+            self.assertIsNone(db.execute('SELECT workspace_id FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()[0])
+
+    def test_changed_archived_inspection_bytes_cannot_authorize_admission(self):
+        self.candidate()
+        page = b'<html><main><h1>Concurso publico - Edital 01/2026</h1></main></html>'
+        self.assertEqual(self.run_inspection_fetch(page), ('awaiting_inspection_cpu', 1))
+        self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_inspection_cpu']), '/unused/catalog.json'), 'inspection_verified')
+        with self.repo.connection() as db:
+            evidence = json.loads(db.execute('SELECT payload FROM ingestion_inspection_evidence').fetchone()[0])
+        Path(os.environ['DENTRO_SOURCE_ARCHIVE'], evidence['archive_key']).write_bytes(b'changed')
+        self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_admission']), '/unused/catalog.json'), 'retry')
+        with self.repo.connection() as db:
+            self.assertIsNone(db.execute('SELECT workspace_id FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()[0])
+
+    def test_unconfigured_body_is_not_fetched_or_marked_as_excluded(self):
+        self.candidate(selector=False)
+        self.assertEqual(self.run_inspection_fetch(b''), ('inspection_incomplete', 0))
+        with self.repo.connection() as db:
+            record = db.execute('SELECT outcome,workspace_id,budget FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()
+        self.assertEqual((record['outcome'], record['workspace_id']), ('inspection_incomplete', None))
+        self.assertEqual(json.loads(record['budget'])['page_fetches'], 0)
+
+    def test_reader_revocation_before_cpu_processing_fences_the_page(self):
+        self.candidate()
+        self.assertEqual(self.run_inspection_fetch(b'<html><main><h1>Concurso publico - Edital 01/2026</h1></main></html>'),
+                         ('awaiting_inspection_cpu', 1))
+        with transaction(self.repo) as db:
+            validate_reader_result(db, self.entry, {'status': 'blocked'})
+        job = self.queue.claim(['ingestion_inspection_cpu'])
+        self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'superseded')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM processing_turns').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT state FROM ingestion_inspection_evidence').fetchone()[0], 'fetched')
+
+    def test_new_record_revision_during_inspection_retains_latest_admission(self):
+        self.candidate()
+        inspection = self.queue.claim(['ingestion_inspection'])
+        definition = {**self.entry['definition'], 'registry_id': self.entry['id']}
+        page = b'<html><main><h1>Concurso publico - Edital 01/2026</h1></main></html>'
+        updated = self.record(title='Publicação atualizada', excerpt='Novos detalhes oficiais.')
+        def fetch_while_record_changes(*args, **kwargs):
+            request_listing(self.repo, self.source, definition, refresh_token='2026-11-04T12:00:00+00:00')
+            body = json.dumps({'items': [updated], 'end': True}).encode()
+            with patch('collectors.sources.fetch', return_value=body):
+                enumerate_listing(self.repo, self.queue.claim(['ingestion_listing']))
+            return page
+        with patch('app.ingestion_inspection.fetch', side_effect=fetch_while_record_changes):
+            self.assertEqual(process_job(self.repo, self.queue, inspection, '/unused/catalog.json'), 'superseded')
+        current = self.queue.claim(['ingestion_admission'])
+        self.assertIsNotNone(current)
+        self.assertEqual(current['payload']['record_revision'], 2)
+
+
+class InspectionSqliteTest(InspectionAssertions, unittest.TestCase):
+    setUp = contracts.IngestionContractsTest.setUp
+    repository = contracts.IngestionContractsTest.repository
+
+
+@unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
+class InspectionPostgresTest(InspectionAssertions, unittest.TestCase):
+    setUp = contracts.IngestionContractsTest.setUp
+    repository = contracts.IngestionPostgresTest.repository

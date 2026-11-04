@@ -20,7 +20,10 @@ def admission_decision(context):
         raise ValueError('Invalid candidate admission context')
     record, definition = context['record'], context['definition']
     title = normalized(record['title'])
-    text = normalized(record['title'] + '\n' + record.get('excerpt', ''))
+    original_text = record['title'] + '\n' + record.get('excerpt', '')
+    if context.get('inspection') is not None:
+        original_text += '\n' + context['inspection']['text']
+    text = normalized(original_text)
     if definition['config'].get('authority_directory'):
         return {'action': 'directory', 'reason': 'institution_directory_record'}
     if record['record_type'] in ('navigation', 'listing') or re.fullmatch(r'(?:concursos?(?: publicos?)?|editais|arquivo)(?: (?:de )?20\d{2})?', title):
@@ -38,7 +41,7 @@ def admission_decision(context):
             r'\bedital\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', text)}
         if len(notices) > 1:
             return {'action': 'inspect', 'reason': 'multiple_edition_references'}
-        notice = canonical_notice_id(notice_identifier({'pages': [{'page': 1, 'text': record['title'] + '\n' + record.get('excerpt', '')}]}))
+        notice = canonical_notice_id(notice_identifier({'pages': [{'page': 1, 'text': original_text}]}))
     operative = re.search(r'\b(?:fica[m]? autorizad[oa]s?|autorizo|autorizar)\b.{0,160}\bconcurso publico\b', text) is not None
     authorization = operative and (definition['role'] == 'authorization' or record.get('boundary_evidence', {}).get('confirmed') is True)
     original = record.get('original_published_at') if not authorization else record.get('published_at')
@@ -146,6 +149,7 @@ def _workspace_payload(context, decision, employer, workspace, key):
         missing.append('confirmed_edition_identity')
     if decision['original_published_at'] is None:
         missing.append('original_publication_date')
+    inspection = context.get('inspection')
     return {'id': workspace, 'identity_key': key, 'identity_state': 'confirmed' if confirmed else 'provisional',
         'kind': decision['kind'], 'title': record['title'], 'institution': employer['name'] if employer is not None else record.get('institution'),
         'institution_id': employer['id'] if employer is not None else None, 'notice_id': decision['notice_id'],
@@ -156,7 +160,9 @@ def _workspace_payload(context, decision, employer, workspace, key):
                     'scope_basis': 'verified_institution' if employer is not None else 'publisher_hint', 'notice_id': decision['notice_id']},
         'eligibility': {'status': 'unconfirmed', 'unknown_fields': missing}, 'ingestion_version': 2,
         'identity_evidence': {'source_id': context['source_id'], 'record_key': context['record_key'],
-                              'record_revision': context['record_revision'], 'registry_id': context['registry_id']}}
+                              'record_revision': context['record_revision'], 'registry_id': context['registry_id'],
+                              **({'inspection': {key: inspection[key] for key in ('url', 'sha256', 'archive_key', 'selector')}}
+                                 if inspection is not None else {})}}
 
 
 def _persist_workspace(db, payload):

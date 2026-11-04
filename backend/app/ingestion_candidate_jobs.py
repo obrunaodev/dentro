@@ -30,12 +30,13 @@ def admit_candidate(repo, job):
                 WHERE id=?''', (int(time.time()), job['id']))
         return Acknowledged('waiting_inspection')
     except RouteChanged:
-        if _continue_new_record(repo, job):
+        if continue_new_record(repo, job):
             return Acknowledged('superseded')
         raise
 
 
-def _continue_new_record(repo, job):
+def continue_new_record(repo, job):
+    """Reschedule a newer record revision without reviving a revoked source route."""
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
         row = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?',

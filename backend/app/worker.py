@@ -47,6 +47,7 @@ from .ingestion_candidate_jobs import admit_candidate, merge_candidate_workspace
 from .ingestion_edition_acquisition import materialize_cached_edition
 from .ingestion_controlled_process import controlled_receipt_directory
 from .ingestion_supervisor import recover_exit_receipts
+from .ingestion_inspection import inspect_candidate, inspect_candidate_cpu
 
 
 def _heartbeat(queue, job, stopping, seconds):
@@ -65,6 +66,7 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
                 'ingestion_reconcile': reconcile_pdf, 'ingestion_layout': reconcile_pdf, 'ingestion_ocr': reconcile_pdf,
                 'ingestion_gazette': index_edition_cpu,
                 'ingestion_listing': enumerate_listing, 'ingestion_admission': admit_candidate,
+                'ingestion_inspection': inspect_candidate, 'ingestion_inspection_cpu': inspect_candidate_cpu,
                 'ingestion_merge': merge_candidate_workspaces,
                 'ingestion_edition_ready': materialize_cached_edition,
                 'document_triage': triage_document, 'workspace_backfill': backfill_workspaces,
@@ -321,8 +323,8 @@ def main():
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
     kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan', 'document_link_attach', 'contest_download', 'contest_attach', 'contest_scan'], 'coverage': ['coverage'],
              'ingestion-download': ['ingestion_fetch', 'ingestion_materialize', 'ingestion_edition_ready'],
-             'ingestion-cpu': ['ingestion_reconcile', 'ingestion_ocr', 'ingestion_gazette'], 'ingestion-layout': ['ingestion_layout'],
-             'ingestion-listing': ['ingestion_listing'], 'ingestion-admission': ['ingestion_admission', 'ingestion_merge'],
+             'ingestion-cpu': ['ingestion_reconcile', 'ingestion_ocr', 'ingestion_gazette', 'ingestion_inspection_cpu'], 'ingestion-layout': ['ingestion_layout'],
+             'ingestion-listing': ['ingestion_listing'], 'ingestion-admission': ['ingestion_admission', 'ingestion_merge', 'ingestion_inspection'],
              'triage': ['document_triage'], 'workspace': ['workspace_backfill'],
              'discovery': ['discovery'], 'inventory': ['official_directory', 'institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
              'research': ['research'],

@@ -294,12 +294,18 @@ The account research-status API now returns scheduler blockers only for the acco
 
 The backend command `python -m unittest test_research_workflow test_ingestion_listing -v` reported `Ran 32 tests in 11.281s — OK`, including account-isolation coverage and PostgreSQL listing fixtures. `npm test` reported `# pass 48` and `# fail 0`; `npm run build` reported `✓ built in 124ms`. These are local tests and build results, not browser evidence or deployment. The strongest alternative was exposing raw internal error strings; it was rejected because they do not explain the problem clearly and can expose implementation details.
 
+## First bounded candidate inspection
+
+Unresolved records now have an initial inspection consumer. For a verified institution source with a declared HTML content selector, it fetches only the literal page linked by the record, reserves a persistent page budget, archives the bytes, and hands parsing to a supervised CPU turn. It advances a candidate only when the declared body contains one heading that explicitly identifies one concurso and one edital number. It retains the page digest and selector as identity evidence. A missing selector, generic heading, conflicting editais or unreadable page remains `inspection_incomplete`; it is not excluded as irrelevant. A newer record revision retains a new admission handoff, and revoked readers fence in-flight work.
+
+Schema version 16 adds inspection evidence. The PostgreSQL-enabled command `python -m unittest test_ingestion_inspection test_ingestion_admission test_ingestion_discovery test_ingestion_listing -v` reported `Ran 86 tests in 30.155s — OK`. This is deliberately only the first inspection path: PDFs, organizer pages, ambiguous acts, multi-step inspection, outgoing document ownership, and explicit recovery of incomplete inspections still need implementation. The strongest alternative was admitting any page mentioning a concurso; it was rejected because a generic index can mention multiple unrelated editais.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |
 | --- | --- |
 | R1 integration | Complete proven legacy association consolidation and its race tests. Keep ambiguous legacy inventories unresolved. |
-| R2 | Connect deterministic authority and reader/coverage state to administration; implement unresolved-record/container inspections and live source-family canaries. Source dispatch and gazette acquisition/indexing now have tested consumers. |
+| R2 | Connect deterministic authority and reader/coverage state to administration; complete inspection beyond the initial institution HTML path, implement container document inspection and live source-family canaries. Source dispatch and gazette acquisition/indexing have tested consumers. |
 | R3 | Connect identity, ownership and scoped lifecycle policies to the full ingestion/projection chain and service/API fixtures. |
 | R4 | Complete incremental link scans, qualified fetch/handoff repair, whole-request network deadlines/rate limits and the integrated throughput/recall benchmark. CPU stage consumers, automatic turn recovery and historical frontiers now have local tests. |
 | R5 | Browser/API visibility, official canaries, complete migration/rollback rehearsal and controlled activation. |

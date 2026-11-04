@@ -106,7 +106,7 @@ def reserve_inspection(repo, job, record_key, revision, increments):
     if set(increments) - {'page_fetches', 'file_previews', 'depth', 'active_seconds'} or any(
             type(value) is not int or value < 0 for value in increments.values()):
         raise ValueError('Invalid inspection budget counters')
-    if (not isinstance(job, dict) or job.get('kind') not in ('ingestion_inspection', 'ingestion_gazette')
+    if (not isinstance(job, dict) or job.get('kind') not in ('ingestion_inspection', 'ingestion_inspection_cpu', 'ingestion_gazette')
             or not isinstance(job.get('payload'), dict)):
         raise ValueError('Invalid inspection job')
     if (type(job['payload'].get('record_revision')) is not int or job['payload'].get('record_key') != record_key

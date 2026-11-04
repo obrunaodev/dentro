@@ -1,0 +1,191 @@
+"""Inspect one uncertain official record without expanding a generic document root."""
+import hashlib
+import json
+import re
+import sys
+import time
+from urllib.error import URLError
+
+from collectors.archive import read_public_archive
+from collectors.banks import normalized
+from collectors.protocols import permitted_listing
+from collectors.public_session import request_public
+from collectors.sources import LIMIT, archive_response, fetch
+from .ingestion_admission_pool import abandon_unlaunched_turn, admit_turn, finish_turn, ready_subject, wait_subject
+from .ingestion_controlled_process import run_controlled_process
+from .ingestion_discovery import reserve_inspection
+from .ingestion_record_context import record_context, require_record_context
+from .ingestion_routes import RouteChanged, guard_routes
+from .ingestion_storage import encode, identity, transaction
+from .job_queue import Acknowledged, verify_lease
+
+
+def inspect_candidate(repo, job):
+    """Fetch the literal candidate page only when an official scoped body is configured."""
+    try:
+        return _inspect_candidate(repo, job)
+    except RouteChanged as error:
+        return _continue_or_raise(repo, job, error)
+
+
+def _inspect_candidate(repo, job):
+    context = record_context(repo, job)
+    record, definition = context['record'], context['definition']
+    selector = {key: value for key, value in definition['config'].get('document', {}).items()
+                if key in ('html_tag', 'html_class')}
+    if (context['publisher']['kind'] != 'institution' or definition['role'] != 'institution'
+            or not selector or record.get('unit_locator') is not None
+            or record['url'] == record.get('listing_evidence', {}).get('url')
+            or not permitted_listing(definition, record['url'])):
+        return _finish(repo, job, context, 'inspection_requires_scoped_institution_page')
+    budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'page_fetches': 1, 'depth': 1})
+    if not budget['allowed']:
+        return _finish(repo, job, context, budget['reason'])
+    permission = {'roots': [], 'exact': [record['url']]}
+    session = definition['config'].get('public_session')
+    if session is not None and permitted_listing(definition, session['url']):
+        permission['exact'].append(session['url'])
+    try:
+        body = request_public(definition, record['url'], fetcher=fetch, permission=permission, limit=LIMIT, timeout=20)
+        if not isinstance(body, bytes) or not 1 <= len(body) <= LIMIT:
+            raise ValueError('Inspection response exceeds the HTML boundary')
+        digest = hashlib.sha256(body).hexdigest()
+        archive = archive_response('inspection_pages', body, digest)
+    except (OSError, URLError, ValueError) as error:
+        if job['attempts'] >= job['max_attempts']:
+            return _finish(repo, job, context, 'inspection_page_fetch_failed')
+        raise error
+    payload = {'url': record['url'], 'sha256': digest, 'archive_key': archive,
+               'reader_revision': context['reader_revision'], 'definition_hash': identity(definition), 'selector': selector}
+    with transaction(repo) as db:
+        guard_routes(db, job['kind'], job['payload'])
+        require_record_context(db, context)
+        db.execute('''INSERT INTO ingestion_inspection_evidence VALUES (?,?,?,'fetched',?,?)
+            ON CONFLICT(source_id,record_key,record_revision) DO UPDATE SET state='fetched',
+            payload=excluded.payload,updated_at=excluded.updated_at''',
+            (context['source_id'], context['record_key'], context['record_revision'], encode(payload), int(time.time())))
+        verify_lease(db, job)
+        _requeue(db, job, 'ingestion_inspection_cpu')
+    return Acknowledged('awaiting_inspection_cpu')
+
+
+def inspect_candidate_cpu(repo, job):
+    """Read one acquired page in a fair, finite CPU turn and retain its decision evidence."""
+    try:
+        return _inspect_candidate_cpu(repo, job)
+    except RouteChanged as error:
+        return _continue_or_raise(repo, job, error)
+
+
+def _inspect_candidate_cpu(repo, job):
+    context = record_context(repo, job)
+    with repo.connection() as db:
+        row = db.execute('''SELECT state,payload FROM ingestion_inspection_evidence
+            WHERE source_id=? AND record_key=? AND record_revision=?''',
+            (context['source_id'], context['record_key'], context['record_revision'])).fetchone()
+    if row is None or row['state'] != 'fetched':
+        raise RouteChanged('Inspection input is no longer available')
+    payload = json.loads(row['payload'])
+    if payload['reader_revision'] != context['reader_revision'] or payload['definition_hash'] != identity(context['definition']):
+        raise RouteChanged('Inspection reader changed')
+    path, _ = read_public_archive(payload['archive_key'], payload['sha256'], LIMIT)
+    subject_payload = {'source_id': context['source_id'], 'record_key': context['record_key'], 'revision': context['record_revision']}
+    subject = ready_subject(repo, 'inspection', identity(subject_payload), subject_payload, context['source_id'], wake_dependency=True)
+    try:
+        turn = admit_turn(repo, job, subject, 'inspection', {'digest': payload['sha256'], 'selector': payload['selector']})
+    except Exception:
+        wait_subject(repo, subject, subject_payload, 'inspection_requires_revalidation')
+        raise
+    if not turn['admitted']:
+        return Acknowledged('deferred')
+    receipt, disposition = None, 'waiting'
+    try:
+        budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'active_seconds': 30})
+        if not budget['allowed']:
+            disposition = 'finished'
+            return _finish(repo, job, context, budget['reason'])
+        output = run_controlled_process(repo, job, turn, [sys.executable, '-m', 'app.ingestion_inspection_cpu',
+            str(path), payload['url'], json.dumps(payload['selector'])])
+        receipt = output['receipt']
+        if not output['complete'] or receipt['reason'] != 'finished':
+            disposition = 'finished'
+            return _finish(repo, job, context, 'inspection_content_unreadable')
+        result = json.loads(output['output'])
+        if (not isinstance(result, dict) or not isinstance(result.get('text'), str) or len(result['text']) > 100000
+                or not isinstance(result.get('headings'), list) or len(result['headings']) > 20
+                or any(not isinstance(value, str) or len(value) > 2000 for value in result['headings'])):
+            raise ValueError('Inspection returned invalid bounded content')
+        disposition = 'finished'
+        return _retain_result(repo, job, context, payload, result)
+    finally:
+        if receipt is not None:
+            finish_turn(repo, turn, disposition, None if disposition == 'finished' else 'inspection_requires_revalidation')
+        else:
+            abandon_unlaunched_turn(repo, job, turn, disposition, None if disposition == 'finished' else 'inspection_requires_revalidation')
+
+
+def _retain_result(repo, job, context, payload, result):
+    text = normalized(result['text'])
+    notices = set(re.findall(r'\bedital\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', text))
+    headings = [normalized(value) for value in result['headings'] if re.search(r'\bconcurso publico\b', normalized(value))]
+    heading_notices = set(re.findall(r'\bedital\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', headings[0])) if len(headings) == 1 else set()
+    confirmed = len(result['headings']) == 1 and len(notices) == 1 and notices == heading_notices
+    payload = {**payload, 'text': result['text'], 'headings': result['headings'],
+               'reason': None if confirmed else 'inspection_identity_ambiguous'}
+    with transaction(repo) as db:
+        guard_routes(db, job['kind'], job['payload'])
+        require_record_context(db, context)
+        current = db.execute('''SELECT state,payload FROM ingestion_inspection_evidence
+            WHERE source_id=? AND record_key=? AND record_revision=?''',
+            (context['source_id'], context['record_key'], context['record_revision'])).fetchone()
+        if current is None or current['state'] != 'fetched' or json.loads(current['payload'])['sha256'] != payload['sha256']:
+            raise RouteChanged('Inspection page changed before its result committed')
+        db.execute('''UPDATE ingestion_inspection_evidence SET state=?,payload=?,updated_at=?
+            WHERE source_id=? AND record_key=? AND record_revision=?''',
+            ('verified' if confirmed else 'incomplete', encode(payload), int(time.time()),
+             context['source_id'], context['record_key'], context['record_revision']))
+        if not confirmed:
+            db.execute("UPDATE discovery_records SET outcome='inspection_incomplete' WHERE source_id=? AND record_key=? AND revision=?",
+                       (context['source_id'], context['record_key'], context['record_revision']))
+        verify_lease(db, job)
+        if confirmed:
+            _requeue(db, job, 'ingestion_admission')
+        else:
+            _acknowledge(db, job, 'inspection_identity_ambiguous')
+    return Acknowledged('inspection_verified' if confirmed else 'inspection_incomplete')
+
+
+def _finish(repo, job, context, reason):
+    with transaction(repo) as db:
+        guard_routes(db, job['kind'], job['payload'])
+        require_record_context(db, context)
+        previous = db.execute('''SELECT payload FROM ingestion_inspection_evidence WHERE source_id=?
+            AND record_key=? AND record_revision=?''',
+            (context['source_id'], context['record_key'], context['record_revision'])).fetchone()
+        evidence = {} if previous is None else json.loads(previous['payload'])
+        db.execute("UPDATE discovery_records SET outcome='inspection_incomplete' WHERE source_id=? AND record_key=? AND revision=?",
+                   (context['source_id'], context['record_key'], context['record_revision']))
+        db.execute('''INSERT INTO ingestion_inspection_evidence VALUES (?,?,?,'incomplete',?,?)
+            ON CONFLICT(source_id,record_key,record_revision) DO UPDATE SET state='incomplete',
+            payload=excluded.payload,updated_at=excluded.updated_at''',
+            (context['source_id'], context['record_key'], context['record_revision'], encode({**evidence, 'reason': reason}), int(time.time())))
+        verify_lease(db, job)
+        _acknowledge(db, job, reason)
+    return Acknowledged('inspection_incomplete')
+
+
+def _requeue(db, job, kind):
+    db.execute('''UPDATE worker_jobs SET kind=?,state='queued',attempts=0,available_at=?,updated_at=?,
+        lease_token=NULL,lease_until=NULL,last_error=NULL WHERE id=?''', (kind, int(time.time()), int(time.time()), job['id']))
+
+
+def _acknowledge(db, job, reason):
+    db.execute('''UPDATE worker_jobs SET state='succeeded',available_at=?,updated_at=?,
+        lease_token=NULL,lease_until=NULL,last_error=? WHERE id=?''', (int(time.time()), int(time.time()), reason, job['id']))
+
+
+def _continue_or_raise(repo, job, error):
+    from .ingestion_candidate_jobs import continue_new_record
+    if continue_new_record(repo, job):
+        return Acknowledged('superseded')
+    raise error

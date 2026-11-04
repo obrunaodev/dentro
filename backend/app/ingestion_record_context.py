@@ -4,7 +4,7 @@ import json
 from .ingestion_authority import _archived_record, require_authority, qualified_definition
 from .ingestion_registry import reader_status
 from .ingestion_routes import RouteChanged, guard_routes
-from .ingestion_storage import identifier, transaction
+from .ingestion_storage import identifier, identity, transaction
 from .job_queue import verify_lease
 
 
@@ -35,13 +35,23 @@ def evidence_context(repo, source, key, revision):
             raise RouteChanged('Record input was superseded')
         record = json.loads(row['payload'])
         definition = qualified_definition(publisher)
+        inspected = db.execute('''SELECT payload FROM ingestion_inspection_evidence WHERE source_id=?
+            AND record_key=? AND record_revision=? AND state='verified' ''', (source, key, revision)).fetchone()
+        inspection = json.loads(inspected['payload']) if inspected is not None else None
+        if inspection is not None and (inspection['reader_revision'] != reader['reader_revision']
+                or inspection['definition_hash'] != identity(definition) or inspection['url'] != record['url']):
+            raise RouteChanged('Inspected page requires reader revalidation')
         if 'unit_locator' in record:
             _verify_act(db, source, record, reader, definition)
     if 'unit_locator' not in record:
         _archived_record(record, definition)
+    if inspection is not None:
+        from collectors.archive import read_public_archive
+        from collectors.sources import LIMIT
+        read_public_archive(inspection['archive_key'], inspection['sha256'], LIMIT)
     return {'source_id': source, 'record_key': key, 'record_revision': revision, 'record': record,
             'registry_id': registry_id, 'publisher': publisher, 'definition': definition,
-            'channel_id': reader['channel_id'], 'reader_revision': reader['reader_revision']}
+            'channel_id': reader['channel_id'], 'reader_revision': reader['reader_revision'], 'inspection': inspection}
 
 
 def _verify_act(db, source, record, reader, definition):
@@ -75,6 +85,12 @@ def require_record_context(db, context):
     if (reader['reader_revision'] != context['reader_revision'] or reader['state'] != 'enumeration_ready'
             or qualified_definition(publisher) != context['definition']):
         raise RouteChanged('Record authority or reader changed before commit')
+    if context.get('inspection') is not None:
+        row = db.execute('''SELECT state,payload FROM ingestion_inspection_evidence WHERE source_id=?
+            AND record_key=? AND record_revision=?''' + (' FOR SHARE' if hasattr(db, 'raw') else ''),
+            (context['source_id'], context['record_key'], context['record_revision'])).fetchone()
+        if row is None or row['state'] != 'verified' or json.loads(row['payload']) != context['inspection']:
+            raise RouteChanged('Inspected page changed before admission')
     if 'unit_locator' in context['record']:
         _verify_act(db, context['source_id'], context['record'], reader, context['definition'])
     return publisher
