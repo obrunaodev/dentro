@@ -1,0 +1,138 @@
+{
+  "captured_at": "2026-11-04T14:38:58.964047+00:00",
+  "environment": "isolated local PostgreSQL 16; small fixture, not a throughput benchmark",
+  "plans": {
+    "pending_subjects": [
+      {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 9.51,
+          "Total Cost": 9.52,
+          "Plan Rows": 2,
+          "Plan Width": 40,
+          "Plans": [
+            {
+              "Node Type": "Sort",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 9.51,
+              "Total Cost": 9.52,
+              "Plan Rows": 2,
+              "Plan Width": 40,
+              "Sort Key": [
+                "ready_order",
+                "id"
+              ],
+              "Plans": [
+                {
+                  "Node Type": "Bitmap Heap Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Relation Name": "ingestion_subjects",
+                  "Alias": "ingestion_subjects",
+                  "Startup Cost": 4.16,
+                  "Total Cost": 9.5,
+                  "Plan Rows": 2,
+                  "Plan Width": 40,
+                  "Recheck Cond": "(state = 'ready'::text)",
+                  "Plans": [
+                    {
+                      "Node Type": "Bitmap Index Scan",
+                      "Parent Relationship": "Outer",
+                      "Parallel Aware": false,
+                      "Async Capable": false,
+                      "Index Name": "ingestion_subject_ready",
+                      "Startup Cost": 0.0,
+                      "Total Cost": 4.16,
+                      "Plan Rows": 2,
+                      "Plan Width": 0,
+                      "Index Cond": "(state = 'ready'::text)"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "migration_cursor": [
+      {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 22.11,
+          "Total Cost": 22.36,
+          "Plan Rows": 100,
+          "Plan Width": 64,
+          "Plans": [
+            {
+              "Node Type": "Sort",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Startup Cost": 22.11,
+              "Total Cost": 22.52,
+              "Plan Rows": 163,
+              "Plan Width": 64,
+              "Sort Key": [
+                "resource_key"
+              ],
+              "Plans": [
+                {
+                  "Node Type": "Seq Scan",
+                  "Parent Relationship": "Outer",
+                  "Parallel Aware": false,
+                  "Async Capable": false,
+                  "Relation Name": "linked_resources",
+                  "Alias": "linked_resources",
+                  "Startup Cost": 0.0,
+                  "Total Cost": 16.12,
+                  "Plan Rows": 163,
+                  "Plan Width": 64,
+                  "Filter": "(resource_key > ''::text)"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "dirty_associations": [
+      {
+        "Plan": {
+          "Node Type": "Limit",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 0.14,
+          "Total Cost": 8.16,
+          "Plan Rows": 1,
+          "Plan Width": 40,
+          "Plans": [
+            {
+              "Node Type": "Index Scan",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Scan Direction": "Forward",
+              "Index Name": "contest_resource_dirty",
+              "Relation Name": "contest_resources",
+              "Alias": "contest_resources",
+              "Startup Cost": 0.14,
+              "Total Cost": 8.16,
+              "Plan Rows": 1,
+              "Plan Width": 40,
+              "Index Cond": "(state = 'ready'::text)",
+              "Filter": "(desired_generation > applied_generation)"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

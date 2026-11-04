@@ -1,0 +1,140 @@
+"""Preview and backfill immutable inputs without replaying legacy attachment work."""
+import argparse
+import hashlib
+import json
+import os
+import sqlite3
+import time
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import quote
+
+from .ingestion_resources import store_version
+from .ingestion_routes import RouteChanged, _lock_routes, set_route
+from .ingestion_storage import encode, identifier, transaction
+from .postgres import Connection, open_repository, row_factory
+
+
+class ReadOnlyRepository:
+    """Open an existing database without constructor migrations or file creation."""
+    def __init__(self, database_url, sqlite_path):
+        self.database_url, self.path = database_url, Path(sqlite_path).resolve()
+
+    @contextmanager
+    def connection(self):
+        if self.database_url:
+            import psycopg
+            with psycopg.connect(self.database_url, row_factory=row_factory) as db:
+                db.execute('SET TRANSACTION READ ONLY')
+                yield Connection(db)
+        else:
+            db = sqlite3.connect('file:' + quote(str(self.path)) + '?mode=ro', uri=True)
+            db.row_factory = sqlite3.Row
+            try:
+                yield db
+            finally:
+                db.close()
+
+
+def preview(repo):
+    """Read a bounded metadata summary without changing data, jobs or schema."""
+    with repo.connection() as db:
+        counts = {name: db.execute('SELECT COUNT(*) FROM ' + name).fetchone()[0]
+                  for name in ('linked_resources', 'linked_resource_origins', 'contest_workspaces',
+                               'source_observations', 'users', 'documents', 'saved')}
+        counts['legacy_pending_jobs'] = db.execute("""SELECT COUNT(*) FROM worker_jobs
+            WHERE kind IN ('document_links','contest_download','document_link_attach','contest_attach')
+            AND state IN ('queued','running')""").fetchone()[0]
+        counts['active_legacy_leases'] = db.execute("""SELECT COUNT(*) FROM worker_jobs
+            WHERE kind IN ('document_links','contest_download','document_link_attach','contest_attach')
+            AND state='running' AND lease_until>?""", (int(time.time()),)).fetchone()[0]
+    return {'mode': 'preview', 'counts': counts,
+            'ownership_policy': 'Legacy URL/workspace membership alone does not prove document ownership',
+            'writes': 0}
+
+
+def apply_batch(repo, migration_id, batch_size=100):
+    """Resume an additive metadata backfill only while shared processing is paused."""
+    identifier(migration_id)
+    if type(batch_size) is not int or not 1 <= batch_size <= 1000:
+        raise ValueError('Invalid migration batch size')
+    with transaction(repo) as db:
+        _lock_routes(db, ['shared-resources'])
+        route = db.execute("SELECT mode FROM ingestion_routes WHERE id='shared-resources'").fetchone()
+        if route is None or route['mode'] != 'paused':
+            raise RouteChanged('Pause the shared-resources route after draining compatible workers before migration')
+        active = db.execute("""SELECT 1 FROM worker_jobs WHERE kind IN
+            ('document_links','contest_download','document_link_attach','contest_attach','ingestion_reconcile')
+            AND state='running' AND lease_until>? LIMIT 1""", (int(time.time()),)).fetchone()
+        if active is not None:
+            raise ValueError('Migration requires active resource leases to drain')
+        now = int(time.time())
+        db.execute('INSERT INTO ingestion_migrations VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING',
+                   (migration_id, '', '{}', now, now))
+        suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        migration = db.execute('SELECT cursor,counts FROM ingestion_migrations WHERE id=?' + suffix, (migration_id,)).fetchone()
+        rows = db.execute('SELECT resource_key,document FROM linked_resources WHERE resource_key>? ORDER BY resource_key LIMIT ?',
+                          (migration['cursor'], batch_size)).fetchall()
+        counts = json.loads(migration['counts'])
+        for row in rows:
+            outcome = _import_resource(db, row)
+            counts[outcome] = counts.get(outcome, 0) + 1
+            db.execute('INSERT INTO ingestion_migration_items VALUES (?,?,?,?)',
+                       (migration_id, row['resource_key'], outcome, encode({
+                           'source_table': 'linked_resources',
+                           'legacy_document_sha256': hashlib.sha256(row['document'].encode()).hexdigest()
+                               if row['document'] is not None else None})))
+        cursor = rows[-1]['resource_key'] if rows else migration['cursor']
+        db.execute('UPDATE ingestion_migrations SET cursor=?,counts=?,updated_at=? WHERE id=?',
+                   (cursor, encode(counts), now, migration_id))
+    return {'migration_id': migration_id, 'cursor': cursor, 'counts': counts, 'complete': len(rows) < batch_size}
+
+
+def _import_resource(db, row):
+    if row['document'] is None:
+        return 'awaiting_download'
+    try:
+        document = json.loads(row['document'])
+        # Validate before adding state so rejected input leaves no partial imported resource.
+        from .ingestion_resources import _validate_version
+        _validate_version(document, None, 1)
+    except (ValueError, TypeError):
+        return 'invalid_metadata'
+    db.execute('INSERT INTO ingestion_resource_state(resource_key) VALUES (?) ON CONFLICT DO NOTHING', (row['resource_key'],))
+    store_version(db, row['resource_key'], document)
+    return 'version_retained_ownership_unresolved'
+
+
+def main():
+    """Expose explicit preview, schema, route and resumable apply maintenance actions."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    commands.add_parser('preview')
+    commands.add_parser('schema')
+    apply = commands.add_parser('apply')
+    apply.add_argument('--migration-id', required=True)
+    apply.add_argument('--batch-size', type=int, default=100)
+    route = commands.add_parser('route')
+    route.add_argument('route_id')
+    route.add_argument('mode', choices=('legacy', 'shadow', 'v2', 'paused'))
+    route.add_argument('--expected-epoch', type=int, required=True)
+    route.add_argument('--reason', required=True)
+    args = parser.parse_args()
+    directory = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
+    url = os.environ.get('DATABASE_URL')
+    if args.command == 'preview':
+        result = preview(ReadOnlyRepository(url, directory / 'development.sqlite3'))
+    else:
+        repo = open_repository(directory, url)
+        if args.command == 'schema':
+            result = {'schema_version': 1, 'activation': 'unchanged'}
+        elif args.command == 'route':
+            result = {'route_id': args.route_id, 'epoch': set_route(repo, args.route_id, args.mode,
+                args.expected_epoch, {'reason': args.reason})}
+        else:
+            result = apply_batch(repo, args.migration_id, args.batch_size)
+    print(json.dumps(result, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

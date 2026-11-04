@@ -1,0 +1,41 @@
+{
+  "environment": "isolated local PostgreSQL; synthetic legacy metadata",
+  "results": {
+    "preview": {
+      "mode": "preview",
+      "counts": {
+        "linked_resources": 1,
+        "linked_resource_origins": 0,
+        "contest_workspaces": 1,
+        "source_observations": 0,
+        "users": 0,
+        "documents": 0,
+        "saved": 0,
+        "legacy_pending_jobs": 0,
+        "active_legacy_leases": 0
+      },
+      "ownership_policy": "Legacy URL/workspace membership alone does not prove document ownership",
+      "writes": 0
+    },
+    "pause": {
+      "route_id": "shared-resources",
+      "epoch": 2
+    },
+    "apply": {
+      "migration_id": "r1-cli-rehearsal",
+      "cursor": "9bcdd84e20138beeb79e66da750defd6bbca2340a6c90c005f674ffbea40644f",
+      "counts": {
+        "version_retained_ownership_unresolved": 1
+      },
+      "complete": true
+    },
+    "repeat": {
+      "migration_id": "r1-cli-rehearsal",
+      "cursor": "9bcdd84e20138beeb79e66da750defd6bbca2340a6c90c005f674ffbea40644f",
+      "counts": {
+        "version_retained_ownership_unresolved": 1
+      },
+      "complete": true
+    }
+  }
+}
