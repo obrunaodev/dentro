@@ -4,6 +4,8 @@ Catálogo de concursos e espaço privado de consulta a documentos, com pesquisa 
 
 O projeto usa um monorepo com serviços implantados separadamente. A estrutura e os limites de cada serviço estão em [docs/architecture.md](docs/architecture.md).
 
+A proposta de reformulação do crawler está na [especificação de ingestão por concurso](docs/specs/concurso-ingestion-v2.md), com [testes de aceitação](docs/specs/concurso-ingestion-v2-acceptance.md) e [plano de implementação e rollback](docs/specs/concurso-ingestion-v2-rollout.md). Esses documentos descrevem trabalho proposto; sua presença não significa que a reformulação já foi implementada ou implantada.
+
 ## Configuração da pesquisa
 
 Cada usuário informa esferas de governo, poderes, até três estados, até três cidades por estado, termos para encontrar publicações e cargos de interesse. Estados e municípios vêm do diretório oficial do IBGE; o código não contém localidades preferidas. A lotação comprovada delimita concursos federais. Autorizações podem permanecer com cargo e lotação não confirmados.
