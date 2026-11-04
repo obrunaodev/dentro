@@ -17,6 +17,7 @@ INSERT INTO ingestion_schema_versions VALUES (10,'atomic scoped listing handoffs
 INSERT INTO ingestion_schema_versions VALUES (11,'workspace-independent edition acquisition') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (12,'pinned listing refresh cycles') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (13,'version-specific isolated act checkpoints') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (14,'semantic materialization requirements') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_edition_requests (
     id TEXT PRIMARY KEY, resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key),
     source_id TEXT NOT NULL, record_key TEXT NOT NULL, record_revision BIGINT NOT NULL,
@@ -184,6 +185,11 @@ CREATE TABLE IF NOT EXISTS ingestion_resource_handoffs (
     desired_raw BIGINT NOT NULL, applied_raw BIGINT NOT NULL DEFAULT 0,
     cursor TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL,
     CHECK(desired_raw>=applied_raw)
+);
+CREATE TABLE IF NOT EXISTS ingestion_handoff_semantics (
+    resource_key TEXT PRIMARY KEY REFERENCES linked_resources(resource_key),
+    desired_generation BIGINT NOT NULL, applied_generation BIGINT NOT NULL DEFAULT 0,
+    CHECK(desired_generation>=applied_generation)
 );
 CREATE TABLE IF NOT EXISTS ingestion_projection_requests (
     workspace_id TEXT PRIMARY KEY REFERENCES contest_workspaces(id),

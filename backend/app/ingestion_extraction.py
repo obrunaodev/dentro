@@ -32,7 +32,8 @@ def reconcile_pdf(repo, job):
         from .ingestion_units import reconcile_isolated_act
         return reconcile_isolated_act(repo, job)
     if target['document']['media_type'] != 'application/pdf':
-        return _wait_for_handler(repo, job, 'owned_html_reconciliation_required')
+        from .ingestion_html import reconcile_html
+        return reconcile_html(repo, job)
     if plan['stage'] in ('complete', 'waiting'):
         return _cached_completion(repo, job, target['document'], plan)
     if job['kind'] != STAGE_KINDS[plan['stage']]:
@@ -178,9 +179,3 @@ def _handoff_stage(repo, job, stage):
         db.execute('''UPDATE worker_jobs SET kind=?,state='queued',attempts=attempts-1,
             lease_token=NULL,lease_until=NULL WHERE id=?''', (STAGE_KINDS[stage], job['id']))
     return Acknowledged('deferred')
-
-
-def _wait_for_handler(repo, job, reason):
-    with transaction(repo) as db:
-        execution = begin_association(repo, job, connection=db)
-        return continue_association(repo, job, execution['id'], 'ingestion_reconcile', reason, connection=db)

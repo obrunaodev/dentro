@@ -35,7 +35,11 @@ def download_owned_resource(repo, job):
     body = request_public(context['definition'], execution['input']['url'], fetcher=fetch,
                           permission=permission, limit=PDF_LIMIT, timeout=20)
     document = _archive_download(body, execution['input']['url'])
-    return complete_fetch(repo, job, execution['id'], document, permission_context=context)
+    projection = None
+    if document['media_type'] == 'text/html':
+        from .ingestion_html import scoped_html_projection
+        projection = scoped_html_projection(body, document['url'], context['definition']['config'].get('document', {}))
+    return complete_fetch(repo, job, execution['id'], document, projection=projection, permission_context=context)
 
 
 def _fetch_context(repo, job, url):

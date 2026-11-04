@@ -18,12 +18,19 @@ def request_handoff(db, repo, resource, revision, target):
     edition = db.execute('SELECT 1 FROM ingestion_edition_requests WHERE resource_key=? LIMIT 1', (resource,)).fetchone()
     if grant is None and edition is None:
         return
+    semantic = db.execute('SELECT semantic_generation FROM ingestion_resource_state WHERE resource_key=?', (resource,)).fetchone()[0]
+    previous = db.execute('SELECT desired_generation FROM ingestion_handoff_semantics WHERE resource_key=?', (resource,)).fetchone()
+    changed_semantics = previous is None or previous['desired_generation'] < semantic
+    db.execute('''INSERT INTO ingestion_handoff_semantics(resource_key,desired_generation) VALUES (?,?)
+        ON CONFLICT(resource_key) DO UPDATE SET desired_generation=excluded.desired_generation
+        WHERE ingestion_handoff_semantics.desired_generation<excluded.desired_generation''', (resource, semantic))
     payload = {'resource_key': resource, 'source_id': target['source_id'], '_ingestion_fence': target['_ingestion_fence']}
     db.execute('''INSERT INTO ingestion_resource_handoffs(resource_key,desired_raw,payload) VALUES (?,?,?)
         ON CONFLICT(resource_key) DO UPDATE SET desired_raw=excluded.desired_raw,cursor='',payload=excluded.payload
-        WHERE ingestion_resource_handoffs.desired_raw<excluded.desired_raw''', (resource, revision, encode(payload)))
+        WHERE ingestion_resource_handoffs.desired_raw<excluded.desired_raw OR ?''', (resource, revision, encode(payload), changed_semantics))
     row = db.execute('SELECT desired_raw,applied_raw FROM ingestion_resource_handoffs WHERE resource_key=?', (resource,)).fetchone()
-    if row['desired_raw'] > row['applied_raw']:
+    pending_semantics = db.execute('SELECT desired_generation>applied_generation FROM ingestion_handoff_semantics WHERE resource_key=?', (resource,)).fetchone()[0]
+    if row['desired_raw'] > row['applied_raw'] or pending_semantics:
         JobQueue(repo).enqueue('ingestion_materialize', 'resource_materialize:' + resource, payload, transaction=db)
 
 
@@ -34,6 +41,7 @@ def materialize_resource(repo, job):
         handoff = db.execute('SELECT * FROM ingestion_resource_handoffs WHERE resource_key=?', (resource,)).fetchone()
         if handoff is None:
             raise ValueError('Missing resource handoff')
+        semantic = db.execute('SELECT desired_generation FROM ingestion_handoff_semantics WHERE resource_key=?', (resource,)).fetchone()
         edition_cursor = handoff['cursor'].startswith('edition:')
         grants = [] if edition_cursor else db.execute('''SELECT * FROM ingestion_resource_grants WHERE resource_key=? AND active=1 AND id>?
             ORDER BY id LIMIT 32''', (resource, handoff['cursor'])).fetchall()
@@ -52,14 +60,18 @@ def materialize_resource(repo, job):
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        semantic_now = db.execute('SELECT desired_generation FROM ingestion_handoff_semantics WHERE resource_key=?' + suffix, (resource,)).fetchone()
         current = db.execute('SELECT * FROM ingestion_resource_handoffs WHERE resource_key=?' + suffix, (resource,)).fetchone()
         verify_lease(db, job)
-        latest = current['desired_raw'] != handoff['desired_raw'] or current['cursor'] != handoff['cursor']
+        semantic_changed = semantic_now is not None and (semantic is None or semantic_now['desired_generation'] != semantic['desired_generation'])
+        latest = current['desired_raw'] != handoff['desired_raw'] or current['cursor'] != handoff['cursor'] or semantic_changed
         continuation = latest or len(grants) + len(editions) == 32
         cursor = (current['cursor'] if latest else 'edition:' + editions[-1]['id'] if continuation and editions
                   else grants[-1]['id'] if continuation else '')
         db.execute('UPDATE ingestion_resource_handoffs SET cursor=?,applied_raw=? WHERE resource_key=?',
                    (cursor, current['applied_raw'] if continuation else current['desired_raw'], resource))
+        if not continuation and semantic_now is not None:
+            db.execute('UPDATE ingestion_handoff_semantics SET applied_generation=desired_generation WHERE resource_key=?', (resource,))
         db.execute('''UPDATE worker_jobs SET state=?,payload=?,attempts=?,available_at=?,lease_token=NULL,lease_until=NULL,
             updated_at=? WHERE id=?''', ('queued' if continuation else 'succeeded', current['payload'], 0 if continuation else job['attempts'],
                 int(time.time()), int(time.time()), job['id']))

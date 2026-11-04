@@ -1,6 +1,6 @@
 # Concurso ingestion v2 — implementation progress
 
-Status on 2026-11-04: **R1 primitives, bounded R2 indexing and part of R3 implemented and tested locally; the redesigned crawler is not activated.** This is a progress receipt for the [specification](../specs/concurso-ingestion-v2.md), not acceptance of all five releases.
+Status on 2026-11-04: **partial R1–R4 foundations and consumers implemented and tested locally; the redesigned crawler is not activated.** This is a progress receipt for the [specification](../specs/concurso-ingestion-v2.md), not acceptance of all five releases.
 
 ## Implemented
 
@@ -249,14 +249,35 @@ The PostgreSQL-enabled command `python -m unittest test_ingestion_units test_ing
 
 The strongest alternative was exposing every cached page of the edition to each admitted act. It was rejected because identical downloaded bytes do not grant one concurso access to neighbouring acts. These boundaries are backend-only; the v2 browser/chat integration is still pending.
 
+### Combined ingestion regression
+
+Before the HTML projection changes, `python -m unittest discover -s backend/tests -p 'test_ingestion*.py' -v`, with disposable PostgreSQL enabled, reported:
+
+```text
+Ran 333 tests in 122.569s
+OK (skipped=1)
+```
+
+The single skip requires the separate CPU Docling image and models; that consumer passed the offline image smoke recorded above. PostgreSQL cases were configured and executed. The database was recreated by restarting only the disposable tmpfs test container after confirming no test consumers remained; no application database was reset.
+
+### Declared HTML semantics and reconciliation
+
+Schema version 14 tracks semantic materialization requirements independently of raw revisions. Owned HTML downloads can now compute an immutable projection from a declared, unique document body. Outside-body navigation changes retain new raw evidence without repeating reconciliation; changed dates, tables, issuer content, meaningful link/query order or projection policy create a new semantic requirement. Empty, missing or ambiguous body selectors fail rather than looking unchanged. Unconfigured HTML remains a conservative raw input and waits for a declared reader.
+
+Publication headers and footers inside the declared body remain content: they can contain the issuer or legal publication date. Visible text preserves inline numeric fragments and table boundaries. Links remain ordered evidence; this projection does not grant ownership of or fetch its outgoing targets. Positive contest-container inspection and incremental child admission remain separate pending work.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_html test_ingestion_downloads test_ingestion_fetch -v` reported `Ran 27 tests in 10.219s — OK` before the final aligned semantic/handoff lock order. Its final rerun reported `Ran 27 tests in 9.999s — OK`. The tests include a semantic policy change with identical raw bytes, ensuring that an already-applied raw revision cannot suppress a genuinely new reconciliation requirement.
+
+The strongest alternative was stripping guessed volatile fields from the entire HTML page. It was rejected because dates, signed links and identifiers can be legally relevant. The new normalization uses an explicit body boundary, retains unknown attributes conservatively, and never broadens network authority.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |
 | --- | --- |
 | R1 integration | Complete proven legacy association consolidation and its race tests. Keep ambiguous legacy inventories unresolved. |
-| R2 | Connect deterministic authority and reader/coverage state to dispatch and administration; execute bounded inspections and resumable gazette indexing; verify live source families. |
+| R2 | Connect deterministic authority and reader/coverage state to source dispatch and administration; implement unresolved-record/container inspections and live source-family canaries. Gazette acquisition/indexing now have tested consumers. |
 | R3 | Connect identity, ownership and scoped lifecycle policies to the full ingestion/projection chain and service/API fixtures. |
-| R4 | Wire production handlers and all finite CPU stages to the tested admission/watchdog primitives; add historical frontiers, incremental scans and integrated recovery. |
+| R4 | Complete incremental link scans, qualified fetch/handoff repair, whole-request network deadlines/rate limits, runtime recovery integration and the integrated throughput/recall benchmark. CPU stage consumers and historical frontiers now have local tests. |
 | R5 | Browser/API visibility, official canaries, complete migration/rollback rehearsal and controlled activation. |
 
 No nationwide completeness, processing ETA, end-to-end catalog correctness or full acceptance-test pass is asserted by this receipt. Existing services continue to use their current configuration until a separately verified cutover.
