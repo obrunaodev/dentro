@@ -36,6 +36,18 @@ test('explains quarantine, separate vision waits, and automatic storage backpres
     { extraction: { statuses: [], failed_jobs: 0 } })), '');
 });
 
+test('explains blocked ingestion sources without asking users to fix crawler infrastructure', () => {
+  const { IngestionBlocks } = loadTypeScript(path.join(__dirname, '../src/regional-settings.tsx'));
+  const blocks = [{ source_id: 'one', label: 'Diário oficial', url: 'https://official.example/journal',
+    category: 'reader', checked_at: 100 }];
+  const markup = renderToStaticMarkup(React.createElement(IngestionBlocks, { blocks }));
+  assert.match(markup, /Fontes sem coleta ativa · 1/);
+  assert.match(markup, /Diário oficial/);
+  assert.match(markup, /O leitor desta fonte ainda não está pronto/);
+  assert.match(markup, /ainda não contam como pesquisadas/);
+  assert.equal(renderToStaticMarkup(React.createElement(IngestionBlocks, { blocks: [] })), '');
+});
+
 const state = (code, cities = []) => ({ code, name: code, cities });
 const city = id => ({ id, name: `Cidade ${id}` });
 const research = { branches: ['legislative', 'judiciary'], search_terms: ['expressão de busca'], role_terms: ['cargo escolhido'] };

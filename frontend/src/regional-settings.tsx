@@ -127,5 +127,25 @@ function ResearchProgress({ onUpdated }: { onUpdated?: () => void }) {
     return () => { active = false; window.clearInterval(timer); };
   }, [onUpdated]);
   const labels: Record<string, string> = { not_started: 'Aguardando busca', queued: 'Seleção de fontes na fila', running: 'Agente verificando fontes oficiais', succeeded: 'Seleção inicial concluída; coleta e verificação continuam em segundo plano', dead: 'Falha na seleção de fontes; use Buscar atualizações para tentar novamente', cancelled: 'Pesquisa alterada; aguardando a nova seleção' };
-  return <p role="status">{error || (status ? `${labels[status.state] || status.state} · ${status.source_count} fontes ativas · ${status.pending_sources} fontes aguardando comprovação automática · ${status.unreadable_sources} fontes ainda sem leitura pelo crawler` : 'Consultando andamento…')}</p>;
+  return <><p role="status">{error || (status ? `${labels[status.state] || status.state} · ${status.source_count} fontes selecionadas · ${status.pending_sources} fontes aguardando comprovação automática · ${status.unreadable_sources} fontes ainda sem leitura pelo crawler` : 'Consultando andamento…')}</p>
+    <IngestionBlocks blocks={status?.ingestion_blocks || []} /></>;
+}
+
+/** Explain why selected sources cannot currently enter the new collection workflow. */
+export function IngestionBlocks({ blocks }: { blocks: NonNullable<Awaited<ReturnType<typeof api.researchStatus>>['ingestion_blocks']> }) {
+  if (!blocks.length) return null;
+  const reasons: Record<string, string> = {
+    reader: 'O leitor desta fonte ainda não está pronto para enumerar as publicações.',
+    authority: 'A relação desta fonte com o órgão oficial ainda não está comprovada.',
+    registry: 'A fonte ainda não está vinculada ao cadastro oficial.',
+    route: 'A coleta desta fonte está pausada ou aguardando ativação.',
+    other: 'A coleta desta fonte depende de uma correção técnica.',
+  };
+  return <details><summary>Fontes sem coleta ativa · {blocks.length}</summary>
+    <p>Essas fontes ainda não contam como pesquisadas. O sistema precisa resolver as pendências técnicas antes de consultá-las.</p>
+    {blocks.map(block => <div className="run-row" key={block.source_id}>
+      <strong>{block.label}</strong><a href={block.url} target="_blank" rel="noreferrer">Fonte oficial ↗</a>
+      <p>{reasons[block.category] || reasons.other}</p>
+    </div>)}
+  </details>;
 }

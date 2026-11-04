@@ -288,6 +288,12 @@ Shared resource requests now retain a newer freshness floor while a fetch is pen
 
 The PostgreSQL-enabled command `python -m unittest test_ingestion_fetch test_ingestion_downloads test_ingestion_html -v` reported `Ran 31 tests in 13.148s — OK`. The strongest alternative was treating any pending fetch as sufficient; it was rejected because a response started before the newer request cannot prove it satisfies that request.
 
+## Account-scoped blocked-source visibility
+
+The account research-status API now returns scheduler blockers only for the account's selected sources. The regional settings screen names each affected official source and explains in Portuguese whether its reader, authority, registry connection or collection route is blocking collection. It does not claim those sources were searched or ask the user to repair the crawler. This is a narrow source-status view; the complete v2 coverage and processing dashboard remains unfinished.
+
+The backend command `python -m unittest test_research_workflow test_ingestion_listing -v` reported `Ran 32 tests in 11.281s — OK`, including account-isolation coverage and PostgreSQL listing fixtures. `npm test` reported `# pass 48` and `# fail 0`; `npm run build` reported `✓ built in 124ms`. These are local tests and build results, not browser evidence or deployment. The strongest alternative was exposing raw internal error strings; it was rejected because they do not explain the problem clearly and can expose implementation details.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |

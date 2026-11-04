@@ -39,8 +39,29 @@ def research_status(repo, owner):
     return {'state': job['state'] if job else 'not_started', 'source_count': len(sources),
             'pending_sources': sum(entry['authority_status'] == 'pending' for entry in entries),
             'unreadable_sources': sum(entry['authority_status'] != 'pending' and entry['definition'] is None for entry in entries),
+            'ingestion_blocks': _selected_ingestion_blocks(repo, sources),
             'last_error': job['last_error'] if job else None,
             'updated_at': job['updated_at'] if job else None}
+
+
+def _selected_ingestion_blocks(repo, sources):
+    selected = {source['id']: source for source in sources}
+    blocks = []
+    with repo.connection() as db:
+        ids = list(selected)
+        for offset in range(0, len(ids), 500):
+            batch = ids[offset:offset + 500]
+            rows = db.execute('SELECT source_id,reason,updated_at FROM ingestion_dispatch_blocks WHERE source_id IN ('
+                              + ','.join('?' for _ in batch) + ')', tuple(batch)).fetchall()
+            for row in rows:
+                reason = row['reason']
+                category = ('reader' if 'reader' in reason.lower() else 'authority' if 'authority' in reason.lower()
+                            else 'registry' if 'registry identity' in reason.lower() else 'route' if 'route' in reason.lower()
+                            else 'other')
+                source = selected[row['source_id']]
+                blocks.append({'source_id': row['source_id'], 'label': source['label'],
+                               'url': source['url'], 'category': category, 'checked_at': row['updated_at']})
+    return sorted(blocks, key=lambda item: (item['label'], item['source_id']))
 
 
 def matching_sources(repo, preferences, authority=('seeded', 'approved', 'pending')):

@@ -114,6 +114,22 @@ class ResearchWorkflowTest(unittest.TestCase):
         self.assertEqual(select_research_sources(self.repo, self.queue.claim(['research']))['source_count'], 0)
         self.assertEqual(self.repo.get_collection_sources(self.owner), [])
 
+    def test_ingestion_blocks_only_include_selected_sources_for_each_account(self):
+        from app.collection import configured_targets
+        self.repo.set_collection_sources(self.owner, [self.entry['definition']])
+        source, = configured_targets(self.repo, self.owner)
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO ingestion_dispatch_blocks VALUES (?,?,?)',
+                       (source['id'], 'Listing requires a verified enumeration reader', 100))
+            db.execute('INSERT INTO ingestion_dispatch_blocks VALUES (?,?,?)',
+                       ('another-source', 'Publisher authority is unresolved or revoked', 101))
+        other = self.repo.create_user('other-owner', 'testing')
+        self.repo.set_region_preferences(other, self.repo.get_region_preferences(self.owner))
+        result = research_status(self.repo, self.owner)['ingestion_blocks']
+        self.assertEqual(result, [{'source_id': source['id'], 'label': source['label'], 'url': source['url'],
+                                   'category': 'reader', 'checked_at': 100}])
+        self.assertEqual(research_status(self.repo, other)['ingestion_blocks'], [])
+
     def test_failed_candidate_batch_does_not_starve_later_candidates(self):
         registry = SourceRegistry(self.repo)
         for index in range(11):
