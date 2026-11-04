@@ -23,14 +23,19 @@ def request_fetch(repo, resource_key, source_id, freshness_floor, force=False, c
         if not force and state['checked_at'] >= freshness_floor and state['raw_revision'] > 0:
             return state['desired_fetch']
         dirty = state['desired_fetch'] > state['completed_fetch']
-        generation = state['desired_fetch'] + (1 if force or not dirty else 0)
+        job = db.execute('SELECT state FROM worker_jobs WHERE job_key=?', ('ingestion_fetch:' + resource_key,)).fetchone()
+        newer = freshness_floor > state['freshness_floor']
+        fresh = force or not dirty or dirty and newer and job is not None and job['state'] == 'running'
+        generation = state['desired_fetch'] + int(fresh)
         target = {'resource_key': resource_key, 'source_id': source_id, '_ingestion_fence': fence}
-        if force or not dirty:
+        if fresh:
             db.execute('''UPDATE ingestion_resource_state SET desired_fetch=?,freshness_floor=?,fetch_input=?
                 WHERE resource_key=?''', (generation, max(freshness_floor, state['freshness_floor']), encode(target), resource_key))
         else:
             target = json.loads(state['fetch_input'])
-        _schedule_fetch(db, repo, target, fresh=force or not dirty)
+            if newer:
+                db.execute('UPDATE ingestion_resource_state SET freshness_floor=? WHERE resource_key=?', (freshness_floor, resource_key))
+        _schedule_fetch(db, repo, target, fresh=fresh)
     return generation
 
 

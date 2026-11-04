@@ -44,6 +44,28 @@ class FetchAssertions:
         complete_fetch(self.repo, job, execution['id'], self.fetch_document('A'))
         self.assertEqual(self.row('ingestion_resource_state', 'resource_key', self.resource)['raw_revision'], 1)
 
+    def test_newer_freshness_floor_during_fetch_requires_another_check(self):
+        request_fetch(self.repo, self.resource, 'source', 1)
+        job = self.queue.claim(['ingestion_fetch'])
+        execution = begin_fetch(self.repo, job)
+        self.assertEqual(request_fetch(self.repo, self.resource, 'source', 2), 2)
+        self.assertEqual(request_fetch(self.repo, self.resource, 'source', 2), 2)
+        self.assertEqual(complete_fetch(self.repo, job, execution['id'], self.fetch_document('A')), Acknowledged('superseded'))
+        following = self.queue.claim(['ingestion_fetch'])
+        latest = begin_fetch(self.repo, following)
+        self.assertEqual((latest['generation'], latest['input']['freshness_floor']), (2, 2))
+        self.assertEqual(complete_fetch(self.repo, following, latest['id'], self.fetch_document('A')), Acknowledged('succeeded'))
+        self.assertIsNone(self.queue.claim(['ingestion_fetch']))
+
+    def test_newer_freshness_floor_before_fetch_coalesces_into_same_check(self):
+        self.assertEqual(request_fetch(self.repo, self.resource, 'source', 1), 1)
+        self.assertEqual(request_fetch(self.repo, self.resource, 'source', 2), 1)
+        job = self.queue.claim(['ingestion_fetch'])
+        execution = begin_fetch(self.repo, job)
+        self.assertEqual((execution['generation'], execution['input']['freshness_floor']), (1, 2))
+        complete_fetch(self.repo, job, execution['id'], self.fetch_document('A'))
+        self.assertIsNone(self.queue.claim(['ingestion_fetch']))
+
     def test_expired_fetch_cannot_replace_current_bytes(self):
         request_fetch(self.repo, self.resource, 'source', 1)
         old = self.queue.claim(['ingestion_fetch'])

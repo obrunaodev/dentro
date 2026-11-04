@@ -282,6 +282,12 @@ The ordinary scheduler now requests both current and historical typed listings f
 
 Schema version 15 adds the dispatch-block table. The PostgreSQL-enabled command `python -m unittest test_durable_workers test_ingestion_listing test_ingestion_contracts -v` reported `Ran 80 tests in 29.527s — OK`. Tests exercise actual scheduler dispatch, forced refresh while a listing runs, and a reader that becomes unready and later recovers. The strongest alternative was silently dispatching legacy collection for an unready v2 source; it was rejected because that could bypass the v2 ownership and evidence boundaries.
 
+## Resource freshness floor
+
+Shared resource requests now retain a newer freshness floor while a fetch is pending. If the older fetch is already running, one newer check remains queued; if no fetch has started, both demands coalesce into one check. This fixes the fetch-state primitive only: listing refreshes do not yet enumerate and request checks for all existing linked resources.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_fetch test_ingestion_downloads test_ingestion_html -v` reported `Ran 31 tests in 13.148s — OK`. The strongest alternative was treating any pending fetch as sufficient; it was rejected because a response started before the newer request cannot prove it satisfies that request.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |
