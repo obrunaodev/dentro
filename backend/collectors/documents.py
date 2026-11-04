@@ -319,8 +319,11 @@ def read_document(source, url, context=None, discovered_from=None, timeout=10):
         from .form_protocol import form_document
         body, transport_evidence = form_document(definition, context.get('form_publication'))
     else:
-        body = (fetch(url, timeout=timeout, limit=limit) if definition is None
-                else request_public(definition, url, fetcher=fetch, timeout=timeout, limit=limit))
+        options = {}
+        if definition is not None and any(key in definition['config'] for key in ('record_reader', 'record_mapping')):
+            options['permission'] = {'roots': [root for root, _ in _publisher_roots(source, context)], 'exact': [url]}
+        body = (fetch(url, timeout=timeout, limit=limit, **options) if definition is None
+                else request_public(definition, url, fetcher=fetch, timeout=timeout, limit=limit, **options))
     if hasattr(body, 'http_evidence'):
         transport_evidence.append({'protocol': 'https', **body.http_evidence})
     if hasattr(body, 'browser_evidence'):

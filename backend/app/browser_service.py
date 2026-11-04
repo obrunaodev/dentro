@@ -15,10 +15,16 @@ _session = Lock()
 
 class RenderRequest(BaseModel):
     url: str = Field(min_length=1, max_length=8192)
+    permission: dict | None = None
 
 
-def _bounded_render(url):
-    process = subprocess.Popen([sys.executable, '-m', 'browser_runtime', url],
+def _bounded_render(url, permission=None):
+    command = [sys.executable, '-m', 'browser_runtime', url]
+    if permission is not None:
+        from collectors.namespaces import validate_permission
+        validate_permission(permission)
+        command.append(json.dumps(permission))
+    process = subprocess.Popen(command,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
     try:
         output, error = process.communicate(timeout=55)
@@ -41,10 +47,10 @@ def render(body: RenderRequest):
         raise HTTPException(503, 'Browser worker is busy; retry the queued document')
     try:
         try:
-            result = _bounded_render(body.url)
+            result = _bounded_render(body.url, body.permission)
         except (OSError, ValueError) as error:
             raise HTTPException(502, str(error)[:300]) from error
-        return {key: result[key] for key in ('url', 'html', 'elapsed_seconds', 'hosts')}
+        return {key: result[key] for key in ('url', 'html', 'elapsed_seconds', 'hosts', 'permission_fingerprint') if key in result}
     finally:
         _session.release()
 

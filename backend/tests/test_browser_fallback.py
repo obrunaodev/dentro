@@ -5,8 +5,11 @@ import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest.mock import patch
 
-from browser_runtime import public_address
+from browser_runtime import public_address, _route_public_request
 from collectors.browser_client import render_application_shell
+from collectors.namespaces import permission_fingerprint
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 
 class RenderHandler(BaseHTTPRequestHandler):
@@ -63,3 +66,21 @@ class BrowserFallbackTest(unittest.TestCase):
         self.assertFalse(public_address('http://publisher.example.org/'))
         with patch('browser_runtime.socket.getaddrinfo', return_value=[(2, 1, 6, '', ('10.0.0.1', 443))]):
             self.assertFalse(public_address(self.url))
+
+    def test_scoped_browser_requires_the_worker_to_acknowledge_its_grants(self):
+        permission = {'roots': ['https://publisher.example.org/concursos'], 'exact': []}
+        body = b'<html><script></script></html>'
+        with self.assertRaisesRegex(ValueError, 'acknowledge'):
+            render_application_shell(self.url, body, 10000, permission)
+        self.server.result['permission_fingerprint'] = permission_fingerprint(permission)
+        self.assertIn(b'/edital.pdf', render_application_shell(self.url, body, 10000, permission))
+        self.assertEqual(self.server.requests[-1]['permission'], permission)
+
+    def test_browser_intercepts_sibling_documents_and_xhr_before_network(self):
+        permission = {'roots': ['https://publisher.example.org/orgao-a'], 'exact': []}
+        for kind in ('document', 'xhr', 'fetch'):
+            route = Mock(request=SimpleNamespace(url='https://publisher.example.org/orgao-b', resource_type=kind))
+            with patch('browser_runtime.socket.getaddrinfo', return_value=[(2, 1, 6, '', ('8.8.8.8', 443))]):
+                _route_public_request(route, [], 'publisher.example.org', permission)
+            route.abort.assert_called_once()
+            route.continue_.assert_not_called()

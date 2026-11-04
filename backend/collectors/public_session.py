@@ -26,7 +26,7 @@ def request_public(source, url, *, fetcher, headers=None, **options):
     if not permitted_listing(source, session['url']):
         raise ValueError('Public session endpoint is outside the source allowlist')
     for attempt in range(2):
-        token = _public_token(session, fetcher, refresh=attempt == 1)
+        token = _public_token(session, fetcher, refresh=attempt == 1, permission=options.get('permission'))
         try:
             return fetcher(url, headers={**(headers or {}), 'Authorization': 'Bearer ' + token}, **options)
         except HTTPError as exc:
@@ -35,14 +35,15 @@ def request_public(source, url, *, fetcher, headers=None, **options):
             exc.close()
 
 
-def _public_token(session, fetcher, refresh):
+def _public_token(session, fetcher, refresh, permission=None):
     key = (session['url'], session['token_path'])
     with _lock:
         cached = _tokens.get(key)
         if cached is not None and not refresh and time.monotonic() - cached[0] < 300:
             _tokens.move_to_end(key)
             return cached[1]
-    body = fetcher(session['url'], data=b'{}', headers={'Content-Type': 'application/json'}, timeout=30)
+    options = {'permission': permission} if permission is not None else {}
+    body = fetcher(session['url'], data=b'{}', headers={'Content-Type': 'application/json'}, timeout=30, **options)
     token = field_at(json.loads(body), session['token_path'], required=True)
     if not isinstance(token, str) or not 1 <= len(token) <= 16384 or any(ord(char) < 33 or ord(char) > 126 for char in token):
         raise ValueError('Anonymous portal returned an invalid session token')

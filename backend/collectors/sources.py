@@ -23,12 +23,20 @@ LIMIT = 5 * 1024 * 1024
 PDF_LIMIT = 25 * 1024 * 1024
 
 class SafeRedirect(HTTPRedirectHandler):
+    def __init__(self, permission=None):
+        super().__init__()
+        self.permission = permission
+
     def redirect_request(self, request, fp, code, msg, headers, new_url):
         target = urlsplit(new_url)
         # Some publishers emit an obsolete HTTP Location; retry the same host over TLS only.
         if target.scheme == 'http' and target.hostname == urlsplit(request.full_url).hostname and target.port is None:
             new_url = urlunsplit(target._replace(scheme='https'))
         new_url = transport_url(new_url)
+        if self.permission is not None:
+            from .namespaces import permitted_request
+            if not permitted_request(new_url, self.permission):
+                raise ValueError('Redirect is outside its evidenced URL namespace')
         old, new = urlparse(request.full_url), urlparse(new_url)
         from .banks import public_url
         # Redirects are observed links too; the connection handler rejects private DNS answers.
@@ -40,33 +48,42 @@ class SafeRedirect(HTTPRedirectHandler):
         return super().redirect_request(request, fp, code, msg, headers, new_url)
 
 
-def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, cookie_jar=None):
+def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, cookie_jar=None, permission=None):
     """Download an HTTPS response within an explicitly supported size limit."""
     if limit not in (LIMIT, PDF_LIMIT):
         raise ValueError("Unsupported download limit")
     if cookie_jar is not None and not isinstance(cookie_jar, CookieJar):
         raise ValueError('Invalid anonymous cookie jar')
     url = transport_url(url)
+    if permission is not None:
+        from .namespaces import validate_permission, permitted_request
+        validate_permission(permission)
+        if not permitted_request(url, permission):
+            raise ValueError('Request is outside its evidenced URL namespace')
     request = Request(url, data=data, headers={
         'User-Agent': os.environ.get('DENTRO_CRAWLER_USER_AGENT', 'Mozilla/5.0 (compatible; DentroCrawler/1.0)'),
         'Accept': 'text/html,application/json,application/pdf;q=0.9,*/*;q=0.8', **(headers or {})})
     from .banks import public_url
     if not public_url(url):
         raise ValueError('Source URL is not public HTTPS')
-    handlers = [SafeRedirect(), PublicHTTPSHandler()]
+    handlers = [SafeRedirect(permission), PublicHTTPSHandler()]
     if cookie_jar is not None:
         handlers.append(HTTPCookieProcessor(cookie_jar))
     try:
         from .http_cache import revalidated_get, read_http_body
         if cookie_jar is None:
             body = revalidated_get(build_opener(*handlers), request, timeout, limit)
+            if permission is not None and not permitted_request(body.http_evidence['final_url'], permission):
+                raise ValueError('Cached response is outside its evidenced URL namespace')
             if data is None and not headers:
                 from .browser_client import render_application_shell
-                return render_application_shell(url, body, limit)
+                return render_application_shell(url, body, limit, permission=permission)
             return body
         with build_opener(*handlers).open(request, timeout=timeout) as response:
             if urlparse(response.geturl()).scheme != 'https':
                 raise ValueError('Source redirected away from HTTPS')
+            if permission is not None and not permitted_request(response.geturl(), permission):
+                raise ValueError('Response is outside its evidenced URL namespace')
             return read_http_body(response, limit)
     except HTTPException as exc:
         raise URLError(exc) from exc
@@ -261,7 +278,11 @@ def _listing_page(source, current):
         return source['url'], body, parsed, metadata
     from .public_session import request_public
     url, data, headers = request_for(source, request_cursor)
-    body = request_public(source, url, fetcher=fetch, data=data, headers=headers)
+    options = {}
+    if any(key in source['config'] for key in ('record_reader', 'record_mapping')):
+        from .authority import configured_publisher_roots
+        options['permission'] = {'roots': [root for root, _ in configured_publisher_roots(source)], 'exact': []}
+    body = request_public(source, url, fetcher=fetch, data=data, headers=headers, **options)
     parser = {'html': parse_html, 'json': parse_json, 'spreadsheet': parse_spreadsheet}[source['adapter']]
     parsed, metadata = parser(body, source, url)
     return url, body, parsed, metadata
@@ -310,6 +331,7 @@ def _listing(source, result, cursor, page_limit):
             failure = 'Página ' + str(current['page']) + ': ' + type(exc).__name__
             break
         pages.append({'url': url, 'sha256': digest, 'archive_key': key, 'page': current['page'],
+                      'request_cursor': dict(current),
                       'observations': len(parsed), 'publisher_count': metadata.get('count'),
                       'publisher_total': metadata.get('total'), 'next_cursor': following})
         if hasattr(body, 'http_evidence'):
@@ -385,8 +407,8 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
             observation['retain_documents'] = observation['url'] in (followed_urls or [])
         if document_limit and len(observations) > document_limit and 'listing_cache' not in cursor:
             cursor['listing_cache'] = _retain_listing_batch(source_id, result, observations, cursor)
-        processable_indices = [index for index, item in enumerate(observations)
-                               if item.get('record_type') not in ('navigation', 'listing', 'unresolved')]
+        # Typed records cross the durable inspection/admission boundary before any document work.
+        processable_indices = [index for index, item in enumerate(observations) if 'record_type' not in item]
         processable = [observations[index] for index in processable_indices]
         result['document_batch'] = enrich_batch(source_id, processable, document_offset, document_limit,
                                                  document_retry_after, linked_document_offsets, discovery_cursors)
@@ -396,7 +418,7 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
         if inventory_only:
             from .documents import permitted_url
             for item in observations:
-                if (item.get('record_type') in ('navigation', 'listing', 'unresolved') or item.get('scope_excluded')
+                if ('record_type' in item or item.get('scope_excluded')
                         or not permitted_url(source_id, item.get('document_url', item['url']))):
                     continue
                 if retained_cursors and item['url'] in retained_cursors:

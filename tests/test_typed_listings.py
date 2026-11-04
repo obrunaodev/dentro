@@ -94,6 +94,15 @@ class TypedListingTest(unittest.TestCase):
         self.assertEqual(second['search_batch']['blocked'], 'pagination_unproven')
         self.assertEqual(len(second['observations']), 1)
 
+    def test_typed_listing_cannot_bypass_document_admission(self):
+        body = ('<main>' + self.card() + '<span class="end">Fim</span></main>').encode()
+        with tempfile.TemporaryDirectory() as folder, patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder}), \
+                patch('backend.collectors.sources.fetch', return_value=body) as requests:
+            result = collect(self.source['id'], document_limit=10)
+        self.assertEqual(requests.call_count, 1)
+        self.assertNotIn('documents', result['observations'][0])
+        self.assertNotIn('discovery_cursor', result['observations'][0])
+
     def test_ignored_daily_date_filter_retains_a_gap_without_advancing_the_day(self):
         config = {**self.config, 'date_partition': 'day', 'request': {'query': {'date': '{publication_date}'}}}
         source = register_source(self.source['url'], config=config)

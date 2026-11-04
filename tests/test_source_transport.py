@@ -39,6 +39,29 @@ class SourceTransportTest(unittest.TestCase):
             with self.subTest(target=target), self.assertRaises(ValueError):
                 SafeRedirect().redirect_request(request, None, 302, 'Found', {}, target)
 
+    def test_scoped_redirect_cannot_enter_a_sibling_institution_or_tenant(self):
+        permission = {'roots': ['https://publisher.org.br/orgao-a?entity=A'], 'exact': []}
+        handler = SafeRedirect(permission)
+        request = Request('https://publisher.org.br/orgao-a/list?entity=A')
+        for target in ('https://publisher.org.br/orgao-b?entity=A', 'https://publisher.org.br/orgao-ab?entity=A',
+                       'https://publisher.org.br/orgao-a?entity=B'):
+            with self.subTest(target=target), self.assertRaisesRegex(ValueError, 'namespace'):
+                handler.redirect_request(request, None, 302, 'Found', {}, target)
+        redirected = handler.redirect_request(request, None, 302, 'Found', {},
+                                               'https://publisher.org.br/orgao-a/next?entity=A')
+        self.assertIn('/orgao-a/next', redirected.full_url)
+
+    def test_cached_response_cannot_reuse_a_formerly_broad_redirect(self):
+        permission = {'roots': ['https://publisher.org.br/orgao-a'], 'exact': []}
+        opener = MagicMock()
+        response = opener.open.return_value.__enter__.return_value
+        response.geturl.return_value = 'https://publisher.org.br/orgao-b'
+        response.status, response.headers = 200, {'Cache-Control': 'no-store'}
+        response.read.return_value = b'unrelated institution'
+        with patch('backend.collectors.sources.build_opener', return_value=opener):
+            with self.assertRaisesRegex(ValueError, 'Cached response'):
+                fetch('https://publisher.org.br/orgao-a', permission=permission)
+
     def test_observed_trf1_path_encodes_spaces_and_utf8_once(self):
         encoded = transport_url(TRF1_PDF)
         self.assertEqual(encoded, 'https://www.trf1.jus.br/trf1/conteudo/DICAP/10.06.2025%20-%20MODELO%20TERMO%20DE%20ADES%C3%83O%20EDITAL%20OFERECIMENTO%20DE%20VAGAS.pdf')
