@@ -179,3 +179,49 @@ work completed since deployment. The isolated test database was stopped.
 Increasing queue limits or worker counts was considered and rejected because
 neither reconciles an exhausted dependency with the document/session waiting on
 it. Source discovery fixes and extraction model changes are separate work.
+
+### Discovery and PDF verification correction — 2026-11-03
+
+Worker release `85b22f5` is deployed. Discovery now matches institution labels
+without accents and continues researching due locations that already have a
+known gazette. Discovery version 2 restarts saved website roots once while
+preserving provider cooldowns; institution inventory version 5 refreshes its
+directory scans. A known gazette still does not mean complete institutional
+coverage.
+
+HTTP collection rejects unsolicited partial responses, mismatched content
+lengths and raw PDFs without a trailing EOF marker. Invalid old PDF cache entries
+are fetched again. Secondary PDF-parser failures now reject that extraction
+candidate and allow the existing fallback stages to run.
+
+Vision verification version 2 can independently corroborate numbers missing from
+full-page OCR using bounded, 600-dpi word crops. Native PDF text, Poppler geometry
+and crop OCR must agree; the original confidence threshold remains unchanged.
+Real saved-output replay rejected both incorrect model transcriptions and
+accepted the correct transcription. This did not deploy Strata or change model
+weights. Three complete legacy PDFs also passed first-page extraction checks;
+this is not verification of every page in those files.
+
+The final broad suite passed 223 tests and reported three pre-existing
+`RegistryNotInitialized` fixture errors, independently reproduced on release
+`42daa41`. The transport/CMS suite reported `Ran 19 tests` / `OK`.
+
+Eleven truncated files were queued for replacement through normal download jobs;
+none had completed replacement at the last observation. Storage pressure was
+not blocking them: 306 pending contest documents against a 5,000-document limit.
+The download queue contained 457 contest downloads and was completing older jobs.
+Three complete legacy files outside active workspaces remain retained without
+new deep-processing jobs. One production vision page passed version 2 and
+another remained rejected. Discovery version 2 had completed 32 target updates.
+These observations do not certify nationwide coverage or completed repair work.
+
+All 23 updated worker containers were running. All 76 protected containers kept
+their prior configuration, PID and running/stopped state; saved user preferences
+were unchanged. API, inference and model services were not upgraded. BH Maps
+remained stopped. Maintenance receipts, rollback image settings and test logs are
+under `/home/iaia/dentro-maintenance/discovery-verification-fixes`; the durable
+repair receipt is `/data/maintenance/discovery-verification-fixes/recovery.json`.
+
+Lowering verification thresholds or increasing queue limits was rejected because
+neither establishes that extracted numbers are correct or fixes incomplete HTTP
+responses.
