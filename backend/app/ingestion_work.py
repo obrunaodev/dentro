@@ -43,6 +43,8 @@ def request_association(repo, workspace_id, resource_key, unit_key, context, pro
                 input_fingerprint=?,state=CASE WHEN state='running' THEN state ELSE 'ready' END,
                 attempts=0,reason=NULL,updated_at=? WHERE id=?''', (encode(target), identity(effective), now, association_id))
             _schedule(db, repo, association_id, target, fresh=True)
+            db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
+                ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (canonical,))
     return association_id
 
 

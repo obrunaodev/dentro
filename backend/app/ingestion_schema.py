@@ -11,6 +11,7 @@ INSERT INTO ingestion_schema_versions VALUES (4,'bounded native gazette indexing
 INSERT INTO ingestion_schema_versions VALUES (5,'typed evidence and edition identity') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (6,'record-qualified document ownership') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (7,'durable fair CPU admission') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (8,'coalesced resource handoffs') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_routes (
     id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK(mode IN ('legacy','shadow','v2','paused')),
     epoch BIGINT NOT NULL CHECK(epoch>0), receipt TEXT NOT NULL, updated_at BIGINT NOT NULL
@@ -154,6 +155,12 @@ CREATE TABLE IF NOT EXISTS ingestion_resource_grants (
     payload TEXT NOT NULL, active INTEGER NOT NULL CHECK(active IN (0,1)), updated_at BIGINT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ingestion_grant_resource ON ingestion_resource_grants(resource_key,active,workspace_id);
+CREATE TABLE IF NOT EXISTS ingestion_resource_handoffs (
+    resource_key TEXT PRIMARY KEY REFERENCES linked_resources(resource_key),
+    desired_raw BIGINT NOT NULL, applied_raw BIGINT NOT NULL DEFAULT 0,
+    cursor TEXT NOT NULL DEFAULT '', payload TEXT NOT NULL,
+    CHECK(desired_raw>=applied_raw)
+);
 CREATE TABLE IF NOT EXISTS ingestion_projection_requests (
     workspace_id TEXT PRIMARY KEY REFERENCES contest_workspaces(id),
     desired_generation BIGINT NOT NULL, applied_generation BIGINT NOT NULL DEFAULT 0,

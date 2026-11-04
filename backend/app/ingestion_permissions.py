@@ -3,7 +3,7 @@ import json
 
 from .ingestion_authority import qualified_definition
 from .ingestion_record_context import require_record_context
-from .ingestion_routes import RouteChanged
+from .ingestion_routes import RouteChanged, guard_routes
 
 
 def require_resource_permission(db, target):
@@ -49,3 +49,17 @@ def _current_grant(db, grant, context):
     suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
     current = db.execute('SELECT active,payload FROM ingestion_resource_grants WHERE id=?' + suffix, (grant['id'],)).fetchone()
     return current['active'] == 1 and current['payload'] == grant['payload']
+
+
+def require_fetch_permission(db, context, resource_key, url):
+    """Fence a download against the exact current record-qualified grant used for its request."""
+    if not isinstance(context, dict) or not isinstance(context.get('grant_id'), str):
+        raise ValueError('Download requires its verified ownership context')
+    guard_routes(db, 'ingestion_fetch', {'source_id': context['source_id'], '_ingestion_fence': context['permission_fence']})
+    require_record_context(db, context)
+    suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
+    grant = db.execute('SELECT * FROM ingestion_resource_grants WHERE id=?' + suffix, (context['grant_id'],)).fetchone()
+    if (grant is None or grant['active'] != 1 or grant['resource_key'] != resource_key
+            or grant['record_revision'] != context['record_revision'] or grant['source_id'] != context['source_id']
+            or grant['record_key'] != context['record_key'] or json.loads(grant['payload'])['url'] != url):
+        raise RouteChanged('The exact file permission was revoked or superseded')

@@ -9,7 +9,7 @@ from .ingestion_resources import register_resource
 from .ingestion_storage import encode, identity
 from .ingestion_work import request_association
 
-TERMINAL = {'registration_closed', 'homologated', 'cancelled', 'suspended'}
+TERMINAL = {'closed', 'registration_closed', 'finalized', 'homologated', 'cancelled', 'suspended'}
 
 
 def retain_record_inventory(db, repo, context, workspace):
@@ -74,6 +74,8 @@ def _retain_inventory_item(db, workspace, record, resource, unit, url, grant):
 
 
 def _schedule_owned_work(db, repo, context, workspace, resource, unit, grant, evidence, method):
+    if workspace['status'] in TERMINAL or workspace.get('catalog_decision', {}).get('inclusion') == 'excluded':
+        return
     state = db.execute('SELECT semantic_generation FROM ingestion_resource_state WHERE resource_key=?', (resource,)).fetchone()
     if state is None:
         raise ValueError('Owned inventory has no public resource state')

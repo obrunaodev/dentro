@@ -12,12 +12,18 @@ def record_context(repo, job):
     """Verify a record's legal namespace and original card or bounded act before admission."""
     if not isinstance(job, dict) or not isinstance(job.get('payload'), dict):
         raise ValueError('Invalid record task')
-    source, key = identifier(job['payload'].get('source_id')), identifier(job['payload'].get('record_key'))
-    revision = job['payload'].get('record_revision')
+    with transaction(repo) as db:
+        guard_routes(db, job['kind'], job['payload'])
+        verify_lease(db, job)
+    return evidence_context(repo, job['payload'].get('source_id'), job['payload'].get('record_key'), job['payload'].get('record_revision'))
+
+
+def evidence_context(repo, source, key, revision):
+    """Resolve an existing public evidence reference without inventing a second worker lease."""
+    source, key = identifier(source), identifier(key)
     if type(revision) is not int or revision < 1:
         raise ValueError('Invalid pinned record revision')
     with transaction(repo) as db:
-        guard_routes(db, job['kind'], job['payload'])
         reader = reader_status(db, source)
         if reader['channel_id'] is None or reader['state'] != 'enumeration_ready':
             raise RouteChanged('Record reader is not ready')
@@ -31,7 +37,6 @@ def record_context(repo, job):
         definition = qualified_definition(publisher)
         if 'unit_locator' in record:
             _verify_act(db, source, record, reader, definition)
-        verify_lease(db, job)
     if 'unit_locator' not in record:
         _archived_record(record, definition)
     return {'source_id': source, 'record_key': key, 'record_revision': revision, 'record': record,

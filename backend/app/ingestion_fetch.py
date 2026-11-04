@@ -65,7 +65,7 @@ def begin_fetch(repo, job):
     return {'id': execution_id, 'generation': state['desired_fetch'], 'input': pinned}
 
 
-def complete_fetch(repo, job, execution_id, document, projection=None, policy_version=1):
+def complete_fetch(repo, job, execution_id, document, projection=None, policy_version=1, permission_context=None):
     """Archive the fetched version and atomically retain a newer outstanding refresh."""
     identifier(execution_id)
     encode(document)
@@ -75,11 +75,16 @@ def complete_fetch(repo, job, execution_id, document, projection=None, policy_ve
             raise ValueError('Fetch execution does not belong to the lease')
         pinned = json.loads(execution['input'])
         guard_routes(db, job['kind'], pinned)
+        if permission_context is not None:
+            from .ingestion_permissions import require_fetch_permission
+            require_fetch_permission(db, permission_context, execution['resource_key'], pinned['url'])
         state = locked_row(db, 'ingestion_resource_state', 'resource_key', execution['resource_key'])
         verify_lease(db, job)
         if normalized_resource_url(document.get('url')) != pinned['url']:
             raise ValueError('Fetched resource does not match its pinned public URL')
-        store_version(db, execution['resource_key'], document, projection, policy_version)
+        version = store_version(db, execution['resource_key'], document, projection, policy_version)
+        from .ingestion_resource_handoffs import request_handoff
+        request_handoff(db, repo, execution['resource_key'], version['raw_revision'], pinned)
         now = int(time.time())
         db.execute('UPDATE ingestion_resource_state SET completed_fetch=?,checked_at=? WHERE resource_key=?',
                    (execution['generation'], now, execution['resource_key']))
