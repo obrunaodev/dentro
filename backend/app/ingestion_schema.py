@@ -10,6 +10,7 @@ INSERT INTO ingestion_schema_versions VALUES (3,'stable registry channels and in
 INSERT INTO ingestion_schema_versions VALUES (4,'bounded native gazette indexing') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (5,'typed evidence and edition identity') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (6,'record-qualified document ownership') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (7,'durable fair CPU admission') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_routes (
     id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK(mode IN ('legacy','shadow','v2','paused')),
     epoch BIGINT NOT NULL CHECK(epoch>0), receipt TEXT NOT NULL, updated_at BIGINT NOT NULL
@@ -211,6 +212,15 @@ CREATE TABLE IF NOT EXISTS processing_turns (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ingestion_executing_slot ON processing_turns(slot) WHERE state IN ('running','stopping');
 CREATE UNIQUE INDEX IF NOT EXISTS ingestion_executing_subject ON processing_turns(subject_id) WHERE state IN ('running','stopping');
+CREATE TABLE IF NOT EXISTS ingestion_dispatch_state (
+    id INTEGER PRIMARY KEY CHECK(id=1), sequence BIGINT NOT NULL
+);
+INSERT INTO ingestion_dispatch_state VALUES(1,0) ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_turn_inputs (
+    turn_id TEXT PRIMARY KEY REFERENCES processing_turns(id), input_key TEXT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('active','released'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ingestion_executing_input ON ingestion_turn_inputs(input_key) WHERE state='active';
 CREATE TABLE IF NOT EXISTS ingestion_migrations (
     id TEXT PRIMARY KEY, cursor TEXT NOT NULL, counts TEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL
 );

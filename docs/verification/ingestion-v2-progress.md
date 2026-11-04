@@ -123,14 +123,28 @@ The local command `python -m unittest test_ingestion_admission test_ingestion_li
 
 The strongest alternative was using a whole-page lifecycle flag for every role. It was rejected because one page can homologate one role while opening another; event passages and their applicable scopes must stay separate.
 
+### R4 physical CPU admission primitives
+
+Schema version 7 adds a durable fair sequence and one sponsor per executing shared input. Initial policy is validated at admission: two occupied turns, one turn per subject, at most eight native pages or two layout/OCR pages, a 30-second preview and a 120-second stage deadline. Expired leases do not release occupied slots. An independent Linux supervisor watches the worker's private liveness pipe, database/route ownership and a fixed deadline, kills and reaps owned descendants, and retains a private exit receipt before slot release. No GPU service or host runtime configuration changed.
+
+The local command `python -m unittest test_ingestion_admission_pool test_ingestion_pdf -v`, with PostgreSQL enabled, reported `Ran 37 tests in 19.322s — OK`. Two subsequent SQLite/PostgreSQL alias-cleanup assertions reported `Ran 2 tests in 0.796s — OK`. A preceding combined pool/contracts/fetch/merge/gazette/PDF run reported `Ran 127 tests in 51.981s — OK`; it preceded the final startup-recovery assertions. These primitives are not connected to production dispatch yet.
+
+`AdmissionPoolAssertions` tests round-robin service, simultaneous connections, unique physical slots, one supervisor launch per turn, shared-input waiters, fixed batch sizes, actual nine-page PDF reading, hard deadlines, escaped helper sessions, worker SIGKILL, lease replacement and startup recovery. The SQLite-only `test_database_outage_stops_cpu_and_recovers_exit_receipt_before_reusing_slot` removes access to the disposable database while CPU work is alive, verifies process termination, and then recovers the private receipt. A never-claimed launch can be fenced transactionally; a claimed launch without exit evidence remains occupied. Alias cleanup cannot revive a redirected scheduling subject.
+
+These partially cover PROC-03/04/05 and QUEUE-12. Remaining R4 work includes production consumers, all controlled layout/OCR stages, historical partition frontiers, incremental link scans and integrated recovery. The strongest alternative was relying on container CPU limits and expiring leases alone. It was rejected because CPU limits do not stop an orphaned process, and lease expiry does not prove physical termination.
+
+Commit `23e81e4` also removes legacy listing-cache reuse from typed refreshes without resetting unfinished cursors. Its collector command reported `Ran 319 tests in 3.182s — OK`.
+
+The broad backend run after the R3 changes reported `Ran 1163 tests in 344.928s — FAILED (failures=3, errors=57, skipped=268)`. Its 60 failing test IDs exactly match the reproduced baseline, with no new failures; PostgreSQL passes above come from explicitly configured isolated runs, not those skips. This broad run predates the CPU-admission primitives and is not a full R4 regression receipt.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |
 | --- | --- |
 | R1 integration | Complete proven legacy association consolidation and its race tests. Keep ambiguous legacy inventories unresolved. |
 | R2 | Connect deterministic authority and reader/coverage state to dispatch and administration; execute bounded inspections and resumable gazette indexing; verify live source families. |
-| R3 | Proven edition identity and authorization links; ownership admission; scoped lifecycle and preliminary projections. |
-| R4 | Wire the new work primitives into production handlers; finite CPU stages, durable execution slots, fair subjects, incremental link scans and recovery. |
+| R3 | Connect identity, ownership and scoped lifecycle policies to the full ingestion/projection chain and service/API fixtures. |
+| R4 | Wire production handlers and all finite CPU stages to the tested admission/watchdog primitives; add historical frontiers, incremental scans and integrated recovery. |
 | R5 | Browser/API visibility, official canaries, complete migration/rollback rehearsal and controlled activation. |
 
 No nationwide completeness, processing ETA, end-to-end catalog correctness or full acceptance-test pass is asserted by this receipt. Existing services continue to use their current configuration until a separately verified cutover.

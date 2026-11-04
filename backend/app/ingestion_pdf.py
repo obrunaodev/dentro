@@ -46,7 +46,8 @@ def run_page_process(command, timeout):
     if (not isinstance(command, list) or not command or any(not isinstance(part, str) or not part for part in command)
             or type(timeout) not in (int, float) or not 0 < timeout <= 120):
         raise ValueError('Invalid bounded page process')
-    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True)
+    controlled = bool(os.environ.get('DENTRO_CONTROLLED_TURN'))
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=not controlled)
     deadline, buffer, packets, consumed, timed_out = time.monotonic() + timeout, b'', [], 0, False
     try:
         with selectors.DefaultSelector() as selector:
@@ -76,7 +77,12 @@ def run_page_process(command, timeout):
     except (OSError, ValueError, UnicodeError) as error:
         raise ExtractionError('Native PDF batch returned invalid output') from error
     finally:
-        _terminate_group(process)
+        if controlled:
+            if process.returncode is None:
+                process.kill()
+                process.wait(timeout=10)
+        else:
+            _terminate_group(process)
         process.stdout.close()
     return _page_result(packets, timed_out)
 
