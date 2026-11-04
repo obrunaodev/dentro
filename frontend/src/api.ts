@@ -446,7 +446,9 @@ export const api = {
   coverage: () => request<CollectionCoverage>('/api/coverage'),
   developmentLogin: () => request<{ username: string }>('/api/auth/development', { method: 'POST' }),
   researchStatus: () => request<{ state: string; source_count: number; pending_sources: number; unreadable_sources: number; last_error: string | null; updated_at: number | null;
-    ingestion_blocks?: { source_id: string; label: string; url: string; category: string; checked_at: number }[] }>('/api/collection/status'),
+    ingestion_blocks?: { source_id: string; label: string; url: string; category: string; checked_at: number }[];
+    ingestion_issues?: { inspections: { total: number; items: { source_id: string; source_label: string; title: string; url: string; reason: string; checked_at: number }[] };
+      file_refreshes: { total: number; items: { source_id: string; source_label: string; url: string; reason: string; checked_at: number }[] } } }>('/api/collection/status'),
   refreshRegions: () => request<{ queued: boolean; source_count: number }>('/api/collection/refresh', { method: 'POST' }),
   catalog: async (view: 'active' | 'followed' | 'history' = 'active') => validateCatalog(await request<unknown>(`/api/catalog?view=${view}`, { cache: 'no-store' })),
   regions: async () => validateRegions(await request<unknown>('/api/preferences/regions')),

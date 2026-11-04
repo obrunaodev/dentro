@@ -318,11 +318,17 @@ The PostgreSQL-enabled command `python -m unittest test_ingestion_downloads test
 
 Schema version 17 adds a resumable source scan after a successful current listing cycle. Each delivery checks at most 16 distinct resources and revalidates their current source-qualified grants. A forced listing requests a fresh check even if a document URL did not change. Finalized or excluded workspaces do not request another deep download. Receipts make a replay of the same resource and generation idempotent; newer source refreshes retain one later scan. Missing handoffs are repaired only for selected sources, and exhausted jobs are not revived by routine repair.
 
-An unavailable permission or more than 32 unchecked proofs is recorded in `ingestion_resource_refresh_gaps`. These gaps do not yet have a browser view or an automatic continuation through further proofs. This scan handles concurso-owned resource grants, not historical gazette edition files. It schedules file checks; completing the source listing does not mean all resulting downloads or extraction have finished.
+An unavailable permission or a full 32-proof batch without a current eligible proof is recorded in `ingestion_resource_refresh_gaps`. These gaps do not yet have an automatic continuation through further proofs. This scan handles concurso-owned resource grants, not historical gazette edition files. It schedules file checks; completing the source listing does not mean all resulting downloads or extraction have finished.
 
 The PostgreSQL-enabled command `python -m unittest test_ingestion_resource_refresh test_ingestion_listing test_ingestion_fetch test_durable_workers -v` reported `Ran 65 tests in 30.237s — OK`. Fixtures cover actual listing-to-refresh handoff, sixteen-resource pagination, replay, coalescing, source revocation and finalized records. The strongest alternative was forcing every historical gazette and attachment to download after each listing; it was rejected because it repeats unrelated and closed-contest work without improving current-contest evidence.
 
 Before this latest change, the combined ingestion suite reported `Ran 371 tests in 147.554s — OK (skipped=1)`. The skipped CPU Docling fixture was verified separately in its dedicated CPU image.
+
+## Account-scoped incomplete-work details
+
+The account research-status API and regional settings now expose separate counts and bounded examples of incomplete candidate inspections and document refresh permission gaps. Each example identifies the selected source, official link, last check and plain-language reason; the interface describes these as technical work rather than successful coverage. Results are restricted to the account's currently selected v2, paused or shadow sources. Up to 20 examples of each type are displayed, while the totals include all matching items.
+
+The PostgreSQL-enabled command `python -m unittest test_research_workflow test_ingestion_listing test_ingestion_resource_refresh -v` reported `Ran 53 tests in 24.612s — OK`. `npm test` reported `# tests 50`, `# pass 50`, `# fail 0`; `npm run build` reported `✓ built in 129ms`. A combined ingestion run after the resource-refresh changes reported `Ran 389 tests in 167.240s — OK (skipped=1)`. The strongest alternative was hiding unresolved records after the inspection budget ended; it was rejected because the user would have no indication that an official source remains incomplete.
 
 ## Remaining implementation and activation gates
 

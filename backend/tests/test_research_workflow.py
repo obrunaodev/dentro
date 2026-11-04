@@ -136,6 +136,32 @@ class ResearchWorkflowTest(unittest.TestCase):
         set_route(self.repo, 'source:' + source['id'], 'legacy', 2, {'reason': 'test legacy'})
         self.assertEqual(research_status(self.repo, self.owner)['ingestion_blocks'], [])
 
+    def test_incomplete_ingestion_issues_are_scoped_to_selected_sources(self):
+        from app.collection import configured_targets
+        from app.ingestion_routes import set_route
+        self.repo.set_collection_sources(self.owner, [self.entry['definition']])
+        source, = configured_targets(self.repo, self.owner)
+        set_route(self.repo, 'source:' + source['id'], 'v2', 0, {'reason': 'test selection'})
+        record = {'title': 'Publicação com identidade incompleta', 'url': 'https://publisher.example.org/journal/one'}
+        with self.repo.connection() as db:
+            db.execute('''INSERT INTO discovery_records(source_id,record_key,revision,kind,payload,outcome,budget,updated_at)
+                VALUES (?, 'record',1,'unresolved',?,'inspection_incomplete','{}',100)''', (source['id'], json.dumps(record)))
+            db.execute("INSERT INTO ingestion_inspection_evidence VALUES (?, 'record',1,'incomplete',?,101)",
+                       (source['id'], json.dumps({'reason': 'inspection_identity_ambiguous'})))
+            db.execute('INSERT INTO linked_resources(resource_key,source_id,url) VALUES (?,?,?)',
+                       ('resource', source['id'], 'https://publisher.example.org/document.pdf'))
+            db.execute('INSERT INTO ingestion_resource_refresh_gaps VALUES (?,?,?,?)',
+                       (source['id'], 'resource', 'current_permission_unavailable', 102))
+        result = research_status(self.repo, self.owner)['ingestion_issues']
+        self.assertEqual(result['inspections']['total'], 1)
+        self.assertEqual(result['inspections']['items'][0]['reason'], 'inspection_identity_ambiguous')
+        self.assertEqual(result['file_refreshes']['total'], 1)
+        self.assertEqual(result['file_refreshes']['items'][0]['url'], 'https://publisher.example.org/document.pdf')
+        other = self.repo.create_user('unrelated-owner', 'testing')
+        self.repo.set_region_preferences(other, self.repo.get_region_preferences(self.owner))
+        empty = research_status(self.repo, other)['ingestion_issues']
+        self.assertEqual((empty['inspections']['total'], empty['file_refreshes']['total']), (0, 0))
+
     def test_failed_candidate_batch_does_not_starve_later_candidates(self):
         registry = SourceRegistry(self.repo)
         for index in range(11):

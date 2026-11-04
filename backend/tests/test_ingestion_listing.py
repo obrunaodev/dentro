@@ -229,6 +229,21 @@ class ListingAssertions:
             self.assertIsNone(db.execute('SELECT reason FROM ingestion_dispatch_blocks WHERE source_id=?', (target['id'],)).fetchone())
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_listing_requests WHERE source_id=?', (target['id'],)).fetchone()[0], 2)
 
+    def test_account_status_reports_only_its_selected_source_issues(self):
+        from app.research_workflow import research_status
+        self.prepare()
+        owner, target = self.selected_v2_source()
+        with self.repo.connection() as db:
+            db.execute('''INSERT INTO discovery_records(source_id,record_key,revision,kind,payload,outcome,budget,updated_at)
+                VALUES (?, 'unresolved',1,'unresolved',?,'inspection_incomplete','{}',100)''',
+                (target['id'], json.dumps({'title': 'Edital não identificado', 'url': 'https://publisher.example.org/journal/one'})))
+            db.execute("INSERT INTO ingestion_inspection_evidence VALUES (?, 'unresolved',1,'incomplete',?,101)",
+                       (target['id'], json.dumps({'reason': 'inspection_identity_ambiguous'})))
+        result = research_status(self.repo, owner)['ingestion_issues']
+        self.assertEqual(result['inspections']['total'], 1)
+        self.assertEqual(result['inspections']['items'][0]['source_id'], target['id'])
+        self.assertEqual(result['file_refreshes']['total'], 0)
+
 
 class ListingSqliteTest(ListingAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp

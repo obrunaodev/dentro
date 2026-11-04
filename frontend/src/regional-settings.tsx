@@ -128,7 +128,7 @@ function ResearchProgress({ onUpdated }: { onUpdated?: () => void }) {
   }, [onUpdated]);
   const labels: Record<string, string> = { not_started: 'Aguardando busca', queued: 'Seleção de fontes na fila', running: 'Agente verificando fontes oficiais', succeeded: 'Seleção inicial concluída; coleta e verificação continuam em segundo plano', dead: 'Falha na seleção de fontes; use Buscar atualizações para tentar novamente', cancelled: 'Pesquisa alterada; aguardando a nova seleção' };
   return <><p role="status">{error || (status ? `${labels[status.state] || status.state} · ${status.source_count} fontes selecionadas · ${status.pending_sources} fontes aguardando comprovação automática · ${status.unreadable_sources} fontes ainda sem leitura pelo crawler` : 'Consultando andamento…')}</p>
-    <IngestionBlocks blocks={status?.ingestion_blocks || []} /></>;
+    <IngestionBlocks blocks={status?.ingestion_blocks || []} /><IngestionIssues issues={status?.ingestion_issues} /></>;
 }
 
 /** Explain why selected sources cannot currently enter the new collection workflow. */
@@ -147,5 +147,31 @@ export function IngestionBlocks({ blocks }: { blocks: NonNullable<Awaited<Return
       <strong>{block.label}</strong><a href={block.url} target="_blank" rel="noreferrer">Fonte oficial ↗</a>
       <p>{reasons[block.category] || reasons.other}</p>
     </div>)}
+  </details>;
+}
+
+/** Explain retained inspection and document-refresh gaps without treating them as completed searches. */
+export function IngestionIssues({ issues }: { issues?: Awaited<ReturnType<typeof api.researchStatus>>['ingestion_issues'] }) {
+  if (!issues || !issues.inspections.total && !issues.file_refreshes.total) return null;
+  const reasons: Record<string, string> = {
+    inspection_requires_scoped_institution_page: 'A página precisa de um leitor de conteúdo oficial específico.',
+    inspection_identity_ambiguous: 'A página não identifica um único concurso e edital com segurança.',
+    inspection_content_unreadable: 'O conteúdo da página não pôde ser lido com o método atual.',
+    inspection_page_fetch_failed: 'A página não pôde ser obtida dentro do limite de tentativas.',
+    inspection_budget_exhausted: 'A inspeção atingiu seu limite de recursos.',
+    current_permission_unavailable: 'Não há comprovação atual para consultar este arquivo.',
+    proof_scan_incomplete: 'Ainda há vínculos oficiais deste arquivo que não foram verificados.',
+  };
+  const entries = [...issues.inspections.items, ...issues.file_refreshes.items];
+  return <details><summary>Registros e arquivos com leitura incompleta · {issues.inspections.total + issues.file_refreshes.total}</summary>
+    <p>As evidências foram preservadas. Essas pendências precisam de correção técnica; não foram consideradas pesquisas concluídas.</p>
+    {entries.map(item => <div className="run-row" key={`${item.source_id}:${item.url}:${item.reason}`}>
+      <strong>{'title' in item ? item.title : 'Arquivo oficial'}</strong><span>{item.source_label}</span>
+      <a href={item.url} target="_blank" rel="noreferrer">Consultar fonte ↗</a>
+      {typeof item.checked_at === 'number' && <span>Última verificação: {new Date(item.checked_at * 1000).toLocaleString('pt-BR')}</span>}
+      <p>{reasons[item.reason] || 'A verificação precisa de suporte técnico adicional.'}</p>
+    </div>)}
+    {issues.inspections.total > issues.inspections.items.length || issues.file_refreshes.total > issues.file_refreshes.items.length
+      ? <p>Mostrando até 20 exemplos de cada tipo.</p> : null}
   </details>;
 }

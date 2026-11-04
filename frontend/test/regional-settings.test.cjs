@@ -56,6 +56,19 @@ test('labels a preliminary concurso whose institution is unknown', () => {
   assert.match(markup, /órgão responsável ainda em verificação/);
 });
 
+test('explains retained inspection and file-refresh gaps', () => {
+  const { IngestionIssues } = loadTypeScript(path.join(__dirname, '../src/regional-settings.tsx'));
+  const issues = { inspections: { total: 1, items: [{ source_id: 'one', source_label: 'Diário',
+    title: 'Publicação', url: 'https://official.example/notice', reason: 'inspection_identity_ambiguous' }] },
+    file_refreshes: { total: 1, items: [{ source_id: 'one', source_label: 'Diário',
+      url: 'https://official.example/file.pdf', reason: 'current_permission_unavailable' }] } };
+  const markup = renderToStaticMarkup(React.createElement(IngestionIssues, { issues }));
+  assert.match(markup, /Registros e arquivos com leitura incompleta · 2/);
+  assert.match(markup, /não identifica um único concurso e edital/);
+  assert.match(markup, /Não há comprovação atual para consultar este arquivo/);
+  assert.match(markup, /precisam de correção técnica/);
+});
+
 const state = (code, cities = []) => ({ code, name: code, cities });
 const city = id => ({ id, name: `Cidade ${id}` });
 const research = { branches: ['legislative', 'judiciary'], search_terms: ['expressão de busca'], role_terms: ['cargo escolhido'] };
