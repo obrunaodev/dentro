@@ -1,4 +1,6 @@
+import json
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -69,6 +71,72 @@ class OwnedTextAssertions:
         self.assertEqual([page['page'] for page in second['pages']], [9, 10])
         self.assertTrue(first['document_complete'])
         self.assertIsNone(second['next_after'])
+
+    def test_chat_uses_only_scoped_owned_text_and_rejects_other_accounts(self):
+        from starlette.requests import Request
+        from platform_fixtures import configure_owner
+        records, job = self.pending()
+        body = edition_pdf([['Concurso publico para cargos de tecnologia da informacao e desenvolvimento.',
+                             'Edital de abertura com remuneracao de 12345 e requisitos especificos.']] * 2)
+        with patch('app.ingestion_downloads.fetch', return_value=body):
+            download_owned_resource(self.repo, job)
+        materialize_resource(self.repo, self.queue.claim(['ingestion_materialize']))
+        reconcile_pdf(self.repo, self.queue.claim(['ingestion_reconcile']))
+        workspace = self.workspace(records[0])
+        owner = configure_owner(self.repo, self.entry['definition'])
+        token = self.repo.login('fixture-owner', 'fixture-password')
+        request = Request({'type': 'http', 'headers': [(b'cookie', ('dentro_session=' + token).encode())]})
+        other = self.repo.create_user('other-owner', 'testing')
+        self.repo.set_region_preferences(other, {**self.repo.get_region_preferences(owner), 'branches': ['legislative']})
+        other_token = self.repo.login('other-owner', 'testing')
+        other_request = Request({'type': 'http', 'headers': [(b'cookie', ('dentro_session=' + other_token).encode())]})
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'DENTRO_DATA_DIR': directory, 'DENTRO_AGENT_ENABLED': '1'}):
+            from app import main
+            captured = []
+            def answer(question, documents, **options):
+                captured.extend(documents)
+                official = next(document for document in documents if document['id'].startswith('workspace-'))
+                return {'answer': 'Resposta', 'citations': [{'document_id': official['id'], 'title': official['title'], 'page': 1}]}
+            with patch.object(main, 'REPO', self.repo), patch.object(main, 'answer_question', side_effect=answer):
+                reply = main.chat(main.ChatRequest(question='Qual remuneração?', workspace_id=workspace['id']), request)
+                self.assertIn('texto oficial verificado disponível', reply['context_notice'])
+                self.assertEqual(reply['citations'][0]['source_url'], 'https://cdn.example.net/783910.pdf')
+                self.assertTrue(any('12345' in page['text'] for document in captured for page in document['pages']))
+                with self.assertRaises(main.HTTPException) as denied:
+                    main.chat(main.ChatRequest(question='Qual remuneração?', workspace_id=workspace['id']), other_request)
+                self.assertEqual(denied.exception.status_code, 404)
+                with self.assertRaises(main.HTTPException) as profile:
+                    main.chat(main.ChatRequest(question='Meu perfil?', workspace_id=workspace['id'], include_profile=True), request)
+                self.assertEqual(profile.exception.status_code, 403)
+                with patch.dict(os.environ, {'DENTRO_AGENT_ENABLED': '0'}), self.assertRaises(main.HTTPException) as paused:
+                    main.chat(main.ChatRequest(question='Qual remuneração?', workspace_id=workspace['id']), request)
+                self.assertEqual(paused.exception.status_code, 503)
+                settings = self.repo.get_region_preferences(owner)
+                def answer_after_scope_change(question, documents, **options):
+                    self.repo.set_region_preferences(owner, {**settings, 'branches': ['legislative']})
+                    return answer(question, documents, **options)
+                with patch.object(main, 'answer_question', side_effect=answer_after_scope_change), self.assertRaises(main.HTTPException) as changed:
+                    main.chat(main.ChatRequest(question='Qual remuneração?', workspace_id=workspace['id']), request)
+                self.assertEqual(changed.exception.status_code, 409)
+                self.repo.set_region_preferences(owner, settings)
+                def answer_after_metadata_change(question, documents, **options):
+                    with self.repo.connection() as db:
+                        db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?',
+                                   (json.dumps({**json.loads(workspace['payload']), 'title': 'Nova publicação'}), workspace['id']))
+                    return answer(question, documents, **options)
+                with patch.object(main, 'answer_question', side_effect=answer_after_metadata_change), self.assertRaises(main.HTTPException) as metadata_changed:
+                    main.chat(main.ChatRequest(question='Qual remuneração?', workspace_id=workspace['id']), request)
+                self.assertEqual(metadata_changed.exception.status_code, 409)
+                with self.repo.connection() as db:
+                    db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (workspace['payload'], workspace['id']))
+                def answer_after_revocation(question, documents, **options):
+                    publisher = SourceRegistry(self.repo).get(self.source)
+                    publisher['authority_status'] = 'rejected'
+                    SourceRegistry(self.repo).revise(publisher, publisher['revision'], 'revoked during answer')
+                    return answer(question, documents, **options)
+                with patch.object(main, 'answer_question', side_effect=answer_after_revocation), self.assertRaises(main.HTTPException) as revoked:
+                    main.chat(main.ChatRequest(question='Qual remuneração?', workspace_id=workspace['id']), request)
+                self.assertEqual(revoked.exception.status_code, 409)
 
 
 class OwnedTextSqliteTest(OwnedTextAssertions, unittest.TestCase):

@@ -332,9 +332,15 @@ The PostgreSQL-enabled command `python -m unittest test_research_workflow test_i
 
 ## Owned stored-text reader
 
-The backend can now read at most eight physical PDF pages at a time from an exact, currently authorized v2 workspace association. It returns only accepted cached page text and reports whether the document is complete. For isolated gazette acts, it returns only the committed line ranges for that act; a neighbouring act on the same page remains inaccessible. Validated scoped HTML is also readable. Unqualified fixture/migration associations and revoked ownership are rejected. The caller must separately enforce the account's geographic scope; this reader is not yet connected to an HTTP endpoint, the browser or the chatbot.
+The backend can now read at most eight physical PDF pages at a time from an exact, currently authorized v2 workspace association. It returns only accepted cached page text and reports whether the document is complete. For isolated gazette acts, it returns only the committed line ranges for that act; a neighbouring act on the same page remains inaccessible. Validated scoped HTML is also readable. Unqualified fixture/migration associations and revoked ownership are rejected. The reader itself requires its caller to enforce the account's geographic scope.
 
 The PostgreSQL-enabled command `python -m unittest test_ingestion_workspace_text test_ingestion_units test_ingestion_html -v` reported `Ran 21 tests in 10.151s — OK`. It covered partial and complete PDFs, scoped HTML, shared-page isolation, revoked authority and unqualified inputs. The strongest alternative was reading the entire shared PDF by digest; it was rejected because an edition can contain unrelated publications and institutions.
+
+## Preliminary workspace chat
+
+The existing chat API and preliminary detail screen now support v2 workspaces using their authorized stored text and verified inspection pages. The user can also select their own processed study PDFs. Preliminary profile analysis remains disabled. Context is bounded to 16 official documents, 64 page batches and 500,000 characters; the response warns that the concurso is still under verification and when content is incomplete or exceeds those bounds. The API checks account geography, verifies the official identity evidence, and rejects a response if the scope, identity, permission or cited text changes during inference. The existing agent-enabled switch still prevents model calls when AI is paused.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_workspace_text test_ingestion_inspection test_ingestion_units test_ingestion_html -v` reported `Ran 37 tests in 21.776s — OK`. Tests replace the model call with an I/O-boundary stub and cover cross-account scope, partial text, paused AI, changing geography, metadata and revoked authority. `npm test` reported `# tests 52`, `# pass 52`, `# fail 0`; `npm run build` reported `✓ built in 106ms`. No actual model or GPU was used. This local feature is not deployed, and it is not yet a complete search over every stored page or the final catalog chat integration. The strongest alternative was sending all cached bytes for a shared PDF to the model; it was rejected because it can include another concurso's act.
 
 ## Remaining implementation and activation gates
 

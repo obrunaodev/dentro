@@ -4,8 +4,9 @@ import json
 from .document_quality import POLICY_VERSION
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
-from .ingestion_storage import identifier, lock_workspace_plan, transaction, workspace_plan
+from .ingestion_storage import identifier, identity, lock_workspace_plan, transaction, workspace_plan
 from .ingestion_units import isolated_act_pages
+from .ingestion_routes import RouteChanged
 
 
 def owned_text_batch(repo, workspace_id, association_id, after=0, limit=8):
@@ -75,3 +76,111 @@ def _html_page(db, resource, generation, complete, after):
     if projection.get('kind') != 'declared_html_body' or not isinstance(projection.get('text'), str):
         raise ValueError('Owned HTML has no validated content boundary')
     return [{'page': None, 'text': projection['text'], 'validation': {'accepted': True, 'scope': 'declared_html_body'}}], None
+
+
+def workspace_chat_documents(repo, workspace_id):
+    """Build a bounded assistant context after the caller has checked the account's workspace scope."""
+    identifier(workspace_id)
+    with repo.connection() as db:
+        inspections = db.execute('''SELECT link.source_id,link.record_key,link.revision FROM workspace_record_links link
+            JOIN ingestion_inspection_evidence evidence ON evidence.source_id=link.source_id
+            AND evidence.record_key=link.record_key AND evidence.record_revision=link.revision AND evidence.state='verified'
+            WHERE link.workspace_id=? ORDER BY link.source_id,link.record_key LIMIT 17''', (workspace_id,)).fetchall()
+    documents, partial, remaining_pages, remaining_chars = [], len(inspections) > 16, 64, 500000
+    for row in inspections[:16]:
+        if remaining_chars <= 0:
+            partial = True
+            break
+        try:
+            item = _inspection_document(repo, workspace_id, row)
+            text = item['pages'][0]['text'][:remaining_chars]
+            truncated = len(text) < len(item['pages'][0]['text'])
+            partial |= truncated
+            item['pages'][0]['text'] = text
+            if truncated:
+                item['status'] = 'extracted_partial'
+            documents.append(item)
+            remaining_chars -= len(text)
+            remaining_pages -= 1
+        except (RouteChanged, ValueError, OSError):
+            partial = True
+    available = 16 - len(documents)
+    with repo.connection() as db:
+        rows = db.execute('SELECT id FROM contest_resources WHERE workspace_id=? ORDER BY id LIMIT ?',
+                          (workspace_id, available + 1)).fetchall()
+    partial |= len(rows) > available
+    for row in rows[:available]:
+        pages, cursor, document, document_partial = [], 0, None, False
+        try:
+            while remaining_pages > 0 and remaining_chars > 0:
+                batch = owned_text_batch(repo, workspace_id, row['id'], after=cursor, limit=min(8, remaining_pages))
+                for page in batch['pages']:
+                    if remaining_chars <= 0:
+                        document_partial = True
+                        break
+                    text = page['text'][:remaining_chars]
+                    document_partial |= len(text) < len(page['text'])
+                    pages.append({**page, 'text': text})
+                    remaining_chars -= len(text)
+                remaining_pages -= max(1, len(batch['pages']))
+                document = batch
+                document_partial |= not batch['document_complete']
+                if batch['next_after'] is None:
+                    break
+                cursor = batch['next_after']
+            if document is None:
+                partial = True
+                break
+            document_partial |= document['next_after'] is not None
+            partial |= document_partial
+            documents.append({'id': 'workspace-' + row['id'], 'title': 'Documento oficial',
+                'url': document['url'], 'sha256': document['sha256'], 'pages': pages,
+                'status': 'extracted_partial' if document_partial else 'extracted'})
+        except (RouteChanged, ValueError, OSError):
+            partial = True
+    return {'documents': documents, 'partial': partial}
+
+
+def verify_workspace_evidence(repo, workspace):
+    """Revalidate the official identity record before disclosing a preliminary workspace."""
+    from .ingestion_record_context import evidence_context, require_record_context
+    if not isinstance(workspace, dict) or not isinstance(workspace.get('identity_evidence'), dict):
+        raise ValueError('Workspace has no official identity evidence')
+    proof = workspace['identity_evidence']
+    context = evidence_context(repo, proof.get('source_id'), proof.get('record_key'), proof.get('record_revision'))
+    with transaction(repo) as db:
+        require_record_context(db, context)
+        link = db.execute('''SELECT 1 FROM workspace_record_links WHERE workspace_id=? AND source_id=?
+            AND record_key=? AND revision=?''', (workspace['id'], context['source_id'], context['record_key'], context['record_revision'])).fetchone()
+        if link is None:
+            raise RouteChanged('Workspace identity evidence no longer belongs to this concurso')
+
+
+def workspace_documents_current(repo, workspace_id, original):
+    """Keep an answer only if its cited authorized pages remain present and unchanged."""
+    current = {document['id']: document for document in workspace_chat_documents(repo, workspace_id)['documents']}
+    for document in original:
+        latest = current.get(document['id'])
+        if latest is None or latest['sha256'] != document['sha256'] or latest['url'] != document['url']:
+            return False
+        pages = {(page['page'], page['text']) for page in latest['pages']}
+        if any((page['page'], page['text']) not in pages for page in document['pages']):
+            return False
+    return True
+
+
+def _inspection_document(repo, workspace_id, row):
+    from .ingestion_record_context import evidence_context, require_record_context
+    context = evidence_context(repo, row['source_id'], row['record_key'], row['revision'])
+    inspection = context.get('inspection')
+    if inspection is None:
+        raise RouteChanged('Inspected record is no longer qualified')
+    with transaction(repo) as db:
+        require_record_context(db, context)
+        link = db.execute('''SELECT 1 FROM workspace_record_links WHERE workspace_id=? AND source_id=?
+            AND record_key=? AND revision=?''', (workspace_id, row['source_id'], row['record_key'], row['revision'])).fetchone()
+        if link is None:
+            raise RouteChanged('Inspected record no longer belongs to this workspace')
+    key = identity({'source': row['source_id'], 'record': row['record_key'], 'revision': row['revision']})
+    return {'id': 'inspection-' + key, 'title': context['record']['title'], 'url': inspection['url'],
+            'sha256': inspection['sha256'], 'status': 'extracted', 'pages': [{'page': None, 'text': inspection['text']}]}

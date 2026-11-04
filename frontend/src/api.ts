@@ -59,6 +59,7 @@ export interface CatalogItem {
 
 export interface Discovery {
   id: string; title: string; institution: string | null; institution_unconfirmed?: boolean; status: string; source_url: string; notice_id: string | null;
+  ingestion_version?: number;
   processing_status: string; profile_analysis_allowed: false;
   document_counts: { inventoried: number; downloaded: number; inspected: number; processed: number };
   documents: { url: string; kind: string; priority: number; label?: string; title?: string;
@@ -523,6 +524,10 @@ export const api = {
   deleteDocument: (id: string) => request<{ ok: boolean }>(`/api/documents/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   chat: (question: string, document_ids: string[], include_profile: boolean, opportunity_id: string | null, official_document_ids: string[] | null = null) => request<ChatReply>('/api/chat', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question, document_ids, include_profile, opportunity_id, official_document_ids }),
+  }),
+  chatWorkspace: (question: string, workspace_id: string, document_ids: string[]) => request<ChatReply>('/api/chat', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question, workspace_id, document_ids, include_profile: false }),
   }),
   saveProfile: (profile_text: string) => request<{ profile_text: string }>('/api/profile', {
     method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ profile_text }),

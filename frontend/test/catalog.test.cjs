@@ -39,6 +39,21 @@ test('preliminary discoveries use authenticated pagination and reject unsafe off
   } finally { global.fetch = originalFetch; }
 });
 
+test('sends preliminary contest chat with selected private materials and no profile analysis', async () => {
+  const originalFetch = global.fetch;
+  try {
+    const api = await loadApi('');
+    global.fetch = async (url, options) => {
+      assert.equal(url, '/api/chat');
+      assert.equal(options.credentials, 'include');
+      assert.deepEqual(JSON.parse(options.body), { question: 'Quais cargos?', workspace_id: 'workspace-1',
+        document_ids: ['my-material'], include_profile: false });
+      return { status: 200, ok: true, json: async () => ({ answer: 'Resposta', citations: [], unsupported_citations: false }) };
+    };
+    assert.equal((await api.chatWorkspace('Quais cargos?', 'workspace-1', ['my-material'])).answer, 'Resposta');
+  } finally { global.fetch = originalFetch; }
+});
+
 async function loadApi(base) {
   const js = ts.transpileModule(source.replace('import.meta.env.VITE_API_BASE_URL', JSON.stringify(base)), {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2021 },

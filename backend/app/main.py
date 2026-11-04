@@ -148,6 +148,7 @@ class ChatRequest(BaseModel):
     document_ids: list[str] = Field(default_factory=list, max_length=100)
     include_profile: bool = False
     opportunity_id: str | None = None
+    workspace_id: str | None = Field(default=None, min_length=1, max_length=200)
     # Official libraries can exceed 100 publications; membership is checked against the contest below.
     official_document_ids: list[str] | None = None
 
@@ -535,6 +536,8 @@ def chat(body: ChatRequest, request: Request):
     user = current_user(request)
     if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1':
         raise HTTPException(503, 'Assistente pausado. O sistema está processando documentos somente com CPU.')
+    if body.opportunity_id and body.workspace_id:
+        raise HTTPException(422, 'Selecione apenas um concurso para a conversa.')
     owned = REPO.documents(user['id'])
     selected = [doc for doc in owned if doc['id'] in body.document_ids]
     if len(selected) != len(set(body.document_ids)):
@@ -542,11 +545,44 @@ def chat(body: ChatRequest, request: Request):
     official_sources = {}
     context_notice = None
     opportunity = None
+    contest_facts = None
+    if body.workspace_id:
+        from .ingestion_workspace_text import verify_workspace_evidence, workspace_chat_documents
+        from .ingestion_routes import RouteChanged
+        from .workspace_views import preliminary_workspaces
+        if body.include_profile:
+            raise HTTPException(403, 'A análise de perfil exige concurso com elegibilidade confirmada.')
+        result = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), identity=body.workspace_id)
+        if not result['items']:
+            raise HTTPException(404, 'Concurso em verificação não encontrado.')
+        opportunity = result['items'][0]
+        if opportunity.get('ingestion_version') != 2:
+            raise HTTPException(404, 'Texto da descoberta ainda não está disponível neste fluxo.')
+        try:
+            verify_workspace_evidence(REPO, opportunity)
+        except (RouteChanged, ValueError, OSError):
+            raise HTTPException(409, 'A evidência oficial deste concurso precisa ser verificada novamente.') from None
+        context = workspace_chat_documents(REPO, body.workspace_id)
+        official = context['documents']
+        if body.official_document_ids is not None:
+            available = {document['id'] for document in official}
+            if not set(body.official_document_ids).issubset(available):
+                raise HTTPException(404, 'Documento oficial não pertence a este concurso.')
+            official = [document for document in official if document['id'] in body.official_document_ids]
+        selected.extend(document for document in official if document['pages'])
+        selected.append(contest_context(opportunity, official))
+        official_sources = {document['id']: document['url'] for document in official}
+        official_sources['contest-' + opportunity['id']] = opportunity['source_url']
+        contest_facts = {'institution': opportunity.get('institution') or 'órgão ainda não confirmado', 'role_status': 'unconfirmed'}
+        context_notice = ('Este concurso está em verificação. A conversa usa apenas o texto oficial verificado disponível; '
+                          + ('há conteúdo adicional, não autorizado ou ainda em processamento.' if context['partial'] or not any(document['pages'] for document in official)
+                             else 'outras informações ainda podem estar ausentes.'))
     if body.opportunity_id:
         canonical_id = REPO.canonical_opportunity_id(body.opportunity_id)
         opportunity = next((item for item in REPO.catalog() if item['id'] == canonical_id), None)
         if opportunity is None:
             raise HTTPException(status_code=404, detail='Concurso não encontrado.')
+        contest_facts = opportunity
         if body.include_profile:
             require_profile_opportunity(canonical_id)
         official = official_documents(REPO.opportunity_observations(body.opportunity_id), focus=opportunity)
@@ -575,7 +611,23 @@ def chat(body: ChatRequest, request: Request):
         result = answer_question(body.question, selected,
                                  ollama_url=os.environ.get('DENTRO_OLLAMA_URL', 'http://localhost:11434'),
                                  model=os.environ.get('DENTRO_OLLAMA_MODEL', 'qwen3:30b-a3b'),
-                                 contest_facts=opportunity)
+                                 contest_facts=contest_facts)
+        if body.workspace_id:
+            from .ingestion_workspace_text import workspace_documents_current
+            current = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), identity=body.workspace_id)
+            if not current['items']:
+                raise HTTPException(409, 'Sua pesquisa mudou durante a resposta. Atualize o concurso e tente novamente.')
+            if (current['items'][0].get('identity_evidence') != opportunity.get('identity_evidence')
+                    or contest_context(current['items'][0], official)['pages'][0]['text'] != contest_context(opportunity, official)['pages'][0]['text']):
+                raise HTTPException(409, 'Os dados do concurso mudaram durante a resposta. Tente novamente.')
+            try:
+                verify_workspace_evidence(REPO, current['items'][0])
+                if not workspace_documents_current(REPO, body.workspace_id, official):
+                    raise HTTPException(409, 'As evidências oficiais mudaram durante a resposta. Tente novamente.')
+            except (RouteChanged, ValueError, OSError):
+                raise HTTPException(409, 'A evidência oficial mudou durante a resposta. Tente novamente.') from None
+            if not set(body.document_ids).issubset({document['id'] for document in REPO.documents(user['id'])}):
+                raise HTTPException(409, 'Seus materiais selecionados mudaram durante a resposta. Tente novamente.')
         for citation in result['citations']:
             if citation['document_id'] in official_sources:
                 citation['source_url'] = official_sources[citation['document_id']]

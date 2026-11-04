@@ -57,6 +57,10 @@ class InspectionAssertions:
         self.assertEqual(workspace['identity_evidence']['inspection']['sha256'], evidence['sha256'])
         self.assertEqual(json.loads(record['budget'])['page_fetches'], 1)
         self.assertEqual(json.loads(record['budget'])['active_seconds'], 30)
+        from app.ingestion_workspace_text import workspace_chat_documents
+        context = workspace_chat_documents(self.repo, workspace['id'])
+        self.assertEqual(len(context['documents']), 1)
+        self.assertIn('Edital 01/2026', context['documents'][0]['pages'][0]['text'])
 
     def test_ambiguous_page_is_retained_without_creating_a_contest(self):
         self.candidate()

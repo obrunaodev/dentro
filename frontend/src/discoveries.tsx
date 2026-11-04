@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { api, type Discovery } from './api';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { api, type ChatReply, type Discovery, type StudyDocument } from './api';
+import { AnswerEvidence } from './answer-evidence';
 
 const processingLabels: Record<string, string> = {
   initial_inspection: 'Inspeção inicial', processing_documents: 'Processando documentos',
@@ -83,5 +84,60 @@ function DiscoveryDetail({ item, close }: { item: Discovery; close: () => void }
     {item.timeline?.map(publication => <div className="run-row" key={publication.url}>
       <span>{publication.sort_date || 'Data não identificada'}</span><a href={publication.url} target="_blank" rel="noreferrer">Consultar publicação ↗</a>
     </div>)}
+    {item.ingestion_version === 2 && <DiscoveryChat workspaceId={item.id} />}
   </section>;
+}
+
+/** Discuss verified preliminary evidence and optionally include the account's own study PDFs. */
+export function DiscoveryChat({ workspaceId }: { workspaceId: string }) {
+  const [available, setAvailable] = useState<boolean | null | 'unavailable'>(null);
+  const [materials, setMaterials] = useState<StudyDocument[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [question, setQuestion] = useState('');
+  const [answer, setAnswer] = useState<ChatReply | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const currentWorkspace = useRef(workspaceId);
+  currentWorkspace.current = workspaceId;
+  useEffect(() => {
+    let active = true;
+    setAvailable(null); setMaterials([]); setSelected([]); setQuestion(''); setAnswer(null); setError(''); setBusy(false);
+    void api.runtime().then(result => { if (active) setAvailable(result.agent_enabled); }).catch(() => { if (active) setAvailable('unavailable'); });
+    void api.documents().then(result => { if (active) setMaterials(result.items); }).catch(() => { if (active) setError('Não foi possível carregar seus materiais.'); });
+    return () => { active = false; };
+  }, [workspaceId]);
+  async function ask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (available !== true) return;
+    setBusy(true); setError(''); setAnswer(null);
+    try { const result = await api.chatWorkspace(question, workspaceId, selected); if (currentWorkspace.current === workspaceId) setAnswer(result); }
+    catch (failure) { if (currentWorkspace.current === workspaceId) setError(failure instanceof Error ? failure.message : 'Não foi possível consultar o assistente.'); }
+    finally { if (currentWorkspace.current === workspaceId) setBusy(false); }
+  }
+  return <section aria-label="Conversar sobre o concurso">
+    <h3>Conversar sobre este concurso</h3>
+    <p>O assistente usa o texto oficial verificado disponível. Você também pode incluir seus materiais processados.</p>
+    <form className="form" onSubmit={ask}>
+      {materials.filter(item => item.extracted_pages > 0).map(item => <label className="check" key={item.id}>
+        <input type="checkbox" checked={selected.includes(item.id)} onChange={event => setSelected(current => event.target.checked ? [...current, item.id] : current.filter(id => id !== item.id))} />{item.title}
+      </label>)}
+      <label>Pergunta<textarea value={question} onChange={event => setQuestion(event.target.value)} rows={3} required /></label>
+      <button className="primary-button" disabled={busy || available !== true}>{available === false ? 'Assistente pausado' : available === 'unavailable' ? 'Assistente indisponível' : available === null ? 'Verificando assistente…' : busy ? 'Consultando…' : 'Perguntar'}</button>
+    </form>
+    {error && <p className="error" role="alert">{error}</p>}
+    {answer && <div className="answer"><p>{answer.answer}</p>{answer.context_notice && <p>{answer.context_notice}</p>}
+      {answer.citations.length > 0 && <ul>{answer.citations.map((citation, index) => <li key={`${citation.document_id}-${index}`}>
+        {safeCitationUrl(citation.source_url) ? <a href={safeCitationUrl(citation.source_url)} target="_blank" rel="noreferrer">{citation.title}</a> : citation.title}
+        {citation.page != null ? ` · página ${citation.page}` : ''}</li>)}</ul>}
+      <AnswerEvidence answer={answer} />{answer.unsupported_citations && <p>Parte das citações não pôde ser confirmada.</p>}
+    </div>}
+  </section>;
+}
+
+function safeCitationUrl(value?: string): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : undefined;
+  } catch { return undefined; }
 }

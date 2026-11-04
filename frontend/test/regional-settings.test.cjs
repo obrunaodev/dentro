@@ -56,6 +56,14 @@ test('labels a preliminary concurso whose institution is unknown', () => {
   assert.match(markup, /órgão responsável ainda em verificação/);
 });
 
+test('offers preliminary contest chat without starting the assistant during rendering', () => {
+  const { DiscoveryChat } = loadTypeScript(path.join(__dirname, '../src/discoveries.tsx'));
+  const markup = renderToStaticMarkup(React.createElement(DiscoveryChat, { workspaceId: 'candidate' }));
+  assert.match(markup, /Conversar sobre este concurso/);
+  assert.match(markup, /texto oficial verificado disponível/);
+  assert.match(markup, /Verificando assistente/);
+});
+
 test('explains retained inspection and file-refresh gaps', () => {
   const { IngestionIssues } = loadTypeScript(path.join(__dirname, '../src/regional-settings.tsx'));
   const issues = { inspections: { total: 1, items: [{ source_id: 'one', source_label: 'Diário',
