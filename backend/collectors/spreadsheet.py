@@ -69,4 +69,11 @@ def parse_spreadsheet(body, source, url):
         if result is not None:
             result.update(workbook_url=url, sheet=sheet, row=number)
             observations.append(result)
-    return observations, {'next_url': None, 'count': len(observations)}
+    metadata = {'next_url': None, 'count': len(observations)}
+    if 'record_mapping' in config:
+        keys = [record['record_key'] for record in observations]
+        if len(set(keys)) != len(keys):
+            raise ValueError('Workbook reused a native record identity')
+        metadata.update(exhaustion='explicit_end', raw_rows=len(rows) - int(header_row),
+                        unresolved_rows=sum(record['record_type'] == 'unresolved' for record in observations))
+    return observations, metadata

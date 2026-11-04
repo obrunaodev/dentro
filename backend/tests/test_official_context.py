@@ -11,6 +11,20 @@ EMATER = Path(__file__).parent / 'fixtures' / 'official_context' / 'emater_2015_
 
 
 class OfficialContextTest(unittest.TestCase):
+    def test_v2_documents_do_not_inherit_legacy_hostname_permissions(self):
+        legacy = {'url': 'https://official.org.br/concurso', 'title': 'Concurso', 'documents': [
+            {'url': 'https://official.org.br/edital.pdf', 'pages': [{'page': 1, 'text': 'Edital'}]}]}
+        self.assertEqual(len(official_documents([legacy])), 1)
+        self.assertEqual(official_documents([{**legacy, 'ingestion_version': 2}]), [])
+
+    def test_explicit_namespace_blocks_sibling_documents_even_for_old_records(self):
+        observation = {'url': 'https://official.org.br/orgao-a/concurso', 'title': 'Concurso', 'source_definition': {
+            'role': 'institution', 'allowed_hosts': ['official.org.br'], 'path_prefix': '/orgao-a', 'config': {}},
+            'documents': [{'url': 'https://official.org.br/orgao-b/edital.pdf', 'pages': []},
+                          {'url': 'https://official.org.br/orgao-a/edital.pdf', 'pages': []}]}
+        self.assertEqual([item['url'] for item in official_documents([observation])],
+                         ['https://official.org.br/orgao-a/edital.pdf'])
+
     def test_current_contest_excludes_other_editions_but_preserves_explicit_history(self):
         root = 'https://official.org.br/concurso'
         focus = {'source_url': root + '/2023/edital.pdf', 'details': {'notice_id': '1/2023'}}
@@ -104,7 +118,7 @@ class OfficialContextTest(unittest.TestCase):
 
     def test_merges_latest_versions_and_preserves_text_after_failed_check(self):
         def observation(digest, pages):
-            return authorize_fixture_documents({'title': 'Concurso', 'url': 'https://official.example/concurso', 'documents': [
+            return authorize_fixture_documents({'title': 'Concurso', 'url': 'https://official.example.org/concurso', 'documents': [
                 {'url': 'https://bank.example.org/prova.pdf', 'kind': 'exam', 'status': 'extracted',
                  'sha256': digest, 'pages': pages}]})
         old = observation('old', [{'page': 1, 'text': 'texto antigo'}])

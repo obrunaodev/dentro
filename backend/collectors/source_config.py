@@ -141,10 +141,32 @@ def validate_config(adapter, config):
                'include_terms', 'exclude_terms', 'include_root', 'sheet', 'header_row', 'filters',
                'document', 'act_boundary', 'next_label', 'search_joiner', 'backfill', 'children_path',
                'search_mode', 'publication_links', 'date_partition', 'template_fields', 'public_session',
-               'publication_markers', 'listing_tag', 'listing_class', 'form'}
+               'publication_markers', 'listing_tag', 'listing_class', 'form', 'record_reader',
+               'namespace_query', 'acquisition_terms', 'record_mapping'}
     if set(config) - allowed:
         raise ValueError('Unknown adapter configuration field')
     _listing_mapping(config)
+    if 'record_mapping' in config:
+        from .structured_records import validate_record_mapping
+        validate_record_mapping(adapter, config['record_mapping'])
+        if '{search_terms}' in str(config.get('request', {})):
+            raise ValueError('Typed readers must use acquisition_terms, not personal IT search filters')
+    if 'record_reader' in config:
+        from .listing_records import validate_record_reader
+        if adapter != 'html' or not (config.get('listing_tag') or config.get('listing_class')):
+            raise ValueError('Typed HTML records require a declared listing content boundary')
+        validate_record_reader(config['record_reader'])
+        if '{search_terms}' in str(config.get('request', {})):
+            raise ValueError('Typed readers must use acquisition_terms, not personal IT search filters')
+    namespace = config.get('namespace_query', {})
+    if not isinstance(namespace, dict) or len(namespace) > 8 or any(
+            not isinstance(key, str) or not key or not isinstance(value, str) or not value
+            for key, value in namespace.items()):
+        raise ValueError('Invalid publisher query namespace')
+    if 'acquisition_terms' in config and (not isinstance(config['acquisition_terms'], list)
+            or len(config['acquisition_terms']) > 50 or any(not isinstance(term, str) or not term.strip()
+                or len(term) > 160 for term in config['acquisition_terms'])):
+        raise ValueError('Invalid acquisition terms')
     for key in ('request', 'pagination', 'document', 'act_boundary', 'filters'):
         if key in config and not isinstance(config[key], dict):
             raise ValueError('Invalid adapter ' + key)

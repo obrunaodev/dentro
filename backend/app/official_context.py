@@ -6,16 +6,23 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from .notice_details import document_notice_matches, canonical_notice_id, notice_identifier, governed_notice_ids
-from collectors.authority import publisher_role, source_host
+from collectors.authority import configured_publisher_roots, legacy_evidence_role, publisher_role, source_host
 from collectors.catalog_scope import CATALOG_YEARS
 
 
 def _authorized_document(observation, document):
+    authorities = observation.get('source_authorities', []) + document.get('source_authorities', [])
+    definition = observation.get('source_definition')
+    if isinstance(definition, dict) and {'role', 'allowed_hosts', 'path_prefix', 'config'} <= definition.keys():
+        return publisher_role(document['url'], configured_publisher_roots(definition), authorities) is not None
+    if 'record_type' in observation or observation.get('ingestion_version') == 2:
+        return False
+    # Keep previously stored libraries readable until their missing grants are requalified.
+    # This compatibility policy is never used by the crawler's permitted_url boundary.
     origin = observation.get('diary_origin', {})
     roots = [(observation['url'], 'institution')]
     roots.extend((origin[key], 'gazette') for key in ('act_url', 'source_url') if isinstance(origin.get(key), str))
-    authorities = observation.get('source_authorities', []) + document.get('source_authorities', [])
-    return publisher_role(document['url'], roots, authorities) is not None
+    return legacy_evidence_role(document['url'], roots, authorities) is not None
 
 
 def _belongs_to_contest(observation, document):

@@ -229,6 +229,10 @@ def _next_page(source, cursor, metadata):
     start, step = config.get('start', 1), config.get('step', 1)
     total = metadata.get('total')
     preceding = (cursor['page'] - start) // step * config.get('page_size', metadata['count'])
+    if 'record_mapping' in source['config'] and metadata['exhaustion'] == 'explicit_end':
+        if total is not None and preceding + metadata['count'] != total:
+            raise ValueError('Terminal page does not reconcile with the advertised total')
+        return None
     if 'next_path' in config:
         if total is not None and preceding + metadata['count'] < total:
             raise ValueError('Publisher omitted continuation before the advertised total')
@@ -278,8 +282,25 @@ def _listing(source, result, cursor, page_limit):
             key = archive_response(source['id'], body, digest)
             if digest == current.get('previous_page_sha256'):
                 raise ValueError('Publisher repeated the preceding page')
+            blocked = None
+            typed = any(name in source['config'] for name in ('record_reader', 'record_mapping'))
             following = _next_cursor(source, current, metadata, parsed)
-            if following is not None and following.get('publication_date') == current.get('publication_date'):
+            if typed:
+                pagination = source['config'].get('pagination', {})
+                preceding = ((current['page'] - pagination.get('start', 1)) // pagination.get('step', 1)
+                             * pagination.get('page_size', metadata['count']))
+                if metadata.get('total') is not None and preceding + metadata['count'] == metadata['total']:
+                    metadata['exhaustion'] = 'reconciled_total'
+                partition_ended = following is None or following.get('publication_date') != current.get('publication_date')
+                if (not metadata.get('next_url') and (source['adapter'] != 'json' or partition_ended)
+                        and metadata['exhaustion'] not in ('explicit_end', 'reconciled_total')):
+                    blocked = 'pagination_unproven'
+                if current.get('publication_date') and any(item['published_at'] is not None
+                        and item['published_at'] != current['publication_date'] for item in parsed):
+                    blocked = 'publisher_date_filter_mismatch'
+            if blocked:
+                following = {key: value for key, value in current.items() if key != 'previous_page_sha256'}
+            if not blocked and following is not None and following.get('publication_date') == current.get('publication_date'):
                 following['previous_page_sha256'] = digest
         except (HTTPError, URLError, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
             if isinstance(exc, HTTPError):
@@ -295,21 +316,37 @@ def _listing(source, result, cursor, page_limit):
             pages[-1]['http_evidence'] = body.http_evidence
         if 'request_evidence' in metadata:
             pages[-1]['request_evidence'] = metadata['request_evidence']
+        if typed:
+            pages[-1]['exhaustion'] = metadata['exhaustion']
+            pages[-1]['raw_rows'] = metadata['raw_rows']
+            pages[-1]['unresolved_rows'] = metadata['unresolved_rows']
         if result['archive_key'] is None:
             result.update(url=url, sha256=digest, archive_key=key)
         for item in parsed:
-            if item['url'] not in seen:
+            record_identity = item['record_key'] if 'record_key' in item else item['url']
+            if record_identity not in seen:
                 item.update(source_definition={key: value for key, value in source.items() if key != 'research_context'},
                             research_context=source.get('research_context', {}), geography=source['geography'],
                             jurisdiction_hint=source['jurisdiction'])
+                if 'record_key' in item:
+                    item['listing_evidence'] = {'url': url, 'archive_key': key, 'sha256': digest, 'page': current['page']}
                 observations.append(item)
-                seen.add(item['url'])
+                seen.add(record_identity)
+        if blocked:
+            failure = blocked
+            break
         current = following
         if current is None:
             break
     result['search_batch'] = {'pages': pages, 'pages_processed': len(pages), 'next_cursor': current,
                               'listing_complete': current is None, 'start_date': cursor['start_date'],
                               'end_date': cursor['end_date'], 'failure': failure, 'listing_checked_at': result['checked_at']}
+    if any(name in source['config'] for name in ('record_reader', 'record_mapping')):
+        dates = sorted(item['published_at'] for item in observations if item['published_at'] is not None)
+        result['search_batch'].update(blocked=failure if failure in ('pagination_unproven', 'publisher_date_filter_mismatch') else None,
+            requested_window={'from_date': cursor['start_date'], 'to_date': cursor['end_date']},
+            observed_date_bounds={'from_date': dates[0], 'to_date': dates[-1]} if dates else None,
+            historical_coverage_verified=False)
     return observations
 
 
@@ -331,7 +368,8 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
         document_offset, document_limit = 0, 0
     retained_offsets, retained_cursors = linked_document_offsets, discovery_cursors
     retained_retries = None if force_refresh else document_retry_after
-    if force_refresh:
+    if force_refresh and not (search_cursor is not None and any(
+            name in source['config'] for name in ('record_reader', 'record_mapping'))):
         search_cursor, document_offset = None, 0
         discovery_cursors, linked_document_offsets, document_retry_after = None, None, None
     result = {'source': source_id, 'status': 'failed', 'checked_at': datetime.now(timezone.utc).isoformat(),
@@ -347,13 +385,19 @@ def collect(source_id, document_offset=0, document_limit=3, search_cursor=None, 
             observation['retain_documents'] = observation['url'] in (followed_urls or [])
         if document_limit and len(observations) > document_limit and 'listing_cache' not in cursor:
             cursor['listing_cache'] = _retain_listing_batch(source_id, result, observations, cursor)
-        result['document_batch'] = enrich_batch(source_id, observations, document_offset, document_limit,
+        processable_indices = [index for index, item in enumerate(observations)
+                               if item.get('record_type') not in ('navigation', 'listing', 'unresolved')]
+        processable = [observations[index] for index in processable_indices]
+        result['document_batch'] = enrich_batch(source_id, processable, document_offset, document_limit,
                                                  document_retry_after, linked_document_offsets, discovery_cursors)
+        for index, item in zip(processable_indices, processable):
+            observations[index] = item
         batch = result['document_batch']
         if inventory_only:
             from .documents import permitted_url
             for item in observations:
-                if item.get('scope_excluded') or not permitted_url(source_id, item.get('document_url', item['url'])):
+                if (item.get('record_type') in ('navigation', 'listing', 'unresolved') or item.get('scope_excluded')
+                        or not permitted_url(source_id, item.get('document_url', item['url']))):
                     continue
                 if retained_cursors and item['url'] in retained_cursors:
                     item['discovery_cursor'] = retained_cursors[item['url']]

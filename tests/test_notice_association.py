@@ -48,9 +48,10 @@ class NoticeAssociationTest(unittest.TestCase):
                 f'<div><a href="{old_file}">Novo Edital do Concurso Público</a> 05/06/2018</div>').encode()
         with patch('backend.collectors.documents.fetch', return_value=html):
             document = read_document(self.source, root, self.context)
-        self.assertEqual([item['url'] for item in document['related_pages']], [current])
+        # A global menu may guide listing discovery, but cannot become this act's document chain.
+        self.assertEqual(document['related_pages'], [])
         self.assertEqual(document['linked_documents'], [])
-        self.assertEqual({item['url'] for item in document['unassociated_links']}, {old, old_file})
+        self.assertEqual({item['url'] for item in document['unassociated_links']}, {old_file})
 
     def test_legacy_pending_archive_is_visited_without_discovering_its_old_pdfs(self):
         archive = 'https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=303'

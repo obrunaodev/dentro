@@ -49,7 +49,10 @@ def permitted_listing(source, url):
     """Keep configured listing requests within their explicit source origins."""
     parsed = urlsplit(url)
     path = '/' if parsed.path == '' else parsed.path
-    return public_url(url) and parsed.hostname in source['allowed_hosts'] and path.startswith(source['path_prefix'])
+    from .namespaces import path_in_namespace, query_in_namespace
+    return (public_url(url) and parsed.hostname in source['allowed_hosts']
+            and path_in_namespace(path, source['path_prefix'])
+            and query_in_namespace(parsed.query, source['config'].get('namespace_query', {})))
 
 
 def request_for(source, cursor):
@@ -57,6 +60,7 @@ def request_for(source, cursor):
     config = source['config']
     request = config.get('request', {})
     context = {**cursor, 'search_terms': config.get('search_joiner', ' ').join(source.get('research_context', {}).get('search_terms', []))}
+    context['acquisition_terms'] = config.get('search_joiner', ' ').join(config.get('acquisition_terms', []))
     for key in ('from_date', 'to_date', 'publication_date'):
         if key in context:
             parsed_date = date.fromisoformat(context[key])
@@ -134,6 +138,9 @@ class Links(HTMLParser):
 def parse_html(body, source, url):
     """Extract configured relevant public links and explicitly observed continuation links."""
     config = source['config']
+    if 'record_reader' in config:
+        from .listing_records import parse_record_listing
+        return parse_record_listing(body, source, url)
     parser = Links(scope_tag=config.get('listing_tag'), scope_class=config.get('listing_class'))
     parser.feed(body.decode('utf-8', errors='replace'))
     if (config.get('listing_tag') or config.get('listing_class')) and not parser.scope_found:
@@ -213,6 +220,9 @@ def _mapped_row(row, source, listing_url):
         result['document_url'] = urljoin(listing_url, str(result['document_url']))
         if not permitted_listing(source, result['document_url']):
             raise ValueError('Unsafe configured document URL')
+    if 'record_mapping' in config:
+        from .structured_records import typed_row
+        result = typed_row(row, result, source, listing_url)
     return result
 
 
@@ -257,4 +267,9 @@ def parse_json(body, source, url):
     if any(not isinstance(value, (str, int, float)) or isinstance(value, bool)
            or isinstance(value, str) and len(value) > 1000 for value in cursor_values.values()):
         raise ValueError('Invalid continuation cursor value')
-    return observations, {'next_url': next_url, 'total': total, 'count': len(rows), 'cursor_values': cursor_values}
+    metadata = {'next_url': next_url, 'total': total, 'count': len(rows), 'cursor_values': cursor_values}
+    if 'record_mapping' in config:
+        from .structured_records import structured_exhaustion
+        observations, proof = structured_exhaustion(payload, flattened, observations, source, total, next_url)
+        metadata.update(proof)
+    return observations, metadata

@@ -1,14 +1,25 @@
 """Authorize contest publishers through explicit, archived links rather than arbitrary navigation."""
 import re
 from functools import lru_cache
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlencode
 
 from .banks import normalized, public_url
+from .namespaces import url_in_namespace
 
 # These platforms publish social content, not official concurso documents.
 SOCIAL_HOSTS = ('youtube.com', 'youtu.be', 'instagram.com', 'facebook.com', 'fb.com',
                 'twitter.com', 'x.com', 'tiktok.com', 'linkedin.com', 'flickr.com', 't.me', 'whatsapp.com')
 ROLES = ('gazette', 'institution', 'organizer', 'document')
+
+
+def configured_publisher_roots(definition):
+    """Build namespace grants from an explicit configured publishing scope."""
+    if not isinstance(definition, dict) or not {'role', 'allowed_hosts', 'path_prefix', 'config'} <= definition.keys():
+        raise ValueError('Publisher grant requires explicit namespace configuration')
+    role = definition['role'] if definition['role'] in ('institution', 'organizer') else 'gazette'
+    query = urlencode(definition['config'].get('namespace_query', {}))
+    return [('https://' + host + definition['path_prefix'] + ('?' + query if query else ''), role)
+            for host in definition['allowed_hosts']]
 
 
 def source_host(url):
@@ -29,36 +40,50 @@ def publisher_role(url, roots, authorities):
     host = source_host(url)
     if host is None:
         return None
-    trusted = {source_host(root): role for root, role in roots if source_host(root)}
-    if host in trusted:
-        return trusted[host]
+    trusted = tuple((root, role) for root, role in roots if source_host(root) and role in ROLES)
     records = tuple((record['url'], record['role'], record['discovered_from']) for record in authorities
         if isinstance(record, dict) and record.get('role') in ROLES
         and isinstance(record.get('evidence'), str) and record['evidence'].strip()
         and isinstance(record.get('url'), str) and isinstance(record.get('discovered_from'), str))
-    roles, exact = _publisher_permissions(tuple(trusted.items()), records)
-    return dict(roles).get(host) or ('document' if url in exact else None)
+    roles, exact = _publisher_permissions(trusted, records)
+    grants = [(root, role) for root, role in roles if url_in_namespace(url, root)]
+    if grants:
+        # A document edge cannot downgrade a gazette publisher and bypass act isolation.
+        return max(grants, key=lambda grant: len(grant[0]))[1]
+    return 'document' if url.split('#', 1)[0] in exact else None
+
+
+def legacy_evidence_role(url, roots, authorities):
+    """Read retained legacy evidence using its previous root policy; never authorize acquisition."""
+    host = source_host(url)
+    if host is None:
+        return None
+    trusted = {source_host(root): role for root, role in roots if source_host(root) and role in ROLES}
+    if host in trusted:
+        return trusted[host]
+    origins = [(urlsplit(root).scheme + '://' + urlsplit(root).netloc + '/', role) for root, role in roots]
+    return publisher_role(url, origins, authorities)
 
 
 @lru_cache(maxsize=32)
 def _publisher_permissions(roots, records):
     # One immutable graph per evidence set; page links must not rebuild the same chain.
-    trusted, exact = dict(roots), set()
+    trusted, exact = list(roots), set()
     for _ in range(len(records)):
         changed = False
         for candidate, role, parent in records:
-            if source_host(parent) not in trusted and parent not in exact:
+            if not any(url_in_namespace(parent, root) for root, _ in trusted) and parent.split('#', 1)[0] not in exact:
                 continue
             candidate_host = source_host(candidate)
             if candidate_host is None or not public_url(candidate):
                 continue
-            if role == 'document' and candidate not in exact:
-                exact.add(candidate); changed = True
-            elif role != 'document' and candidate_host not in trusted:
-                trusted[candidate_host] = role; changed = True
+            if role == 'document' and candidate.split('#', 1)[0] not in exact:
+                exact.add(candidate.split('#', 1)[0]); changed = True
+            elif role != 'document' and (candidate, role) not in trusted:
+                trusted.append((candidate, role)); changed = True
         if not changed:
             break
-    return tuple(trusted.items()), frozenset(exact)
+    return tuple(trusted), frozenset(exact)
 
 
 def link_authority(url, parent, label, context, roots, authorities, kind=None):

@@ -15,7 +15,7 @@ from .sources import LIMIT, PDF_LIMIT, archive_response, fetch
 from .text_links import public_content_url, text_links
 from .association import document_association, expected_notices, link_association
 from .catalog_scope import excluded_observation, outside_catalog_window, on_demand_document
-from .authority import link_authority, publisher_role, source_host, merge_authorities
+from .authority import configured_publisher_roots, link_authority, publisher_role, source_host, merge_authorities
 
 MAX_PDFS = 8
 MAX_DISCOVERY_PAGES = 4
@@ -28,8 +28,13 @@ def _publisher_roots(source, context):
     definition = target(source) if definition is None else definition
     if definition is None:
         return []
-    role = 'institution' if definition['role'] == 'institution' else 'gazette'
-    return [('https://' + host + '/', role) for host in definition['allowed_hosts']]
+    scope = definition
+    if not {'path_prefix', 'config'} <= definition.keys():
+        # Old act snapshots omitted scope fields; only an actual registered grant can supply them.
+        scope = target(source)
+        if scope is None or not set(definition['allowed_hosts']) <= set(scope['allowed_hosts']):
+            return []
+    return configured_publisher_roots({**scope, 'role': definition['role'], 'allowed_hosts': definition['allowed_hosts']})
 
 
 def permitted_url(source, url, discovered_from=None, context=None):

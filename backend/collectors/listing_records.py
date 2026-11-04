@@ -1,0 +1,194 @@
+"""Extract typed listing rows without treating navigation links as concurso evidence."""
+import hashlib
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import datetime
+from html.parser import HTMLParser
+from urllib.parse import urljoin
+
+KINDS = ('navigation', 'listing', 'contest_candidate', 'publication', 'attachment', 'unresolved')
+VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}
+IGNORED = {'nav', 'header', 'footer', 'script', 'style', 'template', 'noscript'}
+
+
+@dataclass
+class Element:
+    tag: str
+    attrs: dict
+    children: list = field(default_factory=list)
+
+
+class ListingTree(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.root = Element('document', {})
+        self.stack, self.nodes = [self.root], 0
+
+    def handle_starttag(self, tag, attrs):
+        self.nodes += 1
+        if self.nodes > 30000 or len(self.stack) > 128:
+            raise ValueError('Listing structure exceeds the bounded reader size')
+        node = Element(tag, {name: '' if value is None else value for name, value in attrs})
+        self.stack[-1].children.append(node)
+        if tag not in VOID:
+            self.stack.append(node)
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in VOID:
+            self.handle_endtag(tag)
+
+    def handle_endtag(self, tag):
+        for index in range(len(self.stack) - 1, 0, -1):
+            if self.stack[index].tag == tag:
+                del self.stack[index:]
+                break
+
+    def handle_data(self, data):
+        self.stack[-1].children.append(data)
+
+
+def elements(node):
+    """Traverse visible content while excluding site navigation and noncontent elements."""
+    if node.tag in IGNORED or 'hidden' in node.attrs or node.attrs.get('aria-hidden') == 'true':
+        return
+    yield node
+    for child in node.children:
+        if isinstance(child, Element):
+            yield from elements(child)
+
+
+def _text(node):
+    if node.tag in IGNORED or 'hidden' in node.attrs or node.attrs.get('aria-hidden') == 'true':
+        return ''
+    return ' '.join(' '.join(child if isinstance(child, str) else _text(child)
+                             for child in node.children).split())
+
+
+def _matches(node, selector):
+    return (('tag' not in selector or node.tag == selector['tag'])
+            and ('class' not in selector or selector['class'] in node.attrs.get('class', '').split())
+            and ('id' not in selector or node.attrs.get('id') == selector['id']))
+
+
+def _value(node, selector):
+    matches = [node] if set(selector) == {'attribute'} else [item for item in elements(node) if _matches(item, selector)]
+    if not matches:
+        return None
+    if len(matches) != 1:
+        raise ValueError('Configured listing field is ambiguous')
+    value = matches[0].attrs.get(selector['attribute']) if 'attribute' in selector else _text(matches[0])
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+def validate_record_reader(config):
+    """Validate structural selectors and reject executable or ambiguous reader configuration."""
+    if not isinstance(config, dict) or set(config) - {'record', 'fields', 'link', 'id_attribute', 'kind', 'end', 'empty'}:
+        raise ValueError('Invalid record reader configuration')
+    if not {'record', 'link'} <= config.keys() or config.get('kind', 'unresolved') not in KINDS:
+        raise ValueError('Record reader needs a record boundary and primary link')
+    fields = config.get('fields', {})
+    if not isinstance(fields, dict) or set(fields) - {'title', 'institution', 'published_at', 'notice_id', 'status_text'}:
+        raise ValueError('Invalid record metadata fields')
+    selectors = [config['record'], config['link'], *fields.values()]
+    selectors += [config[key] for key in ('end', 'empty') if key in config]
+    if any('attribute' in config[key] for key in ('record', 'link', 'end', 'empty') if key in config):
+        raise ValueError('Listing boundaries must match elements, not field values')
+    for selector in selectors:
+        if not isinstance(selector, dict) or not selector or set(selector) - {'tag', 'class', 'id', 'attribute'}:
+            raise ValueError('Invalid listing structural selector')
+        for key, value in selector.items():
+            if not isinstance(value, str) or not value or len(value) > 160 or any(char.isspace() for char in value):
+                raise ValueError('Invalid listing selector value')
+            if key in ('tag', 'attribute') and not re.fullmatch('[a-z][a-z0-9:_-]*', value):
+                raise ValueError('Invalid listing element or attribute name')
+    if not set(config['record']) & {'tag', 'class', 'id'} or not set(config['link']) & {'tag', 'class', 'id'}:
+        raise ValueError('Records and links need explicit structural boundaries')
+    if 'id_attribute' in config and (not isinstance(config['id_attribute'], str)
+            or not re.fullmatch('[a-z][a-z0-9:_-]*', config['id_attribute'])):
+        raise ValueError('Invalid native record identity attribute')
+
+
+def _record(node, config, url):
+    fields = {key: _value(node, selector) for key, selector in config.get('fields', {}).items()}
+    primary = _value(node, {**config['link'], 'attribute': 'href'})
+    if primary is None:
+        raise ValueError('Configured listing record has no primary link')
+    target = urljoin(url, primary)
+    title = fields.get('title')
+    if title is None:
+        title = _value(node, config['link'])
+    if title is None:
+        raise ValueError('Configured listing record has no title')
+    native = node.attrs.get(config['id_attribute']) if 'id_attribute' in config else None
+    metadata = {key: fields[key] for key in ('notice_id', 'status_text') if fields.get(key) is not None}
+    locator = {'native_id': native} if native else {'url': target, 'institution': fields.get('institution'),
+        'notice_id': fields.get('notice_id'), 'published_at': fields.get('published_at'), 'title': title}
+    key = hashlib.sha256(json.dumps(locator, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    links = [{'url': urljoin(url, item.attrs['href']), 'label': _text(item)}
+             for item in elements(node) if item.tag == 'a' and isinstance(item.attrs.get('href'), str)]
+    return {'record_key': key, 'record_type': config.get('kind', 'unresolved'),
+            'record_locator': locator, 'title': title, 'url': target,
+            'institution': fields.get('institution'), 'published_at': _published_date(fields.get('published_at')),
+            'excerpt': _text(node), 'page': None, 'contest_metadata': metadata,
+            'observed_links': links, 'source_record_url': url,
+            'field_evidence': {key: {'selector': config['fields'][key], 'literal': value}
+                               for key, value in fields.items() if value is not None}}
+
+
+def _published_date(value):
+    if value is None:
+        return None
+    for pattern in ('%Y-%m-%d', '%d/%m/%Y'):
+        try:
+            return datetime.strptime(value[:10], pattern).date().isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+def parse_record_listing(body, source, url):
+    """Return contextual records and positive terminal evidence for one configured HTML page."""
+    from .protocols import permitted_listing
+    if not isinstance(body, bytes) or not isinstance(source, dict) or not isinstance(url, str):
+        raise ValueError('Invalid typed HTML listing input')
+    config = source['config']['record_reader']
+    validate_record_reader(config)
+    tree = ListingTree()
+    tree.feed(body.decode('utf-8', errors='replace'))
+    scope = {key: source['config'][name] for key, name in (('tag', 'listing_tag'), ('class', 'listing_class'))
+             if name in source['config']}
+    if not scope:
+        raise ValueError('Typed listing requires a configured content boundary')
+    roots = [item for item in elements(tree.root) if _matches(item, scope)]
+    if not roots:
+        raise ValueError('Configured listing body was not found')
+    if len(roots) != 1:
+        raise ValueError('Configured listing body is ambiguous')
+    nodes = [item for root in roots for item in elements(root)]
+    containers = [item for item in nodes if _matches(item, config['record'])]
+    if any(any(_matches(child, config['record']) for child in list(elements(item))[1:]) for item in containers):
+        raise ValueError('Nested listing record boundaries are ambiguous')
+    records = [_record(item, config, url) for item in containers]
+    for record in records:
+        if not permitted_listing(source, record['url']):
+            raise ValueError('Primary record URL is outside its publisher namespace')
+    next_links = [urljoin(url, item.attrs['href']) for item in nodes if item.tag == 'a'
+                  and 'next' in item.attrs.get('rel', '').split() and item.attrs.get('href')]
+    if len(set(next_links)) > 1 or any(not permitted_listing(source, link) for link in next_links):
+        raise ValueError('Ambiguous or unauthorized listing continuation')
+    terminal = any(_matches(item, config['end']) for item in nodes) if 'end' in config else False
+    empty = any(_matches(item, config['empty']) for item in nodes) if 'empty' in config else False
+    if empty and records or terminal and next_links:
+        raise ValueError('Listing terminal evidence contradicts its records or continuation')
+    if not records and not empty:
+        raise ValueError('Missing record boundary is not a verified empty listing')
+    unique = {}
+    for record in records:
+        if record['record_key'] in unique and unique[record['record_key']] != record:
+            raise ValueError('Publisher reused a record identity with conflicting contents')
+        unique[record['record_key']] = record
+    return list(unique.values()), {'count': len(records), 'next_url': next_links[0] if next_links else None,
+                     'exhaustion': 'explicit_end' if terminal or empty else 'unknown',
+                     'raw_rows': len(records), 'unresolved_rows': sum(item['record_type'] == 'unresolved' for item in records)}
