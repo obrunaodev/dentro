@@ -55,12 +55,13 @@ def _schedule(db, repo, association_id, target, fresh=False):
     queue.enqueue('ingestion_reconcile', key, payload, transaction=db)
     if fresh:
         # Keep the running lease pinned. Queued/dead work can target the new generation immediately.
-        db.execute('''UPDATE worker_jobs SET state='queued',payload=?,attempts=0,available_at=?,
+        db.execute('''UPDATE worker_jobs SET kind='ingestion_reconcile',state='queued',payload=?,attempts=0,available_at=?,
             last_error=NULL,lease_token=NULL,lease_until=NULL WHERE job_key=? AND state<>'running' ''',
             (encode(payload), int(time.time()), key))
 
 
-def _locked_association(db, association_id):
+def lock_association(db, association_id):
+    """Lock the canonical workspace, resource and association before any queue job row."""
     row = db.execute('SELECT workspace_id,resource_key FROM contest_resources WHERE id=?', (association_id,)).fetchone()
     if row is None:
         raise ValueError('Unknown concurso/resource association')
@@ -76,15 +77,15 @@ def _locked_association(db, association_id):
     return locked_row(db, 'contest_resources', 'id', association_id)
 
 
-def begin_association(repo, job):
+def begin_association(repo, job, connection=None):
     """Pin one generation and immutable input under the current queue and route ownership."""
     if not isinstance(job, dict) or not isinstance(job.get('payload'), dict):
         raise ValueError('Invalid association job')
     association_id = identifier(job['payload'].get('association_id'))
-    with transaction(repo) as db:
+    with transaction(repo) if connection is None else nullcontext(connection) as db:
         guard_routes(db, job['kind'], job['payload'])
         _require_association_permission(db, association_id)
-        association = _locked_association(db, association_id)
+        association = lock_association(db, association_id)
         verify_lease(db, job)
         if association['state'] in ('failed', 'suppressed', 'waiting') or association['attempts'] >= association['max_attempts']:
             raise ValueError('Association is not ready for execution')
@@ -103,12 +104,12 @@ def begin_association(repo, job):
     return {'id': execution_id, 'generation': association['desired_generation'], 'input': {**target, **pinned}}
 
 
-def complete_association(repo, job, execution_id, result):
+def complete_association(repo, job, execution_id, result, connection=None):
     """Commit current facts and acknowledgement together, or preserve one newer continuation."""
     identifier(execution_id)
     encoded = encode(result)
-    with transaction(repo) as db:
-        execution, association = _execution_context(db, job, execution_id)
+    with transaction(repo) if connection is None else nullcontext(connection) as db:
+        execution, association = execution_context(db, job, execution_id)
         current = (execution['generation'] == association['desired_generation']
                    and association['state'] not in ('waiting', 'suppressed', 'failed'))
         if current:
@@ -118,14 +119,15 @@ def complete_association(repo, job, execution_id, result):
     return Acknowledged('succeeded' if current else 'superseded')
 
 
-def _execution_context(db, job, execution_id):
+def execution_context(db, job, execution_id):
+    """Lock and recheck a pinned execution before atomically retaining its stage artifacts."""
     execution = db.execute('SELECT * FROM ingestion_executions WHERE id=?', (execution_id,)).fetchone()
     if execution is None or execution['job_id'] != job['id'] or execution['lease_token'] != job['lease_token']:
         raise ValueError('Execution does not belong to the job lease')
     guard_routes(db, job['kind'], {'_ingestion_fence': json.loads(execution['routes'])})
     from .ingestion_permissions import require_resource_permission
     require_resource_permission(db, json.loads(execution['input']))
-    association = _locked_association(db, execution['association_id'])
+    association = lock_association(db, execution['association_id'])
     verify_lease(db, job)
     return execution, association
 
@@ -152,7 +154,7 @@ def fail_association(repo, job, execution_id, reason):
     if not isinstance(reason, str) or not reason or len(reason) > 1000:
         raise ValueError('Invalid association failure reason')
     with transaction(repo) as db:
-        execution, association = _execution_context(db, job, execution_id)
+        execution, association = execution_context(db, job, execution_id)
         if execution['generation'] != association['desired_generation']:
             db.execute("UPDATE ingestion_executions SET state='superseded' WHERE id=?", (execution_id,))
             _acknowledge(db, job, association, False)
@@ -166,6 +168,29 @@ def fail_association(repo, job, execution_id, reason):
         db.execute('''UPDATE worker_jobs SET state=?,available_at=?,lease_token=NULL,lease_until=NULL,
             last_error=?,updated_at=? WHERE id=?''', ('dead' if exhausted else 'queued', now + delay, reason, now, job['id']))
     return Acknowledged('failed' if exhausted else 'retry')
+
+
+def continue_association(repo, job, execution_id, next_kind, reason=None, connection=None):
+    """Acknowledge a retained page checkpoint without marking the whole input applied."""
+    if next_kind not in ('ingestion_reconcile', 'ingestion_layout', 'ingestion_ocr') or reason is not None and not isinstance(reason, str):
+        raise ValueError('Invalid finite extraction continuation')
+    with transaction(repo) if connection is None else nullcontext(connection) as db:
+        execution, association = execution_context(db, job, execution_id)
+        if execution['generation'] != association['desired_generation'] or association['state'] != 'running':
+            db.execute("UPDATE ingestion_executions SET state='superseded' WHERE id=?", (execution_id,))
+            _acknowledge(db, job, association, False)
+            return Acknowledged('superseded')
+        # Applied here means this execution's page cache committed; the association stays dirty.
+        db.execute("UPDATE ingestion_executions SET state='applied' WHERE id=?", (execution_id,))
+        db.execute('UPDATE contest_resources SET state=?,attempts=0,reason=?,updated_at=? WHERE id=?',
+            ('waiting' if reason is not None else 'ready', reason, int(time.time()), association['id']))
+        db.execute('''UPDATE worker_jobs SET kind=?,state=?,attempts=0,lease_token=NULL,lease_until=NULL,
+            last_error=?,available_at=?,updated_at=? WHERE id=?''',
+            (next_kind, 'cancelled' if reason is not None else 'queued', reason, int(time.time()), int(time.time()), job['id']))
+        db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
+            ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''',
+            (association['workspace_id'],))
+    return Acknowledged('waiting' if reason is not None else 'checkpointed')
 
 
 def _apply_result(db, association, execution, result):
@@ -189,7 +214,7 @@ def _acknowledge(db, job, association, current):
         target = json.loads(association['desired_input'])
         payload = {'association_id': association['id'], 'source_id': target['source_id'], '_ingestion_fence': target['_ingestion_fence']}
         db.execute("UPDATE contest_resources SET state='ready' WHERE id=?", (association['id'],))
-        db.execute("""UPDATE worker_jobs SET state='queued',payload=?,attempts=0,available_at=?,updated_at=?,
+        db.execute("""UPDATE worker_jobs SET kind='ingestion_reconcile',state='queued',payload=?,attempts=0,available_at=?,updated_at=?,
             lease_token=NULL,lease_until=NULL,last_error=NULL WHERE id=?""",
             (encode(payload), int(time.time()), int(time.time()), job['id']))
 
@@ -208,7 +233,7 @@ def repair_association_jobs(repo, limit=100):
         with transaction(repo) as db:
             target = json.loads(row['desired_input'])
             guard_routes(db, 'ingestion_reconcile', target)
-            current = _locked_association(db, row['id'])
+            current = lock_association(db, row['id'])
             if current['desired_input'] != row['desired_input']:
                 continue
             suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''

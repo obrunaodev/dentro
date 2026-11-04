@@ -160,7 +160,7 @@ def _index_context(db, job):
     return dict(row), payload
 
 
-def advance_edition(repo, job):
+def advance_edition(repo, job, native_reader=None):
     """Checkpoint at most eight native pages and separately bounded acts in one leased turn."""
     with transaction(repo) as db:
         row, payload = _index_context(db, job)
@@ -178,7 +178,7 @@ def advance_edition(repo, job):
             return _pause_edition(repo, job, 'edition_date_inspection_budget_exhausted')
     try:
         batch = obtain_native_batch(repo, payload['document'], payload['cursor'],
-                                    1 if preview else policy['native_pages'], 30 if preview else policy['batch_seconds'])
+                                    1 if preview else policy['native_pages'], 30 if preview else policy['batch_seconds'], reader=native_reader)
     except (OSError, ExtractionError) as error:
         return _fail_edition(repo, job, type(error).__name__)
     acts = advance_acts(payload['act_cursor'], batch['pages'], payload['definition']['config'].get('act_boundary', {}),

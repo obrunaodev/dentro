@@ -1,0 +1,63 @@
+"""Select the next finite PDF stage from shared page evidence, never a whole-file retry."""
+import json
+import time
+
+from .document_quality import POLICY_VERSION
+from .pdf_text import ExtractionError
+
+
+def page_plan(db, digest):
+    """Prefer unseen native pages, then repair only rejected pages with layout and OCR."""
+    if not isinstance(digest, str) or len(digest) != 64:
+        raise ValueError('Invalid PDF page-plan digest')
+    meta = db.execute('SELECT total_pages FROM ingestion_pdf_metadata WHERE digest=? AND policy_version=?',
+                      (digest, POLICY_VERSION)).fetchone()
+    if meta is None:
+        return {'stage': 'preview', 'first': 1, 'count': 1}
+    total = meta['total_pages']
+    rows = db.execute('''SELECT page,stage,validation FROM document_page_versions
+        WHERE digest=? AND policy_version=? ORDER BY page,stage''', (digest, POLICY_VERSION)).fetchall()
+    pages = {}
+    for row in rows:
+        check = json.loads(row['validation'])
+        if (not 1 <= row['page'] <= total or row['stage'] not in ('native', 'layout', 'ocr', 'vision')
+                or type(check.get('accepted')) is not bool):
+            raise ExtractionError('Invalid shared page validation')
+        pages.setdefault(row['page'], {})[row['stage']] = check['accepted']
+    for stage, limit in (('native', 8), ('layout', 2), ('ocr', 2)):
+        needed = [number for number in range(1, total + 1) if stage not in pages.get(number, {})
+                  and (stage == 'native' or not any(pages.get(number, {}).values()))]
+        if needed:
+            first = needed[0]
+            count = next((offset for offset in range(1, limit) if first + offset not in needed), limit)
+            return {'stage': stage, 'first': first, 'count': count, 'total_pages': total}
+    unresolved = [number for number in range(1, total + 1) if not any(pages.get(number, {}).values())]
+    return {'stage': 'waiting' if unresolved else 'complete', 'total_pages': total,
+            'accepted_pages': total - len(unresolved), 'unresolved_pages': unresolved}
+
+
+def retain_page_batch(db, digest, stage, batch):
+    """Retain validated stage pages only within the caller's fenced checkpoint transaction."""
+    if stage not in ('preview', 'native', 'layout', 'ocr') or not isinstance(batch, dict):
+        raise ValueError('Invalid PDF stage checkpoint')
+    meta = db.execute('SELECT total_pages FROM ingestion_pdf_metadata WHERE digest=? AND policy_version=?',
+                      (digest, POLICY_VERSION)).fetchone()
+    if meta is not None and meta['total_pages'] != batch['total_pages']:
+        raise ExtractionError('Physical page count conflicts with immutable PDF evidence')
+    db.execute('INSERT INTO ingestion_pdf_metadata VALUES (?,?,?) ON CONFLICT DO NOTHING',
+               (digest, POLICY_VERSION, batch['total_pages']))
+    for page in batch['pages']:
+        check = page['validation']
+        db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING',
+            (digest, page['page'], 'native' if stage == 'preview' else stage, POLICY_VERSION,
+             json.dumps({key: value for key, value in page.items() if key != 'validation'}, ensure_ascii=False),
+             json.dumps(check), int(time.time())))
+
+
+def native_originals(db, digest, first, count):
+    """Load only the native pages needed to independently validate a repair batch."""
+    if not isinstance(digest, str) or type(first) is not int or first < 1 or type(count) is not int or not 1 <= count <= 2:
+        raise ValueError('Invalid repair validation range')
+    rows = db.execute('''SELECT page,payload FROM document_page_versions WHERE digest=? AND policy_version=?
+        AND stage='native' AND page>=? AND page<? ORDER BY page''', (digest, POLICY_VERSION, first, first + count)).fetchall()
+    return {row['page']: json.loads(row['payload']) for row in rows}

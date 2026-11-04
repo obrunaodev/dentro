@@ -7,7 +7,7 @@ from .ingestion_pdf import archived_pdf_path, native_batch
 from .pdf_text import ExtractionError
 
 
-def obtain_native_batch(repo, document, first, count, timeout):
+def obtain_native_batch(repo, document, first, count, timeout, reader=None):
     """Fill one contiguous page batch, extracting only its first missing run."""
     if type(first) is not int or first < 1 or type(count) is not int or not 1 <= count <= 8:
         raise ValueError('Invalid shared native page batch')
@@ -26,7 +26,8 @@ def obtain_native_batch(repo, document, first, count, timeout):
     if total is None or missing is not None:
         missing = first if total is None or missing is None else missing
         stop = next((number for number in range(missing + 1, end) if number in cached), end)
-        batch = native_batch(archived_pdf_path(document), first=missing, count=stop - missing, timeout=timeout)
+        extract = native_batch if reader is None else reader
+        batch = extract(archived_pdf_path(document), first=missing, count=stop - missing, timeout=timeout)
         if total is not None and total != batch['total_pages']:
             raise ExtractionError('Cached physical page count conflicts with immutable bytes')
         total, new, timed_out = batch['total_pages'], batch['pages'], batch['timed_out']

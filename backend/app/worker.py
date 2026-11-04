@@ -38,6 +38,10 @@ from .processing_recovery import recover_processing
 from .workspace_triage import triage_document
 from .workspace_backfill import backfill_workspaces
 from runtime.gpu_lock import GPUBusy
+from .ingestion_downloads import download_owned_resource
+from .ingestion_resource_handoffs import materialize_resource
+from .ingestion_extraction import reconcile_pdf
+from .ingestion_gazette_cpu import index_edition_cpu
 
 
 def _heartbeat(queue, job, stopping, seconds):
@@ -52,6 +56,9 @@ def _heartbeat(queue, job, stopping, seconds):
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
     handlers = {'processing_recovery': recover_processing, 'catalog_project': project_catalog, 'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
+                'ingestion_fetch': download_owned_resource, 'ingestion_materialize': materialize_resource,
+                'ingestion_reconcile': reconcile_pdf, 'ingestion_layout': reconcile_pdf, 'ingestion_ocr': reconcile_pdf,
+                'ingestion_gazette': index_edition_cpu,
                 'document_triage': triage_document, 'workspace_backfill': backfill_workspaces,
                 'contest_extraction': extract_archive, 'contest_resume': extract_archive,
                 'contest_download': collect_document_link, 'contest_attach': attach_document_link, 'contest_scan': scan_document_links,
@@ -292,7 +299,7 @@ def claim_download(queue, claims):
 def main():
     """Run bounded consumer threads; another process can reclaim jobs after a container interruption."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'inventory', 'validation', 'research', 'agent', 'extraction', 'layout', 'stage-validation', 'ocr', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher', 'triage', 'workspace'), required=True)
+    parser.add_argument('--kind', choices=('collection', 'coverage', 'discovery', 'inventory', 'validation', 'research', 'agent', 'extraction', 'layout', 'stage-validation', 'ocr', 'publication', 'vision', 'metrics', 'download', 'index', 'catalog', 'catalog-publisher', 'triage', 'workspace', 'ingestion-download', 'ingestion-cpu', 'ingestion-layout'), required=True)
     parser.add_argument('--concurrency', type=int, default=1)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args()
@@ -305,6 +312,8 @@ def main():
     queue = JobQueue(repo)
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(data / 'public/catalog.json'))
     kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan', 'document_link_attach', 'contest_download', 'contest_attach', 'contest_scan'], 'coverage': ['coverage'],
+             'ingestion-download': ['ingestion_fetch', 'ingestion_materialize'],
+             'ingestion-cpu': ['ingestion_reconcile', 'ingestion_ocr', 'ingestion_gazette'], 'ingestion-layout': ['ingestion_layout'],
              'triage': ['document_triage'], 'workspace': ['workspace_backfill'],
              'discovery': ['discovery'], 'inventory': ['official_directory', 'institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
              'research': ['research'],

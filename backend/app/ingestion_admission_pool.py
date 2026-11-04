@@ -2,6 +2,7 @@
 import json
 import time
 import uuid
+from contextlib import nullcontext
 
 from .ingestion_routes import capture_routes, guard_routes
 from .ingestion_storage import canonical_workspace, encode, identifier, identity, lock_admission_pool, locked_row, transaction
@@ -51,7 +52,7 @@ def ready_subject(repo, kind, reference_id, payload, source_id, wake_dependency=
     return key
 
 
-def admit_turn(repo, job, subject_id, stage, pinned_input):
+def admit_turn(repo, job, subject_id, stage, pinned_input, connection=None):
     """Reserve one of two slots only for the oldest ready subject and one shared input sponsor."""
     identifier(subject_id)
     if stage not in STAGES:
@@ -61,7 +62,7 @@ def admit_turn(repo, job, subject_id, stage, pinned_input):
         raise ValueError('CPU job belongs to another scheduling subject')
     input_key = identity({'stage': stage, 'input': pinned_input})
     now = int(time.time())
-    with transaction(repo) as db:
+    with transaction(repo) if connection is None else nullcontext(connection) as db:
         guard_routes(db, job['kind'], job['payload'])
         lock_admission_pool(db)
         policy = processing_policy(db)
@@ -80,7 +81,7 @@ def admit_turn(repo, job, subject_id, stage, pinned_input):
             return _yield_admission(db, job, 'waiting_shared_input')
         verify_lease(db, job)
         key, slot = uuid.uuid4().hex, next(number for number in range(policy['slots']) if number not in occupied)
-        seconds = policy['preview_seconds'] if stage == 'preview' else policy['batch_seconds']
+        seconds = policy['preview_seconds'] if stage in ('preview', 'inspection') else policy['batch_seconds']
         payload = {'stage': stage, 'input': pinned_input, 'policy': policy, 'subject_payload': json.loads(subject['payload'])}
         db.execute('INSERT INTO processing_turns VALUES (?,?,?,?,?,?,?,\'running\',?,NULL)',
                    (key, subject_id, slot, job['id'], job['lease_token'], now + min(15, seconds), now + seconds, encode(payload)))
@@ -131,6 +132,25 @@ def finish_turn(repo, turn, disposition='ready', reason=None):
                              ('shared_input:' + input_row['input_key'],)).fetchall()
         for waiter in waiters:
             db.execute("UPDATE ingestion_subjects SET state='ready',reason=NULL,ready_order=? WHERE id=?", (_next_order(db), waiter['id']))
+
+
+def abandon_unlaunched_turn(repo, job, turn, disposition='ready', reason=None):
+    """Fence the launch gate before releasing a reserved turn that needed no child process."""
+    if not isinstance(turn, dict) or disposition not in SUBJECT_STATES:
+        raise ValueError('Invalid unlaunched CPU turn')
+    with transaction(repo) as db:
+        lock_admission_pool(db)
+        # Physical cleanup must remain possible after business acknowledgement or route revocation.
+        # The CAS competes with the supervisor's launch claim, so only one can win.
+        receipt = {'turn_id': turn['id'], 'lease_token': turn['lease_token'], 'confirmed_exit': True,
+                   'process_started': False, 'pid': 0, 'reason': 'launch_never_claimed'}
+        row = db.execute('''UPDATE processing_turns SET state='stopping',process_receipt=?
+            WHERE id=? AND job_id=? AND lease_token=? AND state='running' AND process_receipt IS NULL RETURNING id''',
+            (encode(receipt), turn['id'], job['id'], turn['lease_token'])).fetchone()
+        if row is None:
+            return False
+    finish_turn(repo, turn, disposition, reason)
+    return True
 
 
 def _next_order(db):

@@ -137,6 +137,32 @@ Commit `23e81e4` also removes legacy listing-cache reuse from typed refreshes wi
 
 The broad backend run after the R3 changes reported `Ran 1163 tests in 344.928s — FAILED (failures=3, errors=57, skipped=268)`. Its 60 failing test IDs exactly match the reproduced baseline, with no new failures; PostgreSQL passes above come from explicitly configured isolated runs, not those skips. This broad run predates the CPU-admission primitives and is not a full R4 regression receipt.
 
+### R4 supervised CPU consumers
+
+The new worker modes `ingestion-download`, `ingestion-cpu` and `ingestion-layout` dispatch owned downloads, materialization, finite PDF stages and gazette indexing. No Compose service or ownership route was activated. CPU subprocesses explicitly disable CUDA and the agent before importing extraction runtimes. The layout mode requires the existing Docling CPU image; this session has not built or executed that image.
+
+The focused command `python -m unittest test_ingestion_extraction test_ingestion_admission_pool test_ingestion_contracts test_ingestion_pdf -v`, with disposable PostgreSQL enabled, reported:
+
+```text
+Ran 102 tests in 46.643s
+OK
+```
+
+The controlled gazette command `python -m unittest test_ingestion_gazette_cpu test_ingestion_gazette -v`, also with PostgreSQL enabled, reported:
+
+```text
+Ran 34 tests in 15.455s
+OK
+```
+
+Actual Poppler and Tesseract executions run inside the independent supervisor. Assertions cover a one-page preview followed by eight native pages, reuse across associations, lower persisted page limits, no-progress retry exhaustion, atomic worker acknowledgement, numeric preservation during repair, and checkpointing a complete streamed page before deadline termination. An earlier artificial one-second preview deadline intermittently expired during supervisor startup before the fixture printed a page; that run failed and is not a pass. The partial-progress fixture now grants three seconds so it tests a stalled extraction after a complete packet, rather than startup timing.
+
+Each retained batch commits its page cache and durable continuation together. A partial batch does not advance the association's applied generation. Layout and OCR target rejected pages; unresolved pages after CPU stages wait with `waiting_agent_verification` and cannot start an agent. HTML and version-specific isolated-act reconciliation remain explicitly waiting for their own handlers rather than processing the whole gazette as a concurso.
+
+Gazette consumers acquire admission before spending unknown-date inspection budget. Fully cached batches fence the supervisor launch gate before releasing an unlaunched slot, including after business acknowledgement. Extraction consumers acquire domain rows before admission's job-row lock, preserving the documented lock order. Historical frontiers, integrated discovery/projection and release canaries remain outstanding.
+
+The strongest alternative was completing a whole PDF before acknowledging its association task. It was rejected because a large or damaged file would reserve capacity and obscure useful partial progress. These changes remain local and do not verify GPU execution or full R4/R5 acceptance.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |
