@@ -1,0 +1,142 @@
+import json
+import os
+import unittest
+from unittest.mock import patch
+
+from app.ingestion_listing import enumerate_listing, request_listing
+from app.job_queue import Acknowledged
+from test_ingestion_admission import AdmissionAssertions
+import test_ingestion_contracts as contracts
+
+
+class ListingAssertions:
+    prepare = AdmissionAssertions.prepare
+    record = AdmissionAssertions.record
+
+    def request(self, lane='current', token=None):
+        definition = {**self.entry['definition'], 'registry_id': self.entry['id']}
+        return request_listing(self.repo, self.source, definition, lane, token)
+
+    def claim(self):
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET available_at=0 WHERE state='queued'")
+        return self.queue.claim(['ingestion_listing'])
+
+    def test_one_listing_page_atomically_hands_off_all_candidates_without_it_filtering(self):
+        self.prepare()
+        self.assertEqual(self.request(), 1)
+        body = json.dumps({'items': [self.record('one', document_url='https://publisher.example.org/journal/one.pdf'),
+            self.record('two', notice='02/2026', excerpt='Cargos de motorista, requisitos no edital.')], 'end': True}).encode()
+        with patch('collectors.sources.fetch', return_value=body) as fetch:
+            self.assertEqual(enumerate_listing(self.repo, self.claim()), Acknowledged('idle'))
+        self.assertEqual(fetch.call_count, 1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_records').fetchone()[0], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_record_observations').fetchone()[0], 2)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_admission'").fetchone()[0], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_workspaces').fetchone()[0], 1)
+            row = db.execute('SELECT * FROM ingestion_listing_requests').fetchone()
+            self.assertEqual((row['desired_generation'], row['applied_generation'], row['state']), (1, 1, 'idle'))
+        self.assertEqual(self.request(), 1)
+        self.assertIsNone(self.claim())
+
+    def test_force_during_running_page_does_not_satisfy_the_newer_refresh(self):
+        self.prepare()
+        self.request(token='2026-11-04T12:00:00+00:00')
+        job = self.claim()
+        body = json.dumps({'items': [self.record()], 'end': True}).encode()
+        def fetch(*args, **kwargs):
+            self.assertEqual(self.request(token='2026-11-04T12:00:01+00:00'), 2)
+            return body
+        with patch('collectors.sources.fetch', side_effect=fetch):
+            self.assertEqual(enumerate_listing(self.repo, job), Acknowledged('ready'))
+        with self.repo.connection() as db:
+            row = db.execute('SELECT * FROM ingestion_listing_requests').fetchone()
+            self.assertEqual((row['desired_generation'], row['applied_generation']), (2, 1))
+        with patch('collectors.sources.fetch', return_value=body):
+            self.assertEqual(enumerate_listing(self.repo, self.claim()), Acknowledged('idle'))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT applied_generation FROM ingestion_listing_requests').fetchone()[0], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM worker_jobs').fetchone()[0], 2)
+
+    def test_current_and_five_year_historical_enumeration_are_independent(self):
+        self.prepare()
+        self.request(lane='historical')
+        self.request(lane='current')
+        with self.repo.connection() as db:
+            rows = db.execute('SELECT lane,payload FROM ingestion_listing_requests ORDER BY lane').fetchall()
+        windows = {row['lane']: json.loads(row['payload'])['window'] for row in rows}
+        self.assertLess(windows['historical']['from_date'], windows['current']['from_date'])
+        self.assertEqual(windows['historical']['to_date'], windows['current']['to_date'])
+        self.assertIsNotNone(self.claim())
+        self.assertIsNotNone(self.claim())
+
+    def test_ledger_and_candidate_jobs_roll_back_together_on_handoff_failure(self):
+        self.prepare()
+        self.request()
+        with self.repo.connection() as db:
+            if hasattr(db, 'raw'):
+                db.execute("ALTER TABLE worker_jobs ADD CONSTRAINT fixture_handoff_failure CHECK(kind<>'ingestion_admission')")
+            else:
+                db.execute("CREATE TRIGGER fixture_handoff_failure BEFORE INSERT ON worker_jobs WHEN NEW.kind='ingestion_admission' BEGIN SELECT RAISE(ABORT,'fixture_handoff_failure'); END")
+        body = json.dumps({'items': [self.record()], 'end': True}).encode()
+        with patch('collectors.sources.fetch', return_value=body), self.assertRaises(Exception):
+            enumerate_listing(self.repo, self.claim())
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM source_runs').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_records').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT applied_generation FROM ingestion_listing_requests').fetchone()[0], 0)
+
+    def test_worker_chain_admits_candidates_without_manual_queue_steps(self):
+        self.prepare()
+        self.request()
+        body = json.dumps({'items': [self.record(document_url='https://publisher.example.org/journal/edital.pdf')], 'end': True}).encode()
+        from app.worker import process_job
+        with patch('collectors.sources.fetch', return_value=body):
+            self.assertEqual(process_job(self.repo, self.queue, self.claim(), '/unused/catalog.json'), 'idle')
+        admission = self.queue.claim(['ingestion_admission'])
+        self.assertIsNotNone(admission)
+        self.assertEqual(process_job(self.repo, self.queue, admission, '/unused/catalog.json'), 'admitted')
+        self.assertIsNotNone(self.queue.claim(['ingestion_fetch']))
+
+    def test_unresolved_candidate_keeps_a_bounded_inspection_handoff(self):
+        self.prepare()
+        self.request()
+        body = json.dumps({'items': [self.record(title='Publicacao com identidade incompleta', excerpt='Detalhes no documento oficial.')], 'end': True}).encode()
+        enumerate_listing_job = self.claim()
+        with patch('collectors.sources.fetch', return_value=body):
+            enumerate_listing(self.repo, enumerate_listing_job)
+        from app.worker import process_job
+        admission = self.queue.claim(['ingestion_admission'])
+        self.assertEqual(process_job(self.repo, self.queue, admission, '/unused/catalog.json'), 'waiting_inspection')
+        inspection = self.queue.claim(['ingestion_inspection'])
+        self.assertEqual(inspection['job_key'], admission['job_key'])
+        self.assertEqual(inspection['attempts'], 1)
+
+    def test_record_refresh_during_admission_preserves_one_latest_continuation(self):
+        self.prepare()
+        self.request(token='2026-11-04T12:00:00+00:00')
+        first = json.dumps({'items': [self.record(document_url='https://publisher.example.org/journal/edital.pdf')], 'end': True}).encode()
+        with patch('collectors.sources.fetch', return_value=first):
+            enumerate_listing(self.repo, self.claim())
+        old = self.queue.claim(['ingestion_admission'])
+        self.request(token='2026-11-04T12:00:01+00:00')
+        second = json.dumps({'items': [self.record(notice='02/2026', document_url='https://publisher.example.org/journal/edital.pdf')], 'end': True}).encode()
+        with patch('collectors.sources.fetch', return_value=second):
+            enumerate_listing(self.repo, self.claim())
+        from app.worker import process_job
+        self.assertEqual(process_job(self.repo, self.queue, old, '/unused/catalog.json'), 'superseded')
+        current = self.queue.claim(['ingestion_admission'])
+        self.assertEqual(current['id'], old['id'])
+        self.assertEqual(current['payload']['record_revision'], 2)
+        self.assertEqual(process_job(self.repo, self.queue, current, '/unused/catalog.json'), 'admitted')
+
+
+class ListingSqliteTest(ListingAssertions, unittest.TestCase):
+    setUp = contracts.IngestionContractsTest.setUp
+    repository = contracts.IngestionContractsTest.repository
+
+
+@unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
+class ListingPostgresTest(ListingSqliteTest):
+    repository = contracts.IngestionPostgresTest.repository

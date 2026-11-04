@@ -13,6 +13,13 @@ INSERT INTO ingestion_schema_versions VALUES (6,'record-qualified document owner
 INSERT INTO ingestion_schema_versions VALUES (7,'durable fair CPU admission') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (8,'coalesced resource handoffs') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (9,'bounded historical edition frontiers') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (10,'atomic scoped listing handoffs') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_listing_requests (
+    source_id TEXT NOT NULL, lane TEXT NOT NULL CHECK(lane IN ('current','historical')),
+    desired_generation BIGINT NOT NULL, applied_generation BIGINT NOT NULL DEFAULT 0,
+    payload TEXT NOT NULL, cursor TEXT, state TEXT NOT NULL CHECK(state IN ('ready','running','idle','blocked','failed')),
+    checked_at TEXT, reason TEXT, PRIMARY KEY(source_id,lane), CHECK(desired_generation>=applied_generation)
+);
 CREATE TABLE IF NOT EXISTS ingestion_routes (
     id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK(mode IN ('legacy','shadow','v2','paused')),
     epoch BIGINT NOT NULL CHECK(epoch>0), receipt TEXT NOT NULL, updated_at BIGINT NOT NULL

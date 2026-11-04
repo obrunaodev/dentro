@@ -177,6 +177,16 @@ The public readers now use one archive-key validator matching the existing write
 
 The PostgreSQL-enabled command `python -m unittest test_ingestion_archive test_ingestion_authority test_ingestion_contracts test_ingestion_extraction -v` reported `Ran 86 tests in 37.304s — OK`. It includes actual uppercase/hyphenated PDF aliases, private-partition symlink rejection, malformed keys, oversized reads and digest mismatches. The strongest alternative was renaming retained archives; it was rejected because it would unnecessarily alter existing evidence locators and still leave inconsistent validators.
 
+### Scoped listing consumers and candidate handoffs
+
+Schema version 10 stores independent current and historical listing requests. `request_listing` accepts a selected registry-backed source and records refresh generations; `enumerate_listing` reads one typed page with document downloading disabled. Original observations, record revisions, coverage receipts, candidate jobs and the listing continuation commit atomically. Concurrent force requests retain one newer outstanding generation. The worker supports `ingestion-listing` and `ingestion-admission`; the ordinary source dispatcher has not been switched to these modes.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_listing test_ingestion_admission test_ingestion_downloads -v` reported `Ran 68 tests in 26.147s — OK`. It covers actual reader parsing with HTTP mocked at the network boundary, acquisition of non-IT candidates, a database constraint failure rolling back both ledger and handoff, listing-to-admission-to-download scheduling, an unresolved inspection handoff, and record revision replacement while an old admission lease is running. After the channel-lock ordering adjustment, `python -m unittest test_ingestion_listing test_ingestion_registry test_ingestion_authority -v` reported `Ran 42 tests in 25.759s — OK` with PostgreSQL enabled.
+
+Unresolved candidates keep a stable `ingestion_inspection` handoff. That consumer, generic contest-page document inventory, gazette edition acquisition before workspace creation, and full projection integration remain incomplete. No new source is auto-approved, and no production owner is activated by these additions.
+
+The strongest alternative was acknowledging a source run and scheduling candidates afterward. It was rejected because interruption between those writes could leave observed concursos without any processing task. Listing completion still describes only its declared source/window, not nationwide coverage.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |

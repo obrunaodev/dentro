@@ -1,0 +1,187 @@
+"""Enumerate verified scoped listings one page at a time with atomic candidate handoffs."""
+import json
+import time
+from datetime import datetime, timedelta, timezone
+
+from collectors.registry import collect_target
+from .catalog_window import BRAZIL, catalog_window
+from .ingestion_authority import qualified_definition, require_authority
+from .ingestion_discovery import retain_record
+from .ingestion_registry import bind_observed_channel, reader_status, retain_listing_coverage
+from .ingestion_routes import RouteChanged, capture_routes, guard_routes
+from .ingestion_storage import encode, identifier, transaction
+from .job_queue import Acknowledged, JobQueue, verify_lease
+
+
+def request_listing(repo, source_id, definition, lane='current', refresh_token=None, connection=None):
+    """Coalesce daily or explicit refreshes without resetting an unfinished listing cursor."""
+    identifier(source_id)
+    if lane not in ('current', 'historical') or not isinstance(definition, dict) or refresh_token is not None and not isinstance(refresh_token, str):
+        raise ValueError('Invalid scoped listing request')
+    if refresh_token is not None:
+        _timestamp(refresh_token)
+    from contextlib import nullcontext
+    with transaction(repo) if connection is None else nullcontext(connection) as db:
+        fence = capture_routes(db, ['shared-resources', 'source:' + source_id], 'v2')
+        publisher = require_authority(db, identifier(definition.get('registry_id')))
+        bind_observed_channel(db, source_id, definition)
+        reader = reader_status(db, source_id)
+        if reader['state'] != 'enumeration_ready':
+            raise RouteChanged('Listing requires a verified enumeration reader')
+        qualified = qualified_definition(publisher)
+        if 'research_context' in definition:
+            qualified['research_context'] = definition['research_context']
+        qualified['registry_id'] = publisher['id']
+        now = datetime.now(timezone.utc)
+        window = catalog_window(now)
+        start = window['from_date'] if lane == 'historical' else max(window['from_date'], (now.astimezone(BRAZIL).date() - timedelta(days=7)).isoformat())
+        target = {'source_id': source_id, 'definition': qualified, 'registry_id': publisher['id'],
+            'reader_revision': reader['reader_revision'], 'refresh_token': refresh_token,
+            'window': {'from_date': start, 'to_date': window['as_of']}, '_ingestion_fence': fence}
+        return _request(db, repo, source_id, lane, target, now)
+
+
+def _request(db, repo, source, lane, target, now):
+    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    db.execute('''INSERT INTO ingestion_listing_requests(source_id,lane,desired_generation,payload,state)
+        VALUES (?,?,0,'{}','idle') ON CONFLICT DO NOTHING''', (source, lane))
+    row = db.execute('SELECT * FROM ingestion_listing_requests WHERE source_id=? AND lane=?' + suffix, (source, lane)).fetchone()
+    old = json.loads(row['payload'])
+    changed = any(old.get(key) != target[key] for key in ('definition', 'reader_revision', '_ingestion_fence'))
+    token = target['refresh_token']
+    forced = token is not None and (old.get('refresh_token') is None or _timestamp(token) > _timestamp(old['refresh_token']))
+    pending = row['desired_generation'] > row['applied_generation']
+    daily = lane == 'current' and row['checked_at'] is not None and now - _timestamp(row['checked_at']) >= timedelta(days=1)
+    fresh = row['desired_generation'] == 0 or changed or forced or daily and not pending
+    if fresh:
+        db.execute('''UPDATE ingestion_listing_requests SET desired_generation=desired_generation+1,payload=?,
+            state=CASE WHEN state='running' THEN state ELSE 'ready' END,reason=NULL WHERE source_id=? AND lane=?''',
+            (encode(target), source, lane))
+    if fresh or pending and row['state'] in ('ready', 'running'):
+        payload = {'source_id': source, 'lane': lane, '_ingestion_fence': target['_ingestion_fence']}
+        key = 'listing:' + source + ':' + lane
+        JobQueue(repo).enqueue('ingestion_listing', key, payload, transaction=db)
+        if fresh:
+            db.execute('''UPDATE worker_jobs SET state='queued',payload=?,attempts=0,available_at=?,last_error=NULL,
+                lease_token=NULL,lease_until=NULL WHERE job_key=? AND state<>'running' ''', (encode(payload), int(now.timestamp()), key))
+    return row['desired_generation'] + int(fresh)
+
+
+def enumerate_listing(repo, job, collector=collect_target):
+    """Persist one typed listing page, candidate jobs and its continuation in one transaction."""
+    with transaction(repo) as db:
+        row, target = _context(db, job)
+        verify_lease(db, job)
+        db.execute("UPDATE ingestion_listing_requests SET state='running' WHERE source_id=? AND lane=?",
+                   (row['source_id'], row['lane']))
+    window = target['window']
+    cursor = json.loads(row['cursor']) if row['cursor'] is not None else {
+        'source': target['definition']['id'], 'start_date': window['from_date'], 'end_date': window['to_date'],
+        'page': target['definition']['config'].get('pagination', {}).get('start', 1)}
+    # The collector normalizes account-derived source IDs; preserve its ID in returned continuations.
+    from collectors.registry import _research_source
+    definition = _research_source(target['definition'])
+    cursor['source'] = definition['id']
+    started = datetime.now(timezone.utc).isoformat()
+    result = collector(definition, search_cursor=cursor, page_limit=1, inventory_only=True,
+                       document_limit=0, force_refresh=False)
+    if not isinstance(result, dict) or not isinstance(result.get('observations'), list) or result.get('status') not in ('success', 'partial', 'failed'):
+        raise ValueError('Listing reader returned an invalid batch')
+    return _commit_page(repo, job, row, target, result, started)
+
+
+def _context(db, job):
+    if not isinstance(job, dict) or job.get('kind') != 'ingestion_listing' or not isinstance(job.get('payload'), dict):
+        raise ValueError('Invalid listing job')
+    guard_routes(db, job['kind'], job['payload'])
+    source, lane = identifier(job['payload'].get('source_id')), job['payload'].get('lane')
+    row = db.execute('SELECT * FROM ingestion_listing_requests WHERE source_id=? AND lane=?', (source, lane)).fetchone()
+    if row is None:
+        raise ValueError('Missing listing request')
+    target = json.loads(row['payload'])
+    publisher = require_authority(db, target['registry_id'])
+    bind_observed_channel(db, source, target['definition'])
+    reader = reader_status(db, source)
+    if (reader['state'] != 'enumeration_ready' or reader['reader_revision'] != target['reader_revision']
+            or qualified_definition(publisher) != {key: value for key, value in target['definition'].items() if key not in ('registry_id', 'research_context')}):
+        raise RouteChanged('Listing publisher or recipe changed')
+    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    current = db.execute('SELECT * FROM ingestion_listing_requests WHERE source_id=? AND lane=?' + suffix, (source, lane)).fetchone()
+    if current['payload'] != row['payload']:
+        raise RouteChanged('Listing request changed while acquiring authority locks')
+    return dict(current), target
+
+
+def _commit_page(repo, job, pinned, target, result, started):
+    batch = result.get('search_batch', {})
+    observations = result['observations']
+    if any(not isinstance(item, dict) or 'record_type' not in item for item in observations):
+        raise ValueError('Untyped observations cannot bypass listing admission')
+    with transaction(repo) as db:
+        current, desired = _context(db, job)
+        # Retain the old evidence if another force request arrived; it cannot satisfy that newer generation.
+        if desired['reader_revision'] != target['reader_revision'] or desired['definition'] != target['definition']:
+            raise RouteChanged('Listing reader changed before page commit')
+        summary = {key: value for key, value in result.items() if key != 'observations'}
+        summary.update(collection_mode='ingestion_v2', source=job['payload']['source_id'],
+                       observations_count=len(observations), refresh_generation=pinned['desired_generation'])
+        run = db.execute('INSERT INTO source_runs(source_id,status,checked_at,result) VALUES (?,?,?,?)',
+            (current['source_id'], result['status'], result['checked_at'], encode(summary)))
+        records = []
+        # Acquire record/channel locks before any candidate job row, consistently across listing runs.
+        for item in sorted(observations, key=lambda item: item['record_key']):
+            observation = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING rowid AS id',
+                (run.lastrowid, encode(item))).fetchone()
+            revision = retain_record(db, current['source_id'], item, observation['id'])
+            records.append((item['record_key'], revision))
+        retain_listing_coverage(db, {**result, 'source': current['source_id']})
+        for key, revision in records:
+            _schedule_record(db, repo, current['source_id'], key, revision, target['_ingestion_fence'])
+        verify_lease(db, job)
+        return _finish_page(db, job, current, pinned, target, batch, result, started)
+
+
+def _schedule_record(db, repo, source, key, revision, fence):
+    row = db.execute('SELECT outcome,kind FROM discovery_records WHERE source_id=? AND record_key=?', (source, key)).fetchone()
+    if row['kind'] in ('navigation', 'listing') or row['outcome'] not in ('needs_inspection', 'enumerated'):
+        return
+    payload = {'source_id': source, 'record_key': key, 'record_revision': revision, '_ingestion_fence': fence}
+    job_key = 'admission:' + source + ':' + key
+    JobQueue(repo).enqueue('ingestion_admission', job_key, payload, transaction=db)
+    current = db.execute('SELECT state,payload FROM worker_jobs WHERE job_key=?', (job_key,)).fetchone()
+    if current is not None and current['state'] != 'running' and json.loads(current['payload'])['record_revision'] != revision:
+        db.execute('''UPDATE worker_jobs SET kind='ingestion_admission',state='queued',payload=?,attempts=0,
+            available_at=?,lease_token=NULL,lease_until=NULL,last_error=NULL WHERE job_key=?''',
+            (encode(payload), int(time.time()), job_key))
+
+
+def _finish_page(db, job, current, pinned, target, batch, result, started):
+    changed = current['desired_generation'] != pinned['desired_generation']
+    failed = result['status'] == 'failed' or batch.get('failure') is not None
+    blocked = batch.get('blocked') is not None
+    following = batch.get('next_cursor')
+    finished = not failed and not blocked and following is None and batch.get('listing_complete') is True
+    if following is None and not finished and not failed:
+        blocked = True
+    exhausted = job['attempts'] >= job['max_attempts']
+    state = ('ready' if changed else 'failed' if failed and exhausted else 'ready' if failed else 'blocked' if blocked else 'idle' if finished else 'ready')
+    reason = result.get('limitation', 'Listing failed') if failed else (batch['blocked'] if batch.get('blocked') else 'pagination_unproven') if blocked else None
+    completed = pinned['desired_generation'] if finished else current['applied_generation']
+    cursor = None if changed or finished else pinned['cursor'] if failed or blocked else encode(following)
+    db.execute('''UPDATE ingestion_listing_requests SET state=?,applied_generation=?,cursor=?,checked_at=?,reason=?
+        WHERE source_id=? AND lane=?''', (state, completed, cursor, started if finished else current['checked_at'], reason, current['source_id'], current['lane']))
+    queue_state = 'dead' if state == 'failed' else 'cancelled' if state == 'blocked' else 'succeeded' if state == 'idle' else 'queued'
+    db.execute('''UPDATE worker_jobs SET state=?,attempts=?,available_at=?,lease_token=NULL,lease_until=NULL,
+        last_error=?,updated_at=? WHERE id=?''', (queue_state, job['attempts'] if failed and not changed else 0,
+        int(time.time()) + (min(3600, 30 * 2 ** (job['attempts'] - 1)) if failed and not changed else 0), reason, int(time.time()), job['id']))
+    if finished and target['refresh_token'] is not None:
+        db.execute('''UPDATE collection_refresh_requests SET completed_at=? WHERE source_id=?
+            AND requested_at<=? AND completed_at IS NULL''', (started, current['source_id'], target['refresh_token']))
+    return Acknowledged(state)
+
+
+def _timestamp(value):
+    parsed = datetime.fromisoformat(value)
+    if parsed.tzinfo is None:
+        raise ValueError('Listing refresh clock must include a timezone')
+    return parsed.astimezone(timezone.utc)
