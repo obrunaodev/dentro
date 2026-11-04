@@ -115,6 +115,14 @@ Typed admissions bind the original observation ledger; gazette CPU indexing is n
 
 The strongest identity alternative was redirecting workspace IDs without consolidating their executable associations. It was rejected because old leased jobs could still apply duplicate results. The strongest ownership alternative was treating every admitted page's outgoing links as its documents. It was rejected because shared listings can link unrelated concursos; only positive relationships enter automatic inventory.
 
+### Scoped lifecycle and authorization policy
+
+The local command `python -m unittest test_ingestion_admission test_ingestion_lifecycle test_ingestion_events test_ingestion_merge -v`, with PostgreSQL enabled, reported `Ran 76 tests in 19.718s — OK` before the additional same-page event-scope assertion. The subsequent pure lifecycle/event subset reported `Ran 21 tests in 0.010s — OK` and includes that assertion. These are internal service policies; production consumers and API/UI integration remain pending.
+
+`IngestionLifecycleTest` covers unknown eligibility, future/open/closed registration, role/block terminal scopes, explicit reopening, conflicting events, original-publication age and unknown authorization roles. `IngestionEventsTest` exercises operative versus future/registration homologation, unknown scopes, separate role events on one page and exact physical-page hashes. `AdmissionAssertions.test_one_authorization_links_two_explicit_editions_without_merging_them` and `test_only_explicit_full_allocation_suppresses_the_standalone_authorization` retain literal references, keep unallocated scope unknown, reject a bare statutory mention and require an explicit full-allocation statement before suppressing the authorization. These partially cover ID-03/08/09 and CAT-01; they do not establish the integrated release gate.
+
+The strongest alternative was using a whole-page lifecycle flag for every role. It was rejected because one page can homologate one role while opening another; event passages and their applicable scopes must stay separate.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |

@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from app.ingestion_admission import admit_record, admission_decision
 from app.ingestion_authority import publisher_scope
+from app.ingestion_authorizations import retain_authorization_links
 from app.ingestion_registry import validate_reader_result
 from app.ingestion_merge import merge_workspaces
 from app.ingestion_resources import record_version
@@ -304,6 +305,44 @@ class AdmissionAssertions:
             complete_association(self.repo, job, execution['id'], {'salary': 10000})
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_applications').fetchone()[0], 0)
+
+    def test_one_authorization_links_two_explicit_editions_without_merging_them(self):
+        self.prepare(role='authorization')
+        authorization, first, second, unrelated = self.retain(
+            self.record('authorization', title='Portaria 009/2026. Fica autorizado concurso público para provimento de cargos.'),
+            self.record(), self.record('two', '02/2026'), self.record('unrelated', '03/2026'))
+        for record in (authorization, first, second, unrelated):
+            admit_record(self.repo, self.job(record))
+        for record, number, mention in ((first, '01', 'autorizado pela Portaria 9/2026'),
+                                        (second, '02', 'autorizado pela Portaria 009/2026'),
+                                        (unrelated, '03', 'observe-se a Portaria 9/2026')):
+            workspace = json.loads(self.workspace(record)['payload'])
+            document = {'url': record['url'], 'pages': [{'page': 1, 'text': f'Edital {number}/2026. Concurso publico {mention}.',
+                                                       'validation': {'accepted': True}}]}
+            with transaction(self.repo) as db:
+                links = retain_authorization_links(db, workspace, document)
+                self.assertEqual(len(links), 0 if record == unrelated else 1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM authorization_editions').fetchone()[0], 2)
+        self.assertNotEqual(self.workspace(first)['id'], self.workspace(second)['id'])
+        self.assertNotIn('allocation_complete', json.loads(self.workspace(authorization)['payload']))
+
+    def test_only_explicit_full_allocation_suppresses_the_standalone_authorization(self):
+        self.prepare(role='authorization')
+        authorization, edition = self.retain(
+            self.record('authorization', title='Portaria 9/2026. Fica autorizado concurso público para provimento de cargos.'), self.record())
+        for record in (authorization, edition):
+            admit_record(self.repo, self.job(record))
+        workspace = json.loads(self.workspace(edition)['payload'])
+        base = 'Edital 01/2026. Concurso publico autorizado pela Portaria 9/2026. '
+        for clause, expected in (('Este edital nao esgota a autorizacao.', False), ('Este edital esgota a autorizacao.', True)):
+            document = {'url': edition['url'], 'pages': [{'page': 1, 'text': base + clause, 'validation': {'accepted': True}}]}
+            with transaction(self.repo) as db:
+                links = retain_authorization_links(db, workspace, document)
+            self.assertEqual(links[0]['allocation_complete'], expected)
+        self.assertTrue(json.loads(self.workspace(authorization)['payload'])['allocation_complete'])
+        admit_record(self.repo, self.job(authorization))
+        self.assertTrue(json.loads(self.workspace(authorization)['payload'])['allocation_complete'])
 
 
 class IngestionAdmissionTest(AdmissionAssertions, unittest.TestCase):

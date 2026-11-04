@@ -46,7 +46,13 @@ def admission_decision(context):
         return {'action': 'exclude', 'reason': 'original_publication_before_window'}
     return {'action': 'admit', 'kind': 'authorization' if authorization else 'edition',
             'notice_id': None if authorization else notice, 'original_published_at': original,
-            'authorization_reference': metadata.get('notice_id') if authorization else None}
+            'authorization_reference': _authorization_reference(text) if authorization else None}
+
+
+def _authorization_reference(text):
+    references = {f'{int(number)}/{year}' for number, year in re.findall(
+        r'\bportaria\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', text)}
+    return next(iter(references)) if len(references) == 1 else None
 
 
 def admit_record(repo, job):
@@ -122,6 +128,8 @@ def _choose_workspace(db, context, decision, employer, key):
         old = json.loads(previous['payload'])
         compatible = (old.get('kind') == decision['kind'] and old.get('notice_id') in (None, decision['notice_id'])
             and old.get('institution_id') in (None, employer['id'] if employer is not None else None))
+        if decision['kind'] == 'authorization' and old.get('authorization_reference') not in (None, decision['authorization_reference']):
+            compatible = False
     if current is not None:
         merge = previous['id'] if compatible and previous['id'] != current['id'] and employer is not None and decision['notice_id'] is not None else None
         return current['id'], merge
@@ -141,6 +149,7 @@ def _workspace_payload(context, decision, employer, workspace, key):
     return {'id': workspace, 'identity_key': key, 'identity_state': 'confirmed' if confirmed else 'provisional',
         'kind': decision['kind'], 'title': record['title'], 'institution': employer['name'] if employer is not None else record.get('institution'),
         'institution_id': employer['id'] if employer is not None else None, 'notice_id': decision['notice_id'],
+        'authorization_reference': decision['authorization_reference'], 'scope_verified': employer is not None,
         'source_url': record['url'], 'published_at': record.get('published_at'),
         'original_published_at': decision['original_published_at'], 'status': 'authorized' if decision['kind'] == 'authorization' else 'unknown',
         'details': {'geography': publisher['geography'], 'branch': publisher['branch'],
@@ -155,7 +164,8 @@ def _persist_workspace(db, payload):
     if previous is not None:
         old = json.loads(previous['payload'])
         # Admission owns identity, not facts already established by reconciliation.
-        for field in ('status', 'eligibility', 'lifecycle', 'facts', 'processing', 'it_eligibility', 'regime', 'workplace'):
+        for field in ('status', 'eligibility', 'lifecycle', 'facts', 'processing', 'it_eligibility', 'regime', 'workplace',
+                      'allocation_complete', 'allocation_evidence'):
             if field in old:
                 payload[field] = old[field]
         payload['details'] = {**old.get('details', {}), **payload['details']}
@@ -174,8 +184,10 @@ def _persist_workspace(db, payload):
         ON CONFLICT(id) DO UPDATE SET identity_key=excluded.identity_key,payload=excluded.payload,updated_at=excluded.updated_at''',
         (payload['id'], payload['identity_key'], encode(payload), int(time.time())))
     if payload['kind'] == 'authorization':
-        db.execute('INSERT INTO workspace_authorizations VALUES (?,?,?,?) ON CONFLICT DO NOTHING',
-                   (payload['identity_key'], payload['id'], payload['institution_id'], encode(payload['identity_evidence'])))
+        db.execute('''INSERT INTO workspace_authorizations VALUES (?,?,?,?) ON CONFLICT(id)
+            DO UPDATE SET institution_id=excluded.institution_id,payload=excluded.payload''',
+            ('authorization:' + payload['id'], payload['id'], payload['institution_id'], encode({
+                'reference': payload['authorization_reference'], 'identity_evidence': payload['identity_evidence']})))
     return True
 
 

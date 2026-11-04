@@ -1,0 +1,86 @@
+"""Turn validated owned passages into cited, scoped lifecycle proposals."""
+import hashlib
+import re
+
+from collectors.banks import normalized, public_url
+from .ingestion_lifecycle import _instant
+from .lifecycle import _completed_milestones, _registration_events, _schedule_interruption
+
+
+def extract_official_events(document, roles, published_at=None):
+    """Parse no more than eight accepted pages; model text alone cannot establish an event."""
+    if (not isinstance(document, dict) or not public_url(document.get('url'))
+            or not isinstance(document.get('sha256'), str) or not re.fullmatch('[a-f0-9]{64}', document['sha256'])
+            or not isinstance(document.get('pages'), list) or not 1 <= len(document['pages']) <= 8
+            or not isinstance(roles, list) or len(roles) > 10000):
+        raise ValueError('Invalid bounded official event input')
+    if published_at is not None:
+        _instant(published_at)
+    events = []
+    for page in document['pages']:
+        if (not isinstance(page, dict) or type(page.get('page')) is not int or page['page'] < 1
+                or not isinstance(page.get('text'), str) or page.get('validation', {}).get('accepted') is not True):
+            raise ValueError('Lifecycle events require accepted physical page evidence')
+        sections = [section.strip() for section in re.split(r'\n\s*\n|(?m:^\s*(?=\d+\.\d+\.))', page['text']) if section.strip()]
+        scopes = [_event_scope(section, roles) for section in sections]
+        for section, scope in zip(sections, scopes, strict=True):
+            candidates = _section_events(document, section, page['page'])
+            kind, subjects = scope
+            if kind == 'all' and any(other[0] != 'all' for other in scopes) and not _explicit_global(section):
+                kind, subjects = 'unresolved', []
+            if len(candidates) > 1 and len(subjects) > 1:
+                kind, subjects = 'unresolved', []
+            citation = {'source_url': document['url'], 'page': page['page'], 'passage': section,
+                'sha256': document['sha256'], 'text_sha256': hashlib.sha256(page['text'].encode()).hexdigest()}
+            if 'unit_key' in document:
+                citation['unit_key'] = document['unit_key']
+            events.extend({'type': name, 'value': value, 'scope': kind, 'subjects': subjects,
+                           'published_at': published_at, 'effective_at': None, 'evidence': [citation]}
+                          for name, value in candidates)
+    return events
+
+
+def _section_events(document, text, page):
+    passage = {'source_url': document['url'], 'page': page, 'passage': text}
+    events = [(name, value) for name, value, _ in _registration_events(passage)]
+    if _completed_milestones(document, [passage])['finalization']:
+        events.append(('finalized', None))
+    if _schedule_interruption(document, [passage]):
+        events.append(('cancelled' if re.search(r'\b(?:cancela|cancelad[oa]|anula|anulad[oa]|revoga)\b', normalized(text)) else 'suspended', None))
+    if _operative_reopening(text):
+        events.append(('reopening', None))
+    return events
+
+
+def _explicit_global(text):
+    return re.search(r'\b(?:todos os cargos|todas as especialidades|integralidade do concurso)\b', normalized(text)) is not None
+
+
+def _event_scope(text, roles):
+    text = normalized(text)
+    if _explicit_global(text):
+        return 'all', []
+    limited = re.search(r'\b(?:cargos?|especialidades?|blocos?)\b', text)
+    if limited is None:
+        return 'all', []
+    blocks = {role['block_id'] for role in roles if isinstance(role, dict) and isinstance(role.get('block_id'), str)
+              and re.search(r'\bbloco\s*(?:n[.oº° ]*)?' + re.escape(normalized(role['block_id'])) + r'\b', text)}
+    if blocks:
+        return 'blocks', sorted(blocks)
+    matches = []
+    for role in roles:
+        if not isinstance(role, dict) or not isinstance(role.get('id'), str):
+            raise ValueError('Invalid event role identity')
+        title = role.get('title')
+        if isinstance(title, str) and re.search(r'\b' + re.escape(normalized(title)) + r'\b', text):
+            matches.append(role['id'])
+    if matches:
+        return 'roles', matches
+    return 'unresolved', []
+
+
+def _operative_reopening(text):
+    text = normalized(text)
+    if re.search(r'\b(?:podera|caso|nao|prevista|previsto|sera|serao)\b.{0,80}\breab', text):
+        return False
+    return re.search(r'\b(?:ficam? reabertas? (?:as )?inscricoes|reabre (?:as )?inscricoes)\b', text) is not None

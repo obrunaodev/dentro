@@ -1,0 +1,66 @@
+import hashlib
+import unittest
+
+from app.ingestion_events import extract_official_events
+
+
+class IngestionEventsTest(unittest.TestCase):
+    def document(self, text, accepted=True):
+        return {'url': 'https://publisher.example.org/ato.pdf', 'sha256': 'a' * 64,
+                'pages': [{'page': 7, 'text': text, 'validation': {'accepted': accepted}}]}
+
+    def events(self, text, roles=None):
+        return extract_official_events(self.document(text), [] if roles is None else roles, '2026-11-01')
+
+    def test_only_operative_whole_contest_homologation_finalizes(self):
+        finalized = self.events('Homologo o resultado final do concurso publico regido pelo Edital 01/2026.')
+        self.assertEqual([event['type'] for event in finalized], ['finalized'])
+        for text in ('Resultado final do concurso publico.', 'Homologacao das inscricoes do concurso publico.',
+                     'A homologacao do resultado final sera publicada posteriormente.',
+                     'Sera homologado o resultado final do concurso publico apos o encerramento dos recursos.'):
+            self.assertNotIn('finalized', [event['type'] for event in self.events(text)])
+
+    def test_role_specific_homologation_retains_scope_and_exact_page_hash(self):
+        text = 'Homologo o resultado final do concurso publico para o cargo de Analista de Sistemas.'
+        roles = [{'id': 'systems', 'title': 'Analista de Sistemas'}, {'id': 'networks', 'title': 'Analista de Redes'}]
+        event, = self.events(text, roles)
+        self.assertEqual(event['scope'], 'roles')
+        self.assertEqual(event['subjects'], ['systems'])
+        self.assertEqual(event['evidence'][0]['page'], 7)
+        self.assertEqual(event['evidence'][0]['text_sha256'], hashlib.sha256(text.encode()).hexdigest())
+
+    def test_unknown_role_scope_remains_unresolved(self):
+        event, = self.events('Homologo o resultado final do concurso publico para o cargo de Analista de Sistemas.')
+        self.assertEqual(event['scope'], 'unresolved')
+
+    def test_explicit_block_reference_does_not_finalize_the_whole_edition(self):
+        text = 'Homologo o resultado final do concurso publico referente ao bloco 2.'
+        event, = self.events(text, [{'id': 'systems', 'title': 'Analista de Sistemas', 'block_id': '2'}])
+        self.assertEqual(event['scope'], 'blocks')
+        self.assertEqual(event['subjects'], ['2'])
+        unknown, = self.events(text)
+        self.assertEqual(unknown['scope'], 'unresolved')
+
+    def test_one_page_keeps_homologation_and_schedule_scopes_separate(self):
+        text = ('Homologo o resultado final do concurso publico para o cargo de Analista de Sistemas.\n\n'
+                'Para o cargo de Analista de Redes, as inscricoes serao realizadas no periodo de 02/11/2026 a 20/11/2026.')
+        roles = [{'id': 'systems', 'title': 'Analista de Sistemas'}, {'id': 'networks', 'title': 'Analista de Redes'}]
+        events = self.events(text, roles)
+        self.assertEqual([(event['type'], event['subjects']) for event in events],
+            [('finalized', ['systems']), ('registration_opening', ['networks']), ('registration_deadline', ['networks'])])
+
+    def test_future_conditional_and_negative_reopening_are_not_operative(self):
+        self.assertEqual(self.events('Ficam reabertas as inscricoes do concurso publico.')[0]['type'], 'reopening')
+        for text in ('Caso necessario podera haver reabertura das inscricoes.',
+                     'Nao ficam reabertas as inscricoes do concurso publico.', 'Sera prevista reabertura das inscricoes.'):
+            self.assertNotIn('reopening', [event['type'] for event in self.events(text)])
+
+    def test_unaccepted_text_cannot_become_a_lifecycle_fact(self):
+        with self.assertRaisesRegex(ValueError, 'accepted physical page'):
+            extract_official_events(self.document('Homologo o resultado final do concurso publico.', accepted=False), [], '2026-11-01')
+
+    def test_publication_date_and_registration_values_remain_separate(self):
+        events = self.events('As inscricoes serao realizadas no periodo de 02/11/2026 a 20/11/2026.')
+        self.assertEqual([event['type'] for event in events], ['registration_opening', 'registration_deadline'])
+        self.assertEqual({event['published_at'] for event in events}, {'2026-11-01'})
+        self.assertTrue(all(event['effective_at'] is None for event in events))

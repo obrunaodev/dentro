@@ -1,0 +1,81 @@
+"""Link separately identified authorizations to editions through explicit official references."""
+import hashlib
+import json
+import re
+
+from collectors.banks import normalized, public_url
+from .ingestion_storage import encode, identity, lock_admission_pool, lock_workspace_plan, workspace_plan
+from .notice_details import canonical_notice_id, notice_identifier
+
+
+def retain_authorization_links(db, workspace, document):
+    """Reconcile cited allocations before domain locks in an already permission-fenced transaction."""
+    if (not isinstance(workspace, dict) or not isinstance(document, dict) or workspace.get('kind') != 'edition'
+            or not public_url(document.get('url')) or not isinstance(document.get('pages'), list)
+            or not 1 <= len(document['pages']) <= 8):
+        raise ValueError('Invalid bounded authorization allocation evidence')
+    if workspace.get('identity_state') != 'confirmed' or workspace.get('institution_id') is None:
+        return []
+    if canonical_notice_id(notice_identifier(document)) != canonical_notice_id(workspace['notice_id']):
+        return []
+    references = _allocation_passages(document)
+    rows = db.execute('SELECT * FROM workspace_authorizations WHERE institution_id=? ORDER BY id',
+                      (workspace['institution_id'],)).fetchall()
+    rows = [row for row in rows if any(passage['reference'] == json.loads(row['payload']).get('reference') for passage in references)]
+    if not rows:
+        return []
+    if len(rows) > 32:
+        raise ValueError('Authorization allocation exceeds its bounded identity batch')
+    lock_admission_pool(db)
+    lock_workspace_plan(db, workspace_plan(db, [workspace['id'], *{row['workspace_id'] for row in rows}]))
+    links = []
+    for row in rows:
+        reference = json.loads(row['payload']).get('reference')
+        matches = [passage for passage in references if passage['reference'] == reference]
+        if not matches:
+            continue
+        scope = 'official-reference:' + identity({'authorization': row['id'], 'edition': workspace['id']})
+        proof = {'method': 'explicit_official_authorization_reference', 'citations': matches,
+                 'allocation_complete': any(passage['allocation_complete'] for passage in matches)}
+        db.execute('''INSERT INTO authorization_editions VALUES (?,?,?,?) ON CONFLICT(authorization_id,workspace_id,scope_key)
+            DO UPDATE SET payload=excluded.payload''', (row['id'], workspace['id'], scope, encode(proof)))
+        if proof['allocation_complete']:
+            _complete_allocation(db, row['workspace_id'], proof)
+        links.append({'authorization_id': row['id'], 'workspace_id': workspace['id'], **proof})
+    return links
+
+
+def _allocation_passages(document):
+    passages = []
+    for page in document['pages']:
+        if (not isinstance(page, dict) or not isinstance(page.get('text'), str) or type(page.get('page')) is not int
+                or page['page'] < 1 or page.get('validation', {}).get('accepted') is not True):
+            raise ValueError('Authorization references require accepted page evidence')
+        for paragraph in re.split(r'\n\s*\n', page['text']):
+            text = normalized(paragraph)
+            for match in re.finditer(r'\bautorizad[oa]\b.{0,100}\bportaria\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', text):
+                # A bare mention or statutory citation cannot allocate the authorization.
+                passages.append({'reference': f'{int(match[1])}/{match[2]}', 'source_url': document['url'],
+                    'page': page['page'], 'passage': paragraph, 'text_sha256': hashlib.sha256(page['text'].encode()).hexdigest(),
+                    'allocation_complete': _complete_reference(text)})
+    return passages
+
+
+def _complete_reference(text):
+    if len(re.findall(r'\bportaria\b', text)) != 1 or re.search(r'\b(?:nao|podera|caso|parcialmente)\b', text):
+        return False
+    return re.search(r'\beste edital (?:esgota a autorizacao|utiliza integralmente a autorizacao)\b', text) is not None
+
+
+def _complete_allocation(db, workspace_id, proof):
+    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    row = db.execute('SELECT payload FROM contest_workspaces WHERE id=?' + suffix, (workspace_id,)).fetchone()
+    if row is None:
+        raise ValueError('Authorization workspace is missing')
+    payload = json.loads(row['payload'])
+    if payload.get('allocation_complete') is True:
+        return
+    payload.update(allocation_complete=True, allocation_evidence=proof)
+    db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (encode(payload), workspace_id))
+    db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
+        ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (workspace_id,))
