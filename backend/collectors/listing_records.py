@@ -153,7 +153,7 @@ def _published_date(value):
 
 def parse_record_listing(body, source, url):
     """Return contextual records and positive terminal evidence for one configured HTML page."""
-    from .protocols import permitted_listing
+    from .protocols import permitted_listing, permitted_record_target
     if not isinstance(body, bytes) or not isinstance(source, dict) or not isinstance(url, str):
         raise ValueError('Invalid typed HTML listing input')
     config = source['config']['record_reader']
@@ -175,8 +175,7 @@ def parse_record_listing(body, source, url):
         raise ValueError('Nested listing record boundaries are ambiguous')
     records = [_record(item, config, url) for item in containers]
     for record in records:
-        from .banks import public_url
-        permitted = public_url(record['url']) if source['config'].get('authority_directory') else permitted_listing(source, record['url'])
+        permitted = permitted_record_target(source, record['url'], record['record_type'])
         if not permitted:
             raise ValueError('Primary record URL is outside its publisher namespace')
     next_links = [urljoin(url, item.attrs['href']) for item in nodes if item.tag == 'a'

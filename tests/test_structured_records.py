@@ -27,6 +27,14 @@ class StructuredRecordTest(unittest.TestCase):
         self.assertEqual(metadata['raw_rows'], 2)
         self.assertEqual(metadata['exhaustion'], 'explicit_end')
 
+    def test_exact_linked_document_is_preserved_as_evidence(self):
+        config = {**self.config, 'fields': {**self.config['fields'], 'document_url': 'document'}}
+        source = register_source(adapter='json', config=config)
+        body = json.dumps({'items': [{**self.row, 'document': 'https://storage.org.br/opaque'}], 'end': True}).encode()
+        records, _ = parse_json(body, source, source['url'])
+        self.assertEqual(records[0]['document_url'], 'https://storage.org.br/opaque')
+        self.assertEqual(records[0]['observed_links'][1]['url'], records[0]['document_url'])
+
     def test_no_terminal_proof_leaves_a_checkpoint(self):
         body = json.dumps({'items': [self.row], 'end': False}).encode()
         with tempfile.TemporaryDirectory() as folder, patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder}), \

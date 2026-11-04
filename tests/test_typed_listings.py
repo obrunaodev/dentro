@@ -130,6 +130,21 @@ class TypedListingTest(unittest.TestCase):
         rows, _ = parse_html(('<main>' + self.card(title='2026') + '</main>').encode(), source, source['url'])
         self.assertEqual(rows[0]['record_type'], 'listing')
 
+    def test_exact_storage_file_is_retained_without_granting_its_host(self):
+        config = copy.deepcopy(self.config)
+        config['record_reader']['kind'] = 'publication'
+        source = register_source(self.source['url'], path_prefix='/orgao', config=config)
+        body = ('<main>' + self.card().replace('href="/orgao/one"', 'href="https://storage.org.br/783910"')
+                + '<span class="end">Fim</span></main>').encode()
+        rows, _ = parse_html(body, source, source['url'])
+        self.assertEqual(rows[0]['url'], 'https://storage.org.br/783910')
+        self.assertFalse(permitted_listing(source, rows[0]['url']))
+        self.assertFalse(permitted_url(source['id'], 'https://storage.org.br/another'))
+        for target in ('https://publisher.org.br/orgao-b/file.pdf', 'https://www.publisher.org.br/orgao-b/file.pdf',
+                       'https://youtube.com/watch?v=1'):
+            with self.assertRaises(ValueError):
+                parse_html(body.replace(b'https://storage.org.br/783910', target.encode()), source, source['url'])
+
     def test_same_url_can_identify_two_native_records(self):
         second = self.card('two').replace('/orgao/two', '/orgao/one')
         rows, _ = parse_html(('<main>' + self.card() + second + '</main>').encode(), self.source, self.source['url'])

@@ -1,0 +1,82 @@
+"""Recognize separately bounded gazette acts across finite physical-page batches."""
+import copy
+import re
+
+from collectors.banks import normalized
+from .ingestion_storage import identity
+
+
+def advance_acts(cursor, pages, boundary, at_end=False):
+    """Retain an unfinished act between turns without assigning the whole edition to it."""
+    if not isinstance(cursor, dict) or not isinstance(pages, list) or not isinstance(boundary, dict) or type(at_end) is not bool:
+        raise ValueError('Invalid gazette act batch')
+    state, completed, gaps = copy.deepcopy(cursor), [], []
+    state.setdefault('open', None)
+    start = re.compile(boundary['start_pattern']) if 'start_pattern' in boundary else None
+    end = re.compile(boundary['end_pattern']) if 'end_pattern' in boundary else None
+    ignored = re.compile(boundary['ignore_pattern']) if 'ignore_pattern' in boundary else None
+    for page in pages:
+        if (not isinstance(page, dict) or type(page.get('page')) is not int or page['page'] < 1
+                or not isinstance(page.get('text'), str) or not isinstance(page.get('validation'), dict)):
+            raise ValueError('Invalid gazette page evidence')
+        if page['validation'].get('accepted') is not True:
+            _close_act(state, completed, False, 'unreadable_boundary')
+            gaps.append({'page': page['page'], 'reason': 'unreadable_page'})
+            continue
+        for number, line in enumerate(page['text'].splitlines(), 1):
+            if ignored is not None and ignored.search(line):
+                continue
+            locator = {'page': page['page'], 'line': number}
+            _consume_line(state, completed, gaps, line, locator, start, end)
+    if at_end:
+        _close_act(state, completed, end is None, 'edition_end' if end is None else 'missing_end_marker')
+    return {'cursor': state, 'acts': completed, 'gaps': gaps}
+
+
+def _consume_line(state, completed, gaps, line, locator, start, end):
+    if len(line) > 20000:
+        _close_act(state, completed, False, 'unbounded_text_line')
+        gaps.append({**locator, 'reason': 'unbounded_text_line'})
+        return
+    begins = start.search(line) if start is not None else None
+    finishes = end.fullmatch(line.strip()) if end is not None else None
+    if begins is not None:
+        _close_act(state, completed, end is None, 'next_act' if end is None else 'missing_end_marker')
+        state['open'] = _start_act(begins, line, locator)
+    if state['open'] is not None:
+        _append_line(state['open'], line, locator)
+    elif re.search(r'\b(?:concurso(?:s)?|edital)\b', normalized(line)):
+        completed.append({'native_id': None, 'issuer': None, 'title': line[:180], 'start': locator, 'end': locator,
+            'excerpt': line[:6000], 'has_concurso': True, 'boundary_confirmed': False, 'reason': 'act_boundary_unknown'})
+        gaps.append({**locator, 'reason': 'act_boundary_unknown'})
+    if finishes is not None and state['open'] is not None:
+        matches = finishes.groupdict().get('id') in (None, state['open']['native_id'])
+        _close_act(state, completed, matches, 'explicit_end' if matches else 'conflicting_act_identifier')
+
+
+def _start_act(match, line, locator):
+    fields = match.groupdict()
+    return {'native_id': fields.get('id'), 'issuer': fields.get('issuer'), 'title': line.strip()[:180],
+            'start': locator, 'end': locator, 'excerpt': '', 'tail': '', 'has_concurso': False, 'candidate_evidence': None}
+
+
+def _append_line(act, line, locator):
+    act['end'] = locator
+    act['excerpt'] = (act['excerpt'] + '\n' + line)[:6000].strip()
+    text = normalized(act['tail'] + ' ' + line)
+    act['has_concurso'] |= re.search(r'\bconcurso(?:s)?\b', text) is not None
+    keyword = re.search(r'\b(?:concurso(?:s)?|edital)\b', line, re.I)
+    if act.get('candidate_evidence') is None and keyword is not None:
+        act['candidate_evidence'] = {**locator, 'literal': line[max(0, keyword.start() - 100):keyword.end() + 500]}
+    act['tail'] = text[-300:]
+
+
+def _close_act(state, completed, confirmed, reason):
+    act = state['open']
+    if act is None:
+        return
+    act.pop('tail')
+    act.update(boundary_confirmed=confirmed and bool(act['issuer']) and bool(act['native_id']), reason=reason)
+    act['unit_key'] = 'act:' + identity({'issuer': act['issuer'], 'native_id': act['native_id']}) if act['issuer'] and act['native_id'] else None
+    completed.append(act)
+    state['open'] = None

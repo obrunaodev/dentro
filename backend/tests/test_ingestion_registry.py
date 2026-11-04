@@ -36,6 +36,8 @@ class RegistryAssertions:
         channel = entry['reader']['channel_id']
         with self.repo.connection() as db:
             old_aliases = [row[0] for row in db.execute('SELECT source_id FROM ingestion_channel_aliases')]
+            db.execute('INSERT INTO ingestion_coverage VALUES (?,?,?,?,?,?,?,?)',
+                (channel, 1, 'scope-fixture', 'window-fixture', 'listing_enumeration', 'bounded_complete', '{}', 0))
         entry['definition']['url'] = 'https://publisher.example.org/revised-listing'
         self.registry.revise(entry, entry['revision'], 'endpoint changed')
         updated = self.registry.get(entry['id'])
@@ -43,6 +45,8 @@ class RegistryAssertions:
         self.assertEqual(updated['reader']['reader_revision'], 2)
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_channels').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT reader_revision FROM ingestion_coverage').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_coverage WHERE reader_revision=2').fetchone()[0], 0)
             for alias in old_aliases:
                 self.assertEqual(reader_status(db, alias)['channel_id'], channel)
         backfill_channels(self.repo)

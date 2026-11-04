@@ -1,0 +1,292 @@
+"""Index official edition PDFs independently of concurso workspaces and document traversal."""
+import json
+import time
+import re
+
+from collectors.protocols import permitted_record_target
+from .document_quality import POLICY_VERSION
+from .ingestion_acts import advance_acts
+from .ingestion_authority import _archived_record, require_authority, qualified_definition
+from .ingestion_discovery import retain_record, reserve_inspection
+from .catalog_window import catalog_window
+from collectors.listing_records import _published_date
+from .ingestion_page_cache import obtain_native_batch, retain_native_batch
+from .ingestion_registry import reader_status
+from .ingestion_routes import RouteChanged, capture_routes, guard_routes
+from .ingestion_storage import encode, identifier, identity, transaction
+from .job_queue import Acknowledged, JobQueue, verify_lease
+from .pdf_text import ExtractionError
+
+
+def register_edition(repo, source_id, record_key, resource_key, raw_revision, partition):
+    """Admit only a gazette edition evidenced by a verified official typed listing."""
+    for value in (source_id, record_key, resource_key, partition):
+        identifier(value)
+    if type(raw_revision) is not int or raw_revision < 1:
+        raise ValueError('Invalid gazette raw revision')
+    reader, record, registry_id, definition, observed = _verified_edition_listing(repo, source_id, record_key)
+    with transaction(repo) as db:
+        fence = capture_routes(db, ['shared-resources', 'source:' + source_id], 'v2')
+        current = require_authority(db, registry_id)
+        if qualified_definition(current) != definition or reader_status(db, source_id)['reader_revision'] != reader['reader_revision']:
+            raise RouteChanged('Gazette reader changed before indexing admission')
+        suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
+        latest_record = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?' + suffix,
+                                   (source_id, record_key)).fetchone()
+        if latest_record is None or latest_record['revision'] != record['revision']:
+            raise RouteChanged('Gazette listing record changed before admission')
+        if observed['published_at'] is not None and observed['published_at'] < catalog_window()['from_date']:
+            db.execute("UPDATE discovery_records SET outcome='outside_window' WHERE source_id=? AND record_key=? AND revision=?",
+                       (source_id, record_key, record['revision']))
+            return None
+        raw = db.execute('SELECT payload FROM resource_versions WHERE resource_key=? AND revision=?', (resource_key, raw_revision)).fetchone()
+        if raw is None:
+            raise ValueError('Gazette edition requires immutable downloaded bytes')
+        document = json.loads(raw['payload'])
+        if (document['media_type'] != 'application/pdf' or document.get('url') != observed['url']
+                or not permitted_record_target(definition, observed['url'], 'publication')):
+            raise ValueError('Gazette bytes do not match the permitted edition record')
+        index_policy = {'reader_revision': reader['reader_revision'], 'reader_fingerprint': reader['fingerprint'],
+                        'native_policy_version': POLICY_VERSION, 'boundary_policy_version': 1}
+        policy_id = _index_policy(db, index_policy)
+        key = identity({'resource': resource_key, 'raw_revision': raw_revision, 'policy': index_policy, 'partition': partition})
+        policy = db.execute('SELECT revision,payload FROM ingestion_processing_policy WHERE id=1').fetchone()
+        payload = {'source_id': source_id, 'registry_id': registry_id, 'record_key': record_key, 'record_revision': record['revision'],
+            'reader_revision': reader['reader_revision'], 'document': document, 'definition': definition,
+            'processing_policy': json.loads(policy['payload']), 'processing_policy_revision': policy['revision'],
+            'native_policy_version': POLICY_VERSION,
+            'cursor': 1, 'act_cursor': {'open': None}, 'total_pages': None, 'gaps': 0,
+            'edition_date': observed['published_at'], 'generation': 1, '_ingestion_fence': fence}
+        db.execute("INSERT INTO gazette_indexing VALUES (?,?,?,?,?,?,'ready') ON CONFLICT DO NOTHING",
+                   (key, resource_key, raw_revision, policy_id, partition, encode(payload)))
+        _refresh_index_context(db, key, payload)
+    return key
+
+
+def _verified_edition_listing(repo, source_id, record_key):
+    with repo.connection() as db:
+        reader = reader_status(db, source_id)
+        channel = db.execute('SELECT payload FROM ingestion_channels WHERE id=?', (reader['channel_id'],)).fetchone()
+        record = db.execute('SELECT revision,payload FROM discovery_records WHERE source_id=? AND record_key=?', (source_id, record_key)).fetchone()
+    if channel is None or record is None or reader['state'] != 'enumeration_ready':
+        raise ValueError('Gazette indexing requires a validated listing reader and record')
+    registry_id = json.loads(channel['payload'])['registry_source_id']
+    with transaction(repo) as db:
+        entry = require_authority(db, registry_id)
+    definition = qualified_definition(entry)
+    observed, _ = _archived_record(json.loads(record['payload']), definition)
+    if entry['kind'] != 'gazette' or observed['record_type'] not in ('publication', 'unresolved'):
+        raise ValueError('Only a gazette edition listing can admit edition indexing')
+    return reader, record, registry_id, definition, observed
+
+
+def _index_policy(db, descriptor):
+    fingerprint = identity(descriptor)
+    if hasattr(db, 'raw'):
+        db.execute('SELECT pg_advisory_xact_lock(74201945)')
+    current = db.execute('SELECT id FROM gazette_index_policies WHERE fingerprint=?', (fingerprint,)).fetchone()
+    if current is not None:
+        return current['id']
+    key = db.execute('SELECT COALESCE(MAX(id),0)+1 FROM gazette_index_policies').fetchone()[0]
+    db.execute('INSERT INTO gazette_index_policies VALUES (?,?,?)', (key, fingerprint, encode(descriptor)))
+    return key
+
+
+def _refresh_index_context(db, key, desired):
+    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    row = db.execute('SELECT payload FROM gazette_indexing WHERE id=?' + suffix, (key,)).fetchone()
+    old = json.loads(row['payload'])
+    if all(old[name] == desired[name] for name in ('record_revision', 'processing_policy_revision')):
+        return
+    db.execute('INSERT INTO gazette_index_contexts VALUES (?,?,?) ON CONFLICT DO NOTHING', (key, old['generation'], row['payload']))
+    desired['generation'] = old['generation'] + 1
+    db.execute("UPDATE gazette_indexing SET payload=?,state='ready' WHERE id=?", (encode(desired), key))
+
+
+def schedule_edition(repo, index_id):
+    """Queue one stable edition task without duplicating already completed or exhausted work."""
+    identifier(index_id)
+    with transaction(repo) as db:
+        row = db.execute('SELECT payload,state FROM gazette_indexing WHERE id=?', (index_id,)).fetchone()
+        if row is None or row['state'] not in ('ready', 'running'):
+            return None
+        payload = json.loads(row['payload'])
+        guard_routes(db, 'ingestion_gazette', payload)
+        suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        current = db.execute('SELECT payload FROM gazette_indexing WHERE id=?' + suffix, (index_id,)).fetchone()
+        if current['payload'] != row['payload']:
+            raise RouteChanged('Edition context changed during dispatch')
+        target = {'index_id': index_id, 'source_id': payload['source_id'], 'record_key': payload['record_key'],
+                  'record_revision': payload['record_revision'], 'generation': payload['generation'], '_ingestion_fence': payload['_ingestion_fence']}
+        key = 'gazette_index:' + index_id
+        inserted = JobQueue(repo).enqueue('ingestion_gazette', key, target, transaction=db)
+        queued = db.execute('SELECT id,state,payload FROM worker_jobs WHERE job_key=?' + suffix, (key,)).fetchone()
+        if queued['state'] in ('queued', 'dead') and json.loads(queued['payload']).get('generation') != target['generation']:
+            db.execute("UPDATE worker_jobs SET state='queued',payload=?,attempts=0,available_at=?,last_error=NULL WHERE id=?",
+                       (encode(target), int(time.time()), queued['id']))
+            return queued['id']
+        return inserted
+
+
+def _index_context(db, job):
+    if not isinstance(job, dict) or job.get('kind') != 'ingestion_gazette' or not isinstance(job.get('payload'), dict):
+        raise ValueError('Invalid gazette indexing task')
+    guard_routes(db, job['kind'], job['payload'])
+    key = identifier(job['payload'].get('index_id'))
+    row = db.execute('SELECT * FROM gazette_indexing WHERE id=?', (key,)).fetchone()
+    if row is None or job['job_key'] != 'gazette_index:' + key:
+        raise ValueError('Invalid gazette indexing job')
+    payload = json.loads(row['payload'])
+    if (payload['source_id'] != job['payload']['source_id'] or payload['_ingestion_fence'] != job['payload']['_ingestion_fence']):
+        raise RouteChanged('Gazette execution has different source ownership')
+    if (job['payload'].get('record_key') != payload['record_key'] or job['payload'].get('record_revision') != payload['record_revision']
+            or job['payload'].get('generation') != payload['generation']):
+        raise RouteChanged('Gazette execution has a superseded context generation')
+    entry = require_authority(db, payload['registry_id'])
+    reader = reader_status(db, payload['source_id'])
+    if (reader['state'] != 'enumeration_ready' or reader['reader_revision'] != payload['reader_revision']
+            or payload['native_policy_version'] != POLICY_VERSION
+            or qualified_definition(entry) != payload['definition']):
+        raise RouteChanged('Gazette authority or reader changed')
+    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    resource = db.execute('SELECT raw_revision FROM ingestion_resource_state WHERE resource_key=?' + suffix, (row['resource_key'],)).fetchone()
+    if resource['raw_revision'] != row['raw_revision']:
+        raise RouteChanged('Gazette edition bytes were superseded')
+    locked = db.execute('SELECT payload FROM gazette_indexing WHERE id=?' + suffix, (key,)).fetchone()
+    if locked['payload'] != row['payload']:
+        raise RouteChanged('Gazette cursor changed while acquiring its locks')
+    verify_lease(db, job)
+    return dict(row), payload
+
+
+def advance_edition(repo, job):
+    """Checkpoint at most eight native pages and separately bounded acts in one leased turn."""
+    with transaction(repo) as db:
+        row, payload = _index_context(db, job)
+        if row['state'] == 'complete' or payload['cursor'] is None:
+            raise ValueError('Edition has no runnable native indexing work')
+        policy = payload['processing_policy']
+        if (type(policy['native_pages']) is not int or not 1 <= policy['native_pages'] <= 8
+                or type(policy['batch_seconds']) is not int or not 1 <= policy['batch_seconds'] <= 120):
+            raise ValueError('Invalid persisted indexing policy')
+        db.execute("UPDATE gazette_indexing SET state='running' WHERE id=?", (row['id'],))
+    preview = payload['edition_date'] is None
+    if preview:
+        budget = reserve_inspection(repo, job, payload['record_key'], payload['record_revision'], {'file_previews': 1, 'active_seconds': 30})
+        if not budget['allowed']:
+            return _pause_edition(repo, job, 'edition_date_inspection_budget_exhausted')
+    try:
+        batch = obtain_native_batch(repo, payload['document'], payload['cursor'],
+                                    1 if preview else policy['native_pages'], 30 if preview else policy['batch_seconds'])
+    except (OSError, ExtractionError) as error:
+        return _fail_edition(repo, job, type(error).__name__)
+    acts = advance_acts(payload['act_cursor'], batch['pages'], payload['definition']['config'].get('act_boundary', {}),
+                        at_end=batch['next_page'] is None)
+    return _checkpoint_edition(repo, job, payload, batch, acts)
+
+
+def _checkpoint_edition(repo, job, payload, batch, acts):
+    with transaction(repo) as db:
+        row, current = _index_context(db, job)
+        if current != payload:
+            raise RouteChanged('Edition batch was superseded')
+        retain_native_batch(db, payload['document']['sha256'], batch)
+        for page in batch['pages']:
+            db.execute('INSERT INTO gazette_index_pages VALUES (?,?,?) ON CONFLICT DO NOTHING',
+                       (row['id'], page['page'], int(page['validation']['accepted'])))
+        current.update(cursor=batch['next_page'], act_cursor=acts['cursor'], total_pages=batch['total_pages'],
+                       gaps=current['gaps'] + len(acts['gaps']))
+        if current['edition_date'] is None:
+            proof = _edition_date(batch['pages'], current['definition']['config'].get('document', {}))
+            if proof is not None:
+                current.update(edition_date=proof['value'], edition_date_evidence=proof)
+            else:
+                current['waiting_reason'] = 'edition_date_unresolved'
+        outside = current['edition_date'] is not None and current['edition_date'] < catalog_window()['from_date']
+        if outside:
+            current['waiting_reason'] = 'edition_outside_window'
+            db.execute("UPDATE discovery_records SET outcome='outside_window' WHERE source_id=? AND record_key=?",
+                       (current['source_id'], current['record_key']))
+        else:
+            for act in acts['acts']:
+                _retain_act(db, row, current, act)
+        unresolved = db.execute("SELECT COUNT(*) FROM gazette_index_acts WHERE index_id=? AND state='unresolved'", (row['id'],)).fetchone()[0]
+        indexed = db.execute('SELECT COUNT(*) FROM gazette_index_pages WHERE index_id=? AND accepted=1', (row['id'],)).fetchone()[0]
+        complete = (not outside and current['cursor'] is None and current['edition_date'] is not None
+                    and current['gaps'] == 0 and unresolved == 0 and indexed == current['total_pages'])
+        state = 'complete' if complete else 'partial' if outside or current['cursor'] is None or current['edition_date'] is None else 'ready'
+        if not batch['pages']:
+            return _fail_checkpoint(db, job, row, current, 'native_batch_no_progress')
+        current.pop('last_error', None)
+        db.execute('UPDATE gazette_indexing SET payload=?,state=? WHERE id=?', (encode(current), state, row['id']))
+        queue_state = 'queued' if state == 'ready' else 'succeeded'
+        db.execute('''UPDATE worker_jobs SET state=?,attempts=CASE WHEN ? THEN 0 ELSE attempts END,
+            lease_token=NULL,lease_until=NULL,available_at=?,updated_at=?,last_error=NULL WHERE id=?''',
+            (queue_state, bool(batch['pages']), int(time.time()), int(time.time()), job['id']))
+    return Acknowledged(state)
+
+
+def _edition_date(pages, document_config):
+    pattern = document_config.get('edition_date_pattern')
+    if pattern is None:
+        return None
+    matches = [{'value': _published_date(match['date']), 'page': page['page'], 'literal': match[0]}
+        for page in pages if page['validation']['accepted'] for line in page['text'].splitlines()
+        for match in re.finditer(pattern, line)]
+    dates = {match['value'] for match in matches if match['value'] is not None}
+    return matches[0] if len(dates) == 1 and matches[0]['value'] is not None else None
+
+
+def _fail_edition(repo, job, reason):
+    with transaction(repo) as db:
+        row, payload = _index_context(db, job)
+        return _fail_checkpoint(db, job, row, payload, reason)
+
+
+def _pause_edition(repo, job, reason):
+    with transaction(repo) as db:
+        row, payload = _index_context(db, job)
+        payload['waiting_reason'] = reason
+        db.execute("UPDATE gazette_indexing SET payload=?,state='partial' WHERE id=?", (encode(payload), row['id']))
+        db.execute("UPDATE worker_jobs SET state='succeeded',lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?", (int(time.time()), job['id']))
+    return Acknowledged('partial')
+
+
+def _fail_checkpoint(db, job, row, payload, reason):
+    exhausted = job['attempts'] >= job['max_attempts']
+    payload['last_error'] = reason
+    db.execute('UPDATE gazette_indexing SET payload=?,state=? WHERE id=?',
+               (encode(payload), 'blocked' if exhausted else 'ready', row['id']))
+    now = int(time.time())
+    db.execute('''UPDATE worker_jobs SET state=?,available_at=?,updated_at=?,last_error=?,lease_token=NULL,lease_until=NULL WHERE id=?''',
+        ('dead' if exhausted else 'queued', now + min(3600, 30 * 2 ** (job['attempts'] - 1)), now, reason, job['id']))
+    return Acknowledged('blocked' if exhausted else 'retry')
+
+
+def _retain_act(db, index, edition, act):
+    act = {**act, 'index_generation': edition['generation']}
+    unit = act.get('unit_key') or 'unresolved:' + identity({'start': act['start'], 'index': index['id']})
+    old = db.execute('SELECT payload FROM gazette_index_acts WHERE index_id=? AND unit_key=?', (index['id'], unit)).fetchone()
+    previous = json.loads(old['payload']) if old is not None else None
+    conflict = previous is not None and previous.get('index_generation') == act['index_generation'] and any(
+        previous.get(name) != act.get(name) for name in ('start', 'end', 'issuer', 'native_id'))
+    if conflict:
+        unit = 'conflict:' + identity({'unit': unit, 'start': act['start']})
+        act = {**act, 'boundary_confirmed': False, 'reason': 'conflicting_act_identity'}
+    db.execute('''INSERT INTO gazette_index_acts VALUES (?,?,?,?) ON CONFLICT(index_id,unit_key)
+        DO UPDATE SET state=excluded.state,payload=excluded.payload''',
+        (index['id'], unit, 'confirmed' if act['boundary_confirmed'] else 'unresolved', encode(act)))
+    if not act['has_concurso'] and act.get('candidate_evidence') is None:
+        return
+    document = edition['document']
+    locator = {'resource_key': index['resource_key'], 'raw_revision': index['raw_revision'], 'unit_key': unit,
+               'start': act['start'], 'end': act['end']}
+    record = {'record_key': identity({'resource': index['resource_key'], 'unit': unit}),
+        'record_type': 'contest_candidate' if act['boundary_confirmed'] and act['has_concurso'] else 'unresolved',
+        'record_locator': {'act_key': unit}, 'title': act['title'], 'institution': act['issuer'],
+        'url': document['url'].split('#', 1)[0] + '#act-' + identity({'unit': unit})[:24],
+        'excerpt': act['excerpt'], 'published_at': edition['edition_date'],
+        'field_evidence': {'selection': act.get('candidate_evidence')},
+        'unit_locator': locator, 'boundary_evidence': {'confirmed': act['boundary_confirmed'], 'reason': act['reason'],
+            'archive_key': document['archive_key'], 'sha256': document['sha256']}}
+    retain_record(db, edition['source_id'], record)

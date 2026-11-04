@@ -9,7 +9,8 @@ from .ingestion_storage import encode, identifier, transaction
 from .job_queue import verify_lease
 
 SEMANTIC_FIELDS = ('record_key', 'record_type', 'record_locator', 'title', 'url', 'institution',
-                   'published_at', 'excerpt', 'contest_metadata', 'observed_links', 'field_evidence', 'authority_claim')
+                   'published_at', 'excerpt', 'contest_metadata', 'observed_links', 'field_evidence', 'authority_claim',
+                   'unit_locator', 'boundary_evidence', 'document_url')
 
 
 def retain_record(db, source_id, item):
@@ -21,7 +22,7 @@ def retain_record(db, source_id, item):
         raise ValueError('Discovery record requires a public URL and title')
     key = identifier(item.get('record_key'))
     semantic = {name: item[name] for name in SEMANTIC_FIELDS if name in item}
-    encoded = encode({**semantic, **{name: item[name] for name in ('listing_evidence', 'source_record_url') if name in item}})
+    encoded = encode({**semantic, **{name: item[name] for name in ('listing_evidence', 'source_record_url', 'workbook_url', 'sheet', 'row') if name in item}})
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
     # Serialize first insertion too; there is no row to lock on the first observation.
     if hasattr(db, 'raw'):
@@ -56,7 +57,7 @@ def reserve_inspection(repo, job, record_key, revision, increments):
     if set(increments) - {'page_fetches', 'file_previews', 'depth', 'active_seconds'} or any(
             type(value) is not int or value < 0 for value in increments.values()):
         raise ValueError('Invalid inspection budget counters')
-    if (not isinstance(job, dict) or job.get('kind') != 'ingestion_inspection'
+    if (not isinstance(job, dict) or job.get('kind') not in ('ingestion_inspection', 'ingestion_gazette')
             or not isinstance(job.get('payload'), dict)):
         raise ValueError('Invalid inspection job')
     if (type(job['payload'].get('record_revision')) is not int or job['payload'].get('record_key') != record_key

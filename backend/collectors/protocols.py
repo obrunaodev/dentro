@@ -55,6 +55,20 @@ def permitted_listing(source, url):
             and query_in_namespace(parsed.query, source['config'].get('namespace_query', {})))
 
 
+def permitted_record_target(source, url, kind):
+    """Retain exact linked files without authorizing traversal of their storage origin."""
+    if permitted_listing(source, url):
+        return True
+    from .authority import source_host
+    from .text_links import public_content_url
+    if not public_url(url) or source_host(url) is None or public_content_url(url) is None:
+        return False
+    if source['config'].get('authority_directory'):
+        return True
+    hosts = {host.removeprefix('www.') for host in source['allowed_hosts']}
+    return kind in ('publication', 'attachment') and urlsplit(url).hostname.removeprefix('www.') not in hosts
+
+
 def request_for(source, cursor):
     """Build a public request entirely from the source definition and frozen search cursor."""
     config = source['config']
@@ -203,7 +217,8 @@ def _mapped_row(row, source, listing_url):
     if not isinstance(result.get('url'), str):
         raise ValueError('Structured publication has no URL')
     result['url'] = urljoin(listing_url, result['url'])
-    permitted = public_url(result['url']) if config.get('authority_directory') else permitted_listing(source, result['url'])
+    permitted = (permitted_record_target(source, result['url'], config['record_mapping'].get('kind', 'unresolved'))
+                 if 'record_mapping' in config else permitted_listing(source, result['url']))
     if not permitted:
         raise ValueError('Publication URL is outside configured source origins')
     for key in ('published_at', 'excerpt', 'institution'):
@@ -219,7 +234,9 @@ def _mapped_row(row, source, listing_url):
     result.setdefault('page', None)
     if 'document_url' in result and result['document_url'] is not None:
         result['document_url'] = urljoin(listing_url, str(result['document_url']))
-        if not permitted_listing(source, result['document_url']):
+        permitted = (permitted_record_target(source, result['document_url'], 'attachment')
+                     if 'record_mapping' in config else permitted_listing(source, result['document_url']))
+        if not permitted:
             raise ValueError('Unsafe configured document URL')
     if 'record_mapping' in config:
         from .structured_records import typed_row

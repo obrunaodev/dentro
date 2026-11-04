@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS ingestion_schema_versions (
 INSERT INTO ingestion_schema_versions VALUES (1,'concurso ingestion contracts') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (2,'typed records and bounded inspection') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (3,'stable registry channels and independent coverage') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (4,'bounded native gazette indexing') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_routes (
     id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK(mode IN ('legacy','shadow','v2','paused')),
     epoch BIGINT NOT NULL CHECK(epoch>0), receipt TEXT NOT NULL, updated_at BIGINT NOT NULL
@@ -126,6 +127,26 @@ CREATE TABLE IF NOT EXISTS gazette_indexing (
     raw_revision BIGINT NOT NULL, policy_version INTEGER NOT NULL, partition_key TEXT NOT NULL,
     payload TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('ready','running','partial','complete','blocked')),
     UNIQUE(resource_key,raw_revision,policy_version,partition_key)
+);
+CREATE TABLE IF NOT EXISTS ingestion_pdf_metadata (
+    digest TEXT NOT NULL, policy_version INTEGER NOT NULL, total_pages INTEGER NOT NULL CHECK(total_pages>0),
+    PRIMARY KEY(digest,policy_version)
+);
+CREATE TABLE IF NOT EXISTS gazette_index_pages (
+    index_id TEXT NOT NULL REFERENCES gazette_indexing(id), page INTEGER NOT NULL CHECK(page>0),
+    accepted INTEGER NOT NULL CHECK(accepted IN (0,1)), PRIMARY KEY(index_id,page)
+);
+CREATE TABLE IF NOT EXISTS gazette_index_policies (
+    id INTEGER PRIMARY KEY, fingerprint TEXT NOT NULL UNIQUE, payload TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS gazette_index_contexts (
+    index_id TEXT NOT NULL REFERENCES gazette_indexing(id), generation INTEGER NOT NULL CHECK(generation>0),
+    payload TEXT NOT NULL, PRIMARY KEY(index_id,generation)
+);
+CREATE TABLE IF NOT EXISTS gazette_index_acts (
+    index_id TEXT NOT NULL REFERENCES gazette_indexing(id), unit_key TEXT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('confirmed','unresolved')), payload TEXT NOT NULL,
+    PRIMARY KEY(index_id,unit_key)
 );
 CREATE TABLE IF NOT EXISTS ingestion_processing_policy (
     id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, payload TEXT NOT NULL

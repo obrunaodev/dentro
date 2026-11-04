@@ -66,7 +66,7 @@ def _document_mapping(config):
     for pattern in boundary.values():
         _safe_boundary_pattern(pattern)
     document = config.get('document', {})
-    if set(document) - {'html_class', 'html_tag', 'text_path', 'title_path', 'institution_path', 'isolated', 'kind', 'container', 'page_field', 'base64_path'}:
+    if set(document) - {'html_class', 'html_tag', 'text_path', 'title_path', 'institution_path', 'isolated', 'kind', 'container', 'page_field', 'base64_path', 'edition_date_pattern'}:
         raise ValueError('Invalid document mapping')
     for key, value in document.items():
         if key == 'isolated':
@@ -82,6 +82,10 @@ def _document_mapping(config):
         raise ValueError('Unsupported document body tag')
     if document.get('kind') not in (None, 'gazette_page', 'gazette_edition', 'gazette_act', 'edital', 'amendment', 'later_act', 'exam', 'answer_key'):
         raise ValueError('Unsupported document kind')
+    if 'edition_date_pattern' in document:
+        _safe_boundary_pattern(document['edition_date_pattern'])
+        if 'date' not in re.compile(document['edition_date_pattern']).groupindex:
+            raise ValueError('Edition date pattern requires a literal date capture')
 
 
 def _listing_mapping(config):

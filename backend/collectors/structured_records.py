@@ -30,12 +30,15 @@ def typed_row(row, result, source, listing_url):
     locator = {'native_id': str(native)} if native is not None else {
         name: result.get(name) for name in ('url', 'title', 'institution', 'published_at', 'contest_metadata')}
     key = hashlib.sha256(json.dumps(locator, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    links = [{'url': result['url'], 'label': result['title']}]
+    if result.get('document_url') is not None:
+        links.append({'url': result['document_url'], 'label': 'Documento vinculado pela linha oficial'})
     return {**result, 'record_key': key, 'record_type': config.get('kind', 'unresolved'),
             'record_locator': locator, 'field_evidence': evidence, 'source_record_url': listing_url,
             'published_at': _published_date(result['published_at']),
             'authority_claim': {key: result[key] for key in ('institution_id', 'jurisdiction', 'branch', 'state', 'municipality_id', 'publisher_role')
                                 if key in result and result[key] is not None},
-            'observed_links': [{'url': result['url'], 'label': result['title']}]}
+            'observed_links': links}
 
 
 def structured_exhaustion(payload, rows, records, source, total, next_url):
