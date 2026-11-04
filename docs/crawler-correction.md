@@ -225,3 +225,52 @@ repair receipt is `/data/maintenance/discovery-verification-fixes/recovery.json`
 Lowering verification thresholds or increasing queue limits was rejected because
 neither establishes that extracted numbers are correct or fixes incomplete HTTP
 responses.
+
+### Attachment backlog and navigation correction — 2026-11-03
+
+Release `33be54f` is deployed to the 23 processing worker containers. The audit
+found that attachment identity included the fetch timestamp: rechecking unchanged
+bytes generated another attachment for every known publication origin. The queue
+contained 567,899 pending attachment jobs immediately before consolidation.
+
+Attachment keys now include archived content identity. Unchanged content does
+not recreate completed attachments; changed content, including a publisher
+reverting to previously seen bytes, still schedules an update. Distinct sources,
+publication origins and live leases remain independent.
+
+Document extraction also admitted global navigation whenever its label contained
+“concurso.” HTML and embedded HTML readers now omit global menu links. Existing
+queued work checks immutable archived HTML and rejects a target only when it
+appears in navigation and nowhere in the document body. Missing archives do not
+establish that a link is unrelated. This is a backend worker correction, with no
+new browser control.
+
+Maintenance cancelled **480,764 duplicate attachment jobs**, retaining one queued
+job per publication origin/resource and leaving **87,135** pending attachments.
+No source records or files were deleted. Counts before and after remained
+104,258 linked resources, 192,550 publication origins and 1,821,935 observations.
+The prior queued states are saved in application storage at
+`/data/maintenance/attachment-backlog/queued-attachments.jsonl.gz`, SHA-256
+`94430d405e81a8456ab0aa9148a691d5e61083ab1ae7d0b903ffbf0092998289`.
+Cancelled duplicates remain in `worker_jobs` with the reason identifying their
+replacement; they are not failures awaiting another retry.
+
+Verification reported `Ran 84 tests in 22.428s` / `OK`, including PostgreSQL,
+SQLite, changed-byte/reversion, archived navigation and worker cancellation tests.
+The API returned `{"status":"ok","storage":"postgresql"}`. All 76 protected
+containers retained their configuration, PID and running/stopped state, and
+saved user preferences were unchanged. Release, inventory, image rollback and
+recovery receipts are under
+`/home/iaia/dentro-maintenance/attachment-backlog`.
+
+After restart, five contest downloads and nine attachments completed, and two
+navigation-only attachments were cancelled. Eleven earlier damaged-PDF repair
+downloads remained queued. A follow-up audit found 113 overlapping queued
+attachments during migration; sampled pairs were one retained legacy timestamp
+key and one new content key. These transitional overlaps are not counted as
+completed work or evidence of zero remaining duplication. Genuine pending work
+continues to drain, and complete concurso coverage remains unverified.
+
+Adding more workers was the strongest alternative, but was rejected as the first
+fix because it would spend more resources executing the same repeated jobs and
+following the same unrelated navigation.
