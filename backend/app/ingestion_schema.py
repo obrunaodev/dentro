@@ -16,6 +16,7 @@ INSERT INTO ingestion_schema_versions VALUES (9,'bounded historical edition fron
 INSERT INTO ingestion_schema_versions VALUES (10,'atomic scoped listing handoffs') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (11,'workspace-independent edition acquisition') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (12,'pinned listing refresh cycles') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (13,'version-specific isolated act checkpoints') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_edition_requests (
     id TEXT PRIMARY KEY, resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key),
     source_id TEXT NOT NULL, record_key TEXT NOT NULL, record_revision BIGINT NOT NULL,
@@ -163,6 +164,12 @@ CREATE TABLE IF NOT EXISTS ingestion_fetch_executions (
 CREATE TABLE IF NOT EXISTS ingestion_applications (
     association_id TEXT NOT NULL REFERENCES contest_resources(id), generation BIGINT NOT NULL,
     result TEXT NOT NULL, created_at BIGINT NOT NULL, PRIMARY KEY(association_id,generation)
+);
+CREATE TABLE IF NOT EXISTS ingestion_unit_page_refs (
+    association_id TEXT NOT NULL REFERENCES contest_resources(id), generation BIGINT NOT NULL,
+    page INTEGER NOT NULL, first_line INTEGER NOT NULL, last_line INTEGER NOT NULL,
+    text_sha256 TEXT NOT NULL, PRIMARY KEY(association_id,generation,page),
+    CHECK(page>0 AND first_line>0 AND last_line>=first_line)
 );
 CREATE TABLE IF NOT EXISTS ingestion_resource_grants (
     id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id),

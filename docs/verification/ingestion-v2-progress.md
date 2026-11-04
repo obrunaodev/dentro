@@ -241,6 +241,14 @@ The PostgreSQL-enabled command `python -m unittest test_ingestion_extraction tes
 
 The strongest alternative was releasing the physical slot and unconditionally restoring ready state. It was rejected because a cancelled, delayed or exhausted job could then occupy the oldest scheduling position and block unrelated CPU work.
 
+### Version-specific act reconciliation
+
+Schema version 13 stores page/line references for an owned act instead of duplicating the shared edition text. Reconciliation checkpoints at most eight ranges from accepted native pages per delivery, verifies physical-page text hashes and explicit start/end lines, and applies the association only after all owned ranges are recorded. It performs no PDF extraction, model execution or GPU work. The internal evidence reader is bounded to eight pages and rechecks current permission, generation and resource digest before resolving the ranges.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_units test_ingestion_edition_acquisition test_ingestion_gazette -v` reported `Ran 43 tests in 21.003s — OK`. Assertions cover two concursos sharing one physical page without exposing each other's lines, an act spanning nine pages with an unapplied first checkpoint, changed page text requiring locator requalification, a mismatched resource digest and publisher revocation after caching.
+
+The strongest alternative was exposing every cached page of the edition to each admitted act. It was rejected because identical downloaded bytes do not grant one concurso access to neighbouring acts. These boundaries are backend-only; the v2 browser/chat integration is still pending.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |

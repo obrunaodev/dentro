@@ -28,8 +28,11 @@ class InputAdvanced(RuntimeError):
 def reconcile_pdf(repo, job):
     """Process one finite batch; never call a GPU agent or acknowledge generic queue work twice."""
     snapshot, target, plan = _snapshot(repo, job)
-    if target['document']['media_type'] != 'application/pdf' or snapshot['unit_key'] != 'whole':
-        return _wait_for_handler(repo, job, 'owned_unit_or_html_reconciliation_required')
+    if snapshot['unit_key'] != 'whole':
+        from .ingestion_units import reconcile_isolated_act
+        return reconcile_isolated_act(repo, job)
+    if target['document']['media_type'] != 'application/pdf':
+        return _wait_for_handler(repo, job, 'owned_html_reconciliation_required')
     if plan['stage'] in ('complete', 'waiting'):
         return _cached_completion(repo, job, target['document'], plan)
     if job['kind'] != STAGE_KINDS[plan['stage']]:
