@@ -78,6 +78,7 @@ class SourceTransportTest(unittest.TestCase):
         opener = MagicMock()
         response = opener.open.return_value.__enter__.return_value
         response.geturl.return_value = url
+        response.status, response.headers = 200, {}
         response.read.side_effect = IncompleteRead(b'partial', 20)
         with patch('backend.collectors.sources.build_opener', return_value=opener):
             with self.assertRaises(URLError) as raised:
@@ -97,6 +98,7 @@ class SourceTransportTest(unittest.TestCase):
         opener = MagicMock()
         response = opener.open.return_value.__enter__.return_value
         response.geturl.return_value = 'https://publisher.org.br/'
+        response.status, response.headers = 200, {}
         response.read.return_value = b'public page'
         with patch('backend.collectors.sources.build_opener', return_value=opener):
             fetch('https://publisher.org.br/')
@@ -119,6 +121,7 @@ class SourceTransportTest(unittest.TestCase):
                 raise BadStatusLine('broken upstream HTTP')
             response = MagicMock()
             response.__enter__.return_value = response
+            response.status, response.headers = 200, {}
             response.geturl.return_value = request.full_url
             response.read.return_value = html if request.full_url == parent else pdf
             return response
