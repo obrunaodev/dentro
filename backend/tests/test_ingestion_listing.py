@@ -131,6 +131,39 @@ class ListingAssertions:
         self.assertEqual(current['payload']['record_revision'], 2)
         self.assertEqual(process_job(self.repo, self.queue, current, '/unused/catalog.json'), 'admitted')
 
+    def test_force_keeps_unfinished_pagination_and_runs_a_separate_fresh_cycle(self):
+        self.prepare()
+        entry = self.registry.get(self.source)
+        entry['definition']['config']['pagination'] = {'parameter': 'page', 'page_size': 1}
+        self.registry.revise(entry, entry['revision'], 'paginated listing fixture')
+        self.entry = self.registry.get(self.source)
+        from app.ingestion_registry import validate_reader_result
+        from app.ingestion_storage import transaction
+        with transaction(self.repo) as db:
+            validate_reader_result(db, self.entry, {'status': 'sample_validated', 'enumeration_verified': True})
+        self.request(token='2026-11-04T12:00:00+00:00')
+        first = json.dumps({'items': [self.record('one')], 'end': False}).encode()
+        last = json.dumps({'items': [self.record('two', notice='02/2026')], 'end': True}).encode()
+        def force_during_fetch(*args, **kwargs):
+            self.request(token='2026-11-04T12:00:01+00:00')
+            return first
+        with patch('collectors.sources.fetch', side_effect=force_during_fetch):
+            self.assertEqual(enumerate_listing(self.repo, self.claim()), Acknowledged('ready'))
+        with self.repo.connection() as db:
+            row = db.execute('SELECT cursor,payload FROM ingestion_listing_requests').fetchone()
+            self.assertEqual(json.loads(row['cursor'])['page'], 2)
+            self.assertEqual(json.loads(row['payload'])['active_cycle']['generation'], 1)
+        with patch('collectors.sources.fetch', return_value=last):
+            self.assertEqual(enumerate_listing(self.repo, self.claim()), Acknowledged('ready'))
+        with self.repo.connection() as db:
+            row = db.execute('SELECT applied_generation,cursor,payload FROM ingestion_listing_requests').fetchone()
+            self.assertEqual(row['applied_generation'], 1)
+            self.assertIsNone(row['cursor'])
+            self.assertEqual(json.loads(row['payload'])['active_cycle']['generation'], 2)
+        with patch('collectors.sources.fetch', side_effect=[first, last]):
+            self.assertEqual(enumerate_listing(self.repo, self.claim()), Acknowledged('ready'))
+            self.assertEqual(enumerate_listing(self.repo, self.claim()), Acknowledged('idle'))
+
 
 class ListingSqliteTest(ListingAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp

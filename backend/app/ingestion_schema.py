@@ -15,6 +15,7 @@ INSERT INTO ingestion_schema_versions VALUES (8,'coalesced resource handoffs') O
 INSERT INTO ingestion_schema_versions VALUES (9,'bounded historical edition frontiers') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (10,'atomic scoped listing handoffs') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (11,'workspace-independent edition acquisition') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (12,'pinned listing refresh cycles') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_edition_requests (
     id TEXT PRIMARY KEY, resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key),
     source_id TEXT NOT NULL, record_key TEXT NOT NULL, record_revision BIGINT NOT NULL,

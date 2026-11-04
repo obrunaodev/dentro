@@ -223,6 +223,14 @@ Gazette checkpoints now prelock the complete derived-record set before shared re
 
 The strongest alternative was inventing a temporary concurso workspace to download an edition. It was rejected because a shared edition can contain many institutions and unrelated acts. Generic contest-page inspection, HTML/unit reconciliation and full projection/cutover remain pending; no source dispatcher or production route has been activated.
 
+### Listing refresh cycles retain unfinished pagination
+
+Schema contract version 12 pins each active listing cycle's input and generation separately from newer refresh demands. A forced update arriving on page one cannot reset the unfinished pass or let its final page claim the newer refresh completed. The first pass reaches its disposition, then one latest-required cycle starts from its own frozen window. Reader/owner changes and explicit recovery of failed cycles restart with a compatible cursor; an unchanged pending pass keeps its cursor.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_listing test_ingestion_edition_acquisition -v` reported `Ran 22 tests in 7.220s — OK`. The paginated fixture forces an update during page one, verifies page two is next, then requires a separate full pass before applying the newer generation. Compatible migration of older listing request payloads is still an explicit activation requirement; missing cycle metadata cannot silently claim completion.
+
+The strongest alternative was replacing the cursor whenever a user requests freshness. It was rejected because repeated requests could indefinitely prevent later listing pages from being searched.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |

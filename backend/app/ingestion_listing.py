@@ -13,6 +13,10 @@ from .ingestion_storage import encode, identifier, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 
 
+class ListingInputAdvanced(RuntimeError):
+    """Yield when a listing cycle changes before its domain lock is acquired."""
+
+
 def request_listing(repo, source_id, definition, lane='current', refresh_token=None, connection=None):
     """Coalesce daily or explicit refreshes without resetting an unfinished listing cursor."""
     identifier(source_id)
@@ -54,9 +58,14 @@ def _request(db, repo, source, lane, target, now):
     daily = lane == 'current' and row['checked_at'] is not None and now - _timestamp(row['checked_at']) >= timedelta(days=1)
     fresh = row['desired_generation'] == 0 or changed or forced or daily and not pending
     if fresh:
+        restart = not pending or changed or row['state'] in ('blocked', 'failed')
+        if restart:
+            cycle = {'generation': row['desired_generation'] + 1, 'input': target}
+        else:
+            cycle = old['active_cycle']
         db.execute('''UPDATE ingestion_listing_requests SET desired_generation=desired_generation+1,payload=?,
-            state=CASE WHEN state='running' THEN state ELSE 'ready' END,reason=NULL WHERE source_id=? AND lane=?''',
-            (encode(target), source, lane))
+            state=CASE WHEN state='running' THEN state ELSE 'ready' END,cursor=CASE WHEN ? THEN NULL ELSE cursor END,
+            reason=NULL WHERE source_id=? AND lane=?''', (encode({**target, 'active_cycle': cycle}), restart, source, lane))
     if fresh or pending and row['state'] in ('ready', 'running'):
         payload = {'source_id': source, 'lane': lane, '_ingestion_fence': target['_ingestion_fence']}
         key = 'listing:' + source + ':' + lane
@@ -69,6 +78,14 @@ def _request(db, repo, source, lane, target, now):
 
 def enumerate_listing(repo, job, collector=collect_target):
     """Persist one typed listing page, candidate jobs and its continuation in one transaction."""
+    try:
+        return _enumerate_page(repo, job, collector)
+    except ListingInputAdvanced:
+        JobQueue(repo).defer(job, 'Listing cycle advanced before its locked checkpoint', delay=1)
+        return Acknowledged('deferred')
+
+
+def _enumerate_page(repo, job, collector):
     with transaction(repo) as db:
         row, target = _context(db, job)
         verify_lease(db, job)
@@ -98,7 +115,13 @@ def _context(db, job):
     row = db.execute('SELECT * FROM ingestion_listing_requests WHERE source_id=? AND lane=?', (source, lane)).fetchone()
     if row is None:
         raise ValueError('Missing listing request')
-    target = json.loads(row['payload'])
+    requested = json.loads(row['payload'])
+    cycle = requested.get('active_cycle')
+    if (not isinstance(cycle, dict) or type(cycle.get('generation')) is not int
+            or not row['applied_generation'] < cycle['generation'] <= row['desired_generation']
+            or not isinstance(cycle.get('input'), dict)):
+        raise ValueError('Listing cycle requires an explicit compatible migration')
+    target = cycle['input']
     publisher = require_authority(db, target['registry_id'])
     bind_observed_channel(db, source, target['definition'])
     reader = reader_status(db, source)
@@ -107,9 +130,9 @@ def _context(db, job):
         raise RouteChanged('Listing publisher or recipe changed')
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
     current = db.execute('SELECT * FROM ingestion_listing_requests WHERE source_id=? AND lane=?' + suffix, (source, lane)).fetchone()
-    if current['payload'] != row['payload']:
-        raise RouteChanged('Listing request changed while acquiring authority locks')
-    return dict(current), target
+    if current['payload'] != row['payload'] and json.loads(current['payload']).get('active_cycle') != cycle:
+        raise ListingInputAdvanced('Listing cycle changed while acquiring authority locks')
+    return {**dict(current), 'cycle_generation': cycle['generation']}, target
 
 
 def _commit_page(repo, job, pinned, target, result, started):
@@ -124,7 +147,7 @@ def _commit_page(repo, job, pinned, target, result, started):
             raise RouteChanged('Listing reader changed before page commit')
         summary = {key: value for key, value in result.items() if key != 'observations'}
         summary.update(collection_mode='ingestion_v2', source=job['payload']['source_id'],
-                       observations_count=len(observations), refresh_generation=pinned['desired_generation'])
+                       observations_count=len(observations), refresh_generation=pinned['cycle_generation'])
         run = db.execute('INSERT INTO source_runs(source_id,status,checked_at,result) VALUES (?,?,?,?)',
             (current['source_id'], result['status'], result['checked_at'], encode(summary)))
         records = []
@@ -161,7 +184,7 @@ def request_record_admission(db, repo, source, key, revision, fence, lane):
 
 
 def _finish_page(db, job, current, pinned, target, batch, result, started):
-    changed = current['desired_generation'] != pinned['desired_generation']
+    changed = current['desired_generation'] > pinned['cycle_generation']
     failed = result['status'] == 'failed' or batch.get('failure') is not None
     blocked = batch.get('blocked') is not None
     following = batch.get('next_cursor')
@@ -169,16 +192,22 @@ def _finish_page(db, job, current, pinned, target, batch, result, started):
     if following is None and not finished and not failed:
         blocked = True
     exhausted = job['attempts'] >= job['max_attempts']
-    state = ('ready' if changed else 'failed' if failed and exhausted else 'ready' if failed else 'blocked' if blocked else 'idle' if finished else 'ready')
+    promote = changed and (finished or failed or blocked)
+    state = ('ready' if promote else 'failed' if failed and exhausted else 'ready' if failed else 'blocked' if blocked else 'idle' if finished else 'ready')
     reason = result.get('limitation', 'Listing failed') if failed else (batch['blocked'] if batch.get('blocked') else 'pagination_unproven') if blocked else None
-    completed = pinned['desired_generation'] if finished else current['applied_generation']
-    cursor = None if changed or finished else pinned['cursor'] if failed or blocked else encode(following)
-    db.execute('''UPDATE ingestion_listing_requests SET state=?,applied_generation=?,cursor=?,checked_at=?,reason=?
-        WHERE source_id=? AND lane=?''', (state, completed, cursor, started if finished else current['checked_at'], reason, current['source_id'], current['lane']))
+    completed = pinned['cycle_generation'] if finished else current['applied_generation']
+    cursor = None if promote or finished else pinned['cursor'] if failed or blocked else encode(following)
+    payload = json.loads(current['payload'])
+    if promote:
+        following_input = {key: value for key, value in payload.items() if key != 'active_cycle'}
+        payload['active_cycle'] = {'generation': current['desired_generation'], 'input': following_input}
+    db.execute('''UPDATE ingestion_listing_requests SET state=?,applied_generation=?,cursor=?,checked_at=?,reason=?,payload=?
+        WHERE source_id=? AND lane=?''', (state, completed, cursor, started if finished else current['checked_at'], reason,
+        encode(payload), current['source_id'], current['lane']))
     queue_state = 'dead' if state == 'failed' else 'cancelled' if state == 'blocked' else 'succeeded' if state == 'idle' else 'queued'
     db.execute('''UPDATE worker_jobs SET state=?,attempts=?,available_at=?,lease_token=NULL,lease_until=NULL,
-        last_error=?,updated_at=? WHERE id=?''', (queue_state, job['attempts'] if failed and not changed else 0,
-        int(time.time()) + (min(3600, 30 * 2 ** (job['attempts'] - 1)) if failed and not changed else 0), reason, int(time.time()), job['id']))
+        last_error=?,updated_at=? WHERE id=?''', (queue_state, job['attempts'] if failed and not promote else 0,
+        int(time.time()) + (min(3600, 30 * 2 ** (job['attempts'] - 1)) if failed and not promote else 0), reason, int(time.time()), job['id']))
     if finished and target['refresh_token'] is not None:
         db.execute('''UPDATE collection_refresh_requests SET completed_at=? WHERE source_id=?
             AND requested_at<=? AND completed_at IS NULL''', (started, current['source_id'], target['refresh_token']))
