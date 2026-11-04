@@ -116,6 +116,18 @@ class LinkedResourceTest(unittest.TestCase):
         self.assertEqual(attachment_resource(self.repo, current)[1]['archive_key'], updated['archive_key'])
         self.assertEqual(self.queue.get(previous['job_key'])['lease_token'], previous['lease_token'])
 
+    def test_publisher_reverting_to_previous_bytes_updates_attachment(self):
+        for digest in ('a', 'b', 'a'):
+            with self.repo.connection() as db:
+                db.execute('UPDATE linked_resources SET checked_at=0')
+            register_link(self.repo, 'source', self.origin, self.parent, self.url)
+            fetch = self.queue.claim(['document_links'])
+            document = {**self.document, 'archive_key': 'source/' + digest * 64, 'sha256': digest * 64}
+            store_linked_resource(self.repo, fetch, document); self.queue.finish(fetch)
+            attach = self.queue.claim(['document_link_attach'])
+            self.assertIsNotNone(attach)
+            self.queue.finish(attach)
+
     def test_shared_download_preserves_attachment_source(self):
         register_link(self.repo, 'source', self.origin, self.parent, self.url)
         register_link(self.repo, 'other-source', {**self.origin, 'id': 4}, self.parent, self.url)

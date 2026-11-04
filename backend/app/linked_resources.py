@@ -72,11 +72,11 @@ def register_link(repo, source_id, observation, parent_url, url, transaction=Non
                                  priority=30, transaction=db) is not None)
 
 
-def _enqueue_attachment(queue, db, origin_key, resource_key, document):
+def _enqueue_attachment(queue, db, origin_key, resource_key, document, content_changed=False):
     revision = hashlib.sha256(document['archive_key'].encode()).hexdigest()
     key = f'documentattach:{origin_key}:{revision}'
     # Rechecking unchanged bytes must not repeat every publication attachment.
-    if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', (key,)).fetchone() is None:
+    if content_changed or db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', (key,)).fetchone() is None:
         kind = 'document_link_attach'
         if os.environ.get('DENTRO_CONTEST_FIRST') == '1':
             from .contest_workspaces import workspace_origin
@@ -114,12 +114,14 @@ def store_linked_resource(repo, job, document):
             if with_origin is None or not authorized_recovery(payload['source_id'], document, payload['url'], json.loads(with_origin['payload']), archive):
                 raise ValueError('Fetched replacement has no verified publication chain')
         verify_lease(db, job)
+        content_changed = (resource['document'] is not None
+                           and json.loads(resource['document'])['archive_key'] != document['archive_key'])
         db.execute('UPDATE linked_resources SET document=?,checked_at=? WHERE resource_key=?',
                    (json.dumps(document, ensure_ascii=False), now, key))
         origins = db.execute('SELECT origin_key FROM linked_resource_origins WHERE resource_key=?', (key,)).fetchall()
         queue = JobQueue(repo)
         for origin in origins:
-            _enqueue_attachment(queue, db, origin['origin_key'], key, document)
+            _enqueue_attachment(queue, db, origin['origin_key'], key, document, content_changed)
 
 
 def attachment_resource(repo, job):
