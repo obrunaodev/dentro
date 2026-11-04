@@ -19,11 +19,11 @@ from .job_queue import Acknowledged, JobQueue, verify_lease
 from .pdf_text import ExtractionError
 
 
-def register_edition(repo, source_id, record_key, resource_key, raw_revision, partition):
+def register_edition(repo, source_id, record_key, resource_key, raw_revision, partition, lane='current'):
     """Admit only a gazette edition evidenced by a verified official typed listing."""
     for value in (source_id, record_key, resource_key, partition):
         identifier(value)
-    if type(raw_revision) is not int or raw_revision < 1:
+    if type(raw_revision) is not int or raw_revision < 1 or lane not in ('current', 'historical'):
         raise ValueError('Invalid gazette raw revision')
     reader, record, registry_id, definition, observed = _verified_edition_listing(repo, source_id, record_key)
     with transaction(repo) as db:
@@ -60,6 +60,11 @@ def register_edition(repo, source_id, record_key, resource_key, raw_revision, pa
             'edition_date': observed['published_at'], 'generation': 1, '_ingestion_fence': fence}
         db.execute("INSERT INTO gazette_indexing VALUES (?,?,?,?,?,?,'ready') ON CONFLICT DO NOTHING",
                    (key, resource_key, raw_revision, policy_id, partition, encode(payload)))
+        previous_lane = db.execute('SELECT lane FROM gazette_index_lanes WHERE index_id=?', (key,)).fetchone()
+        if previous_lane is not None and previous_lane['lane'] != lane:
+            raise ValueError('An edition lane cannot change without an explicit migration')
+        db.execute('INSERT INTO gazette_index_lanes VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING',
+            (key, source_id, partition, lane, observed['published_at']))
         _refresh_index_context(db, key, payload)
     return key
 
@@ -113,6 +118,9 @@ def schedule_edition(repo, index_id):
             return None
         payload = json.loads(row['payload'])
         guard_routes(db, 'ingestion_gazette', payload)
+        from .ingestion_history_frontier import history_admission
+        if not history_admission(db, index_id):
+            return None
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         current = db.execute('SELECT payload FROM gazette_indexing WHERE id=?' + suffix, (index_id,)).fetchone()
         if current['payload'] != row['payload']:

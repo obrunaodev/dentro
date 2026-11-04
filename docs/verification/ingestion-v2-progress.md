@@ -163,6 +163,14 @@ Gazette consumers acquire admission before spending unknown-date inspection budg
 
 The strongest alternative was completing a whole PDF before acknowledging its association task. It was rejected because a large or damaged file would reserve capacity and obscure useful partial progress. These changes remain local and do not verify GPU execution or full R4/R5 acceptance.
 
+### R4 historical source frontiers
+
+Schema version 9 retains explicit current/historical edition lanes and a source frontier. Only one historical edition in one partition per source can have a new runnable handoff; a disposed edition advances within the same partition before another partition starts. Current editions bypass that historical restriction. A persisted repair cursor rotates across source batches instead of repeatedly inspecting only the first sources. The existing dispatcher calls this bounded repair; absent v2 routes cannot activate it.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_history_frontier test_ingestion_gazette_cpu test_ingestion_gazette test_durable_workers -v` reported `Ran 58 tests in 26.642s — OK`. The additional frontier cursor assertions, run with `python -m unittest test_ingestion_history_frontier -v`, reported `Ran 9 tests in 3.186s — OK` and include concurrent PostgreSQL scheduling. These receipts establish local scheduling behavior, not live historical coverage.
+
+The strongest alternative was making every historical edition a ready fair-scheduler subject. It was rejected because a large archive would dominate the ready-subject denominator even with two physical slots. Existing edition registrations default to the current lane for compatibility; the new historical discovery producer must declare its lane explicitly.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |

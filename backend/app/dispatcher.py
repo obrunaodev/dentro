@@ -83,7 +83,9 @@ def dispatch(repo, now=None):
             unfinished = db.execute('SELECT complete FROM workspace_scan WHERE id=1').fetchone()['complete'] == 0
         if unfinished:
             queue.enqueue('workspace_backfill', 'workspace_backfill', {}, priority=50)
-    return enqueued + dispatch_discovery(repo, queue, int(now.timestamp())) + dispatch_research(repo, queue, int(now.timestamp()))
+    from .ingestion_history_frontier import dispatch_history_frontiers
+    return (enqueued + dispatch_discovery(repo, queue, int(now.timestamp()))
+            + dispatch_research(repo, queue, int(now.timestamp())) + dispatch_history_frontiers(repo))
 
 
 def dispatch_discovery(repo, queue, now):

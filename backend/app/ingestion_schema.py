@@ -12,6 +12,7 @@ INSERT INTO ingestion_schema_versions VALUES (5,'typed evidence and edition iden
 INSERT INTO ingestion_schema_versions VALUES (6,'record-qualified document ownership') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (7,'durable fair CPU admission') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (8,'coalesced resource handoffs') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (9,'bounded historical edition frontiers') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_routes (
     id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK(mode IN ('legacy','shadow','v2','paused')),
     epoch BIGINT NOT NULL CHECK(epoch>0), receipt TEXT NOT NULL, updated_at BIGINT NOT NULL
@@ -181,6 +182,20 @@ CREATE TABLE IF NOT EXISTS ingestion_pdf_metadata (
     digest TEXT NOT NULL, policy_version INTEGER NOT NULL, total_pages INTEGER NOT NULL CHECK(total_pages>0),
     PRIMARY KEY(digest,policy_version)
 );
+CREATE TABLE IF NOT EXISTS gazette_index_lanes (
+    index_id TEXT PRIMARY KEY REFERENCES gazette_indexing(id), source_id TEXT NOT NULL,
+    partition_key TEXT NOT NULL, lane TEXT NOT NULL CHECK(lane IN ('current','historical')),
+    published_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ingestion_history_pending ON gazette_index_lanes(source_id,lane,partition_key,published_at,index_id);
+CREATE TABLE IF NOT EXISTS ingestion_history_frontiers (
+    source_id TEXT PRIMARY KEY, partition_key TEXT NOT NULL,
+    index_id TEXT NOT NULL REFERENCES gazette_indexing(id), updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ingestion_history_dispatch (
+    id INTEGER PRIMARY KEY CHECK(id=1), after_source TEXT NOT NULL
+);
+INSERT INTO ingestion_history_dispatch VALUES(1,'') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS gazette_index_pages (
     index_id TEXT NOT NULL REFERENCES gazette_indexing(id), page INTEGER NOT NULL CHECK(page>0),
     accepted INTEGER NOT NULL CHECK(accepted IN (0,1)), PRIMARY KEY(index_id,page)
