@@ -211,7 +211,7 @@ class ListingAssertions:
         from app.ingestion_registry import validate_reader_result
         from app.ingestion_storage import transaction
         self.prepare()
-        _, target = self.selected_v2_source()
+        owner, target = self.selected_v2_source()
         with transaction(self.repo) as db:
             validate_reader_result(db, self.entry, {'status': 'navigation_validated'})
         with patch.dict('os.environ', {'DENTRO_AGENT_ENABLED': '0'}):
@@ -220,6 +220,8 @@ class ListingAssertions:
                 row = db.execute('SELECT reason FROM ingestion_dispatch_blocks WHERE source_id=?', (target['id'],)).fetchone()
                 self.assertIn('verified enumeration reader', row['reason'])
                 self.assertIsNone(db.execute('SELECT id FROM worker_jobs WHERE job_key=?', ('collection:' + target['id'],)).fetchone())
+            from app.research_workflow import research_status
+            self.assertEqual(research_status(self.repo, owner)['ingestion_blocks'][0]['category'], 'reader')
             with transaction(self.repo) as db:
                 validate_reader_result(db, self.entry, {'status': 'sample_validated', 'enumeration_verified': True})
             dispatch(self.repo)

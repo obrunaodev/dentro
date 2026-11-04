@@ -294,6 +294,8 @@ The account research-status API now returns scheduler blockers only for the acco
 
 The backend command `python -m unittest test_research_workflow test_ingestion_listing -v` reported `Ran 32 tests in 11.281s — OK`, including account-isolation coverage and PostgreSQL listing fixtures. `npm test` reported `# pass 48` and `# fail 0`; `npm run build` reported `✓ built in 124ms`. These are local tests and build results, not browser evidence or deployment. The strongest alternative was exposing raw internal error strings; it was rejected because they do not explain the problem clearly and can expose implementation details.
 
+A later route-state correction makes paused and shadow sources visible as paused, and prevents stale v2 blockers from appearing after a source returns to the legacy route. The same backend command reported `Ran 32 tests in 12.500s — OK` after this change.
+
 ## First bounded candidate inspection
 
 Unresolved records now have an initial inspection consumer. For a verified institution source with a declared HTML content selector, it fetches only the literal page linked by the record, reserves a persistent page budget, archives the bytes, and hands parsing to a supervised CPU turn. It advances a candidate only when the declared body contains one heading that explicitly identifies one concurso and one edital number. It retains the page digest and selector as identity evidence. A missing selector, generic heading, conflicting editais or unreadable page remains `inspection_incomplete`; it is not excluded as irrelevant. A newer record revision retains a new admission handoff, and revoked readers fence in-flight work.

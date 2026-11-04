@@ -48,19 +48,23 @@ def _selected_ingestion_blocks(repo, sources):
     selected = {source['id']: source for source in sources}
     blocks = []
     with repo.connection() as db:
-        ids = list(selected)
+        ids = ['source:' + source for source in selected]
         for offset in range(0, len(ids), 500):
             batch = ids[offset:offset + 500]
-            rows = db.execute('SELECT source_id,reason,updated_at FROM ingestion_dispatch_blocks WHERE source_id IN ('
-                              + ','.join('?' for _ in batch) + ')', tuple(batch)).fetchall()
+            rows = db.execute('''SELECT route.id,route.mode,route.updated_at AS route_updated,
+                block.reason,block.updated_at FROM ingestion_routes route LEFT JOIN ingestion_dispatch_blocks block
+                ON route.id='source:' || block.source_id WHERE route.id IN ('''
+                + ','.join('?' for _ in batch) + ") AND (route.mode IN ('paused','shadow') OR route.mode='v2' AND block.reason IS NOT NULL)",
+                tuple(batch)).fetchall()
             for row in rows:
-                reason = row['reason']
-                category = ('reader' if 'reader' in reason.lower() else 'authority' if 'authority' in reason.lower()
+                reason = row['reason'] or ''
+                category = ('route' if row['mode'] in ('paused', 'shadow') else 'reader' if 'reader' in reason.lower() else 'authority' if 'authority' in reason.lower()
                             else 'registry' if 'registry identity' in reason.lower() else 'route' if 'route' in reason.lower()
                             else 'other')
-                source = selected[row['source_id']]
-                blocks.append({'source_id': row['source_id'], 'label': source['label'],
-                               'url': source['url'], 'category': category, 'checked_at': row['updated_at']})
+                source_id = row['id'].removeprefix('source:')
+                source = selected[source_id]
+                blocks.append({'source_id': source_id, 'label': source['label'], 'url': source['url'],
+                               'category': category, 'checked_at': row['route_updated'] if row['mode'] in ('paused', 'shadow') else row['updated_at']})
     return sorted(blocks, key=lambda item: (item['label'], item['source_id']))
 
 

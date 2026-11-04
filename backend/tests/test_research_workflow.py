@@ -116,8 +116,10 @@ class ResearchWorkflowTest(unittest.TestCase):
 
     def test_ingestion_blocks_only_include_selected_sources_for_each_account(self):
         from app.collection import configured_targets
+        from app.ingestion_routes import set_route
         self.repo.set_collection_sources(self.owner, [self.entry['definition']])
         source, = configured_targets(self.repo, self.owner)
+        set_route(self.repo, 'source:' + source['id'], 'v2', 0, {'reason': 'test selection'})
         with self.repo.connection() as db:
             db.execute('INSERT INTO ingestion_dispatch_blocks VALUES (?,?,?)',
                        (source['id'], 'Listing requires a verified enumeration reader', 100))
@@ -129,6 +131,10 @@ class ResearchWorkflowTest(unittest.TestCase):
         self.assertEqual(result, [{'source_id': source['id'], 'label': source['label'], 'url': source['url'],
                                    'category': 'reader', 'checked_at': 100}])
         self.assertEqual(research_status(self.repo, other)['ingestion_blocks'], [])
+        set_route(self.repo, 'source:' + source['id'], 'paused', 1, {'reason': 'test pause'})
+        self.assertEqual(research_status(self.repo, self.owner)['ingestion_blocks'][0]['category'], 'route')
+        set_route(self.repo, 'source:' + source['id'], 'legacy', 2, {'reason': 'test legacy'})
+        self.assertEqual(research_status(self.repo, self.owner)['ingestion_blocks'], [])
 
     def test_failed_candidate_batch_does_not_starve_later_candidates(self):
         registry = SourceRegistry(self.repo)
