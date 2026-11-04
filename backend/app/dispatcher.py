@@ -92,8 +92,10 @@ def dispatch(repo, now=None):
         if unfinished:
             queue.enqueue('workspace_backfill', 'workspace_backfill', {}, priority=50)
     from .ingestion_history_frontier import dispatch_history_frontiers
+    from .ingestion_resource_refresh import repair_source_refreshes
     return (enqueued + dispatch_discovery(repo, queue, int(now.timestamp()))
-            + dispatch_research(repo, queue, int(now.timestamp())) + dispatch_history_frontiers(repo))
+            + dispatch_research(repo, queue, int(now.timestamp())) + dispatch_history_frontiers(repo)
+            + repair_source_refreshes(repo, set(active) & v2_sources))
 
 
 def dispatch_discovery(repo, queue, now):

@@ -211,6 +211,10 @@ def _finish_page(db, job, current, pinned, target, batch, result, started):
     if finished and target['refresh_token'] is not None:
         db.execute('''UPDATE collection_refresh_requests SET completed_at=? WHERE source_id=?
             AND requested_at<=? AND completed_at IS NULL''', (started, current['source_id'], target['refresh_token']))
+    if finished and current['lane'] == 'current':
+        from .ingestion_resource_refresh import request_source_refresh
+        request_source_refresh(db, None, current['source_id'], started, target['_ingestion_fence'],
+                               force=target['refresh_token'] is not None)
     return Acknowledged(state)
 
 

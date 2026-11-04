@@ -20,6 +20,21 @@ INSERT INTO ingestion_schema_versions VALUES (13,'version-specific isolated act 
 INSERT INTO ingestion_schema_versions VALUES (14,'semantic materialization requirements') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (15,'source dispatch blockers') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (16,'bounded candidate inspection evidence') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (17,'bounded source resource refresh') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_resource_refresh_scans (
+    source_id TEXT PRIMARY KEY, desired_generation BIGINT NOT NULL, applied_generation BIGINT NOT NULL,
+    active_generation BIGINT NOT NULL, active_floor BIGINT NOT NULL, active_force INTEGER NOT NULL,
+    cursor TEXT NOT NULL, payload TEXT NOT NULL,
+    CHECK(desired_generation>=active_generation AND active_generation>=applied_generation)
+);
+CREATE TABLE IF NOT EXISTS ingestion_resource_refresh_gaps (
+    source_id TEXT NOT NULL, resource_key TEXT NOT NULL, reason TEXT NOT NULL, updated_at BIGINT NOT NULL,
+    PRIMARY KEY(source_id,resource_key)
+);
+CREATE TABLE IF NOT EXISTS ingestion_resource_refresh_seen (
+    source_id TEXT NOT NULL, generation BIGINT NOT NULL, resource_key TEXT NOT NULL,
+    outcome TEXT NOT NULL, PRIMARY KEY(source_id,generation,resource_key)
+);
 CREATE TABLE IF NOT EXISTS ingestion_inspection_evidence (
     source_id TEXT NOT NULL, record_key TEXT NOT NULL, record_revision BIGINT NOT NULL,
     state TEXT NOT NULL CHECK(state IN ('fetched','verified','incomplete')), payload TEXT NOT NULL,
@@ -190,6 +205,7 @@ CREATE TABLE IF NOT EXISTS ingestion_resource_grants (
     payload TEXT NOT NULL, active INTEGER NOT NULL CHECK(active IN (0,1)), updated_at BIGINT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ingestion_grant_resource ON ingestion_resource_grants(resource_key,active,workspace_id);
+CREATE INDEX IF NOT EXISTS ingestion_grant_source_resource ON ingestion_resource_grants(source_id,resource_key,id);
 CREATE TABLE IF NOT EXISTS ingestion_resource_handoffs (
     resource_key TEXT PRIMARY KEY REFERENCES linked_resources(resource_key),
     desired_raw BIGINT NOT NULL, applied_raw BIGINT NOT NULL DEFAULT 0,

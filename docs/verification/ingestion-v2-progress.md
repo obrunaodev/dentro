@@ -284,7 +284,7 @@ Schema version 15 adds the dispatch-block table. The PostgreSQL-enabled command 
 
 ## Resource freshness floor
 
-Shared resource requests now retain a newer freshness floor while a fetch is pending. If the older fetch is already running, one newer check remains queued; if no fetch has started, both demands coalesce into one check. This fixes the fetch-state primitive only: listing refreshes do not yet enumerate and request checks for all existing linked resources.
+Shared resource requests now retain a newer freshness floor while a fetch is pending. If the older fetch is already running, one newer check remains queued; if no fetch has started, both demands coalesce into one check.
 
 The PostgreSQL-enabled command `python -m unittest test_ingestion_fetch test_ingestion_downloads test_ingestion_html -v` reported `Ran 31 tests in 13.148s — OK`. The strongest alternative was treating any pending fetch as sufficient; it was rejected because a response started before the newer request cannot prove it satisfies that request.
 
@@ -313,6 +313,16 @@ The PostgreSQL-enabled command `python -m unittest test_contest_workspaces test_
 When a shared fetch loses its source route, the worker now checks a bounded set of current document grants and gazette-edition proofs. It can requeue the same resource under a different verified source route or updated route epoch without accepting the fenced result. With no current proof, it cancels that execution; it does not download using an unverified alternative. This does not yet provide an exhaustive repair scan beyond the first 32 grants and 32 edition proofs or repair resource-materialization handoffs.
 
 The PostgreSQL-enabled command `python -m unittest test_ingestion_downloads test_ingestion_fetch test_ingestion_contracts -v` reported `Ran 71 tests in 26.214s — OK`. The tests cover two source routes sharing bytes and the absence of any valid alternative. The strongest alternative was to reuse the old route or retry the original URL without qualification; it was rejected because another concurso's cached file does not establish permission for the current source.
+
+## Refreshing existing current-concurso files
+
+Schema version 17 adds a resumable source scan after a successful current listing cycle. Each delivery checks at most 16 distinct resources and revalidates their current source-qualified grants. A forced listing requests a fresh check even if a document URL did not change. Finalized or excluded workspaces do not request another deep download. Receipts make a replay of the same resource and generation idempotent; newer source refreshes retain one later scan. Missing handoffs are repaired only for selected sources, and exhausted jobs are not revived by routine repair.
+
+An unavailable permission or more than 32 unchecked proofs is recorded in `ingestion_resource_refresh_gaps`. These gaps do not yet have a browser view or an automatic continuation through further proofs. This scan handles concurso-owned resource grants, not historical gazette edition files. It schedules file checks; completing the source listing does not mean all resulting downloads or extraction have finished.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_resource_refresh test_ingestion_listing test_ingestion_fetch test_durable_workers -v` reported `Ran 65 tests in 30.237s — OK`. Fixtures cover actual listing-to-refresh handoff, sixteen-resource pagination, replay, coalescing, source revocation and finalized records. The strongest alternative was forcing every historical gazette and attachment to download after each listing; it was rejected because it repeats unrelated and closed-contest work without improving current-contest evidence.
+
+Before this latest change, the combined ingestion suite reported `Ran 371 tests in 147.554s — OK (skipped=1)`. The skipped CPU Docling fixture was verified separately in its dedicated CPU image.
 
 ## Remaining implementation and activation gates
 

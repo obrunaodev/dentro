@@ -57,7 +57,7 @@ class ListingAssertions:
             self.assertEqual(enumerate_listing(self.repo, self.claim()), Acknowledged('idle'))
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT applied_generation FROM ingestion_listing_requests').fetchone()[0], 2)
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM worker_jobs').fetchone()[0], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM worker_jobs').fetchone()[0], 3)
 
     def test_current_and_five_year_historical_enumeration_are_independent(self):
         self.prepare()
