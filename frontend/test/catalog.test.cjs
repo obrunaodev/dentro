@@ -174,6 +174,9 @@ test('loads and persists user-owned sources without injecting publisher definiti
     };
     assert.deepEqual((await api.researchSources()).items, [source]);
     assert.deepEqual((await api.saveResearchSources([source])).items, [source]);
+    const organizer = { ...source, role: 'organizer' };
+    global.fetch = async () => ({ ok: true, status: 200, json: async () => ({ items: [organizer] }) });
+    assert.deepEqual((await api.researchSources()).items, [organizer]);
     for (const invalid of [null, { items: [null] }, { items: [{ ...source, url: 'javascript:alert(1)' }] }, { items: [{ ...source, adapter: 'publisher-specific' }] },
       { items: [{ ...source, branch: 'unknown' }] }, { items: [{ ...source, geography: { jurisdiction: 'municipal', state: 'SC', municipality_id: null } }] }]) {
       global.fetch = async () => ({ ok: true, status: 200, json: async () => invalid });

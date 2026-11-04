@@ -13,7 +13,7 @@ _TARGETS = {}
 ADAPTERS = ('html', 'json', 'spreadsheet', 'form')
 JURISDICTIONS = ('federal', 'state', 'municipal')
 BRANCHES = ('executive', 'legislative', 'judiciary', 'independent')
-ROLES = ('gazette', 'institution', 'authorization')
+ROLES = ('gazette', 'institution', 'authorization', 'organizer')
 
 
 def applicable_branch(jurisdiction, branch):

@@ -12,7 +12,7 @@ export function sourceFromForm(form: FormData, preferences: RegionalPreferences,
   const role = text('role');
   if (!preferences.scopes.includes(jurisdiction as SourceDefinition['jurisdiction'])) throw new Error('Escolha uma esfera salva na sua pesquisa.');
   if (!preferences.branches.includes(branch as SourceDefinition['branch'])) throw new Error('Escolha um poder salvo na sua pesquisa.');
-  if (!['html', 'json', 'spreadsheet', 'form'].includes(adapter) || !['gazette', 'institution', 'authorization'].includes(role)) throw new Error('Escolha o formato e o tipo da fonte.');
+  if (!['html', 'json', 'spreadsheet', 'form'].includes(adapter) || !['gazette', 'institution', 'authorization', 'organizer'].includes(role)) throw new Error('Escolha o formato e o tipo da fonte.');
   const state = text('state');
   const municipality = text('municipality_id');
   const selectedState = preferences.states.find(entry => entry.code === state);
@@ -107,7 +107,7 @@ function SourceForm({ value, preferences, busy, onSubmit, onCancel }: {
       <label>Poder ou grupo de órgãos<select name="branch" required defaultValue={value?.branch || ''}><option value="">Selecione</option>{governmentBranches.filter(branch => preferences.branches.includes(branch.value)).map(branch => <option key={branch.value} value={branch.value}>{branch.label}</option>)}</select></label>
       <label>Estado da fonte<select name="state" required={!!jurisdiction && jurisdiction !== 'federal'} value={state} onChange={event => { setState(event.target.value); setCity(''); }}><option value="">{jurisdiction === 'federal' ? 'Abrangência federal' : 'Selecione'}</option>{preferences.states.map(entry => <option key={entry.code} value={entry.code}>{entry.name}</option>)}</select></label>
       {jurisdiction === 'municipal' && <label>Cidade da fonte<select name="municipality_id" required value={city} onChange={event => setCity(event.target.value)}><option value="">Selecione</option>{selectedState?.cities.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></label>}
-      <label>Tipo de fonte<select name="role" required defaultValue={value?.role || ''}><option value="">Selecione</option><option value="gazette">Diário oficial</option><option value="institution">Órgão ou instituição</option><option value="authorization">Publicações de autorização</option></select></label>
+      <label>Tipo de fonte<select name="role" required defaultValue={value?.role || ''}><option value="">Selecione</option><option value="gazette">Diário oficial</option><option value="institution">Órgão ou instituição</option><option value="authorization">Publicações de autorização</option><option value="organizer">Banca organizadora</option></select></label>
       <label>Formato<select name="adapter" value={adapter} onChange={event => setAdapter(event.target.value as SourceDefinition['adapter'])}><option value="html">Página HTML e links</option><option value="json">API JSON</option><option value="spreadsheet">Planilha</option><option value="form">Formulário público</option></select></label></div>
     <details className="source-advanced" open={adapter !== 'html'}><summary>Limites de navegação e configuração do formato</summary>
       <p>Os campos são declarativos; não executam scripts. Cadastre apenas dados públicos, sem senhas ou chaves de API.</p>
