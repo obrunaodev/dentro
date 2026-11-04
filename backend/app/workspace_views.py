@@ -76,7 +76,17 @@ def workspace_matches(item, preferences):
 
 
 def known_concurso(item, documents, catalog):
-    """Match an existing catalog record by official document URL or explicit issuer/notice identity."""
+    """Use evidenced v2 identities while retaining legacy catalog matching for older workspaces."""
+    if item.get('ingestion_version') == 2:
+        for contest in catalog:
+            details = contest.get('details') or {}
+            if contest['id'] == item['id']:
+                return contest
+            organization = contest.get('institution_id') or details.get('institution_id')
+            if (item.get('institution_id') and item.get('notice_id') and organization == item['institution_id']
+                    and details.get('notice_id') == item['notice_id']):
+                return contest
+        return None
     urls = {item['source_url'], *(doc['url'] for doc in documents)}
     for contest in catalog:
         details = contest.get('details') or {}

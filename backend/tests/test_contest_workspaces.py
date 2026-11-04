@@ -13,7 +13,7 @@ from app.repository import LocalRepository
 from app.contest_workspaces import record_workspace, document_priority
 from app.workspace_identity import workspace_identity
 from app.workspace_processing import dispatch_workspaces, processing_status
-from app.workspace_views import preliminary_workspaces, workspace_timeline
+from app.workspace_views import known_concurso, preliminary_workspaces, workspace_timeline
 from app.job_queue import JobQueue
 
 
@@ -76,6 +76,17 @@ class ContestWorkspaceTest(unittest.TestCase):
 
     def test_different_editions_are_not_merged(self):
         self.assertNotEqual(self.record(self.observation(1)), self.record(self.observation(2)))
+
+    def test_v2_does_not_hide_distinct_concursos_using_a_shared_gazette_url(self):
+        item = {'id': 'new-workspace', 'ingestion_version': 2, 'source_url': 'https://official.example.org/gazette.pdf',
+                'institution': None, 'institution_id': None, 'notice_id': None}
+        catalog = [{'id': 'other-contest', 'source_url': item['source_url'], 'institution': 'Another institution',
+                    'details': {'notice_id': '1/2026', 'institution_id': 'another-institution'}}]
+        self.assertIsNone(known_concurso(item, [], catalog))
+        item.update(institution='Same name', institution_id='correct-institution', notice_id='1/2026')
+        self.assertIsNone(known_concurso(item, [], catalog))
+        catalog[0]['details']['institution_id'] = 'correct-institution'
+        self.assertEqual(known_concurso(item, [], catalog), catalog[0])
 
     def test_missing_issuer_uses_a_provisional_publisher_identity(self):
         observation = {**self.observation(), 'institution': None}

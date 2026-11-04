@@ -53,7 +53,7 @@ export function Discoveries({ revision }: { revision?: string }) {
     {loading && <p role="status">Carregando descobertas…</p>}
     {!loading && !items.length && <p>Nenhuma descoberta nesta página. A coleta e a inspeção continuam no servidor.</p>}
     {items.map(item => <article className="run-row" key={item.id}>
-      <strong>{item.title}</strong><span>{item.institution}{item.institution_unconfirmed ? ' · órgão responsável ainda em verificação' : ''}</span>
+      <strong>{item.title}</strong><DiscoveryInstitution item={item} />
       <span>Situação: {item.status === 'authorized' ? 'Autorizado' : item.status === 'published' ? 'Edital publicado' : 'Em verificação'} · {processingLabels[item.processing_status] || item.processing_status}</span>
       <span>{item.document_counts.inventoried} arquivos mapeados · {item.document_counts.downloaded} baixados · {item.document_counts.inspected} inspecionados · {item.document_counts.processed} processados</span>
       <button className="text-button" onClick={() => void inspect(item.id)}>Ver documentos e andamento ↗</button>
@@ -61,6 +61,11 @@ export function Discoveries({ revision }: { revision?: string }) {
     {cursor && <button className="outline-button" disabled={loading} onClick={() => void load(cursor)}>Carregar mais descobertas</button>}
     {detail && <DiscoveryDetail item={detail} close={() => setDetail(null)} />}
   </section>;
+}
+
+/** Keep an unknown institution visible without treating a publisher as the employer. */
+export function DiscoveryInstitution({ item }: { item: Pick<Discovery, 'institution' | 'institution_unconfirmed'> }) {
+  return <span>{item.institution || 'Órgão não identificado'}{item.institution_unconfirmed ? ' · órgão responsável ainda em verificação' : ''}</span>;
 }
 
 function DiscoveryDetail({ item, close }: { item: Discovery; close: () => void }) {

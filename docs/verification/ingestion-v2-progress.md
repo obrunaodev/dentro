@@ -300,6 +300,12 @@ Unresolved records now have an initial inspection consumer. For a verified insti
 
 Schema version 16 adds inspection evidence. The PostgreSQL-enabled command `python -m unittest test_ingestion_inspection test_ingestion_admission test_ingestion_discovery test_ingestion_listing -v` reported `Ran 86 tests in 30.155s — OK`. This is deliberately only the first inspection path: PDFs, organizer pages, ambiguous acts, multi-step inspection, outgoing document ownership, and explicit recovery of incomplete inspections still need implementation. The strongest alternative was admitting any page mentioning a concurso; it was rejected because a generic index can mention multiple unrelated editais.
 
+## Preliminary identity visibility
+
+The preliminary view no longer treats a shared gazette or document URL as proof that a v2 workspace is the same concurso as a catalog item. It hides a v2 workspace only for the same internal ID or a matching evidenced institution ID and edital number. Until full legacy identity migration exists, this deliberately permits some duplicate preliminary cards rather than hiding a different concurso. V2 admissions now identify an unconfirmed institution explicitly, and the browser accepts a null institution and labels it as unknown.
+
+The PostgreSQL-enabled command `python -m unittest test_contest_workspaces test_ingestion_admission test_ingestion_inspection -v` reported `Ran 113 tests in 40.864s — OK`. `npm test` reported `# tests 49`, `# pass 49`, `# fail 0`; `npm run build` reported `✓ built in 115ms`. These are local test and build results, not browser or deployment acceptance evidence. The strongest alternative was matching by the shared official URL or institution name; it was rejected because one gazette edition can contain several institutions and concursos.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |

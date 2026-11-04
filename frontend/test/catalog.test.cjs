@@ -23,6 +23,11 @@ test('preliminary discoveries use authenticated pagination and reject unsafe off
       return { status: 200, ok: true, json: async () => ({ items: [item], next_cursor: null }) };
     };
     assert.equal((await api.discoveries('source:1')).items[0].profile_analysis_allowed, false);
+    item.institution = null;
+    assert.equal((await api.discoveries('source:1')).items[0].institution, null);
+    item.institution = 123;
+    await assert.rejects(api.discoveries('source:1'), /Descoberta inválida/);
+    item.institution = 'Órgão';
     item.documents = [{ url: 'https://official.example.org/missing.pdf', kind: 'edital', analysis_on_demand: false,
       fetch: { state: 'succeeded', outcome: 'recovered', category: 'missing_url', resolved_url: 'https://official.example.org/new.pdf' } }];
     assert.equal((await api.discoveries('source:1')).items[0].documents[0].fetch.outcome, 'recovered');

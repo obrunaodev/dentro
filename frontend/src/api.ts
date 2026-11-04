@@ -58,7 +58,7 @@ export interface CatalogItem {
 }
 
 export interface Discovery {
-  id: string; title: string; institution: string; institution_unconfirmed?: boolean; status: string; source_url: string; notice_id: string | null;
+  id: string; title: string; institution: string | null; institution_unconfirmed?: boolean; status: string; source_url: string; notice_id: string | null;
   processing_status: string; profile_analysis_allowed: false;
   document_counts: { inventoried: number; downloaded: number; inspected: number; processed: number };
   documents: { url: string; kind: string; priority: number; label?: string; title?: string;
@@ -404,7 +404,8 @@ function validateSourceReference(value: unknown): SourceReference {
 function validateDiscovery(value: unknown): Discovery {
   if (!value || typeof value !== 'object') throw new Error('Descoberta inválida.');
   const item = value as Record<string, unknown>;
-  if (!['id', 'title', 'institution', 'status', 'processing_status'].every(key => typeof item[key] === 'string') ||
+  if (!['id', 'title', 'status', 'processing_status'].every(key => typeof item[key] === 'string') ||
+      !(item.institution === null || typeof item.institution === 'string') ||
       !validSource(item.source_url) || item.profile_analysis_allowed !== false || !Array.isArray(item.documents) ||
       !item.document_counts || typeof item.document_counts !== 'object') throw new Error('Descoberta inválida.');
   const counts = item.document_counts as Record<string, unknown>;

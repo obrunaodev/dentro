@@ -152,7 +152,8 @@ def _workspace_payload(context, decision, employer, workspace, key):
     inspection = context.get('inspection')
     return {'id': workspace, 'identity_key': key, 'identity_state': 'confirmed' if confirmed else 'provisional',
         'kind': decision['kind'], 'title': record['title'], 'institution': employer['name'] if employer is not None else record.get('institution'),
-        'institution_id': employer['id'] if employer is not None else None, 'notice_id': decision['notice_id'],
+        'institution_id': employer['id'] if employer is not None else None, 'institution_unconfirmed': employer is None,
+        'notice_id': decision['notice_id'],
         'authorization_reference': decision['authorization_reference'], 'scope_verified': employer is not None,
         'source_url': record['url'], 'published_at': record.get('published_at'),
         'original_published_at': decision['original_published_at'], 'status': 'authorized' if decision['kind'] == 'authorization' else 'unknown',

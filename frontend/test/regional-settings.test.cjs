@@ -48,6 +48,14 @@ test('explains blocked ingestion sources without asking users to fix crawler inf
   assert.equal(renderToStaticMarkup(React.createElement(IngestionBlocks, { blocks: [] })), '');
 });
 
+test('labels a preliminary concurso whose institution is unknown', () => {
+  const { DiscoveryInstitution } = loadTypeScript(path.join(__dirname, '../src/discoveries.tsx'));
+  const markup = renderToStaticMarkup(React.createElement(DiscoveryInstitution,
+    { item: { institution: null, institution_unconfirmed: true } }));
+  assert.match(markup, /Órgão não identificado/);
+  assert.match(markup, /órgão responsável ainda em verificação/);
+});
+
 const state = (code, cities = []) => ({ code, name: code, cities });
 const city = id => ({ id, name: `Cidade ${id}` });
 const research = { branches: ['legislative', 'judiciary'], search_terms: ['expressão de busca'], role_terms: ['cargo escolhido'] };
