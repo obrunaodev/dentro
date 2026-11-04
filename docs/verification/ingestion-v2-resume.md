@@ -1,5 +1,7 @@
 # Ingestion v2 pause checkpoint
 
+**Historical checkpoint:** work resumed after this pause. For the current implementation, schema and remaining gates, see [ingestion-v2-progress.md](ingestion-v2-progress.md).
+
 Paused at the user's request on 2026-11-04 because their network connection will change.
 
 Branch: `codex/concurso-ingestion-v2`.
