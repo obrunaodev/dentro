@@ -77,6 +77,16 @@ class SourceRegistry:
             if transaction is None and not hasattr(db, 'raw'):
                 db.execute('BEGIN IMMEDIATE')
             if lease is not None:
+                from .ingestion_routes import guard_routes
+                guard_routes(db, lease['kind'], lease['payload'])
+            suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+            current = db.execute('SELECT revision FROM registry_sources WHERE id=?' + suffix, (entry['id'],)).fetchone()
+            if current is None or current['revision'] != expected_revision:
+                raise ValueError('Registry revision changed before verification completed')
+            synchronize_channel(db, entry)
+            if reason == 'protocol_sample_validation':
+                validate_reader_result(db, entry, entry['protocol_validation'])
+            if lease is not None:
                 verify_lease(db, lease)
             geo = entry['geography']
             row = db.execute('''UPDATE registry_sources SET payload=?,revision=revision+1,next_check_at=?,updated_at=?,
@@ -86,9 +96,6 @@ class SourceRegistry:
                  geo['state'], geo['municipality_id'], entry.get('authority_status', 'seeded'), entry['id'], expected_revision)).fetchone()
             if row is None:
                 raise ValueError('Registry revision changed before verification completed')
-            synchronize_channel(db, entry)
-            if reason == 'protocol_sample_validation':
-                validate_reader_result(db, entry, entry['protocol_validation'])
             db.execute('INSERT INTO registry_source_revisions VALUES (?,?,?,?,?)',
                        (entry['id'], row['revision'], encoded, reason, timestamp))
 
@@ -99,7 +106,8 @@ class SourceRegistry:
         geo, encoded = entry['geography'], json.dumps(entry, ensure_ascii=False)
         with self.repo.connection() as db:
             if lease is not None:
-                verify_lease(db, lease)
+                from .ingestion_routes import guard_routes
+                guard_routes(db, lease['kind'], lease['payload'])
             existing = db.execute('''SELECT id FROM registry_sources WHERE url=? AND jurisdiction=? AND branch=?
                 AND state IS NOT DISTINCT FROM ? AND municipality_id IS NOT DISTINCT FROM ? LIMIT 1''',
                 (entry['url'], entry['jurisdiction'], entry['branch'], geo['state'], geo['municipality_id'])).fetchone()
@@ -113,6 +121,8 @@ class SourceRegistry:
                 synchronize_channel(db, entry)
                 db.execute('INSERT INTO registry_source_revisions VALUES (?,?,?,?,?)', (entry['id'], 1, encoded, 'discovery', now))
                 db.execute('INSERT INTO source_validation_tasks(source_id) VALUES (?) ON CONFLICT(source_id) DO NOTHING', (entry['id'],))
+            if lease is not None:
+                verify_lease(db, lease)
         return row is not None
 
     def due(self, now=None, limit=100):

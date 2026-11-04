@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from collectors.banks import public_url
 from collectors.registry import validate_source
 from .source_registry import SourceRegistry
+from .ingestion_authority import publisher_scope
 from .source_validation import VALIDATOR_VERSION
 
 
@@ -67,7 +68,8 @@ def decide_source(repo, source_id, expected_revision, decision, actor):
     else:
         entry.update(authority_status='rejected', definition=None)
     entry['authority_review'] = {'reviewer_id': actor['id'], 'reviewer': actor['username'], 'note': decision['note'],
-                               'evidence_url': decision.get('evidence_url'), 'reviewed_at': datetime.now(timezone.utc).isoformat()}
+                               'evidence_url': decision.get('evidence_url'), 'reviewed_at': datetime.now(timezone.utc).isoformat(),
+                               'verified_namespace': entry['url'], 'verified_scope': publisher_scope(entry)}
     try:
         registry.revise(entry, expected_revision, 'authority_' + decision['action'])
     except ValueError as exc:

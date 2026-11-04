@@ -8,8 +8,10 @@ from pathlib import Path
 from collectors.banks import public_url
 from collectors.protocols import parse_html, parse_json, parse_spreadsheet, permitted_listing
 from collectors.registry import validate_source
+from collectors.authority import configured_publisher_roots
+from collectors.namespaces import url_in_namespace
 from .ingestion_storage import encode, identifier, identity, transaction
-from .job_queue import verify_lease
+from .ingestion_discovery import SEMANTIC_FIELDS
 from .source_registry import SourceRegistry
 
 
@@ -34,7 +36,7 @@ def _archived_record(record, definition):
     if len(matches) != 1:
         raise ValueError('Authority record is absent or ambiguous in its archived listing')
     actual = matches[0]
-    if any(actual.get(key) != record.get(key) for key in ('url', 'institution', 'authority_claim', 'field_evidence')):
+    if any(actual.get(key) != record.get(key) for key in SEMANTIC_FIELDS):
         raise ValueError('Authority record does not match archived evidence')
     return actual, receipt
 
@@ -51,7 +53,7 @@ def approve_directory_record(repo, source_id, expected_revision, parent_id, reco
         raise ValueError('Unknown authority assessment source')
     if candidate['authority_status'] == 'rejected':
         return {'state': 'rejected', 'reason': 'administrator_rejection_preserved'}
-    definition = validate_source(parent['definition']) if parent.get('definition') is not None else None
+    definition = qualified_definition(parent) if parent.get('definition') is not None else None
     if definition is None or not definition['config'].get('authority_directory') or not authority_current(repo, parent_id):
         return {'state': 'pending', 'reason': 'parent_directory_authority_unproven'}
     with repo.connection() as db:
@@ -75,7 +77,8 @@ def approve_directory_record(repo, source_id, expected_revision, parent_id, reco
 def _commit_directory_approval(repo, registry, candidate, revision, parent, record_revision, record_source, record, receipt, service, lease):
     with transaction(repo) as db:
         if lease is not None:
-            verify_lease(db, lease)
+            from .ingestion_routes import guard_routes
+            guard_routes(db, lease['kind'], lease['payload'])
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         rows = {row['id']: row for row in db.execute('SELECT id,revision FROM registry_sources WHERE id IN (?,?) ORDER BY id' + suffix,
                                                      tuple(sorted((parent['id'], candidate['id']))))}
@@ -105,29 +108,91 @@ def _commit_directory_approval(repo, registry, candidate, revision, parent, reco
 def authority_current(repo, source_id):
     """Require a current approved chain; seeds, labels and model confidence cannot form its root."""
     identifier(source_id)
-    seen = set()
     with repo.connection() as db:
-        while source_id not in seen and len(seen) < 16:
-            seen.add(source_id)
-            row = db.execute('SELECT payload,authority_status,revision FROM registry_sources WHERE id=?', (source_id,)).fetchone()
-            if row is None or row['authority_status'] != 'approved':
-                return False
-            entry = json.loads(row['payload'])
+        return bool(_authority_chain(db, source_id))
+
+
+def require_authority(db, source_id):
+    """Lock a verified authority chain before domain rows so revocation fences result commits."""
+    from .ingestion_routes import RouteChanged
+    identifier(source_id)
+    chain = _authority_chain(db, source_id)
+    if not chain:
+        raise RouteChanged('Publisher authority is unresolved or revoked')
+    if hasattr(db, 'raw'):
+        keys = sorted(chain)
+        db.execute('SELECT id FROM registry_sources WHERE id IN (' + ','.join('?' for _ in keys)
+                   + ') ORDER BY id FOR SHARE', tuple(keys)).fetchall()
+        records = set()
+        for key in keys:
+            entry = json.loads(db.execute('SELECT payload FROM registry_sources WHERE id=?', (key,)).fetchone()['payload'])
             proof = entry.get('authority_evidence')
-            if proof is None:
-                review = entry.get('authority_review', {})
-                return type(review.get('reviewer_id')) is int and review['reviewer_id'] > 0 and public_url(review.get('evidence_url'))
-            if (proof.get('method') != 'archived_official_directory' or proof.get('literal_link') != entry['url']
-                    or proof.get('scope', {}).get('jurisdiction') != entry['jurisdiction']
-                    or proof.get('scope', {}).get('branch') != entry['branch']
-                    or any(proof.get('scope', {}).get(key) != entry['geography'][key] for key in ('state', 'municipality_id'))):
-                return False
-            parent = db.execute('SELECT payload,authority_status FROM registry_sources WHERE id=?', (proof['parent_source_id'],)).fetchone()
-            if (parent is None or _authority_fingerprint({**json.loads(parent['payload']), 'authority_status': parent['authority_status']})
-                    != proof['parent_authority_fingerprint']):
-                return False
-            source_id = proof['parent_source_id']
-    return False
+            if proof is not None:
+                records.add((proof['record_source_id'], proof['record_key']))
+        for key in sorted(records):
+            db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=? FOR SHARE', key).fetchone()
+    current = _authority_chain(db, source_id)
+    if current != chain:
+        raise RouteChanged('Publisher authority changed while acquiring its locks')
+    row = db.execute('SELECT payload FROM registry_sources WHERE id=?', (source_id,)).fetchone()
+    return json.loads(row['payload'])
+
+
+def qualified_definition(entry):
+    """Prevent a reader recipe from broadening the institution namespace that was verified."""
+    if not isinstance(entry, dict) or not public_url(entry.get('url')) or not isinstance(entry.get('definition'), dict):
+        raise ValueError('Publisher requires an explicit reader definition and namespace')
+    definition = validate_source(entry['definition'])
+    if any(not url_in_namespace(root, entry['url']) for root, _ in configured_publisher_roots(definition)):
+        raise ValueError('Reader grants a namespace outside the verified publisher')
+    return definition
+
+
+def publisher_scope(entry):
+    """Describe the jurisdiction and publishing role explicitly covered by an authority review."""
+    fields = ('jurisdiction', 'branch', 'geography', 'kind')
+    if not isinstance(entry, dict) or not set(fields) <= entry.keys():
+        raise ValueError('Incomplete publisher authority scope')
+    return {key: entry[key] for key in fields}
+
+
+def _review_is_current(entry, review):
+    return (isinstance(review, dict) and type(review.get('reviewer_id')) is int and review['reviewer_id'] > 0
+            and public_url(review.get('evidence_url')) and review.get('verified_namespace') == entry['url']
+            and review.get('verified_scope') == publisher_scope(entry))
+
+
+def _authority_chain(db, source_id):
+    chain = {}
+    while source_id not in chain and len(chain) < 16:
+        row = db.execute('SELECT payload,authority_status,revision FROM registry_sources WHERE id=?', (source_id,)).fetchone()
+        if row is None or row['authority_status'] != 'approved':
+            return None
+        entry = json.loads(row['payload'])
+        chain[source_id] = _authority_fingerprint({**entry, 'authority_status': row['authority_status']})
+        proof = entry.get('authority_evidence')
+        if proof is None:
+            review = entry.get('authority_review', {})
+            return chain if _review_is_current(entry, review) else None
+        if (not isinstance(proof, dict) or proof.get('method') != 'archived_official_directory'
+                or proof.get('literal_link') != entry['url'] or not isinstance(proof.get('scope'), dict)
+                or proof['scope'].get('jurisdiction') != entry['jurisdiction'] or proof['scope'].get('branch') != entry['branch']
+                or any(proof['scope'].get(key) != entry['geography'][key] for key in ('state', 'municipality_id'))
+                or not isinstance(proof.get('parent_source_id'), str)):
+            return None
+        record = db.execute('SELECT payload FROM discovery_records WHERE source_id=? AND record_key=?',
+                            (proof.get('record_source_id'), proof.get('record_key'))).fetchone()
+        if record is None:
+            return None
+        actual = json.loads(record['payload'])
+        if actual.get('url') != proof['literal_link'] or actual.get('authority_claim') != proof['scope']:
+            return None
+        parent = db.execute('SELECT payload,authority_status FROM registry_sources WHERE id=?', (proof['parent_source_id'],)).fetchone()
+        if (parent is None or _authority_fingerprint({**json.loads(parent['payload']), 'authority_status': parent['authority_status']})
+                != proof.get('parent_authority_fingerprint')):
+            return None
+        source_id = proof['parent_source_id']
+    return None
 
 
 def _authority_fingerprint(entry):

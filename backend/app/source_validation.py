@@ -107,6 +107,9 @@ def _probe_institution(entry, policy, result):
 
 def _probe_configured(entry, policy, coverage, result):
     template = validate_source(entry['reader_template'])
+    if any(key in template['config'] for key in ('record_reader', 'record_mapping')):
+        from .ingestion_authority import qualified_definition
+        template = qualified_definition({**entry, 'definition': template})
     if any(template[key] != entry[key] for key in ('geography', 'jurisdiction', 'branch')):
         raise ValueError('Reader template does not match publisher scope')
     context = entry.get('reader_research', {'states': [], 'search_terms': [], 'role_terms': []})

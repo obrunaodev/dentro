@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from app.ingestion_authority import approve_directory_record, authority_current
+from app.ingestion_authority import approve_directory_record, authority_current, qualified_definition, publisher_scope
 from app.ingestion_discovery import retain_record
 from app.ingestion_storage import transaction
 from app.source_registry import SourceRegistry
@@ -33,6 +33,8 @@ class AuthorityAssertions:
         parent.update(kind='institution', authority_status='approved',
                       authority_review={'reviewer_id': 1, 'evidence_url': parent['url']})
         parent['definition'] = {**parent['definition'], 'adapter': 'json', 'role': 'institution', 'config': config}
+        parent['definition']['path_prefix'] = '/journal'
+        parent['authority_review'].update(verified_namespace=parent['url'], verified_scope=publisher_scope(parent))
         self.registry.revise(parent, parent['revision'], 'approved directory fixture')
         self.parent = self.registry.get(parent['id'])
         self.registry.discover({**entry, 'id': 'child', 'kind': 'institution', 'url': 'https://institution.example.org/', 'definition': None})
@@ -109,6 +111,21 @@ class AuthorityAssertions:
         with self.assertRaisesRegex(ValueError, 'integrity'):
             self.approve()
         self.assertEqual(self.registry.get('child')['authority_status'], 'pending')
+
+    def test_reader_cannot_broaden_a_verified_institution_namespace(self):
+        self.prepare()
+        parent = self.registry.get(self.parent['id'])
+        parent['definition']['path_prefix'] = '/'
+        with self.assertRaisesRegex(ValueError, 'namespace'):
+            qualified_definition(parent)
+
+    def test_changing_a_reviewed_namespace_requires_new_authority_evidence(self):
+        self.prepare()
+        self.approve()
+        parent = self.registry.get(self.parent['id'])
+        parent['url'] = 'https://publisher.example.org/another-institution'
+        self.registry.revise(parent, parent['revision'], 'changed namespace without approval')
+        self.assertFalse(authority_current(self.repo, 'child'))
 
 
 class IngestionAuthorityTest(AuthorityAssertions, unittest.TestCase):
