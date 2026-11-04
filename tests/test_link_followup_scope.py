@@ -42,6 +42,23 @@ class FollowupScopeTest(unittest.TestCase):
         self.assertEqual(parser.navigation_links, {0, 1})
         self.assertEqual(parser.labeled_links[1][1], 'Concursos públicos')
 
+    def test_document_reader_does_not_expand_global_concurso_menu(self):
+        import tempfile
+        from unittest.mock import patch
+        from backend.collectors.documents import read_document
+        body = ('<nav><a href="/concursos-gerais">Concursos públicos</a>'
+                '<a href="/politicas/reserva-em-concursos">Reserva em concursos públicos</a></nav>'
+                '<main><h1>Concurso 2026</h1><a href="/edital-2026.pdf">Edital 2026</a>'
+                '<a href="/concursos/2026/retificacao">Retificação do concurso</a></main>').encode()
+        with tempfile.TemporaryDirectory() as folder, patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder}), \
+                patch('backend.collectors.documents.fetch', return_value=body):
+            result = read_document(self.source, self.root + '/2026')
+        urls = {item['url'] for item in result['linked_documents'] + result['related_pages']}
+        self.assertNotIn('https://publisher.example.org/concursos-gerais', urls)
+        self.assertNotIn('https://publisher.example.org/politicas/reserva-em-concursos', urls)
+        self.assertIn('https://publisher.example.org/edital-2026.pdf', urls)
+        self.assertIn(self.root + '/2026/retificacao', urls)
+
     def test_cached_permissions_invalidate_when_evidence_changes(self):
         roots = [(self.root, 'institution')]
         record = {'url': 'https://organizer.example.org/', 'role': 'organizer',

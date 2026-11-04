@@ -360,7 +360,8 @@ def read_document(source, url, context=None, discovered_from=None, timeout=10):
         pages, status, media_type = [{'page': None, 'text': text}], 'extracted', 'application/json'
         headings = parser.headings
         literal_links = [{**item, 'page': None} for item in text_links(text)]
-        links = parser.labeled_links + [(item['url'], item['evidence']) for item in literal_links]
+        links = [link for index, link in enumerate(parser.labeled_links) if index not in parser.navigation_links]
+        links.extend((item['url'], item['evidence']) for item in literal_links)
     elif body.startswith(b'%PDF-') or config.get('container') == 'cms':
         if config.get('container') == 'cms' and not body.startswith(b'%PDF-'):
             from .cms import encapsulated_pdf
@@ -406,7 +407,7 @@ def read_document(source, url, context=None, discovered_from=None, timeout=10):
         links = [(href, parser.link_contexts.get(index, label)
                   if expected_notices(context) or normalized(label) in ('saiba mais', 'clique aqui', 'detalhes', 'acessar', 'baixar', 'download') else label)
                  for index, (href, label) in enumerate(parser.labeled_links)
-                 if index not in parser.navigation_links or re.search(r'\bconcursos?\b', normalized(label))]
+                 if index not in parser.navigation_links]
         links.extend((item['url'], item['evidence']) for item in literal_links)
         links.extend(_declared_organizer_links(parser))
         from .publication_links import publication_resources

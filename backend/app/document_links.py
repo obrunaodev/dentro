@@ -9,6 +9,7 @@ from collectors.text_links import text_links
 from .assessment import ASSESSMENT_VERSION
 from .job_queue import verify_lease
 from .linked_resources import register_link, store_linked_resource, attachment_resource, normalized_resource_url
+from .document_navigation import navigation_only_link
 
 
 class PublicationLinkRejected(ValueError):
@@ -53,6 +54,8 @@ def schedule_document_links(repo, source_id, observation, run_id):
         linked, _, related = discovered_links(source_id, document['url'],
             [(link['url'], link['evidence']) for link in literals], {**context, 'literal_links': literals})
         for link in [*linked, *related, *document.get('linked_documents', []), *document.get('related_pages', [])]:
+            if navigation_only_link(document, link['url']):
+                continue
             if link['url'] in {entry['url'] for entry in origin.get('documents', [])}:
                 continue
             if not eligible_followup(source_id, document['url'], link['url'], link.get('label', ''), context):
@@ -117,6 +120,8 @@ def _link_context(repo, payload, job):
     if (parent is None or parent.get('status') != 'extracted'
             or parent.get('media_type') == 'application/pdf' and not parent.get('validation_policy')):
         raise ValueError('Deferred document parent was not validated')
+    if navigation_only_link(parent, payload['url']):
+        raise PublicationLinkRejected('Deferred link belongs only to global site navigation')
     observation['source_authorities'] = list(observation.get('source_authorities', []))
     literals = [{**link, 'page': page['page']} for page in parent['pages'] for link in text_links(page['text'])]
     linked, _, related = discovered_links(payload['source_id'], parent['url'],

@@ -62,6 +62,28 @@ class DurableWorkerTest(unittest.TestCase):
         self.assertEqual(stored['state'], 'cancelled')
         self.assertEqual(stored['last_error'], 'Deferred document has no authorized publication chain')
 
+    def test_legacy_navigation_download_is_cancelled_before_network_access(self):
+        source = configured_targets(self.repo, self.owner)[0]
+        url = 'https://publisher.example.org/concurso/1'
+        child = 'https://publisher.example.org/concursos-gerais'
+        Path(self.directory.name, 'legacy-html').write_text(
+            '<nav><a href="/concursos-gerais">Concursos públicos</a></nav><main>Concurso atual</main>')
+        document = {'url': url, 'media_type': 'text/html', 'status': 'extracted',
+                    'archive_key': 'legacy-html', 'sha256': 'a' * 64,
+                    'pages': [{'page': None, 'text': 'Concurso atual'}],
+                    'related_pages': [{'url': child, 'label': 'Concursos públicos'}]}
+        run = self.repo.record_source_run(source['id'], {**self.result(source['id']), 'observations': [
+            {'url': url, 'title': 'Concurso', 'source_definition': source, 'documents': [document]}]})
+        origin = self.repo.source_observations(run)[0]
+        self.queue.enqueue('document_links', 'legacy-navigation', {'source_id': source['id'],
+            'observation_id': origin['id'], 'discovered_from': url, 'url': child})
+        job = self.queue.claim(['document_links'])
+        with patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': self.directory.name}), \
+                patch('collectors.documents.fetch', side_effect=AssertionError('Unexpected download')):
+            self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot), 'cancelled')
+        self.assertEqual(self.queue.get('legacy-navigation')['last_error'],
+                         'Deferred link belongs only to global site navigation')
+
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
