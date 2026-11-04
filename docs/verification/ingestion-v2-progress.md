@@ -171,6 +171,12 @@ The PostgreSQL-enabled command `python -m unittest test_ingestion_history_fronti
 
 The strongest alternative was making every historical edition a ready fair-scheduler subject. It was rejected because a large archive would dominate the ready-subject denominator even with two physical slots. Existing edition registrations default to the current lane for compatibility; the new historical discovery producer must declare its lane explicitly.
 
+### Public archive reader compatibility
+
+The public readers now use one archive-key validator matching the existing writer's accepted source prefix (`A–Z`, `a–z`, digits, underscores and hyphens, maximum 128 characters). Digest validation, size limits and the public/private filesystem boundary remain enforced. This repairs valid existing archive aliases rather than broadening network authority.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_archive test_ingestion_authority test_ingestion_contracts test_ingestion_extraction -v` reported `Ran 86 tests in 37.304s — OK`. It includes actual uppercase/hyphenated PDF aliases, private-partition symlink rejection, malformed keys, oversized reads and digest mismatches. The strongest alternative was renaming retained archives; it was rejected because it would unnecessarily alter existing evidence locators and still leave inconsistent validators.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |

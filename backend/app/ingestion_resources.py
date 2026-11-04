@@ -1,8 +1,8 @@
 """Keep immutable resource versions separate from change-sensitive semantic inputs."""
 import json
-import re
 import time
 from contextlib import nullcontext
+from collectors.archive import validate_archive_key
 
 from .ingestion_routes import capture_routes
 from .ingestion_storage import encode, identifier, identity, locked_row, transaction
@@ -32,10 +32,8 @@ def register_resource(repo, source_id, url, connection=None):
 
 def _validate_version(document, projection, policy_version):
     encoded = encode(document)
-    if (not isinstance(document.get('sha256'), str) or not re.fullmatch('[a-f0-9]{64}', document['sha256'])
-            or not isinstance(document.get('archive_key'), str)
-            or not re.fullmatch('[a-z0-9_]+/' + document['sha256'], document['archive_key'])
-            or not isinstance(document.get('media_type'), str) or not document['media_type']):
+    validate_archive_key(document.get('archive_key'), document.get('sha256'))
+    if not isinstance(document.get('media_type'), str) or not document['media_type']:
         raise ValueError('Resource version requires its digest, archive and media type')
     if type(policy_version) is not int or policy_version < 1:
         raise ValueError('Invalid semantic policy revision')

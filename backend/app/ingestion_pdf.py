@@ -7,24 +7,16 @@ import subprocess
 import sys
 import time
 import hashlib
-import re
-from pathlib import Path
+from collectors.archive import read_public_archive
 
 from .pdf_text import ExtractionError
 
 
 def archived_pdf_path(document):
     """Resolve only digest-verified public PDF bytes within the existing archive partition."""
-    if (not isinstance(document, dict) or document.get('media_type') != 'application/pdf'
-            or not isinstance(document.get('sha256'), str) or not re.fullmatch('[a-f0-9]{64}', document['sha256'])
-            or not isinstance(document.get('archive_key'), str)
-            or not re.fullmatch('[a-z0-9_]+/' + document['sha256'], document['archive_key'])):
+    if not isinstance(document, dict) or document.get('media_type') != 'application/pdf':
         raise ValueError('Invalid archived public PDF')
-    root = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'source-archive'))).resolve()
-    path = (root / document['archive_key']).resolve()
-    if not path.is_relative_to(root) or not 1 <= path.stat().st_size <= 25 * 1024 * 1024:
-        raise ValueError('Archived PDF exceeds its permitted boundary')
-    body = path.read_bytes()
+    path, body = read_public_archive(document.get('archive_key'), document.get('sha256'), 25 * 1024 * 1024)
     if not body.startswith(b'%PDF-') or b'%%EOF' not in body[-16384:] or hashlib.sha256(body).hexdigest() != document['sha256']:
         raise ExtractionError('Archived PDF failed integrity validation')
     return str(path)

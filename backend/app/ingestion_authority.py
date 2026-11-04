@@ -1,11 +1,8 @@
 """Approve explicit directory relationships without treating model output as authority."""
-import hashlib
 import json
-import os
-import re
-from pathlib import Path
 
 from collectors.banks import public_url
+from collectors.archive import read_public_archive
 from collectors.protocols import parse_html, parse_json, parse_spreadsheet, permitted_listing
 from collectors.registry import validate_source
 from collectors.authority import configured_publisher_roots
@@ -20,16 +17,7 @@ def _archived_record(record, definition):
     if not isinstance(receipt, dict) or not public_url(receipt.get('url')) or not permitted_listing(definition, receipt['url']):
         raise ValueError('Authority evidence lacks a permitted listing receipt')
     key, digest = receipt.get('archive_key'), receipt.get('sha256')
-    if (not isinstance(key, str) or not re.fullmatch(r'[a-z0-9_]+/[a-f0-9]{64}', key)
-            or digest != key.split('/')[1]):
-        raise ValueError('Authority evidence lacks an immutable archive locator')
-    root = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'source-archive'))).resolve()
-    path = (root / key).resolve()
-    if not path.is_relative_to(root) or path.stat().st_size > 10 * 1024 * 1024:
-        raise ValueError('Authority archive exceeds its permitted boundary')
-    body = path.read_bytes()
-    if hashlib.sha256(body).hexdigest() != digest:
-        raise ValueError('Authority archive integrity mismatch')
+    _, body = read_public_archive(key, digest, 10 * 1024 * 1024)
     parser = {'html': parse_html, 'json': parse_json, 'spreadsheet': parse_spreadsheet}[definition['adapter']]
     rows, _ = parser(body, definition, receipt['url'])
     matches = [row for row in rows if row['record_key'] == record['record_key']]
