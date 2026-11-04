@@ -1,6 +1,7 @@
 """Read one declared official HTML body inside a supervised CPU turn."""
 import json
 import sys
+from urllib.parse import urljoin
 
 from .ingestion_html import scoped_html_projection
 
@@ -20,7 +21,26 @@ def inspect_page(body, url, selector):
         pending.extend(reversed(node['children']))
     if len(headings) > 20 or any(len(value) > 2000 for value in headings):
         raise ValueError('Inspection headings exceed their bounded size')
-    return {'text': projection['text'], 'headings': headings}
+    links = []
+    _links(projection['tree'], url, links, [])
+    if len(links) > 512:
+        raise ValueError('Inspection links exceed the bounded container size')
+    return {'text': projection['text'], 'headings': headings, 'links': links}
+
+
+def _links(node, url, links, headings):
+    if isinstance(node, str) or node['tag'] in ('nav', 'header', 'footer', 'aside'):
+        return
+    if node['tag'] in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6'):
+        level = int(node['tag'][1])
+        headings[:] = [entry for entry in headings if entry[0] < level] + [(level, _text(node))]
+    if node['tag'] == 'a' and 'href' in node['attributes']:
+        attrs = node['attributes']
+        links.append({'url': urljoin(url, attrs['href']), 'literal': attrs['href'],
+            'title': _text(node).strip(), 'type': attrs.get('type'),
+            'headings': [value for _, value in headings]})
+    for child in node['children']:
+        _links(child, url, links, headings)
 
 
 def _text(node):

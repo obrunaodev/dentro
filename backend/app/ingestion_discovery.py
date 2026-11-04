@@ -124,7 +124,9 @@ def reserve_inspection(repo, job, record_key, revision, increments):
         if row['kind'] in ('navigation', 'listing'):
             raise ValueError('Navigation belongs to enumeration, not concurso document inspection')
         budget = json.loads(row['budget'])
-        if row['outcome'] != 'needs_inspection':
+        container = (job['payload'].get('inspection_purpose') == 'container'
+                     and row['outcome'] == 'admitted' and row['workspace_id'] is not None)
+        if row['outcome'] != 'needs_inspection' and not container:
             return {'allowed': False, 'budget': budget, 'reason': 'record_not_pending_inspection'}
         policy = db.execute('SELECT revision,payload FROM ingestion_inspection_policy WHERE id=1').fetchone()
         limits = json.loads(policy['payload'])
@@ -137,7 +139,7 @@ def reserve_inspection(repo, job, record_key, revision, increments):
                                 for name, value in increments.items()}}
         allowed = all(proposed[name] <= limit for name, limit in limits.items())
         db.execute('UPDATE discovery_records SET budget=?,outcome=?,updated_at=? WHERE source_id=? AND record_key=?',
-            (encode(proposed if allowed else budget), 'needs_inspection' if allowed else 'inspection_incomplete',
+            (encode(proposed if allowed else budget), row['outcome'] if container else 'needs_inspection' if allowed else 'inspection_incomplete',
              int(time.time()), source, record_key))
     return {'allowed': allowed, 'budget': proposed if allowed else budget,
             'reason': None if allowed else 'inspection_budget_exhausted'}

@@ -344,6 +344,14 @@ The PostgreSQL-enabled command `python -m unittest test_ingestion_workspace_text
 
 An additional PostgreSQL-enabled `python -m unittest test_ingestion_workspace_text -v` run reported `Ran 8 tests in 6.974s — OK` after adding explicit checks that the selected account's private PDF is included and another account's PDF is rejected.
 
+## Verified institution container inventory
+
+Schema 19 stores one digest-specific container scan and its literal link dispositions. Admission now requests a bounded inspection for an already identified institution page when a scoped content reader exists; inspected candidates also enter this path. The CPU parser omits navigation containers and retains link text and heading context. A unique matching edition and literal PDF URL are required for ownership. Other website links are ignored, while uncertain PDF relationships stay separate from the owned inventory and are shown in preliminary detail. Sixteen links are attempted per turn, with each link and cursor committed together. Interrupted writes preserve prior progress and do not repeat completed relationships.
+
+Exact storage-file access is supported without granting the storage host as a publisher. Inspection state, reader revision and link evidence are checked again before download and later stored-text access. No file date is inferred from the listing date. The PostgreSQL-enabled container, inspection, admission, download, stored-text and inspection-budget suites reported `Ran 110 tests in 55.724s — OK`. Frontend tests reported `# pass 53`, `# fail 0`; the build reported `✓ built in 114ms`. These are local fixtures and render tests, not live-browser or coverage receipts. An earlier run mixed an already-imported module with in-flight source edits and failed two imports; the stable rerun above passed. No model or GPU was used.
+
+The strongest alternative was to follow every link on the official page. It was rejected because official websites also contain menus, previous editions and unrelated public documents. This first container implementation still requires a configured institution content selector and a unique edital heading. Organizer-only pages, opaque download endpoints without PDF metadata, multi-step containers, unchanged-page refresh, inspected legacy payload migration and integrated coverage canaries remain incomplete. It is not deployed or activated.
+
 ## Remaining implementation and activation gates
 
 The scheduler now invokes association handoff repair only for selected v2 sources. Repair requires a current qualified document grant, does not revive exhausted queue jobs, and skips a source whose route is paused. Schema 18 adds a durable keyset cursor that advances past invalid records and wraps around to revisit repaired evidence. The PostgreSQL-enabled download, contract and listing command reported `Ran 89 tests in 36.162s — OK`, including a blocked-prefix and wraparound regression. This is not deployed; explicit recovery blocker visibility and the remaining activation gates below are still pending.
@@ -351,7 +359,7 @@ The scheduler now invokes association handoff repair only for selected v2 source
 | Release | Remaining work |
 | --- | --- |
 | R1 integration | Complete proven legacy association consolidation and its race tests. Keep ambiguous legacy inventories unresolved. |
-| R2 | Connect deterministic authority and reader/coverage state to administration; complete inspection beyond the initial institution HTML path, implement container document inspection and live source-family canaries. Source dispatch and gazette acquisition/indexing have tested consumers. |
+| R2 | Connect deterministic authority and reader/coverage state to administration; extend inspection/container inventory beyond the institution path and add live source-family canaries. Source dispatch and gazette acquisition/indexing have tested consumers. |
 | R3 | Connect identity, ownership and scoped lifecycle policies to the full ingestion/projection chain and service/API fixtures. |
 | R4 | Complete incremental link scans, qualified fetch/handoff repair, whole-request network deadlines/rate limits and the integrated throughput/recall benchmark. CPU stage consumers, automatic turn recovery and historical frontiers now have local tests. |
 | R5 | Browser/API visibility, official canaries, complete migration/rollback rehearsal and controlled activation. |

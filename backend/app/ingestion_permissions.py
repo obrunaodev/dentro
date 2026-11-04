@@ -37,8 +37,13 @@ def _current_grant(db, grant, context):
     if grant['method'] == 'isolated_act':
         if record.get('unit_locator') != context.get('unit_locator') or record.get('boundary_evidence', {}).get('confirmed') is not True:
             return False
-    elif grant['method'] == 'container' and record.get('document_url') != proof['url']:
-        return False
+    elif grant['method'] == 'container':
+        inspection = proof['evidence'].get('inspection')
+        if inspection is None:
+            if record.get('document_url') != proof['url']:
+                return False
+        elif not _inspected_link_current(db, grant, proof, inspection):
+            return False
     checked = {'registry_id': proof['registry_id'], 'source_id': grant['source_id'], 'record_key': grant['record_key'],
         'record_revision': grant['record_revision'], 'reader_revision': proof['reader_revision'],
         'record': record, 'definition': qualified_definition(publisher)}
@@ -49,6 +54,20 @@ def _current_grant(db, grant, context):
     suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
     current = db.execute('SELECT active,payload FROM ingestion_resource_grants WHERE id=?' + suffix, (grant['id'],)).fetchone()
     return current['active'] == 1 and current['payload'] == grant['payload']
+
+
+def _inspected_link_current(db, grant, proof, inspection):
+    row = db.execute('''SELECT payload FROM ingestion_inspection_evidence WHERE source_id=? AND record_key=?
+        AND record_revision=? AND state='verified' ''',
+        (grant['source_id'], grant['record_key'], grant['record_revision'])).fetchone()
+    if row is None:
+        return False
+    current = json.loads(row['payload'])
+    ordinal = inspection['ordinal']
+    links = current.get('links', [])
+    return (current['sha256'] == inspection['sha256'] and current['url'] == inspection['url']
+        and current['reader_revision'] == proof['reader_revision'] and type(ordinal) is int and 0 <= ordinal < len(links)
+        and links[ordinal] == inspection['link'] and links[ordinal]['url'] == proof['url'])
 
 
 def require_fetch_permission(db, context, resource_key, url):
@@ -69,3 +88,6 @@ def require_fetch_permission(db, context, resource_key, url):
             or grant['record_revision'] != context['record_revision'] or grant['source_id'] != context['source_id']
             or grant['record_key'] != context['record_key'] or json.loads(grant['payload'])['url'] != url):
         raise RouteChanged('The exact file permission was revoked or superseded')
+    if not _current_grant(db, grant, {'ownership': grant['method'], **(
+            {'unit_locator': context['record']['unit_locator']} if grant['method'] == 'isolated_act' else {})}):
+        raise RouteChanged('The exact file relationship is no longer supported by official evidence')

@@ -115,6 +115,12 @@ def _inspect_candidate_cpu(repo, job):
                 or not isinstance(result.get('headings'), list) or len(result['headings']) > 20
                 or any(not isinstance(value, str) or len(value) > 2000 for value in result['headings'])):
             raise ValueError('Inspection returned invalid bounded content')
+        links = result.get('links')
+        if not isinstance(links, list) or len(links) > 512:
+            raise ValueError('Inspection returned invalid bounded links')
+        from .ingestion_container import link_relationship
+        for link in links:
+            link_relationship(link, None)
         disposition = 'finished'
         return _retain_result(repo, job, context, payload, result)
     finally:
@@ -130,7 +136,7 @@ def _retain_result(repo, job, context, payload, result):
     headings = [normalized(value) for value in result['headings'] if re.search(r'\bconcurso publico\b', normalized(value))]
     heading_notices = set(re.findall(r'\bedital\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', headings[0])) if len(headings) == 1 else set()
     confirmed = len(result['headings']) == 1 and len(notices) == 1 and notices == heading_notices
-    payload = {**payload, 'text': result['text'], 'headings': result['headings'],
+    payload = {**payload, 'text': result['text'], 'headings': result['headings'], 'links': result['links'],
                'reason': None if confirmed else 'inspection_identity_ambiguous'}
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
@@ -145,7 +151,7 @@ def _retain_result(repo, job, context, payload, result):
             ('verified' if confirmed else 'incomplete', encode(payload), int(time.time()),
              context['source_id'], context['record_key'], context['record_revision']))
         if not confirmed:
-            db.execute("UPDATE discovery_records SET outcome='inspection_incomplete' WHERE source_id=? AND record_key=? AND revision=?",
+            db.execute("UPDATE discovery_records SET outcome=CASE WHEN workspace_id IS NULL THEN 'inspection_incomplete' ELSE outcome END WHERE source_id=? AND record_key=? AND revision=?",
                        (context['source_id'], context['record_key'], context['record_revision']))
         verify_lease(db, job)
         if confirmed:
@@ -163,7 +169,7 @@ def _finish(repo, job, context, reason):
             AND record_key=? AND record_revision=?''',
             (context['source_id'], context['record_key'], context['record_revision'])).fetchone()
         evidence = {} if previous is None else json.loads(previous['payload'])
-        db.execute("UPDATE discovery_records SET outcome='inspection_incomplete' WHERE source_id=? AND record_key=? AND revision=?",
+        db.execute("UPDATE discovery_records SET outcome=CASE WHEN workspace_id IS NULL THEN 'inspection_incomplete' ELSE outcome END WHERE source_id=? AND record_key=? AND revision=?",
                    (context['source_id'], context['record_key'], context['record_revision']))
         db.execute('''INSERT INTO ingestion_inspection_evidence VALUES (?,?,?,'incomplete',?,?)
             ON CONFLICT(source_id,record_key,record_revision) DO UPDATE SET state='incomplete',

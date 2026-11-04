@@ -22,6 +22,19 @@ INSERT INTO ingestion_schema_versions VALUES (15,'source dispatch blockers') ON 
 INSERT INTO ingestion_schema_versions VALUES (16,'bounded candidate inspection evidence') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (17,'bounded source resource refresh') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (18,'resumable association repair scan') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (19,'incremental verified container inventory') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_container_scans (
+    id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, source_id TEXT NOT NULL, record_key TEXT NOT NULL,
+    record_revision BIGINT NOT NULL, digest TEXT NOT NULL, cursor INTEGER NOT NULL DEFAULT 0,
+    state TEXT NOT NULL CHECK(state IN ('ready','complete')), updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ingestion_container_links (
+    scan_id TEXT NOT NULL REFERENCES ingestion_container_scans(id), ordinal INTEGER NOT NULL,
+    workspace_id TEXT NOT NULL, url TEXT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('owned','unresolved','ignored')), reason TEXT NOT NULL, payload TEXT NOT NULL,
+    PRIMARY KEY(scan_id,ordinal)
+);
+CREATE INDEX IF NOT EXISTS ingestion_container_workspace ON ingestion_container_scans(workspace_id,id);
 CREATE TABLE IF NOT EXISTS ingestion_repair_cursors (
     kind TEXT PRIMARY KEY, cursor TEXT NOT NULL, updated_at BIGINT NOT NULL
 );

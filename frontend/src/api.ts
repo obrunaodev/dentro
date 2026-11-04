@@ -67,6 +67,7 @@ export interface Discovery {
     fetch?: { state: string; outcome: string; category: string | null; resolved_url?: string };
     first_page?: { page: number; text: string; engine: string } }[];
   timeline?: { url: string; published_at: string | null; sort_date: string | null }[];
+  unresolved_documents?: { total: number; items: { url: string; title: string; reason: string }[] };
 }
 
 export interface DiscoveryPage { items: Discovery[]; next_cursor: string | null }

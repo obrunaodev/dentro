@@ -21,6 +21,18 @@ function loadTypeScript(filename) {
   return exported;
 }
 
+test('separates uncertain document links from verified concurso documents', () => {
+  const { UnresolvedDocumentLinks } = loadTypeScript(path.join(__dirname, '../src/discoveries.tsx'));
+  const markup = renderToStaticMarkup(React.createElement(UnresolvedDocumentLinks, { documents: {
+    total: 2, items: [{ url: 'https://official.example/arquivo.pdf', title: 'Arquivo de concursos', reason: 'other_contests_section' }],
+  } }));
+  assert.match(markup, /Arquivos com vínculo não confirmado · 2/);
+  assert.match(markup, /não autoriza coleta nem uso como evidência/);
+  assert.match(markup, /seção de outros concursos/);
+  assert.match(markup, /primeiros 1 links de 2/);
+  assert.equal(renderToStaticMarkup(React.createElement(UnresolvedDocumentLinks, { documents: { total: 0, items: [] } })), '');
+});
+
 test('explains quarantine, separate vision waits, and automatic storage backpressure', () => {
   const { DocumentProcessingNotices } = loadTypeScript(path.join(__dirname, '../src/collection-coverage.tsx'));
   const extraction = { statuses: [], failed_jobs: 0,

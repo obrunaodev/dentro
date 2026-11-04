@@ -89,6 +89,8 @@ def admit_record(repo, job):
             _request_identity_merge(db, repo, context, merge, workspace, payload, job['payload']['_ingestion_fence'])
         _bind_workspace_record(db, context, payload, changed)
         retain_record_inventory(db, repo, context, payload)
+        from .ingestion_container import request_container_inventory
+        request_container_inventory(db, repo, context, payload, job['payload']['_ingestion_fence'])
         _acknowledge_admission(db, job)
     return Acknowledged('admitted')
 
@@ -172,7 +174,7 @@ def _persist_workspace(db, payload):
         old = json.loads(previous['payload'])
         # Admission owns identity, not facts already established by reconciliation.
         for field in ('status', 'eligibility', 'lifecycle', 'facts', 'processing', 'it_eligibility', 'regime', 'workplace',
-                      'allocation_complete', 'allocation_evidence'):
+                      'allocation_complete', 'allocation_evidence', 'catalog_decision'):
             if field in old:
                 payload[field] = old[field]
         payload['details'] = {**old.get('details', {}), **payload['details']}

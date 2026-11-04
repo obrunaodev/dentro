@@ -130,6 +130,9 @@ def preliminary_workspaces(repo, preferences, after='', limit=30, identity=None)
                         'inspected': sum(doc['triage_status'] is not None for doc in documents),
                         'processed': sum(doc['extraction_status'] == 'extracted' for doc in documents)},
                     profile_analysis_allowed=False)
+        if identity is not None and item.get('ingestion_version') == 2:
+            from .ingestion_container import unresolved_container_links
+            item['unresolved_documents'] = unresolved_container_links(repo, item['id'])
         selected.append(item)
         if len(selected) == limit:
             break

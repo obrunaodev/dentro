@@ -1,0 +1,151 @@
+"""Inventory literal files from an identity-verified official concurso content area."""
+import json
+import re
+import time
+from urllib.parse import urlsplit
+
+from collectors.banks import normalized, public_url
+from .ingestion_inventory import TERMINAL, _retain_grant, _retain_inventory_item, _schedule_owned_work
+from .ingestion_record_context import record_context, require_record_context
+from .ingestion_resources import register_resource
+from .ingestion_routes import RouteChanged, guard_routes
+from .ingestion_storage import canonical_workspace, encode, identity, transaction
+from .job_queue import Acknowledged, JobQueue, verify_lease
+from .notice_details import canonical_notice_id
+
+
+def request_container_inventory(db, repo, context, workspace, fence):
+    """Schedule one inspected-content scan or the exact bounded page inspection needed first."""
+    record = context['record']
+    if (workspace['status'] in TERMINAL or workspace.get('catalog_decision', {}).get('inclusion') == 'excluded'
+            or workspace['kind'] != 'edition' or context['publisher']['kind'] != 'institution'
+            or context['definition']['role'] != 'institution' or record.get('unit_locator') is not None
+            or record['url'] == record.get('listing_evidence', {}).get('url')
+            or urlsplit(record['url']).path.casefold().endswith('.pdf')):
+        return
+    payload = {'source_id': context['source_id'], 'record_key': context['record_key'],
+        'record_revision': context['record_revision'], '_ingestion_fence': fence}
+    inspected = context.get('inspection')
+    if inspected is None:
+        selector = context['definition']['config'].get('document', {})
+        if not any(key in selector for key in ('html_tag', 'html_class')):
+            return
+        key = 'container_inspection:' + identity({'source': context['source_id'], 'record': context['record_key']})
+        # A finished attempt for this revision must not loop admission back into inspection forever.
+        previous = db.execute('SELECT payload FROM worker_jobs WHERE job_key=?', (key,)).fetchone()
+        if previous is None or json.loads(previous['payload'])['record_revision'] != context['record_revision']:
+            JobQueue(repo).enqueue('ingestion_inspection', key, {**payload, 'inspection_purpose': 'container'}, transaction=db)
+        return
+    if 'links' not in inspected:
+        return
+    scan = identity({'source': context['source_id'], 'record': context['record_key'],
+        'revision': context['record_revision'], 'digest': inspected['sha256']})
+    db.execute("INSERT INTO ingestion_container_scans VALUES (?,?,?,?,?,?,0,'ready',?) ON CONFLICT DO NOTHING",
+        (scan, workspace['id'], context['source_id'], context['record_key'], context['record_revision'],
+         inspected['sha256'], int(time.time())))
+    state = db.execute('SELECT state FROM ingestion_container_scans WHERE id=?', (scan,)).fetchone()['state']
+    if state == 'ready':
+        JobQueue(repo).enqueue('ingestion_container', 'container_inventory:' + scan,
+                              {**payload, 'scan_id': scan}, transaction=db)
+
+
+def scan_container(repo, job):
+    """Retain at most sixteen literal relationships with an atomic checkpoint for each link."""
+    context = record_context(repo, job)
+    inspected = context.get('inspection')
+    if inspected is None or 'links' not in inspected:
+        raise RouteChanged('Container content requires current verified inspection')
+    for _ in range(16):
+        with transaction(repo) as db:
+            row, payload = _scan_state(db, job, context)
+            if row['cursor'] == len(inspected['links']):
+                break
+            # Commit one resource before locking another, avoiding opposite-order shared-resource locks.
+            _retain_link(db, repo, context, payload, row['id'], row['cursor'], inspected['links'][row['cursor']])
+            db.execute('UPDATE ingestion_container_scans SET cursor=cursor+1,updated_at=? WHERE id=?',
+                       (int(time.time()), row['id']))
+            verify_lease(db, job)
+    with transaction(repo) as db:
+        row, _ = _scan_state(db, job, context)
+        cursor = row['cursor']
+        complete = cursor == len(inspected['links'])
+        db.execute('UPDATE ingestion_container_scans SET cursor=?,state=?,updated_at=? WHERE id=?',
+            (cursor, 'complete' if complete else 'ready', int(time.time()), row['id']))
+        verify_lease(db, job)
+        db.execute('''UPDATE worker_jobs SET state=?,attempts=0,available_at=?,updated_at=?,
+            lease_token=NULL,lease_until=NULL WHERE id=?''',
+            ('succeeded' if complete else 'queued', int(time.time()), int(time.time()), job['id']))
+    return Acknowledged('container_complete' if complete else 'container_continued')
+
+
+def _scan_state(db, job, context):
+    guard_routes(db, job['kind'], job['payload'])
+    require_record_context(db, context)
+    row = db.execute('SELECT * FROM ingestion_container_scans WHERE id=?', (job['payload']['scan_id'],)).fetchone()
+    if (row is None or row['source_id'] != context['source_id'] or row['record_key'] != context['record_key']
+            or row['record_revision'] != context['record_revision'] or row['digest'] != context['inspection']['sha256']):
+        raise RouteChanged('Container scan no longer matches inspected evidence')
+    workspace = canonical_workspace(db, row['workspace_id'])
+    if workspace != row['workspace_id']:
+        raise RouteChanged('Container workspace identity changed')
+    payload = json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()['payload'])
+    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    row = db.execute('SELECT * FROM ingestion_container_scans WHERE id=?' + suffix, (row['id'],)).fetchone()
+    return row, payload
+
+
+def _retain_link(db, repo, context, workspace, scan, ordinal, link):
+    state, reason = link_relationship(link, workspace.get('notice_id'))
+    if workspace['status'] in TERMINAL or workspace.get('catalog_decision', {}).get('inclusion') == 'excluded':
+        state, reason = 'ignored', 'contest_no_longer_current'
+    db.execute('''INSERT INTO ingestion_container_links VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING''',
+        (scan, ordinal, workspace['id'], link['url'], state, reason, encode(link)))
+    if state != 'owned':
+        return
+    resource = register_resource(repo, context['source_id'], link['url'], connection=db)
+    evidence = {'inspection': {'sha256': context['inspection']['sha256'], 'url': context['inspection']['url'],
+        'ordinal': ordinal, 'link': link}}
+    grant = _retain_grant(db, context, workspace, resource, 'whole', 'container', evidence, link['url'])
+    record = {**context['record'], 'title': link['title'] or 'Documento oficial', 'published_at': None}
+    _retain_inventory_item(db, workspace, record, resource, 'whole', link['url'], grant)
+    _schedule_owned_work(db, repo, context, workspace, resource, 'whole', grant, evidence, 'container')
+
+
+def link_relationship(link, notice):
+    """Require a literal PDF and one matching container edition; retain uncertainty without crawling it."""
+    if (not isinstance(link, dict) or not isinstance(link.get('url'), str) or not isinstance(link.get('literal'), str)
+            or not isinstance(link.get('title'), str) or not isinstance(link.get('headings'), list)
+            or any(not isinstance(value, str) for value in link['headings'])):
+        raise ValueError('Invalid inspected container link')
+    if not public_url(link['url']):
+        return 'ignored', 'non_public_link'
+    parsed = urlsplit(link['url'])
+    if not parsed.path.casefold().endswith('.pdf') and link.get('type') != 'application/pdf':
+        return 'ignored', 'not_a_literal_pdf'
+    text = normalized('\n'.join([*link['headings'], link['title']]))
+    notices = {canonical_notice_id('/'.join(match)) for match in re.findall(
+        r'\bedital\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', text)}
+    if notice is None or notices != {canonical_notice_id(notice)}:
+        return 'unresolved', 'edition_relationship_unconfirmed'
+    if re.search(r'\b(?:outros concursos|concursos anteriores|arquivo de concursos)\b', text):
+        return 'unresolved', 'other_contests_section'
+    return 'owned', 'verified_container_literal_pdf'
+
+
+def unresolved_container_links(repo, workspace_id):
+    """Expose only current unresolved relationships after the caller has checked account workspace access."""
+    from .ingestion_storage import identifier
+    identifier(workspace_id)
+    query = ''' FROM ingestion_container_scans scan JOIN ingestion_container_links link ON link.scan_id=scan.id
+        JOIN discovery_records record ON record.source_id=scan.source_id AND record.record_key=scan.record_key
+        AND record.revision=scan.record_revision
+        JOIN ingestion_inspection_evidence evidence ON evidence.source_id=scan.source_id
+        AND evidence.record_key=scan.record_key AND evidence.record_revision=scan.record_revision
+        AND evidence.state='verified' WHERE scan.workspace_id=? AND link.state='unresolved'
+        AND '''
+    with repo.connection() as db:
+        query += repo._json_field(db, 'evidence.payload', 'sha256') + '=scan.digest'
+        total = db.execute('SELECT COUNT(*)' + query, (workspace_id,)).fetchone()[0]
+        rows = db.execute('SELECT link.url,link.reason,link.payload' + query + ' ORDER BY scan.id,link.ordinal LIMIT 100', (workspace_id,)).fetchall()
+    return {'total': total, 'items': [{'url': row['url'], 'title': json.loads(row['payload'])['title'],
+        'reason': row['reason']} for row in rows]}

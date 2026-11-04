@@ -80,11 +80,26 @@ function DiscoveryDetail({ item, close }: { item: Discovery; close: () => void }
       <span>{document.analysis_on_demand ? 'Material para análise sob demanda' : document.extraction_status === 'extracted' ? 'Texto processado' : document.triage_status === 'inspected' ? 'Primeira página inspecionada · restante pendente' : 'Inspeção pendente'}</span>
       {document.first_page && <details><summary>Trecho da primeira página</summary><p>{document.first_page.text}</p></details>}
     </div>)}
+    <UnresolvedDocumentLinks documents={item.unresolved_documents} />
     <h3>Publicações em ordem cronológica</h3>
     {item.timeline?.map(publication => <div className="run-row" key={publication.url}>
       <span>{publication.sort_date || 'Data não identificada'}</span><a href={publication.url} target="_blank" rel="noreferrer">Consultar publicação ↗</a>
     </div>)}
     {item.ingestion_version === 2 && <DiscoveryChat workspaceId={item.id} />}
+  </section>;
+}
+
+/** Keep uncertain file relationships separate from a concurso's verified document inventory. */
+export function UnresolvedDocumentLinks({ documents }: { documents: Discovery['unresolved_documents'] }) {
+  if (!documents?.total) return null;
+  return <section aria-label="Arquivos com vínculo não confirmado">
+    <h3>Arquivos com vínculo não confirmado · {documents.total}</h3>
+    <p>Estes links apareceram na página oficial, mas a relação com este concurso ainda não foi comprovada. Esse vínculo não autoriza coleta nem uso como evidência. A investigação é uma pendência técnica do coletor.</p>
+    {documents.items.map((document, index) => <div className="run-row" key={`${document.url}-${index}`}>
+      <a href={document.url} target="_blank" rel="noreferrer">{document.title || 'Consultar arquivo'} ↗</a>
+      <span>{document.reason === 'other_contests_section' ? 'O link aparece em uma seção de outros concursos.' : 'Não há identificação suficiente de que o arquivo pertence a esta edição.'}</span>
+    </div>)}
+    {documents.total > documents.items.length && <p>Exibindo os primeiros {documents.items.length} links de {documents.total}.</p>}
   </section>;
 }
 
