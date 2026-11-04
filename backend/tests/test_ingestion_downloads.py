@@ -29,6 +29,25 @@ class DownloadsAssertions:
             admit_record(self.repo, self.job(record))
         return records, self.queue.claim(['ingestion_fetch'])
 
+    def test_selected_repair_requires_current_document_permission(self):
+        from app.ingestion_work import repair_association_jobs
+        _, job = self.pending()
+        with patch('app.ingestion_downloads.fetch', return_value=edition_pdf([['Concurso publico. Edital 01/2026.']])):
+            download_owned_resource(self.repo, job)
+        materialize_resource(self.repo, self.queue.claim(['ingestion_materialize']))
+        with self.repo.connection() as db:
+            association = db.execute('SELECT id FROM contest_resources').fetchone()['id']
+            db.execute("UPDATE worker_jobs SET state='cancelled' WHERE job_key=?", ('contest_resource:' + association,))
+        repair_association_jobs(self.repo, source_ids={'unselected'})
+        self.assertEqual(self.queue.get('contest_resource:' + association)['state'], 'cancelled')
+        repair_association_jobs(self.repo, source_ids={self.source})
+        self.assertEqual(self.queue.get('contest_resource:' + association)['state'], 'queued')
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET state='cancelled' WHERE job_key=?", ('contest_resource:' + association,))
+            db.execute('UPDATE ingestion_resource_grants SET active=0')
+        repair_association_jobs(self.repo, source_ids={self.source})
+        self.assertEqual(self.queue.get('contest_resource:' + association)['state'], 'cancelled')
+
     def test_download_is_byte_only_and_handoff_creates_one_reconciliation(self):
         _, job = self.pending(two=True)
         body = edition_pdf([['Concurso publico. Instituto de Pesquisa. Edital 01/2026.']])

@@ -219,22 +219,41 @@ def _acknowledge(db, job, association, current):
             (encode(payload), int(time.time()), int(time.time()), job['id']))
 
 
-def repair_association_jobs(repo, limit=100):
+def repair_association_jobs(repo, limit=100, source_ids=None):
     """Recover missing handoffs only for actionable dirty associations, never exhausted work."""
     if type(limit) is not int or not 1 <= limit <= 1000:
         raise ValueError('Invalid association repair batch')
+    if source_ids is not None:
+        if not isinstance(source_ids, (list, set, tuple)):
+            raise ValueError('Invalid association repair sources')
+        sources = sorted({identifier(source) for source in source_ids})
+        if not sources:
+            return 0
     with repo.connection() as db:
+        source_filter = ''
+        parameters = []
+        if source_ids is not None:
+            source_filter = ' AND ' + repo._json_field(db, 'c.desired_input', 'source_id') + ' IN (' + ','.join('?' for _ in sources) + ')'
+            parameters.extend(sources)
         rows = db.execute('''SELECT c.id,c.desired_input,j.state AS job_state FROM contest_resources c
             LEFT JOIN worker_jobs j ON j.job_key='contest_resource:' || c.id
             WHERE c.state IN ('ready','running') AND c.desired_generation>c.applied_generation
-            AND (j.state IS NULL OR j.state IN ('succeeded','cancelled','dead'))
-            ORDER BY c.updated_at,c.id LIMIT ?''', (limit,)).fetchall()
+            AND (j.state IS NULL OR j.state IN ('succeeded','cancelled','dead'))'''
+            + source_filter + ' ORDER BY c.updated_at,c.id LIMIT ?', (*parameters, limit)).fetchall()
     for row in rows:
         try:
             with transaction(repo) as db:
                 target = json.loads(row['desired_input'])
                 guard_routes(db, 'ingestion_reconcile', target)
+                if source_ids is not None:
+                    from .ingestion_permissions import require_resource_permission
+                    permission = target.get('context', {}).get('permission')
+                    if not isinstance(permission, dict) or not all(key in permission for key in ('workspace_id', 'resource_key', 'unit_key')):
+                        continue
+                    require_resource_permission(db, target)
                 current = lock_association(db, row['id'])
+                if source_ids is not None and permission != {'workspace_id': current['workspace_id'], 'resource_key': current['resource_key'], 'unit_key': current['unit_key']}:
+                    continue
                 if current['desired_input'] != row['desired_input']:
                     continue
                 suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''

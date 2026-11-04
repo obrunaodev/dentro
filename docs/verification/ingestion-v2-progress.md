@@ -346,6 +346,8 @@ An additional PostgreSQL-enabled `python -m unittest test_ingestion_workspace_te
 
 ## Remaining implementation and activation gates
 
+The scheduler now invokes association handoff repair only for selected v2 sources. Repair requires a current qualified document grant, does not revive exhausted queue jobs, and skips a source whose route is paused. The local download and contract suites reported `Ran 65 tests in 24.234s — OK`; the listing and scheduler suite reported `Ran 22 tests in 7.891s — OK`. This is not deployed. The repair scan still uses a fixed batch: persistent invalid entries can occupy the first batch, so pagination and explicit blocker visibility remain required before production activation.
+
 | Release | Remaining work |
 | --- | --- |
 | R1 integration | Complete proven legacy association consolidation and its race tests. Keep ambiguous legacy inventories unresolved. |
