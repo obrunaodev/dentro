@@ -342,6 +342,8 @@ The existing chat API and preliminary detail screen now support v2 workspaces us
 
 The PostgreSQL-enabled command `python -m unittest test_ingestion_workspace_text test_ingestion_inspection test_ingestion_units test_ingestion_html -v` reported `Ran 37 tests in 21.776s — OK`. Tests replace the model call with an I/O-boundary stub and cover cross-account scope, partial text, paused AI, changing geography, metadata and revoked authority. `npm test` reported `# tests 52`, `# pass 52`, `# fail 0`; `npm run build` reported `✓ built in 106ms`. No actual model or GPU was used. This local feature is not deployed, and it is not yet a complete search over every stored page or the final catalog chat integration. The strongest alternative was sending all cached bytes for a shared PDF to the model; it was rejected because it can include another concurso's act.
 
+An additional PostgreSQL-enabled `python -m unittest test_ingestion_workspace_text -v` run reported `Ran 8 tests in 6.974s — OK` after adding explicit checks that the selected account's private PDF is included and another account's PDF is rejected.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |

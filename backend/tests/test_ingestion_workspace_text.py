@@ -88,6 +88,10 @@ class OwnedTextAssertions:
         request = Request({'type': 'http', 'headers': [(b'cookie', ('dentro_session=' + token).encode())]})
         other = self.repo.create_user('other-owner', 'testing')
         self.repo.set_region_preferences(other, {**self.repo.get_region_preferences(owner), 'branches': ['legislative']})
+        self.repo.add_document(owner, 'own-pdf', 'Meu material', '/private/own.pdf')
+        self.repo.set_pages(owner, 'own-pdf', [{'page': 1, 'text': 'Material privado do titular'}], 'extracted')
+        self.repo.add_document(other, 'other-pdf', 'Outro material', '/private/other.pdf')
+        self.repo.set_pages(other, 'other-pdf', [{'page': 1, 'text': 'Material de outra conta'}], 'extracted')
         other_token = self.repo.login('other-owner', 'testing')
         other_request = Request({'type': 'http', 'headers': [(b'cookie', ('dentro_session=' + other_token).encode())]})
         with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {'DENTRO_DATA_DIR': directory, 'DENTRO_AGENT_ENABLED': '1'}):
@@ -98,10 +102,15 @@ class OwnedTextAssertions:
                 official = next(document for document in documents if document['id'].startswith('workspace-'))
                 return {'answer': 'Resposta', 'citations': [{'document_id': official['id'], 'title': official['title'], 'page': 1}]}
             with patch.object(main, 'REPO', self.repo), patch.object(main, 'answer_question', side_effect=answer):
-                reply = main.chat(main.ChatRequest(question='Qual remuneração?', workspace_id=workspace['id']), request)
+                reply = main.chat(main.ChatRequest(question='Qual remuneração?', workspace_id=workspace['id'], document_ids=['own-pdf']), request)
                 self.assertIn('texto oficial verificado disponível', reply['context_notice'])
                 self.assertEqual(reply['citations'][0]['source_url'], 'https://cdn.example.net/783910.pdf')
                 self.assertTrue(any('12345' in page['text'] for document in captured for page in document['pages']))
+                self.assertTrue(any('Material privado do titular' in page['text'] for document in captured for page in document['pages']))
+                self.assertFalse(any('Material de outra conta' in page['text'] for document in captured for page in document['pages']))
+                with self.assertRaises(main.HTTPException) as private:
+                    main.chat(main.ChatRequest(question='Leia o PDF', workspace_id=workspace['id'], document_ids=['other-pdf']), request)
+                self.assertEqual(private.exception.status_code, 404)
                 with self.assertRaises(main.HTTPException) as denied:
                     main.chat(main.ChatRequest(question='Qual remuneração?', workspace_id=workspace['id']), other_request)
                 self.assertEqual(denied.exception.status_code, 404)
