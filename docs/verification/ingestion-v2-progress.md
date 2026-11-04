@@ -270,6 +270,12 @@ The PostgreSQL-enabled command `python -m unittest test_ingestion_html test_inge
 
 The strongest alternative was stripping guessed volatile fields from the entire HTML page. It was rejected because dates, signed links and identifiers can be legally relevant. The new normalization uses an explicit body boundary, retains unknown attributes conservatively, and never broadens network authority.
 
+## Automatic CPU turn recovery
+
+The CPU and layout worker loops now check persisted exit receipts at startup and every 30 seconds. Recovery waits until the fixed turn deadline and termination grace have elapsed and the original job lease is no longer live. A receipt only releases a slot after physical exit is confirmed; missing evidence stays occupied. This prevents a cleanup sweep from interrupting a worker that has finished its child process but is still committing results. Workers must share the same `DENTRO_DATA_DIR` for filesystem receipts; database-persisted receipts remain usable without that file.
+
+The PostgreSQL-enabled command `python -m unittest test_ingestion_admission_pool -v` reported `Ran 38 tests in 21.045s — OK`. It exercised startup recovery through the actual CPU worker, live-lease and acknowledged-job races, and SQLite/PostgreSQL admission behavior. The strongest alternative was reclaiming immediately after every confirmed child exit; it was rejected because the worker may still be committing its result.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |
@@ -277,7 +283,7 @@ The strongest alternative was stripping guessed volatile fields from the entire 
 | R1 integration | Complete proven legacy association consolidation and its race tests. Keep ambiguous legacy inventories unresolved. |
 | R2 | Connect deterministic authority and reader/coverage state to source dispatch and administration; implement unresolved-record/container inspections and live source-family canaries. Gazette acquisition/indexing now have tested consumers. |
 | R3 | Connect identity, ownership and scoped lifecycle policies to the full ingestion/projection chain and service/API fixtures. |
-| R4 | Complete incremental link scans, qualified fetch/handoff repair, whole-request network deadlines/rate limits, runtime recovery integration and the integrated throughput/recall benchmark. CPU stage consumers and historical frontiers now have local tests. |
+| R4 | Complete incremental link scans, qualified fetch/handoff repair, whole-request network deadlines/rate limits and the integrated throughput/recall benchmark. CPU stage consumers, automatic turn recovery and historical frontiers now have local tests. |
 | R5 | Browser/API visibility, official canaries, complete migration/rollback rehearsal and controlled activation. |
 
 No nationwide completeness, processing ETA, end-to-end catalog correctness or full acceptance-test pass is asserted by this receipt. Existing services continue to use their current configuration until a separately verified cutover.

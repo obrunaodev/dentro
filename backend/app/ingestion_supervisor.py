@@ -220,9 +220,18 @@ def recover_exit_receipts(repo, directory):
     _fence_unlaunched_turns(repo)
     root = Path(directory).resolve()
     with repo.connection() as db:
-        rows = db.execute("SELECT id,lease_token,process_receipt FROM processing_turns WHERE state IN ('running','stopping') ORDER BY slot LIMIT 100").fetchall()
-    recovered, waiting = [], []
+        rows = db.execute("""SELECT turn.id,turn.lease_token,turn.deadline,turn.process_receipt,
+            job.state AS job_state,job.lease_token AS job_token,job.lease_until AS job_until
+            FROM processing_turns turn LEFT JOIN worker_jobs job ON job.id=turn.job_id
+            WHERE turn.state IN ('running','stopping') ORDER BY turn.slot LIMIT 100""").fetchall()
+    recovered, waiting, active = [], [], []
     for row in rows:
+        # A confirmed child exit precedes the worker's result commit. Give the worker its
+        # fixed turn deadline and termination grace, and never steal a still-live job lease.
+        live = row['job_state'] == 'running' and row['job_token'] == row['lease_token'] and row['job_until'] > time.time()
+        if live or row['deadline'] + 10 > time.time():
+            active.append(row['id'])
+            continue
         stored = json.loads(row['process_receipt']) if row['process_receipt'] is not None else None
         if stored is not None and stored.get('confirmed_exit') is True:
             finish_turn(repo, {'id': row['id'], 'lease_token': row['lease_token']}, 'waiting', 'recovery_requires_revalidation')
@@ -242,7 +251,7 @@ def recover_exit_receipts(repo, directory):
         persist_exit_receipt(repo, receipt)
         finish_turn(repo, {'id': row['id'], 'lease_token': row['lease_token']}, 'waiting', 'recovery_requires_revalidation')
         recovered.append(row['id'])
-    return {'recovered': recovered, 'physical_exit_unconfirmed': waiting}
+    return {'recovered': recovered, 'physical_exit_unconfirmed': waiting, 'awaiting_worker': active}
 
 
 def _fence_unlaunched_turns(repo):
@@ -255,7 +264,7 @@ def _fence_unlaunched_turns(repo):
             suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
             job = db.execute('SELECT state,lease_token,lease_until FROM worker_jobs WHERE id=?' + suffix, (row['job_id'],)).fetchone()
             live = (job is not None and job['state'] == 'running' and job['lease_token'] == row['lease_token'] and job['lease_until'] > now)
-            if live and row['deadline'] > now:
+            if live or row['deadline'] + 10 > now:
                 continue
             receipt = {'turn_id': row['id'], 'lease_token': row['lease_token'], 'confirmed_exit': True,
                        'process_started': False, 'pid': 0, 'reason': 'launch_never_claimed', 'finished_at': now}

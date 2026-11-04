@@ -263,6 +263,7 @@ class AdmissionPoolAssertions:
         turn = admit_turn(self.repo, job, subject, 'native', {'before_launch': True})
         with self.repo.connection() as db:
             db.execute("UPDATE worker_jobs SET lease_token='replacement' WHERE id=?", (job['id'],))
+            db.execute('UPDATE processing_turns SET deadline=0 WHERE id=?', (turn['id'],))
         with tempfile.TemporaryDirectory() as directory:
             self.assertEqual(recover_exit_receipts(self.repo, directory)['recovered'], [turn['id']])
             with self.assertRaises(Exception):
@@ -271,6 +272,32 @@ class AdmissionPoolAssertions:
             receipt = json.loads(db.execute('SELECT process_receipt FROM processing_turns WHERE id=?', (turn['id'],)).fetchone()[0])
             self.assertEqual(receipt['reason'], 'launch_never_claimed')
             self.assertFalse(receipt['process_started'])
+
+    def test_recovery_does_not_interrupt_live_worker_after_its_child_exits(self):
+        subject = self.subject('live-result-commit')
+        job = self.job(subject)
+        turn = admit_turn(self.repo, job, subject, 'native', {'batch': 'live'})
+        self.run_child(job, turn)
+        with self.repo.connection() as db:
+            db.execute('UPDATE processing_turns SET deadline=0 WHERE id=?', (turn['id'],))
+        with tempfile.TemporaryDirectory() as directory:
+            result = recover_exit_receipts(self.repo, directory)
+        self.assertEqual(result['recovered'], [])
+        self.assertEqual(result['awaiting_worker'], [turn['id']])
+        finish_turn(self.repo, turn, 'finished')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT state FROM ingestion_subjects WHERE id=?', (subject,)).fetchone()[0], 'finished')
+
+    def test_recovery_waits_for_deadline_after_business_acknowledgement(self):
+        subject = self.subject('ack-before-slot-release')
+        job = self.job(subject)
+        turn = admit_turn(self.repo, job, subject, 'native', {'batch': 'ack'})
+        self.run_child(job, turn)
+        self.queue.finish(job)
+        with tempfile.TemporaryDirectory() as directory:
+            result = recover_exit_receipts(self.repo, directory)
+        self.assertEqual(result['recovered'], [])
+        finish_turn(self.repo, turn, 'finished')
 
     def test_late_physical_cleanup_does_not_revive_a_merged_workspace_subject(self):
         with self.repo.connection() as db:
@@ -326,6 +353,9 @@ class IngestionAdmissionPoolTest(AdmissionPoolAssertions, unittest.TestCase):
                     offline.replace(database)
             with self.assertRaisesRegex(ValueError, 'Physical exit is unconfirmed'):
                 finish_turn(self.repo, turn)
+            with self.repo.connection() as db:
+                db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (job['id'],))
+                db.execute('UPDATE processing_turns SET deadline=0 WHERE id=?', (turn['id'],))
             recovered = recover_exit_receipts(self.repo, directory)
             self.assertEqual(recovered['recovered'], [turn['id']])
             with self.repo.connection() as db:
@@ -333,6 +363,24 @@ class IngestionAdmissionPoolTest(AdmissionPoolAssertions, unittest.TestCase):
                 subject_row = db.execute('SELECT state,reason FROM ingestion_subjects WHERE id=?', (subject,)).fetchone()
                 self.assertEqual(subject_row['state'], 'waiting')
                 self.assertEqual(subject_row['reason'], 'recovery_requires_revalidation')
+
+    def test_cpu_worker_recovers_abandoned_turn_at_startup(self):
+        subject = self.subject('worker-startup')
+        job = self.job(subject)
+        turn = admit_turn(self.repo, job, subject, 'native', {'batch': 'startup'})
+        self.run_child(job, turn)
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (job['id'],))
+            db.execute('UPDATE processing_turns SET deadline=0 WHERE id=?', (turn['id'],))
+        with tempfile.TemporaryDirectory() as directory:
+            Path(directory, 'development.sqlite3').symlink_to(self.repo.path)
+            environment = {**os.environ, 'DENTRO_DATA_DIR': directory}
+            environment.pop('DATABASE_URL', None)
+            result = subprocess.run([sys.executable, '-m', 'app.worker', '--kind', 'ingestion-cpu', '--once'],
+                                    env=environment, capture_output=True, text=True, timeout=30, check=True)
+        self.assertIn('"cpu_turns_recovered": 1', result.stdout)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT state FROM processing_turns WHERE id=?', (turn['id'],)).fetchone()[0], 'finished')
 
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')

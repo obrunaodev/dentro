@@ -45,6 +45,8 @@ from .ingestion_gazette_cpu import index_edition_cpu
 from .ingestion_listing import enumerate_listing
 from .ingestion_candidate_jobs import admit_candidate, merge_candidate_workspaces
 from .ingestion_edition_acquisition import materialize_cached_edition
+from .ingestion_controlled_process import controlled_receipt_directory
+from .ingestion_supervisor import recover_exit_receipts
 
 
 def _heartbeat(queue, job, stopping, seconds):
@@ -332,10 +334,19 @@ def main():
     stopping, running = threading.Event(), set()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
     signal.signal(signal.SIGINT, lambda *_: stopping.set())
-    claims = 0
+    claims, next_recovery = 0, 0
     with ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         while not stopping.is_set():
             running = _harvest(running)
+            if args.kind in ('ingestion-cpu', 'ingestion-layout') and time.monotonic() >= next_recovery:
+                try:
+                    recovery = recover_exit_receipts(repo, controlled_receipt_directory())
+                    if recovery['recovered']:
+                        print(json.dumps({'cpu_turns_recovered': len(recovery['recovered'])}), flush=True)
+                except Exception as error:
+                    # A failed database or receipt read must remain visible and be retried.
+                    print(json.dumps({'cpu_recovery_error': type(error).__name__}), flush=True)
+                next_recovery = time.monotonic() + 30
             while len(running) < args.concurrency:
                 job = (claim_preparation(queue, claims) if args.kind == 'extraction' else
                        claim_download(queue, claims) if args.kind == 'download' else

@@ -13,12 +13,17 @@ from .job_queue import JobQueue
 from .pdf_text import ExtractionError
 
 
+def controlled_receipt_directory():
+    """Locate the shared private receipts used by controlled CPU workers."""
+    return Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'ingestion-turns'
+
+
 def run_controlled_process(repo, job, turn, command, receipt_directory=None):
     """Keep the worker responsive while an independent supervisor owns and terminates CPU children."""
     if (not isinstance(turn, dict) or turn.get('admitted') is not True or not isinstance(command, list)
             or not command or any(not isinstance(part, str) or not part for part in command)):
         raise ValueError('Controlled execution requires an admitted turn and explicit command')
-    directory = Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'ingestion-turns' if receipt_directory is None else Path(receipt_directory)
+    directory = controlled_receipt_directory() if receipt_directory is None else Path(receipt_directory)
     owner_read, owner_write = os.pipe()
     stopping = threading.Event()
     process = subprocess.Popen([sys.executable, '-m', 'app.ingestion_supervisor'], stdin=subprocess.PIPE,
