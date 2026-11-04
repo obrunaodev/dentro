@@ -54,7 +54,7 @@ def register_link(repo, source_id, observation, parent_url, url, transaction=Non
             ON CONFLICT(origin_key) DO NOTHING''', (origin, key, observation['id'], observation['url'], parent_url))
         if (resource['document'] is not None and now - resource['checked_at'] < REFRESH_SECONDS
                 and resource['checked_at'] >= refresh_after):
-            _enqueue_attachment(queue, db, origin, key, resource['checked_at'])
+            _enqueue_attachment(queue, db, origin, key, json.loads(resource['document']))
             return 0
         payload = {'source_id': source_id, 'url': url, 'resource_key': key,
                    'observation_id': observation['id'], 'discovered_from': parent_url}
@@ -72,9 +72,10 @@ def register_link(repo, source_id, observation, parent_url, url, transaction=Non
                                  priority=30, transaction=db) is not None)
 
 
-def _enqueue_attachment(queue, db, origin_key, resource_key, checked_at):
-    key = f'documentattach:{origin_key}:{checked_at}'
-    # A completed attachment already establishes this exact provenance for this fetch.
+def _enqueue_attachment(queue, db, origin_key, resource_key, document):
+    revision = hashlib.sha256(document['archive_key'].encode()).hexdigest()
+    key = f'documentattach:{origin_key}:{revision}'
+    # Rechecking unchanged bytes must not repeat every publication attachment.
     if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', (key,)).fetchone() is None:
         kind = 'document_link_attach'
         if os.environ.get('DENTRO_CONTEST_FIRST') == '1':
@@ -118,7 +119,7 @@ def store_linked_resource(repo, job, document):
         origins = db.execute('SELECT origin_key FROM linked_resource_origins WHERE resource_key=?', (key,)).fetchall()
         queue = JobQueue(repo)
         for origin in origins:
-            _enqueue_attachment(queue, db, origin['origin_key'], key, now)
+            _enqueue_attachment(queue, db, origin['origin_key'], key, document)
 
 
 def attachment_resource(repo, job):

@@ -86,6 +86,36 @@ class LinkedResourceTest(unittest.TestCase):
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) n FROM linked_resources').fetchone()['n'], 1)
 
+    def test_unchanged_recheck_does_not_repeat_completed_attachment(self):
+        register_link(self.repo, 'source', self.origin, self.parent, self.url)
+        fetch = self.queue.claim(['document_links'])
+        store_linked_resource(self.repo, fetch, self.document); self.queue.finish(fetch)
+        attach = self.queue.claim(['document_link_attach']); self.queue.finish(attach)
+        with self.repo.connection() as db:
+            db.execute('UPDATE linked_resources SET checked_at=0')
+        register_link(self.repo, 'source', self.origin, self.parent, self.url)
+        fetch = self.queue.claim(['document_links'])
+        store_linked_resource(self.repo, fetch, self.document); self.queue.finish(fetch)
+        self.assertIsNone(self.queue.claim(['document_link_attach']))
+        register_link(self.repo, 'source', self.origin, self.parent, self.url)
+        self.assertIsNone(self.queue.claim(['document_link_attach']))
+
+    def test_changed_bytes_queue_attachment_while_previous_version_is_running(self):
+        register_link(self.repo, 'source', self.origin, self.parent, self.url)
+        fetch = self.queue.claim(['document_links'])
+        store_linked_resource(self.repo, fetch, self.document); self.queue.finish(fetch)
+        previous = self.queue.claim(['document_link_attach'])
+        with self.repo.connection() as db:
+            db.execute('UPDATE linked_resources SET checked_at=0')
+        register_link(self.repo, 'source', self.origin, self.parent, self.url)
+        fetch = self.queue.claim(['document_links'])
+        updated = {**self.document, 'archive_key': 'source/' + 'b' * 64, 'sha256': 'b' * 64}
+        store_linked_resource(self.repo, fetch, updated); self.queue.finish(fetch)
+        current = self.queue.claim(['document_link_attach'])
+        self.assertNotEqual(previous['job_key'], current['job_key'])
+        self.assertEqual(attachment_resource(self.repo, current)[1]['archive_key'], updated['archive_key'])
+        self.assertEqual(self.queue.get(previous['job_key'])['lease_token'], previous['lease_token'])
+
     def test_shared_download_preserves_attachment_source(self):
         register_link(self.repo, 'source', self.origin, self.parent, self.url)
         register_link(self.repo, 'other-source', {**self.origin, 'id': 4}, self.parent, self.url)
