@@ -89,7 +89,8 @@ def validate_record_reader(config):
     if not {'record', 'link'} <= config.keys() or config.get('kind', 'unresolved') not in KINDS:
         raise ValueError('Record reader needs a record boundary and primary link')
     fields = config.get('fields', {})
-    if not isinstance(fields, dict) or set(fields) - {'title', 'institution', 'published_at', 'notice_id', 'status_text'}:
+    if not isinstance(fields, dict) or set(fields) - {'title', 'institution', 'published_at', 'notice_id', 'status_text',
+            'institution_id', 'jurisdiction', 'branch', 'state', 'municipality_id', 'publisher_role'}:
         raise ValueError('Invalid record metadata fields')
     selectors = [config['record'], config['link'], *fields.values()]
     selectors += [config[key] for key in ('end', 'empty') if key in config]
@@ -133,6 +134,8 @@ def _record(node, config, url):
             'institution': fields.get('institution'), 'published_at': _published_date(fields.get('published_at')),
             'excerpt': _text(node), 'page': None, 'contest_metadata': metadata,
             'observed_links': links, 'source_record_url': url,
+            'authority_claim': {key: fields[key] for key in ('institution_id', 'jurisdiction', 'branch', 'state', 'municipality_id', 'publisher_role')
+                                if fields.get(key) is not None},
             'field_evidence': {key: {'selector': config['fields'][key], 'literal': value}
                                for key, value in fields.items() if value is not None}}
 
@@ -172,7 +175,9 @@ def parse_record_listing(body, source, url):
         raise ValueError('Nested listing record boundaries are ambiguous')
     records = [_record(item, config, url) for item in containers]
     for record in records:
-        if not permitted_listing(source, record['url']):
+        from .banks import public_url
+        permitted = public_url(record['url']) if source['config'].get('authority_directory') else permitted_listing(source, record['url'])
+        if not permitted:
             raise ValueError('Primary record URL is outside its publisher namespace')
     next_links = [urljoin(url, item.attrs['href']) for item in nodes if item.tag == 'a'
                   and 'next' in item.attrs.get('rel', '').split() and item.attrs.get('href')]

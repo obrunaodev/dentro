@@ -111,6 +111,9 @@ def main():
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('preview')
     commands.add_parser('schema')
+    channels = commands.add_parser('channels')
+    channels.add_argument('--after', default='')
+    channels.add_argument('--batch-size', type=int, default=100)
     apply = commands.add_parser('apply')
     apply.add_argument('--migration-id', required=True)
     apply.add_argument('--batch-size', type=int, default=100)
@@ -127,10 +130,15 @@ def main():
     else:
         repo = open_repository(directory, url)
         if args.command == 'schema':
-            result = {'schema_version': 1, 'activation': 'unchanged'}
+            with repo.connection() as db:
+                version = db.execute('SELECT MAX(version) FROM ingestion_schema_versions').fetchone()[0]
+            result = {'schema_version': version, 'activation': 'unchanged'}
         elif args.command == 'route':
             result = {'route_id': args.route_id, 'epoch': set_route(repo, args.route_id, args.mode,
                 args.expected_epoch, {'reason': args.reason})}
+        elif args.command == 'channels':
+            from .ingestion_registry import backfill_channels
+            result = backfill_channels(repo, args.after, args.batch_size)
         else:
             result = apply_batch(repo, args.migration_id, args.batch_size)
     print(json.dumps(result, ensure_ascii=False))

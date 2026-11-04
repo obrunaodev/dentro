@@ -1,7 +1,8 @@
 """Validate declarative source protocols at their user-input boundary."""
 import re
 
-_FIELDS = {'title', 'url', 'published_at', 'excerpt', 'institution', 'page', 'journal_id', 'document_url', 'contest_metadata', 'notice_id', 'status_text'}
+_FIELDS = {'title', 'url', 'published_at', 'excerpt', 'institution', 'page', 'journal_id', 'document_url', 'contest_metadata', 'notice_id', 'status_text',
+           'institution_id', 'jurisdiction', 'branch', 'state', 'municipality_id', 'publisher_role'}
 
 
 def _field_mapping(adapter, config):
@@ -142,10 +143,13 @@ def validate_config(adapter, config):
                'document', 'act_boundary', 'next_label', 'search_joiner', 'backfill', 'children_path',
                'search_mode', 'publication_links', 'date_partition', 'template_fields', 'public_session',
                'publication_markers', 'listing_tag', 'listing_class', 'form', 'record_reader',
-               'namespace_query', 'acquisition_terms', 'record_mapping'}
+               'namespace_query', 'acquisition_terms', 'record_mapping', 'authority_directory'}
     if set(config) - allowed:
         raise ValueError('Unknown adapter configuration field')
     _listing_mapping(config)
+    if 'authority_directory' in config and (config['authority_directory'] is not True
+            or not any(key in config for key in ('record_reader', 'record_mapping'))):
+        raise ValueError('Authority directories require typed contextual records')
     if 'record_mapping' in config:
         from .structured_records import validate_record_mapping
         validate_record_mapping(adapter, config['record_mapping'])

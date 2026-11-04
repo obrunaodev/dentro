@@ -203,7 +203,8 @@ def _mapped_row(row, source, listing_url):
     if not isinstance(result.get('url'), str):
         raise ValueError('Structured publication has no URL')
     result['url'] = urljoin(listing_url, result['url'])
-    if not permitted_listing(source, result['url']):
+    permitted = public_url(result['url']) if config.get('authority_directory') else permitted_listing(source, result['url'])
+    if not permitted:
         raise ValueError('Publication URL is outside configured source origins')
     for key in ('published_at', 'excerpt', 'institution'):
         result.setdefault(key, '' if key == 'excerpt' else None)

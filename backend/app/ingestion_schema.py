@@ -5,6 +5,8 @@ CREATE TABLE IF NOT EXISTS ingestion_schema_versions (
     version INTEGER PRIMARY KEY, description TEXT NOT NULL
 );
 INSERT INTO ingestion_schema_versions VALUES (1,'concurso ingestion contracts') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (2,'typed records and bounded inspection') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (3,'stable registry channels and independent coverage') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_routes (
     id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK(mode IN ('legacy','shadow','v2','paused')),
     epoch BIGINT NOT NULL CHECK(epoch>0), receipt TEXT NOT NULL, updated_at BIGINT NOT NULL
@@ -19,6 +21,26 @@ CREATE TABLE IF NOT EXISTS ingestion_channels (
 CREATE TABLE IF NOT EXISTS ingestion_channel_aliases (
     source_id TEXT PRIMARY KEY, channel_id TEXT NOT NULL REFERENCES ingestion_channels(id)
 );
+CREATE TABLE IF NOT EXISTS ingestion_reader_states (
+    channel_id TEXT PRIMARY KEY REFERENCES ingestion_channels(id),
+    reader_revision INTEGER NOT NULL CHECK(reader_revision>0),
+    state TEXT NOT NULL CHECK(state IN ('unconfigured','navigation_only','enumeration_ready','broken','unsupported')),
+    fingerprint TEXT NOT NULL, receipt TEXT NOT NULL, updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ingestion_coverage (
+    channel_id TEXT NOT NULL REFERENCES ingestion_channels(id), reader_revision INTEGER NOT NULL,
+    scope_hash TEXT NOT NULL, window_key TEXT NOT NULL,
+    stage TEXT NOT NULL CHECK(stage IN ('listing_enumeration','edition_indexing','candidate_processing')),
+    state TEXT NOT NULL CHECK(state IN ('unstarted','partial','bounded_complete','blocked')),
+    payload TEXT NOT NULL, updated_at BIGINT NOT NULL,
+    PRIMARY KEY(channel_id,reader_revision,scope_hash,window_key,stage)
+);
+CREATE TABLE IF NOT EXISTS ingestion_coverage_pages (
+    channel_id TEXT NOT NULL REFERENCES ingestion_channels(id), reader_revision INTEGER NOT NULL,
+    scope_hash TEXT NOT NULL, window_key TEXT NOT NULL, cursor_key TEXT NOT NULL,
+    next_key TEXT, state TEXT NOT NULL CHECK(state IN ('complete','blocked')), payload TEXT NOT NULL,
+    PRIMARY KEY(channel_id,reader_revision,scope_hash,window_key,cursor_key)
+);
 CREATE TABLE IF NOT EXISTS discovery_records (
     source_id TEXT NOT NULL, record_key TEXT NOT NULL, revision BIGINT NOT NULL CHECK(revision>0),
     kind TEXT NOT NULL CHECK(kind IN ('navigation','listing','contest_candidate','publication','attachment','unresolved')),
@@ -28,6 +50,16 @@ CREATE TABLE IF NOT EXISTS discovery_records (
     CHECK(kind NOT IN ('navigation','listing') OR workspace_id IS NULL)
 );
 CREATE INDEX IF NOT EXISTS discovery_record_work ON discovery_records(outcome,updated_at,source_id,record_key);
+CREATE TABLE IF NOT EXISTS discovery_record_versions (
+    source_id TEXT NOT NULL, record_key TEXT NOT NULL, revision BIGINT NOT NULL,
+    payload TEXT NOT NULL, created_at BIGINT NOT NULL,
+    PRIMARY KEY(source_id,record_key,revision)
+);
+CREATE TABLE IF NOT EXISTS ingestion_inspection_policy (
+    id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, payload TEXT NOT NULL
+);
+INSERT INTO ingestion_inspection_policy VALUES (1,1,
+    '{"page_fetches":5,"depth":2,"file_previews":2,"active_seconds":120}') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_resource_state (
     resource_key TEXT PRIMARY KEY REFERENCES linked_resources(resource_key),
     raw_revision BIGINT NOT NULL DEFAULT 0 CHECK(raw_revision>=0),

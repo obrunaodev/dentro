@@ -2,11 +2,13 @@
 import copy
 import json
 import time
+from contextlib import nullcontext
 from datetime import datetime, timezone
 
 from collectors.registry import validate_source
 from collectors.banks import public_url
 from .job_queue import verify_lease
+from .ingestion_registry import reader_status, synchronize_channel, validate_reader_result
 
 
 class RegistryNotInitialized(RuntimeError):
@@ -58,20 +60,21 @@ class SourceRegistry:
             raise ValueError('Invalid registry source')
         with self.repo.connection() as db:
             row = db.execute('SELECT payload,revision,next_check_at,authority_status FROM registry_sources WHERE id=?', (source_id,)).fetchone()
+            readiness = reader_status(db, source_id) if row else None
         return {**json.loads(row['payload']), 'revision': row['revision'], 'next_check_at': row['next_check_at'],
-                'authority_status': row['authority_status']} if row else None
+                'authority_status': row['authority_status'], 'reader': readiness} if row else None
 
-    def revise(self, entry, expected_revision, reason, next_check_at=0, lease=None):
+    def revise(self, entry, expected_revision, reason, next_check_at=0, lease=None, transaction=None):
         """Apply one checked revision atomically, rejecting outdated observations and expired workers."""
         entry = validate_entry(entry)
         if type(expected_revision) is not int or expected_revision < 1 or not isinstance(reason, str) or not reason:
             raise ValueError('Invalid registry revision')
         if type(next_check_at) is not int or next_check_at < 0:
             raise ValueError('Invalid registry verification time')
-        stored = {key: value for key, value in entry.items() if key not in ('revision', 'next_check_at')}
+        stored = {key: value for key, value in entry.items() if key not in ('revision', 'next_check_at', 'reader')}
         encoded, timestamp = json.dumps(stored, ensure_ascii=False), datetime.now(timezone.utc).isoformat()
-        with self.repo.connection() as db:
-            if not hasattr(db, 'raw'):
+        with (self.repo.connection() if transaction is None else nullcontext(transaction)) as db:
+            if transaction is None and not hasattr(db, 'raw'):
                 db.execute('BEGIN IMMEDIATE')
             if lease is not None:
                 verify_lease(db, lease)
@@ -83,6 +86,9 @@ class SourceRegistry:
                  geo['state'], geo['municipality_id'], entry.get('authority_status', 'seeded'), entry['id'], expected_revision)).fetchone()
             if row is None:
                 raise ValueError('Registry revision changed before verification completed')
+            synchronize_channel(db, entry)
+            if reason == 'protocol_sample_validation':
+                validate_reader_result(db, entry, entry['protocol_validation'])
             db.execute('INSERT INTO registry_source_revisions VALUES (?,?,?,?,?)',
                        (entry['id'], row['revision'], encoded, reason, timestamp))
 
@@ -104,6 +110,7 @@ class SourceRegistry:
                 ON CONFLICT(id) DO NOTHING RETURNING id''',
                 (entry['id'], entry['jurisdiction'], entry['branch'], geo['state'], geo['municipality_id'], entry['url'], encoded, now, 'pending')).fetchone()
             if row:
+                synchronize_channel(db, entry)
                 db.execute('INSERT INTO registry_source_revisions VALUES (?,?,?,?,?)', (entry['id'], 1, encoded, 'discovery', now))
                 db.execute('INSERT INTO source_validation_tasks(source_id) VALUES (?) ON CONFLICT(source_id) DO NOTHING', (entry['id'],))
         return row is not None

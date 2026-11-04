@@ -26,8 +26,10 @@ def resource_manifest(result):
     for page in batch.get('pages', []):
         observe(page, '', 'listing')
     for publication in result['observations']:
-        observe(publication, '', 'publication')
-        if result.get('metadata_only') and publication.get('admission', {}).get('action') != 'exclude':
+        kind = 'listing' if publication.get('record_type') in ('navigation', 'listing') else 'publication'
+        observe(publication, '', kind)
+        if (result.get('metadata_only') and 'record_type' not in publication
+                and publication.get('admission', {}).get('action') != 'exclude'):
             observe({'url': publication.get('document_url', publication['url'])}, publication['url'], 'document')
         for child in publication.get('document_inventory', []):
             observe(child, child.get('discovered_from', publication['url']), child.get('kind', 'document'))
@@ -76,6 +78,8 @@ def record_candidates(db, source_id, observations, run_id, checked_at):
     instant = int(clock.timestamp())
     stored_clock = LocalRepository._json_field(db, 'contest_candidates.payload', 'source_checked_at')
     for observation in observations:
+        if 'record_type' in observation:
+            continue
         decision = observation.get('admission')
         if decision is None:
             decision = candidate_decision(source_id, observation)

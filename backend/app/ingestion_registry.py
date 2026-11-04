@@ -1,0 +1,170 @@
+"""Track reader readiness and coverage against stable existing-registry identities."""
+import json
+import time
+
+from .ingestion_storage import encode, identifier, identity
+
+READER_STATES = ('unconfigured', 'navigation_only', 'enumeration_ready', 'broken', 'unsupported')
+
+
+def synchronize_channel(db, entry):
+    """Retain a channel and old source aliases when its evidenced endpoint or reader changes."""
+    source_id = identifier(entry['id'])
+    channel_id = 'channel:' + identity({'registry_source': source_id})
+    from collectors.registry import validate_source
+    definition = validate_source(entry['definition']) if entry.get('definition') is not None else None
+    fingerprint = _reader_fingerprint(definition)
+    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    if hasattr(db, 'raw'):
+        db.execute('SELECT pg_advisory_xact_lock(hashtext(?))', ('channel:' + source_id,))
+    previous = db.execute('SELECT * FROM ingestion_reader_states WHERE channel_id=?' + suffix, (channel_id,)).fetchone()
+    changed = previous is not None and previous['fingerprint'] != fingerprint
+    revision = 1 if previous is None else previous['reader_revision'] + int(changed)
+    payload = {'registry_source_id': source_id, 'url': entry['url'], 'geography': entry['geography'],
+               'jurisdiction': entry['jurisdiction'], 'branch': entry['branch'], 'role': entry['kind']}
+    db.execute('''INSERT INTO ingestion_channels(id,payload,reader_revision) VALUES (?,?,?)
+        ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,reader_revision=excluded.reader_revision''',
+        (channel_id, encode(payload), revision))
+    aliases = {source_id}
+    if definition is not None:
+        aliases.add(identifier(definition['id']))
+    for alias in sorted(aliases):
+        existing = db.execute('SELECT channel_id FROM ingestion_channel_aliases WHERE source_id=?', (alias,)).fetchone()
+        if existing is not None and existing['channel_id'] != channel_id:
+            raise ValueError('Source alias has conflicting registry channel ownership')
+        db.execute('INSERT INTO ingestion_channel_aliases VALUES (?,?) ON CONFLICT DO NOTHING', (alias, channel_id))
+    if previous is None or changed:
+        db.execute('''INSERT INTO ingestion_reader_states VALUES (?,?,?,?,?,?)
+            ON CONFLICT(channel_id) DO UPDATE SET reader_revision=excluded.reader_revision,state=excluded.state,
+            fingerprint=excluded.fingerprint,receipt=excluded.receipt,updated_at=excluded.updated_at''',
+            (channel_id, revision, 'unconfigured', fingerprint, encode({'reason': 'reader_requires_validation'}), int(time.time())))
+    return channel_id, revision
+
+
+def reader_status(db, source_id):
+    """Read separate technical readiness without changing publisher authority."""
+    identifier(source_id)
+    row = db.execute('''SELECT r.* FROM ingestion_channel_aliases a JOIN ingestion_reader_states r
+        ON r.channel_id=a.channel_id WHERE a.source_id=?''', (source_id,)).fetchone()
+    if row is None:
+        return {'state': 'unconfigured', 'channel_id': None, 'reader_revision': None, 'receipt': {}}
+    return {**dict(row), 'receipt': json.loads(row['receipt'])}
+
+
+def _reader_fingerprint(definition):
+    return identity({'recipe': None if definition is None else {key: value for key, value in definition.items()
+        if key not in ('id', 'label', 'enabled', 'registry_id', 'research_context')}})
+
+
+def bind_observed_channel(db, source_id, definition):
+    """Bind account-derived source aliases only to the matching current registry recipe."""
+    from collectors.registry import validate_source
+    if not isinstance(definition, dict) or 'registry_id' not in definition:
+        return
+    row = db.execute('SELECT payload FROM registry_sources WHERE id=?', (definition['registry_id'],)).fetchone()
+    if row is None:
+        return
+    synchronize_channel(db, json.loads(row['payload']))
+    current = reader_status(db, definition['registry_id'])
+    if current['fingerprint'] != _reader_fingerprint(validate_source(definition)):
+        return
+    old = db.execute('SELECT channel_id FROM ingestion_channel_aliases WHERE source_id=?', (source_id,)).fetchone()
+    if old is not None and old['channel_id'] != current['channel_id']:
+        raise ValueError('Observed source alias has conflicting channel ownership')
+    db.execute('INSERT INTO ingestion_channel_aliases VALUES (?,?) ON CONFLICT DO NOTHING', (source_id, current['channel_id']))
+
+
+def validate_reader_result(db, entry, result):
+    """Record a probe result; a readable PDF or navigation page cannot prove enumeration."""
+    if not isinstance(result, dict) or not isinstance(result.get('status'), str):
+        raise ValueError('Invalid reader validation result')
+    channel, revision = synchronize_channel(db, entry)
+    definition = entry.get('definition')
+    typed = definition is not None and any(key in definition['config'] for key in ('record_reader', 'record_mapping'))
+    if result['status'] in ('blocked', 'needs_ocr'):
+        state = 'broken'
+    elif result['status'] in ('unsupported', 'document_only'):
+        state = 'unsupported'
+    elif typed and result.get('enumeration_verified') is True:
+        state = 'enumeration_ready'
+    elif result['status'] in ('sample_validated', 'navigation_validated'):
+        state = 'navigation_only'
+    else:
+        state = 'unconfigured'
+    db.execute('UPDATE ingestion_reader_states SET state=?,receipt=?,updated_at=? WHERE channel_id=? AND reader_revision=?',
+               (state, encode(result), int(time.time()), channel, revision))
+    return state
+
+
+def retain_listing_coverage(db, run):
+    """Retain page receipts separately from edition indexing and candidate processing."""
+    source = identifier(run['source'])
+    bind_observed_channel(db, source, run.get('source_definition'))
+    reader = reader_status(db, source)
+    if reader['channel_id'] is None:
+        return
+    batch = run.get('search_batch')
+    if not isinstance(batch, dict) or 'requested_window' not in batch:
+        return
+    definition = run['source_definition']
+    scope = identity({'geography': definition['geography'], 'context': definition.get('research_context', {})})
+    window = encode(batch['requested_window'])
+    keys = (reader['channel_id'], reader['reader_revision'], scope, window)
+    for page in batch['pages']:
+        request = page.get('request_cursor')
+        if request is None:
+            continue
+        following = page['next_cursor']
+        terminal = page.get('exhaustion') in ('explicit_end', 'reconciled_total')
+        valid = following is not None and _cursor_key(following) != _cursor_key(request) or following is None and terminal
+        db.execute('''INSERT INTO ingestion_coverage_pages VALUES (?,?,?,?,?,?,?,?)
+            ON CONFLICT(channel_id,reader_revision,scope_hash,window_key,cursor_key) DO UPDATE SET
+            next_key=excluded.next_key,state=excluded.state,payload=excluded.payload''',
+            (*keys, _cursor_key(request), _cursor_key(following) if following is not None else None,
+             'complete' if valid else 'blocked', encode(page)))
+    first = {'start_date': batch['requested_window']['from_date'], 'end_date': batch['requested_window']['to_date'],
+             'page': definition['config'].get('pagination', {}).get('start', 1)}
+    if definition['config'].get('date_partition') == 'day':
+        first['publication_date'] = first['start_date']
+    state, counts = _coverage_chain(db, keys, _cursor_key(first))
+    if reader['state'] != 'enumeration_ready' or batch.get('failure'):
+        state = 'blocked'
+    payload = {'latest_batch': batch, 'chain': counts, 'reader_state': reader['state'], 'national_coverage_verified': False}
+    db.execute('''INSERT INTO ingestion_coverage VALUES (?,?,?,?,?,?,?,?)
+        ON CONFLICT(channel_id,reader_revision,scope_hash,window_key,stage) DO UPDATE SET
+        state=excluded.state,payload=excluded.payload,updated_at=excluded.updated_at''',
+        (reader['channel_id'], reader['reader_revision'], scope, window, 'listing_enumeration',
+         state, encode(payload), int(time.time())))
+
+
+def _cursor_key(cursor):
+    return identity({key: value for key, value in cursor.items()
+        if key not in ('source', 'listing_cache', 'previous_page_sha256')})
+
+
+def _coverage_chain(db, keys, current):
+    seen = set()
+    while current is not None and len(seen) < 5000:
+        if current in seen:
+            return 'blocked', {'pages': len(seen), 'reason': 'repeated_cursor'}
+        seen.add(current)
+        row = db.execute('''SELECT next_key,state FROM ingestion_coverage_pages WHERE
+            channel_id=? AND reader_revision=? AND scope_hash=? AND window_key=? AND cursor_key=?''', (*keys, current)).fetchone()
+        if row is None:
+            return 'partial', {'pages': len(seen) - 1, 'reason': 'missing_continuation_receipt'}
+        if row['state'] == 'blocked':
+            return 'blocked', {'pages': len(seen) - 1, 'reason': 'reader_did_not_prove_continuation'}
+        current = row['next_key']
+    return ('bounded_complete' if current is None else 'partial'), {'pages': len(seen), 'reason': None if current is None else 'coverage_chain_budget'}
+
+
+def backfill_channels(repo, after='', limit=100):
+    """Backfill existing registry aliases in bounded keyset batches without activating readers."""
+    from .ingestion_storage import transaction
+    if not isinstance(after, str) or type(limit) is not int or not 1 <= limit <= 1000:
+        raise ValueError('Invalid channel backfill cursor')
+    with transaction(repo) as db:
+        rows = db.execute('SELECT id,payload FROM registry_sources WHERE id>? ORDER BY id LIMIT ?', (after, limit)).fetchall()
+        for row in rows:
+            synchronize_channel(db, json.loads(row['payload']))
+    return {'after': rows[-1]['id'] if rows else after, 'processed': len(rows), 'complete': len(rows) < limit}

@@ -684,10 +684,10 @@ class LocalRepository:
         observations = [recover_publication_context(self, item) for item in result['observations']]
         if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
             from .pdf_refresh import refresh_pdf_text
-            observations = [{**item, 'documents': [refresh_pdf_text(doc, repo=self)
+            observations = [item if 'record_type' in item else {**item, 'documents': [refresh_pdf_text(doc, repo=self)
                 if doc.get('archive_key') and (not result.get('extraction_archive_key')
                     or doc['archive_key'] == result['extraction_archive_key']) else doc for doc in item.get('documents', [])]} for item in observations]
-        result = {**result, 'observations': [
+        result = {**result, 'observations': [item if 'record_type' in item else
             {**item, 'assessment': assess_observation(source_id, item)} for item in observations]}
         run_id = self._persist_source_run(source_id, result, expected_checkpoint, checkpoint_source_id, job_lease)
         self._materialize_source_run(run_id, job_lease)
@@ -750,6 +750,10 @@ class LocalRepository:
                 for item in retained:
                     inserted = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING rowid AS id',
                                           (run_id, encode_source_record(item))).fetchone()
+                    if 'record_type' in item:
+                        from .ingestion_discovery import retain_record
+                        retain_record(db, source_id, item)
+                        continue
                     if os.environ.get('DENTRO_CONTEST_FIRST') == '1':
                         from .contest_workspaces import record_workspace
                         record_workspace(db, source_id, {**item, 'id': inserted['id']})
@@ -770,7 +774,13 @@ class LocalRepository:
             else:
                 db.executemany('INSERT INTO source_observations(run_id,payload) VALUES (?,?)',
                                [(run_id, encode_source_record(item)) for item in retained])
+                for item in retained:
+                    if 'record_type' in item:
+                        from .ingestion_discovery import retain_record
+                        retain_record(db, source_id, item)
             if not reclassification:
+                from .ingestion_registry import retain_listing_coverage
+                retain_listing_coverage(db, {**result, 'source': source_id})
                 self._record_document_versions(db, source_id, result, run_id)
                 self._record_document_retries(db, source_id, result, run_id)
                 self._advance_source_progress(db, source_id, result, expected_checkpoint, checkpoint_source_id, run_id)
@@ -803,13 +813,14 @@ class LocalRepository:
         source_id = row['source_id']
         result = {**summary, 'source': source_id, 'status': row['status'], 'checked_at': row['checked_at'],
                   'observations': self.source_observations(run_id)}
+        result['observations'] = [item for item in result['observations'] if 'record_type' not in item]
         if result['status'] in ('success', 'partial'):
             from .extraction_jobs import register_documents
             from .publication_sources import discover_publication_institutions
             register_documents(self, result['observations'], job_lease)
             discover_publication_institutions(self, result, job_lease)
             decisions = []
-            for observation in self.source_observations(run_id):
+            for observation in result['observations']:
                 candidate = automatic_opportunity(source_id, observation)
                 if candidate is not None:
                     self.put_reviewed_opportunity(candidate, automatic=True, job_lease=job_lease)

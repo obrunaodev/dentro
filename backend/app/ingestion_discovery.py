@@ -1,0 +1,93 @@
+"""Retain typed records and durable inspection budgets independently of document processing."""
+import json
+import time
+
+from collectors.listing_records import KINDS
+from collectors.banks import public_url
+from .ingestion_routes import RouteChanged, guard_routes
+from .ingestion_storage import encode, identifier, transaction
+from .job_queue import verify_lease
+
+SEMANTIC_FIELDS = ('record_key', 'record_type', 'record_locator', 'title', 'url', 'institution',
+                   'published_at', 'excerpt', 'contest_metadata', 'observed_links', 'field_evidence', 'authority_claim')
+
+
+def retain_record(db, source_id, item):
+    """Persist one revision without resetting its budget for new fetch clocks or archive paths."""
+    identifier(source_id)
+    if not isinstance(item, dict) or item.get('record_type') not in KINDS:
+        raise ValueError('Invalid typed discovery record')
+    if not public_url(item.get('url')) or not isinstance(item.get('title'), str) or not item['title'].strip():
+        raise ValueError('Discovery record requires a public URL and title')
+    key = identifier(item.get('record_key'))
+    semantic = {name: item[name] for name in SEMANTIC_FIELDS if name in item}
+    encoded = encode({**semantic, **{name: item[name] for name in ('listing_evidence', 'source_record_url') if name in item}})
+    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    # Serialize first insertion too; there is no row to lock on the first observation.
+    if hasattr(db, 'raw'):
+        import hashlib
+        lock = int.from_bytes(hashlib.sha256((source_id + ':' + key).encode()).digest()[:8], 'big', signed=True)
+        db.execute('SELECT pg_advisory_xact_lock(?)', (lock,))
+    old = db.execute('SELECT revision,payload FROM discovery_records WHERE source_id=? AND record_key=?' + suffix,
+                     (source_id, key)).fetchone()
+    if old is not None:
+        previous = json.loads(old['payload'])
+        if {name: previous[name] for name in SEMANTIC_FIELDS if name in previous} == semantic:
+            return old['revision']
+    revision = 1 if old is None else old['revision'] + 1
+    policy = db.execute('SELECT revision FROM ingestion_inspection_policy WHERE id=1').fetchone()['revision']
+    budget = {'page_fetches': 0, 'file_previews': 0, 'depth': 0, 'active_seconds': 0, 'policy_revision': policy}
+    outcome = 'enumerated' if item['record_type'] in ('navigation', 'listing') else 'needs_inspection'
+    now = int(time.time())
+    db.execute('''INSERT INTO discovery_records
+        (source_id,record_key,revision,kind,payload,outcome,budget,updated_at) VALUES (?,?,?,?,?,?,?,?)
+        ON CONFLICT(source_id,record_key) DO UPDATE SET revision=excluded.revision,kind=excluded.kind,
+        payload=excluded.payload,outcome=excluded.outcome,budget=excluded.budget,workspace_id=NULL,updated_at=excluded.updated_at''',
+        (source_id, key, revision, item['record_type'], encoded, outcome, encode(budget), now))
+    db.execute('INSERT INTO discovery_record_versions VALUES (?,?,?,?,?)', (source_id, key, revision, encoded, now))
+    return revision
+
+
+def reserve_inspection(repo, job, record_key, revision, increments):
+    """Reserve bounded work before I/O, keeping spent budgets across retries and restarts."""
+    identifier(record_key)
+    if type(revision) is not int or revision < 1 or not isinstance(increments, dict) or not increments:
+        raise ValueError('Invalid inspection reservation')
+    if set(increments) - {'page_fetches', 'file_previews', 'depth', 'active_seconds'} or any(
+            type(value) is not int or value < 0 for value in increments.values()):
+        raise ValueError('Invalid inspection budget counters')
+    if (not isinstance(job, dict) or job.get('kind') != 'ingestion_inspection'
+            or not isinstance(job.get('payload'), dict)):
+        raise ValueError('Invalid inspection job')
+    if (type(job['payload'].get('record_revision')) is not int or job['payload'].get('record_key') != record_key
+            or job['payload']['record_revision'] != revision):
+        raise RouteChanged('Inspection request does not match its pinned record revision')
+    source = identifier(job['payload'].get('source_id'))
+    with transaction(repo) as db:
+        guard_routes(db, job['kind'], job['payload'])
+        suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        row = db.execute('SELECT * FROM discovery_records WHERE source_id=? AND record_key=?' + suffix,
+                         (source, record_key)).fetchone()
+        verify_lease(db, job)
+        if row is None or row['revision'] != revision:
+            raise RouteChanged('Inspection record revision changed')
+        if row['kind'] in ('navigation', 'listing'):
+            raise ValueError('Navigation belongs to enumeration, not concurso document inspection')
+        budget = json.loads(row['budget'])
+        if row['outcome'] != 'needs_inspection':
+            return {'allowed': False, 'budget': budget, 'reason': 'record_not_pending_inspection'}
+        policy = db.execute('SELECT revision,payload FROM ingestion_inspection_policy WHERE id=1').fetchone()
+        limits = json.loads(policy['payload'])
+        if set(limits) != {'page_fetches', 'file_previews', 'depth', 'active_seconds'} or any(
+                type(value) is not int or value < 0 for value in limits.values()):
+            raise ValueError('Invalid persisted inspection policy')
+        if budget['policy_revision'] != policy['revision']:
+            raise ValueError('Inspection budget requires an explicit policy migration')
+        proposed = {**budget, **{name: max(value, budget[name]) if name == 'depth' else budget[name] + value
+                                for name, value in increments.items()}}
+        allowed = all(proposed[name] <= limit for name, limit in limits.items())
+        db.execute('UPDATE discovery_records SET budget=?,outcome=?,updated_at=? WHERE source_id=? AND record_key=?',
+            (encode(proposed if allowed else budget), 'needs_inspection' if allowed else 'inspection_incomplete',
+             int(time.time()), source, record_key))
+    return {'allowed': allowed, 'budget': proposed if allowed else budget,
+            'reason': None if allowed else 'inspection_budget_exhausted'}

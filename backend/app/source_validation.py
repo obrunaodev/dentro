@@ -111,13 +111,22 @@ def _probe_configured(entry, policy, coverage, result):
         raise ValueError('Reader template does not match publisher scope')
     context = entry.get('reader_research', {'states': [], 'search_terms': [], 'role_terms': []})
     batch = collect_target({**template, 'research_context': context}, document_limit=0,
-                           page_limit=policy['max_pages'], lookback_days=7, force_refresh=True)
+                           page_limit=policy['max_pages'], lookback_days=7, force_refresh=True, inventory_only=True)
     if batch['status'] == 'failed':
         raise ValueError(batch['limitation'])
     result['pages'] = batch['search_batch']['pages']
     for page in list(result['pages']):
         result['pages'].extend(page.get('request_evidence', []))
     result['listing_url'] = batch['url']
+    if any(key in template['config'] for key in ('record_reader', 'record_mapping')):
+        verified = bool(result['pages']) and all('raw_rows' in page for page in result['pages']) and not batch['search_batch'].get('failure')
+        result.update(status='sample_validated' if verified else 'blocked',
+                      reason='typed_listing_verified' if verified else 'typed_listing_incomplete',
+                      enumeration_verified=verified, document_extraction_verified=False,
+                      listing_receipt=batch['search_batch'])
+        if verified:
+            entry['proposed_definition'] = template
+        return
     _configured_samples(batch, template, policy, coverage, result)
     if any(sample['status'] == 'readable' for sample in result['samples']):
         result.update(status='sample_validated', reason='configured_publication_readable')

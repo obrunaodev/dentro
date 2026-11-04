@@ -161,8 +161,11 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
         if result is None:
             queue.cancel(job)
             return 'cancelled'
-        failed = isinstance(result, dict) and result.get('status') == 'failed'
-        error = ('Extraction made no readable-page progress' if job['kind'] == 'extraction' else 'Collection failed') if failed else None
+        reader_reason = result.get('search_batch', {}).get('blocked') if isinstance(result, dict) else None
+        blocked_reader = reader_reason in ('pagination_unproven', 'publisher_date_filter_mismatch')
+        failed = isinstance(result, dict) and (result.get('status') == 'failed' or blocked_reader)
+        error = ('Reader cannot prove listing coverage: ' + reader_reason if blocked_reader else
+                 'Extraction made no readable-page progress' if job['kind'] == 'extraction' else 'Collection failed') if failed else None
         queue.finish(job, error)
         return 'retry' if failed else 'succeeded'
     except RouteChanged as error:
