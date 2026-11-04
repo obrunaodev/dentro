@@ -20,7 +20,8 @@ from .source_agent import assess_source
 from .source_repair import repair_source
 from .source_validation import validate_candidate
 from .coverage_worker import check_source
-from .job_queue import JobQueue, LeaseLost
+from .job_queue import Acknowledged, JobQueue, LeaseLost, verify_lease
+from .ingestion_routes import RouteChanged
 from .postgres import open_repository
 from .scheduler import _run_source, run_backfill_once, run_history_due, backfill_needs_extension
 from .catalog_projection import request_snapshot, project_catalog, publish_catalog, ProjectionSuperseded, enabled
@@ -143,6 +144,8 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
     heartbeat = threading.Thread(target=_heartbeat, args=(queue, job, stopping, lease_seconds), daemon=True)
     heartbeat.start()
     try:
+        with repo.connection() as db:
+            verify_lease(db, job)
         if job['kind'] in ('collection', 'history', 'document_links', 'contest_download') and os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
             from .storage_pressure import collection_pressure
             pressure = collection_pressure(repo, contest_only=os.environ.get('DENTRO_CONTEST_FIRST') == '1' and job['kind'] != 'document_links')
@@ -153,6 +156,8 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
                 and job['kind'] in ('extraction', 'catalog_extraction')):
             check_layout_capacity(repo)
         result = execute_job(repo, job, snapshot_path, collector)
+        if isinstance(result, Acknowledged):
+            return result.outcome
         if result is None:
             queue.cancel(job)
             return 'cancelled'
@@ -160,6 +165,12 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
         error = ('Extraction made no readable-page progress' if job['kind'] == 'extraction' else 'Collection failed') if failed else None
         queue.finish(job, error)
         return 'retry' if failed else 'succeeded'
+    except RouteChanged as error:
+        try:
+            queue.cancel_superseded(job, str(error))
+            return 'superseded'
+        except LeaseLost:
+            return 'lease_lost'
     except LeaseLost:
         return 'lease_lost'
     except (PublicationLinkRejected, FetchUnavailable) as error:
@@ -181,7 +192,6 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
                 if parts.get(str(error.page), 1) < 4 and job['attempts'] < job['max_attempts']:
                     parts = {**parts, str(error.page): parts.get(str(error.page), 1) * 2}
                     with repo.connection() as db:
-                        from .job_queue import verify_lease
                         verify_lease(db, job)
                         db.execute('UPDATE worker_jobs SET payload=? WHERE id=?',
                             (json.dumps({**job['payload'], 'vision_parts': parts}), job['id']))

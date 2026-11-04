@@ -1,0 +1,127 @@
+"""Additive storage for versioned discovery and fenced ingestion work."""
+
+SCHEMA = '''
+CREATE TABLE IF NOT EXISTS ingestion_schema_versions (
+    version INTEGER PRIMARY KEY, description TEXT NOT NULL
+);
+INSERT INTO ingestion_schema_versions VALUES (1,'concurso ingestion contracts') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_routes (
+    id TEXT PRIMARY KEY, mode TEXT NOT NULL CHECK(mode IN ('legacy','shadow','v2','paused')),
+    epoch BIGINT NOT NULL CHECK(epoch>0), receipt TEXT NOT NULL, updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ingestion_organizations (
+    id TEXT PRIMARY KEY, payload TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ingestion_channels (
+    id TEXT PRIMARY KEY, organization_id TEXT REFERENCES ingestion_organizations(id),
+    payload TEXT NOT NULL, reader_revision INTEGER NOT NULL CHECK(reader_revision>0)
+);
+CREATE TABLE IF NOT EXISTS ingestion_channel_aliases (
+    source_id TEXT PRIMARY KEY, channel_id TEXT NOT NULL REFERENCES ingestion_channels(id)
+);
+CREATE TABLE IF NOT EXISTS discovery_records (
+    source_id TEXT NOT NULL, record_key TEXT NOT NULL, revision BIGINT NOT NULL CHECK(revision>0),
+    kind TEXT NOT NULL CHECK(kind IN ('navigation','listing','contest_candidate','publication','attachment','unresolved')),
+    payload TEXT NOT NULL, outcome TEXT NOT NULL, budget TEXT NOT NULL,
+    workspace_id TEXT REFERENCES contest_workspaces(id), updated_at BIGINT NOT NULL,
+    PRIMARY KEY(source_id,record_key),
+    CHECK(kind NOT IN ('navigation','listing') OR workspace_id IS NULL)
+);
+CREATE INDEX IF NOT EXISTS discovery_record_work ON discovery_records(outcome,updated_at,source_id,record_key);
+CREATE TABLE IF NOT EXISTS ingestion_resource_state (
+    resource_key TEXT PRIMARY KEY REFERENCES linked_resources(resource_key),
+    raw_revision BIGINT NOT NULL DEFAULT 0 CHECK(raw_revision>=0),
+    semantic_generation BIGINT NOT NULL DEFAULT 0 CHECK(semantic_generation>=0),
+    desired_fetch BIGINT NOT NULL DEFAULT 0, completed_fetch BIGINT NOT NULL DEFAULT 0,
+    freshness_floor BIGINT NOT NULL DEFAULT 0, checked_at BIGINT NOT NULL DEFAULT 0,
+    fetch_input TEXT NOT NULL DEFAULT '{}', CHECK(desired_fetch>=completed_fetch)
+);
+CREATE TABLE IF NOT EXISTS resource_versions (
+    resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key), revision BIGINT NOT NULL CHECK(revision>0),
+    digest TEXT NOT NULL, archive_key TEXT NOT NULL, media_type TEXT NOT NULL,
+    payload TEXT NOT NULL, created_at BIGINT NOT NULL, PRIMARY KEY(resource_key,revision)
+);
+CREATE INDEX IF NOT EXISTS resource_version_digest ON resource_versions(digest,resource_key,revision);
+CREATE TABLE IF NOT EXISTS resource_semantics (
+    resource_key TEXT NOT NULL, generation BIGINT NOT NULL CHECK(generation>0),
+    raw_revision BIGINT NOT NULL, fingerprint TEXT NOT NULL, policy_version INTEGER NOT NULL CHECK(policy_version>0),
+    payload TEXT NOT NULL, PRIMARY KEY(resource_key,generation),
+    FOREIGN KEY(resource_key,raw_revision) REFERENCES resource_versions(resource_key,revision)
+);
+CREATE TABLE IF NOT EXISTS contest_resources (
+    id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id),
+    resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key), unit_key TEXT NOT NULL,
+    desired_generation BIGINT NOT NULL DEFAULT 0, applied_generation BIGINT NOT NULL DEFAULT 0,
+    desired_input TEXT NOT NULL, input_fingerprint TEXT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('idle','ready','running','waiting','failed','suppressed')),
+    attempts INTEGER NOT NULL DEFAULT 0, max_attempts INTEGER NOT NULL DEFAULT 5 CHECK(max_attempts BETWEEN 1 AND 20),
+    result TEXT, reason TEXT, updated_at BIGINT NOT NULL,
+    UNIQUE(workspace_id,resource_key,unit_key), CHECK(desired_generation>=applied_generation)
+);
+CREATE INDEX IF NOT EXISTS contest_resource_dirty ON contest_resources(state,updated_at,id);
+CREATE TABLE IF NOT EXISTS resource_provenance (
+    association_id TEXT NOT NULL REFERENCES contest_resources(id), edge_key TEXT NOT NULL,
+    payload TEXT NOT NULL, PRIMARY KEY(association_id,edge_key)
+);
+CREATE TABLE IF NOT EXISTS ingestion_executions (
+    id TEXT PRIMARY KEY, association_id TEXT NOT NULL REFERENCES contest_resources(id),
+    generation BIGINT NOT NULL, job_id TEXT NOT NULL REFERENCES worker_jobs(id), lease_token TEXT NOT NULL,
+    input TEXT NOT NULL, routes TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('running','applied','superseded','failed')),
+    created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ingestion_fetch_executions (
+    id TEXT PRIMARY KEY, resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key),
+    generation BIGINT NOT NULL, job_id TEXT NOT NULL REFERENCES worker_jobs(id), lease_token TEXT NOT NULL,
+    input TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('running','applied','superseded')),
+    created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ingestion_applications (
+    association_id TEXT NOT NULL REFERENCES contest_resources(id), generation BIGINT NOT NULL,
+    result TEXT NOT NULL, created_at BIGINT NOT NULL, PRIMARY KEY(association_id,generation)
+);
+CREATE TABLE IF NOT EXISTS ingestion_projection_requests (
+    workspace_id TEXT PRIMARY KEY REFERENCES contest_workspaces(id),
+    desired_generation BIGINT NOT NULL, applied_generation BIGINT NOT NULL DEFAULT 0,
+    CHECK(desired_generation>=applied_generation)
+);
+CREATE TABLE IF NOT EXISTS resource_link_scans (
+    scan_key TEXT PRIMARY KEY, resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key),
+    semantic_generation BIGINT NOT NULL, context TEXT NOT NULL, policy_version INTEGER NOT NULL,
+    cursor TEXT, state TEXT NOT NULL CHECK(state IN ('ready','running','complete','blocked'))
+);
+CREATE TABLE IF NOT EXISTS gazette_indexing (
+    id TEXT PRIMARY KEY, resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key),
+    raw_revision BIGINT NOT NULL, policy_version INTEGER NOT NULL, partition_key TEXT NOT NULL,
+    payload TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('ready','running','partial','complete','blocked')),
+    UNIQUE(resource_key,raw_revision,policy_version,partition_key)
+);
+CREATE TABLE IF NOT EXISTS ingestion_processing_policy (
+    id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, payload TEXT NOT NULL
+);
+INSERT INTO ingestion_processing_policy VALUES (1,1,
+    '{"preview_pages":1,"preview_seconds":30,"native_pages":8,"layout_pages":2,"batch_seconds":120,"termination_grace":10,"slots":2}')
+    ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_subjects (
+    id TEXT PRIMARY KEY, kind TEXT NOT NULL CHECK(kind IN ('workspace','gazette','inspection')),
+    reference_id TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('ready','running','waiting','finished','failed')),
+    ready_order BIGINT NOT NULL, payload TEXT NOT NULL, reason TEXT,
+    UNIQUE(kind,reference_id)
+);
+CREATE INDEX IF NOT EXISTS ingestion_subject_ready ON ingestion_subjects(state,ready_order,id);
+CREATE TABLE IF NOT EXISTS processing_turns (
+    id TEXT PRIMARY KEY, subject_id TEXT NOT NULL REFERENCES ingestion_subjects(id),
+    slot INTEGER NOT NULL CHECK(slot>=0), job_id TEXT REFERENCES worker_jobs(id),
+    lease_token TEXT NOT NULL, lease_until BIGINT NOT NULL, deadline BIGINT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('running','stopping','finished','failed')),
+    payload TEXT NOT NULL, process_receipt TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ingestion_executing_slot ON processing_turns(slot) WHERE state IN ('running','stopping');
+CREATE UNIQUE INDEX IF NOT EXISTS ingestion_executing_subject ON processing_turns(subject_id) WHERE state IN ('running','stopping');
+CREATE TABLE IF NOT EXISTS ingestion_migrations (
+    id TEXT PRIMARY KEY, cursor TEXT NOT NULL, counts TEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ingestion_migration_items (
+    migration_id TEXT NOT NULL REFERENCES ingestion_migrations(id), item_key TEXT NOT NULL,
+    outcome TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(migration_id,item_key)
+);
+'''

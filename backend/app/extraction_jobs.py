@@ -19,7 +19,7 @@ from .catalog_window import contest_age, catalog_window
 from .evidence_text import opening_document
 
 
-def register_documents(repo, observations):
+def register_documents(repo, observations, job_lease=None):
     """Register authorized full PDFs without expanding isolated diary acts or page selections."""
     if not isinstance(observations, list) or any(not isinstance(observation, dict) for observation in observations):
         raise ValueError('Invalid extraction observations')
@@ -30,6 +30,8 @@ def register_documents(repo, observations):
     documents = official_documents([observation for observation in candidates if observation['documents']])
     origins = {observation['url']: observation for observation in candidates}
     with repo.connection() as db:
+        if job_lease is not None:
+            verify_lease(db, job_lease)
         for document in documents:
             key = document.get('archive_key')
             if (not isinstance(key, str) or not re.fullmatch(r'[a-z0-9_]+/[a-f0-9]{64}', key)
@@ -86,7 +88,7 @@ def scan_archives(repo, job):
         rows = db.execute('''SELECT source_observations.rowid AS id,payload FROM source_observations
             WHERE source_observations.rowid>? ORDER BY source_observations.rowid LIMIT 100''', (cursor,)).fetchall()
     for row in rows:
-        register_documents(repo, [json.loads(row['payload'])])
+        register_documents(repo, [json.loads(row['payload'])], job)
     if rows:
         with repo.connection() as db:
             verify_lease(db, job)

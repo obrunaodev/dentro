@@ -1,0 +1,195 @@
+"""Reconcile one canonical concurso/resource association with a single durable task."""
+import json
+import time
+import uuid
+
+from .ingestion_resources import immutable_input
+from .ingestion_routes import capture_routes, guard_routes
+from .ingestion_storage import canonical_workspace, encode, identifier, identity, locked_row, transaction
+from .job_queue import Acknowledged, JobQueue, verify_lease
+
+
+def request_association(repo, workspace_id, resource_key, unit_key, context, provenance, source_id):
+    """Coalesce effective evidence changes while retaining every independent provenance edge."""
+    for value in (workspace_id, resource_key, unit_key, source_id):
+        identifier(value)
+    encode(context)
+    if not context or context.get('ownership') not in ('container', 'isolated_act', 'document_identity'):
+        raise ValueError('Association needs positive ownership evidence')
+    edges = [provenance] if isinstance(provenance, dict) else provenance
+    if not isinstance(edges, list) or not 1 <= len(edges) <= 10000:
+        raise ValueError('Association provenance requires between 1 and 10000 evidence edges')
+    proofs = [(identity(edge), encode(edge)) for edge in edges]
+    with transaction(repo) as db:
+        fence = capture_routes(db, ['shared-resources', 'source:' + source_id], 'v2')
+        canonical = canonical_workspace(db, workspace_id)
+        resource = locked_row(db, 'ingestion_resource_state', 'resource_key', resource_key)
+        pinned = immutable_input(db, resource_key, resource['semantic_generation'])
+        association_id = identity({'workspace': canonical, 'resource': resource_key, 'unit': unit_key})
+        effective = {'semantic_generation': resource['semantic_generation'], 'context': context}
+        target = {**effective, 'raw_revision': pinned['raw_revision'], 'source_id': source_id, '_ingestion_fence': fence}
+        now = int(time.time())
+        db.execute('''INSERT INTO contest_resources
+            (id,workspace_id,resource_key,unit_key,desired_input,input_fingerprint,state,updated_at)
+            VALUES (?,?,?,?,?,?,'idle',?) ON CONFLICT DO NOTHING''',
+            (association_id, canonical, resource_key, unit_key, '{}', '', now))
+        current = locked_row(db, 'contest_resources', 'id', association_id)
+        db.executemany('INSERT INTO resource_provenance VALUES (?,?,?) ON CONFLICT DO NOTHING',
+                       [(association_id, edge_key, proof) for edge_key, proof in proofs])
+        if current['input_fingerprint'] != identity(effective):
+            db.execute('''UPDATE contest_resources SET desired_generation=desired_generation+1,desired_input=?,
+                input_fingerprint=?,state=CASE WHEN state='running' THEN state ELSE 'ready' END,
+                attempts=0,reason=NULL,updated_at=? WHERE id=?''', (encode(target), identity(effective), now, association_id))
+            _schedule(db, repo, association_id, target, fresh=True)
+    return association_id
+
+
+def _schedule(db, repo, association_id, target, fresh=False):
+    key = 'contest_resource:' + association_id
+    payload = {'association_id': association_id, 'source_id': target['source_id'], '_ingestion_fence': target['_ingestion_fence']}
+    queue = JobQueue(repo)
+    queue.enqueue('ingestion_reconcile', key, payload, transaction=db)
+    if fresh:
+        # Keep the running lease pinned. Queued/dead work can target the new generation immediately.
+        db.execute('''UPDATE worker_jobs SET state='queued',payload=?,attempts=0,available_at=?,
+            last_error=NULL,lease_token=NULL,lease_until=NULL WHERE job_key=? AND state<>'running' ''',
+            (encode(payload), int(time.time()), key))
+
+
+def _locked_association(db, association_id):
+    row = db.execute('SELECT workspace_id,resource_key FROM contest_resources WHERE id=?', (association_id,)).fetchone()
+    if row is None:
+        raise ValueError('Unknown concurso/resource association')
+    canonical = canonical_workspace(db, row['workspace_id'])
+    if canonical != row['workspace_id']:
+        from .ingestion_routes import RouteChanged
+        raise RouteChanged('Association belongs to a superseded workspace alias')
+    locked_row(db, 'ingestion_resource_state', 'resource_key', row['resource_key'])
+    return locked_row(db, 'contest_resources', 'id', association_id)
+
+
+def begin_association(repo, job):
+    """Pin one generation and immutable input under the current queue and route ownership."""
+    if not isinstance(job, dict) or not isinstance(job.get('payload'), dict):
+        raise ValueError('Invalid association job')
+    association_id = identifier(job['payload'].get('association_id'))
+    with transaction(repo) as db:
+        guard_routes(db, job['kind'], job['payload'])
+        association = _locked_association(db, association_id)
+        verify_lease(db, job)
+        if association['state'] in ('failed', 'suppressed', 'waiting') or association['attempts'] >= association['max_attempts']:
+            raise ValueError('Association is not ready for execution')
+        if association['desired_generation'] == association['applied_generation']:
+            raise ValueError('Association is already applied')
+        target = json.loads(association['desired_input'])
+        if target['_ingestion_fence'] != job['payload']['_ingestion_fence']:
+            from .ingestion_routes import RouteChanged
+            raise RouteChanged('Pending generation needs a different source ownership receipt')
+        pinned = immutable_input(db, association['resource_key'], target['semantic_generation'])
+        execution_id = uuid.uuid4().hex
+        db.execute('INSERT INTO ingestion_executions VALUES (?,?,?,?,?,?,?,\'running\',?)',
+            (execution_id, association_id, association['desired_generation'], job['id'], job['lease_token'],
+             encode({**target, **pinned}), encode(target['_ingestion_fence']), int(time.time())))
+        db.execute("UPDATE contest_resources SET state='running',attempts=attempts+1 WHERE id=?", (association_id,))
+    return {'id': execution_id, 'generation': association['desired_generation'], 'input': {**target, **pinned}}
+
+
+def complete_association(repo, job, execution_id, result):
+    """Commit current facts and acknowledgement together, or preserve one newer continuation."""
+    identifier(execution_id)
+    encoded = encode(result)
+    with transaction(repo) as db:
+        execution, association = _execution_context(db, job, execution_id)
+        if association['state'] == 'suppressed':
+            raise ValueError('Suppressed association cannot apply deep results')
+        current = execution['generation'] == association['desired_generation']
+        if current:
+            _apply_result(db, association, execution, encoded)
+        db.execute('UPDATE ingestion_executions SET state=? WHERE id=?', ('applied' if current else 'superseded', execution_id))
+        _acknowledge(db, job, association, current)
+    return Acknowledged('succeeded' if current else 'superseded')
+
+
+def _execution_context(db, job, execution_id):
+    execution = db.execute('SELECT * FROM ingestion_executions WHERE id=?', (execution_id,)).fetchone()
+    if execution is None or execution['job_id'] != job['id'] or execution['lease_token'] != job['lease_token']:
+        raise ValueError('Execution does not belong to the job lease')
+    guard_routes(db, job['kind'], {'_ingestion_fence': json.loads(execution['routes'])})
+    association = _locked_association(db, execution['association_id'])
+    verify_lease(db, job)
+    return execution, association
+
+
+def fail_association(repo, job, execution_id, reason):
+    """Retry only the failed generation and stop when its bounded allowance is spent."""
+    identifier(execution_id)
+    if not isinstance(reason, str) or not reason or len(reason) > 1000:
+        raise ValueError('Invalid association failure reason')
+    with transaction(repo) as db:
+        execution, association = _execution_context(db, job, execution_id)
+        if execution['generation'] != association['desired_generation']:
+            db.execute("UPDATE ingestion_executions SET state='superseded' WHERE id=?", (execution_id,))
+            _acknowledge(db, job, association, False)
+            return Acknowledged('superseded')
+        exhausted = association['attempts'] >= association['max_attempts'] or job['attempts'] >= job['max_attempts']
+        state = 'failed' if exhausted else 'ready'
+        delay = min(3600, 30 * 2 ** (association['attempts'] - 1))
+        now = int(time.time())
+        db.execute('UPDATE contest_resources SET state=?,reason=?,updated_at=? WHERE id=?', (state, reason, now, association['id']))
+        db.execute("UPDATE ingestion_executions SET state='failed' WHERE id=?", (execution_id,))
+        db.execute('''UPDATE worker_jobs SET state=?,available_at=?,lease_token=NULL,lease_until=NULL,
+            last_error=?,updated_at=? WHERE id=?''', ('dead' if exhausted else 'queued', now + delay, reason, now, job['id']))
+    return Acknowledged('failed' if exhausted else 'retry')
+
+
+def _apply_result(db, association, execution, result):
+    db.execute('INSERT INTO ingestion_applications VALUES (?,?,?,?) ON CONFLICT DO NOTHING',
+               (association['id'], execution['generation'], result, int(time.time())))
+    db.execute("""UPDATE contest_resources SET result=?,applied_generation=?,state='idle',reason=NULL,updated_at=? WHERE id=?""",
+               (result, execution['generation'], int(time.time()), association['id']))
+    db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
+        ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''',
+        (association['workspace_id'],))
+
+
+def _acknowledge(db, job, association, current):
+    if current:
+        db.execute("""UPDATE worker_jobs SET state='succeeded',lease_token=NULL,lease_until=NULL,last_error=NULL,
+            updated_at=? WHERE id=?""", (int(time.time()), job['id']))
+    else:
+        target = json.loads(association['desired_input'])
+        payload = {'association_id': association['id'], 'source_id': target['source_id'], '_ingestion_fence': target['_ingestion_fence']}
+        db.execute("UPDATE contest_resources SET state='ready' WHERE id=?", (association['id'],))
+        db.execute("""UPDATE worker_jobs SET state='queued',payload=?,attempts=0,available_at=?,updated_at=?,
+            lease_token=NULL,lease_until=NULL,last_error=NULL WHERE id=?""",
+            (encode(payload), int(time.time()), int(time.time()), job['id']))
+
+
+def repair_association_jobs(repo, limit=100):
+    """Recover missing handoffs only for actionable dirty associations, never exhausted work."""
+    if type(limit) is not int or not 1 <= limit <= 1000:
+        raise ValueError('Invalid association repair batch')
+    with repo.connection() as db:
+        rows = db.execute('''SELECT c.id,c.desired_input,j.state AS job_state FROM contest_resources c
+            LEFT JOIN worker_jobs j ON j.job_key='contest_resource:' || c.id
+            WHERE c.state IN ('ready','running') AND c.desired_generation>c.applied_generation
+            AND (j.state IS NULL OR j.state IN ('succeeded','cancelled','dead'))
+            ORDER BY c.updated_at,c.id LIMIT ?''', (limit,)).fetchall()
+    for row in rows:
+        with transaction(repo) as db:
+            target = json.loads(row['desired_input'])
+            guard_routes(db, 'ingestion_reconcile', target)
+            current = _locked_association(db, row['id'])
+            if current['desired_input'] != row['desired_input']:
+                continue
+            suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+            queued = db.execute('SELECT state FROM worker_jobs WHERE job_key=?' + suffix,
+                                ('contest_resource:' + row['id'],)).fetchone()
+            if queued is not None and queued['state'] in ('queued', 'running'):
+                continue
+            if queued is not None and queued['state'] == 'dead':
+                db.execute("UPDATE contest_resources SET state='failed',reason='Queue execution allowance exhausted' WHERE id=?", (row['id'],))
+            elif current['state'] in ('ready', 'running') and current['attempts'] < current['max_attempts']:
+                db.execute("UPDATE contest_resources SET state='ready' WHERE id=?", (row['id'],))
+                _schedule(db, repo, row['id'], json.loads(current['desired_input']))
+    return len(rows)

@@ -309,10 +309,13 @@ class LocalRepository:
                 (completed_at, source_id, through))
 
     def put_reviewed_opportunity(self, item: Opportunity, expected_revision: int | None = None,
-                                 automatic: bool = False) -> bool:
+                                 automatic: bool = False, job_lease: dict | None = None) -> bool:
         with self.connection() as db:
             # Serialize the check and write to avoid duplicate publication.
             db.execute('BEGIN IMMEDIATE')
+            if job_lease is not None:
+                from .job_queue import verify_lease
+                verify_lease(db, job_lease)
             canonical_id = self._canonical_id(db, item.id)
             if canonical_id != item.id:
                 if not automatic:
@@ -803,15 +806,15 @@ class LocalRepository:
         if result['status'] in ('success', 'partial'):
             from .extraction_jobs import register_documents
             from .publication_sources import discover_publication_institutions
-            register_documents(self, result['observations'])
-            discover_publication_institutions(self, result)
+            register_documents(self, result['observations'], job_lease)
+            discover_publication_institutions(self, result, job_lease)
             decisions = []
             for observation in self.source_observations(run_id):
                 candidate = automatic_opportunity(source_id, observation)
                 if candidate is not None:
-                    self.put_reviewed_opportunity(candidate, automatic=True)
+                    self.put_reviewed_opportunity(candidate, automatic=True, job_lease=job_lease)
                 else:
-                    decisions.extend(self._reconsider_automatic_evidence(source_id, observation))
+                    decisions.extend(self._reconsider_automatic_evidence(source_id, observation, job_lease))
             if decisions:
                 summary['publication_decisions'] = decisions
             summary['materialized_at'] = datetime.now(timezone.utc).isoformat()
@@ -912,7 +915,7 @@ class LocalRepository:
                 discovery_cursor=excluded.discovery_cursor,updated_run_id=excluded.updated_run_id''',
                        (source_id, item['url'], offset, cursor, run_id))
 
-    def _reconsider_automatic_evidence(self, source_id, observation):
+    def _reconsider_automatic_evidence(self, source_id, observation, job_lease=None):
         with self.connection() as db:
             previous = db.execute('SELECT payload FROM opportunities WHERE id=?', (automatic_id(source_id, observation),)).fetchone()
             targets = [(json.loads(previous['payload']), None)] if previous else []
@@ -931,13 +934,13 @@ class LocalRepository:
                     seen.add(payload['id'])
         decisions = []
         for payload, associated in targets:
-            decision = self._reconsider_notice(payload, observation, associated)
+            decision = self._reconsider_notice(payload, observation, associated, job_lease)
             if decision is not None:
                 decisions.append({'opportunity_id': payload['id'], 'observation_id': observation['id'],
                                   'outcome': decision[0], 'reason': decision[1]})
         return decisions
 
-    def _reconsider_notice(self, payload, observation, associated):
+    def _reconsider_notice(self, payload, observation, associated, job_lease=None):
         if payload.get('verification') != 'automatic_evidence':
             return
         prior_observation = associated['observation'] if associated is not None else self.observation(payload['observation_id'])
@@ -965,7 +968,7 @@ class LocalRepository:
         # Corrected rules can invalidate an old interpretation after a fresh extraction of unchanged bytes.
         changed = self.put_reviewed_opportunity(replace(Opportunity(**payload), observation_id=observation['id'],
                                                 requires_review=True, evidence=observation['assessment']['evidence']),
-                                               automatic=True)
+                                               automatic=True, job_lease=job_lease)
         if changed:
             return 'review', 'Complete official evidence no longer satisfies publication requirements: ' + ', '.join(assessment['missing'])
         return 'preserved', 'A newer or administratively reviewed decision prevented automatic withdrawal.'

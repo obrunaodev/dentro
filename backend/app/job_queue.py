@@ -4,6 +4,13 @@ import re
 import time
 import uuid
 from contextlib import nullcontext
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Acknowledged:
+    """Mark a handler result whose durable result and queue acknowledgement committed together."""
+    outcome: str
 
 
 class LeaseLost(RuntimeError):
@@ -12,6 +19,16 @@ class LeaseLost(RuntimeError):
 
 def verify_lease(db, job, now=None):
     """Lock a live lease inside the transaction that persists the worker's result."""
+    from .ingestion_routes import verify_job_routes
+    if not isinstance(job, dict) or not isinstance(job.get('id'), str) or not isinstance(job.get('lease_token'), str):
+        raise ValueError('Invalid job lease')
+    if not hasattr(db, 'raw') and not db.in_transaction:
+        db.execute('BEGIN IMMEDIATE')
+    verify_job_routes(db, job['id'])
+    _verify_owner(db, job, now)
+
+
+def _verify_owner(db, job, now=None):
     if not isinstance(job, dict) or not isinstance(job.get('id'), str) or not isinstance(job.get('lease_token'), str):
         raise ValueError('Invalid job lease')
     timestamp = int(time.time()) if now is None else int(now)
@@ -48,6 +65,15 @@ class JobQueue:
         now = int(self.clock())
         due = now if available_at is None else int(available_at)
         with (self.repo.connection() if transaction is None else nullcontext(transaction)) as db:
+            from .ingestion_routes import routed_payload
+            from .ingestion_routes import RouteChanged
+            try:
+                payload = routed_payload(db, kind, payload)
+            except RouteChanged:
+                return None
+            encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False)
+            if len(encoded) > 131072:
+                raise ValueError('Invalid routed job payload')
             row = db.execute('''INSERT INTO worker_jobs
                 (id,job_key,kind,payload,state,priority,available_at,max_attempts,created_at,updated_at)
                 VALUES (?,?,?,?,'queued',?,?,?,?,?) ON CONFLICT(job_key) DO UPDATE SET
@@ -182,6 +208,15 @@ class JobQueue:
             db.execute("""UPDATE worker_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,
                 last_error=COALESCE(CAST(? AS TEXT),last_error),updated_at=? WHERE id=?""",
                        (reason, int(self.clock()), job['id']))
+
+    def cancel_superseded(self, job, reason):
+        """Retire a fenced task using only queue ownership, without applying domain results."""
+        if not isinstance(reason, str) or not reason or len(reason) > 1000:
+            raise ValueError('Invalid ownership cancellation reason')
+        with self.repo.connection() as db:
+            _verify_owner(db, job, self.clock())
+            db.execute("""UPDATE worker_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,
+                last_error=?,updated_at=? WHERE id=?""", (reason, int(self.clock()), job['id']))
 
     def list(self, limit=100):
         """Expose bounded operational records without returning lease tokens or research payloads."""

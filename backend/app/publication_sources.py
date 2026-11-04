@@ -8,7 +8,7 @@ from .notice_details import notice_issuer
 from .source_registry import SourceRegistry
 
 
-def discover_publication_institutions(repo, result):
+def discover_publication_institutions(repo, result, job_lease=None):
     """Retain explicitly linked institutions as unapproved candidates with their official-act evidence."""
     if not isinstance(result, dict) or not isinstance(result.get('observations'), list):
         raise ValueError('Invalid collected publications')
@@ -37,4 +37,4 @@ def discover_publication_institutions(repo, result):
                     'geography': definition['geography'], 'provenance_url': document['url'], 'definition': None,
                     'status': 'discovered', 'collection_status': 'unvalidated',
                     'discovery_evidence': {'official_act': {key: document[key] for key in ('url', 'sha256', 'archive_key') if key in document},
-                                           'observed_link': authority}})
+                                           'observed_link': authority}}, lease=job_lease)
