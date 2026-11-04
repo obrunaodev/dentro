@@ -276,12 +276,18 @@ The CPU and layout worker loops now check persisted exit receipts at startup and
 
 The PostgreSQL-enabled command `python -m unittest test_ingestion_admission_pool -v` reported `Ran 38 tests in 21.045s — OK`. It exercised startup recovery through the actual CPU worker, live-lease and acknowledged-job races, and SQLite/PostgreSQL admission behavior. The strongest alternative was reclaiming immediately after every confirmed child exit; it was rejected because the worker may still be committing its result.
 
+## Selected-source scheduler integration
+
+The ordinary scheduler now requests both current and historical typed listings for selected sources whose individual route is explicitly owned by v2. A current user refresh is pinned to the current listing cycle; a newer request during a running cycle remains pending for the following cycle. Source authority, reader readiness and the shared-resource route are checked by the listing request. A blocked source retains its reason in `ingestion_dispatch_blocks`; there is no browser interface for that table yet. Legacy sources continue on their existing route. No route is activated by the scheduler.
+
+Schema version 15 adds the dispatch-block table. The PostgreSQL-enabled command `python -m unittest test_durable_workers test_ingestion_listing test_ingestion_contracts -v` reported `Ran 80 tests in 29.527s — OK`. Tests exercise actual scheduler dispatch, forced refresh while a listing runs, and a reader that becomes unready and later recovers. The strongest alternative was silently dispatching legacy collection for an unready v2 source; it was rejected because that could bypass the v2 ownership and evidence boundaries.
+
 ## Remaining implementation and activation gates
 
 | Release | Remaining work |
 | --- | --- |
 | R1 integration | Complete proven legacy association consolidation and its race tests. Keep ambiguous legacy inventories unresolved. |
-| R2 | Connect deterministic authority and reader/coverage state to source dispatch and administration; implement unresolved-record/container inspections and live source-family canaries. Gazette acquisition/indexing now have tested consumers. |
+| R2 | Connect deterministic authority and reader/coverage state to administration; implement unresolved-record/container inspections and live source-family canaries. Source dispatch and gazette acquisition/indexing now have tested consumers. |
 | R3 | Connect identity, ownership and scoped lifecycle policies to the full ingestion/projection chain and service/API fixtures. |
 | R4 | Complete incremental link scans, qualified fetch/handoff repair, whole-request network deadlines/rate limits and the integrated throughput/recall benchmark. CPU stage consumers, automatic turn recovery and historical frontiers now have local tests. |
 | R5 | Browser/API visibility, official canaries, complete migration/rollback rehearsal and controlled activation. |

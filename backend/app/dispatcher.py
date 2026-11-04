@@ -42,7 +42,15 @@ def dispatch(repo, now=None):
     attempts = {item['source_id']: item['last_attempt'] for item in repo.source_status()}
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'public/catalog.json'))
     enqueued = dispatch_publication_reassessment(repo, queue) + dispatch_catalog(repo, snapshot, int(now.timestamp()))
+    with repo.connection() as db:
+        v2_sources = {row['id'].removeprefix('source:') for row in db.execute(
+            "SELECT id FROM ingestion_routes WHERE mode='v2' AND id LIKE ?", ('source:%',)).fetchall()}
     for source_id, definition in active.items():
+        if source_id in v2_sources:
+            from .ingestion_dispatch import dispatch_source
+            refresh = max((entry['requested_at'] for entry in requests if entry['source_id'] == source_id), default=None)
+            enqueued.extend(dispatch_source(repo, source_id, definition, refresh))
+            continue
         attempt = attempts.get(source_id)
         if os.environ.get('DENTRO_AGENT_ENABLED', '1') == '1' and definition.get('registry_id') and attempt and (attempt['status'] == 'failed' or attempt.get('listing_status') == 'failed'):
             from .source_repair import request_source_repair

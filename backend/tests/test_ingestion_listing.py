@@ -164,6 +164,69 @@ class ListingAssertions:
             self.assertEqual(enumerate_listing(self.repo, self.claim()), Acknowledged('ready'))
             self.assertEqual(enumerate_listing(self.repo, self.claim()), Acknowledged('idle'))
 
+    def selected_v2_source(self):
+        from app.collection import configured_targets
+        from app.ingestion_routes import set_route
+        from platform_fixtures import configure_owner
+        owner = configure_owner(self.repo, {**self.entry['definition'], 'registry_id': self.entry['id']})
+        target, = configured_targets(self.repo)
+        set_route(self.repo, 'source:' + target['id'], 'v2', 0, {'reason': 'selected source fixture'})
+        return owner, target
+
+    def test_scheduler_dispatches_selected_source_and_preserves_newer_force_request(self):
+        from app.dispatcher import dispatch
+        from app.worker import process_job
+        self.prepare()
+        owner, target = self.selected_v2_source()
+        with patch.dict('os.environ', {'DENTRO_AGENT_ENABLED': '0'}):
+            dispatch(self.repo)
+            with self.repo.connection() as db:
+                rows = db.execute('SELECT lane,desired_generation FROM ingestion_listing_requests WHERE source_id=? ORDER BY lane',
+                                  (target['id'],)).fetchall()
+                self.assertEqual([(row['lane'], row['desired_generation']) for row in rows], [('current', 1), ('historical', 1)])
+                db.execute("UPDATE worker_jobs SET available_at=? WHERE job_key=?", (9999999999, 'listing:' + target['id'] + ':historical'))
+            self.repo.queue_collection_refresh(owner, [target['id']])
+            dispatch(self.repo)
+            job = self.queue.claim(['ingestion_listing'])
+            self.assertEqual(job['payload']['lane'], 'current')
+            body = json.dumps({'items': [self.record()], 'end': True}).encode()
+            def refresh_during_fetch(*args, **kwargs):
+                self.repo.queue_collection_refresh(owner, [target['id']])
+                dispatch(self.repo)
+                return body
+            with patch('collectors.sources.fetch', side_effect=refresh_during_fetch):
+                self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'ready')
+            self.assertEqual(len(self.repo.pending_collection_refreshes()), 1)
+            with patch('collectors.sources.fetch', return_value=body):
+                self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_listing']), '/unused/catalog.json'), 'idle')
+        self.assertEqual(self.repo.pending_collection_refreshes(), [])
+        with self.repo.connection() as db:
+            row = db.execute("SELECT desired_generation,applied_generation FROM ingestion_listing_requests WHERE source_id=? AND lane='current'",
+                             (target['id'],)).fetchone()
+            self.assertEqual((row['desired_generation'], row['applied_generation']), (3, 3))
+            self.assertIsNone(db.execute("SELECT id FROM worker_jobs WHERE job_key=?", ('collection:' + target['id'],)).fetchone())
+
+    def test_scheduler_keeps_unready_reader_blocked_without_legacy_fallback(self):
+        from app.dispatcher import dispatch
+        from app.ingestion_registry import validate_reader_result
+        from app.ingestion_storage import transaction
+        self.prepare()
+        _, target = self.selected_v2_source()
+        with transaction(self.repo) as db:
+            validate_reader_result(db, self.entry, {'status': 'navigation_validated'})
+        with patch.dict('os.environ', {'DENTRO_AGENT_ENABLED': '0'}):
+            dispatch(self.repo)
+            with self.repo.connection() as db:
+                row = db.execute('SELECT reason FROM ingestion_dispatch_blocks WHERE source_id=?', (target['id'],)).fetchone()
+                self.assertIn('verified enumeration reader', row['reason'])
+                self.assertIsNone(db.execute('SELECT id FROM worker_jobs WHERE job_key=?', ('collection:' + target['id'],)).fetchone())
+            with transaction(self.repo) as db:
+                validate_reader_result(db, self.entry, {'status': 'sample_validated', 'enumeration_verified': True})
+            dispatch(self.repo)
+        with self.repo.connection() as db:
+            self.assertIsNone(db.execute('SELECT reason FROM ingestion_dispatch_blocks WHERE source_id=?', (target['id'],)).fetchone())
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_listing_requests WHERE source_id=?', (target['id'],)).fetchone()[0], 2)
+
 
 class ListingSqliteTest(ListingAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp
