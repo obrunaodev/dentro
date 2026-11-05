@@ -68,6 +68,68 @@ class VacancyTablesTest(unittest.TestCase):
         self.assertEqual(proof['table_locator']['columns']['workplace'], [5])
         self.assertEqual(proof['table_locator']['cells'][-1], {'row': 1, 'column': 5, 'end_row': 2, 'end_column': 6})
 
+    def test_explicit_multi_row_headers_preserve_specialty_and_vacancy_columns(self):
+        headers = ['Cargo', '', 'Vagas', '', 'Requisitos', 'Lotação']
+        subheaders = ['Denominação do cargo', 'Especialidade', 'Ampla concorrência', 'PcD', '', '']
+        rows = [['Analista', 'Informática', '2', '1', 'Superior', 'AA']]
+        table = docling_table(headers, [subheaders, *rows])
+        cells = table['data']['table_cells']
+        for cell in cells:
+            if cell['start_row_offset_idx'] == 1:
+                cell['column_header'] = True
+        for column in (4, 5):
+            cell = next(cell for cell in cells if cell['start_row_offset_idx'] == 0 and cell['start_col_offset_idx'] == column)
+            cell['end_row_offset_idx'] = 2
+            cells[:] = [cell for cell in cells if not (cell['start_row_offset_idx'] == 1 and cell['start_col_offset_idx'] == column)]
+        title = next(cell for cell in cells if cell['start_row_offset_idx'] == 0 and cell['start_col_offset_idx'] == 0)
+        title['end_col_offset_idx'] = 2
+        cells[:] = [cell for cell in cells if not (cell['start_row_offset_idx'] == 0 and cell['start_col_offset_idx'] == 1)]
+        vacancy = next(cell for cell in cells if cell['start_row_offset_idx'] == 0 and cell['start_col_offset_idx'] == 2)
+        vacancy['end_col_offset_idx'] = 4
+        cells[:] = [cell for cell in cells if not (cell['start_row_offset_idx'] == 0 and cell['start_col_offset_idx'] == 3)]
+        text = 'Quadro de cargos e vagas\nCargo Especialidade Vagas Requisitos Lotação\nAmpla concorrência PcD\nAnalista Informática 2 1 Superior AA'
+        role, = self.roles(self.page(text, table))
+        self.assertEqual(role['title'], 'Analista — Informática')
+        self.assertEqual(role['workplaces'][0]['state'], 'AA')
+        locator = role['evidence']['title'][0]['table_locator']
+        self.assertEqual(locator['header_rows'], [0, 1])
+        self.assertEqual(locator['row_index'], 2)
+        self.assertEqual(locator['columns']['vacancies'], [2, 3])
+
+    def test_data_rows_without_header_flags_are_not_consumed_as_headers(self):
+        role, = self.roles(self.page(table=docling_table()))
+        self.assertEqual(role['evidence']['title'][0]['table_locator']['header_rows'], [0])
+
+    def test_a_header_looking_data_row_is_not_a_header_without_explicit_flags(self):
+        table = docling_table(rows=[['Cargo', 'Especialidade', 'Vagas', '', '', ''], *ROWS])
+        role, = self.roles(self.page(table=table))
+        self.assertEqual(role['title'], 'Analista — Informática')
+        self.assertEqual(role['evidence']['title'][0]['table_locator']['row_index'], 2)
+
+    def test_unsupported_nested_columns_cannot_become_vacancy_counts(self):
+        table = docling_table(['Cargo', 'Vagas'], [['Cargo', 'Remuneração'], ['Analista de Informática', '5000']])
+        for cell in table['data']['table_cells']:
+            if cell['start_row_offset_idx'] == 1:
+                cell['column_header'] = True
+        self.assertEqual(self.roles(self.page('Cargo Vagas Remuneração Analista de Informática 5000', table)), [])
+
+    def test_a_title_header_below_an_empty_parent_is_supported(self):
+        table = docling_table(['', 'Vagas'], [['Cargo', 'AC'], ['Analista de Informática', '1']])
+        cells = table['data']['table_cells']
+        cells[:] = [cell for cell in cells if not (cell['start_row_offset_idx'] == 0 and cell['start_col_offset_idx'] == 0)]
+        for cell in cells:
+            if cell['start_row_offset_idx'] == 1:
+                cell['column_header'] = True
+        role, = self.roles(self.page('Quadro de cargos e vagas\nCargo Vagas AC Analista de Informática 1', table))
+        self.assertEqual(role['title'], 'Analista de Informática')
+
+    def test_header_depth_is_bounded_and_does_not_scan_the_whole_table(self):
+        table = docling_table(['Cargo', 'Vagas'], [['Cargo', 'AC']] * 8 + [['Analista de Informática', '1']])
+        for cell in table['data']['table_cells']:
+            if cell['start_row_offset_idx'] < 9:
+                cell['column_header'] = True
+        self.assertEqual(self.roles(self.page('Cargo Vagas AC Analista de Informática 1', table)), [])
+
     def test_requirement_only_it_terms_cannot_confirm_a_generic_job(self):
         self.assertEqual(self.roles(self.page(markdown(rows=[ROWS[1]]))), [])
 

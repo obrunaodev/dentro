@@ -10,6 +10,7 @@ HEADERS = {
     'regime': r'(?:regime(?: juridico| de contratacao)?|vinculo)',
     'workplace': r'(?:lotacao|local(?: de trabalho| de exercicio| da vaga)?|localidade|municipio(?: de lotacao)?)',
 }
+VACANCY_SUBHEADERS = r'(?:ampla concorrencia|pessoas com deficiencia|negros|indigenas|total|ac|pcd|ppp)'
 
 
 def vacancy_rows(page):
@@ -63,7 +64,7 @@ def _docling_grid(table, index, page):
                     previous = grid[row][column]
                     invalid.update(range(min(begin, previous['row']), max(end, previous['end_row'])))
                 grid[row][column] = {'text': cell['text'], 'row': begin, 'column': left,
-                    'end_row': end, 'end_column': right}
+                    'end_row': end, 'end_column': right, 'column_header': cell.get('column_header') is True}
     for row in invalid:
         grid[row] = [None] * width
     return grid, {'format': 'docling', 'table_index': index, 'table_ref': table.get('self_ref'),
@@ -105,13 +106,20 @@ def _pipe_cells(line):
 def _vacancy_rows(grid, locator, text, start):
     # Each row is interpreted independently. Empty cells never inherit a preceding
     # job or location; only an explicit Docling row span authorizes that inheritance.
-    headers = [cell['text'] if cell is not None else '' for cell in grid[0]]
-    columns = {field: [col for col, value in enumerate(headers) if re.fullmatch(pattern, normalized(_plain(value)).strip(' :'))]
-               for field, pattern in HEADERS.items()}
+    header_count = 1
+    if locator['format'] == 'docling':
+        for row in grid[1:]:
+            if not any(cell is not None for cell in row) or not all(cell is None or cell['column_header'] for cell in row):
+                break
+            header_count += 1
+            if header_count > 8:
+                return []
+    columns = _header_columns(grid[:header_count])
     if len(columns['title']) != 1 or not columns['vacancies'] or any(len(columns[field]) > 1 for field in ('specialty', 'regime', 'workplace')):
         return []
     if locator['format'] == 'docling':
-        anchor = text.find(headers[columns['title'][0]])
+        anchor = text.find(next(row[columns['title'][0]]['text'] for row in grid[:header_count]
+                                if row[columns['title'][0]] is not None))
         if anchor < 0:
             return []
         start = anchor
@@ -121,18 +129,37 @@ def _vacancy_rows(grid, locator, text, start):
     if excluded and (not vacancy or excluded[-1].start() > vacancy[-1].start()):
         return []
     output = []
-    for index, row in enumerate(grid[1:], 1):
+    for index, row in enumerate(grid[header_count:], header_count):
         values = {field: _plain(row[cols[0]]['text']) if cols and row[cols[0]] is not None else '' for field, cols in columns.items() if field != 'vacancies'}
         counts = [row[col]['text'] for col in columns['vacancies'] if row[col] is not None]
         if not values['title'] or not any(re.fullmatch(r'\s*(?:\d+(?:\s*\+\s*CR)?|CR|cadastro (?:de )?reserva)\s*[*¹²³]*', value, re.I) for value in counts):
             continue
         if any(len(value) > 500 for value in values.values()):
             continue
-        passage = '\n'.join([' | '.join(headers), ' | '.join(cell['text'] if cell is not None else '' for cell in row)])
+        passage = '\n'.join([' | '.join(cell['text'] if cell is not None else '' for cell in header) for header in grid[:header_count]]
+                            + [' | '.join(cell['text'] if cell is not None else '' for cell in row)])
         output.append({'fields': values, 'passage': passage, 'locator': {**locator, 'row_index': index,
-            'columns': columns, 'cells': [{key: cell[key] for key in ('row', 'column', 'end_row', 'end_column')}
+            'header_rows': list(range(header_count)), 'columns': columns, 'cells': [{key: cell[key] for key in ('row', 'column', 'end_row', 'end_column')}
                                         for cell in row if cell is not None]}})
     return output
+
+
+def _header_columns(rows):
+    columns = {field: [] for field in HEADERS}
+    for column in range(len(rows[0])):
+        labels = [row[column]['text'] for row in rows if row[column] is not None]
+        # A leaf header refines its merged parent; an unrecognized leaf may inherit
+        # only a vacancy count, never turn a requirements subcolumn into a job.
+        field = None
+        for label in labels:
+            matches = [key for key, pattern in HEADERS.items() if re.fullmatch(pattern, normalized(_plain(label)).strip(' :'))]
+            if matches:
+                field = matches[0]
+            elif label.strip() and (field != 'vacancies' or not re.fullmatch(VACANCY_SUBHEADERS, normalized(_plain(label)).strip(' :'))):
+                field = None
+        if field is not None:
+            columns[field].append(column)
+    return columns
 
 
 def _plain(value):
