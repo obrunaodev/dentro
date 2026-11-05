@@ -1,0 +1,325 @@
+{
+  "purpose": "One-shot original official TRF6 input replay against isolated populated schema36 copy; failed partial rehearsal, not a release pass",
+  "verified_at": "2026-11-05T22:30:23.486836+00:00",
+  "commit": "50f11e599c20f45fad51fd81230c448c988f025c",
+  "backend_files": 419,
+  "manifest_sha256": "442d6303bfceee21d399b0db954b59f3ea2884074be130d7c53b60a4de737bef",
+  "runner_sha256": "9501ab3e30e993c88d7e3a364c8db268887f138148edda4229f72f2110065c62",
+  "shell_sha256": "91a565d3cdf86507cb1352e7ba186182a65d90e9ad2d9c6c6e1ba122cd9e6b8c",
+  "database": {
+    "target": "isolated existing populated clone",
+    "oid": 2631810,
+    "schema": 36,
+    "original_source_oid": 16384,
+    "original_source_access": "strict read-only signature/PK reconstruction after failed run only"
+  },
+  "original_inputs": {
+    "html_pages": 3,
+    "pdf_files": 1,
+    "response_bytes": 2408770,
+    "synthetic_publisher_markup": false,
+    "new_network_requests": 0
+  },
+  "manual_bootstrap": "Operator-reviewed canary revision of existing pending official source; not automatic authority approval or nationwide discovery proof",
+  "queue_harness": "SQL claims only newly created allowed cohort IDs, with real lease/route guards and real handlers; original queue expiry/scheduling was not replayed",
+  "execution": {
+    "exit_code": 1,
+    "automatic_retry": false,
+    "outcomes": [
+      {
+        "kind": "source_validation",
+        "outcome": "succeeded"
+      },
+      {
+        "kind": "ingestion_listing",
+        "outcome": "ready"
+      },
+      {
+        "kind": "ingestion_listing",
+        "outcome": "ready"
+      },
+      {
+        "kind": "ingestion_listing",
+        "outcome": "ready"
+      },
+      {
+        "kind": "ingestion_listing",
+        "outcome": "ready"
+      },
+      {
+        "kind": "ingestion_listing",
+        "outcome": "blocked"
+      },
+      {
+        "kind": "ingestion_admission",
+        "outcome": "waiting_inspection"
+      },
+      {
+        "kind": "ingestion_inspection",
+        "outcome": "awaiting_inspection_cpu"
+      },
+      {
+        "kind": "ingestion_inspection_cpu",
+        "outcome": "awaiting_lead_pdf"
+      },
+      {
+        "kind": "ingestion_inspection",
+        "outcome": "awaiting_inspection_cpu"
+      },
+      {
+        "kind": "ingestion_inspection_cpu",
+        "outcome": "inspection_verified"
+      },
+      {
+        "kind": "ingestion_admission",
+        "outcome": "admitted"
+      },
+      {
+        "kind": "ingestion_reconcile",
+        "outcome": "succeeded"
+      },
+      {
+        "kind": "ingestion_facts",
+        "outcome": "facts_continued"
+      },
+      {
+        "kind": "ingestion_facts",
+        "outcome": "facts_continued"
+      },
+      {
+        "kind": "ingestion_facts",
+        "outcome": "facts_continued"
+      },
+      {
+        "kind": "ingestion_facts",
+        "outcome": "facts_continued"
+      }
+    ],
+    "failure": {
+      "class": "ValueError",
+      "failing_assertion": "Official CPU page budget exceeded two preview plus eight native pages",
+      "diagnosis": "Harness counted all pre-existing immutable shared page-cache rows for same PDF digest, instead of new processing. Preserved source and clone both contain77native+8layout rows.",
+      "cached_native_rows": 77,
+      "cached_layout_rows": 8,
+      "runtime_extraction_overrun_proven": false
+    },
+    "native_identity": {
+      "notice_id": "1/2024",
+      "employer": "Tribunal Regional Federal da 6ª Região",
+      "active_owned_resources": 1
+    },
+    "page_command_limit": {
+      "enforced_before_spawn": true,
+      "maximum_physical_pages": 10,
+      "maximum_children": 3,
+      "layout_ocr_agent_commands_allowed": false
+    },
+    "projection_checkpoint_restore_resume_reached": false
+  },
+  "preservation": {
+    "all_protected_verified": true,
+    "archives_match_before": true,
+    "original_archive_check": {
+      "all_archives_checked": false,
+      "ordered_digest_signature": "6b03038c0c8ce3a99f6b1520411742167c5e3471be0494df37f7001587706c3a",
+      "sample_count": 16
+    },
+    "protected_original_tables": {
+      "catalog_records": {
+        "current_original_count": 28,
+        "original_count": 28,
+        "verified": true
+      },
+      "catalog_state": {
+        "current_original_count": 0,
+        "original_count": 0,
+        "verified": true
+      },
+      "contest_resources": {
+        "current_original_count": 0,
+        "original_count": 0,
+        "verified": true
+      },
+      "contest_workspaces": {
+        "current_original_count": 568,
+        "original_count": 568,
+        "verified": true
+      },
+      "discovery_record_versions": {
+        "current_original_count": 0,
+        "original_count": 0,
+        "verified": true
+      },
+      "discovery_records": {
+        "current_original_count": 0,
+        "original_count": 0,
+        "verified": true
+      },
+      "documents": {
+        "current_original_count": 0,
+        "original_count": 0,
+        "verified": true
+      },
+      "ingestion_channel_aliases": {
+        "current_original_count": 81295,
+        "original_count": 81295,
+        "verified": true
+      },
+      "ingestion_channels": {
+        "current_original_count": 78236,
+        "original_count": 78236,
+        "verified": true
+      },
+      "ingestion_migration_items": {
+        "current_original_count": 106379,
+        "original_count": 106379,
+        "verified": true
+      },
+      "ingestion_migrations": {
+        "current_original_count": 3,
+        "original_count": 3,
+        "verified": true
+      },
+      "ingestion_organizations": {
+        "current_original_count": 0,
+        "original_count": 0,
+        "verified": true
+      },
+      "ingestion_reader_states": {
+        "current_original_count": 78236,
+        "original_count": 78236,
+        "verified": true
+      },
+      "ingestion_resource_state": {
+        "current_original_count": 28809,
+        "original_count": 28809,
+        "verified": true
+      },
+      "ingestion_retired_jobs": {
+        "current_original_count": 604690,
+        "original_count": 604690,
+        "verified": true
+      },
+      "ingestion_routes": {
+        "current_original_count": 0,
+        "original_count": 0,
+        "verified": true
+      },
+      "linked_resources": {
+        "current_original_count": 106152,
+        "original_count": 106152,
+        "verified": true
+      },
+      "opportunities": {
+        "current_original_count": 28,
+        "original_count": 28,
+        "verified": true
+      },
+      "opportunity_aliases": {
+        "current_original_count": 1,
+        "original_count": 1,
+        "verified": true
+      },
+      "reference_datasets": {
+        "current_original_count": 5,
+        "original_count": 5,
+        "verified": true
+      },
+      "registry_source_revisions": {
+        "current_original_count": 147808,
+        "original_count": 147808,
+        "verified": true
+      },
+      "registry_sources": {
+        "current_original_count": 78236,
+        "original_count": 78236,
+        "verified": true
+      },
+      "registry_territories": {
+        "current_original_count": 5598,
+        "original_count": 5598,
+        "verified": true
+      },
+      "resource_provenance": {
+        "current_original_count": 0,
+        "original_count": 0,
+        "verified": true
+      },
+      "resource_semantics": {
+        "current_original_count": 28809,
+        "original_count": 28809,
+        "verified": true
+      },
+      "resource_versions": {
+        "current_original_count": 28809,
+        "original_count": 28809,
+        "verified": true
+      },
+      "saved": {
+        "current_original_count": 0,
+        "original_count": 0,
+        "verified": true
+      },
+      "source_validation_tasks": {
+        "current_original_count": 75303,
+        "original_count": 75303,
+        "verified": true
+      },
+      "user_collection_sources": {
+        "current_original_count": 1,
+        "original_count": 1,
+        "verified": true
+      },
+      "user_region_preferences": {
+        "current_original_count": 1,
+        "original_count": 1,
+        "verified": true
+      },
+      "users": {
+        "current_original_count": 1,
+        "original_count": 1,
+        "verified": true
+      },
+      "worker_jobs": {
+        "current_original_count": 1420905,
+        "original_count": 1420905,
+        "verified": true
+      },
+      "workspace_documents": {
+        "current_original_count": 4824,
+        "original_count": 4824,
+        "verified": true
+      },
+      "workspace_publications": {
+        "current_original_count": 1057,
+        "original_count": 1057,
+        "verified": true
+      }
+    },
+    "strict_read_only": true
+  },
+  "isolation": {
+    "production_modified": false,
+    "source_database_modified": false,
+    "gpu_used": false,
+    "existing_services_modified": false,
+    "original_archive_read_only": true,
+    "original_archive_permissions_changed": false,
+    "intentional_changes": "Selected isolated canary registry/channel/route/catalog-state rows plus new synthetic account, discovered record, workspace and jobs; preserved original-row signatures exclude explicitly approved selected rows."
+  },
+  "remaining": {
+    "full_window_coverage_verified": false,
+    "full_pdf_extracted": false,
+    "all_related_publications_processed": false,
+    "historical_record_current_lifecycle_verified": false,
+    "real_published_v2_content_rollback_verified": false,
+    "rehearsal_complete": false
+  },
+  "private_artifact_hashes": {
+    "before.json": "e2c35653750073ca7a9a245d691d9a9f96762841f815e1f4180dd304de31cc87",
+    "events.jsonl": "814fbe02e8ac28c4a0f80eade0b0ec712c2e4837dd9b9553987d17b9aeb156c3",
+    "state": "a786827873817fb65f44200badcc13e4a2937b92eabf82b41c388d60e6639820",
+    "artifact-volumes.json": "935154b9705f9eb5910bee6b3433e6e8dfa29089b94d41ebff72ef7b8409ed07"
+  },
+  "postfailure_verifier_sha256": "7741135045093678ef9ccd548f51e8162bf8a7a0a12a79b97b285bf18510313e"
+}
