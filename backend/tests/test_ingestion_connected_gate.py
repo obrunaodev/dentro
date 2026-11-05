@@ -1,5 +1,10 @@
 """Connected official-directory/reader/container fixture; cohort activation is explicit test setup."""
 import copy
+import hashlib
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from threading import Event
 import json
 import os
 import time
@@ -109,13 +114,26 @@ class ConnectedGateAssertions:
     def test_directory_to_acquired_organizer_and_blocked_gazette_is_one_connected_workflow(self):
         candidate = self.discover_unknown_institution()
         institution = b'<span itemprop="hiringOrganization" class="employing-institution">Instituto Novo</span>'
-        first = FIRST.replace(b'</h2>', b'</h2>' + institution)
-        second = SECOND.replace(b'</h2>', b'</h2>' + institution)
+        first = FIRST.replace(b'<article>', b'<article data-contest-id="first">').replace(b'</h2>', b'</h2>' + institution)
+        duplicate = (b'<article data-contest-id="first-alias"><h2>Concurso publico Edital 01/2026</h2>'
+            b'<a href="/concursos/01-alias">Concurso publico Edital 01/2026</a></article>')
+        first = first.replace(b'<a rel="next"', duplicate + b'<a rel="next"')
+        second = SECOND.replace(b'<article>', b'<article data-contest-id="second">').replace(b'</h2>', b'</h2>' + institution)
         second = second.replace(b'<p class="end-of-results">',
-            b'<article><h2>Processo seletivo simplificado Edital 07/2026</h2>' + institution +
+            b'<article data-contest-id="simplified"><h2>Processo seletivo simplificado Edital 07/2026</h2>' + institution +
             b'<a href="/concursos/07">Processo seletivo simplificado Edital 07/2026</a></article><p class="end-of-results">')
         acquired, _ = self.validate_pages(candidate, {ROOT: first, ROOT + '?page=2': second})
         self.assertEqual(acquired['reader']['state'], 'enumeration_ready')
+        # Native IDs are explicit protocol bootstrap from the archived article attributes.
+        acquired['definition']['config']['record_reader']['id_attribute'] = 'data-contest-id'
+        acquired['reader_template'] = copy.deepcopy(acquired['definition'])
+        self.registry.revise(acquired, acquired['revision'], 'connected fixture observed stable native article IDs')
+        self.queue.enqueue('source_validation', 'connected-gate-native-ids:' + candidate, {'source_id': candidate})
+        pages = {ROOT: first, ROOT + '?page=2': second}
+        with patch('collectors.sources.fetch', side_effect=lambda url, **options: pages[url]), \
+             patch('app.source_validation.fetch', side_effect=lambda url, **options: pages[url]):
+            self.assertEqual(self.run_job(['source_validation']), 'succeeded')
+        self.assertEqual(self.registry.get(candidate)['reader']['state'], 'enumeration_ready')
         self.bootstrap_gazette()
         self.block('gazette.example.org')
         self.block('extras.example.org')
@@ -125,6 +143,8 @@ class ConnectedGateAssertions:
         detail = {
             ROOT + '/01': ('<html><main><h1>Instituto Novo - Concurso publico Edital 01/2026</h1>'
                 f'<a href="{BANK}">Banca organizadora do concurso publico Edital 01/2026</a></main></html>').encode(),
+            ROOT + '/01-alias': (f'<html><main><h1>Concurso publico Edital 01/2026</h1>'
+                f'<a href="{BANK_PDF}">Edital de abertura</a></main></html>').encode(),
             ROOT + '/02': ('<html><main><h1>Instituto Novo - Concurso publico Edital 02/2026</h1>'
                 '<a href="https://files.example.org/edital-02.pdf">Edital de abertura</a></main></html>').encode(),
         }
@@ -162,6 +182,7 @@ class ConnectedGateAssertions:
             download_outcomes = self.drain(['ingestion_fetch'], {'succeeded', 'waiting_publisher'})
         self.assertIn('waiting_publisher', download_outcomes)
         self.drain(['ingestion_materialize'], {'materialized'})
+        self.merge_duplicate_during_native(source, pages, duplicate, institution, documents[BANK_PDF])
         expired = self.queue.claim(['ingestion_reconcile'])
         self.assertIsNotNone(expired)
         with self.repo.connection() as db:
@@ -254,6 +275,92 @@ class ConnectedGateAssertions:
         self.assertEqual(unavailable.exception.status_code, 503)
         self.refresh_owned_bank_pdf(organizer, sources, documents[BANK_PDF], expected)
         self.add_dated_amendment(organizer, sources, bank_body, by_notice['1/2026']['id'], expected)
+        self.verify_merged_chat_privacy(by_notice['1/2026']['id'])
+
+    def verify_merged_chat_privacy(self, workspace):
+        other = self.repo.create_user('connected-gate-other', 'another-private-password')
+        self.repo.set_profile(self.owner, 'CONNECTED_OWNER_PRIVATE_PROFILE')
+        self.repo.set_profile(other, 'OTHER_ACCOUNT_PRIVATE_PROFILE')
+        def answer(question, selected, **options):
+            self.assertIn('CONNECTED_OWNER_PRIVATE_PROFILE', repr(selected))
+            self.assertNotIn('OTHER_ACCOUNT_PRIVATE_PROFILE', repr(selected))
+            official = next(item for item in selected if item['id'].startswith('workspace-'))
+            self.assertTrue(any('Analista de informatica' in page['text'] for page in official['pages']))
+            return {'answer': 'Resposta baseada no texto oficial armazenado',
+                    'citations': [{'document_id': official['id'], 'page': 1}]}
+        with patch.dict('os.environ', {'DENTRO_AGENT_ENABLED': '1'}), patch.object(self.main, 'answer_question', side_effect=answer):
+            response = self.main.chat(self.main.ChatRequest(question='Quais cargos?', opportunity_id=workspace, include_profile=True), self.request)
+        self.assertEqual(response['citations'][0]['source_url'], BANK_PDF)
+        self.assertNotIn('PRIVATE_PROFILE', Path(self.snapshot).read_text())
+
+    def merge_duplicate_during_native(self, source, pages, duplicate, issuer, original_pdf):
+        from test_ingestion_connected_merge import HeldSupervisor
+        from app.ingestion_controlled_process import controlled_receipt_directory
+        from app.ingestion_supervisor import recover_exit_receipts
+        with self.repo.connection() as db:
+            rows = [json.loads(row['payload']) for row in db.execute('SELECT payload FROM contest_workspaces')]
+            alias, = [row for row in rows if row['notice_id'] == '1/2026' and row['identity_state'] == 'provisional']
+            canonical, = [row for row in rows if row['notice_id'] == '1/2026' and row['identity_state'] == 'confirmed']
+            association = db.execute('SELECT id FROM contest_resources WHERE workspace_id=?', (alias['id'],)).fetchone()[0]
+        queued = self.queue.get('contest_resource:' + association)
+        self.assertTrue(self.queue.promote(queued['job_key'], queued['payload']))
+        leased = self.queue.claim(['ingestion_reconcile'])
+        self.assertEqual(leased['payload']['association_id'], association)
+        started, release, pinned = Event(), Event(), {}
+        real_popen = subprocess.Popen
+        def launch(command, **options):
+            self.assertEqual(command[2], 'app.ingestion_supervisor')
+            return HeldSupervisor(real_popen(command, **options), started, release, pinned, self.repo)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with patch('app.ingestion_controlled_process.subprocess.Popen', side_effect=launch):
+                future = pool.submit(process_job, self.repo, self.queue, leased, self.snapshot)
+                try:
+                    self.assertTrue(started.wait(20), 'Native duplicate result did not reach its actual I/O barrier')
+                    self.assertEqual(pinned['digest'], hashlib.sha256(original_pdf).hexdigest())
+                    self.assertTrue(pinned['supervisor_result']['complete'])
+                    self.assertIn('Analista de informatica', pinned['supervisor_result']['output'])
+                    replacement = self.confirm_duplicate(source, pages, duplicate, issuer, alias, canonical, leased, pinned)
+                finally:
+                    release.set()
+                self.assertEqual(future.result(timeout=20), 'lease_lost')
+        self.assertEqual(process_job(self.repo, self.queue, replacement, self.snapshot), 'lease_lost')
+        self.assertEqual(self.queue.get(leased['job_key'])['state'], 'cancelled')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT canonical_id FROM contest_workspaces WHERE id=?', (alias['id'],)).fetchone()[0], canonical['id'])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM document_page_versions').fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ingestion_executions WHERE association_id=? AND state='applied'", (association,)).fetchone()[0], 0)
+            provenance = [json.loads(row['payload']) for row in db.execute('''SELECT payload FROM resource_provenance WHERE association_id IN
+                (SELECT id FROM contest_resources WHERE workspace_id=?)''', (canonical['id'],))]
+            self.assertIn(alias['identity_evidence']['record_key'], {item['record_key'] for item in provenance})
+            self.assertNotIn(alias['id'], {item['id'] for item in catalog_items(self.repo)})
+        recover_exit_receipts(self.repo, controlled_receipt_directory())
+
+    def confirm_duplicate(self, source, pages, duplicate, issuer, alias, canonical, leased, pinned):
+        with self.repo.connection() as db:
+            if hasattr(db, 'raw'):
+                self.assertNotEqual(db.execute('SELECT pg_backend_pid()').fetchone()[0], pinned['worker_connection_pid'])
+            execution = json.loads(db.execute('SELECT input FROM ingestion_executions WHERE job_id=?', (leased['id'],)).fetchone()[0])
+            self.assertEqual(execution['document']['sha256'], pinned['digest'])
+            db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (leased['id'],))
+        replacement = self.queue.claim(['ingestion_reconcile'])
+        self.assertEqual(replacement['id'], leased['id'])
+        self.assertNotEqual(replacement['lease_token'], leased['lease_token'])
+        confirmed = duplicate.replace(b'</h2>', b'</h2>' + issuer)
+        refreshed = {**pages, ROOT: pages[ROOT].replace(duplicate, confirmed)}
+        request_listing(self.repo, source['id'], source, refresh_token='2026-11-04T14:00:00+00:00')
+        with patch('collectors.sources.fetch', side_effect=lambda url, **options: refreshed[url]):
+            self.drain(['ingestion_listing'], {'ready', 'idle', 'waiting_publisher'})
+        self.drain(['ingestion_admission'], {'admitted'})
+        merger = self.queue.claim(['ingestion_merge'])
+        self.assertIsNotNone(merger)
+        self.assertEqual(merger['payload']['alias_id'], alias['id'])
+        self.assertEqual(merger['payload']['canonical_id'], canonical['id'])
+        self.assertEqual(process_job(self.repo, self.queue, merger, self.snapshot), 'merged')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?',
+                (source['id'], alias['identity_evidence']['record_key'])).fetchone()[0], 2)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_reconcile' AND state IN ('queued','running')").fetchone()[0], 2)
+        return replacement
 
     def refresh_owned_bank_pdf(self, organizer, sources, original, expected):
         with self.repo.connection() as db:
@@ -295,7 +402,8 @@ class ConnectedGateAssertions:
             self.drain(['ingestion_inspection'], {'awaiting_inspection_cpu'})
         self.drain(['ingestion_inspection_cpu'], {'inspection_verified'})
         self.drain(['ingestion_admission'], {'admitted'})
-        self.drain(['ingestion_container'], {'container_complete', 'container_continued'})
+        # The merged alias's pending revision scan must hand off to its current canonical scope.
+        self.drain(['ingestion_container'], {'container_complete', 'container_continued', 'container_requalified'})
         amendment = edition_pdf([['Instituto Novo. Retificacao do Edital 01/2026, de 03/11/2026.',
             'Concurso publico para provimento de cargos efetivos.',
             'Prorroga-se o prazo de inscricoes para todos os cargos ate 22/11/2026.']])
@@ -345,7 +453,7 @@ class ConnectedGateAssertions:
                 self.drain(['ingestion_inspection'], {'awaiting_inspection_cpu'})
             self.drain(['ingestion_inspection_cpu'], {'inspection_verified'})
             self.drain(['ingestion_admission'], {'admitted'})
-            self.drain(['ingestion_container'], {'container_complete', 'container_continued'})
+            self.drain(['ingestion_container'], {'container_complete', 'container_continued', 'container_requalified'})
             self.drain(['ingestion_reconcile'], {'succeeded', 'checkpointed'})
             dispatch_fact_refreshes(self.repo, {source['id'] for source in sources})
             self.drain(['ingestion_facts'], {'facts_complete', 'facts_continued'})
