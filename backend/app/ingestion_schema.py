@@ -31,6 +31,7 @@ INSERT INTO ingestion_schema_versions VALUES (24,'ambiguous registry alias claim
 INSERT INTO ingestion_schema_versions VALUES (25,'versioned fact reference inputs') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (26,'verified gazette issuer identities') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (27,'edition-specific organizer relationships') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (28,'verified channel alias ownership') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_organizer_links (
     id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id),
     url TEXT NOT NULL, notice_id TEXT NOT NULL, source_id TEXT NOT NULL,
@@ -132,6 +133,7 @@ CREATE TABLE IF NOT EXISTS ingestion_channels (
 CREATE TABLE IF NOT EXISTS ingestion_channel_aliases (
     source_id TEXT PRIMARY KEY, channel_id TEXT NOT NULL REFERENCES ingestion_channels(id)
 );
+CREATE INDEX IF NOT EXISTS ingestion_alias_channel ON ingestion_channel_aliases(channel_id,source_id);
 CREATE TABLE IF NOT EXISTS ingestion_channel_alias_claims (
     source_id TEXT NOT NULL, channel_id TEXT NOT NULL REFERENCES ingestion_channels(id),
     PRIMARY KEY(source_id,channel_id)

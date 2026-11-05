@@ -50,14 +50,23 @@ def _selected_ingestion_blocks(repo, sources):
     selected = {source['id']: source for source in sources}
     blocks = []
     with repo.connection() as db:
+        shared = db.execute("SELECT mode FROM ingestion_routes WHERE id='shared-resources'").fetchone()
+        controlled = shared is not None and shared['mode'] != 'legacy'
+        limitation = 'block.reason IS NOT NULL' if controlled else "route.mode='v2' AND block.reason IS NOT NULL"
         ids = ['source:' + source for source in selected]
         for offset in range(0, len(ids), 500):
             batch = ids[offset:offset + 500]
             rows = db.execute('''SELECT route.id,route.mode,route.updated_at AS route_updated,
                 block.reason,block.updated_at FROM ingestion_routes route LEFT JOIN ingestion_dispatch_blocks block
                 ON route.id='source:' || block.source_id WHERE route.id IN ('''
-                + ','.join('?' for _ in batch) + ") AND (route.mode IN ('paused','shadow') OR route.mode='v2' AND block.reason IS NOT NULL)",
+                + ','.join('?' for _ in batch) + ") AND (route.mode IN ('paused','shadow') OR " + limitation + ')',
                 tuple(batch)).fetchall()
+            source_ids = [key.removeprefix('source:') for key in batch]
+            if controlled:
+                rows += db.execute('''SELECT 'source:' || block.source_id AS id,NULL AS mode,NULL AS route_updated,
+                    block.reason,block.updated_at FROM ingestion_dispatch_blocks block
+                    WHERE block.source_id IN (''' + ','.join('?' for _ in source_ids) + ''') AND NOT EXISTS (
+                        SELECT 1 FROM ingestion_routes route WHERE route.id='source:' || block.source_id)''', tuple(source_ids)).fetchall()
             for row in rows:
                 reason = row['reason'] or ''
                 category = ('route' if row['mode'] in ('paused', 'shadow') else 'reader' if 'reader' in reason.lower() else 'authority' if 'authority' in reason.lower()

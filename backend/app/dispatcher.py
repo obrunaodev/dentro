@@ -51,7 +51,12 @@ def dispatch(repo, now=None):
         v2_sources = {row['id'].removeprefix('source:') for row in db.execute(
             "SELECT id FROM ingestion_routes WHERE mode='v2' AND id LIKE ?", ('source:%',)).fetchall()}
     for source_id, definition in active.items():
-        if source_id in v2_sources:
+        from .ingestion_source_owner import source_owner
+        owner = 'v2' if source_id in v2_sources else source_owner(repo, source_id, definition)
+        if owner == 'blocked':
+            continue
+        if owner == 'v2':
+            v2_sources.add(source_id)
             from .ingestion_dispatch import dispatch_source
             refresh = max((entry['requested_at'] for entry in requests if entry['source_id'] == source_id), default=None)
             enqueued.extend(dispatch_source(repo, source_id, definition, refresh))

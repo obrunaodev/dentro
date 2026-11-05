@@ -103,7 +103,14 @@ def routed_payload(db, kind, payload):
     keys = job_route_ids(kind, payload)
     if not keys:
         return payload
-    pinned = capture_routes(db, keys, 'legacy')
+    protocol = 'legacy'
+    if kind in ('coverage', 'source_validation', 'source_assessment', 'source_repair') and 'source_id' in payload:
+        # Registry maintenance reads and validates publishers; it never becomes a
+        # document producer merely because its channel is owned by ingestion v2.
+        owner = db.execute('SELECT mode FROM ingestion_routes WHERE id=?', ('source:' + payload['source_id'],)).fetchone()
+        if owner is not None and owner['mode'] == 'v2':
+            protocol = 'v2'
+    pinned = capture_routes(db, keys, protocol)
     return {**payload, '_ingestion_fence': pinned} if pinned['routes'] else payload
 
 
