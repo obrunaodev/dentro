@@ -17,6 +17,8 @@ def retain_record_inventory(db, repo, context, workspace):
     if not isinstance(context, dict) or not isinstance(workspace, dict) or workspace.get('ingestion_version') != 2:
         raise ValueError('Inventory requires an admitted v2 workspace and verified record context')
     record = context['record']
+    if context['publisher']['kind'] == 'organizer' and 'organizer_link' not in workspace['identity_evidence'].get('employer', {}):
+        return []
     unit = record.get('unit_locator')
     if unit is not None:
         if record.get('boundary_evidence', {}).get('confirmed') is not True:
@@ -52,6 +54,8 @@ def _retain_grant(db, context, workspace, resource, unit, method, evidence, url)
     proof = {'registry_id': context['registry_id'], 'reader_revision': context['reader_revision'],
         'workspace_id': workspace['id'], 'record_revision': context['record_revision'], 'url': url,
         'record_key': context['record_key'], 'source_id': context['source_id'], 'evidence': evidence}
+    if context['publisher']['kind'] == 'organizer':
+        proof['employer'] = workspace['identity_evidence']['employer']
     db.execute('''INSERT INTO ingestion_resource_grants VALUES (?,?,?,?,?,?,?,?,?,1,?)
         ON CONFLICT(id) DO UPDATE SET record_revision=excluded.record_revision,payload=excluded.payload,
         active=1,updated_at=excluded.updated_at''', (key, workspace['id'], resource, unit, context['source_id'],

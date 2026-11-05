@@ -75,6 +75,9 @@ def admit_record(repo, job):
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
         publisher = require_record_context(db, context)
+        # Organizer evidence locks its parent institution's record. Acquire that
+        # evidence before the admission pool, which the parent's admission needs.
+        employer = resolve_employer(db, publisher, context['record'], decision['notice_id']) if decision['action'] == 'admit' else None
         lock_admission_pool(db)
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         record = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?' + suffix,
@@ -85,7 +88,6 @@ def admit_record(repo, job):
             _record_disposition(db, context, decision)
             _acknowledge_admission(db, job)
             return Acknowledged(decision['action'])
-        employer = resolve_employer(db, publisher, context['record'])
         key = _edition_key(context, decision, employer)
         workspace, merge = _choose_workspace(db, context, decision, employer, key)
         existing_ids = [row['id'] for row in db.execute('SELECT id FROM contest_workspaces WHERE id IN (?,?)', (workspace, merge))]

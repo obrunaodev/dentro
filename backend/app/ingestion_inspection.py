@@ -34,11 +34,17 @@ def _inspect_candidate(repo, job):
     record, definition = context['record'], context['definition']
     selector = {key: value for key, value in definition['config'].get('document', {}).items()
                 if key in ('html_tag', 'html_class')}
-    if (context['publisher']['kind'] != 'institution' or definition['role'] != 'institution'
+    if (context['publisher']['kind'] not in ('institution', 'organizer') or definition['role'] != context['publisher']['kind']
             or not selector or record.get('unit_locator') is not None
             or record['url'] == record.get('listing_evidence', {}).get('url')
             or not permitted_listing(definition, record['url'])):
         return _finish(repo, job, context, 'inspection_requires_scoped_institution_page')
+    if context['publisher']['kind'] == 'organizer':
+        with transaction(repo) as db:
+            from .ingestion_organizers import organizer_inspection_allowed
+            allowed = organizer_inspection_allowed(db, context['publisher'], record)
+        if not allowed:
+            return _finish(repo, job, context, 'organizer_contest_relationship_unconfirmed')
     budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'page_fetches': 1, 'depth': 1})
     if not budget['allowed']:
         return _finish(repo, job, context, budget['reason'])
@@ -60,7 +66,7 @@ def _inspect_candidate(repo, job):
                'reader_revision': context['reader_revision'], 'definition_hash': identity(definition), 'selector': selector}
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
-        require_record_context(db, context)
+        _require_page_authority(db, context)
         db.execute('''INSERT INTO ingestion_inspection_evidence VALUES (?,?,?,'fetched',?,?)
             ON CONFLICT(source_id,record_key,record_revision) DO UPDATE SET state='fetched',
             payload=excluded.payload,updated_at=excluded.updated_at''',
@@ -80,7 +86,8 @@ def inspect_candidate_cpu(repo, job):
 
 def _inspect_candidate_cpu(repo, job):
     context = record_context(repo, job)
-    with repo.connection() as db:
+    with transaction(repo) as db:
+        _require_page_authority(db, context)
         row = db.execute('''SELECT state,payload FROM ingestion_inspection_evidence
             WHERE source_id=? AND record_key=? AND record_revision=?''',
             (context['source_id'], context['record_key'], context['record_revision'])).fetchone()
@@ -141,7 +148,7 @@ def _retain_result(repo, job, context, payload, result):
                'reason': None if confirmed else 'inspection_identity_ambiguous'}
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
-        require_record_context(db, context)
+        _require_page_authority(db, context)
         current = db.execute('''SELECT state,payload FROM ingestion_inspection_evidence
             WHERE source_id=? AND record_key=? AND record_revision=?''',
             (context['source_id'], context['record_key'], context['record_revision'])).fetchone()
@@ -179,6 +186,12 @@ def _finish(repo, job, context, reason):
         verify_lease(db, job)
         _acknowledge(db, job, reason)
     return Acknowledged('inspection_incomplete')
+
+
+def _require_page_authority(db, context):
+    from .ingestion_organizers import require_organizer_record
+    require_record_context(db, context)
+    require_organizer_record(db, context)
 
 
 def _requeue(db, job, kind):

@@ -49,6 +49,12 @@ def _current_grant(db, grant, context):
         'record': record, 'definition': qualified_definition(publisher)}
     try:
         require_record_context(db, checked)
+        if publisher['kind'] == 'organizer':
+            from .ingestion_employers import employer_evidence_current
+            employer = proof.get('employer')
+            if employer is None or not employer_evidence_current(db, {'institution_id': employer['organization_id'],
+                                                                    'identity_evidence': {'employer': employer}}):
+                return False
     except RouteChanged:
         return False
     suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''

@@ -56,7 +56,7 @@ def _queue_resolution(repo, workspace):
         record = db.execute('SELECT revision,payload FROM discovery_records WHERE source_id=? AND record_key=?', (source, key)).fetchone()
         if record is None or record['revision'] != evidence['record_revision']:
             return None
-        employer = resolve_employer(db, publisher, json.loads(record['payload']))
+        employer = resolve_employer(db, publisher, json.loads(record['payload']), workspace['notice_id'])
         if employer is None or workspace.get('institution_id') == employer['id'] and employer_evidence_current(db, workspace):
             return None
         payload = {'source_id': source, 'record_key': key, 'record_revision': record['revision'],

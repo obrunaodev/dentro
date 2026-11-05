@@ -153,12 +153,14 @@ def _document_metadata(repo, workspace, document):
 def verify_workspace_evidence(repo, workspace):
     """Revalidate the official identity record before disclosing a preliminary workspace."""
     from .ingestion_record_context import evidence_context, require_record_context
+    from .ingestion_organizers import require_organizer_record
     if not isinstance(workspace, dict) or not isinstance(workspace.get('identity_evidence'), dict):
         raise ValueError('Workspace has no official identity evidence')
     proof = workspace['identity_evidence']
     context = evidence_context(repo, proof.get('source_id'), proof.get('record_key'), proof.get('record_revision'))
     with transaction(repo) as db:
         require_record_context(db, context)
+        require_organizer_record(db, context)
         link = db.execute('''SELECT 1 FROM workspace_record_links WHERE workspace_id=? AND source_id=?
             AND record_key=? AND revision=?''', (workspace['id'], context['source_id'], context['record_key'], context['record_revision'])).fetchone()
         if link is None:
@@ -180,12 +182,14 @@ def workspace_documents_current(repo, workspace_id, original):
 
 def _inspection_document(repo, workspace_id, row):
     from .ingestion_record_context import evidence_context, require_record_context
+    from .ingestion_organizers import require_organizer_record
     context = evidence_context(repo, row['source_id'], row['record_key'], row['revision'])
     inspection = context.get('inspection')
     if inspection is None:
         raise RouteChanged('Inspected record is no longer qualified')
     with transaction(repo) as db:
         require_record_context(db, context)
+        require_organizer_record(db, context)
         link = db.execute('''SELECT 1 FROM workspace_record_links WHERE workspace_id=? AND source_id=?
             AND record_key=? AND revision=?''', (workspace_id, row['source_id'], row['record_key'], row['revision'])).fetchone()
         if link is None:

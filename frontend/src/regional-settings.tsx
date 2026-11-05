@@ -159,12 +159,13 @@ export function IngestionIssues({ issues }: { issues?: Awaited<ReturnType<typeof
     inspection_content_unreadable: 'O conteúdo da página não pôde ser lido com o método atual.',
     inspection_page_fetch_failed: 'A página não pôde ser obtida dentro do limite de tentativas.',
     inspection_budget_exhausted: 'A inspeção atingiu seu limite de recursos.',
+    organizer_contest_relationship_unconfirmed: 'A banca ainda não foi vinculada a este concurso por uma publicação oficial do órgão. O sistema retoma a inspeção automaticamente quando encontra essa comprovação.',
     current_permission_unavailable: 'Não há comprovação atual para consultar este arquivo.',
     proof_scan_incomplete: 'Ainda há vínculos oficiais deste arquivo que não foram verificados.',
   };
   const entries = [...issues.inspections.items, ...issues.file_refreshes.items];
   return <details><summary>Registros e arquivos com leitura incompleta · {issues.inspections.total + issues.file_refreshes.total}</summary>
-    <p>As evidências foram preservadas. Essas pendências precisam de correção técnica; não foram consideradas pesquisas concluídas.</p>
+    <p>As evidências foram preservadas. Falhas de leitura precisam de correção técnica; vínculos ainda não comprovados aguardam novas evidências oficiais. Essas pendências não foram consideradas pesquisas concluídas.</p>
     {entries.map(item => <div className="run-row" key={`${item.source_id}:${item.url}:${item.reason}`}>
       <strong>{'title' in item ? item.title : 'Arquivo oficial'}</strong><span>{item.source_label}</span>
       <a href={item.url} target="_blank" rel="noreferrer">Consultar fonte ↗</a>

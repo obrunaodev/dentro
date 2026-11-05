@@ -43,10 +43,13 @@ def _employer_identity(db, entry):
     return {'id': organization, 'name': name, 'scope': publisher_scope(entry), 'registry_id': entry['id']}
 
 
-def resolve_employer(db, publisher, record):
+def resolve_employer(db, publisher, record, notice=None):
     """Identify one evidenced institution without assigning the gazette's name, power or headquarters to it."""
     if not isinstance(publisher, dict) or not isinstance(record, dict):
         raise ValueError('Invalid issuer resolution input')
+    if publisher['kind'] == 'organizer':
+        from .ingestion_organizers import organizer_employer
+        return organizer_employer(db, publisher, record, notice)
     declared = record.get('institution')
     if not isinstance(declared, str) or not declared.strip() or len(declared) > 1000:
         return None
@@ -120,9 +123,13 @@ def employer_evidence_current(db, workspace):
     except RouteChanged:
         return False
     row = db.execute('SELECT organization_id,normalized_name FROM ingestion_employer_names WHERE registry_id=? AND active=1', (entry['id'],)).fetchone()
-    return (row is not None and row['organization_id'] == proof['organization_id'] == workspace.get('institution_id')
+    valid = (row is not None and row['organization_id'] == proof['organization_id'] == workspace.get('institution_id')
         and row['normalized_name'] == issuer_name(proof['name']) and publisher_scope(entry) == proof['scope']
         and _authority_fingerprint(entry) == proof['authority_fingerprint'])
+    if valid and 'organizer_link' in proof:
+        from .ingestion_organizers import organizer_evidence_current
+        return organizer_evidence_current(db, proof['organizer_link'])
+    return valid
 
 
 def retain_employer_dependencies(db, workspace):

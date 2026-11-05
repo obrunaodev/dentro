@@ -18,10 +18,12 @@ def request_container_inventory(db, repo, context, workspace, fence):
     """Schedule one inspected-content scan or the exact bounded page inspection needed first."""
     record = context['record']
     if (workspace['status'] in TERMINAL or workspace.get('catalog_decision', {}).get('inclusion') == 'excluded'
-            or workspace['kind'] != 'edition' or context['publisher']['kind'] != 'institution'
-            or context['definition']['role'] != 'institution' or record.get('unit_locator') is not None
+            or workspace['kind'] != 'edition' or context['publisher']['kind'] not in ('institution', 'organizer')
+            or context['definition']['role'] != context['publisher']['kind'] or record.get('unit_locator') is not None
             or record['url'] == record.get('listing_evidence', {}).get('url')
             or urlsplit(record['url']).path.casefold().endswith('.pdf')):
+        return
+    if context['publisher']['kind'] == 'organizer' and 'organizer_link' not in workspace['identity_evidence'].get('employer', {}):
         return
     payload = {'source_id': context['source_id'], 'record_key': context['record_key'],
         'record_revision': context['record_revision'], '_ingestion_fence': fence}
@@ -95,12 +97,15 @@ def _scan_state(db, job, context):
 
 
 def _retain_link(db, repo, context, workspace, scan, ordinal, link):
+    from .ingestion_organizers import retain_organizer_link
     state, reason = link_relationship(link, workspace.get('notice_id'))
     if workspace['status'] in TERMINAL or workspace.get('catalog_decision', {}).get('inclusion') == 'excluded':
         state, reason = 'ignored', 'contest_no_longer_current'
     db.execute('''INSERT INTO ingestion_container_links VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING''',
         (scan, ordinal, workspace['id'], link['url'], state, reason, encode(link)))
     if state != 'owned':
+        if state == 'ignored' and reason == 'not_a_literal_pdf':
+            retain_organizer_link(db, context, workspace, link, ordinal)
         return
     resource = register_resource(repo, context['source_id'], link['url'], connection=db)
     evidence = {'inspection': {'sha256': context['inspection']['sha256'], 'url': context['inspection']['url'],
@@ -122,6 +127,14 @@ def link_relationship(link, notice):
     parsed = urlsplit(link['url'])
     if not parsed.path.casefold().endswith('.pdf') and link.get('type') != 'application/pdf':
         return 'ignored', 'not_a_literal_pdf'
+    return edition_relationship(link, notice)
+
+
+def edition_relationship(link, notice):
+    """Require one explicit matching edition in the link's content headings and label."""
+    if (not isinstance(link, dict) or not isinstance(link.get('headings'), list) or not isinstance(link.get('title'), str)
+            or any(not isinstance(value, str) for value in link['headings'])):
+        raise ValueError('Invalid edition link context')
     text = normalized('\n'.join([*link['headings'], link['title']]))
     notices = {canonical_notice_id('/'.join(match)) for match in re.findall(
         r'\bedital\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', text)}

@@ -176,6 +176,17 @@ test('keeps official chat available without offering profile context for closed 
   assert.match(allowed, /type="checkbox" checked=""/);
 });
 
+test('explains why an unlinked organizer waits and how the system resumes it', () => {
+  const { IngestionIssues } = loadTypeScript(path.join(__dirname, '../src/regional-settings.tsx'));
+  const issues = { inspections: { total: 1, items: [{ source_id: 'organizer', source_label: 'Banca',
+    title: 'Concurso', url: 'https://organizer.example/contest', reason: 'organizer_contest_relationship_unconfirmed' }] },
+    file_refreshes: { total: 0, items: [] } };
+  const markup = renderToStaticMarkup(React.createElement(IngestionIssues, { issues }));
+  assert.match(markup, /publicação oficial do órgão/);
+  assert.match(markup, /retoma a inspeção automaticamente/);
+  assert.doesNotMatch(markup, /organizer_contest_relationship_unconfirmed|suporte técnico adicional/);
+});
+
 test('refreshes catalog data only when a known published revision changes', () => {
   const { catalogRevisionChanged } = loadTypeScript(path.join(__dirname, '../src/collection-coverage.tsx'));
   assert.equal(catalogRevisionChanged(undefined, 'revision-1'), false);
