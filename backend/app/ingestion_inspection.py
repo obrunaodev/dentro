@@ -33,6 +33,8 @@ def inspect_candidate(repo, job):
 
 def _inspect_candidate(repo, job):
     context = record_context(repo, job)
+    if context['definition']['config'].get('record_reader', {}).get('mode') == 'institution_sections':
+        return _finish(repo, job, context, 'section_context_unconfirmed')
     if context['definition']['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy':
         from .ingestion_lead_inspection import inspect_lead_candidate
         return inspect_lead_candidate(repo, job, context)
@@ -125,6 +127,8 @@ def inspect_candidate_cpu(repo, job):
 
 def _inspect_candidate_cpu(repo, job):
     context = record_context(repo, job)
+    if context['definition']['config'].get('record_reader', {}).get('mode') == 'institution_sections':
+        return _finish(repo, job, context, 'section_context_unconfirmed')
     if context['definition']['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy':
         from .ingestion_lead_inspection import inspect_lead_candidate_cpu
         return inspect_lead_candidate_cpu(repo, job, context)
