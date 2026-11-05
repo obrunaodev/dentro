@@ -89,7 +89,28 @@ export interface Discovery {
 
 export interface DiscoveryPage { items: Discovery[]; next_cursor: string | null }
 
+/** Account-selected ingestion evidence; processing totals never certify complete coverage. */
+export interface IngestionCoverage {
+  selected_sources: number; configured_sources: number; national_coverage_verified: false; completeness_basis: string;
+  sources: { source_id: string; label: string; channel_id: string | null; route_mode: string;
+    reader: { revision: number | null; state: string; current: number };
+    last_successful_listing_check: string | null;
+    listing: { lane: string; state: string; desired_generation: number; applied_generation: number;
+      checked_at: string | null; reason: string | null; window: { from_date: string; to_date: string } | null }[];
+    coverage: { stage: string; state: string; reader_revision: number; scope_hash: string; window_key: string; updated_at: number }[];
+    gazette_indexing: { by_state: Record<string, number>; basis: string } }[];
+  gazette_indexing: { total: number; by_state: Record<string, number> };
+  discovery_records: { total: number; by_kind: Record<string, number>; by_outcome: Record<string, number> };
+  workspaces: { total: number };
+  resources: { associations: number; distinct_files: number; downloaded_files: number; processing_pending: number;
+    refresh_pending: number; by_state: Record<string, number>; file_count_basis: string };
+  catalog_publication: { desired_generations: number; applied_generations: number; pending_workspaces: number;
+    last_published_at: number | null; timestamp_scope: string; generation_basis: string };
+}
+
 export interface CollectionCoverage {
+  ingestion_v2?: IngestionCoverage;
+  legacy_metrics?: { basis: string };
   search_coverage?: { configured: number; checked: number; unchecked: number; listing_complete: number; failed: number; national_coverage_verified: boolean };
   discovery_health?: { targets: { status: string; targets: number }[];
     providers: { provider_key: string; next_allowed_at: number; last_status: number | null; last_error: string | null }[] };
@@ -238,6 +259,55 @@ export interface SourceDecisionBody {
 
 export interface RegistryPage {
   items: RegistrySource[]; next_cursor: string | null; summary: { authority_status: string; count: number }[];
+}
+
+function coverageObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function coverageCount(value: unknown): boolean { return Number.isSafeInteger(value) && (value as number) >= 0; }
+function coverageCounts(value: unknown): boolean { return coverageObject(value) && Object.values(value).every(coverageCount); }
+function coverageTime(value: unknown): boolean { return value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0); }
+
+function coverageDate(value: unknown): boolean { return value === null || (typeof value === 'string' && Number.isFinite(Date.parse(value))); }
+
+function validIngestionSource(value: unknown): boolean {
+  if (!coverageObject(value) || typeof value.source_id !== 'string' || !value.source_id || typeof value.label !== 'string'
+    || !(value.channel_id === null || typeof value.channel_id === 'string') || !['v2', 'shadow', 'paused'].includes(value.route_mode as string)
+    || !coverageObject(value.reader) || !(value.reader.revision === null || coverageCount(value.reader.revision))
+    || typeof value.reader.state !== 'string' || ![0, 1].includes(value.reader.current as number)
+    || !coverageDate(value.last_successful_listing_check) || !coverageObject(value.gazette_indexing)
+    || !coverageCounts(value.gazette_indexing.by_state) || typeof value.gazette_indexing.basis !== 'string') return false;
+  return Array.isArray(value.listing) && value.listing.every(item => coverageObject(item)
+    && typeof item.lane === 'string' && typeof item.state === 'string' && coverageCount(item.desired_generation)
+    && coverageCount(item.applied_generation) && coverageDate(item.checked_at) && (item.reason === null || typeof item.reason === 'string')
+    && (item.window === null || (coverageObject(item.window) && typeof item.window.from_date === 'string' && typeof item.window.to_date === 'string')))
+    && Array.isArray(value.coverage) && value.coverage.every(item => coverageObject(item) && typeof item.stage === 'string'
+      && typeof item.state === 'string' && coverageCount(item.reader_revision) && typeof item.scope_hash === 'string'
+      && typeof item.window_key === 'string' && coverageTime(item.updated_at) && item.updated_at !== null);
+}
+
+function validateCollectionCoverage(value: unknown): CollectionCoverage {
+  if (!coverageObject(value)) throw new Error('Resumo da coleta inválido.');
+  const v2 = value.ingestion_v2;
+  if (v2 !== undefined) {
+    if (!coverageObject(v2) || !coverageCount(v2.selected_sources) || !coverageCount(v2.configured_sources)
+      || v2.national_coverage_verified !== false || typeof v2.completeness_basis !== 'string'
+      || !Array.isArray(v2.sources) || !v2.sources.every(validIngestionSource) || v2.sources.length !== v2.selected_sources
+      || !coverageObject(v2.gazette_indexing) || !coverageCount(v2.gazette_indexing.total) || !coverageCounts(v2.gazette_indexing.by_state)
+      || !coverageObject(v2.discovery_records) || !coverageCount(v2.discovery_records.total)
+      || !coverageCounts(v2.discovery_records.by_kind) || !coverageCounts(v2.discovery_records.by_outcome)
+      || !coverageObject(v2.workspaces) || !coverageCount(v2.workspaces.total) || !coverageObject(v2.resources)
+      || !['associations', 'distinct_files', 'downloaded_files', 'processing_pending', 'refresh_pending'].every(key => coverageCount(v2.resources && (v2.resources as Record<string, unknown>)[key]))
+      || !coverageCounts(v2.resources.by_state) || typeof v2.resources.file_count_basis !== 'string'
+      || !coverageObject(v2.catalog_publication)
+      || !['desired_generations', 'applied_generations', 'pending_workspaces'].every(key => coverageCount(v2.catalog_publication && (v2.catalog_publication as Record<string, unknown>)[key]))
+      || !coverageTime(v2.catalog_publication.last_published_at)
+      || typeof v2.catalog_publication.timestamp_scope !== 'string' || typeof v2.catalog_publication.generation_basis !== 'string') {
+      throw new Error('Resumo da ingestão inválido.');
+    }
+  }
+  return value as unknown as CollectionCoverage;
 }
 
 const base = import.meta.env.VITE_API_BASE_URL || '';
@@ -507,7 +577,7 @@ export const api = {
   }),
   revalidateSource: (id: string) => request<{ queued: boolean; message: string }>(`/api/admin/registry/${encodeURIComponent(id)}/revalidate`, { method: 'POST' }),
   sourceEvidenceUrl: (id: string, key: string) => `${base}/api/admin/registry/${encodeURIComponent(id)}/evidence?${new URLSearchParams({ key })}`,
-  coverage: () => request<CollectionCoverage>('/api/coverage'),
+  coverage: async () => validateCollectionCoverage(await request<unknown>('/api/coverage')),
   developmentLogin: () => request<{ username: string }>('/api/auth/development', { method: 'POST' }),
   researchStatus: () => request<{ state: string; source_count: number; pending_sources: number; unreadable_sources: number; last_error: string | null; updated_at: number | null;
     ingestion_blocks?: { source_id: string; label: string; url: string; category: string; checked_at: number }[];

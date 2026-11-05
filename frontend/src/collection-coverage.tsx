@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, type CollectionCoverage as Coverage, type RegionalPreferences } from './api';
+import { IngestionCoverage } from './ingestion-coverage';
 import { governmentBranches, regionalScopes } from './regions';
 
 /** Show the actual collection funnel separately from the number of eligible contests. */
@@ -37,7 +38,9 @@ export function CollectionCoverage({ onCatalogChange, catalogRevision, preferenc
   const total = backfills.reduce((sum, progress) => sum + (progress.windows_total || 0), 0);
   const done = backfills.reduce((sum, progress) => sum + (progress.windows_completed || 0), 0);
   return <section className="collection-coverage" aria-label="Cobertura da coleta">
-    <div className="eyebrow">DO DIÁRIO OFICIAL AO EDITAL</div>
+    {coverage.ingestion_v2 && <IngestionCoverage coverage={coverage.ingestion_v2} />}
+    <details open={!(coverage.ingestion_v2 && coverage.ingestion_v2.selected_sources > 0)}><summary>{coverage.ingestion_v2 ? 'Coleta anterior · contagens separadas da ingestão atual' : 'Do diário oficial ao edital'}</summary>
+    <div className="eyebrow">{coverage.ingestion_v2 ? 'ACERVO DO FLUXO ANTERIOR' : 'DO DIÁRIO OFICIAL AO EDITAL'}</div>
     <div className="coverage-counts">
       <div><strong>{coverage.unique_publications}</strong><span>PUBLICAÇÕES ÚNICAS</span></div>
       <div><strong>{coverage.unique_documents}</strong><span>DOCUMENTOS COLETADOS</span></div>
@@ -69,6 +72,7 @@ export function CollectionCoverage({ onCatalogChange, catalogRevision, preferenc
       {coverage.gaps.map(gap => <div className="run-row" key={gap.source_id}><strong>{gap.status === 'missing' ? missingSourceLabel(gap.source_id, preferences) : gap.label}</strong>
         <span>{gap.status === 'missing' ? 'Fonte não cadastrada' : gap.status === 'pending' ? 'Coleta pendente' : gap.status === 'failed' ? 'Falha na última coleta · recuperação automática' : 'Coleta em andamento · retomada automática'}</span><p>{gap.limitation}</p></div>)}</details>}
     {total > 0 && <p role="status">Histórico: {done} de {total} períodos com busca concluída{backfills.some(progress => !progress.complete) ? ' · busca em andamento' : ''}. A leitura dos documentos continua separadamente; os cargos de TI são identificados após a extração completa.</p>}
+    </details>
   </section>;
 }
 

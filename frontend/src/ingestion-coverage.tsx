@@ -1,0 +1,51 @@
+import React from 'react';
+import type { IngestionCoverage as Coverage } from './api';
+
+const states: Record<string, string> = {
+  idle: 'Rodada concluída', bounded_complete: 'Etapa concluída no período consultado', suppressed: 'Processamento dispensado pelas regras de seleção', ready: 'Pronto para consultar', running: 'Em processamento', succeeded: 'Etapa concluída', queued: 'Na fila',
+  failed: 'Falha', dead: 'Limite de tentativas atingido', pending: 'Pendente', complete: 'Etapa concluída',
+  partial: 'Etapa parcialmente concluída', enumeration_ready: 'Leitor habilitado', unconfigured: 'Leitor não configurado',
+  v2: 'Ativa', shadow: 'Em validação', paused: 'Pausada',
+};
+function stateLabel(value: string): string { return states[value] || `Estado registrado: ${value}`; }
+function stageLabel(value: string): string {
+  return ({ listing_enumeration: 'Enumeração das publicações', edition_indexing: 'Indexação das edições', candidate_processing: 'Processamento dos candidatos' } as Record<string, string>)[value] || `Etapa registrada: ${value}`;
+}
+function laneLabel(value: string): string {
+  return ({ current: 'Consulta recente', historical: 'Consulta histórica' } as Record<string, string>)[value] || `Consulta registrada: ${value}`;
+}
+function counts(values: Record<string, number>): string {
+  return Object.entries(values).map(([state, count]) => `${stateLabel(state)}: ${count}`).join(' · ') || 'Nenhum registro';
+}
+function timestamp(value: number | string | null): string {
+  return value === null ? 'Nenhuma consulta registrada' : new Date(typeof value === 'number' ? value * 1000 : value).toLocaleString('pt-BR');
+}
+
+/** Show selected-source evidence without implying exhaustive discovery or complete PDF extraction. */
+export function IngestionCoverage({ coverage }: { coverage: Coverage }) {
+  return <section aria-label="Ingestão atual da sua pesquisa">
+    <div className="eyebrow">INGESTÃO ATUAL · SUA PESQUISA</div>
+    <div className="coverage-counts">
+      <div><strong>{coverage.selected_sources}</strong><span>FONTES NO FLUXO ATUAL</span></div>
+      <div><strong>{coverage.discovery_records.total}</strong><span>REGISTROS ENCONTRADOS NAS FONTES</span></div>
+      <div><strong>{coverage.workspaces.total}</strong><span>CONCURSOS EM ORGANIZAÇÃO</span></div>
+      <div><strong>{coverage.resources.downloaded_files}</strong><span>ARQUIVOS BAIXADOS</span></div>
+    </div>
+    <p>{coverage.configured_sources} fontes selecionadas na sua pesquisa; {coverage.selected_sources} estão no fluxo atual. Um registro encontrado não equivale a um concurso confirmado.</p>
+    <p>Arquivos distintos identificados: {coverage.resources.distinct_files} · vínculos com concursos: {coverage.resources.associations} · vínculos aguardando processamento: {coverage.resources.processing_pending} · arquivos aguardando atualização: {coverage.resources.refresh_pending}.</p>
+    <p>Diários com indexação registrada: {coverage.gazette_indexing.total}. {counts(coverage.gazette_indexing.by_state)}. A indexação dos diários é separada da leitura dos arquivos de cada concurso.</p>
+    <p>Organização dos dados para o catálogo: {coverage.catalog_publication.pending_workspaces} concursos com atualização pendente. Última publicação do catálogo compartilhado: {coverage.catalog_publication.last_published_at === null ? 'ainda não registrada' : new Date(coverage.catalog_publication.last_published_at * 1000).toLocaleString('pt-BR')}.</p>
+    <p>Os números de processamento não comprovam leitura integral dos PDFs, descoberta de todos os concursos ou cobertura nacional. A conclusão da enumeração depende das consultas registradas por fonte e período.</p>
+    <details><summary>Consultas e períodos por fonte · {coverage.sources.length}</summary>
+      {coverage.sources.map(source => <div className="run-row" key={source.source_id}>
+        <strong>{source.label}</strong>
+        <span>{stateLabel(source.route_mode)} · {stateLabel(source.reader.state)}{!source.reader.current && ' · configuração do leitor desatualizada ou ausente'}</span>
+        <p>Última consulta bem-sucedida: {timestamp(source.last_successful_listing_check)}.</p>
+        {!source.listing.length && <p>Nenhum período de consulta solicitado.</p>}
+        {source.listing.map(item => <p key={item.lane}>{laneLabel(item.lane)} · {item.window ? `${item.window.from_date} a ${item.window.to_date}` : 'Período não informado'} · {stateLabel(item.state)} · consulta: {timestamp(item.checked_at)}{item.reason ? ` · motivo registrado: ${item.reason}` : ''}.</p>)}
+        {!source.coverage.length ? <p>Conclusão da enumeração ainda não comprovada para o leitor e os períodos atuais.</p> : source.coverage.map((item, index) => <p key={`${item.stage}:${item.window_key}:${index}`}>{stageLabel(item.stage)}: {stateLabel(item.state)} · registrada em {timestamp(item.updated_at)}. Esse resultado não comprova extração integral dos documentos.</p>)}
+        <p>Indexação dos diários desta fonte: {counts(source.gazette_indexing.by_state)}.</p>
+      </div>)}
+    </details>
+  </section>;
+}
