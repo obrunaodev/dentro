@@ -863,5 +863,354 @@
       "fetched": false
     },
     "scope_warning": "These are observed selectors in this timestamped fixture, not runtime adapter defaults or an assumption that all institutions use this DOM."
-  }
+  },
+  "independent_menu_expected": {
+    "basis": "Independent Python HTMLParser traversal of original archived HTML; own anchors and nested li structure, all numbered edital/concurso-labelled leaf candidates under the three observed concurso-purpose branches, without Dentro reader outputs. No IT-role or teaching exclusion.",
+    "purpose_branches": [
+      {
+        "native_id": "menu-item-3925",
+        "title": "CONCURSOS COM INSCRIÇÕES ABERTAS"
+      },
+      {
+        "native_id": "menu-item-2355",
+        "title": "CONCURSOS EM ANDAMENTO"
+      },
+      {
+        "native_id": "menu-item-23",
+        "title": "CONCURSOS FINALIZADOS"
+      }
+    ],
+    "candidate_leaves": [
+      {
+        "native_id": "menu-item-2432",
+        "title": "Docente EBTT – Educação Física – Campus Araxá – Edital nº 25/2022 (Suspenso)",
+        "url": "https://www.concursopublico.cefetmg.br/dfgax-2022/"
+      },
+      {
+        "native_id": "menu-item-10109",
+        "title": "Edital Geral de Concurso Público para Professores EBTT – 01/2025",
+        "url": "https://www.concursopublico.cefetmg.br/edital-geral-de-concurso-publico-para-professores-ebtt-01-2025/"
+      },
+      {
+        "native_id": "menu-item-10111",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 01/2025 – Área Engenharia Mecânica / Resistência dos Materiais, Estática e Dinâmica – Campus Araxá",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-01-2025-area-engenharia-mecanica-campus-araxa/"
+      },
+      {
+        "native_id": "menu-item-10108",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 02/2025 – Área Engenharia Civil / Estruturas – Campus Araxá",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-02-2025-area-engenharia-civil-estruturas-campus-araxa/"
+      },
+      {
+        "native_id": "menu-item-10107",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 03/2025 – Área Engenharia Elétrica – Campus Belo Horizonte",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-03-2025-area-engenharia-eletrica-campus-belo-horizonte/"
+      },
+      {
+        "native_id": "menu-item-10106",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 04/2025 – Área Engenharia Térmica – Campus Belo Horizonte",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-04-2025-area-engenharia-termica-campus-belo-horizonte/"
+      },
+      {
+        "native_id": "menu-item-10105",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 05/2025 – Área Engenharia Mecânica / Vibrações Mecânicas – Campus Belo Horizonte",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-05-2025-area-engenharia-mecanica-campus-belo-horizonte/"
+      },
+      {
+        "native_id": "menu-item-10104",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 06/2025 – Área Planejamento de Transportes – Campus Belo Horizonte",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-06-2025-area-transportes-campus-belo-horizonte/"
+      },
+      {
+        "native_id": "menu-item-10103",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 07/2025 – Área Engenharia Química – Campus Contagem",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-07-2025-area-engenharia-quimica-campus-contagem/"
+      },
+      {
+        "native_id": "menu-item-10102",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 08/2025 – Área Engenharia de Energia – Campus Curvelo",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-08-2025-area-engenharia-de-energia-campus-curvelo/"
+      },
+      {
+        "native_id": "menu-item-10101",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 09/2025 – Área Computação / Hardware / Arquitetura – Campus Leopoldina",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-09-2025-area-computacao-hardware-arquitetura-campus-leopoldina/"
+      },
+      {
+        "native_id": "menu-item-10100",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 10/2025 – Área Computação / Software / Teleinformática– Campus Leopoldina",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-10-2025-area-computacao-software-teleinformatica-campus-leopoldina/"
+      },
+      {
+        "native_id": "menu-item-10099",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 11/2025 – Área Artes – Campus Leopoldina",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-11-2025-area-artes-campus-leopoldina/"
+      },
+      {
+        "native_id": "menu-item-10098",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 12/2025 – Área Circuitos Elétricos, Magnéticos e Eletrônicos – Campus Nepomuceno",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-12-2025-area-circuitos-eletricos-magneticos-e-eletronicos-campus-nepomuceno/"
+      },
+      {
+        "native_id": "menu-item-10097",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 13/2025 – Área Artes – Campus Nepomuceno",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-13-2025-area-artes-campus-nepomuceno/"
+      },
+      {
+        "native_id": "menu-item-10096",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 14/2025 – Área Artes – Campus Timóteo",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-14-2025-area-artes-campus-timoteo/"
+      },
+      {
+        "native_id": "menu-item-10095",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 15/2025 – Área Metalurgia Física – Campus Timóteo",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-15-2025-area-metalurgia-fisica-campus-timoteo/"
+      },
+      {
+        "native_id": "menu-item-10094",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 16/2025 – Área Sistemas de Informação – Campus Varginha",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-ebtt-edital-especifico-16-2025-area-sistemas-de-informacao-campus-varginha/"
+      },
+      {
+        "native_id": "menu-item-7271",
+        "title": "Concurso Público Magistério EBTT – Edital Geral 01/2024",
+        "url": "https://www.concursopublico.cefetmg.br/edital-geral-de-concurso-publico-para-professores-ebtt-2024/"
+      },
+      {
+        "native_id": "menu-item-7140",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 01/2024 – Área Matemática – Campus Araxá",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-federal-ebtt-edital-especifico-01-2024-area-matematica-campus-araxa/"
+      },
+      {
+        "native_id": "menu-item-7139",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 02/2024 – Área Ciências Biológicas – Campus Araxá",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-federal-ebtt-edital-especifico-02-2024-area-biologia-campus-araxa/"
+      },
+      {
+        "native_id": "menu-item-7138",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 03/2024 – Área Engenharia Elétrica – Campus Araxá",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-federal-ebtt-edital-especifico-03-2024-area-engenharia-eletrica-campus-araxa/"
+      },
+      {
+        "native_id": "menu-item-7137",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 04/2024 – Área Arquitetura e Urbanismo – Campus Timóteo",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-federal-ebtt-edital-especifico-04-2024-area-arquitetura-e-urbanismo-campus-timoteo/"
+      },
+      {
+        "native_id": "menu-item-7136",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 05/2024 – Área Sistemas de Informação – Campus Varginha",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-federal-ebtt-edital-especifico-05-2024-area-sistemas-de-informacao-campus-varginha/"
+      },
+      {
+        "native_id": "menu-item-7135",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 06/2024 – Área Engenharia de Tráfego – Campus Belo Horizonte",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-federal-ebtt-edital-especifico-06-2024-area-engenharia-de-trafego-campus-belo-horizonte/"
+      },
+      {
+        "native_id": "menu-item-7134",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 07/2024 – Área Computação – Campus Belo Horizonte",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-federal-ebtt-edital-especifico-07-2024-area-computacao-campus-belo-horizonte/"
+      },
+      {
+        "native_id": "menu-item-7133",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 08/2024 – Área Engenharia de Materiais / Fundição / Soldagem – Campus Belo Horizonte",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-federal-ebtt-edital-especifico-08-2024-area-engenharia-de-materiais-fundicao-campus-belo-horizonte/"
+      },
+      {
+        "native_id": "menu-item-7132",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 09/2024 – Área Engenharia Mecânica – Campus Leopoldina",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-federal-ebtt-edital-especifico-09-2024-area-engenharia-mecanica-campus-leopoldina/"
+      },
+      {
+        "native_id": "menu-item-7131",
+        "title": "Concurso Público Magistério EBTT – Edital Específico 10/2024 – Área Engenharia Elétrica – Campus Belo Horizonte",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-magisterio-federal-ebtt-edital-especifico-10-2024-area-engenharia-eletrica-campus-belo-horizonte/"
+      },
+      {
+        "native_id": "menu-item-5043",
+        "title": "Concurso Público Magistério Federal EBTT – Edital 335/2023 – Área Engenharia de Materiais e Metalúrgica/ Química – Departamento de Engenharia de Materiais – Campus Nova Suíça – Belo Horizonte",
+        "url": "https://www.concursopublico.cefetmg.br/edital3352023/"
+      },
+      {
+        "native_id": "menu-item-4961",
+        "title": "Concurso Público Magistério Federal EBTT – Edital 315/2023 – Área Engenharia Civil / Ambiental – Campus Varginha",
+        "url": "https://www.concursopublico.cefetmg.br/edital3152023/"
+      },
+      {
+        "native_id": "menu-item-4186",
+        "title": "Concurso Público Magistério Federal EBTT – Edital 29/2023 – Área Engenharia Civil / Construção Civil – Campus Araxá",
+        "url": "https://www.concursopublico.cefetmg.br/edital292023/"
+      },
+      {
+        "native_id": "menu-item-4642",
+        "title": "Concurso Público Magistério Federal EBTT – Edital 38/2023 – Área Matemática – Campus Belo Horizonte e Contagem",
+        "url": "https://www.concursopublico.cefetmg.br/edital382023/"
+      },
+      {
+        "native_id": "menu-item-4184",
+        "title": "Concurso Público Magistério Federal EBTT – Edital 31/2023 – Área Engenharia Elétrica – Campus Belo Horizonte",
+        "url": "https://www.concursopublico.cefetmg.br/edital312023/"
+      },
+      {
+        "native_id": "menu-item-4185",
+        "title": "Concurso Público Magistério Federal EBTT – Edital 30/2023 – Área Computação – Campus Leopoldina",
+        "url": "https://www.concursopublico.cefetmg.br/edital302023/"
+      },
+      {
+        "native_id": "menu-item-4187",
+        "title": "Concurso Público Magistério Federal EBTT – Edital 28/2023 – Área Computação – Campus Divinópolis",
+        "url": "https://www.concursopublico.cefetmg.br/edital282023/"
+      },
+      {
+        "native_id": "menu-item-3944",
+        "title": "EDITAL nº 187, de 03/11/2022 – Engenharia Civil / Engenharia de Transportes – Departamento de Engenharia Civil e Meio Ambiente – Campus Curvelo",
+        "url": "https://www.concursopublico.cefetmg.br/edital-no-187-de-03-11-2022-engenharia-de-transportes-departamento-de-engenharia-civil-e-meio-ambiente-campus-curvelo/"
+      },
+      {
+        "native_id": "menu-item-3907",
+        "title": "Concurso Público EBTT – Edital nº 186/2022 – Área: Engenharia Elétrica / Ciência da Computação – Campus Divinópolis",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-ebtt-edital-no-186-2022-area-engenharia-eletrica-ciencia-da-computacao-campus-divinopolis/"
+      },
+      {
+        "native_id": "menu-item-2623",
+        "title": "Concurso Público EBTT – Edital nº 41/2022 – Área: Lavra (Engenharia de Minas) – Campus Araxá",
+        "url": "https://www.concursopublico.cefetmg.br/lavra-41/"
+      },
+      {
+        "native_id": "menu-item-2624",
+        "title": "Concurso Público EBTT – Edital nº 40/2022 – Área: Administração (Marketing) – Campus Belo Horizonte – Nova Gameleira",
+        "url": "https://www.concursopublico.cefetmg.br/dcsa-40/"
+      },
+      {
+        "native_id": "menu-item-2521",
+        "title": "Concurso Público EBTT – Edital nº 34/2022 – Área: Administração / Econômica (Finanças) – Campus Belo Horizonte – Nova Gameleira",
+        "url": "https://www.concursopublico.cefetmg.br/dcsa-34/"
+      },
+      {
+        "native_id": "menu-item-2430",
+        "title": "Docente EBTT – Edital nº 29/2022 – Engenharia de Materiais e Metalúrgica – Campus Timóteo",
+        "url": "https://www.concursopublico.cefetmg.br/dmqtm-2022/"
+      },
+      {
+        "native_id": "menu-item-2431",
+        "title": "Docente EBTT – Edital nº 26/2022 – Arquitetura de Sistemas de Computação – Campus Belo Horizonte",
+        "url": "https://www.concursopublico.cefetmg.br/decom-2022/"
+      },
+      {
+        "native_id": "menu-item-2398",
+        "title": "Docente EBTT – Edital nº 24/2022 – Educação Física – Campus Leopoldina",
+        "url": "https://www.concursopublico.cefetmg.br/dfglp-242022/"
+      },
+      {
+        "native_id": "menu-item-7331",
+        "title": "Concurso Público Técnicos Administrativos 2024 – Edital Geral nº 02/2024",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-tecnico-administrativos-2024-edital-geral-no-02-2024/"
+      },
+      {
+        "native_id": "menu-item-7597",
+        "title": "Concurso Público Técnicos Administrativos 2024 – Edital Geral nº 06/2024",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-tecnicos-administrativos-2024-edital-geral-no-06-2024/"
+      },
+      {
+        "native_id": "menu-item-4205",
+        "title": "Concurso Público TAE 2023 – Edital 27/2023",
+        "url": "https://www.concursopublico.cefetmg.br/tae2023/"
+      },
+      {
+        "native_id": "menu-item-3905",
+        "title": "Concurso Público Técnico Administrativos 2022 – Edital nº 131/2022",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-tecnico-administrativos-2022-edital-no-131-2022/"
+      },
+      {
+        "native_id": "menu-item-3906",
+        "title": "Concurso Público Técnico Administrativos 2022 – Edital nº 130/2022",
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-tecnico-administrativos-2022-edital-no-130-2022/"
+      },
+      {
+        "native_id": "menu-item-2625",
+        "title": "Concurso Público Técnico Administrativos 2022 – Edital nº 28/2022",
+        "url": "https://www.concursopublico.cefetmg.br/tae2022/"
+      },
+      {
+        "native_id": "menu-item-3752",
+        "title": "Concurso Público Técnico-Administrativos 2021 – Edital 60/2021",
+        "url": "https://www.concursopublico.cefetmg.br/tae2021/"
+      }
+    ],
+    "candidate_count": 51,
+    "scope": "Observed menu branch snapshot only; not all institutional pages/history and not confirmed editions or active IT opportunities."
+  },
+  "local_replays": [
+    {
+      "protocol": "institution_menu",
+      "state": "enumeration_ready_with_unproved_exhaustion",
+      "validator_version": 8,
+      "source_revision": 4,
+      "reader_revision": 3,
+      "source_revision_scope": "Local SQLite bootstrap only, no production registry modification.",
+      "observed_raw_rows": 74,
+      "accepted_rows": 72,
+      "candidate_rows": 51,
+      "rejected_rows": [
+        {
+          "native_id": "menu-item-2355",
+          "label": "CONCURSOS EM ANDAMENTO",
+          "literal": "http://www.concursopublico.cefetmg.br",
+          "url": "http://www.concursopublico.cefetmg.br",
+          "purpose_text": "CONCURSOS EM ANDAMENTO",
+          "ancestor_labels": [],
+          "row_kind": "navigation",
+          "reason": "non_public_target"
+        },
+        {
+          "native_id": "menu-item-472",
+          "label": "Área do Candidato",
+          "literal": "http://concurso.fundacaocefetminas.org.br/",
+          "url": "http://concurso.fundacaocefetminas.org.br/",
+          "purpose_text": "CONCURSOS FINALIZADOS",
+          "ancestor_labels": [
+            "CONCURSOS FINALIZADOS",
+            "Docentes",
+            "2017-2018"
+          ],
+          "row_kind": "navigation",
+          "reason": "non_public_target"
+        }
+      ],
+      "missing_expected_native_ids": [],
+      "extra_candidate_native_ids": [],
+      "institution_listing_complete": false,
+      "source_cutover_allowed": false,
+      "notes": "Historical unsupported replay above remains unchanged; this replay uses the new generic protocol from the working tree at verification time against the same original bytes.",
+      "verification": {
+        "sqlite_and_postgresql": {
+          "tests": 124,
+          "seconds": 78.96,
+          "outcome": "OK",
+          "modules": [
+            "test_ingestion_institution_menus",
+            "test_ingestion_cefet_canary",
+            "test_ingestion_institution_acquisition",
+            "test_source_discovery",
+            "test_source_repair",
+            "test_ingestion_listing"
+          ]
+        },
+        "collector_regression": {
+          "tests": 335,
+          "skipped": 5,
+          "seconds": 3.242,
+          "outcome": "OK"
+        }
+      },
+      "tested_at_utc": "2026-11-05T19:57:57.183557+00:00",
+      "resolved_historical_gap": "The earlier root-navigation acquisition gap is resolved in this local generic-menu replay; original deployed-runtime collection observations and historical unsupported replay remain unchanged.",
+      "remaining_limits": [
+        "No institution-wide exhaustion proof; no cutover approval.",
+        "Observed menu candidates are not confirmed active concursos, employer identities, IT roles or original dates.",
+        "No concurso PDFs were downloaded by this bounded canary.",
+        "Detail-page scoped HTML inspection is not inferred from navigation menu structure."
+      ]
+    }
+  ]
 }

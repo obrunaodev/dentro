@@ -370,6 +370,8 @@ def _listing(source, result, cursor, page_limit):
             pages[-1]['exhaustion'] = metadata['exhaustion']
             pages[-1]['raw_rows'] = metadata['raw_rows']
             pages[-1]['unresolved_rows'] = metadata['unresolved_rows']
+            if 'menu_receipt' in metadata:
+                pages[-1]['menu_receipt'] = metadata['menu_receipt']
         if result['archive_key'] is None:
             result.update(url=url, sha256=digest, archive_key=key)
         for item in parsed:

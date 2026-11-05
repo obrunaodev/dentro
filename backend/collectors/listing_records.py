@@ -90,6 +90,9 @@ def _value(node, selector):
 
 def validate_record_reader(config):
     """Validate structural selectors and reject executable or ambiguous reader configuration."""
+    if isinstance(config, dict) and config.get('mode') == 'institution_menu':
+        from .institution_menus import validate_menu_reader
+        return validate_menu_reader(config)
     if not isinstance(config, dict) or set(config) - {'record', 'fields', 'link', 'self_link', 'id_attribute', 'kind', 'end', 'end_text', 'empty'}:
         raise ValueError('Invalid record reader configuration')
     if 'end_text' in config and ('end' not in config or not isinstance(config['end_text'], str)
@@ -202,6 +205,9 @@ def parse_record_listing(body, source, url):
     if not isinstance(body, bytes) or not isinstance(source, dict) or not isinstance(url, str):
         raise ValueError('Invalid typed HTML listing input')
     config = source['config']['record_reader']
+    if config.get('mode') == 'institution_menu':
+        from .institution_menus import parse_menu_listing
+        return parse_menu_listing(body, source, url)
     validate_record_reader(config)
     tree = ListingTree()
     tree.feed(body.decode('utf-8', errors='replace'))

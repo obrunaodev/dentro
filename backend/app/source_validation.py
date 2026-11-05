@@ -18,7 +18,7 @@ from .job_queue import verify_lease
 from .pdf_text import ExtractionError, extract_pdf
 from .source_registry import SourceRegistry
 
-VALIDATOR_VERSION = 7
+VALIDATOR_VERSION = 8
 
 
 def validate_candidate(repo, source_id, lease):
@@ -100,6 +100,9 @@ def _probe_institution(entry, policy, result):
     from .ingestion_institution_listing import acquire_institution_listing
     if acquire_institution_listing(entry, body, policy, result, fetch):
         return
+    from .ingestion_institution_menu import acquire_institution_menu
+    if acquire_institution_menu(entry, body, policy, result):
+        return
     parser = DocumentHTML()
     parser.feed(body.decode('utf-8', errors='replace'))
     text = normalized(' '.join(parser.parts))
@@ -143,7 +146,12 @@ def _probe_configured(entry, policy, coverage, result):
         result['pages'].extend(page.get('request_evidence', []))
     result['listing_url'] = batch['url']
     if any(key in template['config'] for key in ('record_reader', 'record_mapping')):
-        verified = bool(listing_pages) and all('raw_rows' in page for page in listing_pages) and not batch['search_batch'].get('failure')
+        failure = batch['search_batch'].get('failure')
+        verified = bool(listing_pages) and all('raw_rows' in page for page in listing_pages) and failure in (None, 'pagination_unproven')
+        if failure == 'pagination_unproven':
+            # Rows prove reader capability; missing publisher exhaustion still blocks coverage.
+            verified = verified and all(type(page['raw_rows']) is int and page['raw_rows'] > 0
+                and page.get('observations', 0) > 0 and page.get('exhaustion') == 'unknown' for page in listing_pages)
         result.update(status='sample_validated' if verified else 'blocked',
                       reason='typed_listing_verified' if verified else 'typed_listing_incomplete',
                       enumeration_verified=verified, document_extraction_verified=False,

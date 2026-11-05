@@ -16,6 +16,10 @@ from app.bootstrap_discovery import initialize_discovery
 from app.dispatcher import dispatch_discovery
 from app.ingestion_authority import publisher_scope
 from app.repository import LocalRepository
+from app.ingestion_listing import request_listing
+from app.ingestion_routes import set_route
+from app.ingestion_authority import qualified_definition
+from collectors.protocols import parse_html
 from collectors.http_cache import _ResponseBody
 from test_ingestion_integrated_release import IntegratedReleaseAssertions
 
@@ -83,7 +87,7 @@ class CefetCanarySqliteTest(unittest.TestCase):
             self.assertFalse(receipt['pdf_downloaded'])
             self.assertFalse(receipt['pdf_ownership_verified'])
 
-    def test_actual_validation_worker_keeps_unsupported_cms_navigation_uncovered(self):
+    def test_actual_validation_worker_acquires_menu_candidates_without_claiming_full_coverage(self):
         artifact, pages = self.archives()
         root = artifact['requests'][0]['requested_url']
         initialize_discovery(self.repo, Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json')
@@ -104,14 +108,38 @@ class CefetCanarySqliteTest(unittest.TestCase):
         with patch('app.source_validation.fetch', side_effect=fetch):
             self.assertEqual(self.run_job(['source_validation']), 'succeeded')
         result = self.registry.get(self.source)
-        self.assertEqual(result['revision'], artifact['replay']['registry_revision'])
-        self.assertEqual(result['reader']['reader_revision'], artifact['replay']['reader_revision'])
-        self.assertEqual(result['reader']['state'], 'navigation_only')
-        self.assertEqual(result['protocol_validation']['status'], 'navigation_validated')
-        self.assertEqual(result['protocol_validation']['listing_acquisition'],
-                         {'state': 'unsupported', 'reason': 'institution_listing_navigation_ambiguous'})
-        self.assertNotEqual(result['reader']['state'], 'enumeration_ready')
+        self.assertEqual(result['reader']['state'], 'enumeration_ready')
+        self.assertEqual(result['protocol_validation']['status'], 'sample_validated')
+        self.assertEqual(result['protocol_validation']['listing_acquisition']['protocol'], 'institution_menu')
+        self.assertFalse(result['protocol_validation']['listing_receipt']['complete'])
+        definition = qualified_definition(result)
+        rows, metadata = parse_html(pages[root], definition, root)
+        candidates = [row for row in rows if row['record_type'] == 'contest_candidate']
+        independently_expected = {row['native_id']: {key: row[key] for key in ('native_id', 'title', 'url')}
+                                  for row in artifact['independent_menu_expected']['candidate_leaves']}
+        actual = {row['record_locator']['native_id']: {'native_id': row['record_locator']['native_id'],
+                  'title': row['title'], 'url': row['url']} for row in candidates}
+        self.assertEqual(actual, independently_expected)
+        self.assertEqual(metadata['raw_rows'], 74)
+        self.assertEqual(len(rows), 72)
+        self.assertEqual(metadata['unresolved_rows'], 2)
+        self.assertEqual({row['native_id'] for row in metadata['menu_receipt']['rows'] if 'reason' in row},
+                         {'menu-item-2355', 'menu-item-472'})
+        expected_urls = {item['url'] for item in artifact['expected_candidates']}
+        self.assertTrue(expected_urls <= {row['url'] for row in candidates})
+        self.assertEqual(len(candidates), 51)
+        self.assertTrue(all(row['institution'] is None and row['published_at'] is None for row in rows))
+        self.assertEqual(metadata['exhaustion'], 'unknown')
         self.assertEqual(requested, [root])
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_workspaces WHERE canonical_id IS NULL').fetchone()[0], 0)
-        self.assertIsNone(self.queue.claim(['ingestion_listing', 'ingestion_fetch']))
+        # Existing fixture setup explicitly activates this isolated source; no production cohort changes.
+        target = {**definition, 'id': self.source, 'registry_id': self.source}
+        request_listing(self.repo, self.source, target)
+        with patch('collectors.sources.fetch', return_value=pages[root]):
+            self.assertEqual(self.run_job(['ingestion_listing']), 'ready')
+        with self.repo.connection() as db:
+            observed = [json.loads(row['payload']) for row in db.execute('SELECT payload FROM discovery_records WHERE source_id=?', (self.source,))]
+        self.assertEqual({row['record_locator']['native_id'] for row in observed if row['record_type'] == 'contest_candidate'},
+                         {row['record_locator']['native_id'] for row in candidates})
+        self.assertIsNone(self.queue.claim(['ingestion_fetch']))
