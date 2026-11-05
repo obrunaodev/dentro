@@ -10,7 +10,7 @@ from .job_queue import verify_lease
 
 SEMANTIC_FIELDS = ('record_key', 'record_type', 'record_locator', 'title', 'url', 'institution',
                    'published_at', 'excerpt', 'contest_metadata', 'observed_links', 'field_evidence', 'authority_claim',
-                   'unit_locator', 'boundary_evidence', 'document_url', 'original_published_at', 'reader_issues', 'html_decoding')
+                   'unit_locator', 'boundary_evidence', 'document_url', 'original_published_at', 'reader_issues', 'html_decoding', 'menu_membership')
 
 
 def retain_record(db, source_id, item, observation_id=None):

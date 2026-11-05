@@ -27,7 +27,7 @@ def expected_issuer(db, publisher):
 def verified_lead(db, context, workspace=None):
     """Reparse current row, supervised native pages and exact operative identity before consuming a lead proof."""
     if (context['publisher'].get('kind') != 'institution'
-            or context['definition']['config'].get('record_reader', {}).get('mode') not in ('institution_hierarchy', 'institution_sections')):
+            or context['definition']['config'].get('record_reader', {}).get('mode') not in ('institution_hierarchy', 'institution_sections', 'institution_menu')):
         raise RouteChanged('Opening PDF proof requires its qualified institutional scoped reader')
     inspection = context.get('inspection')
     if inspection is None or not current_inspection(inspection):
@@ -38,6 +38,11 @@ def verified_lead(db, context, workspace=None):
             or proof.get('stage') != 'verified'):
         raise RouteChanged('Opening PDF proof subtype is unsupported or incomplete')
     _, html = read_public_archive(inspection['archive_key'], inspection['sha256'], LIMIT)
+    if context['definition']['config'].get('record_reader', {}).get('mode') == 'institution_menu':
+        from .ingestion_menu_detail import qualify_menu_detail
+        selector = qualify_menu_detail(html, inspection['url'], context['record']['title'], inspection['encoding_evidence'])
+        if selector is None or selector != inspection['selector']:
+            raise RouteChanged('Menu opening proof requires its observed exact edition detail scope')
     section = section_lead_scope(context)
     if section is not None and inspection.get('section_proof') != section['proof']:
         raise RouteChanged('Opening PDF requires its exact original section proof')

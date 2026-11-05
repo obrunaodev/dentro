@@ -46,6 +46,16 @@ def source():
 
 
 class InstitutionMenuParserTest(unittest.TestCase):
+    def test_menu_membership_policy_requires_exact_supported_integer(self):
+        config = source()['config']['record_reader']
+        validate_menu_reader(config)
+        validate_menu_reader({**config, 'membership_policy': 1})
+        for value in (True, False, '1', 0, 2, None):
+            with self.assertRaises(ValueError):
+                validate_menu_reader({**config, 'membership_policy': value})
+        with self.assertRaises(ValueError):
+            validate_menu_reader({**config, 'unexpected_policy': 1})
+
     def test_disjoint_branches_preserve_all_roles_native_identity_and_rejected_rows(self):
         rows, metadata = parse_html(MENU, source(), URL)
         candidates = [row for row in rows if row['record_type'] == 'contest_candidate']
@@ -140,14 +150,14 @@ class MenuWorkerAssertions:
         target, calls = self.enumerate_acquired(candidate, {URL: MENU})
         self.assertEqual(calls, [URL])
         while (job := self.queue.claim(['ingestion_admission'])) is not None:
-            self.assertIn(process_job(self.repo, self.queue, job, self.snapshot), ('admitted', 'exclude'))
+            self.assertIn(process_job(self.repo, self.queue, job, self.snapshot), ('waiting_inspection', 'exclude'))
         with self.repo.connection() as db:
             rows = [dict(row) for row in db.execute('SELECT * FROM discovery_records WHERE source_id=?', (target['id'],))]
             self.assertEqual(len(rows), 6)
             self.assertEqual({row['outcome'] for row in rows if 'Processo seletivo' in row['payload']}, {'unsupported_selection_kind'})
             workspaces = [json.loads(row['payload']) for row in db.execute('SELECT payload FROM contest_workspaces')]
-            self.assertEqual({row['notice_id'] for row in workspaces}, {'11/2026', '14/2024'})
-            self.assertTrue(all(row['institution_unconfirmed'] for row in workspaces))
+            self.assertEqual(workspaces, [])
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_inspection' AND state='queued'").fetchone()[0], 2)
             coverage = [dict(row) for row in db.execute('SELECT * FROM ingestion_coverage WHERE channel_id=?', (acquired['reader']['channel_id'],))]
             self.assertEqual({row['state'] for row in coverage}, {'blocked'})
             receipt = json.loads(coverage[0]['payload'])['latest_batch']['pages'][0]['menu_receipt']

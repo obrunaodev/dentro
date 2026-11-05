@@ -1,7 +1,7 @@
 """Track independent owned proof lineage without granting or extending authority."""
 import json
 
-from .ingestion_hierarchy_context import hierarchy_references, page_fingerprint
+from .ingestion_hierarchy_context import current_page_inputs, hierarchy_references, page_fingerprint
 from .ingestion_routes import RouteChanged, capture_routes
 from .ingestion_storage import transaction
 
@@ -57,17 +57,28 @@ def _unchecked_query(db):
     from .repository import LocalRepository
     lineage = LocalRepository._json_field(db, 'version.payload', 'listing_evidence', 'hierarchy_ancestors')
     section = LocalRepository._json_field(db, 'version.payload', 'listing_evidence', 'section_proof')
+    menu = LocalRepository._json_field(db, 'version.payload', 'listing_evidence', 'menu_proof')
+    old_menu = LocalRepository._json_field(db, 'version.payload', 'field_evidence', 'menu_row')
+    unchecked = '(checked.grant_id IS NULL OR checked.record_revision<>grant_row.record_revision)'
+    lineage_present = '(' + lineage + ' IS NOT NULL OR ' + section + ' IS NOT NULL OR ' + menu + ' IS NOT NULL)'
+    legacy = '(' + old_menu + ' IS NOT NULL AND ' + menu + ' IS NULL)'
     return '''SELECT grant_row.id FROM ingestion_resource_grants grant_row
         JOIN discovery_record_versions version ON version.source_id=grant_row.source_id
         AND version.record_key=grant_row.record_key AND version.revision=grant_row.record_revision
         JOIN ingestion_routes route ON route.id='source:' || grant_row.source_id AND route.mode='v2'
         LEFT JOIN ingestion_hierarchy_grant_checks checked ON checked.grant_id=grant_row.id
-        WHERE grant_row.active=1 AND (checked.grant_id IS NULL OR checked.record_revision<>grant_row.record_revision)
-        AND ''' + '(' + lineage + ' IS NOT NULL OR ' + section + ' IS NOT NULL)'
+        WHERE grant_row.active=1 AND ((''' + unchecked + ' AND ' + lineage_present + ') OR ' + legacy + ')'
 
 
 def _backfill_grant(repo, grant_id):
     from .ingestion_hierarchy_context import _invalidate_head
+    with repo.connection() as db:
+        legacy = db.execute('''SELECT version.payload FROM ingestion_resource_grants grant_row
+            JOIN discovery_record_versions version ON version.source_id=grant_row.source_id
+            AND version.record_key=grant_row.record_key AND version.revision=grant_row.record_revision
+            WHERE grant_row.id=? AND grant_row.active=1''', (grant_id,)).fetchone()
+    if legacy is not None and _legacy_menu(json.loads(legacy['payload'])):
+        return _retract_legacy_menu(repo, grant_id)
     with transaction(repo) as db:
         grant = db.execute('SELECT * FROM ingestion_resource_grants WHERE id=?', (grant_id,)).fetchone()
         if grant is None or not grant['active']:
@@ -103,10 +114,36 @@ def _backfill_grant(repo, grant_id):
             inputs = set()
             if head is not None:
                 retained = json.loads(head['payload'])
-                if 'section_map' in retained:
-                    from .ingestion_section_heads import section_inputs
-                    inputs = section_inputs(retained, head['reader_revision'])
-                else:
-                    inputs = {page_fingerprint(retained, head['reader_revision'])}
+                inputs = current_page_inputs(retained, head['reader_revision'])
             if fingerprint not in inputs:
                 _invalidate_head(db, grant['source_id'], url, head['generation'] if head is not None else 0, fingerprint)
+
+
+def _legacy_menu(record):
+    return ('menu_row' in record.get('field_evidence', {})
+            and 'menu_proof' not in record.get('listing_evidence', {}))
+
+
+def _retract_legacy_menu(repo, grant_id):
+    from .ingestion_storage import canonical_workspace, lock_admission_pool, lock_workspace_plan, workspace_plan
+    from .ingestion_hierarchy_invalidation import _dirty_workspace
+    with transaction(repo) as db:
+        lock_admission_pool(db)
+        grant = db.execute('SELECT * FROM ingestion_resource_grants WHERE id=?', (grant_id,)).fetchone()
+        if grant is None or not grant['active']:
+            return
+        lock_workspace_plan(db, workspace_plan(db, [grant['workspace_id']]))
+        capture_routes(db, ['shared-resources', 'source:' + grant['source_id']], 'v2')
+        suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        current = db.execute('SELECT * FROM ingestion_resource_grants WHERE id=?' + suffix, (grant_id,)).fetchone()
+        if current is None or not current['active'] or current['payload'] != grant['payload'] or current['record_revision'] != grant['record_revision']:
+            return
+        version = db.execute('SELECT payload FROM discovery_record_versions WHERE source_id=? AND record_key=? AND revision=?',
+            (grant['source_id'], grant['record_key'], grant['record_revision'])).fetchone()
+        if version is None or not _legacy_menu(json.loads(version['payload'])):
+            return
+        _dirty_workspace(db, grant['source_id'], canonical_workspace(db, grant['workspace_id']))
+        db.execute('UPDATE ingestion_resource_grants SET active=0 WHERE id=?', (grant_id,))
+        db.execute('DELETE FROM ingestion_hierarchy_grant_dependencies WHERE grant_id=?', (grant_id,))
+        db.execute('''INSERT INTO ingestion_hierarchy_grant_checks VALUES (?,?) ON CONFLICT(grant_id)
+            DO UPDATE SET record_revision=excluded.record_revision''', (grant_id, grant['record_revision']))

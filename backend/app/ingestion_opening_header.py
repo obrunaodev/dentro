@@ -6,7 +6,7 @@ from collectors.banks import normalized
 
 MONTHS = {name: index + 1 for index, name in enumerate(('janeiro', 'fevereiro', 'marco', 'abril', 'maio',
     'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'))}
-HEADER = re.compile(r'^\s*EDITAL(?:\s+DE\s+ABERTURA)?\s*(?:N[.º°O\s]*)?(\d{1,8})'
+HEADER = re.compile(r'^\s*EDITAL(?:\s+DE\s+ABERTURA|(?:\s+GERAL)?\s+DE\s+CONCURSO\s+P[ÚU]BLICO|\s+GERAL)?\s*(?:N[.º°O\s]*)?(\d{1,8})'
     r'(?:\s*[-–—]\s*([^,\n]{2,200}))?\s*,?\s+DE\s+(\d{1,2})\s+DE\s+'
     r'([A-ZÇçÁáÃãÕõÔôÊêÉéÍíÚú]+)\s+DE\s+((?:19|20)\d{2})\s*$', re.I)
 

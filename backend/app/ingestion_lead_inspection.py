@@ -50,6 +50,11 @@ def inspect_lead_candidate(repo, job, context):
                           permission={'roots': [], 'exact': [url]}, limit=LIMIT, timeout=20)
     selector = {key: value for key, value in context['definition']['config'].get('document', {}).items()
                 if key in ('html_tag', 'html_class')}
+    if context['definition']['config'].get('record_reader', {}).get('mode') == 'institution_menu':
+        from .ingestion_menu_detail import qualify_menu_detail
+        selector = qualify_menu_detail(body, url, context['record']['title'], encoding_evidence(body))
+        if selector is None:
+            return _finish(repo, job, context, 'menu_detail_scope_or_opening_row_unconfirmed')
     if not selector or not isinstance(body, bytes) or not 1 <= len(body) <= LIMIT:
         return _finish(repo, job, context, 'lead_container_content_unavailable')
     digest = hashlib.sha256(body).hexdigest()

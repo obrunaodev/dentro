@@ -4,7 +4,7 @@ import json
 import re
 import sys
 from datetime import datetime
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import quote, urljoin, urlsplit
 
 from collectors.banks import normalized, public_url
 from collectors.html_encoding import ArchivedHtmlBody
@@ -17,7 +17,17 @@ def opening_pdf_link(body, url, selector, encoding, section=None):
     if not isinstance(body, bytes) or not isinstance(url, str) or not public_url(url):
         raise ValueError('Opening preview requires original public HTML')
     projection = lead_projection(body, url, selector, encoding, section)
-    return _opening_from_projection(projection, url)
+    if 'menu_heading' in selector:
+        from .ingestion_menu_detail import require_menu_detail
+        require_menu_detail(projection, selector)
+    selected = _opening_from_projection(projection, url)
+    if 'menu_heading' in selector and selected.get('state') == 'pending':
+        from collectors.association import notice_references
+        notices = notice_references(selector['menu_heading'])
+        header = selected['link']['dated_header']
+        if notices and header is not None and notices != [header['notice_id']]:
+            raise ValueError('Opening row conflicts with the observed menu edition heading')
+    return selected
 
 
 def _opening_from_projection(projection, url):
@@ -32,7 +42,7 @@ def _opening_from_projection(projection, url):
             heading = normalized(_text(node)).strip()
         if node['tag'] == 'a' and 'href' in node['attributes']:
             literal = node['attributes']['href']
-            target = urljoin(url, literal)
+            target = quote(urljoin(url, literal), safe=":/?#[]@!$&'()*+,;=%")
             if public_url(target) and (urlsplit(target).path.casefold().endswith('.pdf')
                                        or node['attributes'].get('type') == 'application/pdf'):
                 row = _opening_row(ancestors)
@@ -109,6 +119,14 @@ def _opening_row(ancestors):
         if node['tag'] not in ('li', 'tr', 'article', 'p'):
             continue
         text = _text(node, own=True).strip(' \t\r\n,–—-')
+        if not text and node['tag'] in ('li', 'tr', 'p'):
+            anchors = [child for child in node['children'] if isinstance(child, dict) and child['tag'] == 'a']
+            other = [child for child in node['children'] if not (isinstance(child, str) and not child.strip())
+                     and not (isinstance(child, dict) and child['tag'] == 'a')]
+            if len(anchors) == 1 and not other:
+                literal = _text(anchors[0]).strip()
+                if dated_notice_header(literal) is not None:
+                    text = literal
         if not text or len(text) > 2000:
             continue
         dated = re.fullmatch(r'(\d{2}/\d{2}/\d{4}):\s*(.+)', text, re.S)

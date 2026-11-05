@@ -8,6 +8,10 @@ from .ingestion_storage import encode, identity
 
 def hierarchy_references(record):
     """Read the bounded ancestor chain and the record's own listing-page receipt."""
+    from .ingestion_menu_heads import menu_reference
+    menu = menu_reference(record)
+    if menu is not None:
+        return [menu]
     from .ingestion_section_heads import section_reference
     section = section_reference(record)
     if section is not None:
@@ -33,6 +37,10 @@ def require_hierarchy_pages(db, source, revision, references):
     for proof in sorted(references, key=lambda item: item.get('requested_url', item['url'])):
         row = db.execute('''SELECT reader_revision,sha256,archive_key,payload FROM ingestion_hierarchy_pages
             WHERE source_id=? AND page_url=?''' + suffix, (source, proof.get('requested_url', proof['url']))).fetchone()
+        if 'menu_proof' in proof:
+            from .ingestion_menu_heads import require_menu_head
+            require_menu_head(row, proof, revision)
+            continue
         if 'section_proof' in proof:
             from .ingestion_section_heads import require_section_head
             require_section_head(row, proof, revision)
@@ -62,6 +70,9 @@ def pinned_hierarchy_pages(db, row, target):
 def retain_hierarchy_page(db, current, target, result):
     """Publish one current page head atomically with its observations and frontier checkpoint."""
     mode = target['definition']['config'].get('record_reader', {}).get('mode')
+    if mode == 'institution_menu':
+        from .ingestion_menu_heads import retain_menu_head
+        return retain_menu_head(db, current, target, result)
     if mode == 'institution_sections':
         from .ingestion_section_heads import retain_section_head
         return retain_section_head(db, current, target, result)
@@ -79,13 +90,10 @@ def retain_hierarchy_page(db, current, target, result):
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
     previous = db.execute('SELECT * FROM ingestion_hierarchy_pages WHERE source_id=? AND page_url=?' + suffix, key).fetchone()
     generation = previous['generation']
-    old = page_fingerprint(json.loads(previous['payload']), previous['reader_revision']) if generation else None
-    new = page_fingerprint(receipt, target['reader_revision'])
-    if old is not None and old != new:
-        # Both withdrawal and restoration must reproject the current identity;
-        # identical restored bytes can preserve an already-admitted record revision.
-        for fingerprint in (old, new):
-            _invalidate_head(db, current['source_id'], receipt['requested_url'], generation, fingerprint)
+    old = current_page_inputs(json.loads(previous['payload']), previous['reader_revision']) if generation else set()
+    new = current_page_inputs(receipt, target['reader_revision'])
+    for fingerprint in sorted(old ^ new):
+        _invalidate_head(db, current['source_id'], receipt['requested_url'], generation, fingerprint)
     db.execute('''UPDATE ingestion_hierarchy_pages SET reader_revision=?,cycle_generation=?,sha256=?,archive_key=?,
         payload=?,updated_at=?,generation=generation+1 WHERE source_id=? AND page_url=?''',
         (target['reader_revision'], current['cycle_generation'], receipt['sha256'], receipt['archive_key'],
@@ -94,11 +102,25 @@ def retain_hierarchy_page(db, current, target, result):
 
 def page_fingerprint(receipt, reader_revision):
     """Identify the exact observed page interpretation that authorizes descendant work."""
+    if 'menu_proof' in receipt:
+        from .ingestion_menu_heads import menu_fingerprint
+        return menu_fingerprint(receipt, reader_revision)
     if 'section_proof' in receipt:
         from .ingestion_section_heads import section_fingerprint
         return section_fingerprint(receipt, reader_revision)
     return identity({'reader_revision': reader_revision,
         **{key: receipt.get(key) for key in ('url', 'sha256', 'archive_key', 'encoding_evidence')}})
+
+
+def current_page_inputs(receipt, reader_revision):
+    """Expand only the bounded current proof inputs of the page's actual declared protocol."""
+    if 'menu_map' in receipt:
+        from .ingestion_menu_heads import menu_inputs
+        return menu_inputs(receipt, reader_revision)
+    if 'section_map' in receipt:
+        from .ingestion_section_heads import section_inputs
+        return section_inputs(receipt, reader_revision)
+    return {page_fingerprint(receipt, reader_revision)}
 
 
 def _invalidate_head(db, source, url, generation, fingerprint):

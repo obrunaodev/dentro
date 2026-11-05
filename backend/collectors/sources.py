@@ -312,8 +312,12 @@ def _listing_page(source, current):
         parsed, metadata = parser(body, source, observed)
     except ValueError as error:
         mode = source['config'].get('record_reader', {}).get('mode')
-        if mode not in ('institution_hierarchy', 'institution_sections'):
+        if mode not in ('institution_hierarchy', 'institution_sections', 'institution_menu'):
             raise
+        if mode == 'institution_menu':
+            return url, body, [], {'observed_url': observed, 'count': 0, 'raw_rows': 0, 'unresolved_rows': 1,
+                'exhaustion': 'unknown', 'next_url': None, 'menu_map': {},
+                'menu_error': 'menu_root_structure_unconfirmed'}
         if mode == 'institution_sections':
             return url, body, [], {'observed_url': observed, 'count': 0, 'raw_rows': 0, 'unresolved_rows': 1,
                 'exhaustion': 'unknown', 'next_url': None, 'section_map': {},
@@ -380,7 +384,7 @@ def _listing(source, result, cursor, page_limit):
         html_receipt = None
         if source['adapter'] == 'html' or 'embedded_json_id' in source['config']:
             from .html_encoding import encoding_evidence
-            if 'section_error' in metadata:
+            if 'section_error' in metadata or 'menu_error' in metadata:
                 # Observed unusable bytes withdraw old group membership without
                 # claiming an interpretation that the decoder could not prove.
                 try:
@@ -405,6 +409,10 @@ def _listing(source, result, cursor, page_limit):
                 pages[-1]['menu_receipt'] = metadata['menu_receipt']
             if 'section_map' in metadata:
                 pages[-1]['section_map'] = metadata['section_map']
+            if source['config'].get('record_reader', {}).get('mode') == 'institution_menu':
+                pages[-1]['menu_map'] = {item['record_key']: {
+                    'semantic_digest': item['menu_membership']['semantic_digest'],
+                    'html_decoding': item['html_decoding']} for item in parsed}
         if result['archive_key'] is None:
             result.update(url=url, sha256=digest, archive_key=key)
         for item in parsed:
@@ -415,6 +423,10 @@ def _listing(source, result, cursor, page_limit):
                             jurisdiction_hint=source['jurisdiction'])
                 if 'record_key' in item:
                     item['listing_evidence'] = {'url': observed, 'requested_url': url, 'archive_key': key, 'sha256': digest, 'page': current['page']}
+                    if 'menu_membership' in item:
+                        item['listing_evidence']['menu_proof'] = {'kind': 'menu_leaf', 'policy': 1,
+                            'url': observed, 'record_key': item['record_key'],
+                            'semantic_digest': item['menu_membership']['semantic_digest']}
                     if item.get('record_locator', {}).get('kind') == 'html_section':
                         locator = item['record_locator']
                         item['listing_evidence']['section_proof'] = {'kind': 'html_section', 'policy': 1,

@@ -13,10 +13,13 @@ IGNORED = {'footer', 'script', 'style', 'template', 'noscript', 'aside'}
 
 def validate_menu_reader(config):
     """Require explicit structural scopes and replay-bound purpose labels for this protocol."""
-    if (not isinstance(config, dict) or set(config) != {'mode', 'root', 'branches', 'id_attribute'}
+    required = {'mode', 'root', 'branches', 'id_attribute'}
+    if (not isinstance(config, dict) or not required <= set(config) or set(config) - required - {'membership_policy'}
             or config['mode'] != 'institution_menu' or not isinstance(config['branches'], list)
             or not 1 <= len(config['branches']) <= 10 or config['id_attribute'] != 'id'):
         raise ValueError('Invalid institution menu reader')
+    if 'membership_policy' in config and (type(config['membership_policy']) is not int or config['membership_policy'] != 1):
+        raise ValueError('Unsupported menu membership policy')
     _validate_selector(config['root'], ('ul', 'ol'))
     for branch in config['branches']:
         if not isinstance(branch, dict) or set(branch) != {'selector', 'purpose_text'}:
@@ -97,6 +100,9 @@ def parse_menu_listing(body, source, url):
     if not records:
         raise ValueError('Institution menu has no permitted contextual rows')
     rejected = [item for item in receipts if 'reason' in item]
+    from .institution_menu_proofs import menu_row_digest
+    for record in records:
+        record['menu_membership'] = {'policy': 1, 'semantic_digest': menu_row_digest(record['field_evidence']['menu_row'])}
     return records, {'count': row_count, 'raw_rows': row_count, 'unresolved_rows': len(rejected),
         'next_url': None, 'exhaustion': 'unknown', 'menu_receipt': {'scope': 'observed_menu_branches',
         'branches': config['branches'], 'rows': receipts, 'accepted_rows': len(records), 'rejected_rows': len(rejected),

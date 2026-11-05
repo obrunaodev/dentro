@@ -61,7 +61,7 @@ def _definition(entry, body, observed):
     if any(len(values) != 1 or not values[0] for values in namespace.values()):
         raise ValueError('institution_menu_query_namespace_ambiguous')
     config = {'record_reader': {'mode': 'institution_menu', 'root': {'tag': root.tag, 'id': root.attrs['id']},
-        'branches': branches, 'id_attribute': 'id'}}
+        'branches': branches, 'id_attribute': 'id', 'membership_policy': 1}}
     if namespace:
         config['namespace_query'] = {key: values[0] for key, values in namespace.items()}
     return validate_source({'url': observed, 'label': entry['label'], 'adapter': 'html', 'role': 'institution',

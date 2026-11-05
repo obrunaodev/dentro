@@ -66,7 +66,7 @@ def section_inputs(receipt, revision):
 
 def retain_section_head(db, current, target, result):
     """Publish an observed root and its changed-group invalidations in one listing transaction."""
-    from .ingestion_hierarchy_context import _invalidate_head, page_fingerprint
+    from .ingestion_hierarchy_context import _invalidate_head, current_page_inputs
     pages = result.get('search_batch', {}).get('pages', [])
     if not pages and result['status'] == 'failed':
         return
@@ -79,8 +79,7 @@ def retain_section_head(db, current, target, result):
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
     previous = db.execute('SELECT * FROM ingestion_hierarchy_pages WHERE source_id=? AND page_url=?' + suffix, key).fetchone()
     retained = json.loads(previous['payload'])
-    old = (section_inputs(retained, previous['reader_revision']) if 'section_map' in retained else {
-        page_fingerprint(retained, previous['reader_revision'])}) if previous['generation'] else set()
+    old = current_page_inputs(retained, previous['reader_revision']) if previous['generation'] else set()
     for fingerprint in sorted(old ^ new):
         _invalidate_head(db, current['source_id'], receipt['requested_url'], previous['generation'], fingerprint)
     db.execute('''UPDATE ingestion_hierarchy_pages SET reader_revision=?,cycle_generation=?,sha256=?,archive_key=?,
