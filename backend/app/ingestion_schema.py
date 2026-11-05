@@ -73,6 +73,25 @@ CREATE TABLE IF NOT EXISTS ingestion_fact_policies (
     version INTEGER PRIMARY KEY CHECK(version>1), fingerprint TEXT UNIQUE NOT NULL,
     payload TEXT NOT NULL
 );
+INSERT INTO ingestion_schema_versions VALUES (39,'incremental workspace fact aggregation') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_projection_fact_versions (
+    fingerprint TEXT PRIMARY KEY, association_id TEXT NOT NULL, generation BIGINT NOT NULL,
+    page INTEGER NOT NULL, stage TEXT NOT NULL, policy_version INTEGER NOT NULL,
+    payload_sha256 TEXT NOT NULL, payload TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ingestion_projection_changes (
+    workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id), generation BIGINT NOT NULL,
+    ordinal INTEGER NOT NULL, input_key TEXT NOT NULL,
+    fingerprint TEXT REFERENCES ingestion_projection_fact_versions(fingerprint),
+    PRIMARY KEY(workspace_id,generation,ordinal)
+);
+CREATE INDEX IF NOT EXISTS ingestion_projection_change_input
+    ON ingestion_projection_changes(workspace_id,input_key,generation,ordinal);
+CREATE TABLE IF NOT EXISTS ingestion_projection_aggregation (
+    workspace_id TEXT PRIMARY KEY REFERENCES contest_workspaces(id), active_highwater BIGINT NOT NULL,
+    applied_highwater BIGINT NOT NULL DEFAULT 0, policy_fingerprint TEXT NOT NULL,
+    state TEXT NOT NULL CHECK(state IN ('bootstrap','changes','reductions','complete')), payload TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ingestion_projection_fact_inputs (
     workspace_id TEXT PRIMARY KEY REFERENCES contest_workspaces(id), policy_version INTEGER NOT NULL
 );
@@ -326,6 +345,7 @@ CREATE TABLE IF NOT EXISTS contest_resources (
     result TEXT, reason TEXT, updated_at BIGINT NOT NULL,
     UNIQUE(workspace_id,resource_key,unit_key), CHECK(desired_generation>=applied_generation)
 );
+CREATE INDEX IF NOT EXISTS ingestion_projection_bootstrap_association ON contest_resources(workspace_id,id);
 CREATE INDEX IF NOT EXISTS contest_resource_dirty ON contest_resources(state,updated_at,id);
 CREATE TABLE IF NOT EXISTS resource_provenance (
     association_id TEXT NOT NULL REFERENCES contest_resources(id), edge_key TEXT NOT NULL,

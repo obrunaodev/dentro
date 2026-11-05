@@ -131,7 +131,7 @@ class ProofPaginationAssertions:
                 else:
                     db.executescript(SCHEMA)
             self.assertEqual([tuple(row) for row in db.execute('SELECT * FROM ingestion_proof_sets ORDER BY resource_key').fetchall()], rows)
-            self.assertEqual(db.execute('SELECT max(version) FROM ingestion_schema_versions').fetchone()[0], 37)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_schema_versions WHERE version=37').fetchone()[0], 1)
 
     def test_new_lower_id_proof_is_revisited_after_the_finite_old_pass(self):
         self.proof_cohort(all_invalid=True)

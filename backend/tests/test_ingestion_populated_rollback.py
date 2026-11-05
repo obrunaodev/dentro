@@ -156,7 +156,7 @@ class PopulatedRollbackAssertions:
                 self.assertEqual(json.loads(db.execute("SELECT payload FROM catalog_records WHERE opportunity_id='unaffected'").fetchone()[0]), catalog)
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE job_key IN ('legacy-attachment','legacy-publisher') AND state='cancelled'").fetchone()[0], 2)
                 self.assertEqual([(row[0], row[1]) for row in db.execute('SELECT desired_generation,applied_generation FROM contest_resources ORDER BY id').fetchall()], generations)
-                self.assertEqual(db.execute('SELECT MAX(version) FROM ingestion_schema_versions').fetchone()[0], 37)
+                self.assertEqual(db.execute('SELECT MAX(version) FROM ingestion_schema_versions').fetchone()[0], 39)
             _, retained = read_public_archive(self.legacy_document['archive_key'], self.legacy_document['sha256'], 1024 * 1024)
             self.assertEqual(hashlib.sha256(retained).hexdigest(), self.legacy_document['sha256'])
             self.assertNotIn('Private material', Path(path).read_text())
