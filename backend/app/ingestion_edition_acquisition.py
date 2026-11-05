@@ -32,6 +32,8 @@ def request_edition_acquisition(repo, job, context):
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
         require_record_context(db, context)
+        from .ingestion_storage import lock_admission_pool
+        lock_admission_pool(db)
         resource = register_resource(repo, context['source_id'], url, connection=db)
         key = identity({'resource': resource, 'channel': context['channel_id'], 'partition': partition,
                         'reader_revision': context['reader_revision']})
@@ -41,6 +43,9 @@ def request_edition_acquisition(repo, job, context):
             ON CONFLICT(id) DO UPDATE SET source_id=excluded.source_id,record_key=excluded.record_key,
             record_revision=excluded.record_revision,payload=excluded.payload''',
             (key, resource, context['source_id'], context['record_key'], context['record_revision'], partition, lane, encode(payload)))
+        from .ingestion_proof_search import retain_proof_input
+        retain_proof_input(db, 'edition', key, resource, {'source': context['source_id'], 'record': context['record_key'],
+            'revision': context['record_revision'], 'proof': payload})
         state = db.execute('SELECT raw_revision FROM ingestion_resource_state WHERE resource_key=?', (resource,)).fetchone()
         if state['raw_revision']:
             JobQueue(repo).enqueue('ingestion_edition_ready', 'edition_ready:' + key,
@@ -65,25 +70,11 @@ def _retain_outside_window(repo, job, context):
 
 
 def edition_download_context(repo, job, url):
-    """Resolve only literal edition evidence when no concurso-owned document grant exists yet."""
+    """Resolve the shared bounded proof search, including exact gazette edition evidence."""
     if not isinstance(job, dict) or not isinstance(job.get('payload'), dict) or not isinstance(url, str):
         raise ValueError('Invalid edition download request')
-    identifier(job['payload'].get('resource_key'))
-    with repo.connection() as db:
-        rows = db.execute('SELECT * FROM ingestion_edition_requests WHERE resource_key=? ORDER BY id LIMIT 32',
-                          (job['payload']['resource_key'],)).fetchall()
-    for row in rows:
-        try:
-            context = evidence_context(repo, row['source_id'], row['record_key'], row['record_revision'])
-            with transaction(repo) as db:
-                context.update(edition_request_id=row['id'], permission_fence=capture_routes(db,
-                    ['shared-resources', 'source:' + context['source_id']], 'v2'))
-                require_edition_permission(db, context, row['resource_key'], url)
-                verify_lease(db, job)
-            return context
-        except RouteChanged:
-            continue
-    raise RouteChanged('No current official listing authorizes this edition download')
+    from .ingestion_downloads import _fetch_context
+    return _fetch_context(repo, job, url)
 
 
 def require_edition_permission(db, context, resource, url):

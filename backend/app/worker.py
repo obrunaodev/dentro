@@ -202,7 +202,10 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
         try:
             if job['kind'] == 'ingestion_fetch':
                 from .ingestion_fetch_retarget import retarget_fenced_fetch
-                if retarget_fenced_fetch(repo, job):
+                result = retarget_fenced_fetch(repo, job)
+                if isinstance(result, Acknowledged):
+                    return result.outcome
+                if result:
                     return 'retargeted'
             queue.cancel_superseded(job, str(error))
             return 'superseded'

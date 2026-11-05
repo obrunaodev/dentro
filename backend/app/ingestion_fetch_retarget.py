@@ -1,10 +1,11 @@
 """Retarget a fenced shared fetch only to independently current official evidence."""
 import time
+import json
 
 from .ingestion_edition_acquisition import require_edition_permission
 from .ingestion_permissions import require_fetch_permission
 from .ingestion_record_context import evidence_context
-from .ingestion_routes import RouteChanged, capture_routes
+from .ingestion_routes import RouteChanged, capture_routes, guard_routes
 from .ingestion_storage import encode, identifier, locked_row, transaction
 from .job_queue import _verify_owner
 
@@ -14,28 +15,40 @@ def retarget_fenced_fetch(repo, job):
     resource = identifier(job['payload'].get('resource_key'))
     with repo.connection() as db:
         url = db.execute('SELECT url FROM linked_resources WHERE resource_key=?', (resource,)).fetchone()
-        grants = db.execute('''SELECT id,source_id,record_key,record_revision FROM ingestion_resource_grants
-            WHERE resource_key=? AND active=1 ORDER BY id LIMIT 32''', (resource,)).fetchall()
-        editions = db.execute('''SELECT id,source_id,record_key,record_revision FROM ingestion_edition_requests
-            WHERE resource_key=? ORDER BY id LIMIT 32''', (resource,)).fetchall()
-    if url is None:
-        return False
-    for kind, rows in (('grant', grants), ('edition', editions)):
-        for row in rows:
-            try:
-                context = evidence_context(repo, row['source_id'], row['record_key'], row['record_revision'])
-                if _retarget(repo, job, resource, url['url'], kind, row['id'], context):
-                    return True
-            except (RouteChanged, ValueError, OSError):
-                continue
-    return False
+        from .ingestion_proof_search import proof_page
+        if url is None:
+            return False
+        state = db.execute('SELECT desired_fetch,fetch_input FROM ingestion_resource_state WHERE resource_key=?', (resource,)).fetchone()
+        if not _needs_retarget(db, job, state):
+            return False
+        page = proof_page(db, job, resource, 'retarget', dict(state))
+    for kind, row in page['rows']:
+        try:
+            context = evidence_context(repo, row['source_id'], row['record_key'], row['record_revision'])
+            if _retarget(repo, job, resource, url['url'], kind, row['id'], context):
+                return True
+        except (RouteChanged, ValueError, OSError):
+            continue
+    with transaction(repo) as db:
+        from .ingestion_proof_search import finish_fetch_search
+        return finish_fetch_search(db, job, page, fenced=True)
+
+
+def _needs_retarget(db, job, state):
+    try:
+        guard_routes(db, job['kind'], job['payload'])
+    except RouteChanged:
+        return True
+    # A completed permission search under the same owner must not alternate
+    # forever between download and retarget cursors without new input.
+    return json.loads(state['fetch_input'])['_ingestion_fence'] != job['payload']['_ingestion_fence']
 
 
 def _retarget(repo, job, resource, url, kind, proof_id, context):
     with transaction(repo) as db:
         fence = capture_routes(db, ['shared-resources', 'source:' + context['source_id']], 'v2')
         target = {'resource_key': resource, 'source_id': context['source_id'], '_ingestion_fence': fence}
-        if target == job['payload']:
+        if target == {key: value for key, value in job['payload'].items() if key != '_proof_search'}:
             return False
         context = {**context, 'permission_fence': fence}
         if kind == 'grant':

@@ -78,6 +78,8 @@ def _current_inventory(db, context, workspace, matches):
         WHERE g.workspace_id=? AND g.source_id=? AND g.record_key=? AND g.method='container'
         AND g.unit_key='whole' AND g.active=1 AND r.url IN (''' + placeholders + ') ORDER BY g.id LIMIT 512' + suffix,
         (workspace['id'], context['source_id'], context['record_key'], *urls)).fetchall()
+    from .ingestion_proof_search import lock_proof_sets
+    lock_proof_sets(db, [row['resource_key'] for row in rows])
     documents = db.execute('SELECT url,metadata FROM workspace_documents WHERE workspace_id=? AND url IN (' +
                           placeholders + ') LIMIT 512', (workspace['id'], *urls)).fetchall()
     return {row['url']: row for row in rows}, {row['url']: json.loads(row['metadata']) for row in documents}
@@ -101,6 +103,9 @@ def _refresh_owned(db, context, workspace, previous, decision, ordinal, link, gr
                                      'encoding_evidence': context['inspection']['encoding_evidence']}
     db.execute('UPDATE ingestion_resource_grants SET record_revision=?,payload=?,updated_at=? WHERE id=? AND active=1',
         (context['record_revision'], encode(proof), int(time.time()), grant['id']))
+    from .ingestion_proof_search import retain_proof_input
+    retain_proof_input(db, 'grant', grant['id'], grant['resource_key'],
+        {'workspace': grant['workspace_id'], 'unit': grant['unit_key'], 'method': grant['method'], 'proof': proof})
     from .ingestion_hierarchy_grants import retain_grant_dependencies
     retain_grant_dependencies(db, grant['id'], context)
     return True

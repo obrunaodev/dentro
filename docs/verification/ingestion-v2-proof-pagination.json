@@ -1,0 +1,52 @@
+{
+  "feature": "bounded permission proof discovery",
+  "state": "implemented and tested locally; not deployed",
+  "schema_version": 37,
+  "tested_base_commit": "841f5e8b5fb1613ab55a2853d6ea83089ece5094",
+  "tested_feature_tree": "de2c2e25431c78ea476528e563234283699707c9",
+  "files": [
+    "backend/app/ingestion_proof_search.py",
+    "backend/app/ingestion_schema.py",
+    "backend/app/ingestion_inventory.py",
+    "backend/app/ingestion_container_reuse.py",
+    "backend/app/ingestion_container.py",
+    "backend/app/ingestion_edition_acquisition.py",
+    "backend/app/ingestion_resource_refresh.py",
+    "backend/app/ingestion_downloads.py",
+    "backend/app/ingestion_fetch_retarget.py",
+    "backend/app/ingestion_fetch.py",
+    "backend/app/worker.py",
+    "backend/tests/test_ingestion_proof_pagination.py",
+    "backend/tests/test_ingestion_proof_restoration.py",
+    "backend/tests/test_ingestion_resource_refresh.py",
+    "backend/tests/test_ingestion_populated_rollback.py",
+    "backend/tests/test_ingestion_downloads.py"
+  ],
+  "verification": {
+    "command": "python -m unittest test_ingestion_proof_pagination test_ingestion_proof_restoration test_ingestion_resource_refresh test_ingestion_downloads test_ingestion_edition_acquisition test_ingestion_container_reuse test_ingestion_populated_rollback test_ingestion_fetch -q",
+    "runtime_image": "dentro-ingestion-v2:test",
+    "database": "isolated SQLite plus PostgreSQL",
+    "result": "Ran 136 tests in 150.614s — OK",
+    "skipped": 0,
+    "log_sha256": "f8b92bdc48c9fdf1ec6445ba2b3bf5147a5760345ae7598b4d7e87180b88ba55"
+  },
+  "reproduced_failures": [
+    "Valid thirty-third proof was unreachable behind thirty-two stale relationships.",
+    "An official proof admitted after final permission search but before generic worker cancellation lost its pending fetch.",
+    "A new current source could not schedule the dirty fetch while its retained prior source owner was paused."
+  ],
+  "invariants": [
+    "At most thirty-two relationship rows inspected per leased search turn.",
+    "Finite high-water frontier completes before same-owner proof generation changes restart discovery.",
+    "Global and source-local proof-set counters advance only for changed or reactivated persisted input.",
+    "Continuation refunds only the current non-failure claim; earlier failed attempts remain spent.",
+    "Counter-locked terminal acknowledgement serializes proof demand with resource and job disposition.",
+    "Actual fetch and retarget still require exact current official proof, route and lease.",
+    "Restored parent evidence is revisited by ordinary/forced source refresh; an individual finite pass is not a snapshot across arbitrary concurrent authority changes."
+  ],
+  "review": {
+    "reviewer": "integrated_acceptance",
+    "result": "Read-only review found no blocker in terminal locking, legacy absent counter, worker acknowledgement or revoked-owner adoption."
+  },
+  "strongest_alternative": "Raising/removing the proof limit or cancelling outside the terminal transaction was rejected: the former increases per-turn work without durable fairness, and the latter reproduces the lost wake."
+}

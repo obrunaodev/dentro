@@ -127,6 +127,8 @@ def _redirect_scan(db, repo, job, context, workspace):
 def _scan_state(db, repo, job, context, allow_unqualified=False):
     guard_routes(db, job['kind'], job['payload'])
     require_record_context(db, context)
+    from .ingestion_storage import lock_admission_pool
+    lock_admission_pool(db)
     row = db.execute('SELECT * FROM ingestion_container_scans WHERE id=?', (job['payload']['scan_id'],)).fetchone()
     if (row is None or row['source_id'] != context['source_id'] or row['record_key'] != context['record_key']
             or row['record_revision'] != context['record_revision'] or row['digest'] != context['inspection']['sha256']):

@@ -40,6 +40,18 @@ CREATE TABLE IF NOT EXISTS ingestion_http_hosts (
 );
 INSERT INTO ingestion_schema_versions VALUES (31,'ordered merge discovery locks') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (32,'context-qualified container link reuse') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (37,'bounded current permission proof discovery') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_proof_sets (
+    resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key), source_id TEXT NOT NULL,
+    generation BIGINT NOT NULL CHECK(generation>=0), PRIMARY KEY(resource_key,source_id)
+);
+CREATE TABLE IF NOT EXISTS ingestion_proof_inputs (
+    kind TEXT NOT NULL CHECK(kind IN ('grant','edition')), proof_id TEXT NOT NULL,
+    resource_key TEXT NOT NULL REFERENCES linked_resources(resource_key), fingerprint TEXT NOT NULL,
+    PRIMARY KEY(kind,proof_id)
+);
+CREATE INDEX IF NOT EXISTS ingestion_proof_input_resource ON ingestion_proof_inputs(resource_key,kind,proof_id);
+
 CREATE TABLE IF NOT EXISTS ingestion_organizer_links (
     id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id),
     url TEXT NOT NULL, notice_id TEXT NOT NULL, source_id TEXT NOT NULL,
@@ -349,6 +361,7 @@ CREATE TABLE IF NOT EXISTS ingestion_resource_grants (
     payload TEXT NOT NULL, active INTEGER NOT NULL CHECK(active IN (0,1)), updated_at BIGINT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ingestion_grant_resource ON ingestion_resource_grants(resource_key,active,workspace_id);
+CREATE INDEX IF NOT EXISTS ingestion_grant_resource_proof ON ingestion_resource_grants(resource_key,active,id);
 CREATE INDEX IF NOT EXISTS ingestion_grant_source_resource ON ingestion_resource_grants(source_id,resource_key,id);
 CREATE TABLE IF NOT EXISTS ingestion_resource_handoffs (
     resource_key TEXT PRIMARY KEY REFERENCES linked_resources(resource_key),

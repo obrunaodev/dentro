@@ -268,9 +268,11 @@ class DownloadsAssertions:
         with self.repo.connection() as db:
             db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(payload), workspace['id']))
         with patch('app.ingestion_downloads.fetch') as fetch:
-            with self.assertRaises(RouteChanged):
-                download_owned_resource(self.repo, job)
+            self.assertEqual(download_owned_resource(self.repo, job).outcome, 'superseded')
             fetch.assert_not_called()
+        self.assertEqual(self.queue.get(job['job_key'])['state'], 'cancelled')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_fetch_executions').fetchone()[0], 0)
 
     def test_outside_window_cannot_use_an_old_closed_status_to_fetch_updates(self):
         records, job = self.pending()
@@ -284,9 +286,11 @@ class DownloadsAssertions:
             db.execute('UPDATE workspace_documents SET metadata=?', (json.dumps(metadata),))
             db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(payload), workspace['id']))
         with patch('app.ingestion_downloads.fetch') as fetch:
-            with self.assertRaises(RouteChanged):
-                download_owned_resource(self.repo, job)
+            self.assertEqual(download_owned_resource(self.repo, job).outcome, 'superseded')
             fetch.assert_not_called()
+        self.assertEqual(self.queue.get(job['job_key'])['state'], 'cancelled')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_fetch_executions').fetchone()[0], 0)
 
     def test_closed_shared_grant_does_not_block_another_current_concurso(self):
         self.prepare()

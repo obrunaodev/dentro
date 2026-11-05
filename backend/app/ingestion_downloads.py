@@ -34,9 +34,11 @@ def download_owned_resource(repo, job):
         row = db.execute('SELECT url FROM linked_resources WHERE resource_key=?', (job['payload']['resource_key'],)).fetchone()
     if row is None:
         raise ValueError('Missing resource download URL')
+    context = _fetch_context(repo, job, row['url'])
+    if isinstance(context, Acknowledged):
+        return context
     reserve_publisher(row['url'])
     execution = begin_fetch(repo, job)
-    context = _fetch_context(repo, job, execution['input']['url'])
     permission = {'roots': [root for root, _ in configured_publisher_roots(context['definition'])],
                   'exact': [execution['input']['url']]}
     body = request_public(context['definition'], execution['input']['url'], fetcher=fetch,
@@ -51,23 +53,34 @@ def download_owned_resource(repo, job):
 
 
 def _fetch_context(repo, job, url):
+    from .ingestion_proof_search import proof_page, finish_fetch_search
+    from .ingestion_edition_acquisition import require_edition_permission
     resource = job['payload']['resource_key']
-    with repo.connection() as db:
-        candidates = db.execute('''SELECT id,source_id,record_key,record_revision FROM ingestion_resource_grants
-            WHERE resource_key=? AND active=1 ORDER BY id LIMIT 32''', (resource,)).fetchall()
-    for candidate in candidates:
+    with transaction(repo) as db:
+        from .ingestion_routes import guard_routes
+        guard_routes(db, job['kind'], job['payload'])
+        verify_lease(db, job)
+        state = db.execute('SELECT desired_fetch,fetch_input FROM ingestion_resource_state WHERE resource_key=?', (resource,)).fetchone()
+        page = proof_page(db, job, resource, 'download', dict(state))
+    for kind, candidate in page['rows']:
         try:
             context = evidence_context(repo, candidate['source_id'], candidate['record_key'], candidate['record_revision'])
             with transaction(repo) as db:
-                context.update(grant_id=candidate['id'], permission_fence=capture_routes(db,
-                    ['shared-resources', 'source:' + context['source_id']], 'v2'))
-                require_fetch_permission(db, context, resource, url)
+                context['permission_fence'] = capture_routes(db, ['shared-resources', 'source:' + context['source_id']], 'v2')
+                if kind == 'grant':
+                    context['grant_id'] = candidate['id']
+                    require_fetch_permission(db, context, resource, url)
+                else:
+                    context['edition_request_id'] = candidate['id']
+                    require_edition_permission(db, context, resource, url)
                 verify_lease(db, job)
             return context
-        except RouteChanged:
+        except (RouteChanged, ValueError, OSError):
             continue
-    from .ingestion_edition_acquisition import edition_download_context
-    return edition_download_context(repo, job, url)
+    with transaction(repo) as db:
+        from .ingestion_routes import guard_routes
+        guard_routes(db, job['kind'], job['payload'])
+        return finish_fetch_search(db, job, page)
 
 
 def _archive_download(body, url):

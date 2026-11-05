@@ -139,7 +139,7 @@ class ResourceRefreshAssertions:
         self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_resource_refresh']), '/unused/catalog.json'), 'resource_refresh_scheduled')
         self.assertIsNone(self.queue.claim(['ingestion_fetch']))
 
-    def test_unchecked_proofs_are_reported_when_the_bounded_batch_is_full(self):
+    def test_terminal_proofs_continue_before_recording_a_complete_disposition(self):
         self.prepare()
         rows = [self.record(str(number), document_url='https://cdn.example.net/shared.pdf') for number in range(33)]
         records = self.retain(*rows)
@@ -151,9 +151,10 @@ class ResourceRefreshAssertions:
         with self.repo.connection() as db:
             db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(payload), workspace['id']))
         self.request_scan()
+        self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_resource_refresh']), '/unused/catalog.json'), 'continued')
         self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_resource_refresh']), '/unused/catalog.json'), 'resource_refresh_scheduled')
         with self.repo.connection() as db:
-            self.assertEqual(db.execute('SELECT reason FROM ingestion_resource_refresh_gaps').fetchone()[0], 'proof_scan_incomplete')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_resource_refresh_gaps').fetchone()[0], 0)
 
     def test_revoked_authority_creates_gap_without_requesting_a_download(self):
         self.prepare()

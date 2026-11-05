@@ -85,7 +85,8 @@ def refresh_source_resources(repo, job):
             WHERE source_id=? AND active=1 AND resource_key>? GROUP BY resource_key ORDER BY resource_key LIMIT 16''',
             (source, row['cursor'])).fetchall()]
     for resource in resources:
-        _refresh_resource(repo, job, snapshot, resource)
+        if not _refresh_resource(repo, job, snapshot, resource):
+            return Acknowledged('continued')
     return _finish_batch(repo, job, snapshot, resources)
 
 
@@ -94,12 +95,14 @@ def _refresh_resource(repo, job, scan, resource):
     with repo.connection() as db:
         seen = db.execute('''SELECT 1 FROM ingestion_resource_refresh_seen
             WHERE source_id=? AND generation=? AND resource_key=?''', (source, scan['active_generation'], resource)).fetchone()
-        grants = db.execute('''SELECT * FROM ingestion_resource_grants WHERE source_id=? AND resource_key=? AND active=1
-            ORDER BY id LIMIT 33''', (source, resource)).fetchall()
+        from .ingestion_proof_search import proof_page
+        page = proof_page(db, job, resource, 'refresh', {'generation': scan['active_generation'],
+            'floor': scan['active_floor'], 'force': scan['active_force'], 'fence': job['payload']['_ingestion_fence']},
+            source=source, editions=False)
     if seen:
-        return
-    eligible, verified = False, False
-    for grant in grants[:32]:
+        return True
+    eligible, verified = False, page['state']['verified']
+    for _, grant in page['rows']:
         try:
             context = evidence_context(repo, source, grant['record_key'], grant['record_revision'])
             with transaction(repo) as db:
@@ -111,6 +114,7 @@ def _refresh_resource(repo, job, scan, resource):
                 if not _current_grant(db, grant, permission):
                     continue
                 verified = True
+                page['state']['verified'] = True
                 workspace = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (grant['workspace_id'],)).fetchone()
                 item = json.loads(workspace['payload'])
                 if item['status'] in TERMINAL or item.get('catalog_decision', {}).get('inclusion') == 'excluded':
@@ -118,13 +122,17 @@ def _refresh_resource(repo, job, scan, resource):
                 eligible = True
                 request_fetch(repo, resource, source, scan['active_floor'], force=bool(scan['active_force']), connection=db)
                 _record_result(db, job, scan, resource, 'requested', None)
-                return
+                return True
         except (RouteChanged, ValueError, OSError):
             continue
-    reason = 'proof_scan_incomplete' if len(grants) > 32 else None if verified else 'current_permission_unavailable'
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
-        _record_result(db, job, scan, resource, 'not_current' if verified and not eligible and reason is None else 'blocked', reason)
+        from .ingestion_proof_search import continue_proof_search
+        if continue_proof_search(db, job, page):
+            return False
+        reason = None if verified else 'current_permission_unavailable'
+        _record_result(db, job, scan, resource, 'not_current' if verified and not eligible else 'blocked', reason)
+    return True
 
 
 def _record_result(db, job, scan, resource, outcome, reason):

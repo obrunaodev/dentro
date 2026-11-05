@@ -25,7 +25,8 @@ def request_fetch(repo, resource_key, source_id, freshness_floor, force=False, c
         dirty = state['desired_fetch'] > state['completed_fetch']
         job = db.execute('SELECT state FROM worker_jobs WHERE job_key=?', ('ingestion_fetch:' + resource_key,)).fetchone()
         newer = freshness_floor > state['freshness_floor']
-        fresh = force or not dirty or dirty and newer and job is not None and job['state'] == 'running'
+        ownership_changed = dirty and _retained_owner_changed(db, json.loads(state['fetch_input']))
+        fresh = force or not dirty or ownership_changed or dirty and newer and job is not None and job['state'] == 'running'
         generation = state['desired_fetch'] + int(fresh)
         target = {'resource_key': resource_key, 'source_id': source_id, '_ingestion_fence': fence}
         if fresh:
@@ -37,6 +38,17 @@ def request_fetch(repo, resource_key, source_id, freshness_floor, force=False, c
                 db.execute('UPDATE ingestion_resource_state SET freshness_floor=? WHERE resource_key=?', (freshness_floor, resource_key))
         _schedule_fetch(db, repo, target, fresh=fresh)
     return generation
+
+
+def _retained_owner_changed(db, target):
+    # This is demand coalescing, not permission: never acquire an older source's
+    # route lock after the producer's source/resource locks. Execution still
+    # requires the new target's current exact official proof and route receipt.
+    for route, epoch in target['_ingestion_fence']['routes'].items():
+        current = db.execute('SELECT mode,epoch FROM ingestion_routes WHERE id=?', (route,)).fetchone()
+        if current is None or current['mode'] != 'v2' or current['epoch'] != epoch:
+            return True
+    return False
 
 
 def _schedule_fetch(db, repo, target, fresh):

@@ -57,10 +57,14 @@ def _retain_grant(db, context, workspace, resource, unit, method, evidence, url)
         proof['publications'] = inspected['publications']
     if context['publisher']['kind'] == 'organizer':
         proof['employer'] = workspace['identity_evidence']['employer']
+    previous = db.execute('SELECT active FROM ingestion_resource_grants WHERE id=?', (key,)).fetchone()
     db.execute('''INSERT INTO ingestion_resource_grants VALUES (?,?,?,?,?,?,?,?,?,1,?)
         ON CONFLICT(id) DO UPDATE SET record_revision=excluded.record_revision,payload=excluded.payload,
         active=1,updated_at=excluded.updated_at''', (key, workspace['id'], resource, unit, context['source_id'],
             context['record_key'], context['record_revision'], method, encode(proof), int(time.time())))
+    from .ingestion_proof_search import retain_proof_input
+    retain_proof_input(db, 'grant', key, resource, {'workspace': workspace['id'], 'unit': unit, 'method': method, 'proof': proof},
+        reactivated=previous is not None and not bool(previous['active']))
     from .ingestion_hierarchy_grants import retain_grant_dependencies
     retain_grant_dependencies(db, key, context)
     return key
