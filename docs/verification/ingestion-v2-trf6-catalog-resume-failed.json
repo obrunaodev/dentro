@@ -1,0 +1,53 @@
+{
+  "purpose": "One-shot catalog-only continuation of preserved failed official TRF6 cohort; failure before catalog work",
+  "verified_at": "2026-11-05T22:38:55.437022+00:00",
+  "commit": "50f11e599c20f45fad51fd81230c448c988f025c",
+  "clone_oid": 2631810,
+  "schema": 36,
+  "runner_sha256": "fb8dfe7a8b6014d5229ac678f4cf07eb9922d6eea374bf77068bce1df995a1ed",
+  "shell_sha256": "aa8a91d835478ce81ae55f5487f299aaa634c4f89aace14da450a1102d05b3f7",
+  "result": {
+    "exit_code": 1,
+    "stage": "exact_cohort pre-business guard",
+    "error_class": "psycopg.ProgrammingError",
+    "error": "only '%s', '%b', '%t' are allowed as placeholders, got '%'",
+    "diagnosis": "Literal SQL LIKE percent in helper guard passed through psycopg parameter conversion; requires a bound pattern argument.",
+    "catalog_jobs_claimed": 0,
+    "projection_checkpoint_restore_resume_executed": false,
+    "automatic_retry": false
+  },
+  "prechecks_completed_before_failure": {
+    "full_original_source_signature_and_pk_reconstruction": true,
+    "original_protected_tables_verified": 34,
+    "original_archive_samples_rehashed": 16,
+    "code_manifest_and_ro_mounts_verified": true,
+    "fresh_resume_destination_permission_check": true
+  },
+  "preservation_limits": {
+    "business_writes_before_failure": false,
+    "post_failure_full_signature_rescan_performed": false,
+    "earlier_complete_postfailure_signature_receipt": "ingestion-v2-trf6-populated-partial-rehearsal.json"
+  },
+  "local_fix": {
+    "uploaded_or_reexecuted": false,
+    "runner_sha256": "8f8f2289a483bbd825cf2a981c37594e168bc8b96fd23661bad272e8086abeea",
+    "syntax_checked": true,
+    "actual_readonly_postgres_guard_probe": {
+      "bound_like_guard_passed": true,
+      "prior_catalog_resume_jobs": 0,
+      "read_only": true
+    }
+  },
+  "production_modified": false,
+  "original_source_database_modified": false,
+  "download_or_gpu_or_extraction_run": false,
+  "original_failed_receipt_retained": true,
+  "real_published_v2_content_rollback_verified": false,
+  "rehearsal_complete": false,
+  "private_artifact_hashes": {
+    "events.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "errors.log": "09c2cbaceb9a1ade6e70121f499fe1482fb62cb7c213abf7fb4e373a31342c8b",
+    "exit-code": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "volume": "486ab02db98403bbb1976d404de5559434d1f39f523a2f5b13f3d0ebe2b43ade"
+  }
+}
