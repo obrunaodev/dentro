@@ -3,6 +3,7 @@ import json
 import time
 
 from .ingestion_fact_policy import fact_policy
+from .ingestion_fact_context import fact_context
 from .ingestion_facts import _pending_pages
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
@@ -69,12 +70,17 @@ def _refresh_association(repo, association_id, policy_version):
         if current['desired_input'] != row['desired_input']:
             raise RouteChanged('Fact input changed during repair')
         document = immutable_input(db, current['resource_key'], target['semantic_generation'])['document']
-        if not _pending_pages(db, repo, current, document, policy_version):
+        context = fact_context(db, dict(current), target)
+        payload['fact_context'] = context['fingerprint']
+        if not _pending_pages(db, repo, current, document, policy_version, context['fingerprint']):
             return None
         key = 'association_facts:' + association_id
         job = JobQueue(repo).enqueue('ingestion_facts', key, payload, transaction=db)
         previous = db.execute('SELECT id,state,payload FROM worker_jobs WHERE job_key=?', (key,)).fetchone()
-        if previous['state'] == 'dead' and json.loads(previous['payload']).get('fact_policy') != policy_version:
+        previous_input = json.loads(previous['payload'])
+        changed = (previous_input.get('fact_policy') != policy_version
+                   or previous_input.get('fact_context') != context['fingerprint'])
+        if previous['state'] == 'dead' and changed:
             db.execute('''UPDATE worker_jobs SET state='queued',payload=?,attempts=0,available_at=?,
                 last_error=NULL,lease_token=NULL,lease_until=NULL WHERE id=?''', (encode(payload), int(time.time()), previous['id']))
             job = previous['id']

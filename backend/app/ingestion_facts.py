@@ -9,6 +9,7 @@ from .ingestion_events import extract_official_events
 from .evidence_text import opening_document
 from .ingestion_employment_facts import extract_employment_frameworks
 from .ingestion_fact_policy import fact_policy, fact_policy_is_current
+from .ingestion_fact_context import fact_context
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
 from .ingestion_role_facts import extract_role_facts
@@ -39,24 +40,32 @@ def extract_page_facts(repo, job):
         document = immutable_input(db, association['resource_key'], target['semantic_generation'])['document']
         document = {**document, 'owned_first_page': target['context']['unit_locator']['start']['page']
                     if association['unit_key'] != 'whole' else 1}
-        pages = _pending_pages(db, repo, association, document, policy['version'])
+        context = fact_context(db, dict(association), target)
+        pages = _pending_pages(db, repo, association, document, policy['version'], context['fingerprint'])
         if association['unit_key'] != 'whole':
             pages = _owned_act_pages(db, association, document, pages)
-        published = _publication_date(db, association, document['url'])
-        job['payload'] = {**job['payload'], 'fact_policy': policy['version']}
+        published = context['published_at']
+        job['payload'] = {**job['payload'], 'fact_policy': policy['version'], 'fact_context': context['fingerprint']}
         db.execute('UPDATE worker_jobs SET payload=? WHERE id=?', (encode(job['payload']), job['id']))
     facts = [_page_facts(document, page, policy['reference'], policy['states'], published, association['unit_key']) for page in pages]
+    return _commit_page_facts(repo, job, association, document, policy, context, pages, facts)
+
+
+def _commit_page_facts(repo, job, association, document, policy, context, pages, facts):
     with transaction(repo) as db:
-        current, _ = _context(db, job, association_id)
-        if (current['desired_generation'] != association['desired_generation'] or current['desired_input'] != association['desired_input']
+        current, _ = _context(db, job, association['id'])
+        latest = fact_context(db, dict(current), json.loads(current['desired_input']))
+        if (latest != context or current['desired_generation'] != association['desired_generation'] or current['desired_input'] != association['desired_input']
                 or not fact_policy_is_current(db, policy['fingerprint'])):
             return _acknowledge(db, job, current, True, policy['version'])
         for page, result in zip(pages, facts, strict=True):
-            db.execute('INSERT INTO ingestion_page_facts VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING',
-                (association_id, association['desired_generation'], page['page'], page['_stage'], policy['version'], encode(result)))
+            result.update(fact_context=context)
+            db.execute('''INSERT INTO ingestion_page_facts VALUES (?,?,?,?,?,?) ON CONFLICT(association_id,generation,page,stage,policy_version)
+                DO UPDATE SET payload=excluded.payload''',
+                (association['id'], association['desired_generation'], page['page'], page['_stage'], policy['version'], encode(result)))
         db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
             ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (current['workspace_id'],))
-        pending = bool(_pending_pages(db, repo, current, document, policy['version']))
+        pending = bool(_pending_pages(db, repo, current, document, policy['version'], context['fingerprint']))
         return _acknowledge(db, job, current, pending, policy['version'])
 
 
@@ -81,7 +90,7 @@ def _context(db, job, association_id):
     return current, target
 
 
-def _pending_pages(db, repo, association, document, policy_version):
+def _pending_pages(db, repo, association, document, policy_version, context_key):
     if document['media_type'] != 'application/pdf':
         return []
     accepted = repo._json_field(db, 'page.validation', 'accepted') + " IN ('1','true')"
@@ -89,12 +98,12 @@ def _pending_pages(db, repo, association, document, policy_version):
     order = "CASE {}.stage WHEN 'native' THEN 0 WHEN 'layout' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END"
     unit = '' if association['unit_key'] == 'whole' else ''' AND page.stage='native' AND EXISTS (
         SELECT 1 FROM ingestion_unit_page_refs ref WHERE ref.association_id=? AND ref.generation=? AND ref.page=page.page)'''
-    parameters = (association['id'], association['desired_generation'], policy_version, document['sha256'], POLICY_VERSION)
+    parameters = (association['id'], association['desired_generation'], policy_version, context_key, document['sha256'], POLICY_VERSION)
     if unit:
         parameters += (association['id'], association['desired_generation'])
     rows = db.execute('''SELECT page.page,page.stage,page.payload,page.validation FROM document_page_versions page
         LEFT JOIN ingestion_page_facts fact ON fact.association_id=? AND fact.generation=? AND fact.page=page.page
-        AND fact.stage=page.stage AND fact.policy_version=?
+        AND fact.stage=page.stage AND fact.policy_version=? AND ''' + repo._json_field(db, 'fact.payload', 'fact_context', 'fingerprint') + '''=?
         WHERE page.digest=? AND page.policy_version=? AND fact.page IS NULL AND ''' + accepted + unit + ''' AND NOT EXISTS (
         SELECT 1 FROM document_page_versions better WHERE better.digest=page.digest AND better.page=page.page
         AND better.policy_version=page.policy_version AND ''' + better + ' AND ' + order.format('better') + '<' + order.format('page')
@@ -110,14 +119,6 @@ def _owned_act_pages(db, association, document, pages):
             raise RouteChanged('Owned act page changed before fact extraction')
         result.append({**owned[0], '_stage': page['_stage']})
     return result
-
-
-def _publication_date(db, association, url):
-    row = db.execute('SELECT metadata FROM workspace_documents WHERE workspace_id=? AND url=?', (association['workspace_id'], url)).fetchone()
-    if row is None:
-        return None
-    metadata = json.loads(row['metadata'])
-    return metadata.get('units', {}).get(association['unit_key'], {}).get('published_at')
 
 
 def _page_facts(document, page, reference, states, published, unit):
@@ -143,7 +144,8 @@ def _page_facts(document, page, reference, states, published, unit):
 def _acknowledge(db, job, current, pending, policy_version):
     target = json.loads(current['desired_input'])
     payload = {'association_id': current['id'], 'source_id': target['source_id'],
-               '_ingestion_fence': job['payload']['_ingestion_fence'], 'fact_policy': policy_version}
+               '_ingestion_fence': job['payload']['_ingestion_fence'], 'fact_policy': policy_version,
+               'fact_context': job['payload']['fact_context']}
     verify_lease(db, job)
     db.execute('''UPDATE worker_jobs SET state=?,payload=?,attempts=0,available_at=?,updated_at=?,
         lease_token=NULL,lease_until=NULL WHERE id=?''',

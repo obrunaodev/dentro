@@ -5,6 +5,7 @@ from datetime import datetime
 
 from .catalog_window import BRAZIL
 from .ingestion_fact_policy import fact_policy, fact_policy_is_current
+from .ingestion_fact_context import fact_context
 from .ingestion_employers import employer_evidence_current
 from .ingestion_employment_facts import apply_document_frameworks
 from .ingestion_lifecycle import currentness
@@ -113,11 +114,13 @@ def _workspace_facts(repo, workspace, policy_version):
                 # and revalidate the official grant; never authorize a stale worker write.
                 read_fence = capture_routes(db, ['shared-resources', 'source:' + target['source_id']], 'v2')
                 require_resource_permission(db, target)
+                context = fact_context(db, dict(row), target)
                 cursor = 0
                 while True:
                     batch = db.execute('''SELECT page,payload FROM ingestion_page_facts WHERE association_id=? AND generation=?
-                        AND policy_version=? AND page>? ORDER BY page,stage LIMIT 8''',
-                        (row['id'], row['desired_generation'], policy_version, cursor)).fetchall()
+                        AND policy_version=? AND ''' + repo._json_field(db, 'payload', 'fact_context', 'fingerprint') + '''=?
+                        AND page>? ORDER BY page,stage LIMIT 8''',
+                        (row['id'], row['desired_generation'], policy_version, context['fingerprint'], cursor)).fetchall()
                     for fact in batch:
                         size += len(fact['payload'].encode())
                         if size > 250000:
@@ -126,7 +129,7 @@ def _workspace_facts(repo, workspace, policy_version):
                     if len(batch) < 8:
                         break
                     cursor = batch[-1]['page']
-                inputs.append({**dict(row), 'read_fence': read_fence})
+                inputs.append({**dict(row), 'read_fence': read_fence, 'fact_context': context['fingerprint']})
         except RouteChanged:
             continue
     return facts, inputs, False
@@ -168,6 +171,8 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
             target = json.loads(row['desired_input'])
             guard_routes(db, 'ingestion_project', {'source_id': target['source_id'], '_ingestion_fence': row['read_fence']})
             require_resource_permission(db, json.loads(row['desired_input']))
+            if fact_context(db, row, target)['fingerprint'] != row['fact_context']:
+                raise RouteChanged('Publication context changed before catalog application')
         if canonical_workspace(db, workspace) != workspace:
             raise RouteChanged('Projection workspace identity changed')
         for row in inputs:

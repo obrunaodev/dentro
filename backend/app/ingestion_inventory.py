@@ -65,6 +65,7 @@ def _retain_inventory_item(db, workspace, record, resource, unit, url, grant):
     kind, priority = _document_priority(record['title'])
     old = db.execute('SELECT metadata FROM workspace_documents WHERE workspace_id=? AND url=?', (workspace['id'], url)).fetchone()
     metadata = json.loads(old['metadata']) if old is not None else {'ingestion_version': 2, 'units': {}}
+    previous = metadata['units'].get(unit)
     metadata['units'][unit] = {'resource_key': resource, 'unit_key': unit, 'grant_id': grant,
         'title': record['title'],
         'relationship_state': 'owned', 'published_at': record.get('published_at'), 'effective_at': None,
@@ -74,6 +75,10 @@ def _retain_inventory_item(db, workspace, record, resource, unit, url, grant):
         ON CONFLICT(workspace_id,url) DO UPDATE SET kind=excluded.kind,priority=excluded.priority,
         metadata=excluded.metadata,updated_at=excluded.updated_at''',
         (workspace['id'], url, kind, priority, encode(metadata), int(time.time())))
+    if previous is None or any(previous.get(field) != metadata['units'][unit][field] for field in ('published_at', 'date_evidence')):
+        db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
+            ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''',
+            (workspace['id'],))
 
 
 def _schedule_owned_work(db, repo, context, workspace, resource, unit, grant, evidence, method, url):
