@@ -40,6 +40,35 @@ def extract_official_events(document, roles, published_at=None):
     return events
 
 
+def extract_html_events(document, text, locator, published_at=None, limited_scope=False, foreign_act=False):
+    """Read a pinned declared HTML range without inventing a physical PDF page."""
+    if (not isinstance(document, dict) or not public_url(document.get('url'))
+            or not isinstance(document.get('sha256'), str) or not re.fullmatch('[a-f0-9]{64}', document['sha256'])
+            or not isinstance(text, str) or not 1 <= len(text) <= 200000
+            or not isinstance(locator, dict) or locator.get('kind') != 'declared_html_text_range'
+            or type(limited_scope) is not bool or type(foreign_act) is not bool
+            or set(locator) != {'kind', 'selector', 'projection_sha256', 'first_char', 'last_char'}
+            or not isinstance(locator['selector'], dict) or not isinstance(locator['projection_sha256'], str)
+            or not re.fullmatch('[a-f0-9]{64}', locator['projection_sha256'])
+            or type(locator['first_char']) is not int or type(locator['last_char']) is not int
+            or locator['first_char'] < 0 or locator['last_char'] - locator['first_char'] != len(text)):
+        raise ValueError('Invalid bounded HTML event evidence')
+    if published_at is not None:
+        _instant(published_at)
+    result = []
+    for section in filter(None, (part.strip() for part in text.splitlines())):
+        scope, subjects = _event_scope(section, [])
+        if foreign_act or scope == 'all' and limited_scope and not _explicit_global(section):
+            scope = 'unresolved'
+        proof = {'source_url': document['url'], 'sha256': document['sha256'], 'passage': section,
+                 'text_sha256': hashlib.sha256(text.encode()).hexdigest(), 'html_locator': locator,
+                 'unit_key': document.get('unit_key', 'whole')}
+        result.extend({'type': name, 'value': value, 'scope': scope, 'subjects': subjects,
+                       'published_at': published_at, 'effective_at': None, 'evidence': [proof]}
+                      for name, value in _section_events(document, section, None))
+    return result
+
+
 def _section_events(document, text, page):
     passage = {'source_url': document['url'], 'page': page, 'passage': text}
     events = [(name, value) for name, value, _ in _registration_events(passage)]

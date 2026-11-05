@@ -85,7 +85,7 @@ def _refresh_association(repo, association_id, policy_version):
         watched = previous_input.get('fact_dependencies', [])
         if not isinstance(watched, list) or len(watched) > 8 or any(not isinstance(item, dict)
                 or type(item.get('page')) is not int or item['page'] < 1
-                or item.get('stage') not in ('native', 'layout', 'ocr', 'vision')
+                or item.get('stage') not in ('native', 'layout', 'ocr', 'vision', 'html')
                 or 'token' not in item or not isinstance(item['token'], (str, type(None))) for item in watched):
             raise ValueError('Invalid retained fact dependency inputs')
         refreshed = [{**item, 'token': continuation_token(db, repo, current, document, item['page'], item['stage'])} for item in watched]

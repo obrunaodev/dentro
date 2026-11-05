@@ -5,7 +5,7 @@ import time
 from collectors.banks import normalized
 
 from .document_quality import POLICY_VERSION
-from .ingestion_events import extract_official_events
+from .ingestion_events import extract_official_events, extract_html_events
 from .ingestion_continuation_context import continuation_expression, continuation_token, predecessor_page
 from .evidence_text import opening_document
 from .ingestion_employment_facts import extract_employment_frameworks
@@ -46,7 +46,7 @@ def extract_page_facts(repo, job):
         if association['unit_key'] != 'whole':
             pages = _owned_act_pages(db, association, document, pages)
         for page in pages:
-            page['_predecessor'] = predecessor_page(db, repo, association, document, page)
+            page['_predecessor'] = None if page['_stage'] == 'html' else predecessor_page(db, repo, association, document, page)
         published = context['published_at']
         job['payload'] = {**job['payload'], 'fact_policy': policy['version'], 'fact_context': context['fingerprint'],
                           'fact_dependencies': _fact_dependencies(pages)}
@@ -100,6 +100,9 @@ def _context(db, job, association_id):
 
 
 def _pending_pages(db, repo, association, document, policy_version, context_key):
+    if document['media_type'] == 'text/html':
+        from .ingestion_html_facts import pending_html_facts
+        return pending_html_facts(db, repo, association, policy_version, context_key)
     if document['media_type'] != 'application/pdf':
         return []
     accepted = repo._json_field(db, 'page.validation', 'accepted') + " IN ('1','true')"
@@ -133,6 +136,11 @@ def _owned_act_pages(db, association, document, pages):
 
 
 def _page_facts(document, page, reference, states, published, unit, municipalities=()):
+    if page['_stage'] == 'html':
+        events = extract_html_events({**document, 'unit_key': unit}, page['text'], page['_html_locator'],
+                                     published, page['_html_limited_scope'], page['_html_foreign_act'])
+        return {'digest': document['sha256'], 'unit_key': unit, 'roles': [], 'events': events,
+                'table_issues': [], 'opening_notice': False, 'employment_frameworks': [], 'content_kind': 'html'}
     owned = {**document, 'pages': [page], 'unit_key': unit}
     roles = extract_role_facts(owned, reference, states, municipalities, previous_page=page.get('_predecessor'))
     events = extract_official_events(owned, roles, published_at=published)

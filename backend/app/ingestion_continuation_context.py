@@ -31,6 +31,9 @@ def continuation_expression(db, repo, association, document, page_alias='page', 
 
 def continuation_token(db, repo, association, document, page, stage):
     """Read one physical page dependency for commit and catalog fencing."""
+    if stage == 'html':
+        from .ingestion_html_facts import html_fact_ranges
+        return next((unit['_continuation_context'] for unit in html_fact_ranges(db, association) if unit['page'] == page), None)
     expression, parameters = continuation_expression(db, repo, association, document, lock=True)
     suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
     accepted = repo._json_field(db, 'page.validation', 'accepted') + " IN ('1','true')"
