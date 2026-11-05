@@ -50,7 +50,7 @@ def render(body: RenderRequest):
             result = _bounded_render(body.url, body.permission)
         except (OSError, ValueError) as error:
             raise HTTPException(502, str(error)[:300]) from error
-        return {key: result[key] for key in ('url', 'html', 'elapsed_seconds', 'hosts', 'permission_fingerprint') if key in result}
+        return {key: result[key] for key in ('url', 'html', 'elapsed_seconds', 'hosts', 'permission_fingerprint', 'denied_dependencies') if key in result}
     finally:
         _session.release()
 
