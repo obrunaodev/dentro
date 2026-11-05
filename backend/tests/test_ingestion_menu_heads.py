@@ -21,7 +21,7 @@ from app.ingestion_hierarchy_invalidation import hierarchy_publication_pending
 
 class MenuHeadSqliteTest(canary.CefetCanarySqliteTest):
     def fixture(self):
-        self.test_actual_validation_worker_acquires_menu_candidates_without_claiming_full_coverage()
+        canary.CefetCanarySqliteTest.test_actual_validation_worker_acquires_menu_candidates_without_claiming_full_coverage(self)
         artifact, pages = self.archives()
         root = artifact['requests'][0]['requested_url']
         url = artifact['expected_candidates'][0]['url']
@@ -102,7 +102,7 @@ class MenuHeadSqliteTest(canary.CefetCanarySqliteTest):
             self.assertEqual(db.execute('SELECT payload FROM ingestion_hierarchy_pages').fetchone()[0], original)
             require_record_context(db, context)
 
-    def native_pipeline(self, replacement=None):
+    def native_pipeline(self, replacement=None, before_native=None, detail=None):
         import base64
         import gzip
         from pathlib import Path
@@ -122,13 +122,15 @@ class MenuHeadSqliteTest(canary.CefetCanarySqliteTest):
         requested = []
         def network(url, **options):
             requested.append(url)
-            return pdf if url == receipt['requested_url'] else pages[url]
+            return pdf if url == receipt['requested_url'] else detail if detail is not None and url == context['record']['url'] else pages[url]
         with patch('app.ingestion_lead_inspection.fetch', side_effect=network):
             self.assertEqual(self.run_job(['ingestion_inspection']), 'awaiting_inspection_cpu')
             self.assertEqual(self.run_job(['ingestion_inspection_cpu']), 'awaiting_lead_pdf')
             with self.repo.connection() as db:
                 self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_resource_grants').fetchone()[0], 0)
             self.assertEqual(self.run_job(['ingestion_inspection']), 'awaiting_inspection_cpu')
+            if before_native is not None:
+                before_native()
             outcome = self.run_job(['ingestion_inspection_cpu'])
         self.assertEqual(requested, [context['record']['url'], receipt['requested_url']])
         with self.repo.connection() as db:

@@ -21,7 +21,7 @@ from .ingestion_downloads import _archive_download
 from .ingestion_http_control import reserve_publisher
 from .ingestion_lead_links import opening_pdf_link, section_lead_scope
 from .ingestion_lead_proof import POLICY, PROOF_KIND, expected_issuer, matching_row_header, native_preview_pages
-from .ingestion_opening_header import opening_preview_identity
+from .ingestion_opening_header import NATIVE_IDENTITY_POLICY, opening_preview_identity
 from .ingestion_pdf import archived_pdf_path
 from .ingestion_record_context import require_record_context
 from .ingestion_routes import RouteChanged, guard_routes
@@ -219,25 +219,40 @@ def _retain_html(repo, job, context, previous, output):
 
 
 def _retain_pdf(repo, job, context, previous, output, turn):
-    from .ingestion_inspection import _finish
     lead = {**previous['lead_pdf'], 'native': {'turn_id': turn['id'], 'output': output['output']}}
     with transaction(repo) as db:
         _require_current(db, job, context, previous)
         issuer = expected_issuer(db, context['publisher'])
         pages = native_preview_pages(db, lead, context)
     if issuer is None:
-        return _finish(repo, job, context, 'lead_current_institution_identity_missing')
+        return _retain_unconfirmed_native(repo, job, context, previous, lead, 'lead_current_institution_identity_missing')
     parsed = opening_preview_identity(pages, issuer)
     if parsed['state'] != 'verified':
-        return _finish(repo, job, context, parsed['reason'])
+        return _retain_unconfirmed_native(repo, job, context, previous, lead, parsed['reason'])
     if not matching_row_header(lead['link'], parsed):
-        return _finish(repo, job, context, 'lead_official_row_header_conflict')
+        return _retain_unconfirmed_native(repo, job, context, previous, lead, 'lead_official_row_header_conflict')
     if parsed['published_on'] is not None and lead['link']['published_on'] not in (None, parsed['published_on']):
-        return _finish(repo, job, context, 'lead_publication_date_conflict')
-    payload = {**previous, 'lead_stage': 'verified', 'text': '\n'.join(page['text'] for page in pages),
+        return _retain_unconfirmed_native(repo, job, context, previous, lead, 'lead_publication_date_conflict')
+    payload = {**previous, 'native_identity_policy': NATIVE_IDENTITY_POLICY,
+        'lead_stage': 'verified', 'text': '\n'.join(page['text'] for page in pages),
         'headings': previous['html_content']['headings'], 'links': previous['html_content']['links'],
         'lead_pdf': {**lead, 'stage': 'verified', 'identity': parsed}}
     return _checkpoint(repo, job, context, previous, payload, 'ingestion_admission', 'inspection_verified', state='verified')
+
+
+def _retain_unconfirmed_native(repo, job, context, previous, lead, reason):
+    from .ingestion_inspection import _acknowledge
+    with transaction(repo) as db:
+        # The accepted output belongs to this exact fetched input. Rechecking
+        # and storing under one lock prevents a late failure from replacing a newer preview.
+        _require_current(db, job, context, previous)
+        payload = {**previous, 'lead_pdf': lead, 'native_identity_policy': NATIVE_IDENTITY_POLICY, 'reason': reason}
+        db.execute("UPDATE discovery_records SET outcome=CASE WHEN workspace_id IS NULL THEN 'inspection_incomplete' ELSE outcome END WHERE source_id=? AND record_key=? AND revision=?",
+            (context['source_id'], context['record_key'], context['record_revision']))
+        db.execute("UPDATE ingestion_inspection_evidence SET state='incomplete',payload=?,updated_at=? WHERE source_id=? AND record_key=? AND record_revision=?",
+            (encode(payload), int(time.time()), context['source_id'], context['record_key'], context['record_revision']))
+        _acknowledge(db, job, reason)
+    return Acknowledged('inspection_incomplete')
 
 
 def _current_payload(repo, context):

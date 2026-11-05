@@ -4,6 +4,8 @@ from datetime import date
 
 from collectors.banks import normalized
 
+NATIVE_IDENTITY_POLICY = 2
+
 MONTHS = {name: index + 1 for index, name in enumerate(('janeiro', 'fevereiro', 'marco', 'abril', 'maio',
     'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'))}
 HEADER = re.compile(r'^\s*EDITAL(?:\s+DE\s+ABERTURA|(?:\s+GERAL)?\s+DE\s+CONCURSO\s+P[ÚU]BLICO|\s+GERAL)?\s*(?:N[.º°O\s]*)?(\d{1,8})'
