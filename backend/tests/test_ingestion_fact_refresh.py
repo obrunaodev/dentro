@@ -282,6 +282,36 @@ class FactRefreshAssertions:
             db.execute('UPDATE registry_territories SET payload=? WHERE id=?', (json.dumps(state), row['id']))
         self.assertNotEqual(fact_policy(self.repo)['version'], original['version'])
 
+    def test_municipality_change_refreshes_workplace_from_saved_page(self):
+        self.extracted(lines=['Quadro de cargos e vagas', 'Cargo: Analista de informatica',
+                              'Regime estatutario.', 'Local de trabalho: Vale Azul.'])
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        with self.repo.connection() as db:
+            before = json.loads(db.execute('SELECT payload FROM ingestion_page_facts').fetchone()[0])
+            turns = db.execute('SELECT COUNT(*) FROM processing_turns').fetchone()[0]
+            city = {'id': '1234567', 'name': 'Vale Azul', 'state': 'AA'}
+            db.execute('INSERT INTO registry_territories VALUES (?,?,?,?)',
+                       (city['id'], 'municipal', city['state'], json.dumps(city)))
+        self.assertEqual(before['roles'][0]['workplaces'], [])
+        self.assertEqual(len(dispatch_fact_refreshes(self.repo, {self.source})), 1)
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        with self.repo.connection() as db:
+            rows = db.execute('SELECT payload FROM ingestion_page_facts ORDER BY policy_version').fetchall()
+            after = json.loads(rows[-1]['payload'])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM processing_turns').fetchone()[0], turns)
+        self.assertEqual(after['roles'][0]['workplaces'][0]['state'], 'AA')
+        self.assertEqual(after['roles'][0]['evidence']['workplaces'][0]['page'], 1)
+        with self.repo.connection() as db:
+            other = {'id': '1234568', 'name': 'Vale Azul', 'state': 'BB'}
+            db.execute('INSERT INTO registry_territories VALUES (?,?,?,?)',
+                       (other['id'], 'municipal', other['state'], json.dumps(other)))
+        self.assertEqual(len(dispatch_fact_refreshes(self.repo, {self.source})), 1)
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        with self.repo.connection() as db:
+            rows = db.execute('SELECT payload FROM ingestion_page_facts ORDER BY policy_version').fetchall()
+            self.assertEqual(json.loads(rows[-1]['payload'])['roles'][0]['workplaces'], [])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM processing_turns').fetchone()[0], turns)
+
     def test_new_owner_can_reclassify_cached_pages_but_old_worker_cannot_commit(self):
         from app.ingestion_routes import RouteChanged, set_route
         self.extracted(9)

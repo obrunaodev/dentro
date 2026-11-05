@@ -79,7 +79,7 @@ def vacancy_context(passage, normalize):
                           r'qualificacao exigida|requisitos?|codigos?)\b', text))
 
 
-def workplace_locations(passages, states=()):
+def workplace_locations(passages, states=(), municipality_index=None):
     """Read locations inside placement clauses, excluding unrelated UF abbreviations in tables."""
     locations = []
     for passage in passages:
@@ -98,6 +98,10 @@ def workplace_locations(passages, states=()):
                                          + '(?-i:' + re.escape(code) + r')\b', clause, re.I)
                 if named or abbreviation:
                     locations.append(code)
+            value = re.sub(r'^[^:–-]+[:–-]\s*', '', clause).strip().casefold()
+            matches = municipality_index.get(value, ()) if municipality_index is not None else ()
+            if len(matches) == 1:
+                locations.extend(matches)
     return list(dict.fromkeys(locations))
 
 

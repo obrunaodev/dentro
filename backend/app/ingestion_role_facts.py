@@ -1,6 +1,7 @@
 """Read explicit role sections without borrowing requirements from neighbouring jobs or syllabi."""
 import hashlib
 import re
+import unicodedata
 
 from collectors.banks import normalized, public_url
 from .evidence_text import employment_passages, governing_regime, workplace_locations
@@ -8,7 +9,7 @@ from .ingestion_storage import identity
 from .ingestion_role_tables import vacancy_rows
 
 
-def extract_role_facts(document, reference, states):
+def extract_role_facts(document, reference, states, municipalities=()):
     """Return cited positive IT proposals from at most eight accepted physical pages."""
     if (not isinstance(document, dict) or not public_url(document.get('url'))
             or not isinstance(document.get('sha256'), str) or not re.fullmatch('[a-f0-9]{64}', document['sha256'])
@@ -27,24 +28,32 @@ def extract_role_facts(document, reference, states):
                         or not isinstance(value.get('name'), str) for value in states):
         raise ValueError('Invalid role extraction vocabulary')
     pattern = re.compile(r'(?<!\w)(?:' + '|'.join(re.escape(value) for value in terms) + r')(?!\w)')
+    if not isinstance(municipalities, (list, tuple)) or any(not isinstance(city, dict)
+            or not isinstance(city.get('name'), str) or not isinstance(city.get('state'), str) for city in municipalities):
+        raise ValueError('Invalid municipality reference')
+    municipality_index = {}
+    for city in municipalities:
+        name = ''.join(char for char in unicodedata.normalize('NFKD', city['name'])
+                       if not unicodedata.combining(char)).casefold()
+        municipality_index.setdefault(name, []).append(city['state'])
     roles = []
     for page in document['pages']:
         if (not isinstance(page, dict) or type(page.get('page')) is not int or page['page'] < 1
                 or not isinstance(page.get('text'), str) or len(page['text']) > 200000
                 or page.get('validation', {}).get('accepted') is not True):
             raise ValueError('Role facts require accepted bounded physical pages')
-        roles.extend(_page_roles(document, page, pattern, states))
+        roles.extend(_page_roles(document, page, pattern, states, municipality_index))
         rows, _ = vacancy_rows(page)
         for row in rows:
             fields = row['fields']
             title = _title_field(fields['title']) + (' — ' + _title_field(fields['specialty']) if fields['specialty'] else '')
             if pattern.search(normalized(title)):
                 facts = 'Regime ' + fields['regime'] + '\nLocal de trabalho: ' + fields['workplace']
-                roles.append(_role(document, page, title, row['passage'], states, facts, row['locator']))
+                roles.append(_role(document, page, title, row['passage'], states, facts, row['locator'], municipality_index))
     return roles
 
 
-def _page_roles(document, page, pattern, states):
+def _page_roles(document, page, pattern, states, municipalities):
     marker = re.compile(r'(?im)^\s*(?:cargo|emprego(?: p[uú]blico)?)\s*[:–—-]\s*([^\n;]{1,500})')
     matches = list(marker.finditer(page['text']))
     roles = []
@@ -67,7 +76,7 @@ def _page_roles(document, page, pattern, states):
             title += ' — ' + _title_field(specialty[1])
         if not pattern.search(normalized(title)):
             continue
-        roles.append(_role(document, page, title, section, states))
+        roles.append(_role(document, page, title, section, states, municipalities=municipalities))
     return roles
 
 
@@ -77,7 +86,7 @@ def _title_field(value):
                     value, maxsplit=1)[0].strip(' |')
 
 
-def _role(document, page, title, section, states, facts=None, table_locator=None):
+def _role(document, page, title, section, states, facts=None, table_locator=None, municipalities=None):
     citation = {'source_url': document['url'], 'sha256': document['sha256'], 'page': page['page'],
         'passage': section, 'text_sha256': hashlib.sha256(page['text'].encode()).hexdigest()}
     if 'unit_key' in document:
@@ -89,7 +98,7 @@ def _role(document, page, title, section, states, facts=None, table_locator=None
     statutory = bool(governing_regime(framework, normalized))
     celetista = any(re.search(r'\b(?:regime celetista|regime (?:da )?clt|regid[oa]s? pela clt)\b', normalized(value['passage'])) for value in framework)
     regime = 'statutory' if statutory and not celetista else 'clt' if celetista and not statutory else None
-    places = workplace_locations(passages, states)
+    places = workplace_locations(passages, states, municipalities)
     block = re.search(r'(?im)^\s*bloco\s*[:–—-]\s*([\w.-]{1,100})', section)
     return {'id': 'role-' + identity({'title': normalized(title)}), 'title': title, 'is_it': True,
         'regime': regime, 'workplaces': [{'state': state, 'basis': 'explicit_role_workplace'} for state in places],

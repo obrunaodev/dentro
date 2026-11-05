@@ -4,7 +4,7 @@ import json
 from .document_quality import POLICY_VERSION
 from .ingestion_storage import encode, identity, transaction
 
-PARSER_REVISION = 7
+PARSER_REVISION = 8
 
 
 def fact_policy(repo):
@@ -21,7 +21,7 @@ def fact_policy(repo):
             db.execute('INSERT INTO ingestion_fact_policies VALUES (?,?,?)', (version, fingerprint, encode(payload)))
         else:
             version = existing['version']
-    return {'version': version, 'fingerprint': fingerprint, 'states': payload['states'],
+    return {'version': version, 'fingerprint': fingerprint, 'states': payload['states'], 'municipalities': payload['municipalities'],
             'reference': {'role_terms': payload['role_terms'], 'policy': {'generic_role_families': payload['generic_role_families']}}}
 
 
@@ -49,5 +49,12 @@ def _reference_inputs(db):
             or not isinstance(state.get('nome'), str) for state in territories):
         raise ValueError('Invalid fact reference territories')
     states = sorted([{'code': state['sigla'], 'name': state['nome']} for state in territories], key=lambda state: state['code'])
+    cities = [(row['state'], json.loads(row['payload'])) for row in db.execute(
+        "SELECT state,payload FROM registry_territories WHERE kind='municipal' ORDER BY id").fetchall()]
+    if any(not isinstance(city, dict) or not isinstance(city.get('name'), str)
+           or not city['name'].strip() or len(city['name']) > 500 or not isinstance(state, str) or not state.strip()
+           for state, city in cities):
+        raise ValueError('Invalid fact reference municipalities')
+    municipalities = [{'name': city['name'], 'state': state} for state, city in cities]
     return {'parser_revision': PARSER_REVISION, 'extraction_revision': POLICY_VERSION, 'role_terms': sorted(set(terms)),
-            'generic_role_families': sorted(set(generic)), 'states': states}
+            'generic_role_families': sorted(set(generic)), 'states': states, 'municipalities': municipalities}

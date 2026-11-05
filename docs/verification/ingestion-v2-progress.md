@@ -695,6 +695,12 @@ Role workplace parsing now stops at a line break, so a later exam location, orga
 
 The isolated PostgreSQL-enabled role, assessment, table, facts, refresh and projection suite reported `Ran 92 tests in 55.001s` and `OK (skipped=2)`. The shell wrapper then exited with an error because `status` is read-only in zsh; the test runner's output above is its result. The two skipped cases are not verified by this run. The alternative of scanning across lines was rejected because it attributes unrelated fields to the job. This change has not been deployed.
 
+## Municipality-only workplace evidence
+
+An explicit workplace consisting of one municipality name can now establish its state when that name uniquely matches the imported municipality registry. Names are compared without case or accent differences. A name shared by more than one registry entry remains unconfirmed. The original page and passage remain attached as evidence. Municipality changes are part of the fact-policy fingerprint: the refresh worker can update and retract saved facts without downloading or extracting the PDF again. Lists of municipalities, extra text and workplace names wrapped across lines remain unresolved by this lookup.
+
+The PostgreSQL-enabled role, fact refresh, fact extraction and projection run reported `Ran 70 tests in 51.621s` and `OK`, including addition of a unique municipality and its later ambiguity. A separate local run reported `Ran 11 tests in 0.011s` and `OK`. A local parsing benchmark processed 100 fixture pages using all 5,571 seed municipalities in 1.348 seconds; it does not measure database or end-to-end throughput. The alternative of choosing one matching municipality for an ambiguous name was rejected because it could assign a vacancy to the wrong state. This change is not deployed.
+
 ## Type-check the ingestion issue titles
 
 The required frontend compiler check exposed an existing error in the ingestion-issues panel: `src/regional-settings.tsx(170,15): error TS2322: Type 'unknown' is not assignable to type 'ReactNode'.` That file and its API types were unchanged from `45b8a78`. The mixed inspection/file array now supplies a known display title for file rows before rendering, preserving each publication's title and the existing `Arquivo oficial` file label. The render regression asserts both labels. It does not cast an unknown value into a renderable type or weaken the API.

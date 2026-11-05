@@ -43,6 +43,19 @@ class RoleFactsTest(unittest.TestCase):
         self.assertEqual(role['workplaces'], [{'state': 'AA', 'basis': 'explicit_role_workplace'}])
         self.assertEqual(role['evidence']['workplaces'][0]['page'], 2)
 
+    def test_municipality_only_workplace_requires_unique_registry_name(self):
+        reference = {'role_terms': ['Informática'], 'policy': {'generic_role_families': []}}
+        cities = [{'name': 'Vale Azul', 'state': 'AA'}, {'name': 'Porto Velho', 'state': 'AA'},
+                  {'name': 'Porto Velho', 'state': 'BB'}, {'name': 'Águas Novas', 'state': 'BB'}]
+        for place, expected in [('Vale Azul', ['AA']), ('vale azul', ['AA']), ('Porto Velho', []),
+                                ('Aguas Novas', ['BB']),
+                                ('Vale Azul e outras cidades', []), ('cidade não cadastrada', [])]:
+            with self.subTest(place=place):
+                document = self.document('Quadro de vagas\nCargo: Analista de Informática\nLotação: ' + place)
+                role, = extract_role_facts(document, reference, [], cities)
+                self.assertEqual([item['state'] for item in role['workplaces']], expected)
+                self.assertEqual(bool(role['evidence']['workplaces']), bool(expected))
+
     def test_generic_role_and_it_requirement_cannot_confirm_an_it_role(self):
         text = 'Quadro de cargos e vagas\nCargo: Analista\nRequisitos: informática básica.\nRegime estatutário.'
         self.assertEqual(self.extract(text), [])

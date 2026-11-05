@@ -47,7 +47,8 @@ def extract_page_facts(repo, job):
         published = context['published_at']
         job['payload'] = {**job['payload'], 'fact_policy': policy['version'], 'fact_context': context['fingerprint']}
         db.execute('UPDATE worker_jobs SET payload=? WHERE id=?', (encode(job['payload']), job['id']))
-    facts = [_page_facts(document, page, policy['reference'], policy['states'], published, association['unit_key']) for page in pages]
+    facts = [_page_facts(document, page, policy['reference'], policy['states'], published, association['unit_key'],
+                         policy['municipalities']) for page in pages]
     return _commit_page_facts(repo, job, association, document, policy, context, pages, facts)
 
 
@@ -121,9 +122,9 @@ def _owned_act_pages(db, association, document, pages):
     return result
 
 
-def _page_facts(document, page, reference, states, published, unit):
+def _page_facts(document, page, reference, states, published, unit, municipalities=()):
     owned = {**document, 'pages': [page], 'unit_key': unit}
-    roles = extract_role_facts(owned, reference, states)
+    roles = extract_role_facts(owned, reference, states, municipalities)
     events = extract_official_events(owned, roles, published_at=published)
     frameworks = extract_employment_frameworks(owned)
     if unit != 'whole':
