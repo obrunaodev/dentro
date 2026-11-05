@@ -440,3 +440,23 @@ Repeat with exactly the same migration ID and reason until `complete` is true. T
 ## Flattened PDF role fields
 
 The deterministic role parser separates job titles and specialties from inline requirements and other labeled columns. Thus `Analista administrativo | Requisitos: informática básica` cannot confirm an IT-specific vacancy when PDF extraction puts multiple columns on one line. The PostgreSQL-enabled role/facts/projection command reported `Ran 26 tests in 13.164s — OK`. The strongest alternative was matching IT vocabulary anywhere in the extracted role line; it was rejected because required computer literacy does not make an administrative job an IT role. General table extraction remains incomplete.
+
+## Cohort catalog rollback and retained-fact resume
+
+Schema 22 adds explicit catalog checkpoints and per-workspace baseline items. The maintenance CLI captures up to 64 named canonical workspaces after their source, shared-processing and publication routes are paused. Restoration affects only those catalog rows, appends compatible opportunity history and advances publication revisions; newly introduced records become non-public without deleting their identity or evidence. Existing unrelated catalog rows, saved references, user profiles and private uploads remain in place. A restored checkpoint can be published through the existing snapshot worker while ingestion stays paused. After explicit v2 ownership changes, resume dirties workspace projections even when extraction generations already match; it does not reset extraction generations or page caches.
+
+Stored fact projection now pins the current read-owner epoch and revalidates official grants, rather than requiring the completed worker's historic epoch to remain active. Its commit still rejects a changed read owner. The PostgreSQL-enabled cutover, projection, migration and stored-text command reported `Ran 46 tests in 27.560s — OK`. The actual fixture publishes the restored catalog, changes ownership epochs, rebuilds an active opportunity from retained cited facts and proves no additional CPU turn or page extraction occurred. Tests also preserve profile changes made after checkpoint capture, saved IDs and private document paths. An initial fixture attempted to insert an already-created projection request; it was corrected to update the actual retained request.
+
+The strongest alternative was restoring the entire old database. It was rejected because that would overwrite later user settings/uploads and valid evidence from unaffected cohorts. These commands are backend maintenance interfaces only; there is no browser rollback control. They do not yet supply automatic mappings for ambiguous legacy identities, broad cutover acceptance or all pending-worker rebind cases.
+
+```sh
+python -m app.ingestion_migrate catalog-checkpoint --checkpoint-id operator-chosen-cohort --workspace-id proved-canonical-id
+python -m app.ingestion_migrate catalog-restore --checkpoint-id operator-chosen-cohort
+python -m app.ingestion_migrate catalog-resume --checkpoint-id operator-chosen-cohort
+```
+
+The first two require the cohort's source, shared-processing and publication routes to be paused. Restore reports `publication: pending`; publication must run under a new explicit publication owner. Resume requires all those routes to be v2 and requests projection work; it does not itself declare publication complete.
+
+## Restore rehearsal integrity finding
+
+The 7.8 GB compressed backup retained its recorded SHA-256, but `pg_restore` failed with `could not uncompress data: incorrect data check`. It is not a verified backup or successful restore. Production remains untouched. A replacement uncompressed custom-format dump is being captured with strict exit-status checks and separate error logging; it will not be treated as usable until restoration succeeds. The public archive manifest records 317,074 aliases, 56,395,052,634 alias bytes and 16 independently verified sample digests. Its SHA-256 is `aaba4f935a9f23c9e84f1c29e28b39d5a74eb3b27c1ff039ecc672f906f81ca0`. Alias bytes include hard-linked duplicates and are not physical disk usage. This is a manifest plus sample verification, not a separate full copy of archive bytes or protection against loss of the NVMe.

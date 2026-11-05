@@ -125,6 +125,12 @@ def main():
     retire.add_argument('--migration-id', required=True)
     retire.add_argument('--reason', required=True)
     retire.add_argument('--batch-size', type=int, default=100)
+    checkpoint = commands.add_parser('catalog-checkpoint')
+    checkpoint.add_argument('--checkpoint-id', required=True)
+    checkpoint.add_argument('--workspace-id', action='append', required=True)
+    for name in ('catalog-restore', 'catalog-resume'):
+        maintenance = commands.add_parser(name)
+        maintenance.add_argument('--checkpoint-id', required=True)
     route = commands.add_parser('route')
     route.add_argument('route_id')
     route.add_argument('mode', choices=('legacy', 'shadow', 'v2', 'paused'))
@@ -149,6 +155,13 @@ def main():
             result = backfill_channels(repo, args.after, args.batch_size)
         elif args.command == 'retire-jobs':
             result = retire_jobs(repo, args.migration_id, args.reason, args.batch_size)
+        elif args.command.startswith('catalog-'):
+            from .ingestion_cutover import checkpoint_catalog, restore_catalog, resume_catalog
+            if args.command == 'catalog-checkpoint':
+                result = checkpoint_catalog(repo, args.checkpoint_id, args.workspace_id)
+            else:
+                handler = restore_catalog if args.command == 'catalog-restore' else resume_catalog
+                result = handler(repo, args.checkpoint_id)
         else:
             result = apply_batch(repo, args.migration_id, args.batch_size)
     print(json.dumps(result, ensure_ascii=False))

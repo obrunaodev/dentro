@@ -96,7 +96,9 @@ def _workspace_facts(repo, workspace):
             continue
         try:
             with transaction(repo) as db:
-                guard_routes(db, 'ingestion_project', target)
+                # Stored facts outlive their original worker epoch. Pin today's read owner
+                # and revalidate the official grant; never authorize a stale worker write.
+                read_fence = capture_routes(db, ['shared-resources', 'source:' + target['source_id']], 'v2')
                 require_resource_permission(db, target)
                 cursor = 0
                 while True:
@@ -111,7 +113,7 @@ def _workspace_facts(repo, workspace):
                     if len(batch) < 8:
                         break
                     cursor = batch[-1]['page']
-                inputs.append(dict(row))
+                inputs.append({**dict(row), 'read_fence': read_fence})
         except RouteChanged:
             continue
     return facts, inputs, False
@@ -146,7 +148,8 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
         if context is not None:
             require_record_context(db, context)
         for row in inputs:
-            guard_routes(db, 'ingestion_project', json.loads(row['desired_input']))
+            target = json.loads(row['desired_input'])
+            guard_routes(db, 'ingestion_project', {'source_id': target['source_id'], '_ingestion_fence': row['read_fence']})
             require_resource_permission(db, json.loads(row['desired_input']))
         if canonical_workspace(db, workspace) != workspace:
             raise RouteChanged('Projection workspace identity changed')

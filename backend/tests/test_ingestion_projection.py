@@ -145,6 +145,56 @@ class ProjectionAssertions:
             self.assertTrue(any(document['id'] == 'profile' for document in selected))
             self.assertTrue(any('Analista de informatica' in page['text'] for document in selected for page in document['pages']))
 
+    def test_cohort_rollback_publishes_restoration_and_reuses_completed_facts_on_resume(self):
+        from app.catalog_projection import dispatch_catalog
+        from app.ingestion_cutover import checkpoint_catalog, restore_catalog, resume_catalog
+        from app.ingestion_routes import set_route
+        from app.snapshot import read_snapshot
+        from app.worker import process_job
+        self.extracted()
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'isolated cutover fixture'})
+        domains = ['shared-resources', 'source:' + self.source, 'catalog-publication']
+
+        def owners(mode):
+            for domain in domains:
+                with self.repo.connection() as db:
+                    epoch = db.execute('SELECT epoch FROM ingestion_routes WHERE id=?', (domain,)).fetchone()[0]
+                set_route(self.repo, domain, mode, epoch, {'reason': 'isolated rollback fixture'})
+
+        with tempfile.TemporaryDirectory() as folder, patch.dict('os.environ', {'DENTRO_INCREMENTAL_CATALOG': '1'}):
+            path = str(Path(folder) / 'catalog.json')
+            item = self.project()
+            with self.repo.connection() as db:
+                before = dict(db.execute('SELECT * FROM contest_resources').fetchone())
+                pages = db.execute('SELECT COUNT(*) FROM document_page_versions').fetchone()[0]
+                turns = db.execute('SELECT COUNT(*) FROM processing_turns').fetchone()[0]
+            owners('paused')
+            checkpoint_catalog(self.repo, 'cohort', [item['id']])
+            owners('v2')
+            with self.repo.connection() as db:
+                db.execute("UPDATE catalog_records SET payload='{}' WHERE opportunity_id=?", (item['id'],))
+                db.execute('UPDATE catalog_state SET revision=revision+10 WHERE id=1')
+                previous_revision = db.execute('SELECT revision FROM catalog_state WHERE id=1').fetchone()[0]
+            owners('paused')
+            restored = restore_catalog(self.repo, 'cohort')
+            self.assertGreater(restored['revision'], previous_revision)
+            with self.repo.connection() as db:
+                epoch = db.execute("SELECT epoch FROM ingestion_routes WHERE id='catalog-publication'").fetchone()[0]
+            set_route(self.repo, 'catalog-publication', 'v2', epoch, {'reason': 'publish restored content only'})
+            dispatch_catalog(self.repo, path, int(time.time()) + 60)
+            self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['catalog_publish']), path), 'succeeded')
+            self.assertEqual(read_snapshot(path)['items'][0]['title'], item['title'])
+            owners('v2')
+            resume_catalog(self.repo, 'cohort')
+            rebuilt = self.project()
+            self.assertEqual(rebuilt['catalog_decision']['inclusion'], 'active')
+            with self.repo.connection() as db:
+                self.assertEqual(dict(db.execute('SELECT * FROM contest_resources').fetchone()), before)
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM document_page_versions').fetchone()[0], pages)
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM processing_turns').fetchone()[0], turns)
+            self.assertIsNone(self.queue.claim(['ingestion_reconcile']))
+
 
 class ProjectionSqliteTest(ProjectionAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp
