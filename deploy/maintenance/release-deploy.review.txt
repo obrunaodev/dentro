@@ -1,0 +1,85 @@
+REVIEW ONLY — none of these commands has been run against the server.
+
+Use the full tested revision and the actual uploaded paths selected by the parent.
+HELPER_PATH is the reviewed candidate helper; MAINTENANCE_DIR is a fresh state directory
+(it may already contain the helper/archive, but no prior plan or backup state).
+RELEASE_DIR is the immutable extracted Git archive, not the live checkout.
+
+Required variables, deliberately no invented final revision or upload path:
+  : "${HELPER_PATH:?set reviewed helper path}"
+  : "${MAINTENANCE_DIR:?set fresh private state directory}"
+  : "${RELEASE_DIR:?set extracted immutable release path}"
+  : "${REVISION:?set full tested 40-character Git revision}"
+  : "${MANIFEST_SHA256:?set SHA printed by trusted local Git manifest generator}"
+
+Before upload, from the trusted local Git repository, create the separate manifest:
+  python3 deploy/maintenance/make_backend_manifest.py "$REVISION" "$LOCAL_RELEASE_DIR/backend-manifest.json"
+Record the printed SHA256 as MANIFEST_SHA256 out of band; upload this manifest beside the
+extracted release backend. Never derive the trusted SHA from whatever arrived remotely.
+The generator hashes committed Git blobs; the manifest binds {revision,files}.
+
+Before downtime:
+  python3 "$HELPER_PATH" prepare "$MAINTENANCE_DIR" "$RELEASE_DIR" "$REVISION" --manifest-sha256 "$MANIFEST_SHA256"
+  python3 "$HELPER_PATH" build "$MAINTENANCE_DIR" "$RELEASE_DIR" "$REVISION"
+  python3 "$HELPER_PATH" verify-images "$MAINTENANCE_DIR" "$RELEASE_DIR" "$REVISION"
+  python3 "$HELPER_PATH" backup "$MAINTENANCE_DIR" "$RELEASE_DIR" "$REVISION"
+
+Prepare first rejects any release whose manifest SHA, commit or arrived bytes differ.
+It snapshots current service command/environment/resources, immutable dependency IDs,
+protected-container configuration/states/PIDs and inactive v2 routes/jobs/workspaces.
+Build uses only existing images and copies source, with no packages, pull or GPU access.
+It tags existing dependency IDs under checked digest-named local aliases, removes stale
+/app/backend only inside the new image layer, then copies the exact release backend.
+Verify-images runs by immutable candidate ID with network=none, runtime=runc, 1 CPU,
+512 MiB and read-only root; it rejects missing, changed AND unexpected backend files.
+Successful image verification pins the Compose override to immutable candidate IDs.
+Image and Compose runtime-family labels retain correct family identity on the next
+deployment even when Config.Image is already a sha256 ID (including old-image rollback).
+Backup streams a full custom pg_dump, computes SHA256, and validates pg_restore --list.
+That proves archive integrity/list readability; it is NOT a full restore rehearsal.
+
+During the reviewed maintenance window:
+  python3 "$HELPER_PATH" stop "$MAINTENANCE_DIR" "$RELEASE_DIR" "$REVISION"
+  python3 "$HELPER_PATH" schema "$MAINTENANCE_DIR" "$RELEASE_DIR" "$REVISION"
+  python3 "$HELPER_PATH" rollout "$MAINTENANCE_DIR" "$RELEASE_DIR" "$REVISION"
+  python3 "$HELPER_PATH" verify "$MAINTENANCE_DIR" "$RELEASE_DIR" "$REVISION"
+
+Stop shuts down only the captured scheduler/writing services; browser/API/semantic and all
+protected inference/BH Maps/Cisca/other containers retain their intended state until their
+explicit staged CPU-service replacement. API/browser/semantic replacements are verified
+before writing workers resume. Schema must report additive version36/activation unchanged.
+Stop/schema/stage receipts must match the revision; actual writer states are rechecked.
+Use the separate read-only browser/API acceptance checks during this rollback window.
+No ingestion-v2 override/profile is passed, no source/cohort route is activated.
+
+If staged checks fail BEFORE writers resume:
+  python3 "$HELPER_PATH" rollback "$MAINTENANCE_DIR" "$RELEASE_DIR" "$REVISION"
+
+Rollback checks actual inactive routes and unchanged registry definitions before restoring
+captured old image IDs/environment/current-release link and original running service set.
+It leaves additive schema36 tables in place; it does not DROP data or restore production DB.
+Protected states/PIDs/configuration and old CPU health are checked after image rollback.
+If metadata changed or the writer-resume marker exists, it refuses automatic image rollback;
+that condition needs a separately reviewed data-compatible recovery plan.
+
+Only after staged verification AND parent acceptance checks pass:
+  python3 "$HELPER_PATH" resume "$MAINTENANCE_DIR" "$RELEASE_DIR" "$REVISION"
+  python3 "$HELPER_PATH" verify "$MAINTENANCE_DIR" "$RELEASE_DIR" "$REVISION"
+
+Resume refuses unstaged/already-resumed/rolled-back states and re-runs current staged
+verification, inactive-route checks and registry compatibility before accepting old evidence.
+It writes a durable rollback-window-closed marker BEFORE starting any writing worker,
+starts captured workers then scheduler with --no-deps/--no-build/--pull never, and updates
+dentro-current atomically after successful starts. It never starts stopped GPU consumers.
+Final verification checks candidate image IDs, all expected replicas, preserved commands,
+environment, mounts, CPU/memory/device/runtime configuration, private table signatures,
+actual v2 inactivity, no unexpected containers, and unchanged protected container PIDs.
+
+Failure behavior:
+- Incomplete prepare/backup/build keeps private evidence and fails closed; use a fresh state
+  directory after engineering diagnosis instead of silently replacing a backup.
+- Stop/schema/stage failures do not automatically resume writers or restore databases.
+- Automatic rollback after writer resume is intentionally refused, even after partial resume.
+- Full backup restoration is a separate disaster-recovery action; never run it automatically.
+- No Docker/NVIDIA/systemd/kernel changes, model loads, CUDA tests, dependency installs or
+  remote uploads have been performed while preparing this local candidate.
