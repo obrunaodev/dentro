@@ -33,6 +33,16 @@ class DirectoryConsumerAssertions:
         with self.repo.connection() as db:
             return json.loads(db.execute('SELECT payload FROM ingestion_directory_decisions').fetchone()[0])
 
+    def enumerate_directory(self, body, refresh_token=None):
+        from app.ingestion_dispatch import dispatch_source
+        from app.ingestion_listing import enumerate_listing
+        definition = {**self.parent['definition'], 'registry_id': self.parent['id']}
+        self.assertEqual(len(dispatch_source(self.repo, 'directory-records', definition, refresh_token)), 1)
+        with patch('collectors.sources.fetch', return_value=body) as transport:
+            self.assertEqual(enumerate_listing(self.repo, self.queue.claim(['ingestion_listing'])).outcome, 'idle')
+        self.assertEqual(transport.call_count, 1)
+        return definition
+
     def test_directory_admission_approves_an_existing_institution_without_making_a_concurso(self):
         self.ready_directory()
         with patch('urllib.request.urlopen', side_effect=AssertionError('No model or network is needed for archived directory proof')):
@@ -62,15 +72,10 @@ class DirectoryConsumerAssertions:
         from collectors.archive import read_public_archive
         from collectors.sources import LIMIT
         from app.ingestion_dispatch import dispatch_source
-        from app.ingestion_listing import enumerate_listing
         self.ready_directory({'url': 'https://new-institution.example.org/'})
         receipt = self.record['listing_evidence']
         _, body = read_public_archive(receipt['archive_key'], receipt['sha256'], LIMIT)
-        definition = {**self.parent['definition'], 'registry_id': self.parent['id']}
-        self.assertEqual(len(dispatch_source(self.repo, 'directory-records', definition)), 1)
-        with patch('collectors.sources.fetch', return_value=body) as transport:
-            self.assertEqual(enumerate_listing(self.repo, self.queue.claim(['ingestion_listing'])).outcome, 'idle')
-        self.assertEqual(transport.call_count, 1)
+        definition = self.enumerate_directory(body)
         self.assertEqual(admit_candidate(self.repo, self.queue.claim(['ingestion_admission'])).outcome, 'directory_approved')
         self.assertEqual(dispatch_source(self.repo, 'directory-records', definition), [])
         with self.repo.connection() as db:
@@ -79,6 +84,32 @@ class DirectoryConsumerAssertions:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_fetch'").fetchone()[0], 0)
             coverage = json.loads(db.execute('SELECT payload FROM ingestion_coverage').fetchone()[0])
             self.assertEqual(coverage['inventory_kind'], 'institution_directory')
+
+    def test_missing_website_does_not_block_later_rows_and_a_repaired_native_record_recovers(self):
+        from datetime import datetime, timezone
+        self.ready_directory()
+        missing = {'id': 'missing-site', 'title': 'Missing website', 'institution': 'Missing website',
+            'institution_id': 'missing-native', 'url': None, 'jurisdiction': 'municipal', 'branch': 'executive',
+            'state': 'AA', 'municipality_id': '1100001', 'publisher_role': 'institution'}
+        later = {**missing, 'id': 'later', 'title': 'Later institution', 'institution': 'Later institution',
+                 'institution_id': 'later-native', 'url': 'https://later-institution.example.org/'}
+        self.enumerate_directory(json.dumps({'items': [missing, later], 'end': True}).encode())
+        outcomes = [admit_candidate(self.repo, self.queue.claim(['ingestion_admission'])).outcome for _ in range(2)]
+        self.assertCountEqual(outcomes, ['directory_pending', 'directory_approved'])
+        with self.repo.connection() as db:
+            records = db.execute("SELECT record_key,payload FROM discovery_records WHERE source_id='directory-records'").fetchall()
+            failed = next(row['record_key'] for row in records if json.loads(row['payload']).get('reader_issues'))
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM registry_sources WHERE url=?', (self.parent['url'],)).fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_fetch'").fetchone()[0], 0)
+        self.enumerate_directory(json.dumps({'items': [{**missing, 'url': 'https://repaired-institution.example.org/'}, later],
+            'end': True}).encode(), datetime.now(timezone.utc).isoformat())
+        self.assertEqual(admit_candidate(self.repo, self.queue.claim(['ingestion_admission'])).outcome, 'directory_approved')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT revision FROM discovery_records WHERE record_key=?', (failed,)).fetchone()[0], 2)
+            current = db.execute('''SELECT decision.payload FROM ingestion_directory_decisions decision
+                JOIN discovery_records record ON record.source_id=decision.source_id AND record.record_key=decision.record_key
+                AND record.revision=decision.record_revision''').fetchall()
+            self.assertEqual([json.loads(row['payload'])['state'] for row in current], ['approved', 'approved'])
 
     def test_incomplete_scope_and_wrong_publisher_role_stay_explicit_without_fetching(self):
         self.ready_directory({'institution_id': None})

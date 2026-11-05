@@ -42,6 +42,25 @@ def typed_row(row, result, source, listing_url):
             'observed_links': links}
 
 
+def unreadable_directory_row(row, source, listing_url, index, error):
+    """Retain one failed directory row as evidence without turning the listing URL into a publisher."""
+    from .protocols import field_at
+    config = source['config']
+    mapping = config['record_mapping']
+    native = field_at(row, mapping['id_path']) if 'id_path' in mapping else None
+    native = str(native) if type(native) in (str, int) and str(native).strip() and len(str(native)) <= 240 else None
+    digest = hashlib.sha256(json.dumps(row, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest()
+    locator = {'native_id': native} if native is not None else {'row': index, 'row_sha256': digest, 'listing_url': listing_url}
+    title = field_at(row, config['fields']['title'])
+    title = title.strip()[:160] if isinstance(title, str) and title.strip() else 'Registro de diretório · linha ' + str(index + 1)
+    return {'record_key': hashlib.sha256(json.dumps(locator, sort_keys=True, ensure_ascii=False).encode()).hexdigest(),
+        'record_type': 'unresolved', 'record_locator': locator, 'title': title, 'url': listing_url,
+        'institution': None, 'published_at': None, 'original_published_at': None, 'excerpt': '', 'page': None,
+        'observed_links': [], 'authority_claim': {}, 'contest_metadata': {}, 'source_record_url': listing_url,
+        'reader_issues': [{'code': 'directory_row_unreadable', 'detail': str(error)[:500]}],
+        'field_evidence': {'row': {'index': index, 'sha256': digest}}}
+
+
 def structured_exhaustion(payload, rows, records, source, total, next_url):
     """Require explicit end fields or count reconciliation rather than a short or missing page."""
     from .protocols import field_at
