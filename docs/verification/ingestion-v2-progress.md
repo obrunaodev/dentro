@@ -2,6 +2,12 @@
 
 Status on 2026-11-05: **partial R1–R4 foundations and consumers implemented and tested locally; the redesigned crawler is not activated.** This is a progress receipt for the [specification](../specs/concurso-ingestion-v2.md), not acceptance of all five releases.
 
+## Latest verified checkpoint
+
+Code `8683723`, schema 25: `Ran 550 tests in 219.753s — OK (skipped=1)` with PostgreSQL enabled. The restored-copy migration and repair completed: 28,809 immutable file versions retained, all 227 oversized legacy records recovered, and 604,690 legacy queue rows retired with their exact original audit rows. Catalog/account signatures remained unchanged. All 28,809 archive locators exist; the final compatible reference manifest independently verifies 32 byte hashes. These are restored-copy results, not new production catalog entries.
+
+The candidate images and full counts are recorded in the [populated rehearsal receipt](ingestion-v2-populated-rehearsal.json). The current image is built and verified on the bare metal, but production v2 is **not deployed or activated**; a read-only production query confirmed its schema is absent. Proven legacy association mapping, remaining source-family/organizer proof, generalized fact handling, shared host limits, throughput/recall, actual browser acceptance and controlled source-cohort cutover still block full release acceptance.
+
 ## Implemented
 
 - Additive schema for typed records, resource versions, canonical associations, provenance, execution receipts, processing turns, source/channel identities and migration journals.
@@ -562,3 +568,9 @@ python -m app.ingestion_migrate repair-metadata --migration-id original-migratio
 ```
 
 Repeat the same command until complete. Any remaining failed records retain their original bodies; after engineering changes their input, the returned repair migration ID can be used as the source for a new explicit repair pass. This command is not an automatic production retry or full association consolidation.
+
+## Compact repair and final verification receipt
+
+The `8683723` candidate (`sha256:9d1cda9533d5dced07d1b02e5195f992f3b8fe5598093cbabcf216250b1ebc8f`, 1,039,747,137 bytes) recovered all 227 rejected metadata records on the restored copy. Original failure receipts remain; repaired versions have unresolved ownership until independently proved. The catalog/account signatures still match the original rehearsal. Sixteen repaired archive digests passed, and the final bounded reference-manifest scan covered all 28,809 versions with zero missing paths, unsafe locators or filename mismatches. It independently hashed 32 sample files with zero mismatches; manifest SHA-256 is `78ac4653f8bb26517b9535d691c877f873cb9c94bb3fe392c680a52771ff9238`. This is a compatible reference manifest with sampled byte verification, not a second physical copy of every archive file.
+
+All 331 tracked backend files matched the uploaded commit. The embedded maintenance CLI reported schema 25 with `activation: unchanged`; repeating `repair-metadata` returned the same 227 recovered versions and `complete: true`. The final local PostgreSQL ingestion run reported `Ran 550 tests in 219.753s — OK (skipped=1)`. The dependency-specific Docling execution was verified separately earlier; this run added no package or GPU activity. No production schema, application image, source route or queue was changed by the rehearsal.

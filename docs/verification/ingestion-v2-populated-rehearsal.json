@@ -1,0 +1,129 @@
+{
+  "environment": "Isolated restored PostgreSQL copy on the bare metal",
+  "production_v2_activated": false,
+  "rehearsal_root": "/home/iaia/dentro-ingestion-v2-rollout/20261105T001828Z",
+  "legacy_raw_pass": {
+    "migration_id": "populated-20261105T001828Z",
+    "cursor": "ffff4fdbba07e66d800febab4d41223239e4ade2409ade5578a318f19071ee69",
+    "counts": {
+      "awaiting_download": 77343,
+      "invalid_metadata": 227,
+      "version_retained_ownership_unresolved": 28582
+    },
+    "complete": true
+  },
+  "retired": {
+    "migration_id": "jobs:populated-20261105T001828Z",
+    "cursor": "fffff4de28514ac3b7a8f2bb08feef3a",
+    "counts": {
+      "catalog_extraction": 151,
+      "collection": 133,
+      "contest_attach": 298424,
+      "contest_download": 151,
+      "document_classification": 3,
+      "document_layout": 13,
+      "document_link_attach": 256632,
+      "document_links": 36616,
+      "document_links_scan": 7672,
+      "document_resume": 34,
+      "document_triage": 12,
+      "document_vision": 348,
+      "extraction": 4496,
+      "extraction_scan": 1,
+      "history": 1,
+      "semantic_index": 3
+    },
+    "complete": true
+  },
+  "retired_total": 604690,
+  "metadata_repair": {
+    "completed_at": 1793850670,
+    "run": "populated-20261105T001828Z",
+    "repair": {
+      "migration_id": "metadata-repair:populated-20261105T001828Z",
+      "cursor": "fdf6b3d39a77ec861c6a66d101849689ec4bd91307ac8134ce58d26f4f12280a",
+      "counts": {
+        "version_retained_ownership_unresolved": 227
+      },
+      "complete": true
+    },
+    "resource_versions": 28809,
+    "preserved_tables": {
+      "users": 1,
+      "documents": 0,
+      "saved": 0,
+      "user_region_preferences": 1,
+      "user_collection_sources": 1,
+      "opportunities": 28,
+      "opportunity_aliases": 1,
+      "catalog_records": 28,
+      "catalog_state": 1,
+      "contest_workspaces": 568
+    },
+    "repaired_archive_samples": 16
+  },
+  "archive_manifest": {
+    "checked_versions": 28809,
+    "missing": 0,
+    "digest_locator_mismatch": 0,
+    "unsafe": 0,
+    "hashed_samples": 32,
+    "hash_mismatches": 0,
+    "manifest_sha256": "78ac4653f8bb26517b9535d691c877f873cb9c94bb3fe392c680a52771ff9238",
+    "checked_at": 1793850745,
+    "scope": "Complete restored version reference manifest; 32 sampled byte hashes, remaining locators checked for existence and digest filename"
+  },
+  "journal_mismatches": 0,
+  "source_backup": {
+    "bytes": 73801212281,
+    "sha256": "7e5774568653b8aed935d0cea69ce06a23f8dadc7e91027c91ab977d550f4714",
+    "restore_verified": true
+  },
+  "candidate_images": [
+    {
+      "commit": "be93a27",
+      "image_id": "sha256:e197314ab25eefcf3f8e0ebbc31dfe388ff2a35be38fc78dffb87b3e41a65d23",
+      "bytes": 1039737961,
+      "purpose": "Populated migration and queue retirement"
+    },
+    {
+      "commit": "8683723",
+      "image_id": "sha256:9d1cda9533d5dced07d1b02e5195f992f3b8fe5598093cbabcf216250b1ebc8f",
+      "bytes": 1039747137,
+      "purpose": "Compact metadata repair"
+    }
+  ],
+  "remaining_release_gates": [
+    "Proven legacy association consolidation",
+    "Remaining source-family and relationship-proof coverage",
+    "Generalized fact extraction and historical legal-event reconciliation",
+    "Shared host rate limits and integrated throughput/recall",
+    "Browser acceptance, official canaries and controlled production cutover"
+  ],
+  "schema_version": 25,
+  "complete_specification_accepted": false,
+  "verification": {
+    "code_commit": "8683723",
+    "backend_files_verified": 331,
+    "source_hash_mismatches": 0,
+    "ingestion_suite": "Ran 550 tests in 219.753s \u2014 OK (skipped=1)",
+    "compact_migration_cutover": "Ran 32 tests in 9.631s \u2014 OK",
+    "fact_owner_refresh": "Ran 45 tests in 33.499s \u2014 OK",
+    "collector_suite": "Ran 323 tests in 2.730s \u2014 OK",
+    "backend_comparison": {
+      "code_commit": "ee7d20a",
+      "result": "Ran 1501 tests in 408.644s \u2014 FAILED (failures=3, errors=57, skipped=424)",
+      "baseline_failing_identifiers": 60,
+      "introduced_failing_identifiers": []
+    },
+    "isolated_schema_cli": {
+      "schema_version": 25,
+      "activation": "unchanged"
+    },
+    "isolated_metadata_repair_cli_replay": {
+      "complete": true,
+      "recovered_versions": 227,
+      "counts_unchanged": true
+    }
+  }
+}
