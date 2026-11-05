@@ -52,6 +52,7 @@ from .ingestion_resource_refresh import refresh_source_resources
 from .ingestion_container import scan_container
 from .ingestion_facts import extract_page_facts
 from .ingestion_projection import project_workspace
+from .ingestion_organizer_acquisition import acquire_organizer_reader
 
 
 def _heartbeat(queue, job, stopping, seconds):
@@ -73,6 +74,7 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
                 'ingestion_inspection': inspect_candidate, 'ingestion_inspection_cpu': inspect_candidate_cpu,
                 'ingestion_resource_refresh': refresh_source_resources,
                 'ingestion_container': scan_container,
+                'ingestion_organizer_acquire': acquire_organizer_reader,
                 'ingestion_facts': extract_page_facts,
                 'ingestion_project': project_workspace,
                 'ingestion_merge': merge_candidate_workspaces,
@@ -336,7 +338,7 @@ def main():
     kinds = {'collection': ['collection', 'history'], 'download': ['document_links', 'document_links_scan', 'document_link_attach', 'contest_download', 'contest_attach', 'contest_scan'], 'coverage': ['coverage'],
              'ingestion-download': ['ingestion_fetch', 'ingestion_materialize', 'ingestion_edition_ready', 'ingestion_resource_refresh'],
              'ingestion-cpu': ['ingestion_reconcile', 'ingestion_ocr', 'ingestion_gazette', 'ingestion_inspection_cpu', 'ingestion_facts'], 'ingestion-layout': ['ingestion_layout'],
-             'ingestion-listing': ['ingestion_listing'], 'ingestion-admission': ['ingestion_admission', 'ingestion_merge', 'ingestion_inspection', 'ingestion_container', 'ingestion_project'],
+             'ingestion-listing': ['ingestion_listing'], 'ingestion-admission': ['ingestion_admission', 'ingestion_merge', 'ingestion_inspection', 'ingestion_container', 'ingestion_project', 'ingestion_organizer_acquire'],
              'triage': ['document_triage'], 'workspace': ['workspace_backfill'],
              'discovery': ['discovery'], 'inventory': ['official_directory', 'institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
              'research': ['research'],

@@ -143,6 +143,8 @@ def qualified_definition(entry):
     if not isinstance(entry, dict) or not public_url(entry.get('url')) or not isinstance(entry.get('definition'), dict):
         raise ValueError('Publisher requires an explicit reader definition and namespace')
     definition = validate_source(entry['definition'])
+    from .ingestion_organizer_authority import restrict_organizer_reader
+    restrict_organizer_reader(entry, definition)
     if any(not url_in_namespace(root, entry['url']) for root, _ in configured_publisher_roots(definition)):
         raise ValueError('Reader grants a namespace outside the verified publisher')
     return definition
@@ -174,6 +176,15 @@ def _authority_chain(db, source_id):
         if proof is None:
             review = entry.get('authority_review', {})
             return chain if _review_is_current(entry, review) else None
+        if isinstance(proof, dict) and proof.get('method') == 'archived_institution_concurso_link':
+            from .ingestion_organizer_authority import organizer_authority_parent
+            parent_id = organizer_authority_parent(db, entry, proof)
+            parent = db.execute('SELECT payload,authority_status FROM registry_sources WHERE id=?', (parent_id,)).fetchone() if parent_id else None
+            if (parent is None or _authority_fingerprint({**json.loads(parent['payload']), 'authority_status': parent['authority_status']})
+                    != proof.get('parent_authority_fingerprint')):
+                return None
+            source_id = parent_id
+            continue
         if (not isinstance(proof, dict) or proof.get('method') != 'archived_official_directory'
                 or proof.get('literal_link') != entry['url'] or not isinstance(proof.get('scope'), dict)
                 or proof['scope'].get('jurisdiction') != entry['jurisdiction'] or proof['scope'].get('branch') != entry['branch']

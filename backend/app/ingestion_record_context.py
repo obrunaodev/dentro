@@ -76,6 +76,10 @@ def _verify_act(db, source, record, reader, definition):
 def require_record_context(db, context):
     """Recheck publisher and reader ownership in the transaction applying record decisions."""
     publisher = require_authority(db, context['registry_id'])
+    if (publisher.get('authority_evidence', {}).get('method') == 'archived_institution_concurso_link'
+            and (context['record']['url'] != publisher['url']
+                 or context['record'].get('listing_evidence', {}).get('url') != publisher['url'])):
+        raise RouteChanged('Organizer record is outside its exact institutional endpoint approval')
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
     record = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?' + suffix,
                         (context['source_id'], context['record_key'])).fetchone()

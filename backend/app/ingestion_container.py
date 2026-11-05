@@ -108,7 +108,10 @@ def _retain_link(db, repo, context, workspace, scan, ordinal, link):
         (scan, ordinal, workspace['id'], link['url'], state, reason, encode(link)))
     if state != 'owned':
         if state == 'ignored' and reason == 'not_a_literal_pdf':
-            retain_organizer_link(db, context, workspace, link, ordinal)
+            link_id = retain_organizer_link(db, context, workspace, link, ordinal)
+            if link_id is not None:
+                from .ingestion_organizer_acquisition import request_organizer_acquisition
+                request_organizer_acquisition(db, repo, link_id)
         return
     resource = register_resource(repo, context['source_id'], link['url'], connection=db)
     evidence = {'inspection': {'sha256': context['inspection']['sha256'], 'url': context['inspection']['url'],

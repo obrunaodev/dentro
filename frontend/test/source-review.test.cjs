@@ -18,6 +18,18 @@ function load(filename) {
 const review = () => load(path.join(__dirname, '../src/source-review.tsx'));
 const api = () => load(path.join(__dirname, '../src/api.ts')).api;
 
+test('an acquired banca reader explains its finite scope and archived validation page', () => {
+  for (const reason of ['exact_concurso_page_verified', 'exact_concurso_page_structure_or_identity_unconfirmed']) {
+    const source = { id: 'fixture', protocol_validation: { status: reason.endsWith('_verified') ? 'sample_validated' : 'blocked',
+      reason, samples: [], errors: [], pages: [{ url: 'https://organizer.example.org/contest', archive_key: 'samples/proof' }] } };
+    const html = renderToStaticMarkup(React.createElement(review().TechnicalResult, { source }));
+    assert.match(html, /Ver página usada na validação/);
+    assert.match(html, /samples%2Fproof/);
+    assert.doesNotMatch(html, /O resultado exige investigação técnica/);
+    assert.match(html, reason.endsWith('_verified') ? /Os arquivos e todo o histórico ainda não foram validados/ : /isso não significa que o concurso não exista/);
+  }
+});
+
 test('readable navigation is not presented as a validated edital', () => {
   const source = { id: 'fixture', protocol_validation: { status: 'navigation_validated',
     reason: 'institution_contest_navigation_readable', samples: [], errors: [] } };

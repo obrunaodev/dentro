@@ -1,0 +1,248 @@
+import copy
+import json
+import os
+import time
+import unittest
+from unittest.mock import patch
+
+from app.ingestion_authority import authority_current, qualified_definition
+from app.ingestion_organizer_acquisition import dispatch_organizer_acquisitions, request_organizer_acquisition
+from app.ingestion_routes import set_route
+from app.ingestion_storage import transaction
+from app.source_registry import SourceRegistry
+from app.worker import process_job
+from test_ingestion_organizers import OrganizerAssertions, TARGET
+import test_ingestion_contracts as contracts
+
+BODY = b'<html><main><h1>Concurso publico - Edital 01/2026</h1><a href="https://storage.example.org/edital.pdf">Edital de abertura</a></main></html>'
+
+
+class AcquisitionAssertions:
+    prepare = OrganizerAssertions.prepare
+    record = OrganizerAssertions.record
+    candidate = OrganizerAssertions.candidate
+    run_inspection_fetch = OrganizerAssertions.run_inspection_fetch
+    inspected = OrganizerAssertions.inspected
+    scan = OrganizerAssertions.scan
+    retain = OrganizerAssertions.retain
+    job = OrganizerAssertions.job
+    institution_link = OrganizerAssertions.institution_link
+
+    def acquire(self, body=BODY):
+        job = self.queue.claim(['ingestion_organizer_acquire'])
+        self.assertIsNotNone(job)
+        with patch('app.ingestion_organizer_acquisition.fetch', return_value=body) as fetch:
+            outcome = process_job(self.repo, self.queue, job, '/unused/catalog.json')
+        if outcome == 'retry':
+            self.fail(self.queue.get(job['job_key'])['last_error'])
+        with self.repo.connection() as db:
+            entry_id = db.execute("SELECT id FROM registry_sources WHERE " + self.repo._json_field(db, 'payload', 'kind') + "='organizer'").fetchone()[0]
+        return SourceRegistry(self.repo).get(entry_id), outcome, fetch
+
+    def test_institution_link_acquires_a_finite_reader_without_a_preconfigured_banca(self):
+        self.institution_link()
+        entry, outcome, fetch = self.acquire()
+        self.assertEqual(outcome, 'organizer_reader_ready')
+        self.assertTrue(authority_current(self.repo, entry['id']))
+        self.assertEqual(entry['reader']['state'], 'enumeration_ready')
+        self.assertEqual(entry['protocol_validation']['samples'], [])
+        self.assertEqual(entry['protocol_validation']['errors'], [])
+        self.assertEqual(entry['discovery_evidence']['method'], 'archived_institution_concurso_link')
+        self.assertTrue(entry['discovery_evidence']['official_link']['archive_key'])
+        self.assertEqual(len(entry['discovery_evidence']['official_link']['sha256']), 64)
+        self.assertEqual(entry['url'], TARGET)
+        self.assertEqual(qualified_definition(entry)['path_prefix'], '/concursos/one')
+        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual(fetch.call_args.kwargs['permission'], {'roots': [], 'exact': [TARGET]})
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_fetch'").fetchone()[0], 0)
+            self.assertIsNone(db.execute('SELECT mode FROM ingestion_routes WHERE id=?', ('source:' + entry['id'],)).fetchone())
+            self.assertGreater(db.execute('SELECT next_check_at FROM source_validation_tasks WHERE source_id=?', (entry['id'],)).fetchone()[0], 0)
+
+    def test_acquired_reader_reaches_the_same_edition_after_explicit_cohort_activation(self):
+        from app.ingestion_listing import request_listing
+        self.institution_link()
+        entry, outcome, _ = self.acquire()
+        self.assertEqual(outcome, 'organizer_reader_ready')
+        set_route(self.repo, 'source:' + entry['id'], 'v2', 0, {'reason': 'isolated endpoint acceptance cohort'})
+        request_listing(self.repo, entry['id'], {**entry['definition'], 'registry_id': entry['id']})
+        with patch('collectors.sources.fetch', return_value=BODY) as listing:
+            self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_listing']), '/unused/catalog.json'), 'idle')
+        self.assertEqual(listing.call_count, 1)
+        for kind in ('ingestion_admission', 'ingestion_inspection', 'ingestion_inspection_cpu', 'ingestion_admission', 'ingestion_container'):
+            job = self.queue.claim([kind])
+            self.assertIsNotNone(job, kind)
+            self.assertNotIn(process_job(self.repo, self.queue, job, '/unused/catalog.json'), ('retry', 'superseded'))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM contest_workspaces WHERE id<>'workspace'").fetchone()[0], 1)
+            grants = db.execute('SELECT workspace_id,payload FROM ingestion_resource_grants').fetchall()
+        self.assertEqual(len(grants), 1)
+        self.assertEqual(grants[0]['workspace_id'], self.parent_workspace['id'])
+        self.assertEqual(json.loads(grants[0]['payload'])['url'], 'https://storage.example.org/edital.pdf')
+
+    def test_article_structure_is_supported(self):
+        self.institution_link()
+        entry, outcome, _ = self.acquire(BODY.replace(b'main', b'article'))
+        self.assertEqual(outcome, 'organizer_reader_ready')
+        self.assertEqual(entry['definition']['config']['document'], {'html_tag': 'article'})
+
+    def test_a_javascript_shell_does_not_become_an_empty_verified_reader(self):
+        self.institution_link()
+        entry, outcome, _ = self.acquire(b'<html><main><div id="app">Loading...</div></main></html>')
+        self.assertEqual(outcome, 'organizer_reader_blocked')
+        self.assertTrue(authority_current(self.repo, entry['id']))
+        self.assertIsNone(entry['definition'])
+        self.assertEqual(entry['reader']['state'], 'broken')
+        self.assertTrue(entry['reader_template']['config']['record_reader']['self_link'])
+
+    def test_existing_browser_client_can_supply_a_scoped_rendered_page_and_retained_provenance(self):
+        from collectors.browser_client import render_application_shell
+        from collectors.namespaces import permission_fingerprint
+        from test_browser_fallback import BrowserFallbackTest
+        self.institution_link()
+        BrowserFallbackTest.setUp(self)
+        permission = {'roots': [], 'exact': [TARGET]}
+        self.server.result.update(url=TARGET, html=BODY.decode(), hosts=['organizer.example.org'],
+                                  permission_fingerprint=permission_fingerprint(permission))
+        shell = b'<html><body><div id="app"></div><script src="/app.js"></script></body></html>'
+        def rendered(url, **options):
+            return render_application_shell(url, shell, options['limit'], permission=options['permission'])
+        with patch('app.ingestion_organizer_acquisition.fetch', side_effect=rendered):
+            self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_organizer_acquire']), '/unused/catalog.json'), 'organizer_reader_ready')
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload FROM registry_sources WHERE " + self.repo._json_field(db, 'payload', 'kind') + "='organizer'").fetchone()
+        receipt = json.loads(row['payload'])['protocol_validation']['pages'][0]
+        self.assertEqual(receipt['browser_evidence']['url'], TARGET)
+        self.assertEqual(receipt['browser_evidence']['hosts'], ['organizer.example.org'])
+        self.assertEqual(self.server.requests, [{'url': TARGET, 'permission': permission}])
+
+    def test_revocation_during_the_request_cannot_commit_reader_readiness(self):
+        self.institution_link()
+        registry = SourceRegistry(self.repo)
+        def revoke(url, **options):
+            parent = registry.get(self.parent_source)
+            parent['authority_status'] = 'rejected'
+            registry.revise(parent, parent['revision'], 'fixture revoke during request')
+            return BODY
+        with patch('app.ingestion_organizer_acquisition.fetch', side_effect=revoke):
+            self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_organizer_acquire']), '/unused/catalog.json'), 'superseded')
+        with self.repo.connection() as db:
+            key = db.execute("SELECT id FROM registry_sources WHERE " + self.repo._json_field(db, 'payload', 'kind') + "='organizer'").fetchone()[0]
+        self.assertFalse(authority_current(self.repo, key))
+        self.assertIsNone(registry.get(key)['definition'])
+
+    def test_another_edital_on_a_reused_page_does_not_validate_the_reader(self):
+        self.institution_link()
+        entry, outcome, _ = self.acquire(BODY.replace(b'01/2026', b'02/2026'))
+        self.assertEqual(outcome, 'organizer_reader_blocked')
+        self.assertIsNone(entry['definition'])
+
+    def test_administrator_rejection_during_the_request_cannot_be_overwritten(self):
+        self.institution_link()
+        job = self.queue.claim(['ingestion_organizer_acquire'])
+        registry = SourceRegistry(self.repo)
+        observed = []
+        def reject(url, **options):
+            with self.repo.connection() as db:
+                key = db.execute("SELECT id FROM registry_sources WHERE " + self.repo._json_field(db, 'payload', 'kind') + "='organizer'").fetchone()[0]
+            candidate = registry.get(key)
+            candidate['authority_status'] = 'rejected'
+            registry.revise(candidate, candidate['revision'], 'fixture administrator rejection')
+            observed.append(key)
+            return BODY
+        with patch('app.ingestion_organizer_acquisition.fetch', side_effect=reject):
+            self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'retry')
+        candidate = registry.get(observed[0])
+        self.assertEqual(candidate['authority_status'], 'rejected')
+        self.assertIsNone(candidate['definition'])
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET available_at=0 WHERE id=?', (job['id'],))
+        with patch('app.ingestion_organizer_acquisition.fetch') as fetch:
+            self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_organizer_acquire']), '/unused/catalog.json'), 'organizer_rejection_preserved')
+            fetch.assert_not_called()
+        self.assertIsNone(self.queue.get(job['job_key'])['last_error'])
+
+    def test_missing_job_repair_is_scoped_and_does_not_repeat_finished_acquisition(self):
+        self.institution_link()
+        with self.repo.connection() as db:
+            db.execute("DELETE FROM worker_jobs WHERE kind='ingestion_organizer_acquire'")
+        self.assertEqual(dispatch_organizer_acquisitions(self.repo, {'unselected'}), [])
+        self.assertEqual(len(dispatch_organizer_acquisitions(self.repo, {self.parent_source}, limit=1)), 1)
+        self.assertEqual(dispatch_organizer_acquisitions(self.repo, {self.parent_source}, limit=1), [])
+        self.assertEqual(self.acquire()[1], 'organizer_reader_ready')
+        self.assertEqual(dispatch_organizer_acquisitions(self.repo, {self.parent_source}, limit=1), [])
+
+    def test_periodic_validation_is_deferred_before_the_first_network_request(self):
+        self.institution_link()
+        def inspect_registration(url, **options):
+            with self.repo.connection() as db:
+                row = db.execute('''SELECT task.next_check_at,source.next_check_at AS endpoint_check_at,source.payload FROM source_validation_tasks task
+                    JOIN registry_sources source ON source.id=task.source_id WHERE source.url=?''', (TARGET,)).fetchone()
+            self.assertGreater(row['next_check_at'], int(time.time()))
+            self.assertGreater(row['endpoint_check_at'], int(time.time()))
+            self.assertTrue(json.loads(row['payload'])['reader_template']['config']['record_reader']['self_link'])
+            return BODY
+        with patch('app.ingestion_organizer_acquisition.fetch', side_effect=inspect_registration):
+            self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_organizer_acquire']), '/unused/catalog.json'), 'organizer_reader_ready')
+
+    def test_parent_revocation_before_acquisition_performs_no_network_or_registration(self):
+        self.institution_link()
+        registry = SourceRegistry(self.repo)
+        parent = registry.get(self.parent_source)
+        parent['authority_status'] = 'rejected'
+        registry.revise(parent, parent['revision'], 'fixture revoke parent')
+        with patch('app.ingestion_organizer_acquisition.fetch') as fetch:
+            self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_organizer_acquire']), '/unused/catalog.json'), 'superseded')
+            fetch.assert_not_called()
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM registry_sources WHERE " + self.repo._json_field(db, 'payload', 'kind') + "='organizer'").fetchone()[0], 0)
+
+    def test_parent_revocation_after_validation_removes_authority(self):
+        self.institution_link()
+        entry, _, _ = self.acquire()
+        registry = SourceRegistry(self.repo)
+        parent = registry.get(self.parent_source)
+        parent['authority_status'] = 'rejected'
+        registry.revise(parent, parent['revision'], 'fixture revoke parent')
+        self.assertFalse(authority_current(self.repo, entry['id']))
+
+    def test_query_tenant_and_exact_reader_namespace_cannot_be_broadened(self):
+        self.institution_link(target=TARGET + '?id=one')
+        entry, outcome, _ = self.acquire()
+        self.assertEqual(outcome, 'organizer_reader_ready')
+        self.assertEqual(entry['definition']['config']['namespace_query'], {'id': 'one'})
+        for key, value in (('path_prefix', '/concursos'), ('url', TARGET + '?id=other'), ('allowed_hosts', ['organizer.example.org', 'other.example.org'])):
+            forged = copy.deepcopy(entry)
+            forged['definition'][key] = value
+            with self.assertRaises(ValueError):
+                qualified_definition(forged)
+
+    def test_same_link_revision_has_one_acquisition_job(self):
+        self.institution_link()
+        with transaction(self.repo) as db:
+            link = db.execute('SELECT id FROM ingestion_organizer_links').fetchone()[0]
+            request_organizer_acquisition(db, self.repo, link)
+            request_organizer_acquisition(db, self.repo, link)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_organizer_acquire'").fetchone()[0], 1)
+
+    def test_long_institution_labels_fit_the_existing_source_contract(self):
+        self.institution_link()
+        registry = SourceRegistry(self.repo)
+        parent = registry.get(self.parent_source)
+        parent['label'] = 'Instituicao ' * 13
+        registry.revise(parent, parent['revision'], 'fixture long display label')
+        entry, outcome, _ = self.acquire()
+        self.assertEqual(outcome, 'organizer_reader_ready')
+        self.assertTrue(entry['label'].startswith('Banca · '))
+        self.assertLessEqual(len(entry['label']), 160)
+
+
+class AcquisitionSqliteTest(AcquisitionAssertions, unittest.TestCase):
+    setUp = contracts.IngestionContractsTest.setUp
+    repository = contracts.IngestionContractsTest.repository
+
+
+@unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
+class AcquisitionPostgresTest(AcquisitionAssertions, unittest.TestCase):
+    setUp = contracts.IngestionContractsTest.setUp
+    repository = contracts.IngestionPostgresTest.repository

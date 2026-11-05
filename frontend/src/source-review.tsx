@@ -5,6 +5,8 @@ import { governmentBranches, regionalScopes } from './regions';
 const authorityLabels: Record<string, string> = { pending: 'Identidade a confirmar', approved: 'Fonte confirmada', rejected: 'Fonte rejeitada', seeded: 'Fonte do inventário inicial' };
 const technicalLabels: Record<string, string> = { sample_validated: 'Amostra de publicação legível', navigation_validated: 'Navegação de concursos legível; documentos ainda não validados', unsupported: 'Leitor precisa de configuração ou extensão', needs_ocr: 'PDF com páginas que o OCR não conseguiu ler', blocked: 'Falha de acesso ou leitura', document_only: 'Documento isolado; falta um canal de publicações' };
 const reasons: Record<string, string> = { no_supported_document_links: 'O leitor não encontrou links de publicações que consiga processar.',
+  exact_concurso_page_verified: 'O leitor confirmou uma única página de concurso vinculada pelo órgão. Os arquivos e todo o histórico ainda não foram validados.',
+  exact_concurso_page_structure_or_identity_unconfirmed: 'O vínculo com a banca foi confirmado pelo órgão, mas o leitor não confirmou a estrutura da página e o número do edital esperado. A leitura exige correção técnica; isso não significa que o concurso não exista.',
   institution_contest_navigation_readable: 'O portal permite descobrir concursos. Os editais e seus dados ainda precisam ser coletados e validados.',
   no_contest_navigation_or_notice: 'A página não apresentou navegação de concursos ou texto de edital suficiente para iniciar a coleta.',
   listing_request_failed: 'Não foi possível acessar a página da fonte.', document_request_failed: 'Os arquivos encontrados não puderam ser lidos.',
@@ -27,6 +29,7 @@ export function TechnicalResult({ source }: { source: RegistrySource }) {
         {sample.excerpt && <blockquote>{sample.excerpt}</blockquote>}
       </div>)}
       {validation.errors.map((error, index) => <p key={index}>Erro técnico: {typeof error === 'string' ? error : `${error.type}${error.http_status ? ` · HTTP ${error.http_status}` : ''}${error.message ? ` · ${error.message}` : ''}`}</p>)}
+      {validation.pages?.map(page => <a key={page.archive_key} href={api.sourceEvidenceUrl(source.id, page.archive_key)} target="_blank" rel="noreferrer">Ver página usada na validação ↗</a>)}
     </>}
     {source.automatic_repair && <div className="source-proof"><strong>Correção automática · {source.automatic_repair.model}</strong>
       <p>{source.collector_ready ? 'A fonte já possui um leitor validado e está disponível para coleta. A investigação abaixo é anterior a essa correção.' : source.automatic_repair.status === 'repaired' ? 'Um endereço observado foi confirmado e uma publicação foi extraída. O crawler usará o leitor corrigido.' : 'O agente ainda não conseguiu comprovar um endereço substituto com publicação legível. A fonte continua fora da coleta.'}</p>

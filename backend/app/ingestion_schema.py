@@ -32,12 +32,14 @@ INSERT INTO ingestion_schema_versions VALUES (25,'versioned fact reference input
 INSERT INTO ingestion_schema_versions VALUES (26,'verified gazette issuer identities') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (27,'edition-specific organizer relationships') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (28,'verified channel alias ownership') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (29,'scoped organizer acquisition recovery') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_organizer_links (
     id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id),
     url TEXT NOT NULL, notice_id TEXT NOT NULL, source_id TEXT NOT NULL,
     record_key TEXT NOT NULL, record_revision BIGINT NOT NULL, payload TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ingestion_organizer_url ON ingestion_organizer_links(url,notice_id,id);
+CREATE INDEX IF NOT EXISTS ingestion_organizer_source ON ingestion_organizer_links(source_id,id);
 CREATE TABLE IF NOT EXISTS ingestion_employer_names (
     registry_id TEXT PRIMARY KEY REFERENCES registry_sources(id), organization_id TEXT NOT NULL,
     normalized_name TEXT NOT NULL, active INTEGER NOT NULL CHECK(active IN (0,1))

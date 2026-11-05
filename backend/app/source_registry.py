@@ -111,13 +111,13 @@ class SourceRegistry:
                 + self.repo._json_field(db, 'channel.payload', 'registry_source_id') + '''=?
                 ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (entry['id'],))
 
-    def discover(self, entry, lease=None):
+    def discover(self, entry, lease=None, transaction=None):
         """Insert an evidenced candidate without overwriting a previously reviewed source."""
         entry = {**validate_entry(entry), 'authority_status': 'pending', 'definition': None}
         now = datetime.now(timezone.utc).isoformat()
         geo, encoded = entry['geography'], json.dumps(entry, ensure_ascii=False)
-        with self.repo.connection() as db:
-            if not hasattr(db, 'raw'):
+        with (self.repo.connection() if transaction is None else nullcontext(transaction)) as db:
+            if transaction is None and not hasattr(db, 'raw'):
                 db.execute('BEGIN IMMEDIATE')
             if lease is not None:
                 from .ingestion_routes import guard_routes
