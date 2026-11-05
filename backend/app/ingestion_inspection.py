@@ -6,7 +6,7 @@ import sys
 import time
 from urllib.error import URLError
 
-from collectors.archive import read_public_archive
+from collectors.archive import ArchiveEvidenceUnavailable, read_public_archive
 from collectors.html_encoding import ArchivedHtmlBody, encoding_evidence, validate_encoding_evidence
 from collectors.banks import normalized
 from collectors.protocols import permitted_listing
@@ -119,6 +119,11 @@ def inspect_candidate_cpu(repo, job):
     """Read one acquired page in a fair, finite CPU turn and retain its decision evidence."""
     try:
         return _inspect_candidate_cpu(repo, job)
+    except ArchiveEvidenceUnavailable:
+        if 'native_requalification' not in job['payload']:
+            raise
+        from .ingestion_native_refresh import finish_unavailable_requalification
+        return finish_unavailable_requalification(repo, job)
     except RouteChanged as error:
         return _continue_or_raise(repo, job, error)
 

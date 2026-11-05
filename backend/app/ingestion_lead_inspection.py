@@ -8,7 +8,7 @@ import shutil
 import sys
 import time
 
-from collectors.archive import read_public_archive
+from collectors.archive import ArchiveEvidenceUnavailable, read_public_archive
 from collectors.deadline_fetch import fetch
 from collectors.html_encoding import encoding_evidence
 from collectors.protocols import permitted_listing
@@ -128,6 +128,10 @@ def inspect_lead_candidate_cpu(repo, job, context):
     payload = _current_payload(repo, context)
     if payload is None or payload.get('lead_stage') not in ('html', 'pdf'):
         raise RouteChanged('Opening inspection has no current fetched input')
+    if job['payload'].get('native_requalification') is not None:
+        result = _requalification(repo, job, context, payload)
+        if result is not None:
+            return result
     phase = payload['lead_stage']
     if phase == 'html':
         path, _ = read_public_archive(payload['archive_key'], payload['sha256'], LIMIT)
@@ -147,7 +151,10 @@ def inspect_lead_candidate_cpu(repo, job, context):
     subject_payload = {'source_id': context['source_id'], 'record_key': context['record_key'],
                        'revision': context['record_revision'], 'reader_revision': context['reader_revision'],
                        'definition_hash': identity(context['definition']), 'phase': phase, 'sha256': pinned['sha256']}
-    subject = ready_subject(repo, 'inspection', identity(subject_payload), subject_payload, context['source_id'], wake_dependency=True)
+    subject_key = identity(subject_payload)
+    if 'native_requalification' in job['payload']:
+        subject_key = identity({'native_input': subject_key, 'repair': job['payload']['native_requalification']['dispatch_input']})
+    subject = ready_subject(repo, 'inspection', subject_key, subject_payload, context['source_id'], wake_dependency=True)
     try:
         turn = admit_turn(repo, job, subject, 'inspection', pinned)
     except Exception:
@@ -160,6 +167,8 @@ def inspect_lead_candidate_cpu(repo, job, context):
         budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'active_seconds': 30})
         if not budget['allowed']:
             disposition = 'finished'
+            if job['payload'].get('native_requalification') is not None:
+                return _retain_requalification_gap(repo, job, context, payload, budget['reason'])
             return _finish(repo, job, context, budget['reason'])
         if phase == 'html' and section_input is not None:
             section_path = _write_section_input(turn, section_input)
@@ -220,35 +229,99 @@ def _retain_html(repo, job, context, previous, output):
 
 def _retain_pdf(repo, job, context, previous, output, turn):
     lead = {**previous['lead_pdf'], 'native': {'turn_id': turn['id'], 'output': output['output']}}
+    return _interpret_native(repo, job, context, previous, lead)
+
+
+def _interpret_native(repo, job, context, previous, lead):
+    from .ingestion_native_policy import native_identity_input
     with transaction(repo) as db:
         _require_current(db, job, context, previous)
         issuer = expected_issuer(db, context['publisher'])
         pages = native_preview_pages(db, lead, context)
+    interpreted = {**previous, 'lead_pdf': lead}
+    token = native_identity_input(context, interpreted, issuer)
     if issuer is None:
-        return _retain_unconfirmed_native(repo, job, context, previous, lead, 'lead_current_institution_identity_missing')
+        return _retain_unconfirmed_native(repo, job, context, previous, lead, 'lead_current_institution_identity_missing', token)
     parsed = opening_preview_identity(pages, issuer)
     if parsed['state'] != 'verified':
-        return _retain_unconfirmed_native(repo, job, context, previous, lead, parsed['reason'])
+        return _retain_unconfirmed_native(repo, job, context, previous, lead, parsed['reason'], token)
     if not matching_row_header(lead['link'], parsed):
-        return _retain_unconfirmed_native(repo, job, context, previous, lead, 'lead_official_row_header_conflict')
+        return _retain_unconfirmed_native(repo, job, context, previous, lead, 'lead_official_row_header_conflict', token)
     if parsed['published_on'] is not None and lead['link']['published_on'] not in (None, parsed['published_on']):
-        return _retain_unconfirmed_native(repo, job, context, previous, lead, 'lead_publication_date_conflict')
-    payload = {**previous, 'native_identity_policy': NATIVE_IDENTITY_POLICY,
+        return _retain_unconfirmed_native(repo, job, context, previous, lead, 'lead_publication_date_conflict', token)
+    payload = {**_completed_requalification(previous), 'native_identity_policy': NATIVE_IDENTITY_POLICY, 'native_identity_input': token,
         'lead_stage': 'verified', 'text': '\n'.join(page['text'] for page in pages),
         'headings': previous['html_content']['headings'], 'links': previous['html_content']['links'],
         'lead_pdf': {**lead, 'stage': 'verified', 'identity': parsed}}
     return _checkpoint(repo, job, context, previous, payload, 'ingestion_admission', 'inspection_verified', state='verified')
 
 
-def _retain_unconfirmed_native(repo, job, context, previous, lead, reason):
+def _retain_unconfirmed_native(repo, job, context, previous, lead, reason, token):
     from .ingestion_inspection import _acknowledge
     with transaction(repo) as db:
         # The accepted output belongs to this exact fetched input. Rechecking
         # and storing under one lock prevents a late failure from replacing a newer preview.
         _require_current(db, job, context, previous)
-        payload = {**previous, 'lead_pdf': lead, 'native_identity_policy': NATIVE_IDENTITY_POLICY, 'reason': reason}
+        _require_native_input(db, context, {**previous, 'lead_pdf': lead}, token)
+        payload = {**_completed_requalification(previous), 'lead_pdf': lead, 'native_identity_policy': NATIVE_IDENTITY_POLICY,
+            'native_identity_input': token, 'reason': reason}
         db.execute("UPDATE discovery_records SET outcome=CASE WHEN workspace_id IS NULL THEN 'inspection_incomplete' ELSE outcome END WHERE source_id=? AND record_key=? AND revision=?",
             (context['source_id'], context['record_key'], context['record_revision']))
+        db.execute("UPDATE ingestion_inspection_evidence SET state='incomplete',payload=?,updated_at=? WHERE source_id=? AND record_key=? AND record_revision=?",
+            (encode(payload), int(time.time()), context['source_id'], context['record_key'], context['record_revision']))
+        _acknowledge(db, job, reason)
+    return Acknowledged('inspection_incomplete')
+
+
+def _require_native_input(db, context, payload, token):
+    from .ingestion_native_policy import native_identity_input
+    from .ingestion_authority import require_authority
+    publisher = require_authority(db, context['registry_id'])
+    if hasattr(db, 'raw') and publisher.get('institution_id') is not None:
+        # Legal organization names are independently editable; keep that issuer
+        # stable through the final write, as the authority rows already are.
+        db.execute('SELECT payload FROM ingestion_organizations WHERE id=? FOR SHARE', (publisher['institution_id'],)).fetchone()
+    if native_identity_input({**context, 'publisher': publisher}, payload, expected_issuer(db, publisher)) != token:
+        raise RouteChanged('Native interpretation issuer changed before commit')
+
+
+def _completed_requalification(payload):
+    updated = dict(payload)
+    updated.pop('reason', None)
+    if 'native_requalification' in updated:
+        updated['native_requalification'] = {**updated['native_requalification'], 'state': 'complete'}
+    return updated
+
+
+def _requalification(repo, job, context, payload):
+    from .ingestion_native_policy import native_identity_input
+    from .ingestion_native_refresh import validate_native_archives
+    request = job['payload']['native_requalification']
+    with transaction(repo) as db:
+        _require_current(db, job, context, payload)
+        issuer = expected_issuer(db, context['publisher'])
+        if (payload.get('native_requalification') != request
+                or native_identity_input(context, payload, issuer) != request['input']):
+            raise RouteChanged('Native requalification interpretation changed')
+    try:
+        validate_native_archives(context, payload)
+    except ArchiveEvidenceUnavailable:
+        return _retain_requalification_gap(repo, job, context, payload, 'native_preview_archive_unavailable', 'missing')
+    if request['mode'] == 'cached':
+        return _interpret_native(repo, job, context, payload, payload['lead_pdf'])
+    if request['mode'] != 'archive':
+        raise ValueError('Invalid native requalification mode')
+    return None
+
+
+def _retain_requalification_gap(repo, job, context, previous, reason, availability=None):
+    from .ingestion_inspection import _acknowledge
+    with transaction(repo) as db:
+        _require_current(db, job, context, previous)
+        diagnostic = {**previous['native_requalification'], 'state': 'gap', 'reason': reason}
+        if availability is not None:
+            diagnostic['availability'] = availability
+        payload = {**previous, 'native_requalification': diagnostic, 'reason': reason}
         db.execute("UPDATE ingestion_inspection_evidence SET state='incomplete',payload=?,updated_at=? WHERE source_id=? AND record_key=? AND record_revision=?",
             (encode(payload), int(time.time()), context['source_id'], context['record_key'], context['record_revision']))
         _acknowledge(db, job, reason)
@@ -284,6 +357,8 @@ def _checkpoint(repo, job, context, previous, payload, kind, outcome, state='fet
     from .ingestion_inspection import _requeue
     with transaction(repo) as db:
         _require_current(db, job, context, previous)
+        if 'native_identity_input' in payload:
+            _require_native_input(db, context, payload, payload['native_identity_input'])
         db.execute('''INSERT INTO ingestion_inspection_evidence VALUES (?,?,?,?,?,?)
             ON CONFLICT(source_id,record_key,record_revision) DO UPDATE SET state=excluded.state,payload=excluded.payload,updated_at=excluded.updated_at''',
             (context['source_id'], context['record_key'], context['record_revision'], state, encode(payload), int(time.time())))
