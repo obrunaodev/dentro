@@ -1,5 +1,6 @@
 """Revisit bounded current institutional native failures after interpretation inputs change."""
 import json
+import re
 import time
 
 from collectors.archive import ArchiveEvidenceUnavailable, read_public_archive
@@ -73,7 +74,7 @@ def _native_payload(payload):
     required = {'url', 'sha256', 'archive_key', 'selector', 'encoding_evidence', 'reader_revision', 'definition_hash'}
     if (not required <= payload.keys() or not isinstance(payload.get('lead_pdf'), dict)
             or not isinstance(payload['selector'], dict) or not isinstance(payload['encoding_evidence'], dict)
-            or 'native_requalification' in payload and not isinstance(payload['native_requalification'], dict)):
+            or 'native_requalification' in payload and not _repair_marker_valid(payload['native_requalification'])):
         return False
     lead = payload['lead_pdf']
     document = lead.get('document')
@@ -85,8 +86,27 @@ def _native_payload(payload):
         return False
     native = lead.get('native')
     return (type(payload['reader_revision']) is int and payload['reader_revision'] > 0
-            and ('native' not in lead or isinstance(native, dict) and isinstance(native.get('turn_id'), str)
+            and ('native' not in lead or isinstance(native, dict) and isinstance(native.get('turn_id'), str) and 1 <= len(native['turn_id']) <= 240
                  and isinstance(native.get('output'), str) and len(native['output']) <= 250000))
+
+
+def _repair_marker_valid(marker):
+    if not isinstance(marker, dict):
+        return False
+    for name, minimum in (('archive_episode', 0), ('policy', 1)):
+        if name in marker and (type(marker[name]) is not int or not minimum <= marker[name] <= 2 ** 63 - 1):
+            return False
+    for name in ('input', 'dispatch_input'):
+        if name in marker and (not isinstance(marker[name], str) or re.fullmatch('[0-9a-f]{64}', marker[name]) is None):
+            return False
+    if 'job_key' in marker and (not isinstance(marker['job_key'], str) or len(marker['job_key']) > 240
+            or marker['job_key'] != 'native-policy:' + marker.get('dispatch_input', '')):
+        return False
+    for name, allowed in (('mode', ('cached', 'archive')), ('state', ('queued', 'gap', 'complete')),
+                          ('availability', ('missing', 'available'))):
+        if name in marker and (not isinstance(marker[name], str) or marker[name] not in allowed):
+            return False
+    return 'reason' not in marker or isinstance(marker['reason'], str) and 1 <= len(marker['reason']) <= 240
 
 
 def _retained_proof_valid(repo, context, payload):

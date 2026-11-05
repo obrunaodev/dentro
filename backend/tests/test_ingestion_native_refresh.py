@@ -352,10 +352,17 @@ class NativeRefreshAssertions:
 
     def test_malformed_retained_candidates_are_gaps_and_do_not_strand_healthy_source(self):
         payload, context = self.seed()
+        markers = {'episode_string': {'archive_episode': 'bad'}, 'episode_negative': {'archive_episode': -1},
+            'episode_bool': {'archive_episode': True}, 'policy_bool': {'policy': True},
+            'input_number': {'input': 123}, 'dispatch_list': {'dispatch_input': []},
+            'job_number': {'job_key': 123}, 'job_oversized': {'job_key': 'x' * 241},
+            'mode_list': {'mode': []}, 'state_dict': {'state': {}},
+            'availability_bool': {'availability': False}, 'reason_list': {'reason': []}}
+        variants = ('document', 'encoding', 'selector', 'repair_marker', 'native_null', 'turn_empty') + tuple(markers)
         with self.repo.connection() as db:
             original = dict(db.execute('SELECT * FROM discovery_records WHERE source_id=? AND record_key=?',
                 (self.source, context['record_key'])).fetchone())
-            for number, broken_field in enumerate(('document', 'encoding', 'selector', 'repair_marker', 'native_null')):
+            for number, broken_field in enumerate(variants):
                 key = '000-invalid-native-' + str(number)
                 row = {**original, 'record_key': key}
                 columns = list(row)
@@ -370,16 +377,31 @@ class NativeRefreshAssertions:
                     malformed['selector'] = {'html_tag': 'script'}
                 elif broken_field == 'repair_marker':
                     malformed['native_requalification'] = []
-                else:
+                elif broken_field == 'native_null':
                     malformed['lead_pdf']['native'] = None
+                elif broken_field == 'turn_empty':
+                    malformed['lead_pdf']['native']['turn_id'] = ''
+                else:
+                    malformed['native_requalification'] = markers[broken_field]
                 db.execute("INSERT INTO ingestion_inspection_evidence VALUES (?,?,1,'incomplete',?,0)",
                     (self.source, key, encode(malformed)))
         self.assertEqual(len(dispatch_native_requalifications(self.repo)), 1)
         with self.repo.connection() as db:
             malformed = db.execute('SELECT payload FROM ingestion_inspection_evidence WHERE record_key LIKE ? ORDER BY record_key',
                 ('000-invalid-native-%',)).fetchall()
-        self.assertEqual([json.loads(row[0])['reason'] for row in malformed], ['native_preview_retained_input_invalid'] * 5)
+        self.assertEqual([json.loads(row[0])['reason'] for row in malformed], ['native_preview_retained_input_invalid'] * len(variants))
         self.assertEqual(self.run_job(['ingestion_inspection_cpu']), 'inspection_incomplete')
+
+
+    def test_malformed_archive_episode_cannot_escape_into_claim_arithmetic(self):
+        payload, context = self.seed()
+        payload['native_requalification'] = {'archive_episode': 'bad'}
+        with self.repo.connection() as db:
+            db.execute('UPDATE ingestion_inspection_evidence SET payload=? WHERE record_key=?', (encode(payload), context['record_key']))
+        self.assertEqual(dispatch_native_requalifications(self.repo), [])
+        with self.repo.connection() as db:
+            current = json.loads(db.execute('SELECT payload FROM ingestion_inspection_evidence').fetchone()[0])
+        self.assertEqual(current['reason'], 'native_preview_retained_input_invalid')
 
 
 
