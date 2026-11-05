@@ -7,6 +7,10 @@ const states: Record<string, string> = {
   partial: 'Etapa parcialmente concluída', enumeration_ready: 'Leitor habilitado', unconfigured: 'Leitor não configurado',
   v2: 'Ativa', shadow: 'Em validação', paused: 'Pausada', active: 'Ativos segundo as evidências',
   preliminary: 'Em verificação', excluded: 'Excluídos pelas regras de seleção', unclassified: 'Ainda sem decisão',
+  navigation_only: 'Somente navegação; enumeração ainda não comprovada',
+  broken: 'Leitor com falha; exige investigação técnica',
+  unsupported: 'Formato da fonte sem suporte; exige adaptação técnica',
+  blocked: 'Etapa bloqueada; conclusão não comprovada', unstarted: 'Etapa ainda não iniciada',
 };
 function stateLabel(value: string): string { return states[value] || `Estado registrado: ${value}`; }
 function stageLabel(value: string): string {

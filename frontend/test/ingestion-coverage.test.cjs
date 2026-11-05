@@ -81,6 +81,20 @@ test('separates active preliminary excluded and undecided workspaces', async () 
   await assert.rejects(coverage({ ingestion_v2: value }), /Resumo da ingestão inválido/);
 });
 
+test('explains supported reader failures without exposing machine states', () => {
+  const { IngestionCoverage } = load('ingestion-coverage.tsx');
+  for (const [state, explanation] of [
+    ['navigation_only', 'Somente navegação; enumeração ainda não comprovada'],
+    ['broken', 'Leitor com falha; exige investigação técnica'],
+    ['unsupported', 'Formato da fonte sem suporte; exige adaptação técnica'],
+  ]) {
+    const value = fixture(); value.sources[0].reader.state = state;
+    const html = renderToStaticMarkup(React.createElement(IngestionCoverage, { coverage: value }));
+    assert.ok(html.includes(explanation));
+    assert.ok(!html.includes(`Estado registrado: ${state}`));
+  }
+});
+
 test('distinguishes coverage stages, successful checks and recent versus historical queries', () => {
   const actual = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/ingestion-v2-coverage.json'), 'utf8')).ingestion_v2;
   actual.sources[0].coverage.push({ ...actual.sources[0].coverage[0], stage: 'edition_indexing' });
