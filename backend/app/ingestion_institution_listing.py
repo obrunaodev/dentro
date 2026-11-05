@@ -108,9 +108,25 @@ def _definition(entry, url, body):
         'fields': {'title': {'tag': tags.pop()}}}}
     if query:
         config['namespace_query'] = {key: values[0] for key, values in query.items()}
+    issuer = _issuer_selector(cards)
+    if issuer is not None:
+        config['record_reader']['fields']['institution'] = issuer
     return validate_source({'url': url, 'label': entry['label'], 'adapter': 'html', 'role': 'institution',
         'jurisdiction': entry['jurisdiction'], 'branch': entry['branch'], 'geography': entry['geography'],
         'allowed_hosts': [urlsplit(url).hostname], 'path_prefix': urlsplit(url).path, 'config': config})
+
+
+def _issuer_selector(cards):
+    tags = set()
+    for card in cards:
+        declared = [node for node in elements(card) if node.attrs.get('itemprop') == 'hiringOrganization']
+        if len(declared) > 1:
+            return None
+        if declared:
+            tags.add(declared[0].tag)
+    if len(tags) != 1:
+        return None
+    return {'tag': tags.pop(), 'where': {'itemprop': 'hiringOrganization'}}
 
 
 def _page_rows(body, definition, url):

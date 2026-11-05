@@ -74,7 +74,8 @@ def _text(node):
 def _matches(node, selector):
     return (('tag' not in selector or node.tag == selector['tag'])
             and ('class' not in selector or selector['class'] in node.attrs.get('class', '').split())
-            and ('id' not in selector or node.attrs.get('id') == selector['id']))
+            and ('id' not in selector or node.attrs.get('id') == selector['id'])
+            and all(node.attrs.get(key) == value for key, value in selector.get('where', {}).items()))
 
 
 def _value(node, selector):
@@ -109,9 +110,16 @@ def validate_record_reader(config):
     selectors = [config['record'], *fields.values()] + ([config['link']] if 'link' in config else [])
     selectors += [config[key] for key in ('end', 'empty') if key in config]
     for selector in selectors:
-        if not isinstance(selector, dict) or not selector or set(selector) - {'tag', 'class', 'id', 'attribute'}:
+        if not isinstance(selector, dict) or not selector or set(selector) - {'tag', 'class', 'id', 'attribute', 'where'}:
             raise ValueError('Invalid listing structural selector')
         for key, value in selector.items():
+            if key == 'where':
+                if (not isinstance(value, dict) or not 1 <= len(value) <= 8
+                        or any(not isinstance(name, str) or not re.fullmatch('[a-z][a-z0-9:_-]{0,79}', name)
+                               or not isinstance(literal, str) or not literal.strip() or len(literal) > 200
+                               for name, literal in value.items())):
+                    raise ValueError('Invalid literal listing attribute predicate')
+                continue
             if not isinstance(value, str) or not value or len(value) > 160 or any(char.isspace() for char in value):
                 raise ValueError('Invalid listing selector value')
             if key in ('tag', 'attribute') and not re.fullmatch('[a-z][a-z0-9:_-]*', value):

@@ -11,6 +11,7 @@ from app.collection import configured_targets
 from app.dispatcher import dispatch_discovery
 from app.ingestion_registry import validate_reader_result
 from app.ingestion_listing import request_listing
+from app.ingestion_employers import resolve_employer
 from app.ingestion_routes import set_route
 from app.worker import process_job
 from collectors.http_cache import _ResponseBody
@@ -40,7 +41,7 @@ class InstitutionAcquisitionAssertions:
     select = IntegratedReleaseAssertions.select
     enumerate = IntegratedReleaseAssertions.enumerate
 
-    def discover_unknown_institution(self, url='https://new-institution.example.org/concursos'):
+    def discover_unknown_institution(self, url='https://new-institution.example.org/concursos', name='Instituto Novo'):
         initialize_discovery(self.repo, Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json')
         entry = self.registry.get(self.source)
         entry['definition']['config'] = {'items_path': 'items', 'authority_directory': True,
@@ -52,8 +53,8 @@ class InstitutionAcquisitionAssertions:
             validate_reader_result(db, self.registry.get(self.source),
                 {'status': 'sample_validated', 'enumeration_verified': True})
         source = self.select()
-        self.enumerate(source, [{'id': 'institution-new', 'title': 'Instituto Novo',
-            'institution': 'Instituto Novo', 'institution_id': 'native-institution-new',
+        self.enumerate(source, [{'id': 'institution-new', 'title': name,
+            'institution': name, 'institution_id': 'native-institution-new',
             'url': url, 'jurisdiction': 'state',
             'branch': 'executive', 'state': 'AA', 'municipality_id': None, 'publisher_role': 'institution'}])
         with self.repo.connection() as db:
@@ -310,6 +311,40 @@ class InstitutionAcquisitionAssertions:
         self.assertEqual(revised['definition'], definition)
         self.assertEqual(revised['url'], acquired['url'])
         self.assertEqual(revised['reader']['state'], 'broken')
+
+    def test_explicit_hiring_organization_field_is_bound_on_every_crawl(self):
+        candidate = self.discover_unknown_institution(name='Fundacao Aurora')
+        literal = b'<span itemprop="hiringOrganization" class="observed-issuer">Fundacao Aurora</span>'
+        first = FIRST.replace(b'</h2>', b'</h2>' + literal)
+        second = SECOND.replace(b'</h2>', b'</h2>' + literal)
+        acquired, _ = self.validate_pages(candidate, {'https://new-institution.example.org/concursos': first,
+            'https://new-institution.example.org/concursos?page=2': second})
+        field = acquired['definition']['config']['record_reader']['fields']['institution']
+        self.assertEqual(field, {'tag': 'span', 'where': {'itemprop': 'hiringOrganization'}})
+        rows, _ = parse_html(first, acquired['definition'], 'https://new-institution.example.org/concursos')
+        self.assertEqual(rows[0]['institution'], 'Fundacao Aurora')
+        self.assertEqual(rows[0]['field_evidence']['institution']['literal'], 'Fundacao Aurora')
+        with self.repo.connection() as db:
+            self.assertIsNotNone(resolve_employer(db, acquired, rows[0], '1/2026'))
+        for change, body in (
+            ('different_meaning', first.replace(b'itemprop="hiringOrganization"', b'itemprop="trainingOrganization"')),
+            ('foreign_name', first.replace(b'Fundacao Aurora', b'Instituto Estrangeiro')),
+            ('missing', first.replace(literal, b''))):
+            changed, _ = parse_html(body, acquired['definition'], 'https://new-institution.example.org/concursos')
+            with self.subTest(change=change), self.repo.connection() as db:
+                self.assertIsNone(resolve_employer(db, acquired, changed[0], '1/2026'))
+        with self.assertRaisesRegex(ValueError, 'Configured listing field is ambiguous'):
+            parse_html(first.replace(literal, literal + literal), acquired['definition'], 'https://new-institution.example.org/concursos')
+
+    def test_attribute_predicates_are_bounded_literal_metadata(self):
+        reader = {'record': {'tag': 'article'}, 'link': {'tag': 'a'}, 'fields': {
+            'institution': {'tag': 'span', 'where': {'itemprop': 'hiringOrganization'}}}}
+        validate_record_reader(reader)
+        for predicate in ({}, [], {'itemprop': ''}, {'bad attribute': 'value'}, {'itemprop': ['hiringOrganization']},
+                          {'itemprop': 'x' * 201}, {f'data-{number}': 'value' for number in range(9)}):
+            invalid = {**reader, 'fields': {'institution': {'tag': 'span', 'where': predicate}}}
+            with self.subTest(predicate=predicate), self.assertRaises(ValueError):
+                validate_record_reader(invalid)
 
 
 class InstitutionAcquisitionSqliteTest(InstitutionAcquisitionAssertions, unittest.TestCase):
