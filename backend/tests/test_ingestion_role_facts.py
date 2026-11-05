@@ -1,0 +1,55 @@
+import hashlib
+import unittest
+
+from app.ingestion_role_facts import extract_role_facts
+
+
+class RoleFactsTest(unittest.TestCase):
+    def document(self, text):
+        return {'url': 'https://publisher.example.org/edital.pdf', 'sha256': hashlib.sha256(text.encode()).hexdigest(),
+            'pages': [{'page': 2, 'text': text, 'validation': {'accepted': True}}]}
+
+    def extract(self, text):
+        return extract_role_facts(self.document(text), {'role_terms': ['Analista', 'Técnico', 'Tecnologia da informação', 'Informática'],
+            'policy': {'generic_role_families': ['Analista', 'Técnico']}}, [{'code': 'AA', 'name': 'Fixture state'}])
+
+    def test_explicit_role_has_cited_it_regime_and_workplace(self):
+        text = 'Quadro de cargos e vagas\nCargo: Analista\nEspecialidade: Tecnologia da informação\nRegime estatutário.\nLocal de trabalho: AA.'
+        role, = self.extract(text)
+        self.assertTrue(role['is_it'])
+        self.assertEqual(role['regime'], 'statutory')
+        self.assertEqual(role['workplaces'], [{'state': 'AA', 'basis': 'explicit_role_workplace'}])
+        self.assertEqual(role['evidence']['regime'][0]['page'], 2)
+        self.assertIn('Regime estatutário.', role['evidence']['regime'][0]['passage'])
+
+    def test_another_job_cannot_supply_its_regime_or_workplace(self):
+        text = ('Quadro de cargos e vagas\nCargo: Analista\nEspecialidade: Tecnologia da informação\n'
+            'Cargo: Assistente administrativo\nRegime celetista.\nLocal de trabalho: AA.')
+        role, = self.extract(text)
+        self.assertIsNone(role['regime'])
+        self.assertEqual(role['workplaces'], [])
+
+    def test_generic_role_and_it_requirement_cannot_confirm_an_it_role(self):
+        text = 'Quadro de cargos e vagas\nCargo: Analista\nRequisitos: informática básica.\nRegime estatutário.'
+        self.assertEqual(self.extract(text), [])
+
+    def test_syllabus_and_unlocated_job_example_cannot_establish_vacancies(self):
+        for text in ('Conteúdo programático\nCargo: Analista de Informática\nRegime celetista.',
+                     'Quadro de vagas\nConteúdo programático\nCargo: Analista de Informática\nRegime celetista.',
+                     'Cargo: Analista de Informática\nRegime celetista.'):
+            self.assertEqual(self.extract(text), [])
+
+    def test_conflicting_regimes_remain_unknown(self):
+        role, = self.extract('Quadro de cargos e vagas\nCargo: Analista de Informática\nRegime estatutário e regime celetista.')
+        self.assertIsNone(role['regime'])
+
+    def test_later_syllabus_cannot_supply_employment_or_workplace(self):
+        role, = self.extract('Quadro de cargos e vagas\nCargo: Analista de Informática\nConteúdo programático\nRegime celetista. Local de trabalho: AA.')
+        self.assertIsNone(role['regime'])
+        self.assertEqual(role['workplaces'], [])
+
+    def test_unaccepted_page_cannot_supply_role_facts(self):
+        document = self.document('Quadro de vagas\nCargo: Analista de Informática')
+        document['pages'][0]['validation']['accepted'] = False
+        with self.assertRaises(ValueError):
+            extract_role_facts(document, {'role_terms': ['Informática'], 'policy': {'generic_role_families': []}}, [])

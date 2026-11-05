@@ -30,7 +30,15 @@ def invalidate_catalog(db, opportunity_id):
         (opportunity_id, now))
     # The supplied transaction owns the handoff; this queue never opens a repository connection.
     key = 'catalog_project:' + hashlib.sha256(opportunity_id.encode()).hexdigest()
-    JobQueue(None).enqueue('catalog_project', key, {'opportunity_id': opportunity_id}, priority=30, transaction=db)
+    JobQueue(None).enqueue('catalog_project', key, _publication_payload(db, {'opportunity_id': opportunity_id}), priority=30, transaction=db)
+
+
+def _publication_payload(db, payload):
+    from .ingestion_routes import capture_routes
+    route = db.execute("SELECT mode FROM ingestion_routes WHERE id='catalog-publication'").fetchone()
+    if route is not None and route['mode'] == 'v2':
+        return {**payload, '_ingestion_fence': capture_routes(db, ['catalog-publication'], 'v2')}
+    return payload
 
 
 def invalidate_publication(repo, db, source_id, observation):
@@ -77,18 +85,22 @@ def _pending_projections(repo):
         db.execute('BEGIN IMMEDIATE')
         state = db.execute('SELECT * FROM catalog_state WHERE id=1').fetchone()
         if state['calendar_day'] != day:
-            ids = db.execute("SELECT id FROM opportunities WHERE category IN ('confirmed','unconfirmed') UNION SELECT opportunity_id AS id FROM catalog_records WHERE payload IS NOT NULL").fetchall()
+            version = repo._json_field(db, 'opportunities.payload', 'details', 'ingestion_version')
+            ids = db.execute("SELECT id FROM opportunities WHERE COALESCE(" + version + ",'0')<>'2' AND (category IN ('confirmed','unconfirmed') OR id IN (SELECT opportunity_id FROM catalog_records WHERE payload IS NOT NULL))").fetchall()
             for row in ids:
                 invalidate_catalog(db, row['id'])
             db.execute('UPDATE catalog_state SET calendar_day=? WHERE id=1', (day,))
+        version = repo._json_field(db, 'opportunity.payload', 'details', 'ingestion_version')
         rows = db.execute('''SELECT dirty.opportunity_id FROM catalog_dirty dirty
+            JOIN opportunities opportunity ON opportunity.id=dirty.opportunity_id
             LEFT JOIN catalog_records record ON record.opportunity_id=dirty.opportunity_id
-            WHERE record.generation IS NULL OR dirty.generation>record.generation
-            ORDER BY dirty.updated_at,dirty.opportunity_id LIMIT 100''').fetchall()
+            WHERE (record.generation IS NULL OR dirty.generation>record.generation) AND COALESCE(''' + version + ", '0')<>'2' ORDER BY dirty.updated_at,dirty.opportunity_id LIMIT 100").fetchall()
     return state, rows
 
 
 def _recover_catalog_job(queue, kind, key, payload, now):
+    with queue.repo.connection() as db:
+        payload = _publication_payload(db, payload)
     previous = queue.get(key)
     if previous and previous['state'] == 'dead' and now - previous['updated_at'] >= 300:
         queue.retry(previous['id'])

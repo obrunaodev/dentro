@@ -1,0 +1,212 @@
+"""Apply current cited role and lifecycle evidence to canonical v2 workspaces."""
+import json
+import time
+from datetime import datetime
+
+from .catalog_window import BRAZIL
+from .ingestion_facts import FACT_POLICY
+from .ingestion_lifecycle import currentness
+from .ingestion_permissions import require_resource_permission
+from .ingestion_record_context import evidence_context, require_record_context
+from .ingestion_routes import RouteChanged, capture_routes, guard_routes
+from .ingestion_storage import canonical_workspace, encode, identifier, transaction
+from .job_queue import Acknowledged, JobQueue, verify_lease
+
+
+def dispatch_workspace_projections(repo, sources):
+    """Recover selected dirty or day-expired workspaces without fetching documents in the scheduler."""
+    if not isinstance(sources, (set, list, tuple)):
+        raise ValueError('Invalid workspace projection sources')
+    sources = sorted({identifier(source) for source in sources})
+    jobs, day = [], datetime.now(BRAZIL).date().isoformat()
+    for offset in range(0, len(sources), 500):
+        batch = sources[offset:offset + 500]
+        with repo.connection() as db:
+            source = repo._json_field(db, 'w.payload', 'identity_evidence', 'source_id')
+            rows = db.execute('''SELECT w.id,w.payload FROM contest_workspaces w
+                JOIN ingestion_projection_requests request ON request.workspace_id=w.id
+                LEFT JOIN ingestion_projection_checks checked ON checked.workspace_id=w.id
+                WHERE w.canonical_id IS NULL AND (request.desired_generation>request.applied_generation
+                OR checked.checked_day IS NULL OR checked.checked_day<>?) AND ''' + source + ' IN ('
+                + ','.join('?' for _ in batch) + ') ORDER BY COALESCE(checked.updated_at,0),w.id LIMIT 100', (day, *batch)).fetchall()
+        for row in rows:
+            source = json.loads(row['payload'])['identity_evidence']['source_id']
+            try:
+                with transaction(repo) as db:
+                    publication = db.execute("SELECT mode FROM ingestion_routes WHERE id='catalog-publication'").fetchone()
+                    publishing = publication is not None and publication['mode'] == 'v2'
+                    routes = ['shared-resources', 'source:' + source] + (['catalog-publication'] if publishing else [])
+                    fence = capture_routes(db, routes, 'v2')
+                    job = JobQueue(repo).enqueue('ingestion_project', 'workspace_projection:' + row['id'],
+                        {'workspace_id': row['id'], 'source_id': source, 'publish': publishing, '_ingestion_fence': fence}, transaction=db)
+                    if job is not None:
+                        jobs.append(job)
+            except RouteChanged:
+                continue
+    return jobs
+
+
+def project_workspace(repo, job, now=None):
+    """Apply an evidence snapshot only if its identity, owned inputs and request generation stay current."""
+    workspace = identifier(job['payload'].get('workspace_id'))
+    clock = datetime.now(BRAZIL) if now is None else now
+    if not isinstance(clock, datetime) or clock.tzinfo is None:
+        raise ValueError('Workspace projection requires an aware clock')
+    with repo.connection() as db:
+        row = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()
+        request = db.execute('SELECT desired_generation FROM ingestion_projection_requests WHERE workspace_id=?', (workspace,)).fetchone()
+    if row is None or request is None:
+        raise ValueError('Missing workspace projection request')
+    payload = json.loads(row['payload'])
+    identity = payload['identity_evidence']
+    if identity['source_id'] != job['payload']['source_id']:
+        raise RouteChanged('Projection identity uses another source route')
+    try:
+        context = evidence_context(repo, identity['source_id'], identity['record_key'], identity['record_revision'])
+    except RouteChanged:
+        context = None
+    facts, inputs, blocked = _workspace_facts(repo, workspace)
+    roles, events = _merged_facts(facts)
+    decision = currentness(payload, roles, events, complete_roles=False, now=clock)
+    previous_terminal = payload.get('catalog_decision', {}).get('stage') in ('registration_closed', 'finalized', 'cancelled', 'suspended')
+    reopening = any(event['type'] == 'reopening' for event in events)
+    if previous_terminal and decision['inclusion'] == 'active' and not reopening:
+        decision = {'inclusion': 'preliminary', 'stage': 'unknown', 'reason': 'terminal_state_requires_reopening',
+            'unknown_fields': ['operative_reopening'], 'role_ids': [], 'evidence': [], 'profile_analysis_allowed': False}
+    if context is None or blocked:
+        decision = {'inclusion': 'preliminary', 'stage': 'unknown',
+            'reason': 'official_identity_evidence_unavailable' if context is None else 'evidence_processing_limit',
+            'unknown_fields': ['official_identity_evidence' if context is None else 'evidence_processing_limit'],
+            'role_ids': [], 'evidence': [], 'profile_analysis_allowed': False}
+    return _apply_projection(repo, job, row['payload'], request['desired_generation'], context, inputs, roles, events, decision, clock)
+
+
+def _workspace_facts(repo, workspace):
+    with repo.connection() as db:
+        rows = db.execute('''SELECT c.*,r.semantic_generation AS latest FROM contest_resources c
+            JOIN ingestion_resource_state r ON r.resource_key=c.resource_key
+            WHERE c.workspace_id=? ORDER BY c.resource_key,c.id LIMIT 129''', (workspace,)).fetchall()
+    if len(rows) > 128:
+        return [], [], True
+    facts, inputs, size = [], [], 0
+    for row in rows:
+        target = json.loads(row['desired_input'])
+        if (target.get('context', {}).get('permission') != {'workspace_id': workspace, 'resource_key': row['resource_key'], 'unit_key': row['unit_key']}
+                or target['semantic_generation'] != row['latest']):
+            continue
+        try:
+            with transaction(repo) as db:
+                guard_routes(db, 'ingestion_project', target)
+                require_resource_permission(db, target)
+                cursor = 0
+                while True:
+                    batch = db.execute('''SELECT page,payload FROM ingestion_page_facts WHERE association_id=? AND generation=?
+                        AND policy_version=? AND page>? ORDER BY page,stage LIMIT 8''',
+                        (row['id'], row['desired_generation'], FACT_POLICY, cursor)).fetchall()
+                    for fact in batch:
+                        size += len(fact['payload'].encode())
+                        if size > 250000:
+                            return [], [], True
+                        facts.append(json.loads(fact['payload']))
+                    if len(batch) < 8:
+                        break
+                    cursor = batch[-1]['page']
+                inputs.append(dict(row))
+        except RouteChanged:
+            continue
+    return facts, inputs, False
+
+
+def _merged_facts(facts):
+    roles, events = {}, {}
+    for fact in facts:
+        for event in fact['events']:
+            events[encode(event)] = event
+        for role in fact['roles']:
+            roles.setdefault(role['id'], []).append(role)
+    merged = []
+    for variants in roles.values():
+        role = dict(variants[0])
+        for field in ('regime', 'block_id'):
+            known = {value[field] for value in variants if value[field] is not None}
+            role[field] = next(iter(known)) if len(known) == 1 else None
+        places = {json.dumps(value['workplaces'], sort_keys=True) for value in variants if value['workplaces']}
+        role['workplaces'] = json.loads(next(iter(places))) if len(places) == 1 else []
+        role['evidence'] = {field: list({encode(proof): proof for value in variants for proof in value['evidence'][field]}.values())
+                            for field in role['evidence']}
+        merged.append(role)
+    return merged, list(events.values())
+
+
+def _apply_projection(repo, job, previous, generation, context, inputs, roles, events, decision, clock):
+    workspace = job['payload']['workspace_id']
+    # Keep evidence fencing, suppression, publication readiness and acknowledgement in one transaction.
+    with transaction(repo) as db:
+        guard_routes(db, job['kind'], job['payload'])
+        if context is not None:
+            require_record_context(db, context)
+        for row in inputs:
+            guard_routes(db, 'ingestion_project', json.loads(row['desired_input']))
+            require_resource_permission(db, json.loads(row['desired_input']))
+        if canonical_workspace(db, workspace) != workspace:
+            raise RouteChanged('Projection workspace identity changed')
+        for row in inputs:
+            target = json.loads(row['desired_input'])
+            current = db.execute('''SELECT c.desired_generation,c.desired_input,r.semantic_generation FROM contest_resources c
+                JOIN ingestion_resource_state r ON r.resource_key=c.resource_key WHERE c.id=?''', (row['id'],)).fetchone()
+            if (current['desired_generation'] != row['desired_generation'] or current['desired_input'] != row['desired_input']
+                    or current['semantic_generation'] != target['semantic_generation']):
+                raise RouteChanged('Projection resource evidence changed')
+        payload = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()['payload']
+        request = db.execute('SELECT desired_generation FROM ingestion_projection_requests WHERE workspace_id=?', (workspace,)).fetchone()
+        if payload != previous or request['desired_generation'] != generation:
+            verify_lease(db, job)
+            db.execute("UPDATE worker_jobs SET state='queued',attempts=0,available_at=?,lease_token=NULL,lease_until=NULL WHERE id=?", (int(time.time()), job['id']))
+            return Acknowledged('projection_continued')
+        item = json.loads(payload)
+        item.update(catalog_decision=decision, facts={'roles': roles, 'events': events, 'complete_roles': False},
+                    profile_analysis_allowed=decision['profile_analysis_allowed'])
+        item['eligibility'] = {'status': decision['inclusion'], 'reason': decision['reason'], 'unknown_fields': decision['unknown_fields']}
+        if decision['stage'] in ('authorized', 'published', 'registration_open', 'registration_closed', 'finalized', 'cancelled', 'suspended'):
+            item['status'] = decision['stage']
+        if decision['inclusion'] == 'excluded':
+            _suppress_deep_work(db, workspace)
+        elif decision['inclusion'] == 'active' and any(event['type'] == 'reopening' for event in events):
+            _resume_reopened_work(db, repo, inputs)
+        verify_lease(db, job)
+        if job['payload'].get('publish') is True:
+            from .ingestion_publication import publish_workspace
+            publish_workspace(db, item, decision, roles, events, clock)
+        db.execute('UPDATE contest_workspaces SET payload=?,updated_at=? WHERE id=?', (encode(item), int(time.time()), workspace))
+        db.execute('UPDATE ingestion_projection_requests SET applied_generation=? WHERE workspace_id=?', (generation, workspace))
+        db.execute('''INSERT INTO ingestion_projection_checks VALUES (?,?,?,?) ON CONFLICT(workspace_id)
+            DO UPDATE SET checked_day=excluded.checked_day,reason=excluded.reason,updated_at=excluded.updated_at''',
+            (workspace, clock.date().isoformat(), decision['reason'], int(time.time())))
+        db.execute("UPDATE worker_jobs SET state='succeeded',lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?", (int(time.time()), job['id']))
+    return Acknowledged('workspace_projected')
+
+
+def _suppress_deep_work(db, workspace):
+    from .ingestion_work import lock_association
+    rows = db.execute('SELECT id FROM contest_resources WHERE workspace_id=? ORDER BY resource_key,id', (workspace,)).fetchall()
+    associations = [lock_association(db, row['id']) for row in rows]
+    for association in associations:
+        if association['state'] == 'failed':
+            continue
+        db.execute("UPDATE contest_resources SET state='suppressed',reason='contest_no_longer_current' WHERE id=?", (association['id'],))
+        # A running child keeps its lease and physical slot until exit; its result cannot reactivate the association.
+        db.execute('''UPDATE worker_jobs SET state='cancelled',last_error='contest_no_longer_current',
+            lease_token=NULL,lease_until=NULL WHERE job_key=? AND state='queued' ''', ('contest_resource:' + association['id'],))
+
+
+def _resume_reopened_work(db, repo, inputs):
+    from .ingestion_work import lock_association, _schedule
+    associations = [lock_association(db, row['id']) for row in inputs]
+    for association in associations:
+        if association['state'] != 'suppressed' or association['reason'] != 'contest_no_longer_current':
+            continue
+        pending = association['desired_generation'] > association['applied_generation']
+        db.execute('UPDATE contest_resources SET state=?,reason=NULL WHERE id=?',
+                   ('ready' if pending else 'idle', association['id']))
+        if pending and association['attempts'] < association['max_attempts']:
+            _schedule(db, repo, association['id'], json.loads(association['desired_input']))

@@ -296,6 +296,9 @@ def refresh_lifecycle(item, now=None):
     """Refresh time-dependent public phases while keeping legacy statuses and recorded evidence unchanged."""
     if not isinstance(item, dict) or item.get('status') not in ('authorized', 'published', 'closed'):
         raise ValueError('Invalid persisted contest lifecycle')
+    if isinstance(item.get('lifecycle'), dict) and item['lifecycle'].get('ingestion_version') == 2:
+        from .ingestion_publication import refresh_projected_lifecycle
+        return refresh_projected_lifecycle(item, now)
     facts = item.get('lifecycle')
     if facts is None:
         facts = {}
@@ -342,4 +345,7 @@ def refresh_lifecycle(item, now=None):
 
 def profile_analysis_allowed(item, now=None):
     """Limit following and private profile analysis to opportunities still worth entering."""
-    return refresh_lifecycle(item, now)['stage'] in ('authorized', 'published', 'registration_open')
+    lifecycle = refresh_lifecycle(item, now)
+    if lifecycle.get('ingestion_version') == 2:
+        return lifecycle['decision']['inclusion'] == 'active'
+    return lifecycle['stage'] in ('authorized', 'published', 'registration_open')

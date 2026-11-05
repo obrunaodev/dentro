@@ -1,0 +1,80 @@
+"""Read explicit role sections without borrowing requirements from neighbouring jobs or syllabi."""
+import hashlib
+import re
+
+from collectors.banks import normalized, public_url
+from .evidence_text import employment_passages, governing_regime, workplace_locations
+from .ingestion_storage import identity
+
+
+def extract_role_facts(document, reference, states):
+    """Return cited positive IT proposals from at most eight accepted physical pages."""
+    if (not isinstance(document, dict) or not public_url(document.get('url'))
+            or not isinstance(document.get('sha256'), str) or not re.fullmatch('[a-f0-9]{64}', document['sha256'])
+            or not isinstance(document.get('pages'), list) or not 1 <= len(document['pages']) <= 8
+            or not isinstance(reference, dict) or not isinstance(reference.get('role_terms'), list)
+            or not isinstance(reference.get('policy'), dict)
+            or not isinstance(reference.get('policy', {}).get('generic_role_families'), list)
+            or not isinstance(states, list)):
+        raise ValueError('Invalid role extraction input')
+    if any(not isinstance(value, str) or not value.strip() or len(value) > 500
+           for value in reference['role_terms'] + reference['policy']['generic_role_families']):
+        raise ValueError('Invalid role extraction terms')
+    generic = {normalized(value) for value in reference['policy']['generic_role_families']}
+    terms = [normalized(value) for value in reference['role_terms'] if normalized(value) not in generic]
+    if not terms or any(not isinstance(value, dict) or not isinstance(value.get('code'), str)
+                        or not isinstance(value.get('name'), str) for value in states):
+        raise ValueError('Invalid role extraction vocabulary')
+    pattern = re.compile(r'(?<!\w)(?:' + '|'.join(re.escape(value) for value in terms) + r')(?!\w)')
+    roles = []
+    for page in document['pages']:
+        if (not isinstance(page, dict) or type(page.get('page')) is not int or page['page'] < 1
+                or not isinstance(page.get('text'), str) or len(page['text']) > 200000
+                or page.get('validation', {}).get('accepted') is not True):
+            raise ValueError('Role facts require accepted bounded physical pages')
+        roles.extend(_page_roles(document, page, pattern, states))
+    return roles
+
+
+def _page_roles(document, page, pattern, states):
+    marker = re.compile(r'(?im)^\s*(?:cargo|emprego(?: p[uú]blico)?)\s*[:–—-]\s*([^\n;]{1,500})')
+    matches = list(marker.finditer(page['text']))
+    roles = []
+    for index, match in enumerate(matches):
+        start, end = match.start(), matches[index + 1].start() if index + 1 < len(matches) else len(page['text'])
+        section = page['text'][start:end]
+        boundary = re.search(r'(?im)^\s*(?:conte[uú]do program[aá]tico|programa de provas|bibliografia)\b', section)
+        if boundary is not None:
+            section = section[:boundary.start()]
+        header = normalized(page['text'][:start])
+        vacancy = list(re.finditer(r'\b(?:quadro de (?:cargos|vagas)|cargos e vagas|das vagas|vagas oferecidas)\b', header))
+        syllabus = list(re.finditer(r'\b(?:conteudo programatico|programa de provas|questoes de exemplo|bibliografia)\b', header))
+        if not vacancy or syllabus and syllabus[-1].start() > vacancy[-1].start():
+            continue
+        title = match[1].strip()
+        specialty = re.search(r'(?im)^\s*(?:especialidade|[aá]rea)\s*[:–—-]\s*([^\n;]{1,500})', section)
+        if specialty is not None:
+            title += ' — ' + specialty[1].strip()
+        if not pattern.search(normalized(title)):
+            continue
+        roles.append(_role(document, page, title, section, states))
+    return roles
+
+
+def _role(document, page, title, section, states):
+    citation = {'source_url': document['url'], 'sha256': document['sha256'], 'page': page['page'],
+        'passage': section, 'text_sha256': hashlib.sha256(page['text'].encode()).hexdigest()}
+    if 'unit_key' in document:
+        citation['unit_key'] = document['unit_key']
+    passages = [{'passage': section, 'source_url': document['url'], 'page': page['page']}]
+    framework = employment_passages(document, passages, normalized)
+    statutory = bool(governing_regime(framework, normalized))
+    celetista = any(re.search(r'\b(?:regime celetista|regime (?:da )?clt|regid[oa]s? pela clt)\b', normalized(value['passage'])) for value in framework)
+    regime = 'statutory' if statutory and not celetista else 'clt' if celetista and not statutory else None
+    places = workplace_locations(passages, states)
+    block = re.search(r'(?im)^\s*bloco\s*[:–—-]\s*([\w.-]{1,100})', section)
+    return {'id': 'role-' + identity({'title': normalized(title)}), 'title': title, 'is_it': True,
+        'regime': regime, 'workplaces': [{'state': state, 'basis': 'explicit_role_workplace'} for state in places],
+        'block_id': block[1] if block is not None else None,
+        'evidence': {'title': [citation], 'is_it': [citation], 'regime': [citation] if regime is not None else [],
+                     'workplaces': [citation] if places else []}}

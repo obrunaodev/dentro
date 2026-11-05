@@ -34,6 +34,8 @@ def workspace_documents(repo, identity, include_preview=False):
         item.update(metadata)
         if metadata.get('ingestion_version') == 2:
             item.pop('first_page', None)
+            dates = {unit['published_at'] for unit in metadata['units'].values() if unit['published_at'] is not None}
+            item['published_at'] = next(iter(dates)) if len(dates) == 1 else None
             item.update(progress.get(normalized_resource_url(item['url']), {'triage_status': None, 'extraction_status': 'pending'}))
         if item['url'] in fetches:
             item['fetch'] = fetches[item['url']]
@@ -106,11 +108,11 @@ def known_concurso(item, documents, catalog):
     return None
 
 
-def preliminary_workspaces(repo, preferences, after='', limit=30, identity=None):
+def preliminary_workspaces(repo, preferences, after='', limit=30, identity=None, retained=False):
     """Return authenticated account-scoped discoveries; known catalog records remain in their existing views."""
-    if not isinstance(preferences, dict) or not isinstance(after, str) or type(limit) is not int or not 1 <= limit <= 100:
+    if not isinstance(preferences, dict) or not isinstance(after, str) or type(limit) is not int or not 1 <= limit <= 100 or type(retained) is not bool:
         raise ValueError('Invalid discovery page')
-    if not preferences['configured']:
+    if not preferences['configured'] and not (identity is not None and retained):
         return {'items': [], 'next_cursor': None, 'ai_enabled': False}
     catalog = catalog_items(repo)
     selected, cursor = [], after
@@ -121,11 +123,14 @@ def preliminary_workspaces(repo, preferences, after='', limit=30, identity=None)
     for row in rows:
         cursor = row['id']
         item = json.loads(row['payload'])
-        if not workspace_matches(item, preferences):
+        # Only authenticated callers that proved this exact saved record may retain access after scope changes.
+        if not workspace_matches(item, preferences) and not (identity is not None and retained):
+            continue
+        if identity is None and item.get('ingestion_version') == 2 and item.get('catalog_decision', {}).get('inclusion') == 'excluded':
             continue
         documents = workspace_documents(repo, row['id'], include_preview=identity is not None)
         known = known_concurso(item, documents, catalog)
-        if known is not None:
+        if known is not None and identity is None:
             from .catalog_eligibility import catalog_eligibility
             decision = catalog_eligibility(known)
             if decision['eligible'] or decision['stage'] in ('registration_closed', 'finalized') or decision['cancelled']:

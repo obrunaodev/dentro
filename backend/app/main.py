@@ -216,7 +216,9 @@ def discovery_details(identity: str, request: Request):
     """Return the scoped document checklist and ordered official publications for one preliminary concurso."""
     from .workspace_views import preliminary_workspaces, workspace_timeline
     user = current_user(request)
-    result = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), identity=identity)
+    identity = REPO.canonical_opportunity_id(identity)
+    result = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), identity=identity,
+                                    retained=identity in REPO.saved(user['id']))
     if not result['items']:
         raise HTTPException(404, 'Concurso em verificação não encontrado.')
     return {**result['items'][0], 'timeline': workspace_timeline(REPO, identity)}
@@ -327,6 +329,10 @@ def catalog_item(opportunity_id: str):
 @app.get('/api/catalog/{opportunity_id}/documents')
 def catalog_documents(opportunity_id: str):
     opportunity = catalog_item(opportunity_id)
+    if (opportunity.get('details') or {}).get('ingestion_version') == 2:
+        from .ingestion_workspace_text import workspace_chat_documents
+        context = workspace_chat_documents(REPO, opportunity['details']['workspace_id'])
+        return {'items': document_metadata(context['documents']), 'partial': context['partial']}
     documents = official_documents(REPO.opportunity_observations(opportunity_id), focus=opportunity)
     return {'items': document_metadata([refresh_pdf_text(document, repo=REPO) for document in documents])}
 
@@ -538,6 +544,18 @@ def chat(body: ChatRequest, request: Request):
         raise HTTPException(503, 'Assistente pausado. O sistema está processando documentos somente com CPU.')
     if body.opportunity_id and body.workspace_id:
         raise HTTPException(422, 'Selecione apenas um concurso para a conversa.')
+    published_workspace = None
+    if body.opportunity_id:
+        canonical = REPO.canonical_opportunity_id(body.opportunity_id)
+        candidate = next(iter(catalog_items(REPO, canonical)), None)
+        if candidate is not None and (candidate.get('details') or {}).get('ingestion_version') == 2:
+            if not region_match(candidate, REPO.get_region_preferences(user['id']))['matches'] and canonical not in REPO.saved(user['id']):
+                raise HTTPException(404, 'Concurso fora da sua pesquisa e dos seus concursos acompanhados.')
+            if body.include_profile:
+                require_profile_opportunity(canonical)
+            published_workspace = candidate
+            body = ChatRequest(question=body.question, document_ids=body.document_ids, include_profile=body.include_profile,
+                workspace_id=candidate['details']['workspace_id'], official_document_ids=body.official_document_ids)
     owned = REPO.documents(user['id'])
     selected = [doc for doc in owned if doc['id'] in body.document_ids]
     if len(selected) != len(set(body.document_ids)):
@@ -550,9 +568,10 @@ def chat(body: ChatRequest, request: Request):
         from .ingestion_workspace_text import verify_workspace_evidence, workspace_chat_documents
         from .ingestion_routes import RouteChanged
         from .workspace_views import preliminary_workspaces
-        if body.include_profile:
+        if body.include_profile and published_workspace is None:
             raise HTTPException(403, 'A análise de perfil exige concurso com elegibilidade confirmada.')
-        result = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), identity=body.workspace_id)
+        retained = published_workspace is not None and published_workspace['id'] in REPO.saved(user['id'])
+        result = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), identity=body.workspace_id, retained=retained)
         if not result['items']:
             raise HTTPException(404, 'Concurso em verificação não encontrado.')
         opportunity = result['items'][0]
@@ -573,8 +592,9 @@ def chat(body: ChatRequest, request: Request):
         selected.append(contest_context(opportunity, official))
         official_sources = {document['id']: document['url'] for document in official}
         official_sources['contest-' + opportunity['id']] = opportunity['source_url']
-        contest_facts = {'institution': opportunity.get('institution') or 'órgão ainda não confirmado', 'role_status': 'unconfirmed'}
-        context_notice = ('Este concurso está em verificação. A conversa usa apenas o texto oficial verificado disponível; '
+        contest_facts = published_workspace if published_workspace is not None else {'institution': opportunity.get('institution') or 'órgão ainda não confirmado', 'role_status': 'unconfirmed'}
+        context_notice = (('A conversa usa apenas o texto oficial verificado disponível; ' if published_workspace is not None
+                          else 'Este concurso está em verificação. A conversa usa apenas o texto oficial verificado disponível; ')
                           + ('há conteúdo adicional, não autorizado ou ainda em processamento.' if context['partial'] or not any(document['pages'] for document in official)
                              else 'outras informações ainda podem estar ausentes.'))
     if body.opportunity_id:
@@ -614,7 +634,8 @@ def chat(body: ChatRequest, request: Request):
                                  contest_facts=contest_facts)
         if body.workspace_id:
             from .ingestion_workspace_text import workspace_documents_current
-            current = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), identity=body.workspace_id)
+            retained = published_workspace is not None and published_workspace['id'] in REPO.saved(user['id'])
+            current = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), identity=body.workspace_id, retained=retained)
             if not current['items']:
                 raise HTTPException(409, 'Sua pesquisa mudou durante a resposta. Atualize o concurso e tente novamente.')
             if (current['items'][0].get('identity_evidence') != opportunity.get('identity_evidence')
@@ -628,6 +649,8 @@ def chat(body: ChatRequest, request: Request):
                 raise HTTPException(409, 'A evidência oficial mudou durante a resposta. Tente novamente.') from None
             if not set(body.document_ids).issubset({document['id'] for document in REPO.documents(user['id'])}):
                 raise HTTPException(409, 'Seus materiais selecionados mudaram durante a resposta. Tente novamente.')
+            if body.include_profile and published_workspace is not None:
+                require_profile_opportunity(published_workspace['id'])
         for citation in result['citations']:
             if citation['document_id'] in official_sources:
                 citation['source_url'] = official_sources[citation['document_id']]

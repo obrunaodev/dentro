@@ -345,6 +345,9 @@ class LocalRepository:
                 if self._duplicate_observation(db, item.id, candidate['source_id'], candidate_payload, automatic):
                     return False
             previous = db.execute('SELECT payload,category FROM opportunities WHERE id=?', (item.id,)).fetchone()
+            if previous is not None and (json.loads(previous['payload']).get('details') or {}).get('ingestion_version') == 2:
+                # A legacy assessment cannot replace a v2 record assembled from scoped owned evidence.
+                return False
             if automatic:
                 if previous:
                     current = json.loads(previous['payload'])
@@ -1433,6 +1436,12 @@ class LocalRepository:
                                               'recorded_at': version['recorded_at']})
                 items.append(public)
         for item in items:
+            if isinstance(item.get('details'), dict) and item['details'].get('ingestion_version') == 2:
+                from .ingestion_publication import projected_age
+                from .lifecycle import refresh_lifecycle
+                item['lifecycle'] = refresh_lifecycle(item)
+                item['catalog_age'] = projected_age(item)
+                continue
             observations = self.opportunity_observations(item['id'])
             item['lifecycle'] = public_lifecycle(item, observations)
             item['catalog_age'] = contest_age(item, observations)

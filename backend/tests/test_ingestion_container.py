@@ -75,6 +75,7 @@ class ContainerAssertions:
         self.assertEqual(unresolved_container_links(self.repo, workspace), {'total': 0, 'items': []})
 
     def test_current_inspection_is_required_before_file_download(self):
+        from app.ingestion_account_status import account_ingestion_issues
         self.inspected('<a href="https://storage.example.org/edital.pdf">Edital</a>')
         self.scan()
         job = self.queue.claim(['ingestion_fetch'])
@@ -83,6 +84,8 @@ class ContainerAssertions:
         with patch('app.ingestion_downloads.fetch', side_effect=AssertionError('Revoked link must not be fetched')):
             with self.assertRaises(RouteChanged):
                 download_owned_resource(self.repo, job)
+        issues = account_ingestion_issues(self.repo, [{'id': self.source, 'label': 'Official institution'}])
+        self.assertEqual(issues['inspections']['total'], 1)
 
     def test_valid_file_downloads_and_revoked_container_fences_later_text_access(self):
         from app.ingestion_resource_handoffs import materialize_resource

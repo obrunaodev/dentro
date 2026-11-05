@@ -11,6 +11,7 @@ export function OfficialLibrary({ opportunityId, onSelection, allowHistory = fal
   opportunityId: string; onSelection?: (ids: string[]) => void; allowHistory?: boolean; showFollowing?: boolean; onFollowingChange?: () => void;
 }) {
   const [documents, setDocuments] = useState<OfficialDocument[]>([]);
+  const [partial, setPartial] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -18,11 +19,11 @@ export function OfficialLibrary({ opportunityId, onSelection, allowHistory = fal
 
   useEffect(() => {
     let active = true;
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setPartial(false);
     void api.officialDocuments(opportunityId).then(result => {
       if (!active) return;
       const ids = result.items.filter(item => item.extracted_pages > 0).map(item => item.id);
-      setDocuments(result.items); setSelected(ids); onSelection?.(ids);
+      setDocuments(result.items); setPartial(result.partial === true); setSelected(ids); onSelection?.(ids);
     }).catch(() => { if (active) setError('Não foi possível consultar os documentos oficiais.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -35,6 +36,7 @@ export function OfficialLibrary({ opportunityId, onSelection, allowHistory = fal
 
   return <div className="document-list" aria-label="Documentos oficiais coletados">
     <div className="eyebrow">PUBLICAÇÕES EM ORDEM CRONOLÓGICA</div>
+    {!loading && !error && <OfficialLibraryLimitNotice partial={partial} />}
     {(allowHistory || showFollowing) && <ContestHistory key={opportunityId} opportunityId={opportunityId} allowHistory={allowHistory} onFollowingChange={onFollowingChange} onCollected={() => setVersion(value => value + 1)} />}
     {loading ? <p role="status">Consultando documentos coletados…</p> : error ? <p role="alert">{error}</p> :
       !documents.length ? <p>Ainda não há documentos coletados para este concurso.</p> : documents.map(document =>
@@ -49,6 +51,11 @@ export function OfficialLibrary({ opportunityId, onSelection, allowHistory = fal
             onChange={event => toggle(document.id, event.target.checked)} /> Incluir na conversa</label>}
         </div>)}
   </div>;
+}
+
+/** Disclose that the assistant context contains only part of the stored official material. */
+export function OfficialLibraryLimitNotice({ partial }: { partial: boolean }) {
+  return partial ? <p role="status">Consulta parcial ao acervo: alguns documentos ou páginas ainda não estão disponíveis neste contexto. A conversa usa apenas os trechos validados carregados.</p> : null;
 }
 
 /** Explain which document pages are available and whether remaining extraction needs recovery. */

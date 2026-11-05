@@ -478,8 +478,9 @@ export const api = {
   },
   detail: (id: string) => request<CatalogItem>(`/api/catalog/${encodeURIComponent(id)}`),
   officialDocuments: async (id: string) => {
-    const result = await request<{ items: OfficialDocument[] }>(`/api/catalog/${encodeURIComponent(id)}/documents`);
+    const result = await request<{ items: OfficialDocument[]; partial?: boolean }>(`/api/catalog/${encodeURIComponent(id)}/documents`);
     if (!result || !Array.isArray(result.items)) throw new Error('Documentos oficiais inválidos.');
+    if (result.partial !== undefined && typeof result.partial !== 'boolean') throw new Error('Cobertura do acervo inválida.');
     for (const document of result.items) {
       if (document.processing_coverage !== undefined) validateProcessingCoverage(document.processing_coverage);
     }

@@ -7,6 +7,11 @@ def catalog_eligibility(item, now=None):
     if not isinstance(item, dict):
         raise ValueError('Invalid catalog eligibility input')
     lifecycle = refresh_lifecycle(item, now)
+    if lifecycle.get('ingestion_version') == 2:
+        decision = lifecycle['decision']
+        return {'cancelled': decision['stage'] == 'cancelled', 'eligible': decision['inclusion'] == 'active',
+                'reason': decision['reason'], 'stage': lifecycle['stage'], 'as_of': lifecycle['as_of'],
+                'evidence': lifecycle['evidence'], 'interruption_evidence': lifecycle['interruption_evidence']}
     reason = lifecycle['basis']
     stage = lifecycle['stage']
     eligible = stage in ('authorized', 'registration_open')

@@ -1,0 +1,156 @@
+import json
+import os
+import tempfile
+import time
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+
+from app.ingestion_facts import extract_page_facts
+from app.ingestion_projection import dispatch_workspace_projections, project_workspace
+from app.source_registry import SourceRegistry
+from app.workspace_views import preliminary_workspaces
+from platform_fixtures import configure_owner
+from test_ingestion_facts import FactsAssertions
+from test_ingestion_gazette import edition_pdf
+import test_ingestion_contracts as contracts
+
+
+class ProjectionAssertions:
+    prepare = FactsAssertions.prepare
+    record = FactsAssertions.record
+    retain = FactsAssertions.retain
+    job = FactsAssertions.job
+    workspace = FactsAssertions.workspace
+    pending = FactsAssertions.pending
+    extracted = FactsAssertions.extracted
+
+    def project(self):
+        self.assertEqual(len(dispatch_workspace_projections(self.repo, {self.source})), 1)
+        job = self.queue.claim(['ingestion_project'])
+        self.assertEqual(project_workspace(self.repo, job, datetime.fromisoformat('2026-11-04T12:00:00-03:00')).outcome,
+                         'workspace_projected')
+        with self.repo.connection() as db:
+            return json.loads(db.execute("SELECT payload FROM contest_workspaces WHERE id<>'workspace'").fetchone()[0])
+
+    def test_accepted_roles_and_schedule_drive_currentness_and_revocation_rechecks(self):
+        self.extracted()
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        workspace = self.project()
+        self.assertEqual(workspace['catalog_decision']['inclusion'], 'active')
+        self.assertEqual(workspace['catalog_decision']['stage'], 'registration_open')
+        self.assertEqual(workspace['facts']['roles'][0]['regime'], 'statutory')
+        publisher = SourceRegistry(self.repo).get(self.source)
+        publisher['authority_status'] = 'rejected'
+        SourceRegistry(self.repo).revise(publisher, publisher['revision'], 'revoke projection authority')
+        revoked = self.project()
+        self.assertEqual(revoked['catalog_decision']['inclusion'], 'preliminary')
+        self.assertEqual(revoked['catalog_decision']['reason'], 'official_identity_evidence_unavailable')
+        self.assertEqual(revoked['facts']['roles'], [])
+
+    def test_operative_homologation_hides_active_discovery_but_preserves_details(self):
+        self.extracted(lines=['Homologo o resultado final do concurso publico regido pelo Edital 01/2026.'])
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        item = self.project()
+        self.assertEqual(item['catalog_decision']['inclusion'], 'excluded')
+        self.assertEqual(item['catalog_decision']['stage'], 'finalized')
+        with self.repo.connection() as db:
+            db.execute("UPDATE contest_workspaces SET processing_state='excluded' WHERE id='workspace'")
+        owner = configure_owner(self.repo, self.entry['definition'])
+        preferences = self.repo.get_region_preferences(owner)
+        self.assertEqual(preliminary_workspaces(self.repo, preferences)['items'], [])
+        retained = preliminary_workspaces(self.repo, preferences, identity=item['id'])['items']
+        self.assertEqual([row['id'] for row in retained], [item['id']])
+        self.assertFalse(retained[0]['profile_analysis_allowed'])
+
+    def test_missing_role_facts_remain_preliminary_and_scope_is_required_for_dispatch(self):
+        self.extracted(lines=['As inscricoes serao realizadas no periodo de 02/11/2026 a 20/11/2026.'])
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        self.assertEqual(dispatch_workspace_projections(self.repo, {'unselected'}), [])
+        workspace = self.project()
+        self.assertEqual(workspace['catalog_decision']['inclusion'], 'preliminary')
+        self.assertIn('it_roles', workspace['catalog_decision']['unknown_fields'])
+
+    def test_homologation_stops_pending_deep_extraction_after_the_preview(self):
+        from app.ingestion_downloads import download_owned_resource
+        from app.ingestion_extraction import reconcile_pdf
+        from app.ingestion_resource_handoffs import materialize_resource
+        _, job = self.pending()
+        body = edition_pdf([['Homologo o resultado final do concurso publico regido pelo Edital 01/2026.']] * 2)
+        with patch('app.ingestion_downloads.fetch', return_value=body):
+            download_owned_resource(self.repo, job)
+        materialize_resource(self.repo, self.queue.claim(['ingestion_materialize']))
+        self.assertEqual(reconcile_pdf(self.repo, self.queue.claim(['ingestion_reconcile'])).outcome, 'checkpointed')
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        item = self.project()
+        self.assertEqual(item['catalog_decision']['stage'], 'finalized')
+        self.assertIsNone(self.queue.claim(['ingestion_reconcile']))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT state FROM contest_resources').fetchone()[0], 'suppressed')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM document_page_versions').fetchone()[0], 1)
+
+    def test_publication_requires_v2_owner_and_revocation_removes_the_snapshot_record(self):
+        from app.catalog_projection import catalog_items, dispatch_catalog
+        from app.ingestion_routes import set_route
+        from app.snapshot import read_snapshot
+        from app.worker import process_job
+        self.extracted()
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        item = self.project()
+        self.assertIsNone(self.repo.opportunity(item['id']))
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'isolated publication fixture'})
+        with self.repo.connection() as db:
+            db.execute('UPDATE ingestion_projection_requests SET desired_generation=desired_generation+1 WHERE workspace_id=?', (item['id'],))
+        with tempfile.TemporaryDirectory() as folder, patch.dict('os.environ', {'DENTRO_INCREMENTAL_CATALOG': '1'}):
+            path = str(Path(folder) / 'catalog.json')
+            self.project()
+            self.assertEqual(catalog_items(self.repo)[0]['id'], item['id'])
+            self.assertEqual(self.repo.public_records()[0]['lifecycle']['stage'], 'registration_open')
+            dispatch_catalog(self.repo, path, int(time.time()) + 60)
+            self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['catalog_publish']), path), 'succeeded')
+            self.assertEqual(read_snapshot(path)['items'][0]['id'], item['id'])
+            publisher = SourceRegistry(self.repo).get(self.source)
+            publisher['authority_status'] = 'rejected'
+            SourceRegistry(self.repo).revise(publisher, publisher['revision'], 'revoke published evidence')
+            self.project()
+            dispatch_catalog(self.repo, path, int(time.time()) + 60)
+            self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['catalog_publish']), path), 'succeeded')
+            self.assertEqual(read_snapshot(path)['items'], [])
+
+    def test_published_chat_uses_stored_v2_text_and_the_accounts_approved_profile(self):
+        from app.ingestion_routes import set_route
+        from starlette.requests import Request
+        self.extracted()
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'isolated chat fixture'})
+        with tempfile.TemporaryDirectory() as folder, patch.dict('os.environ', {
+                'DENTRO_INCREMENTAL_CATALOG': '1', 'DENTRO_AGENT_ENABLED': '1', 'DENTRO_DATA_DIR': folder}):
+            item = self.project()
+            owner = configure_owner(self.repo, self.entry['definition'])
+            self.repo.set_profile(owner, 'Perfil privado aprovado pelo titular')
+            token = self.repo.login('fixture-owner', 'fixture-password')
+            request = Request({'type': 'http', 'headers': [(b'cookie', ('dentro_session=' + token).encode())]})
+            from app import main
+            def answer(question, documents, **options):
+                source = next(document for document in documents if document['id'].startswith('workspace-'))
+                return {'answer': 'Resposta de teste', 'citations': [{'document_id': source['id'], 'page': 1}]}
+            with patch.object(main, 'REPO', self.repo), patch.object(main, 'answer_question', side_effect=answer) as model:
+                library = main.catalog_documents(item['id'])
+                self.assertTrue(library['items'][0]['id'].startswith('workspace-'))
+                reply = main.chat(main.ChatRequest(question='Quais os cargos?', opportunity_id=item['id'], include_profile=True), request)
+            self.assertTrue(reply['citations'][0]['source_url'].endswith('.pdf'))
+            selected = model.call_args.args[1]
+            self.assertTrue(any(document['id'] == 'profile' for document in selected))
+            self.assertTrue(any('Analista de informatica' in page['text'] for document in selected for page in document['pages']))
+
+
+class ProjectionSqliteTest(ProjectionAssertions, unittest.TestCase):
+    setUp = contracts.IngestionContractsTest.setUp
+    repository = contracts.IngestionContractsTest.repository
+
+
+@unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
+class ProjectionPostgresTest(ProjectionAssertions, unittest.TestCase):
+    setUp = contracts.IngestionContractsTest.setUp
+    repository = contracts.IngestionPostgresTest.repository

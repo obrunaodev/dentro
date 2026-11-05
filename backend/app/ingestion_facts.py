@@ -1,0 +1,140 @@
+"""Convert accepted owned pages into small cited facts without repeating document extraction."""
+import json
+import hashlib
+import time
+
+from reference_data import research_terms
+from .document_quality import POLICY_VERSION
+from .ingestion_events import extract_official_events
+from .ingestion_permissions import require_resource_permission
+from .ingestion_resources import immutable_input
+from .ingestion_role_facts import extract_role_facts
+from .ingestion_routes import RouteChanged, guard_routes
+from .ingestion_storage import encode, identifier, transaction
+from .ingestion_units import isolated_act_pages
+from .ingestion_work import lock_association
+from .job_queue import Acknowledged, JobQueue, verify_lease
+
+FACT_POLICY = 1
+
+
+def request_page_facts(db, repo, association):
+    """Handoff current qualified page evidence in the extraction checkpoint transaction."""
+    target = json.loads(association['desired_input'])
+    permission = target.get('context', {}).get('permission')
+    if permission != {'workspace_id': association['workspace_id'], 'resource_key': association['resource_key'], 'unit_key': association['unit_key']}:
+        return
+    payload = {'association_id': association['id'], 'source_id': target['source_id'], '_ingestion_fence': target['_ingestion_fence']}
+    JobQueue(repo).enqueue('ingestion_facts', 'association_facts:' + association['id'], payload, transaction=db)
+
+
+def extract_page_facts(repo, job):
+    """Parse no more than eight accepted pages and retain one continuation for later evidence."""
+    association_id = identifier(job['payload'].get('association_id'))
+    with transaction(repo) as db:
+        association, target = _context(db, job, association_id)
+        document = immutable_input(db, association['resource_key'], target['semantic_generation'])['document']
+        pages = _pending_pages(db, repo, association, document)
+        if association['unit_key'] != 'whole':
+            pages = _owned_act_pages(db, association, document, pages)
+        published = _publication_date(db, association, document['url'])
+    reference = research_terms(repo)
+    with repo.connection() as db:
+        territories = [json.loads(row['payload']) for row in db.execute(
+            "SELECT payload FROM registry_territories WHERE kind='state' ORDER BY state").fetchall()]
+    states = [{'code': state['sigla'], 'name': state['nome']} for state in territories]
+    facts = [_page_facts(document, page, reference, states, published, association['unit_key']) for page in pages]
+    with transaction(repo) as db:
+        current, _ = _context(db, job, association_id)
+        if current['desired_generation'] != association['desired_generation'] or current['desired_input'] != association['desired_input']:
+            return _acknowledge(db, job, current, True)
+        for page, result in zip(pages, facts, strict=True):
+            db.execute('INSERT INTO ingestion_page_facts VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING',
+                (association_id, association['desired_generation'], page['page'], page['_stage'], FACT_POLICY, encode(result)))
+        db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
+            ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (current['workspace_id'],))
+        pending = bool(_pending_pages(db, repo, current, document))
+        return _acknowledge(db, job, current, pending)
+
+
+def _context(db, job, association_id):
+    guard_routes(db, job['kind'], job['payload'])
+    row = db.execute('SELECT * FROM contest_resources WHERE id=?', (association_id,)).fetchone()
+    if row is None:
+        raise ValueError('Missing fact association')
+    target = json.loads(row['desired_input'])
+    guard_routes(db, job['kind'], target)
+    if target['_ingestion_fence'] != job['payload']['_ingestion_fence']:
+        raise RouteChanged('Fact job belongs to a superseded source owner')
+    permission = target.get('context', {}).get('permission')
+    if permission != {'workspace_id': row['workspace_id'], 'resource_key': row['resource_key'], 'unit_key': row['unit_key']}:
+        raise ValueError('Page facts require qualified owned evidence')
+    require_resource_permission(db, target)
+    current = lock_association(db, association_id)
+    if current['desired_input'] != row['desired_input']:
+        raise RouteChanged('Fact association changed during authorization')
+    verify_lease(db, job)
+    return current, target
+
+
+def _pending_pages(db, repo, association, document):
+    if document['media_type'] != 'application/pdf':
+        return []
+    accepted = repo._json_field(db, 'page.validation', 'accepted') + " IN ('1','true')"
+    better = repo._json_field(db, 'better.validation', 'accepted') + " IN ('1','true')"
+    order = "CASE {}.stage WHEN 'native' THEN 0 WHEN 'layout' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END"
+    unit = '' if association['unit_key'] == 'whole' else ''' AND page.stage='native' AND EXISTS (
+        SELECT 1 FROM ingestion_unit_page_refs ref WHERE ref.association_id=? AND ref.generation=? AND ref.page=page.page)'''
+    parameters = (association['id'], association['desired_generation'], FACT_POLICY, document['sha256'], POLICY_VERSION)
+    if unit:
+        parameters += (association['id'], association['desired_generation'])
+    rows = db.execute('''SELECT page.page,page.stage,page.payload,page.validation FROM document_page_versions page
+        LEFT JOIN ingestion_page_facts fact ON fact.association_id=? AND fact.generation=? AND fact.page=page.page
+        AND fact.stage=page.stage AND fact.policy_version=?
+        WHERE page.digest=? AND page.policy_version=? AND fact.page IS NULL AND ''' + accepted + unit + ''' AND NOT EXISTS (
+        SELECT 1 FROM document_page_versions better WHERE better.digest=page.digest AND better.page=page.page
+        AND better.policy_version=page.policy_version AND ''' + better + ' AND ' + order.format('better') + '<' + order.format('page')
+        + ') ORDER BY page.page LIMIT 8', parameters).fetchall()
+    return [{**json.loads(row['payload']), 'validation': json.loads(row['validation']), '_stage': row['stage']} for row in rows]
+
+
+def _owned_act_pages(db, association, document, pages):
+    result = []
+    for page in pages:
+        owned = isolated_act_pages(db, association['id'], association['desired_generation'], document['sha256'], page['page'], 1)
+        if len(owned) != 1 or owned[0]['page'] != page['page']:
+            raise RouteChanged('Owned act page changed before fact extraction')
+        result.append({**owned[0], '_stage': page['_stage']})
+    return result
+
+
+def _publication_date(db, association, url):
+    row = db.execute('SELECT metadata FROM workspace_documents WHERE workspace_id=? AND url=?', (association['workspace_id'], url)).fetchone()
+    if row is None:
+        return None
+    metadata = json.loads(row['metadata'])
+    return metadata.get('units', {}).get(association['unit_key'], {}).get('published_at')
+
+
+def _page_facts(document, page, reference, states, published, unit):
+    owned = {**document, 'pages': [page], 'unit_key': unit}
+    roles = extract_role_facts(owned, reference, states)
+    events = extract_official_events(owned, roles, published_at=published)
+    if unit != 'whole':
+        location = {'text_sha256': page['text_sha256'], 'unit_text_sha256': hashlib.sha256(page['text'].encode()).hexdigest(),
+                    'first_line': page['first_line'], 'last_line': page['last_line']}
+        for role in roles:
+            role['evidence'] = {field: [{**proof, **location} for proof in proofs] for field, proofs in role['evidence'].items()}
+        for event in events:
+            event['evidence'] = [{**proof, **location} for proof in event['evidence']]
+    return {'digest': document['sha256'], 'roles': roles, 'events': events}
+
+
+def _acknowledge(db, job, current, pending):
+    target = json.loads(current['desired_input'])
+    payload = {'association_id': current['id'], 'source_id': target['source_id'], '_ingestion_fence': target['_ingestion_fence']}
+    verify_lease(db, job)
+    db.execute('''UPDATE worker_jobs SET state=?,payload=?,attempts=0,available_at=?,updated_at=?,
+        lease_token=NULL,lease_until=NULL WHERE id=?''',
+        ('queued' if pending else 'succeeded', encode(payload), int(time.time()), int(time.time()), job['id']))
+    return Acknowledged('facts_continued' if pending else 'facts_complete')

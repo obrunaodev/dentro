@@ -215,6 +215,14 @@ def region_match(item, preferences):
     if scope == 'state':
         return {'matches': any(state['code'] == state_code for state in preferences['states']),
                 'location_unconfirmed': False}
+    if details.get('ingestion_version') == 2:
+        from .lifecycle import refresh_lifecycle
+        lifecycle = refresh_lifecycle(item)
+        current = set(lifecycle['decision']['role_ids'])
+        codes = {place['state'] for role in lifecycle['roles'] if role['id'] in current for place in role['workplaces']}
+        uncertain = item['status'] == 'authorized' and not codes
+        return {'matches': bool(codes.intersection(state['code'] for state in preferences['states'])) or uncertain,
+                'location_unconfirmed': uncertain}
     workplaces = item.get('workplaces')
     codes = {place['state_code'] for place in workplaces if isinstance(place, dict) and
              isinstance(place.get('state_code'), str) and re.fullmatch('[A-Z]{2}', place['state_code'])} if isinstance(workplaces, list) else set()

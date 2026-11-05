@@ -133,12 +133,21 @@ def workspace_chat_documents(repo, workspace_id):
                 break
             document_partial |= document['next_after'] is not None
             partial |= document_partial
-            documents.append({'id': 'workspace-' + row['id'], 'title': 'Documento oficial',
+            documents.append({'id': 'workspace-' + row['id'], **_document_metadata(repo, workspace_id, document),
                 'url': document['url'], 'sha256': document['sha256'], 'pages': pages,
                 'status': 'extracted_partial' if document_partial else 'extracted'})
         except (RouteChanged, ValueError, OSError):
             partial = True
+    documents.sort(key=lambda document: (document['published_at'] is None, document['published_at'] or '', document['id']))
     return {'documents': documents, 'partial': partial}
+
+
+def _document_metadata(repo, workspace, document):
+    with repo.connection() as db:
+        row = db.execute('SELECT kind,metadata FROM workspace_documents WHERE workspace_id=? AND url=?', (workspace, document['url'])).fetchone()
+    unit = json.loads(row['metadata']).get('units', {}).get(document['unit_key'], {}) if row is not None else {}
+    return {'title': unit.get('title', 'Documento oficial'), 'published_at': unit.get('published_at'),
+            'kind': row['kind'] if row is not None else 'publication'}
 
 
 def verify_workspace_evidence(repo, workspace):
@@ -183,4 +192,5 @@ def _inspection_document(repo, workspace_id, row):
             raise RouteChanged('Inspected record no longer belongs to this workspace')
     key = identity({'source': row['source_id'], 'record': row['record_key'], 'revision': row['revision']})
     return {'id': 'inspection-' + key, 'title': context['record']['title'], 'url': inspection['url'],
+            'published_at': context['record'].get('published_at'), 'kind': 'publication',
             'sha256': inspection['sha256'], 'status': 'extracted', 'pages': [{'page': None, 'text': inspection['text']}]}

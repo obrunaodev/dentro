@@ -20,6 +20,30 @@ class UnitAssertions:
         while job := self.queue.claim(['ingestion_admission']):
             self.assertEqual(admit_candidate(self.repo, job), Acknowledged('admitted'))
 
+    def test_facts_from_a_shared_gazette_do_not_cross_act_boundaries(self):
+        from app.ingestion_facts import extract_page_facts
+        first = self.act('A1', 'Instituto Um')
+        second = self.act('A2', 'Tribunal Dois')
+        first.insert(-1, 'Homologo o resultado final do concurso publico regido pelo Edital 01/2026.')
+        second.insert(-1, 'As inscricoes serao realizadas no periodo de 02/11/2026 a 20/11/2026.')
+        self.prepare([first + second])
+        self.run_turn()
+        self.admit_all()
+        for _ in range(2):
+            reconcile_pdf(self.repo, self.queue.claim(['ingestion_reconcile']))
+        while job := self.queue.claim(['ingestion_facts']):
+            extract_page_facts(self.repo, job)
+        with self.repo.connection() as db:
+            facts = [json.loads(row['payload']) for row in db.execute('SELECT payload FROM ingestion_page_facts')]
+        self.assertEqual(len(facts), 2)
+        kinds = [{event['type'] for event in fact['events']} for fact in facts]
+        self.assertIn({'finalized'}, kinds)
+        self.assertIn({'registration_opening', 'registration_deadline'}, kinds)
+        for fact in facts:
+            for event in fact['events']:
+                self.assertIn('first_line', event['evidence'][0])
+                self.assertIn('unit_text_sha256', event['evidence'][0])
+
     def test_two_concursos_sharing_one_page_only_reconcile_their_own_lines(self):
         self.prepare([self.act('A1', 'Instituto Um') + self.act('A2', 'Tribunal Dois')])
         self.run_turn()

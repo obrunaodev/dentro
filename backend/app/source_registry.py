@@ -98,6 +98,12 @@ class SourceRegistry:
                 raise ValueError('Registry revision changed before verification completed')
             db.execute('INSERT INTO registry_source_revisions VALUES (?,?,?,?,?)',
                        (entry['id'], row['revision'], encoded, reason, timestamp))
+            db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation)
+                SELECT DISTINCT link.workspace_id,1 FROM workspace_record_links link
+                JOIN ingestion_channel_aliases alias ON alias.source_id=link.source_id
+                JOIN ingestion_channels channel ON channel.id=alias.channel_id WHERE '''
+                + self.repo._json_field(db, 'channel.payload', 'registry_source_id') + '''=?
+                ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (entry['id'],))
 
     def discover(self, entry, lease=None):
         """Insert an evidenced candidate without overwriting a previously reviewed source."""

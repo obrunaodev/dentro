@@ -17,6 +17,14 @@ function loadTypeScript(filename) {
   return exported;
 }
 
+test('discloses a partial assistant library without claiming full coverage', () => {
+  const { OfficialLibraryLimitNotice } = loadTypeScript(path.join(__dirname, '../src/official-library.tsx'));
+  const markup = renderToStaticMarkup(React.createElement(OfficialLibraryLimitNotice, { partial: true }));
+  assert.match(markup, /Consulta parcial ao acervo/);
+  assert.match(markup, /trechos validados carregados/);
+  assert.equal(renderToStaticMarkup(React.createElement(OfficialLibraryLimitNotice, { partial: false })), '');
+});
+
 test('keeps historical collection disabled until followed contests have loaded', () => {
   const { OfficialLibrary } = loadTypeScript(path.join(__dirname, '../src/official-library.tsx'));
   const markup = renderToStaticMarkup(React.createElement(OfficialLibrary, { opportunityId: 'a/b', allowHistory: true }));

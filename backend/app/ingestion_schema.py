@@ -23,6 +23,16 @@ INSERT INTO ingestion_schema_versions VALUES (16,'bounded candidate inspection e
 INSERT INTO ingestion_schema_versions VALUES (17,'bounded source resource refresh') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (18,'resumable association repair scan') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (19,'incremental verified container inventory') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (20,'cited per-association page facts') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_page_facts (
+    association_id TEXT NOT NULL, generation BIGINT NOT NULL, page INTEGER NOT NULL,
+    stage TEXT NOT NULL, policy_version INTEGER NOT NULL, payload TEXT NOT NULL,
+    PRIMARY KEY(association_id,generation,page,stage,policy_version)
+);
+CREATE TABLE IF NOT EXISTS ingestion_projection_checks (
+    workspace_id TEXT PRIMARY KEY REFERENCES contest_workspaces(id), checked_day TEXT NOT NULL,
+    reason TEXT NOT NULL, updated_at BIGINT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ingestion_container_scans (
     id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, source_id TEXT NOT NULL, record_key TEXT NOT NULL,
     record_revision BIGINT NOT NULL, digest TEXT NOT NULL, cursor INTEGER NOT NULL DEFAULT 0,

@@ -113,7 +113,7 @@ def complete_association(repo, job, execution_id, result, connection=None):
         current = (execution['generation'] == association['desired_generation']
                    and association['state'] not in ('waiting', 'suppressed', 'failed'))
         if current:
-            _apply_result(db, association, execution, encoded)
+            _apply_result(db, association, execution, encoded, repo)
         db.execute('UPDATE ingestion_executions SET state=? WHERE id=?', ('applied' if current else 'superseded', execution_id))
         _acknowledge(db, job, association, current)
     return Acknowledged('succeeded' if current else 'superseded')
@@ -190,10 +190,12 @@ def continue_association(repo, job, execution_id, next_kind, reason=None, connec
         db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
             ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''',
             (association['workspace_id'],))
+        from .ingestion_facts import request_page_facts
+        request_page_facts(db, repo, association)
     return Acknowledged('waiting' if reason is not None else 'checkpointed')
 
 
-def _apply_result(db, association, execution, result):
+def _apply_result(db, association, execution, result, repo):
     db.execute('INSERT INTO ingestion_applications VALUES (?,?,?,?) ON CONFLICT DO NOTHING',
                (association['id'], execution['generation'], result, int(time.time())))
     db.execute("""UPDATE contest_resources SET result=?,applied_generation=?,state='idle',reason=NULL,updated_at=? WHERE id=?""",
@@ -201,6 +203,8 @@ def _apply_result(db, association, execution, result):
     db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
         ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''',
         (association['workspace_id'],))
+    from .ingestion_facts import request_page_facts
+    request_page_facts(db, repo, association)
 
 
 def _acknowledge(db, job, association, current):

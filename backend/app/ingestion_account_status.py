@@ -12,13 +12,14 @@ def account_ingestion_issues(repo, sources):
             batch = ids[offset:offset + 500]
             marks = ','.join('?' for _ in batch)
             scope = " JOIN ingestion_routes route ON route.id='source:' || item.source_id AND route.mode IN ('v2','paused','shadow') "
-            inspection_where = ' WHERE item.source_id IN (' + marks + ") AND item.outcome='inspection_incomplete'"
+            inspection_join = ''' LEFT JOIN ingestion_inspection_evidence e ON e.source_id=item.source_id
+                AND e.record_key=item.record_key AND e.record_revision=item.revision'''
+            inspection_where = ' WHERE item.source_id IN (' + marks + ") AND (item.outcome='inspection_incomplete' OR e.state='incomplete')"
             file_where = ' WHERE item.source_id IN (' + marks + ')'
-            inspection_total += db.execute('SELECT COUNT(*) FROM discovery_records item' + scope + inspection_where, tuple(batch)).fetchone()[0]
+            inspection_total += db.execute('SELECT COUNT(*) FROM discovery_records item' + scope + inspection_join + inspection_where, tuple(batch)).fetchone()[0]
             file_total += db.execute('SELECT COUNT(*) FROM ingestion_resource_refresh_gaps item' + scope + file_where, tuple(batch)).fetchone()[0]
             rows = db.execute('''SELECT item.source_id,item.record_key,item.payload,COALESCE(e.updated_at,item.updated_at) AS checked_at,
-                e.payload AS evidence FROM discovery_records item''' + scope + '''LEFT JOIN ingestion_inspection_evidence e
-                ON e.source_id=item.source_id AND e.record_key=item.record_key AND e.record_revision=item.revision'''
+                e.payload AS evidence FROM discovery_records item''' + scope + inspection_join
                 + inspection_where + ' ORDER BY checked_at DESC,item.record_key LIMIT 20', tuple(batch)).fetchall()
             for row in rows:
                 record = json.loads(row['payload'])

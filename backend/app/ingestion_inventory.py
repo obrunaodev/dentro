@@ -64,6 +64,7 @@ def _retain_inventory_item(db, workspace, record, resource, unit, url, grant):
     old = db.execute('SELECT metadata FROM workspace_documents WHERE workspace_id=? AND url=?', (workspace['id'], url)).fetchone()
     metadata = json.loads(old['metadata']) if old is not None else {'ingestion_version': 2, 'units': {}}
     metadata['units'][unit] = {'resource_key': resource, 'unit_key': unit, 'grant_id': grant,
+        'title': record['title'],
         'relationship_state': 'owned', 'published_at': record.get('published_at'), 'effective_at': None,
         'date_evidence': record.get('field_evidence', {}).get('published_at'), 'priority_reason': kind,
         'source_id': workspace['identity_evidence']['source_id']}
