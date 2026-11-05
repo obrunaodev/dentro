@@ -56,6 +56,10 @@ def _request(db, repo, source, lane, target, now):
     token = target['refresh_token']
     forced = token is not None and (old.get('refresh_token') is None or _timestamp(token) > _timestamp(old['refresh_token']))
     pending = row['desired_generation'] > row['applied_generation']
+    if pending and not changed and not forced:
+        recovered = _recover_dead_current(db, row, old, target, now)
+        if recovered is not None:
+            return recovered
     daily = lane == 'current' and row['checked_at'] is not None and now - _timestamp(row['checked_at']) >= timedelta(days=1)
     recheck = False if changed or forced else _blocked_recheck_due(db, row, old, now)
     fresh = row['desired_generation'] == 0 or changed or forced or daily and not pending or recheck
@@ -90,6 +94,29 @@ def _blocked_recheck_due(db, row, payload, now):
     db.execute('UPDATE ingestion_listing_requests SET payload=? WHERE source_id=? AND lane=?',
                (encode(payload), row['source_id'], row['lane']))
     return False
+
+
+def _recover_dead_current(db, row, payload, target, now):
+    if row['lane'] != 'current':
+        return None
+    key = 'listing:' + row['source_id'] + ':current'
+    locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    job = db.execute('SELECT state,payload,updated_at FROM worker_jobs WHERE job_key=?' + locking, (key,)).fetchone()
+    if job is None or job['state'] != 'dead' or now.timestamp() - job['updated_at'] < 86400:
+        return None
+    guard_routes(db, 'ingestion_listing', json.loads(job['payload']))
+    generation = max(row['desired_generation'], payload['active_cycle']['generation'] + 1)
+    desired = {**target, 'active_cycle': payload['active_cycle'], 'dead_recovery_generation': generation}
+    if target['refresh_token'] is None and payload.get('refresh_token') is not None:
+        desired['refresh_token'] = payload['refresh_token']
+    # Resume the old frontier while retaining a single fresh-window request.
+    # Queue updated_at bounds retry episodes; it is not a publisher check time.
+    db.execute('''UPDATE ingestion_listing_requests SET state='ready',reason=NULL,desired_generation=?,payload=?
+        WHERE source_id=? AND lane='current' ''', (generation, encode(desired), row['source_id']))
+    db.execute('''UPDATE worker_jobs SET state='queued',attempts=0,available_at=?,updated_at=?,
+        last_error=NULL,lease_token=NULL,lease_until=NULL WHERE job_key=? AND state='dead' ''',
+        (int(now.timestamp()), int(now.timestamp()), key))
+    return generation
 
 
 def enumerate_listing(repo, job, collector=collect_target):
@@ -213,14 +240,15 @@ def _finish_page(db, job, current, pinned, target, batch, result, started):
     if following is None and not finished and not failed:
         blocked = True
     exhausted = job['attempts'] >= job['max_attempts']
-    promote = changed and (finished or failed or blocked)
+    payload = json.loads(current['payload'])
+    recovering = payload.get('dead_recovery_generation') == current['desired_generation'] and changed
+    promote = changed and (finished or blocked or failed and not recovering)
     state = ('ready' if promote else 'failed' if failed and exhausted else 'ready' if failed else 'blocked' if blocked else 'idle' if finished else 'ready')
     reason = result.get('limitation', 'Listing failed') if failed else (batch['blocked'] if batch.get('blocked') else 'pagination_unproven') if blocked else None
     completed = pinned['cycle_generation'] if finished else current['applied_generation']
     hierarchy_terminal = (target['definition']['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy'
                           and blocked and following is not None)
     cursor = None if promote or finished else encode(following) if hierarchy_terminal else pinned['cursor'] if failed or blocked else encode(following)
-    payload = json.loads(current['payload'])
     if state == 'blocked' and current['lane'] == 'current':
         payload['blocked_recheck_after'] = (_timestamp(started) + timedelta(days=1)).isoformat()
     if promote:
