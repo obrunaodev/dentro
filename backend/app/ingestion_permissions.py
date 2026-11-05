@@ -94,6 +94,10 @@ def require_fetch_permission(db, context, resource_key, url):
             or grant['record_revision'] != context['record_revision'] or grant['source_id'] != context['source_id']
             or grant['record_key'] != context['record_key'] or json.loads(grant['payload'])['url'] != url):
         raise RouteChanged('The exact file permission was revoked or superseded')
+    from .ingestion_work_policy import document_work_scope
+    workspace = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (grant['workspace_id'],)).fetchone()
+    if workspace is None or document_work_scope(db, json.loads(workspace['payload']), url, grant['unit_key']) == 'none':
+        raise RouteChanged('Closed or excluded concurso does not authorize this document acquisition')
     if not _current_grant(db, grant, {'ownership': grant['method'], **(
             {'unit_locator': context['record']['unit_locator']} if grant['method'] == 'isolated_act' else {})}):
         raise RouteChanged('The exact file relationship is no longer supported by official evidence')

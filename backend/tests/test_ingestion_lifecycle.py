@@ -115,6 +115,29 @@ class IngestionLifecycleTest(unittest.TestCase):
         self.assertEqual(result['stage'], 'registration_closed')
         self.assertEqual(result['inclusion'], 'excluded')
 
+    def test_global_deadline_excludes_even_before_roles_are_fully_processed(self):
+        for roles in ([], [self.role]):
+            result = currentness(self.workspace, roles, [self.event('registration_deadline', '2026-10-01')],
+                                 complete_roles=False, now=self.clock)
+            self.assertEqual(result['inclusion'], 'excluded')
+            self.assertEqual(result['stage'], 'registration_closed')
+
+    def test_recent_scoped_reopening_or_unknown_eligibility_is_not_globally_discarded(self):
+        closed = [self.event('registration_deadline', '2026-10-01')]
+        scoped = self.schedule(scope='roles', subjects=['role-it'])
+        scoped = [{**event, 'published_at': '2026-11-01'} for event in scoped]
+        for extra in (scoped, [self.event('reopening', scope='roles', subjects=['role-it'], published_at='2026-11-01')]):
+            result = currentness(self.workspace, [{**self.role, 'regime': None}], closed + extra,
+                                 complete_roles=False, now=self.clock)
+            self.assertEqual(result['inclusion'], 'preliminary')
+
+    def test_old_or_not_yet_effective_scoped_schedules_do_not_prevent_global_closure(self):
+        closed = self.event('registration_deadline', '2026-10-15', published_at='2026-10-10')
+        for extra in (self.event('registration_opening', '2026-09-01', scope='roles', subjects=['role-it'], published_at='2026-09-01'),
+                      self.event('registration_deadline', '2026-12-30', scope='roles', subjects=['role-it'], effective_at='2026-12-01')):
+            result = currentness(self.workspace, [self.role], [closed, extra], complete_roles=False, now=self.clock)
+            self.assertEqual(result['inclusion'], 'excluded')
+
     def test_malformed_events_cannot_become_confirmed_facts(self):
         for event in (self.event('finalized', evidence=[]), self.event('registration_deadline'),
                       self.event('registration_deadline', 'not-a-date'), self.event('registration_deadline', '2026-11-04T12:00:00')):

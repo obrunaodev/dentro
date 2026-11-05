@@ -5,7 +5,7 @@ import time
 from urllib.parse import urlsplit
 
 from collectors.banks import normalized, public_url
-from .ingestion_inventory import TERMINAL, _retain_grant, _retain_inventory_item, _schedule_owned_work
+from .ingestion_inventory import TERMINAL, _document_priority, _retain_grant, _retain_inventory_item, _schedule_owned_work
 from .ingestion_record_context import record_context, require_record_context
 from .ingestion_resources import register_resource
 from .ingestion_routes import RouteChanged, guard_routes
@@ -17,7 +17,8 @@ from .notice_details import canonical_notice_id
 def request_container_inventory(db, repo, context, workspace, fence):
     """Schedule one inspected-content scan or the exact bounded page inspection needed first."""
     record = context['record']
-    if (workspace['status'] in TERMINAL or workspace.get('catalog_decision', {}).get('inclusion') == 'excluded'
+    if (workspace.get('catalog_decision', {}).get('inclusion') == 'excluded'
+            and workspace['catalog_decision'].get('stage') not in TERMINAL
             or workspace['kind'] != 'edition' or context['publisher']['kind'] not in ('institution', 'organizer')
             or context['definition']['role'] != context['publisher']['kind'] or record.get('unit_locator') is not None
             or record['url'] == record.get('listing_evidence', {}).get('url')
@@ -100,7 +101,8 @@ def _scan_state(db, job, context):
 def _retain_link(db, repo, context, workspace, scan, ordinal, link):
     from .ingestion_organizers import retain_organizer_link
     state, reason = link_relationship(link, workspace.get('notice_id'))
-    if workspace['status'] in TERMINAL or workspace.get('catalog_decision', {}).get('inclusion') == 'excluded':
+    closed = workspace['status'] in TERMINAL or workspace.get('catalog_decision', {}).get('inclusion') == 'excluded'
+    if state == 'owned' and closed and _document_priority(link['title'])[0] not in ('schedule', 'lifecycle'):
         state, reason = 'ignored', 'contest_no_longer_current'
     db.execute('''INSERT INTO ingestion_container_links VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING''',
         (scan, ordinal, workspace['id'], link['url'], state, reason, encode(link)))
@@ -114,7 +116,7 @@ def _retain_link(db, repo, context, workspace, scan, ordinal, link):
     grant = _retain_grant(db, context, workspace, resource, 'whole', 'container', evidence, link['url'])
     record = {**context['record'], 'title': link['title'] or 'Documento oficial', 'published_at': None}
     _retain_inventory_item(db, workspace, record, resource, 'whole', link['url'], grant)
-    _schedule_owned_work(db, repo, context, workspace, resource, 'whole', grant, evidence, 'container')
+    _schedule_owned_work(db, repo, context, workspace, resource, 'whole', grant, evidence, 'container', link['url'])
 
 
 def link_relationship(link, notice):

@@ -8,8 +8,7 @@ from .ingestion_fetch import request_fetch
 from .ingestion_resources import register_resource
 from .ingestion_storage import encode, identity
 from .ingestion_work import request_association
-
-TERMINAL = {'closed', 'registration_closed', 'finalized', 'homologated', 'cancelled', 'suspended'}
+from .ingestion_work_policy import TERMINAL, document_work_scope
 
 
 def retain_record_inventory(db, repo, context, workspace):
@@ -43,8 +42,7 @@ def retain_record_inventory(db, repo, context, workspace):
         raise ValueError('Inventory target must be a public URL')
     grant = _retain_grant(db, context, workspace, resource, unit_key, method, evidence, url)
     _retain_inventory_item(db, workspace, record, resource, unit_key, url, grant)
-    if workspace['status'] not in TERMINAL:
-        _schedule_owned_work(db, repo, context, workspace, resource, unit_key, grant, evidence, method)
+    _schedule_owned_work(db, repo, context, workspace, resource, unit_key, grant, evidence, method, url)
     return [grant]
 
 
@@ -78,8 +76,8 @@ def _retain_inventory_item(db, workspace, record, resource, unit, url, grant):
         (workspace['id'], url, kind, priority, encode(metadata), int(time.time())))
 
 
-def _schedule_owned_work(db, repo, context, workspace, resource, unit, grant, evidence, method):
-    if workspace['status'] in TERMINAL or workspace.get('catalog_decision', {}).get('inclusion') == 'excluded':
+def _schedule_owned_work(db, repo, context, workspace, resource, unit, grant, evidence, method, url):
+    if document_work_scope(db, workspace, url, unit) == 'none':
         return
     state = db.execute('SELECT semantic_generation FROM ingestion_resource_state WHERE resource_key=?', (resource,)).fetchone()
     if state is None:

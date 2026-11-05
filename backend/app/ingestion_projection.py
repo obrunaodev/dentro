@@ -11,7 +11,7 @@ from .ingestion_lifecycle import currentness
 from .ingestion_permissions import require_resource_permission
 from .ingestion_record_context import evidence_context, require_record_context
 from .ingestion_routes import RouteChanged, capture_routes, guard_routes
-from .ingestion_storage import canonical_workspace, encode, identifier, transaction
+from .ingestion_storage import canonical_workspace, encode, identifier, lock_admission_pool, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 
 
@@ -158,6 +158,8 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
     # Keep evidence fencing, suppression, publication readiness and acknowledgement in one transaction.
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
+        # Match CPU admission's pool-before-workspace order while changing runnable work.
+        lock_admission_pool(db)
         if context is not None:
             require_record_context(db, context)
         if employer_evidence_current(db, json.loads(previous)) != employer_current:
@@ -188,7 +190,7 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
         if decision['stage'] in ('authorized', 'published', 'registration_open', 'registration_closed', 'finalized', 'cancelled', 'suspended'):
             item['status'] = decision['stage']
         if decision['inclusion'] == 'excluded':
-            _suppress_deep_work(db, workspace)
+            _suppress_deep_work(db, item)
         elif decision['inclusion'] == 'active':
             # The projection's terminal-state guard already requires reopening for a
             # closed contest. A future publication entering today's window needs none.
@@ -210,12 +212,16 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
 
 def _suppress_deep_work(db, workspace):
     from .ingestion_work import lock_association
-    rows = db.execute('SELECT id FROM contest_resources WHERE workspace_id=? ORDER BY resource_key,id', (workspace,)).fetchall()
+    from .ingestion_work_policy import association_is_legal_update
+    rows = db.execute('SELECT id FROM contest_resources WHERE workspace_id=? ORDER BY resource_key,id', (workspace['id'],)).fetchall()
     associations = [lock_association(db, row['id']) for row in rows]
     for association in associations:
-        if association['state'] == 'failed':
+        if association['state'] == 'failed' or association_is_legal_update(db, workspace, dict(association)):
             continue
         db.execute("UPDATE contest_resources SET state='suppressed',reason='contest_no_longer_current' WHERE id=?", (association['id'],))
+        db.execute("""UPDATE ingestion_subjects SET state='waiting',reason='contest_no_longer_current'
+            WHERE kind='workspace' AND reference_id=? AND state='ready' AND payload=?""",
+            (workspace['id'], encode({'association_id': association['id'], 'generation': association['desired_generation']})))
         # A running child keeps its lease and physical slot until exit; its result cannot reactivate the association.
         db.execute('''UPDATE worker_jobs SET state='cancelled',last_error='contest_no_longer_current',
             lease_token=NULL,lease_until=NULL WHERE job_key=? AND state='queued' ''', ('contest_resource:' + association['id'],))

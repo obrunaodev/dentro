@@ -245,6 +245,53 @@ class DownloadsAssertions:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_resources').fetchone()[0], 0)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM workspace_documents').fetchone()[0], 1)
 
+    def test_closed_workspace_cannot_download_previously_queued_original(self):
+        records, job = self.pending()
+        workspace = self.workspace(records[0])
+        payload = {**json.loads(workspace['payload']), 'status': 'registration_closed'}
+        with self.repo.connection() as db:
+            db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(payload), workspace['id']))
+        with patch('app.ingestion_downloads.fetch') as fetch:
+            with self.assertRaises(RouteChanged):
+                download_owned_resource(self.repo, job)
+            fetch.assert_not_called()
+
+    def test_outside_window_cannot_use_an_old_closed_status_to_fetch_updates(self):
+        records, job = self.pending()
+        workspace = self.workspace(records[0])
+        payload = {**json.loads(workspace['payload']), 'status': 'registration_closed',
+                   'catalog_decision': {'inclusion': 'excluded', 'stage': 'outside_window'}}
+        with self.repo.connection() as db:
+            row = db.execute('SELECT metadata FROM workspace_documents').fetchone()
+            metadata = json.loads(row['metadata'])
+            metadata['units']['whole']['priority_reason'] = 'schedule'
+            db.execute('UPDATE workspace_documents SET metadata=?', (json.dumps(metadata),))
+            db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(payload), workspace['id']))
+        with patch('app.ingestion_downloads.fetch') as fetch:
+            with self.assertRaises(RouteChanged):
+                download_owned_resource(self.repo, job)
+            fetch.assert_not_called()
+
+    def test_closed_shared_grant_does_not_block_another_current_concurso(self):
+        self.prepare()
+        records = self.retain(self.record(document_url='https://cdn.example.net/783910.pdf'),
+            self.record('another', notice='02/2026', document_url='https://cdn.example.net/783910.pdf'))
+        for record in records:
+            admit_record(self.repo, self.job(record))
+        job = self.queue.claim(['ingestion_fetch'])
+        workspace = self.workspace(records[0])
+        payload = {**json.loads(workspace['payload']), 'status': 'registration_closed'}
+        with self.repo.connection() as db:
+            db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(payload), workspace['id']))
+        with patch('app.ingestion_downloads.fetch', return_value=edition_pdf([['Concurso publico.']])) as fetch:
+            download_owned_resource(self.repo, job)
+            fetch.assert_called_once()
+        materialize_resource(self.repo, self.queue.claim(['ingestion_materialize']))
+        with self.repo.connection() as db:
+            associations = db.execute('SELECT workspace_id FROM contest_resources').fetchall()
+        self.assertEqual(len(associations), 1)
+        self.assertNotEqual(associations[0]['workspace_id'], workspace['id'])
+
 
 class IngestionDownloadsTest(DownloadsAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp

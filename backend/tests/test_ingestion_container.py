@@ -74,6 +74,32 @@ class ContainerAssertions:
             db.execute("UPDATE ingestion_inspection_evidence SET state='incomplete'")
         self.assertEqual(unresolved_container_links(self.repo, workspace), {'total': 0, 'items': []})
 
+    def test_closed_concurso_keeps_only_legal_update_downloads_and_extraction(self):
+        from app.ingestion_extraction import reconcile_pdf
+        from app.ingestion_resource_handoffs import materialize_resource
+        self.inspected('<a href="https://storage.example.org/original.pdf">Edital de abertura</a>'
+            '<a href="https://storage.example.org/reopening.pdf">Reabertura de inscricoes</a>'
+            '<a href="https://storage.example.org/final.pdf">Homologacao do resultado final</a>')
+        with self.repo.connection() as db:
+            row = db.execute("SELECT id,payload FROM contest_workspaces WHERE id<>'workspace'").fetchone()
+            workspace = {**json.loads(row['payload']), 'status': 'registration_closed',
+                         'catalog_decision': {'inclusion': 'excluded', 'stage': 'registration_closed'}}
+            db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(workspace), row['id']))
+        self.assertEqual(self.scan(), 'container_complete')
+        with self.repo.connection() as db:
+            states = {row['url']: row['state'] for row in db.execute('SELECT url,state FROM ingestion_container_links').fetchall()}
+        self.assertEqual(states['https://storage.example.org/original.pdf'], 'ignored')
+        self.assertEqual(states['https://storage.example.org/reopening.pdf'], 'owned')
+        self.assertEqual(states['https://storage.example.org/final.pdf'], 'owned')
+        for _ in range(2):
+            with patch('app.ingestion_downloads.fetch', return_value=edition_pdf([[
+                    'Concurso publico. Instituto de Pesquisa. Edital 01/2026.',
+                    'Publicacao oficial referente ao concurso e suas disposicoes administrativas.']])):
+                download_owned_resource(self.repo, self.queue.claim(['ingestion_fetch']))
+            materialize_resource(self.repo, self.queue.claim(['ingestion_materialize']))
+            self.assertEqual(reconcile_pdf(self.repo, self.queue.claim(['ingestion_reconcile'])).outcome, 'succeeded')
+        self.assertIsNone(self.queue.claim(['ingestion_fetch']))
+
     def test_current_inspection_is_required_before_file_download(self):
         from app.ingestion_account_status import account_ingestion_issues
         self.inspected('<a href="https://storage.example.org/edital.pdf">Edital</a>')

@@ -28,6 +28,8 @@ class InputAdvanced(RuntimeError):
 def reconcile_pdf(repo, job):
     """Process one finite batch; never call a GPU agent or acknowledge generic queue work twice."""
     snapshot, target, plan = _snapshot(repo, job)
+    if snapshot['state'] == 'suppressed':
+        return _ack_suppressed(repo, job, snapshot['id'])
     if snapshot['unit_key'] != 'whole':
         from .ingestion_units import reconcile_isolated_act
         return reconcile_isolated_act(repo, job)
@@ -95,6 +97,18 @@ def _snapshot(repo, job):
     return dict(row), target, plan
 
 
+def _ack_suppressed(repo, job, association):
+    with transaction(repo) as db:
+        guard_routes(db, job['kind'], job['payload'])
+        current = lock_association(db, association)
+        verify_lease(db, job)
+        suppressed = current['state'] == 'suppressed'
+        db.execute('''UPDATE worker_jobs SET state=?,attempts=attempts-1,
+            lease_token=NULL,lease_until=NULL WHERE id=?''',
+            ('cancelled' if suppressed else 'queued', job['id']))
+    return Acknowledged('suppressed' if suppressed else 'deferred')
+
+
 def _prepare_turn(repo, job, subject, snapshot, target, plan):
     try:
         with transaction(repo) as db:
@@ -104,6 +118,8 @@ def _prepare_turn(repo, job, subject, snapshot, target, plan):
             lock_admission_pool(db)
             locked_row(db, 'ingestion_subjects', 'id', subject)
             current = lock_association(db, snapshot['id'])
+            if current['state'] == 'suppressed':
+                raise InputAdvanced('PDF work suppressed before CPU admission')
             if current['desired_generation'] != snapshot['desired_generation'] or current['desired_input'] != snapshot['desired_input']:
                 raise InputAdvanced('PDF input advanced before CPU admission')
             turn = admit_turn(repo, job, subject, plan['stage'],
@@ -117,6 +133,8 @@ def _prepare_turn(repo, job, subject, snapshot, target, plan):
         return {'turn': turn, 'execution': execution}
     except InputAdvanced:
         # The rolled-back transaction leaves no admitted child and spends no processing attempt.
+        wait_subject(repo, subject, {'association_id': snapshot['id'], 'generation': snapshot['desired_generation']},
+                     'execution_requires_revalidation')
         JobQueue(repo).defer(job, 'PDF input advanced before CPU admission', delay=1)
         return {'turn': {'admitted': False}}
 

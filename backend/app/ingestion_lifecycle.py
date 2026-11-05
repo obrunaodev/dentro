@@ -32,6 +32,8 @@ def currentness(workspace, roles, events, complete_roles=False, now=None):
             ['it_roles', 'regime', 'workplace'], [])
     if global_phase['stage'] == 'conflict':
         return _decision('preliminary', 'unknown', 'conflicting_official_events', [], global_phase['evidence'])
+    if global_phase['stage'] == 'registration_closed' and not _scoped_registration_change(events, clock):
+        return _decision('excluded', 'registration_closed', 'global_registration_closed', [], global_phase['evidence'])
     eligible = [role for role in roles if role['is_it'] is True and role['regime'] in ('statutory', 'clt') and role['workplaces']]
     phases = [(role, _role_phase(role, events, clock)) for role in eligible]
     active = [(role, phase) for role, phase in phases if phase['stage'] in ('published', 'registration_open')]
@@ -146,6 +148,24 @@ def _registration_phase(events, clock):
     elif opens is not None and closes is not None and opens <= clock <= closes:
         stage = 'registration_open'
     return {'stage': stage, 'evidence': evidence}
+
+
+def _scoped_registration_change(events, clock):
+    dates = [_instant(event.get('effective_at') or event['published_at']) for event in events
+             if event['scope'] == 'all' and event['type'] == 'registration_deadline'
+             and (event.get('effective_at') or event.get('published_at'))
+             and _instant(event.get('effective_at') or event['published_at']) <= clock]
+    latest = max(dates) if dates else None
+    for event in events:
+        if event['scope'] not in ('roles', 'blocks') or event['type'] not in ('reopening', 'registration_opening', 'registration_deadline'):
+            continue
+        date = _instant(event.get('effective_at') or event['published_at']) if event.get('effective_at') or event.get('published_at') else None
+        if date is not None and (date > clock or latest is not None and date < latest):
+            continue
+        if event['type'] == 'registration_deadline' and _instant(event['value'], closing=True) < clock:
+            continue
+        return True
+    return False
 
 
 def _missing_fields(workspace, roles, original):

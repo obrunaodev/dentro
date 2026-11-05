@@ -91,7 +91,7 @@ def _materialize_grant(repo, job, grant):
         workspace = canonical_workspace(db, grant['workspace_id'])
         payload = json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()[0])
         _schedule_owned_work(db, repo, {'source_id': grant['source_id'], 'record_key': grant['record_key']}, payload, grant['resource_key'], grant['unit_key'],
-                             grant['id'], proof['evidence'], grant['method'])
+                             grant['id'], proof['evidence'], grant['method'], proof['url'])
         document = db.execute('SELECT payload,archive_key FROM resource_versions WHERE resource_key=? ORDER BY revision DESC LIMIT 1',
                               (grant['resource_key'],)).fetchone()
         db.execute('UPDATE workspace_documents SET archive_key=? WHERE workspace_id=? AND url=?',
