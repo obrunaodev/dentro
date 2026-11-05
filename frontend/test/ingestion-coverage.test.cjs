@@ -106,3 +106,16 @@ test('distinguishes coverage stages, successful checks and recent versus histori
   assert.match(html, /Indexação das edições: Etapa concluída no período consultado/);
   assert.match(html, /Processamento dos candidatos: Etapa concluída/);
 });
+
+
+test('shows the retained publication when new catalog verification is pending', () => {
+  const { CatalogPublicationStatus } = load('collection-coverage.tsx');
+  const html = renderToStaticMarkup(React.createElement(CatalogPublicationStatus, { pending: true }));
+  assert.match(html, /role="status"/);
+  assert.match(html, /Atualização do catálogo pendente/);
+  assert.match(html, /vendo a última publicação/);
+  assert.doesNotMatch(html, /coleta concluída|está processando|em poucos minutos/);
+  for (const pending of [false, undefined]) {
+    assert.equal(renderToStaticMarkup(React.createElement(CatalogPublicationStatus, { pending })), '');
+  }
+});

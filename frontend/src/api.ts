@@ -229,6 +229,7 @@ export interface Observation {
 
 export interface Catalog {
   items: CatalogItem[];
+  catalog_pending?: boolean;
   last_published_at: string | null;
   catalog_revision?: string;
   catalog_window?: { years: number; from_date: string; as_of: string };
@@ -333,6 +334,7 @@ function validateCatalog(value: unknown): Catalog {
     throw new Error('Catálogo inválido.');
   }
   if (catalog.catalog_revision !== undefined && typeof catalog.catalog_revision !== 'string') throw new Error('Revisão do catálogo inválida.');
+  if (catalog.catalog_pending !== undefined && typeof catalog.catalog_pending !== 'boolean') throw new Error('Situação da publicação inválida.');
   if (catalog.catalog_window !== undefined) {
     const window = catalog.catalog_window as Record<string, unknown>;
     if (!window || typeof window !== 'object' || typeof window.years !== 'number' ||

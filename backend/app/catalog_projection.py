@@ -206,6 +206,13 @@ def request_snapshot(repo, path):
         return export_snapshot(repo, path)
     from .snapshot import read_snapshot
     dispatch_catalog(repo, path, int(time.time()))
+    return {**read_snapshot(path), 'catalog_pending': catalog_publication_pending(repo)}
+
+
+def catalog_publication_pending(repo):
+    """Read whether retained catalog data awaits publication without scheduling any work."""
+    if not enabled():
+        return False
     with repo.connection() as db:
         pending = db.execute('''SELECT 1 FROM catalog_dirty dirty LEFT JOIN catalog_records record
             ON record.opportunity_id=dirty.opportunity_id
@@ -213,7 +220,7 @@ def request_snapshot(repo, path):
             UNION SELECT 1 FROM catalog_state WHERE revision>published_revision LIMIT 1''').fetchone()
         from .ingestion_hierarchy_invalidation import hierarchy_publication_pending
         hierarchy_pending = hierarchy_publication_pending(db)
-    return {**read_snapshot(path), 'catalog_pending': pending is not None or hierarchy_pending}
+    return pending is not None or hierarchy_pending
 
 
 def catalog_items(repo, opportunity_id=None):

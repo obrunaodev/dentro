@@ -112,3 +112,14 @@ test('v2 authorizations keep unconfirmed roles and opening evidence explicit', a
   assert.match(markup, /Documento de abertura ainda não vinculado/);
   assert.doesNotMatch(markup, /href=/);
 });
+
+
+test('validates the optional catalog publication flag without breaking old responses', async () => {
+  for (const pending of [true, false, undefined]) {
+    const payload = { ...structuredClone(fixture), catalog_pending: pending };
+    assert.deepEqual(await readCatalog(payload), payload);
+  }
+  for (const pending of ['true', 1, null, {}]) {
+    await assert.rejects(readCatalog({ ...structuredClone(fixture), catalog_pending: pending }), /Situação da publicação inválida/);
+  }
+});

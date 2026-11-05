@@ -22,7 +22,7 @@ from .official_context import document_metadata, official_documents
 from .contest_context import contest_context
 from .review_pages import observation_page
 from .snapshot import read_snapshot
-from .catalog_projection import request_snapshot, catalog_items
+from .catalog_projection import request_snapshot, catalog_items, catalog_publication_pending
 from .lifecycle import refresh_lifecycle, profile_analysis_allowed
 from .catalog_window import catalog_window, contest_age, within_catalog_window
 from .regions import IBGEDirectory, RegionDirectoryError, region_match
@@ -193,9 +193,10 @@ def catalog(request: Request = None, view: str = 'active'):
             snapshot['items'] = retained
         snapshot['items'] = visible_catalog(snapshot['items'], REPO.saved(user['id']) if user else (), view)
         snapshot['view'] = view
+        snapshot['catalog_pending'] = catalog_publication_pending(REPO)
         phases = [(item['id'], item['lifecycle']['stage']) for item in snapshot['items']]
         snapshot['catalog_revision'] = hashlib.sha256(json.dumps(
-            [snapshot['last_published_at'], snapshot['catalog_window'], phases], sort_keys=True).encode()).hexdigest()
+            [snapshot['last_published_at'], snapshot['catalog_window'], phases, snapshot['catalog_pending']], sort_keys=True).encode()).hexdigest()
         return snapshot
     except (OSError, ValueError) as exc:
         raise HTTPException(status_code=503, detail='Snapshot indisponível.') from exc

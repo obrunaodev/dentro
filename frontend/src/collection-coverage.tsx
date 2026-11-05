@@ -98,3 +98,10 @@ export function missingSourceLabel(sourceId: string, preferences?: RegionalPrefe
 export function catalogRevisionChanged(previous: string | null | undefined, current: string | null | undefined): boolean {
   return previous !== undefined && current !== undefined && previous !== current;
 }
+
+
+/** Identify a retained publication while newer evidence is still awaiting verification. */
+export function CatalogPublicationStatus({ pending }: { pending?: boolean }) {
+  if (pending !== true) return null;
+  return <p className="notice" role="status">Atualização do catálogo pendente. Você está vendo a última publicação; os concursos podem mudar após a verificação das fontes.</p>;
+}

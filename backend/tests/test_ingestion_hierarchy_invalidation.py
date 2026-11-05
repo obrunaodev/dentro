@@ -104,6 +104,29 @@ class HierarchyInvalidationAssertions:
             db.execute('UPDATE ingestion_projection_requests SET applied_generation=desired_generation')
             self.assertFalse(hierarchy_publication_pending(db))
 
+    def test_catalog_api_exposes_pending_without_dispatching_jobs(self):
+        self.withdrawn_candidates(1)
+        export_snapshot(self.repo, self.snapshot, records=[])
+        original = Path(self.snapshot).read_bytes()
+        from app import main
+        with self.repo.connection() as db:
+            db.execute('UPDATE catalog_state SET published_revision=revision WHERE id=1')
+            before = [dict(row) for row in db.execute('SELECT * FROM worker_jobs ORDER BY id').fetchall()]
+        with patch.object(main, 'REPO', self.repo), patch.object(main, 'SNAPSHOT_PATH', self.snapshot):
+            response = main.catalog()
+            self.assertIs(response['catalog_pending'], True)
+            self.assertEqual(response['items'], [])
+            with self.repo.connection() as db:
+                db.execute("UPDATE ingestion_hierarchy_invalidations SET state='complete'")
+            settled = main.catalog()
+        self.assertIs(settled['catalog_pending'], False)
+        self.assertNotEqual(response['catalog_revision'], settled['catalog_revision'])
+        self.assertEqual(response['last_published_at'], settled['last_published_at'])
+        self.assertEqual(Path(self.snapshot).read_bytes(), original)
+        with self.repo.connection() as db:
+            after = [dict(row) for row in db.execute('SELECT * FROM worker_jobs ORDER BY id').fetchall()]
+        self.assertEqual(after, before)
+
     def test_producer_bounds_101_current_pointers_and_deduplicates_public_examples(self):
         source = self.withdrawn_candidates(101)
         dispatch_hierarchy_invalidations(self.repo, {source['id']})
