@@ -87,6 +87,8 @@ test('explains retained inspection and file-refresh gaps', () => {
   assert.match(markup, /não identifica um único concurso e edital/);
   assert.match(markup, /Não há comprovação atual para consultar este arquivo/);
   assert.match(markup, /precisam de correção técnica/);
+  assert.match(markup, /<strong>Publicação<\/strong>/);
+  assert.match(markup, /<strong>Arquivo oficial<\/strong>/);
 });
 
 const state = (code, cities = []) => ({ code, name: code, cities });

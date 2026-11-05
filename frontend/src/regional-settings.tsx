@@ -163,11 +163,12 @@ export function IngestionIssues({ issues }: { issues?: Awaited<ReturnType<typeof
     current_permission_unavailable: 'Não há comprovação atual para consultar este arquivo.',
     proof_scan_incomplete: 'Ainda há vínculos oficiais deste arquivo que não foram verificados.',
   };
-  const entries = [...issues.inspections.items, ...issues.file_refreshes.items];
+  const entries = [...issues.inspections.items,
+    ...issues.file_refreshes.items.map(item => ({ ...item, title: 'Arquivo oficial' }))];
   return <details><summary>Registros e arquivos com leitura incompleta · {issues.inspections.total + issues.file_refreshes.total}</summary>
     <p>As evidências foram preservadas. Falhas de leitura precisam de correção técnica; vínculos ainda não comprovados aguardam novas evidências oficiais. Essas pendências não foram consideradas pesquisas concluídas.</p>
     {entries.map(item => <div className="run-row" key={`${item.source_id}:${item.url}:${item.reason}`}>
-      <strong>{'title' in item ? item.title : 'Arquivo oficial'}</strong><span>{item.source_label}</span>
+      <strong>{item.title}</strong><span>{item.source_label}</span>
       <a href={item.url} target="_blank" rel="noreferrer">Consultar fonte ↗</a>
       {typeof item.checked_at === 'number' && <span>Última verificação: {new Date(item.checked_at * 1000).toLocaleString('pt-BR')}</span>}
       <p>{reasons[item.reason] || 'A verificação precisa de suporte técnico adicional.'}</p>
