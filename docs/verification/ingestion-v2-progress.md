@@ -1,12 +1,12 @@
 # Concurso ingestion v2 — implementation progress
 
-Status on 2026-11-05: **partial R1–R4 foundations and consumers implemented and tested locally; the redesigned crawler is not activated.** This is a progress receipt for the [specification](../specs/concurso-ingestion-v2.md), not acceptance of all five releases.
+Status on 2026-11-05: **application code `3dc6d9d` and schema 31 deployed on the bare metal; the redesigned v2 collection route is not activated.** Later implementation continues locally. This is a progress receipt for the [specification](../specs/concurso-ingestion-v2.md), not acceptance of all five releases. The [deployment receipt](ingestion-v2-deployment-3dc6d9d.md) distinguishes installed code from active collection.
 
-## Latest verified checkpoint
+## Restored-copy checkpoint before deployment
 
 Code `8683723`, schema 25: `Ran 550 tests in 219.753s — OK (skipped=1)` with PostgreSQL enabled. The restored-copy migration and repair completed: 28,809 immutable file versions retained, all 227 oversized legacy records recovered, and 604,690 legacy queue rows retired with their exact original audit rows. Catalog/account signatures remained unchanged. All 28,809 archive locators exist; the final compatible reference manifest independently verifies 32 byte hashes. These are restored-copy results, not new production catalog entries.
 
-The candidate images and full counts are recorded in the [populated rehearsal receipt](ingestion-v2-populated-rehearsal.json). The current image is built and verified on the bare metal, but production v2 is **not deployed or activated**; a read-only production query confirmed its schema is absent. Proven legacy association mapping, remaining source-family/organizer proof, generalized fact handling, shared host limits, throughput/recall, actual browser acceptance and controlled source-cohort cutover still block full release acceptance.
+The earlier candidate images and full restored-copy counts are recorded in the [populated rehearsal receipt](ingestion-v2-populated-rehearsal.json). That checkpoint preceded the application/schema deployment above. Proven legacy association mapping, remaining source-family/organizer proof, generalized fact handling, throughput/recall, actual browser acceptance and controlled source-cohort cutover still block full release acceptance.
 
 ## Implemented
 
