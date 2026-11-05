@@ -154,7 +154,8 @@ export function IngestionBlocks({ blocks }: { blocks: NonNullable<Awaited<Return
 export function IngestionIssues({ issues }: { issues?: Awaited<ReturnType<typeof api.researchStatus>>['ingestion_issues'] }) {
   if (!issues) return null;
   const archives = issues.container_refreshes;
-  const total = issues.inspections.total + issues.file_refreshes.total + (archives ? archives.total : 0);
+  const hierarchy = issues.hierarchy_invalidations;
+  const total = issues.inspections.total + issues.file_refreshes.total + (archives ? archives.total : 0) + (hierarchy ? hierarchy.total : 0);
   if (total === 0) return null;
   const reasons: Record<string, string> = {
     inspection_requires_scoped_institution_page: 'A página precisa de um leitor de conteúdo oficial específico.',
@@ -166,19 +167,23 @@ export function IngestionIssues({ issues }: { issues?: Awaited<ReturnType<typeof
     current_permission_unavailable: 'Não há comprovação atual para consultar este arquivo.',
     proof_scan_incomplete: 'Ainda há vínculos oficiais deste arquivo que não foram verificados.',
     archive_missing_or_corrupt: 'O arquivo original arquivado está ausente ou corrompido. A equipe de engenharia precisa recuperar ou corrigir esse arquivo para retomar sua verificação. Os outros registros continuam sendo processados.',
+    hierarchy_parent_changed: 'A página oficial que indicava estes concursos mudou. A revisão dos concursos vinculados à página está pendente. O catálogo mantém a última versão publicada e sinaliza a atualização pendente.',
+    hierarchy_projection_pending: 'A mudança da fonte foi registrada e a atualização da situação dos concursos afetados está pendente. A atualização aparece no catálogo após essa etapa.',
   };
   const entries = [...issues.inspections.items.map(item => ({ ...item, group: 'inspection' })),
     ...issues.file_refreshes.items.map(item => ({ ...item, title: 'Arquivo oficial', group: 'file_refresh' })),
-    ...(archives ? archives.items.map(item => ({ ...item, group: 'container_refresh' })) : [])];
+    ...(archives ? archives.items.map(item => ({ ...item, group: 'container_refresh' })) : []),
+    ...(hierarchy ? hierarchy.items.map(item => ({ ...item, title: 'Atualização da fonte oficial', group: 'hierarchy' })) : [])];
   return <details><summary>Registros e arquivos com leitura incompleta · {total}</summary>
     <p>Os registros de origem e os motivos dessas pendências foram mantidos. Falhas de leitura precisam de correção técnica; vínculos ainda não comprovados aguardam novas evidências oficiais. Essas pendências não foram consideradas pesquisas concluídas.</p>
+    {hierarchy && hierarchy.total > 0 && <p>O total soma etapas de processamento; um concurso pode ter mais de uma pendência. O sistema executa a revalidação e a publicação automaticamente quando a coleta estiver ativa.</p>}
     {entries.map(item => <div className="run-row" key={`${item.group}:${item.source_id}:${item.url}:${item.reason}`}>
       <strong>{item.title}</strong><span>{item.source_label}</span>
       <a href={item.url} target="_blank" rel="noreferrer">Consultar fonte ↗</a>
       {typeof item.checked_at === 'number' && <span>Última verificação: {new Date(item.checked_at * 1000).toLocaleString('pt-BR')}</span>}
       <p>{reasons[item.reason] || 'A verificação precisa de suporte técnico adicional.'}</p>
     </div>)}
-    {issues.inspections.total > issues.inspections.items.length || issues.file_refreshes.total > issues.file_refreshes.items.length || archives && archives.total > archives.items.length
+    {issues.inspections.total > issues.inspections.items.length || issues.file_refreshes.total > issues.file_refreshes.items.length || archives && archives.total > archives.items.length || hierarchy && hierarchy.total > hierarchy.items.length
       ? <p>Mostrando até 20 exemplos de cada tipo.</p> : null}
   </details>;
 }
