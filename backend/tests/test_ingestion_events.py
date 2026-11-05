@@ -64,3 +64,16 @@ class IngestionEventsTest(unittest.TestCase):
         self.assertEqual([event['type'] for event in events], ['registration_opening', 'registration_deadline'])
         self.assertEqual({event['published_at'] for event in events}, {'2026-11-01'})
         self.assertTrue(all(event['effective_at'] is None for event in events))
+
+    def test_vacancy_table_header_does_not_restrict_a_general_registration_clause(self):
+        text = ('Quadro de cargos e vagas\n| Cargo | Vagas |\n| --- | --- |\n| Analista | 2 |\n'
+                'As inscricoes serao realizadas no periodo de 02/11/2026 a 20/11/2026.')
+        events = self.events(text)
+        self.assertEqual([event['type'] for event in events], ['registration_opening', 'registration_deadline'])
+        self.assertTrue(all(event['scope'] == 'all' for event in events))
+
+    def test_explicit_limited_registration_remains_limited_after_a_table(self):
+        text = ('Quadro de cargos e vagas\n| Cargo | Vagas |\n| --- | --- |\n| Analista | 2 |\n'
+                'Para o cargo de Analista de Sistemas, as inscricoes serao realizadas no periodo de 02/11/2026 a 20/11/2026.')
+        events = self.events(text, [{'id': 'systems', 'title': 'Analista de Sistemas'}])
+        self.assertTrue(all(event['scope'] == 'roles' and event['subjects'] == ['systems'] for event in events))

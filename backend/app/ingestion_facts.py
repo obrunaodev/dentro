@@ -9,6 +9,7 @@ from .ingestion_fact_policy import fact_policy, fact_policy_is_current
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
 from .ingestion_role_facts import extract_role_facts
+from .ingestion_role_tables import vacancy_rows
 from .ingestion_routes import RouteChanged, guard_routes
 from .ingestion_storage import encode, identifier, transaction
 from .ingestion_units import isolated_act_pages
@@ -125,7 +126,8 @@ def _page_facts(document, page, reference, states, published, unit):
             role['evidence'] = {field: [{**proof, **location} for proof in proofs] for field, proofs in role['evidence'].items()}
         for event in events:
             event['evidence'] = [{**proof, **location} for proof in event['evidence']]
-    return {'digest': document['sha256'], 'roles': roles, 'events': events}
+    _, table_issues = vacancy_rows(page)
+    return {'digest': document['sha256'], 'roles': roles, 'events': events, 'table_issues': table_issues}
 
 
 def _acknowledge(db, job, current, pending, policy_version):

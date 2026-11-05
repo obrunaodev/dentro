@@ -5,6 +5,7 @@ import re
 from collectors.banks import normalized, public_url
 from .evidence_text import employment_passages, governing_regime, workplace_locations
 from .ingestion_storage import identity
+from .ingestion_role_tables import vacancy_rows
 
 
 def extract_role_facts(document, reference, states):
@@ -33,6 +34,13 @@ def extract_role_facts(document, reference, states):
                 or page.get('validation', {}).get('accepted') is not True):
             raise ValueError('Role facts require accepted bounded physical pages')
         roles.extend(_page_roles(document, page, pattern, states))
+        rows, _ = vacancy_rows(page)
+        for row in rows:
+            fields = row['fields']
+            title = _title_field(fields['title']) + (' — ' + _title_field(fields['specialty']) if fields['specialty'] else '')
+            if pattern.search(normalized(title)):
+                facts = 'Regime ' + fields['regime'] + '\nLocal de trabalho: ' + fields['workplace']
+                roles.append(_role(document, page, title, row['passage'], states, facts, row['locator']))
     return roles
 
 
@@ -69,12 +77,14 @@ def _title_field(value):
                     value, maxsplit=1)[0].strip(' |')
 
 
-def _role(document, page, title, section, states):
+def _role(document, page, title, section, states, facts=None, table_locator=None):
     citation = {'source_url': document['url'], 'sha256': document['sha256'], 'page': page['page'],
         'passage': section, 'text_sha256': hashlib.sha256(page['text'].encode()).hexdigest()}
     if 'unit_key' in document:
         citation['unit_key'] = document['unit_key']
-    passages = [{'passage': section, 'source_url': document['url'], 'page': page['page']}]
+    if table_locator is not None:
+        citation['table_locator'] = table_locator
+    passages = [{'passage': section if facts is None else facts, 'source_url': document['url'], 'page': page['page']}]
     framework = employment_passages(document, passages, normalized)
     statutory = bool(governing_regime(framework, normalized))
     celetista = any(re.search(r'\b(?:regime celetista|regime (?:da )?clt|regid[oa]s? pela clt)\b', normalized(value['passage'])) for value in framework)

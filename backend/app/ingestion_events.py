@@ -57,7 +57,11 @@ def _explicit_global(text):
 
 
 def _event_scope(text, roles):
+    # Vacancy headers describe the table, not a restriction on the following
+    # registration clause. Keep actual role/block clauses outside that table.
+    text = re.sub(r'(?m)^\s*\|.*\|\s*$', '', text)
     text = normalized(text)
+    text = re.sub(r'\b(?:quadro de cargos(?: e vagas)?|cargos e vagas|quadro de vagas|das vagas|vagas oferecidas)\b', '', text)
     if _explicit_global(text):
         return 'all', []
     limited = re.search(r'\b(?:cargos?|especialidades?|blocos?)\b', text)
