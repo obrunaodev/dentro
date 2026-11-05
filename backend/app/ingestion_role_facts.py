@@ -93,6 +93,7 @@ def _role(document, page, title, section, states, facts=None, table_locator=None
     block = re.search(r'(?im)^\s*bloco\s*[:–—-]\s*([\w.-]{1,100})', section)
     return {'id': 'role-' + identity({'title': normalized(title)}), 'title': title, 'is_it': True,
         'regime': regime, 'workplaces': [{'state': state, 'basis': 'explicit_role_workplace'} for state in places],
+        **({'regime_conflict': True} if statutory and celetista else {}),
         'block_id': block[1] if block is not None else None,
-        'evidence': {'title': [citation], 'is_it': [citation], 'regime': [citation] if regime is not None else [],
+        'evidence': {'title': [citation], 'is_it': [citation], 'regime': [citation] if statutory or celetista else [],
                      'workplaces': [citation] if places else []}}

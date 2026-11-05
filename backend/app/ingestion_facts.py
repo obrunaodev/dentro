@@ -2,9 +2,12 @@
 import json
 import hashlib
 import time
+from collectors.banks import normalized
 
 from .document_quality import POLICY_VERSION
 from .ingestion_events import extract_official_events
+from .evidence_text import opening_document
+from .ingestion_employment_facts import extract_employment_frameworks
 from .ingestion_fact_policy import fact_policy, fact_policy_is_current
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
@@ -34,6 +37,8 @@ def extract_page_facts(repo, job):
     with transaction(repo) as db:
         association, target = _context(db, job, association_id)
         document = immutable_input(db, association['resource_key'], target['semantic_generation'])['document']
+        document = {**document, 'owned_first_page': target['context']['unit_locator']['start']['page']
+                    if association['unit_key'] != 'whole' else 1}
         pages = _pending_pages(db, repo, association, document, policy['version'])
         if association['unit_key'] != 'whole':
             pages = _owned_act_pages(db, association, document, pages)
@@ -119,6 +124,7 @@ def _page_facts(document, page, reference, states, published, unit):
     owned = {**document, 'pages': [page], 'unit_key': unit}
     roles = extract_role_facts(owned, reference, states)
     events = extract_official_events(owned, roles, published_at=published)
+    frameworks = extract_employment_frameworks(owned)
     if unit != 'whole':
         location = {'text_sha256': page['text_sha256'], 'unit_text_sha256': hashlib.sha256(page['text'].encode()).hexdigest(),
                     'first_line': page['first_line'], 'last_line': page['last_line']}
@@ -126,8 +132,12 @@ def _page_facts(document, page, reference, states, published, unit):
             role['evidence'] = {field: [{**proof, **location} for proof in proofs] for field, proofs in role['evidence'].items()}
         for event in events:
             event['evidence'] = [{**proof, **location} for proof in event['evidence']]
+        for framework in frameworks:
+            framework['evidence'] = [{**proof, **location} for proof in framework['evidence']]
     _, table_issues = vacancy_rows(page)
-    return {'digest': document['sha256'], 'roles': roles, 'events': events, 'table_issues': table_issues}
+    return {'digest': document['sha256'], 'unit_key': unit, 'roles': roles, 'events': events, 'table_issues': table_issues,
+        'opening_notice': page['page'] == document.get('owned_first_page', 1) and opening_document(owned, normalized),
+        'employment_frameworks': frameworks}
 
 
 def _acknowledge(db, job, current, pending, policy_version):

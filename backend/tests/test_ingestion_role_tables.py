@@ -142,6 +142,31 @@ class RealVacancyTableTest(unittest.TestCase):
         self.assertEqual([role['title'] for role in roles], ['Analista de Sistemas I'])
         self.assertEqual(roles[0]['evidence']['title'][0]['table_locator']['format'], 'docling')
 
+    def test_real_opening_clause_supplies_the_later_table_regime(self):
+        from pypdf import PdfReader
+        from app.document_quality import page_quality
+        from app.evidence_text import opening_document
+        from app.ingestion_employment_facts import apply_document_frameworks, extract_employment_frameworks
+        from app.layout_engine import convert_pages
+        from collectors.banks import normalized
+        root = Path(__file__).resolve().parents[2]
+        path = root / 'tests/fixtures/collectors/emater_2026_base.pdf'
+        native = PdfReader(path)
+        pages = convert_pages(str(path), 1, 2)
+        for page in pages:
+            page['validation'] = page_quality(page, 'layout', {'text': native.pages[page['page'] - 1].extract_text()})
+            self.assertTrue(page['validation']['accepted'], page['validation'])
+        document = {'url': 'https://fixture.example.org/official-edital.pdf',
+            'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'pages': pages}
+        reference = json.loads((root / 'backend/reference_data/it_research.json').read_text())
+        roles = extract_role_facts(document, reference, [])
+        frameworks = extract_employment_frameworks(document)
+        reconciled = apply_document_frameworks(roles, [{'digest': document['sha256'], 'roles': roles,
+            'opening_notice': opening_document(document, normalized), 'employment_frameworks': frameworks}])
+        self.assertEqual([(role['title'], role['regime']) for role in reconciled], [('Analista de Sistemas I', 'clt')])
+        self.assertEqual(reconciled[0]['evidence']['regime'][0]['page'], 1)
+        self.assertIsNone(roles[0]['regime'])
+
 
 class TablePipelineAssertions:
     prepare = FactsAssertions.prepare

@@ -53,6 +53,8 @@ class RoleFactsTest(unittest.TestCase):
     def test_conflicting_regimes_remain_unknown(self):
         role, = self.extract('Quadro de cargos e vagas\nCargo: Analista de Informática\nRegime estatutário e regime celetista.')
         self.assertIsNone(role['regime'])
+        self.assertTrue(role['regime_conflict'])
+        self.assertTrue(role['evidence']['regime'])
 
     def test_later_syllabus_cannot_supply_employment_or_workplace(self):
         role, = self.extract('Quadro de cargos e vagas\nCargo: Analista de Informática\nConteúdo programático\nRegime celetista. Local de trabalho: AA.')

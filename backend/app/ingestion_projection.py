@@ -6,6 +6,7 @@ from datetime import datetime
 from .catalog_window import BRAZIL
 from .ingestion_fact_policy import fact_policy, fact_policy_is_current
 from .ingestion_employers import employer_evidence_current
+from .ingestion_employment_facts import apply_document_frameworks
 from .ingestion_lifecycle import currentness
 from .ingestion_permissions import require_resource_permission
 from .ingestion_record_context import evidence_context, require_record_context
@@ -149,7 +150,7 @@ def _merged_facts(facts):
         role['evidence'] = {field: list({encode(proof): proof for value in variants for proof in value['evidence'][field]}.values())
                             for field in role['evidence']}
         merged.append(role)
-    return merged, list(events.values())
+    return apply_document_frameworks(merged, facts), list(events.values())
 
 
 def _apply_projection(repo, job, previous, generation, context, inputs, roles, events, decision, clock, policy, employer_current):
