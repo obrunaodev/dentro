@@ -83,3 +83,17 @@ Failure behavior:
 - Full backup restoration is a separate disaster-recovery action; never run it automatically.
 - No Docker/NVIDIA/systemd/kernel changes, model loads, CUDA tests, dependency installs or
   remote uploads have been performed while preparing this local candidate.
+
+Durable launch after successful resume:
+  /home/iaia/dentro-compose up api preparation-worker
+
+Resume installs this private executable launcher only after captured workers have started.
+It embeds the exact preserved Compose chain and verified pinned image override, accepts
+only `up` plus explicitly named captured CPU services, and always supplies --no-deps,
+--no-build and --pull never. It refuses global up, arbitrary flags and GPU service names.
+An existing regular launcher is backed up privately with its mode and SHA before replacement;
+a restoration can overwrite only this installation's exact SHA, otherwise it fails closed.
+If no prior launcher existed, restoration retains this file as launcher-retained.disabled.
+This does not change .env image defaults. Plain `docker compose up` from an old checkout
+can still recreate old images; use the durable launcher for this deployment's CPU services.
+Docker restart policies continue to restore existing containers at reboot without recreation.

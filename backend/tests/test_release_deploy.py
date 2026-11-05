@@ -75,6 +75,64 @@ class DeploymentTest(unittest.TestCase):
                 item['State']['Pid'] = 0
         return observed, baseline, inactive
 
+    def test_launcher_allows_only_explicit_captured_cpu_up_without_shell(self):
+        command = ['docker', 'compose', '-p', 'dentro', '-f', '/private/pinned.yaml']
+        body = deploy.launcher_body(['api', 'preparation-worker'], command)
+        with patch('sys.argv', ['dentro-compose', 'up', 'preparation-worker']), patch.object(deploy.subprocess, 'run') as io:
+            exec(compile(body, '<launcher>', 'exec'), {})
+        io.assert_called_once_with(command + ['up', '-d', '--no-deps', '--no-build', '--pull', 'never', 'preparation-worker'], check=True)
+        for args in ([], ['up'], ['up', 'inference'], ['restart', 'api'], ['up', '--build']):
+            with patch('sys.argv', ['dentro-compose', *args]), patch.object(deploy.subprocess, 'run') as io:
+                with self.assertRaises(SystemExit):
+                    exec(compile(body, '<launcher>', 'exec'), {})
+                io.assert_not_called()
+        for services in (['inference'], ['api', 'api'], [{}]):
+            with self.assertRaises(ValueError):
+                deploy.launcher_body(services, command)
+
+    def test_launcher_install_retains_prior_file_and_restores_only_own_hash(self):
+        self.plan()
+        launcher = self.root / 'dentro-compose'
+        launcher.write_bytes(b'previous launcher')
+        launcher.chmod(0o750)
+        deploy.install_launcher(self.root, launcher)
+        self.assertEqual(launcher.stat().st_mode & 0o777, 0o700)
+        self.assertEqual((self.root / 'launcher-before.private').read_bytes(), b'previous launcher')
+        receipt = json.loads((self.root / 'launcher-installed.json').read_text())
+        self.assertEqual(receipt['sha256'], hashlib.sha256(launcher.read_bytes()).hexdigest())
+        installed = launcher.read_bytes()
+        launcher.write_bytes(b'external change')
+        with self.assertRaisesRegex(RuntimeError, 'Launcher changed'):
+            deploy.restore_launcher(self.root)
+        launcher.write_bytes(installed)
+        deploy.restore_launcher(self.root)
+        self.assertEqual(launcher.read_bytes(), b'previous launcher')
+        self.assertEqual(launcher.stat().st_mode & 0o777, 0o750)
+
+    def test_launcher_precheck_rejects_stale_temporary_and_final_verify_detects_drift(self):
+        self.plan()
+        launcher = self.root / 'dentro-compose'
+        temporary = self.root / 'dentro-compose.deploy.tmp'
+        temporary.write_bytes(b'stale input')
+        with self.assertRaisesRegex(RuntimeError, 'Launcher path'):
+            deploy.precheck_launcher(self.root, launcher)
+        temporary.rename(self.root / 'retained-stale-input')
+        deploy.precheck_launcher(self.root, launcher)
+        deploy.install_launcher(self.root, launcher)
+        deploy.verify_launcher(self.root)
+        launcher.write_bytes(b'changed')
+        with self.assertRaisesRegex(RuntimeError, 'Durable launcher differs'):
+            deploy.verify_launcher(self.root)
+
+    def test_new_launcher_rollback_retains_disabled_file_without_deleting(self):
+        self.plan()
+        launcher = self.root / 'dentro-compose'
+        deploy.install_launcher(self.root, launcher)
+        body = launcher.read_bytes()
+        deploy.restore_launcher(self.root)
+        self.assertFalse(launcher.exists())
+        self.assertEqual((self.root / 'launcher-retained.disabled').read_bytes(), body)
+
     def test_compose_replica_count_preserves_four_workers_and_rejects_drift(self):
         workers = []
         for index in range(1, 5):
@@ -307,7 +365,7 @@ class DeploymentTest(unittest.TestCase):
 
     def test_stop_requires_verified_full_backup_before_any_docker_change(self):
         self.plan()
-        with patch.object(deploy, 'run') as io:
+        with patch.object(deploy, 'precheck_launcher'), patch.object(deploy, 'run') as io:
             with self.assertRaises(FileNotFoundError):
                 deploy.stop(self.root)
         io.assert_not_called()

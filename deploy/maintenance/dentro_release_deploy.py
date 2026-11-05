@@ -387,6 +387,7 @@ def require_stage_prerequisites(root):
 def stop(root):
     if any((root / name).exists() for name in ('writers-stopped.json', 'schema-applied.json', 'staged-rollout.json', 'writers-resumed.json', 'rolled-back.json')):
         raise RuntimeError('Writer shutdown cannot replace an existing maintenance checkpoint')
+    precheck_launcher(root)
     verified_backup(root)
     if not (root / 'verified-images.json').is_file():
         raise RuntimeError('Verify candidate images before stopping writers')
@@ -447,8 +448,86 @@ def rollout(root, rollback=False):
         private(root / 'staged-rollout.json', {'revision': json.loads((root / 'plan.json').read_text())['revision'], 'at': int(time.time())})
     if rollback:
         verify(root, json.loads((root / 'plan.json').read_text())['revision'], rollback=True)
+        restore_launcher(root)
         private(root / 'rolled-back.json', {'at': int(time.time())})
     print(json.dumps({'rolled_out': 'legacy restored' if rollback else 'API/browser staged; writers remain stopped', 'rollback': rollback}), flush=True)
+
+
+def launcher_body(services, command):
+    if (not isinstance(services, list) or not services
+            or any(not isinstance(name, str) or re.fullmatch('[a-z][a-z0-9-]*', name) is None
+                   or name in ('inference', 'model', 'source-agent') for name in services) or len(set(services)) != len(services)
+            or not isinstance(command, list) or command[:2] != ['docker', 'compose']
+            or any(not isinstance(value, str) for value in command)):
+        raise ValueError('Launcher requires captured CPU services and the exact Compose command')
+    return ("#!/usr/bin/python3\nimport subprocess,sys\n"
+            + 'command=' + repr(command) + '\nallowed=' + repr(sorted(services)) + '\n'
+            + "args=sys.argv[1:]\n"
+            + "if len(args)<2 or args[0]!='up' or any(name not in allowed for name in args[1:]):\n"
+            + "    sys.exit('Use: dentro-compose up <explicit captured CPU services>; global up and GPU services are refused')\n"
+            + "subprocess.run(command+['up','-d','--no-deps','--no-build','--pull','never']+args[1:],check=True)\n").encode()
+
+
+def precheck_launcher(root, path=Path('/home/iaia/dentro-compose')):
+    if (path.is_symlink() or path.exists() and not path.is_file()
+            or not os.access(path.parent, os.W_OK)
+            or path.with_name(path.name + '.deploy.tmp').exists()
+            or (root / 'launcher-installed.json').exists()):
+        raise RuntimeError('Launcher path or installation checkpoint is not ready')
+    if path.exists():
+        path.read_bytes()
+
+
+def verify_launcher(root):
+    receipt = json.loads((root / 'launcher-installed.json').read_text())
+    path = Path(receipt['path'])
+    if path.is_symlink() or not path.is_file() or file_digest(path) != receipt['sha256']:
+        raise RuntimeError('Durable launcher differs from the installed release')
+
+
+def install_launcher(root, path=Path('/home/iaia/dentro-compose')):
+    precheck_launcher(root, path)
+    plan = json.loads((root / 'plan.json').read_text())
+    body = launcher_body(plan['services'], compose(root))
+    prior = None
+    if path.exists():
+        previous = path.read_bytes()
+        backup_path = root / 'launcher-before.private'
+        with backup_path.open('xb') as stream:
+            stream.write(previous)
+        backup_path.chmod(0o600)
+        prior = {'sha256': hashlib.sha256(previous).hexdigest(), 'mode': path.stat().st_mode & 0o777}
+    temporary = path.with_name(path.name + '.deploy.tmp')
+    with temporary.open('xb') as stream:
+        stream.write(body)
+    temporary.chmod(0o700)
+    os.replace(temporary, path)
+    private(root / 'launcher-installed.json', {'path': str(path), 'sha256': hashlib.sha256(body).hexdigest(), 'prior': prior})
+
+
+def restore_launcher(root):
+    receipt_path = root / 'launcher-installed.json'
+    if not receipt_path.exists():
+        return
+    receipt = json.loads(receipt_path.read_text())
+    path = Path(receipt['path'])
+    if path.is_symlink() or file_digest(path) != receipt['sha256']:
+        raise RuntimeError('Launcher changed after installation; refusing replacement')
+    prior = receipt['prior']
+    if prior is None:
+        disabled = root / 'launcher-retained.disabled'
+        if disabled.exists():
+            raise RuntimeError('Retained disabled launcher already exists')
+        os.replace(path, disabled)
+        return
+    backup_path = root / 'launcher-before.private'
+    if file_digest(backup_path) != prior['sha256']:
+        raise RuntimeError('Previous launcher backup differs')
+    temporary = path.with_name(path.name + '.rollback.tmp')
+    with temporary.open('xb') as stream:
+        stream.write(backup_path.read_bytes())
+    temporary.chmod(prior['mode'])
+    os.replace(temporary, path)
 
 
 def resume(root):
@@ -471,6 +550,7 @@ def resume(root):
     temporary = current.with_name('dentro-current.deploy.tmp')
     temporary.symlink_to(json.loads((root / 'plan.json').read_text())['release'])
     os.replace(temporary, current)
+    install_launcher(root)
 
 
 def verify(root, revision, rollback=False):
@@ -483,6 +563,8 @@ def verify(root, revision, rollback=False):
     before = json.loads((root / 'containers-before.private.json').read_text())
     after = {item['Name']: item for item in inventory()}
     resumed = rollback or (root / 'writers-resumed.json').exists()
+    if resumed and not rollback:
+        verify_launcher(root)
     expected_images = json.loads((root / 'verified-images.json').read_text())
     for item in before:
         current = after.get(item['Name'])
