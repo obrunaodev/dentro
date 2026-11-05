@@ -268,20 +268,10 @@ def unassociated_links(url, links, context):
     return list(result.values())
 
 
-def decode_html(body):
-    """Honor a supported declared charset, recording replacements for malformed source bytes."""
-    try:
-        return body.decode('utf-8'), False
-    except UnicodeDecodeError:
-        pass
-    declared = re.search(br'charset\s*=\s*[\"\']?([A-Za-z0-9_-]+)', body[:8192], re.I)
-    encoding = declared[1].decode('ascii').lower() if declared else 'utf-8'
-    if encoding not in ('utf-8', 'utf8', 'iso-8859-1', 'latin1', 'windows-1252', 'cp1252'):
-        encoding = 'utf-8'
-    try:
-        return body.decode(encoding), False
-    except UnicodeDecodeError:
-        return body.decode(encoding, errors='replace'), True
+def decode_html(body, evidence=None):
+    """Decode public HTML using supported byte-bound transport or rendering evidence."""
+    from .html_encoding import decode_html as decode
+    return decode(body, evidence)
 
 
 def _declared_organizer_links(parser):
