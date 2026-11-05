@@ -15,7 +15,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse, urlsplit, urlunsplit
 from urllib.request import HTTPCookieProcessor, HTTPRedirectHandler, Request, build_opener
 
-from .protocols import parse_html, parse_json, parse_spreadsheet, request_for
+from .protocols import parse_html, parse_json, parse_spreadsheet, permitted_listing, request_for
 from .transport import transport_url, PublicHTTPSHandler
 from .catalog_scope import CATALOG_YEARS, excluded_observation, outside_catalog_window
 
@@ -275,6 +275,24 @@ def _next_page(source, cursor, metadata):
     return {**following, 'page': cursor['page'] + step, **({'cursor_values': values} if values else {})}
 
 
+def _listing_response_url(source, requested, body):
+    observed = []
+    for name, field in (('http_evidence', 'final_url'), ('browser_evidence', 'url')):
+        if not hasattr(body, name):
+            continue
+        evidence = getattr(body, name)
+        # Bounded transport preserves rendered bodies with a browser receipt and empty HTTP metadata.
+        if name == 'http_evidence' and evidence == {} and hasattr(body, 'browser_evidence'):
+            continue
+        if (not isinstance(evidence, dict) or not isinstance(evidence.get(field), str)
+                or not permitted_listing(source, evidence[field])):
+            raise ValueError('Observed listing URL is outside the configured namespace or invalid')
+        observed.append(evidence[field])
+    if len(set(observed)) > 1:
+        raise ValueError('HTTP and browser listing locations disagree')
+    return observed[0] if observed else requested
+
+
 def _listing_page(source, current):
     request_cursor = {**current, 'from_date': current['start_date'], 'to_date': current['end_date']}
     if source['adapter'] == 'form':
@@ -289,7 +307,9 @@ def _listing_page(source, current):
         options['permission'] = {'roots': [root for root, _ in configured_publisher_roots(source)], 'exact': []}
     body = request_public(source, url, fetcher=fetch, data=data, headers=headers, **options)
     parser = {'html': parse_html, 'json': parse_json, 'spreadsheet': parse_spreadsheet}[source['adapter']]
-    parsed, metadata = parser(body, source, url)
+    observed = _listing_response_url(source, url, body)
+    parsed, metadata = parser(body, source, observed)
+    metadata['observed_url'] = observed
     return url, body, parsed, metadata
 
 
@@ -335,12 +355,15 @@ def _listing(source, result, cursor, page_limit):
                 raise
             failure = 'Página ' + str(current['page']) + ': ' + type(exc).__name__
             break
-        pages.append({'url': url, 'sha256': digest, 'archive_key': key, 'page': current['page'],
+        observed = metadata.get('observed_url', url)
+        pages.append({'url': observed, 'requested_url': url, 'sha256': digest, 'archive_key': key, 'page': current['page'],
                       'request_cursor': dict(current),
                       'observations': len(parsed), 'publisher_count': metadata.get('count'),
                       'publisher_total': metadata.get('total'), 'next_cursor': following})
         if hasattr(body, 'http_evidence'):
             pages[-1]['http_evidence'] = body.http_evidence
+        if hasattr(body, 'browser_evidence'):
+            pages[-1]['browser_evidence'] = body.browser_evidence
         if 'request_evidence' in metadata:
             pages[-1]['request_evidence'] = metadata['request_evidence']
         if typed:
@@ -356,7 +379,7 @@ def _listing(source, result, cursor, page_limit):
                             research_context=source.get('research_context', {}), geography=source['geography'],
                             jurisdiction_hint=source['jurisdiction'])
                 if 'record_key' in item:
-                    item['listing_evidence'] = {'url': url, 'archive_key': key, 'sha256': digest, 'page': current['page']}
+                    item['listing_evidence'] = {'url': observed, 'requested_url': url, 'archive_key': key, 'sha256': digest, 'page': current['page']}
                 observations.append(item)
                 seen.add(record_identity)
         if blocked:
