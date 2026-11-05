@@ -6,7 +6,7 @@ import re
 from html.parser import HTMLParser
 from urllib.parse import unquote, urljoin, urlsplit
 
-from .archive import validate_archive_key
+from .archive import read_public_archive, validate_archive_key
 from .auxiliary_api import at_pointer, qualify_script, validate_descriptor, _unique_object, _reject_nonfinite_constant
 from .banks import public_url
 from .browser_client import validated_capture
@@ -76,7 +76,7 @@ def captured_event_record(descriptor, original_page, script, dom, report, permis
     validate_descriptor(descriptor)
     qualify_script(descriptor, original_page, script)
     if (not isinstance(capture, dict) or not isinstance(report, dict) or not isinstance(dom, bytes) or not 1 <= len(dom) <= 5 * 1024 * 1024
-            or not isinstance(archives, dict) or set(archives) != {'dom', 'api'}
+            or not isinstance(archives, dict) or set(archives) != {'dom', 'api', 'shell', 'script'}
             or capture.get('event_url') != descriptor['endpoint_url']
             or capture.get('script_url') != descriptor['script']['url']
             or capture.get('script_sha256') != descriptor['script']['sha256']):
@@ -89,6 +89,8 @@ def captured_event_record(descriptor, original_page, script, dom, report, permis
             or browser.get('representation') != 'rendered_utf8' or browser.get('sha256') != dom_sha
             or browser.get('capture') != proof):
         raise ValueError('Canonical DOM lacks its matching actual browser capture receipt')
+    validate_archive_key(archives['shell'], descriptor['page_sha256'])
+    validate_archive_key(archives['script'], descriptor['script']['sha256'])
     validate_archive_key(archives['dom'], dom_sha)
     validate_archive_key(archives['api'], proof['event']['sha256'])
     title, variants = _variants(descriptor, raw)
@@ -112,7 +114,9 @@ def captured_event_record(descriptor, original_page, script, dom, report, permis
     auxiliary = {'kind': 'auxiliary_event', 'policy': 1, 'record_key': key, 'semantic_digest': semantic,
         'recipe_digest': digest(descriptor), 'descriptor': descriptor, 'capture_fingerprint': proof['fingerprint'],
         'api': {**{name: value for name, value in proof['event'].items() if name != 'body_base64'}, 'archive_key': archives['api']},
-        'script': proof['script']}
+        'script': proof['script'], 'capture_request': {'permission': permission, 'capture': capture},
+        'shell': {'archive_key': archives['shell'], 'http_evidence': original_page.http_evidence},
+        'original_script': {'archive_key': archives['script'], 'http_evidence': script.http_evidence}}
     receipt = {'url': descriptor['canonical_page_url'], 'requested_url': descriptor['canonical_page_url'],
         'sha256': dom_sha, 'archive_key': archives['dom'], 'encoding_evidence': encoding_evidence(dom),
         'auxiliary_proof': auxiliary}
@@ -135,8 +139,42 @@ def archive_captured_event(source, descriptor, original_page, script, dom, repor
     # the real aliases returned by the existing content-addressed archive writer.
     dom_sha = hashlib.sha256(dom).hexdigest()
     api_sha = report['event']['sha256']
-    pending = {'dom': source + '/' + dom_sha, 'api': source + '/' + api_sha}
+    pending = {'dom': source + '/' + dom_sha, 'api': source + '/' + api_sha,
+        'shell': source + '/' + hashlib.sha256(original_page).hexdigest(),
+        'script': source + '/' + hashlib.sha256(script).hexdigest()}
     captured_event_record(descriptor, original_page, script, dom, report, permission, capture, pending)
     raw = base64.b64decode(report['event']['body_base64'], validate=True)
-    archives = {'dom': archive_response(source, dom, dom_sha), 'api': archive_response(source, raw, api_sha)}
+    archives = {'dom': archive_response(source, dom, dom_sha), 'api': archive_response(source, raw, api_sha),
+        'shell': archive_response(source, original_page, hashlib.sha256(original_page).hexdigest()),
+        'script': archive_response(source, script, hashlib.sha256(script).hexdigest())}
     return captured_event_record(descriptor, original_page, script, dom, report, permission, capture, archives)
+
+
+def replay_auxiliary_record(record):
+    """Rebuild a captured event from all four immutable original objects before authority use."""
+    from .browser_client import RenderedBody
+    from .http_cache import _ResponseBody
+    if not isinstance(record, dict) or not isinstance(record.get('listing_evidence'), dict):
+        raise ValueError('Auxiliary replay requires its original listing receipt')
+    receipt = record['listing_evidence']
+    proof = receipt.get('auxiliary_proof')
+    if not isinstance(proof, dict) or proof.get('kind') != 'auxiliary_event' or proof.get('policy') != 1:
+        raise ValueError('Unsupported auxiliary replay proof')
+    descriptor = validate_descriptor(proof['descriptor'])
+    _, shell_raw = read_public_archive(proof['shell']['archive_key'], descriptor['page_sha256'], 2 * 1024 * 1024)
+    _, script_raw = read_public_archive(proof['original_script']['archive_key'], descriptor['script']['sha256'], 2 * 1024 * 1024)
+    _, dom_raw = read_public_archive(receipt['archive_key'], receipt['sha256'], 5 * 1024 * 1024)
+    _, api_raw = read_public_archive(proof['api']['archive_key'], proof['api']['sha256'], 1024 * 1024)
+    report = {'fingerprint': proof['capture_fingerprint'], 'script': proof['script'],
+        'event': {**{key: value for key, value in proof['api'].items() if key != 'archive_key'},
+                  'body_base64': base64.b64encode(api_raw).decode()}}
+    dom = RenderedBody(dom_raw, {'url': receipt['url'], 'representation': 'rendered_utf8',
+        'sha256': receipt['sha256'], 'capture': report})
+    archives = {'dom': receipt['archive_key'], 'api': proof['api']['archive_key'],
+        'shell': proof['shell']['archive_key'], 'script': proof['original_script']['archive_key']}
+    actual, page = captured_event_record(descriptor, _ResponseBody(shell_raw, proof['shell']['http_evidence']),
+        _ResponseBody(script_raw, proof['original_script']['http_evidence']), dom, report,
+        proof['capture_request']['permission'], proof['capture_request']['capture'], archives)
+    if actual != record:
+        raise ValueError('Auxiliary record differs from its immutable original DOM/API evidence')
+    return actual, page

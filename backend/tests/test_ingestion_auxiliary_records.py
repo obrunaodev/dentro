@@ -9,7 +9,7 @@ import unittest
 import tempfile
 from unittest.mock import patch
 
-from collectors.auxiliary_event_records import archive_captured_event, captured_event_record
+from collectors.auxiliary_event_records import archive_captured_event, captured_event_record, replay_auxiliary_record
 from collectors.browser_client import RenderedBody
 from test_ingestion_auxiliary_api import recipe
 
@@ -22,7 +22,8 @@ def original_capture():
     report = artifact['capture']
     dom = RenderedBody(raw, {'url': descriptor['canonical_page_url'], 'representation': 'rendered_utf8',
         'sha256': hashlib.sha256(raw).hexdigest(), 'capture': report})
-    archives = {'dom': 'auxiliary/' + hashlib.sha256(dom).hexdigest(), 'api': 'auxiliary/' + report['event']['sha256']}
+    archives = {'dom': 'auxiliary/' + hashlib.sha256(dom).hexdigest(), 'api': 'auxiliary/' + report['event']['sha256'],
+                'shell': 'auxiliary/' + hashlib.sha256(page).hexdigest(), 'script': 'auxiliary/' + hashlib.sha256(script).hexdigest()}
     args = [descriptor, page, script, dom, report, artifact['request']['permission'], artifact['request']['capture'], archives]
     return args, artifact
 
@@ -55,7 +56,15 @@ class AuxiliaryRecordTest(unittest.TestCase):
             _, raw = read_public_archive(api['archive_key'], api['sha256'], 1024 * 1024)
             self.assertEqual(dom, args[3])
             self.assertEqual(raw, base64.b64decode(args[4]['event']['body_base64']))
-            self.assertEqual(len(list((Path(directory) / '.objects').glob('[a-f0-9]' * 64))), 2)
+            self.assertEqual(len(list((Path(directory) / '.objects').glob('[a-f0-9]' * 64))), 4)
+            self.assertEqual(replay_auxiliary_record(first[0]), first)
+            altered = copy.deepcopy(first[0])
+            altered['observed_links'][0]['url'] = 'https://other.example.org/wrong.pdf'
+            with self.assertRaisesRegex(ValueError, 'immutable original'):
+                replay_auxiliary_record(altered)
+            (Path(directory) / first[0]['listing_evidence']['auxiliary_proof']['original_script']['archive_key']).write_bytes(b'changed script')
+            with self.assertRaisesRegex(ValueError, 'integrity mismatch'):
+                replay_auxiliary_record(first[0])
 
     def test_changed_dom_missing_duplicate_or_mismatched_anchor_is_not_guessed(self):
         args, _ = original_capture()

@@ -52,7 +52,8 @@ def fixture(entry):
     body = b'<html><a href="/docs/opening.pdf">Edital de abertura</a></html>'
     dom = RenderedBody(body, {'url': url, 'representation': 'rendered_utf8', 'sha256': hashlib.sha256(body).hexdigest(), 'capture': report})
     return captured_event_record(descriptor, page, script, dom, report, permission, spec,
-        {'dom': 'auxiliary/' + hashlib.sha256(dom).hexdigest(), 'api': 'auxiliary/' + hashlib.sha256(raw).hexdigest()})
+        {'dom': 'auxiliary/' + hashlib.sha256(dom).hexdigest(), 'api': 'auxiliary/' + hashlib.sha256(raw).hexdigest(),
+         'shell': 'auxiliary/' + hashlib.sha256(page).hexdigest(), 'script': 'auxiliary/' + hashlib.sha256(script).hexdigest()})
 
 
 class AuxiliaryHeadTest(auxiliary.AuxiliaryParentTest):
