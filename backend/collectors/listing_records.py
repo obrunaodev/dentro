@@ -84,18 +84,22 @@ def _value(node, selector):
 
 def validate_record_reader(config):
     """Validate structural selectors and reject executable or ambiguous reader configuration."""
-    if not isinstance(config, dict) or set(config) - {'record', 'fields', 'link', 'id_attribute', 'kind', 'end', 'empty'}:
+    if not isinstance(config, dict) or set(config) - {'record', 'fields', 'link', 'self_link', 'id_attribute', 'kind', 'end', 'empty'}:
         raise ValueError('Invalid record reader configuration')
-    if not {'record', 'link'} <= config.keys() or config.get('kind', 'unresolved') not in KINDS:
+    if 'self_link' in config and type(config['self_link']) is not bool:
+        raise ValueError('Invalid single-page record flag')
+    self_link = config.get('self_link') is True
+    if (not {'record'} <= config.keys() or not self_link and 'link' not in config
+            or config.get('kind', 'unresolved') not in KINDS):
         raise ValueError('Record reader needs a record boundary and primary link')
     fields = config.get('fields', {})
     if not isinstance(fields, dict) or set(fields) - {'title', 'institution', 'published_at', 'notice_id', 'status_text',
             'institution_id', 'jurisdiction', 'branch', 'state', 'municipality_id', 'publisher_role', 'original_published_at'}:
         raise ValueError('Invalid record metadata fields')
-    selectors = [config['record'], config['link'], *fields.values()]
+    if self_link and ('link' in config or 'title' not in fields or config.get('kind', 'unresolved') not in ('contest_candidate', 'unresolved')):
+        raise ValueError('Single-page records require an explicit title and no primary link selector')
+    selectors = [config['record'], *fields.values()] + ([config['link']] if 'link' in config else [])
     selectors += [config[key] for key in ('end', 'empty') if key in config]
-    if any('attribute' in config[key] for key in ('record', 'link', 'end', 'empty') if key in config):
-        raise ValueError('Listing boundaries must match elements, not field values')
     for selector in selectors:
         if not isinstance(selector, dict) or not selector or set(selector) - {'tag', 'class', 'id', 'attribute'}:
             raise ValueError('Invalid listing structural selector')
@@ -104,7 +108,9 @@ def validate_record_reader(config):
                 raise ValueError('Invalid listing selector value')
             if key in ('tag', 'attribute') and not re.fullmatch('[a-z][a-z0-9:_-]*', value):
                 raise ValueError('Invalid listing element or attribute name')
-    if not set(config['record']) & {'tag', 'class', 'id'} or not set(config['link']) & {'tag', 'class', 'id'}:
+    if any('attribute' in config[key] for key in ('record', 'link', 'end', 'empty') if key in config):
+        raise ValueError('Listing boundaries must match elements, not field values')
+    if not set(config['record']) & {'tag', 'class', 'id'} or not self_link and not set(config['link']) & {'tag', 'class', 'id'}:
         raise ValueError('Records and links need explicit structural boundaries')
     if 'id_attribute' in config and (not isinstance(config['id_attribute'], str)
             or not re.fullmatch('[a-z][a-z0-9:_-]*', config['id_attribute'])):
@@ -113,12 +119,12 @@ def validate_record_reader(config):
 
 def _record(node, config, url):
     fields = {key: _value(node, selector) for key, selector in config.get('fields', {}).items()}
-    primary = _value(node, {**config['link'], 'attribute': 'href'})
+    primary = url if config.get('self_link') is True else _value(node, {**config['link'], 'attribute': 'href'})
     if primary is None:
         raise ValueError('Configured listing record has no primary link')
     target = urljoin(url, primary)
     title = fields.get('title')
-    if title is None:
+    if title is None and config.get('self_link') is not True:
         title = _value(node, config['link'])
     if title is None:
         raise ValueError('Configured listing record has no title')
@@ -172,6 +178,8 @@ def parse_record_listing(body, source, url):
         raise ValueError('Configured listing body is ambiguous')
     nodes = [item for root in roots for item in elements(root)]
     containers = [item for item in nodes if _matches(item, config['record'])]
+    if config.get('self_link') is True and len(containers) != 1:
+        raise ValueError('Single-page reader requires exactly one content record')
     if any(any(_matches(child, config['record']) for child in list(elements(item))[1:]) for item in containers):
         raise ValueError('Nested listing record boundaries are ambiguous')
     records = [_record(item, config, url) for item in containers]
@@ -183,7 +191,9 @@ def parse_record_listing(body, source, url):
                   and 'next' in item.attrs.get('rel', '').split() and item.attrs.get('href')]
     if len(set(next_links)) > 1 or any(not permitted_listing(source, link) for link in next_links):
         raise ValueError('Ambiguous or unauthorized listing continuation')
-    terminal = any(_matches(item, config['end']) for item in nodes) if 'end' in config else False
+    terminal = config.get('self_link') is True
+    if 'end' in config:
+        terminal |= any(_matches(item, config['end']) for item in nodes)
     empty = any(_matches(item, config['empty']) for item in nodes) if 'empty' in config else False
     if empty and records or terminal and next_links:
         raise ValueError('Listing terminal evidence contradicts its records or continuation')

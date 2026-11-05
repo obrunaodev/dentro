@@ -324,6 +324,38 @@ class OrganizerAssertions:
         set_route(self.repo, 'source:' + self.source, 'v2', 2, {'reason': 'isolated explicit resume'})
         self.assertEqual(len(dispatch_organizer_refreshes(self.repo, {self.source})), 1)
 
+    def test_single_page_organizer_reader_reuses_its_listing_archive_for_document_inventory(self):
+        from app.ingestion_listing import request_listing, enumerate_listing
+        self.institution_link()
+        self.organizer()
+        entry = SourceRegistry(self.repo).get(self.source)
+        entry['definition'].update(adapter='html', url=TARGET, path_prefix='/concursos/one', config={
+            'listing_tag': 'main', 'document': {'html_tag': 'main'}, 'record_reader': {'self_link': True,
+                'record': {'tag': 'main'}, 'kind': 'contest_candidate', 'fields': {'title': {'tag': 'h1'}}}})
+        SourceRegistry(self.repo).revise(entry, entry['revision'], 'synthetic finite organizer reader')
+        self.entry = SourceRegistry(self.repo).get(self.source)
+        with transaction(self.repo) as db:
+            validate_reader_result(db, self.entry, {'status': 'sample_validated', 'enumeration_verified': True})
+        request_listing(self.repo, self.source, {**self.entry['definition'], 'registry_id': self.source})
+        page = b'<main><h1>Concurso publico - Edital 01/2026</h1><a href="https://storage.example.org/one.pdf">Edital</a></main>'
+        with patch('collectors.sources.fetch', return_value=page) as listing_transport:
+            enumerate_listing(self.repo, self.queue.claim(['ingestion_listing']))
+        self.assertEqual(listing_transport.call_count, 1)
+        self.assertEqual(admit_record(self.repo, self.queue.claim(['ingestion_admission'])).outcome, 'admitted')
+        with patch('app.ingestion_inspection.fetch', side_effect=AssertionError('The verified listing archive must be reused')):
+            self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_inspection']), '/unused/catalog.json'), 'awaiting_inspection_cpu')
+        self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_inspection_cpu']), '/unused/catalog.json'), 'inspection_verified')
+        admit_record(self.repo, self.queue.claim(['ingestion_admission']))
+        self.assertEqual(self.scan(), 'container_complete')
+        with self.repo.connection() as db:
+            budget = json.loads(db.execute('SELECT budget FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()[0])
+            self.assertEqual(budget['page_fetches'], 0)
+            self.assertEqual(budget['active_seconds'], 30)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_resource_grants').fetchone()[0], 1)
+            coverage = json.loads(db.execute('SELECT payload FROM ingestion_coverage WHERE channel_id=?', (self.entry['reader']['channel_id'],)).fetchone()[0])
+            self.assertEqual(coverage['inventory_kind'], 'concurso_page')
+            self.assertFalse(coverage['national_coverage_verified'])
+
 
 class OrganizerSqliteTest(OrganizerAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp

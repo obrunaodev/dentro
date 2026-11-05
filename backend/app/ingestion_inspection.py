@@ -32,11 +32,13 @@ def inspect_candidate(repo, job):
 def _inspect_candidate(repo, job):
     context = record_context(repo, job)
     record, definition = context['record'], context['definition']
+    cached = (definition['config'].get('record_reader', {}).get('self_link') is True
+              and record['url'] == record.get('listing_evidence', {}).get('url'))
     selector = {key: value for key, value in definition['config'].get('document', {}).items()
                 if key in ('html_tag', 'html_class')}
     if (context['publisher']['kind'] not in ('institution', 'organizer') or definition['role'] != context['publisher']['kind']
             or not selector or record.get('unit_locator') is not None
-            or record['url'] == record.get('listing_evidence', {}).get('url')
+            or record['url'] == record.get('listing_evidence', {}).get('url') and not cached
             or not permitted_listing(definition, record['url'])):
         return _finish(repo, job, context, 'inspection_requires_scoped_institution_page')
     if context['publisher']['kind'] == 'organizer':
@@ -45,7 +47,7 @@ def _inspect_candidate(repo, job):
             allowed = organizer_inspection_allowed(db, context['publisher'], record)
         if not allowed:
             return _finish(repo, job, context, 'organizer_contest_relationship_unconfirmed')
-    budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'page_fetches': 1, 'depth': 1})
+    budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'depth': 1, **({} if cached else {'page_fetches': 1})})
     if not budget['allowed']:
         return _finish(repo, job, context, budget['reason'])
     permission = {'roots': [], 'exact': [record['url']]}
@@ -53,11 +55,7 @@ def _inspect_candidate(repo, job):
     if session is not None and permitted_listing(definition, session['url']):
         permission['exact'].append(session['url'])
     try:
-        body = request_public(definition, record['url'], fetcher=fetch, permission=permission, limit=LIMIT, timeout=20)
-        if not isinstance(body, bytes) or not 1 <= len(body) <= LIMIT:
-            raise ValueError('Inspection response exceeds the HTML boundary')
-        digest = hashlib.sha256(body).hexdigest()
-        archive = archive_response('inspection_pages', body, digest)
+        digest, archive = _inspection_bytes(context, permission, cached)
     except (OSError, URLError, ValueError) as error:
         if job['attempts'] >= job['max_attempts']:
             return _finish(repo, job, context, 'inspection_page_fetch_failed')
@@ -74,6 +72,18 @@ def _inspect_candidate(repo, job):
         verify_lease(db, job)
         _requeue(db, job, 'ingestion_inspection_cpu')
     return Acknowledged('awaiting_inspection_cpu')
+
+
+def _inspection_bytes(context, permission, cached):
+    if cached:
+        receipt = context['record']['listing_evidence']
+        read_public_archive(receipt['archive_key'], receipt['sha256'], LIMIT)
+        return receipt['sha256'], receipt['archive_key']
+    body = request_public(context['definition'], context['record']['url'], fetcher=fetch, permission=permission, limit=LIMIT, timeout=20)
+    if not isinstance(body, bytes) or not 1 <= len(body) <= LIMIT:
+        raise ValueError('Inspection response exceeds the HTML boundary')
+    digest = hashlib.sha256(body).hexdigest()
+    return digest, archive_response('inspection_pages', body, digest)
 
 
 def inspect_candidate_cpu(repo, job):
