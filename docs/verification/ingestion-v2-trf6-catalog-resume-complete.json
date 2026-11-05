@@ -1,0 +1,93 @@
+{
+  "purpose": "Completed isolated catalog-only checkpoint/restore/resume on retained original official TRF6-input cohort; preliminary content only",
+  "commit": "50f11e599c20f45fad51fd81230c448c988f025c",
+  "clone_oid": 2631810,
+  "schema": 36,
+  "runner_sha256": "2075349672b9b9b635ce2f20fac6f98839d26928fee377bfecd1fc5ecc50074f",
+  "shell_sha256": "f59c7a6d42496475a2e479a7f1b32fad728af0dde0f63b2c21ed7a4e8637bbfb",
+  "exit_code": 0,
+  "actual_complete_receipt_sha256": "08a4fe54c5469a5c99c5657c1131b1c66101cc1f903b0f010b2a853424bf810d",
+  "actual_receipt_sanitized": {
+    "commit": "50f11e599c20f45fad51fd81230c448c988f025c",
+    "phase": "catalog-only resume of preserved failed official cohort",
+    "previous_run_still_failed": true,
+    "catalog_rehearsal": {
+      "decision": {
+        "evidence": [],
+        "inclusion": "preliminary",
+        "profile_analysis_allowed": false,
+        "reason": "eligibility_or_schedule_unconfirmed",
+        "role_ids": [],
+        "stage": "unknown",
+        "unknown_fields": [
+          "it_roles",
+          "regime",
+          "workplace"
+        ]
+      },
+      "checkpoint": {
+        "checkpoint_id": "official-trf6",
+        "captured": 1
+      },
+      "restore": {
+        "checkpoint_id": "official-trf6",
+        "revision": 173,
+        "publication": "pending"
+      },
+      "resume": {
+        "checkpoint_id": "official-trf6",
+        "projections_requested": 1
+      },
+      "retained_facts_without_extraction": true,
+      "real_published_v2_content_rollback": false
+    },
+    "all_original_table_signatures_preserved": true,
+    "archive_samples": {
+      "sample_count": 16,
+      "ordered_digest_signature": "6b03038c0c8ce3a99f6b1520411742167c5e3471be0494df37f7001587706c3a",
+      "all_archives_checked": false
+    },
+    "new_download_or_extraction": false,
+    "real_published_v2_content_rollback_verified": false,
+    "production_modified": false,
+    "claimed_catalog_job_counts": {
+      "ingestion_project": 4,
+      "catalog_publish": 2
+    }
+  },
+  "worker_outcomes": [
+    {
+      "kind": "ingestion_project",
+      "outcome": "workspace_projected"
+    },
+    {
+      "kind": "ingestion_project",
+      "outcome": "workspace_projected"
+    },
+    {
+      "kind": "ingestion_project",
+      "outcome": "workspace_projected"
+    },
+    {
+      "kind": "catalog_publish",
+      "outcome": "succeeded"
+    }
+  ],
+  "actual_held_worker_fences": {
+    "projection": "superseded",
+    "catalog_publication": "superseded"
+  },
+  "limitations": [
+    "The original full official-input rehearsal still failed its incorrect shared-cache-count guard.",
+    "The first catalog-only continuation still failed its SQL placeholder guard before catalog work.",
+    "This separate approved continuation completed after a separate successful read-only preflight.",
+    "The real TRF6 cohort remained preliminary; no verified active/current concurso was fabricated or publicly listed.",
+    "No real published-v2-content rollback was proved because this cohort was not confirmed active published content.",
+    "No full PDF, all-publication, nationwide source or five-year coverage claim is made."
+  ],
+  "preceding_receipts": [
+    "ingestion-v2-trf6-populated-partial-rehearsal.json",
+    "ingestion-v2-trf6-catalog-resume-failed.json",
+    "ingestion-v2-trf6-catalog-preflight.json"
+  ]
+}
