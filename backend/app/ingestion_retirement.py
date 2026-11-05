@@ -71,11 +71,13 @@ def _retire_batch(db, key, predicate, args, reason, limit, now):
         ") AND state IN ('queued','running','dead') AND id>? ORDER BY id LIMIT ?" + suffix,
         (*args, migration['cursor'], limit)).fetchall()
     counts = json.loads(migration['counts'])
+    manifest = [(key, row['id'], encode(dict(row)), reason, now) for row in rows]
+    # Keep the same bounded transaction and locks, while pipelining database writes
+    # instead of waiting for two individual round trips for every legacy queue row.
+    db.executemany('INSERT INTO ingestion_retired_jobs VALUES (?,?,?,?,?)', manifest)
+    db.executemany("""UPDATE worker_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,
+        last_error=?,updated_at=? WHERE id=?""", [(reason, now, row['id']) for row in rows])
     for row in rows:
-        db.execute('INSERT INTO ingestion_retired_jobs VALUES (?,?,?,?,?)',
-                   (key, row['id'], encode(dict(row)), reason, now))
-        db.execute("""UPDATE worker_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,
-            last_error=?,updated_at=? WHERE id=?""", (reason, now, row['id']))
         counts[row['kind']] = counts.get(row['kind'], 0) + 1
     cursor = rows[-1]['id'] if rows else migration['cursor']
     db.execute('UPDATE ingestion_migrations SET cursor=?,counts=?,updated_at=? WHERE id=?',

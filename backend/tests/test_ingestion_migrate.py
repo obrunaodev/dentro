@@ -170,6 +170,29 @@ class IngestionMigrationTest(unittest.TestCase):
             db.execute("UPDATE worker_jobs SET payload='{}' WHERE id=?", (keys[1],))
         self.assertEqual(sum(retire_jobs(self.repo, 'fixture', 'maintenance')['counts'].values()), 2)
 
+    def test_cancellation_failure_rolls_back_the_entire_inserted_manifest(self):
+        queue = JobQueue(self.repo)
+        for number in range(3):
+            queue.enqueue('document_links', 'link-' + str(number), {'record': number})
+        for domain in ('shared-resources', 'catalog-publication'):
+            set_route(self.repo, domain, 'paused', 0, {'reason': 'pause'})
+        with self.repo.connection() as db:
+            if hasattr(db, 'raw'):
+                db.execute('''CREATE FUNCTION reject_retirement_fixture() RETURNS trigger LANGUAGE plpgsql AS $$
+                    BEGIN IF NEW.state='cancelled' THEN RAISE EXCEPTION 'Fixture cancellation failure'; END IF;
+                    RETURN NEW; END $$''')
+                db.execute('''CREATE TRIGGER reject_retirement_fixture BEFORE UPDATE ON worker_jobs
+                    FOR EACH ROW EXECUTE FUNCTION reject_retirement_fixture()''')
+            else:
+                db.execute('''CREATE TRIGGER reject_retirement_fixture BEFORE UPDATE ON worker_jobs
+                    WHEN NEW.state='cancelled' BEGIN SELECT RAISE(ABORT,'Fixture cancellation failure'); END''')
+        with self.assertRaisesRegex(Exception, 'Fixture cancellation failure'):
+            retire_jobs(self.repo, 'fixture', 'maintenance')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_retired_jobs').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_migrations').fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE state='queued'").fetchone()[0], 3)
+
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
 class IngestionMigrationPostgresTest(IngestionMigrationTest):

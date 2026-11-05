@@ -1,0 +1,42 @@
+{
+  "runs": [
+    {
+      "implementation": "baseline",
+      "jobs": 1000,
+      "seconds": 0.321
+    },
+    {
+      "implementation": "bulk",
+      "jobs": 1000,
+      "seconds": 0.0692
+    },
+    {
+      "implementation": "bulk",
+      "jobs": 1000,
+      "seconds": 0.074
+    },
+    {
+      "implementation": "baseline",
+      "jobs": 1000,
+      "seconds": 0.2478
+    },
+    {
+      "implementation": "baseline",
+      "jobs": 1000,
+      "seconds": 0.2452
+    },
+    {
+      "implementation": "bulk",
+      "jobs": 1000,
+      "seconds": 0.0659
+    }
+  ],
+  "median_seconds": {
+    "baseline": 0.2478,
+    "bulk": 0.0692
+  },
+  "scope": "Local PostgreSQL fixture; six fresh schemas; 1000 jobs per measured batch; concurrent regression activity",
+  "baseline_commit": "ee7d20a",
+  "candidate_change": "Pipelined executemany for retirement manifest and cancellation",
+  "production_throughput_claim": false
+}
