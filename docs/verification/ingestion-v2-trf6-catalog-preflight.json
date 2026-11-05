@@ -1,0 +1,26 @@
+{
+  "purpose": "Actual read-only all-guards preflight before separately authorized isolated TRF6 catalog-only continuation",
+  "commit": "50f11e599c20f45fad51fd81230c448c988f025c",
+  "runner_sha256": "2075349672b9b9b635ce2f20fac6f98839d26928fee377bfecd1fc5ecc50074f",
+  "shell_sha256": "f59c7a6d42496475a2e479a7f1b32fad728af0dde0f63b2c21ed7a4e8637bbfb",
+  "exit_code": 0,
+  "actual_receipt": {
+    "phase": "preflight_only",
+    "clone_oid": 2631810,
+    "schema": 36,
+    "all_original_table_signatures_preserved": true,
+    "archive_samples": {
+      "sample_count": 16,
+      "ordered_digest_signature": "6b03038c0c8ce3a99f6b1520411742167c5e3471be0494df37f7001587706c3a",
+      "all_archives_checked": false
+    },
+    "all_exact_cohort_guards_passed": true,
+    "database_writes": false,
+    "business_handlers_run": false,
+    "rehearsal_complete": false
+  },
+  "actual_receipt_sha256": "8e886c4e6fc9b0223b41c0f093d4adfc7b7b485fc55a0a86836267b4d7e49f75",
+  "production_modified": false,
+  "original_source_database_modified": false,
+  "published_v2_rollback_verified": false
+}
