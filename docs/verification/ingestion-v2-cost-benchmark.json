@@ -1,0 +1,106 @@
+{
+  "benchmark": "ingestion_v2_archived_queue_native_replay",
+  "scope": "Current-engine eager versus deferred reconciliation, not historical legacy. Recall measures explicit fixture notice tokens, not full catalog publication. Archive replay performs no network requests. Fixture creation is outside timings.",
+  "cpu_scope": "Client Python process and bounded native-extraction subprocess CPU; database-server CPU is not included.",
+  "limitations": [
+    "No historical legacy crawler measurement is available; both strategies execute the current engine.",
+    "Candidate recall is an explicit notice token extracted from the synthetic archived PDF fixture, not end-to-end catalog recall.",
+    "No HTTP requests are performed. archive_bytes measures replayed input bytes, not network transfer.",
+    "The benchmark does not measure source discovery completeness, GPU performance, table interpretation or overall production ETA.",
+    "Timings are a single local Docker run per strategy and include no universal performance guarantee."
+  ],
+  "commands": {
+    "sqlite": "python -m unittest test_ingestion_cost_benchmark.ArchivedReplaySqliteTest -q",
+    "postgres": "python -m unittest test_ingestion_cost_benchmark.ArchivedReplayPostgresTest -q"
+  },
+  "results": {
+    "sqlite": {
+      "eager_current_engine": {
+        "network_requests": 0,
+        "network_bytes": 0,
+        "archive_observations": 100,
+        "archive_bytes": 95490,
+        "native_extractions": 100,
+        "reconciliations": 100,
+        "provenance_edges": 10000,
+        "association_rows": 1,
+        "retained_raw_revisions": 100,
+        "queue_rows": 1,
+        "fixture_candidate_recall": 1.0,
+        "fixture_candidate_ids": [
+          "01/2026"
+        ],
+        "cpu_seconds": 17.90786,
+        "wall_seconds": 19.89800763400126
+      },
+      "coalesced_current_engine": {
+        "network_requests": 0,
+        "network_bytes": 0,
+        "archive_observations": 100,
+        "archive_bytes": 95490,
+        "native_extractions": 1,
+        "reconciliations": 1,
+        "provenance_edges": 10000,
+        "association_rows": 1,
+        "retained_raw_revisions": 100,
+        "queue_rows": 1,
+        "fixture_candidate_recall": 1.0,
+        "fixture_candidate_ids": [
+          "01/2026"
+        ],
+        "cpu_seconds": 0.884525,
+        "wall_seconds": 1.3394841679983074
+      }
+    },
+    "postgres": {
+      "eager_current_engine": {
+        "network_requests": 0,
+        "network_bytes": 0,
+        "archive_observations": 100,
+        "archive_bytes": 95490,
+        "native_extractions": 100,
+        "reconciliations": 100,
+        "provenance_edges": 10000,
+        "association_rows": 1,
+        "retained_raw_revisions": 100,
+        "queue_rows": 1,
+        "fixture_candidate_recall": 1.0,
+        "fixture_candidate_ids": [
+          "01/2026"
+        ],
+        "cpu_seconds": 18.264478,
+        "wall_seconds": 25.259248136004317
+      },
+      "coalesced_current_engine": {
+        "network_requests": 0,
+        "network_bytes": 0,
+        "archive_observations": 100,
+        "archive_bytes": 95490,
+        "native_extractions": 1,
+        "reconciliations": 1,
+        "provenance_edges": 10000,
+        "association_rows": 1,
+        "retained_raw_revisions": 100,
+        "queue_rows": 1,
+        "fixture_candidate_recall": 1.0,
+        "fixture_candidate_ids": [
+          "01/2026"
+        ],
+        "cpu_seconds": 0.9668429999999972,
+        "wall_seconds": 3.567042085000139
+      }
+    }
+  },
+  "verification": {
+    "sqlite": "Ran 1 test in 23.300s \u2014 OK",
+    "postgres": "Ran 1 test in 30.164s \u2014 OK"
+  },
+  "incremental_scan_regression": {
+    "module": "backend/tests/test_ingestion_cost_benchmark.py",
+    "observation": "32 unchanged contextual links plus one new link take three processing turns after both a raw-only page change and a record revision; desired maximum is one turn. Current grants must retain the new evidence digest and record revision.",
+    "status": "Implemented and verified on SQLite and PostgreSQL.",
+    "after": "One turn for the new link after raw-only HTML change; one turn after the next record revision with no new links. Every retained grant references the current inspection digest, ordinal and record revision.",
+    "verification": "Ran 43 tests in 51.752s \u2014 OK (SQLite and PostgreSQL container reuse, existing container and incremental regression, including atomic pre-schema-32 handoff and stable metadata).",
+    "upgrade": "An unqualified partial scan retains its forensic decisions and attempts while an atomic handoff queues one independently qualified schema-32 scan; an injected acknowledgement failure rolls back the handoff."
+  }
+}

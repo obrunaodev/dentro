@@ -9,7 +9,8 @@ from .ingestion_inventory import TERMINAL, _document_priority, _retain_grant, _r
 from .ingestion_record_context import record_context, require_record_context
 from .ingestion_resources import register_resource
 from .ingestion_routes import RouteChanged, guard_routes
-from .ingestion_storage import canonical_workspace, encode, identity, transaction
+from .ingestion_storage import canonical_workspace, encode, identity, locked_row, transaction
+from .ingestion_container_reuse import container_signature, next_unseen_ordinal, prepare_link_reuse, qualified_scan_id
 from .job_queue import Acknowledged, JobQueue, verify_lease
 from .notice_details import canonical_notice_id
 
@@ -42,11 +43,16 @@ def request_container_inventory(db, repo, context, workspace, fence):
         return
     if 'links' not in inspected:
         return
+    signature = container_signature(context, workspace)
     scan = identity({'source': context['source_id'], 'record': context['record_key'],
-        'revision': context['record_revision'], 'digest': inspected['sha256']})
+        'revision': context['record_revision'], 'digest': inspected['sha256'], 'context': signature})
+    scan = qualified_scan_id(db, scan)
     db.execute("INSERT INTO ingestion_container_scans VALUES (?,?,?,?,?,?,0,'ready',?) ON CONFLICT DO NOTHING",
         (scan, workspace['id'], context['source_id'], context['record_key'], context['record_revision'],
          inspected['sha256'], int(time.time())))
+    db.execute('''INSERT INTO ingestion_container_contexts(scan_id,fingerprint,generation)
+        SELECT ?,?,COALESCE(MAX(generation),0)+1 FROM ingestion_container_contexts WHERE fingerprint=?
+        ON CONFLICT DO NOTHING''', (scan, signature, signature))
     state = db.execute('SELECT state FROM ingestion_container_scans WHERE id=?', (scan,)).fetchone()['state']
     if state == 'ready':
         JobQueue(repo).enqueue('ingestion_container', 'container_inventory:' + scan,
@@ -59,15 +65,23 @@ def scan_container(repo, job):
     inspected = context.get('inspection')
     if inspected is None or 'links' not in inspected:
         raise RouteChanged('Container content requires current verified inspection')
+    upgraded = _handoff_unqualified_scan(repo, job, context)
+    if upgraded is not None:
+        return upgraded
     for _ in range(16):
         with transaction(repo) as db:
             row, payload = _scan_state(db, job, context)
-            if row['cursor'] == len(inspected['links']):
+            fingerprint = container_signature(context, payload)
+            prepare_link_reuse(db, context, payload, row, fingerprint)
+            cursor = next_unseen_ordinal(db, row['id'], row['cursor'], len(inspected['links']))
+            if cursor == len(inspected['links']):
+                db.execute('UPDATE ingestion_container_scans SET cursor=? WHERE id=?', (cursor, row['id']))
                 break
             # Commit one resource before locking another, avoiding opposite-order shared-resource locks.
-            _retain_link(db, repo, context, payload, row['id'], row['cursor'], inspected['links'][row['cursor']])
-            db.execute('UPDATE ingestion_container_scans SET cursor=cursor+1,updated_at=? WHERE id=?',
-                       (int(time.time()), row['id']))
+            _retain_link(db, repo, context, payload, row['id'], cursor, inspected['links'][cursor])
+            cursor = next_unseen_ordinal(db, row['id'], cursor + 1, len(inspected['links']))
+            db.execute('UPDATE ingestion_container_scans SET cursor=?,updated_at=? WHERE id=?',
+                       (cursor, int(time.time()), row['id']))
             verify_lease(db, job)
     with transaction(repo) as db:
         row, _ = _scan_state(db, job, context)
@@ -82,7 +96,21 @@ def scan_container(repo, job):
     return Acknowledged('container_complete' if complete else 'container_continued')
 
 
-def _scan_state(db, job, context):
+def _handoff_unqualified_scan(repo, job, context):
+    with repo.connection() as db:
+        marker = db.execute('SELECT 1 FROM ingestion_container_contexts WHERE scan_id=?', (job['payload']['scan_id'],)).fetchone()
+    if marker is not None:
+        return None
+    with transaction(repo) as db:
+        row, workspace = _scan_state(db, job, context, allow_unqualified=True)
+        verify_lease(db, job)
+        request_container_inventory(db, repo, context, workspace, job['payload']['_ingestion_fence'])
+        db.execute('''UPDATE worker_jobs SET state='succeeded',lease_token=NULL,lease_until=NULL,updated_at=?
+            WHERE id=?''', (int(time.time()), job['id']))
+    return Acknowledged('container_requalified')
+
+
+def _scan_state(db, job, context, allow_unqualified=False):
     guard_routes(db, job['kind'], job['payload'])
     require_record_context(db, context)
     row = db.execute('SELECT * FROM ingestion_container_scans WHERE id=?', (job['payload']['scan_id'],)).fetchone()
@@ -92,7 +120,18 @@ def _scan_state(db, job, context):
     workspace = canonical_workspace(db, row['workspace_id'])
     if workspace != row['workspace_id']:
         raise RouteChanged('Container workspace identity changed')
-    payload = json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()['payload'])
+    payload = json.loads(locked_row(db, 'contest_workspaces', 'id', workspace)['payload'])
+    if allow_unqualified:
+        return row, payload
+    marker = db.execute('SELECT fingerprint,prepared FROM ingestion_container_contexts WHERE scan_id=?', (row['id'],)).fetchone()
+    signature = container_signature(context, payload)
+    if marker is not None and marker['fingerprint'] != signature and not marker['prepared'] and row['cursor'] == 0:
+        # No decisions exist yet, so the first turn can adopt a newly closed workspace's stricter scope.
+        db.execute('''UPDATE ingestion_container_contexts SET fingerprint=?,generation=(
+            SELECT COALESCE(MAX(generation),0)+1 FROM ingestion_container_contexts WHERE fingerprint=?)
+            WHERE scan_id=?''', (signature, signature, row['id']))
+    elif marker is None or marker['fingerprint'] != signature:
+        raise RouteChanged('Container relationship scope changed before processing')
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
     row = db.execute('SELECT * FROM ingestion_container_scans WHERE id=?' + suffix, (row['id'],)).fetchone()
     return row, payload

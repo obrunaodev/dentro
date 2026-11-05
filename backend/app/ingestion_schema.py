@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS ingestion_http_hosts (
     next_at DOUBLE PRECISION NOT NULL DEFAULT 0, blocked_until DOUBLE PRECISION NOT NULL DEFAULT 0
 );
 INSERT INTO ingestion_schema_versions VALUES (31,'ordered merge discovery locks') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (32,'context-qualified container link reuse') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_organizer_links (
     id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id),
     url TEXT NOT NULL, notice_id TEXT NOT NULL, source_id TEXT NOT NULL,
@@ -82,6 +83,11 @@ CREATE TABLE IF NOT EXISTS ingestion_container_scans (
     record_revision BIGINT NOT NULL, digest TEXT NOT NULL, cursor INTEGER NOT NULL DEFAULT 0,
     state TEXT NOT NULL CHECK(state IN ('ready','complete')), updated_at BIGINT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS ingestion_container_contexts (
+    scan_id TEXT PRIMARY KEY REFERENCES ingestion_container_scans(id), fingerprint TEXT NOT NULL,
+    generation BIGINT NOT NULL, prepared INTEGER NOT NULL DEFAULT 0 CHECK(prepared IN (0,1))
+);
+CREATE INDEX IF NOT EXISTS ingestion_container_context_fingerprint ON ingestion_container_contexts(fingerprint,generation,scan_id);
 CREATE TABLE IF NOT EXISTS ingestion_container_links (
     scan_id TEXT NOT NULL REFERENCES ingestion_container_scans(id), ordinal INTEGER NOT NULL,
     workspace_id TEXT NOT NULL, url TEXT NOT NULL,
