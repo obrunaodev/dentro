@@ -1,0 +1,208 @@
+{
+  "verified_at": "2026-11-05T21:58:16.283705+00:00",
+  "environment": "Existing isolated restored bare-metal PostgreSQL clone; no new database copy",
+  "checkpoint": "Schema35\u219236 upgrade and preservation at pinned section-feature commit; no source activation",
+  "code_commit": "4a000f52e9c76c11781ae13b69a331f34d0b49ad",
+  "backend_files": 417,
+  "backend_manifest_sha256": "04d31f2cb57b2cfe34cb9457be8e6e87935d98e18516ffcab87836b74ca9ff76",
+  "predecessor_receipt": "docs/verification/ingestion-v2-schema35-populated-rehearsal.json",
+  "predecessor_signatures_unchanged": true,
+  "clone": {
+    "database": "dentro_rehearsal_schema35_b89510e",
+    "oid": 2631810,
+    "network": "existing isolated container network; no published ports"
+  },
+  "execution": {
+    "exit_code": 0,
+    "stderr_bytes": 0,
+    "schema_before": 35,
+    "schema_after": 36,
+    "schema_initializations": 2,
+    "schema_idempotence_verified": true,
+    "readonly_preview_unchanged": true,
+    "routes_unchanged": true,
+    "live_leases": 0,
+    "v2_routes": 0,
+    "v2_workspaces": 0
+  },
+  "preserved_tables": {
+    "users": {
+      "count": 1,
+      "sha256_of_ordered_row_md5": "811e6b775f4b30b7cd6899a5b977767b97d3509afbcf096345790b4635a422ca"
+    },
+    "documents": {
+      "count": 0,
+      "sha256_of_ordered_row_md5": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "saved": {
+      "count": 0,
+      "sha256_of_ordered_row_md5": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "user_region_preferences": {
+      "count": 1,
+      "sha256_of_ordered_row_md5": "4df5af09c046aba8806909795b125c15e379dd9b3ac09464d0e86aac6e090ed7"
+    },
+    "user_collection_sources": {
+      "count": 1,
+      "sha256_of_ordered_row_md5": "6e8bf4dbd530cb7dd04319ed989a4ac56b2acb930ca6b8a395a3812d69e7eb90"
+    },
+    "opportunities": {
+      "count": 28,
+      "sha256_of_ordered_row_md5": "328fd0896d51b5f29f97b27e951ac99ca057462dc9aba5ea5393679be281d46a"
+    },
+    "opportunity_aliases": {
+      "count": 1,
+      "sha256_of_ordered_row_md5": "0b7a195f95dcbb0507bfd3481504d110320dee316295bde81e36632cad588892"
+    },
+    "catalog_records": {
+      "count": 28,
+      "sha256_of_ordered_row_md5": "bf4fd314253c6d39fec5c5fc8266425977671e3eb79356989c012e3b5f3110db"
+    },
+    "catalog_state": {
+      "count": 1,
+      "sha256_of_ordered_row_md5": "1d5beb9968a81bdfae17c76750b9d8c65817e46b9fffa8f9827b6489656e8923"
+    },
+    "contest_workspaces": {
+      "count": 568,
+      "sha256_of_ordered_row_md5": "ed1dde2726fc7497ea62229ebab885284bab5d62d90ca82f23ea0cede619ed75"
+    },
+    "workspace_documents": {
+      "count": 4824,
+      "sha256_of_ordered_row_md5": "b6567cf56b9f6214630316ba22e5bb6214819d04d006ace02e8345afa99b3557"
+    },
+    "workspace_publications": {
+      "count": 1057,
+      "sha256_of_ordered_row_md5": "8703b2a6ab01d68bda0dde351b962488bc6fe2ee4f1ba2a372b0d287794c3350"
+    },
+    "worker_jobs": {
+      "count": 1420905,
+      "sha256_of_ordered_row_md5": "02b27845395f30c72d8c10b64f2d52688867815310f032bcf461febbd0dc126c"
+    },
+    "resource_versions": {
+      "count": 28809,
+      "sha256_of_ordered_row_md5": "ede214cdbd007930364099f441df7d2f1a1038a2b495971b23a02fd47e7e24f7"
+    },
+    "resource_semantics": {
+      "count": 28809,
+      "sha256_of_ordered_row_md5": "7b032d99e27552598f34fac9e69365ee56a8c84e860ca953d79b25ebfb3f8190"
+    },
+    "ingestion_resource_state": {
+      "count": 28809,
+      "sha256_of_ordered_row_md5": "c10c5edf00def258b2d12d0ca0b56ced4e56965f7b36e3c22bf247e0e08bd612"
+    },
+    "ingestion_routes": {
+      "count": 2,
+      "sha256_of_ordered_row_md5": "7590e00754250f3584eee15b0f0a554b78f0f9d2179bdcf2b95adf9206ba8526"
+    },
+    "ingestion_migrations": {
+      "count": 3,
+      "sha256_of_ordered_row_md5": "1c4f57a2ad33fec7324778e2f541e877911a70db7e293785fbb20e061ecbfdd8"
+    },
+    "ingestion_migration_items": {
+      "count": 106379,
+      "sha256_of_ordered_row_md5": "f897ee1f5600bc5788e10a6ff8e47c29a72e395070c449364799a126cb14ec8b"
+    },
+    "ingestion_retired_jobs": {
+      "count": 604690,
+      "sha256_of_ordered_row_md5": "d9bc4d8d668dfc4058cf71eddd21e0c80dcd97f3b0a33603a6bc22b06681d353"
+    },
+    "ingestion_organizations": {
+      "count": 0,
+      "sha256_of_ordered_row_md5": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "ingestion_channels": {
+      "count": 78237,
+      "sha256_of_ordered_row_md5": "89f22c5f38b64be51bdf496648ee87d40b2016328a5ec3be47639a722b2a786f"
+    },
+    "ingestion_channel_aliases": {
+      "count": 81295,
+      "sha256_of_ordered_row_md5": "6a41fae903ae324fdded2f3e08ff1cd3347fba90d20ca4954bafa4f6a51f3862"
+    },
+    "ingestion_reader_states": {
+      "count": 78237,
+      "sha256_of_ordered_row_md5": "e7c06e714915cfa5a2ba50531a0a2ccc744938175d6e5faa7124cdd4d03dd671"
+    },
+    "registry_sources": {
+      "count": 78237,
+      "sha256_of_ordered_row_md5": "e11027e1f3163ced5b9569ae7d3f3934d7290b842aaaad2b03dcd7d320a77adb"
+    },
+    "registry_source_revisions": {
+      "count": 147808,
+      "sha256_of_ordered_row_md5": "ccf668ccc86e25bd712be2ea3db0b27fd7613ee01edf37e7d3e3ebbbb21fb877"
+    },
+    "discovery_records": {
+      "count": 0,
+      "sha256_of_ordered_row_md5": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "discovery_record_versions": {
+      "count": 0,
+      "sha256_of_ordered_row_md5": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "contest_resources": {
+      "count": 0,
+      "sha256_of_ordered_row_md5": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "resource_provenance": {
+      "count": 0,
+      "sha256_of_ordered_row_md5": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "immutable_versions_preserved": 28809,
+  "archive_integrity": {
+    "sample_count": 16,
+    "ordered_digest_signature": "6b03038c0c8ce3a99f6b1520411742167c5e3471be0494df37f7001587706c3a",
+    "all_archives_checked": false
+  },
+  "isolation": {
+    "uid": 0,
+    "gid": 0,
+    "effective_capabilities": "0x0",
+    "runtime": "runc",
+    "cpus": 2,
+    "memory_bytes": 2147483648,
+    "readonly_root": true,
+    "code_volume_readonly": true,
+    "public_archive_readonly": true,
+    "gpu_devices": false,
+    "agent_enabled": false,
+    "original_archive_permissions_changed": false,
+    "host_acl_or_runtime_changes": false,
+    "source_database_connected_or_modified": false,
+    "production_services_modified": false,
+    "workers_started": false,
+    "source_routes_activated": false
+  },
+  "artifact_transfer": {
+    "new_labelled_root_owned_code_and_receipt_volumes": true,
+    "root_mode": "0700",
+    "fixed_export_names": [
+      "before.json",
+      "complete.json"
+    ],
+    "host_output_owned_by_invoking_user": true,
+    "paths_and_content_not_exported": true
+  },
+  "reviewed_scripts_sha256": {
+    "run.sh": "be2e3e2549b25f8d1e8744ba633340f3921cf9b59d4c7934fca4f28f966cee4c",
+    "rehearse.py": "413b4d5774ad8e779921e6c1e51159254676c38becd99098873395bd8cd5a3ac",
+    "artifact_helper.py": "862d3720b261aef19dfd2c27214b363dc84bf0a9bbd16ab77521498d6947dfe3"
+  },
+  "private_full_receipts": {
+    "remote_directory": "/home/iaia/dentro-ingestion-v2-rollout/20261105T001828Z/schema36-approved-4a000f5-artifact-volumes/receipt",
+    "sha256": {
+      "before.json": "031d0d55d73f00201fa9d51fa4dbdec48769d1491b3ee8500708247d62672968",
+      "complete.json": "5896bb8414176713655a48dcf0b1efe7b570473941b2f71ac191196905738153",
+      "events.jsonl": "f15489cba5b76194750922a98062e2740a38f680085ff7d4e6a40db2909429ba",
+      "artifact-prepare.jsonl": "4d53629363cc3a6d16513a4390710c9ce9977378d0ec13427b5c7a137e5f12fb",
+      "artifact-export.jsonl": "3397a76aa8659eb7974d3a74296db06b5c5b334a68531d0ef08f071257fb1d38",
+      "artifact-volumes.json": "9e06abc20c1b4a1ddcbdc23bff42a096ceaacab3ac0656fb96cada9a5e8f55cb",
+      "errors.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "remaining_gates": [
+    "Real populated-v2 rollback/resume remains unverified: copied cohort has zero evidenced v2 workspaces; synthetic PostgreSQL fixture is separate evidence.",
+    "No metadata backfill, source cutover, nationwide coverage or production activation was verified.",
+    "Archive byte verification sampled16 files; not every original archive was rehashed."
+  ],
+  "complete_specification_accepted": false
+}
