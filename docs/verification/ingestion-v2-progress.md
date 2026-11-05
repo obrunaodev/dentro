@@ -436,3 +436,7 @@ python -m app.ingestion_migrate retire-jobs --migration-id operator-chosen-run-i
 ```
 
 Repeat with exactly the same migration ID and reason until `complete` is true. The returned ID has a `jobs:` namespace, distinct from raw-resource metadata migration. This is one migration safety component, not a complete cutover or catalog rollback.
+
+## Flattened PDF role fields
+
+The deterministic role parser separates job titles and specialties from inline requirements and other labeled columns. Thus `Analista administrativo | Requisitos: informática básica` cannot confirm an IT-specific vacancy when PDF extraction puts multiple columns on one line. The PostgreSQL-enabled role/facts/projection command reported `Ran 26 tests in 13.164s — OK`. The strongest alternative was matching IT vocabulary anywhere in the extracted role line; it was rejected because required computer literacy does not make an administrative job an IT role. General table extraction remains incomplete.

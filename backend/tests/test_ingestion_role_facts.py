@@ -33,6 +33,17 @@ class RoleFactsTest(unittest.TestCase):
         text = 'Quadro de cargos e vagas\nCargo: Analista\nRequisitos: informática básica.\nRegime estatutário.'
         self.assertEqual(self.extract(text), [])
 
+    def test_flattened_columns_cannot_turn_it_requirements_into_a_specialty(self):
+        for title in ('Analista administrativo | Requisitos: informática básica.',
+                      'Analista administrativo|Requisitos: informática básica.',
+                      'Analista administrativo Requisitos: informática básica.',
+                      'Analista | Especialidade: Administração | Requisitos: informática básica.'):
+            self.assertEqual(self.extract('Quadro de cargos e vagas\nCargo: ' + title), [])
+        role, = self.extract('Quadro de cargos e vagas\nCargo: Analista | Especialidade: Informática | Requisitos: superior.')
+        self.assertNotIn('Requisitos', role['title'])
+        self.assertIn('Informática', role['title'])
+        self.assertEqual(role['title'], 'Analista — Informática')
+
     def test_syllabus_and_unlocated_job_example_cannot_establish_vacancies(self):
         for text in ('Conteúdo programático\nCargo: Analista de Informática\nRegime celetista.',
                      'Quadro de vagas\nConteúdo programático\nCargo: Analista de Informática\nRegime celetista.',

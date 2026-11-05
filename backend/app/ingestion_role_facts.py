@@ -51,14 +51,22 @@ def _page_roles(document, page, pattern, states):
         syllabus = list(re.finditer(r'\b(?:conteudo programatico|programa de provas|questoes de exemplo|bibliografia)\b', header))
         if not vacancy or syllabus and syllabus[-1].start() > vacancy[-1].start():
             continue
-        title = match[1].strip()
-        specialty = re.search(r'(?im)^\s*(?:especialidade|[aá]rea)\s*[:–—-]\s*([^\n;]{1,500})', section)
+        # PDF columns often flatten into one line. Requirements must never become part
+        # of the job title, even when the extractor removes the column separators.
+        title = _title_field(match[1])
+        specialty = re.search(r'(?im)(?:^\s*|\|\s*)(?:especialidade|[aá]rea)\s*[:–—-]\s*([^\n;]{1,500})', section)
         if specialty is not None:
-            title += ' — ' + specialty[1].strip()
+            title += ' — ' + _title_field(specialty[1])
         if not pattern.search(normalized(title)):
             continue
         roles.append(_role(document, page, title, section, states))
     return roles
+
+
+def _title_field(value):
+    return re.split(r'(?i)(?:\s*\|\s*|\s+)(?:requisitos?|escolaridade|atribui[cç][oõ]es|remunera[cç][aã]o|'
+                    r'especialidade|[aá]rea|sal[aá]rio|vagas|jornada|regime|local de trabalho)\s*[:–—-]',
+                    value, maxsplit=1)[0].strip(' |')
 
 
 def _role(document, page, title, section, states):
