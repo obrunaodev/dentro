@@ -101,11 +101,13 @@ def dispatch(repo, now=None):
     from .ingestion_work import repair_association_jobs
     from .ingestion_projection import dispatch_workspace_projections
     from .ingestion_fact_refresh import dispatch_fact_refreshes
+    from .ingestion_issuer_refresh import dispatch_issuer_refreshes
     repair_association_jobs(repo, source_ids=set(active) & v2_sources)
     return (enqueued + dispatch_discovery(repo, queue, int(now.timestamp()))
             + dispatch_research(repo, queue, int(now.timestamp())) + dispatch_history_frontiers(repo)
             + repair_source_refreshes(repo, set(active) & v2_sources)
             + dispatch_fact_refreshes(repo, set(active) & v2_sources)
+            + dispatch_issuer_refreshes(repo, set(active) & v2_sources)
             + dispatch_workspace_projections(repo, set(active) & v2_sources))
 
 

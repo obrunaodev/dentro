@@ -99,6 +99,11 @@ class SourceRegistry:
                 raise ValueError('Registry revision changed before verification completed')
             db.execute('INSERT INTO registry_source_revisions VALUES (?,?,?,?,?)',
                        (entry['id'], row['revision'], encoded, reason, timestamp))
+            from .ingestion_employers import index_employer
+            index_employer(db, stored)
+            db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation)
+                SELECT workspace_id,1 FROM ingestion_employer_dependencies WHERE registry_id=?
+                ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (entry['id'],))
             db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation)
                 SELECT DISTINCT link.workspace_id,1 FROM workspace_record_links link
                 JOIN ingestion_channel_aliases alias ON alias.source_id=link.source_id

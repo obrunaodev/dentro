@@ -5,6 +5,7 @@ from datetime import datetime
 
 from .catalog_window import BRAZIL
 from .ingestion_fact_policy import fact_policy, fact_policy_is_current
+from .ingestion_employers import employer_evidence_current
 from .ingestion_lifecycle import currentness
 from .ingestion_permissions import require_resource_permission
 from .ingestion_record_context import evidence_context, require_record_context
@@ -70,6 +71,8 @@ def project_workspace(repo, job, now=None):
         context = evidence_context(repo, identity['source_id'], identity['record_key'], identity['record_revision'])
     except RouteChanged:
         context = None
+    with transaction(repo) as db:
+        employer_current = employer_evidence_current(db, payload)
     policy = fact_policy(repo)
     facts, inputs, blocked = _workspace_facts(repo, workspace, policy['version'])
     roles, events = _merged_facts(facts)
@@ -84,7 +87,10 @@ def project_workspace(repo, job, now=None):
             'reason': 'official_identity_evidence_unavailable' if context is None else 'evidence_processing_limit',
             'unknown_fields': ['official_identity_evidence' if context is None else 'evidence_processing_limit'],
             'role_ids': [], 'evidence': [], 'profile_analysis_allowed': False}
-    return _apply_projection(repo, job, row['payload'], request['desired_generation'], context, inputs, roles, events, decision, clock, policy)
+    elif not employer_current:
+        decision = {'inclusion': 'preliminary', 'stage': 'unknown', 'reason': 'employing_institution_evidence_unavailable',
+            'unknown_fields': ['verified_employing_institution'], 'role_ids': [], 'evidence': [], 'profile_analysis_allowed': False}
+    return _apply_projection(repo, job, row['payload'], request['desired_generation'], context, inputs, roles, events, decision, clock, policy, employer_current)
 
 
 def _workspace_facts(repo, workspace, policy_version):
@@ -146,13 +152,15 @@ def _merged_facts(facts):
     return merged, list(events.values())
 
 
-def _apply_projection(repo, job, previous, generation, context, inputs, roles, events, decision, clock, policy):
+def _apply_projection(repo, job, previous, generation, context, inputs, roles, events, decision, clock, policy, employer_current):
     workspace = job['payload']['workspace_id']
     # Keep evidence fencing, suppression, publication readiness and acknowledgement in one transaction.
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
         if context is not None:
             require_record_context(db, context)
+        if employer_evidence_current(db, json.loads(previous)) != employer_current:
+            raise RouteChanged('Employing institution authority changed before catalog application')
         for row in inputs:
             target = json.loads(row['desired_input'])
             guard_routes(db, 'ingestion_project', {'source_id': target['source_id'], '_ingestion_fence': row['read_fence']})

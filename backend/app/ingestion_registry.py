@@ -213,6 +213,8 @@ def backfill_channels(repo, after='', limit=100):
         _lock_aliases(db, aliases)
         for entry in entries:
             synchronize_channel(db, entry)
+            from .ingestion_employers import index_employer
+            index_employer(db, entry)
         ambiguous = db.execute('''SELECT COUNT(*) FROM (SELECT source_id FROM ingestion_channel_alias_claims
             GROUP BY source_id HAVING COUNT(*)>1) contested''').fetchone()[0]
     return {'after': rows[-1]['id'] if rows else after, 'processed': len(rows), 'complete': len(rows) < limit,

@@ -4,8 +4,8 @@ import re
 import time
 
 from collectors.banks import normalized
-from .catalog_window import catalog_window
-from .ingestion_authority import publisher_scope
+from .catalog_window import catalog_window, _opening_date
+from .ingestion_employers import resolve_employer, retain_employer_dependencies
 from .ingestion_inventory import retain_record_inventory
 from .ingestion_record_context import record_context, require_record_context
 from .ingestion_routes import RouteChanged, guard_routes
@@ -45,10 +45,18 @@ def admission_decision(context):
     operative = re.search(r'\b(?:fica[m]? autorizad[oa]s?|autorizo|autorizar)\b.{0,160}\bconcurso publico\b', text) is not None
     authorization = operative and (definition['role'] == 'authorization' or record.get('boundary_evidence', {}).get('confirmed') is True)
     original = record.get('original_published_at') if not authorization else record.get('published_at')
+    original_evidence = None
+    if original is None and not authorization and record.get('unit_locator') is not None and record.get('boundary_evidence', {}).get('confirmed') is True:
+        dated = _opening_date({'url': record['url'], 'pages': [{'page': record['unit_locator']['start']['page'],
+                             'text': record['excerpt']}]})
+        if dated is not None:
+            original, citation = dated
+            original_evidence = {**citation, **{key: record['boundary_evidence'][key] for key in ('archive_key', 'sha256')}}
     if original is not None and original < catalog_window()['from_date']:
         return {'action': 'exclude', 'reason': 'original_publication_before_window'}
     return {'action': 'admit', 'kind': 'authorization' if authorization else 'edition',
             'notice_id': None if authorization else notice, 'original_published_at': original,
+            'original_publication_evidence': original_evidence,
             'authorization_reference': _authorization_reference(text) if authorization else None}
 
 
@@ -77,7 +85,7 @@ def admit_record(repo, job):
             _record_disposition(db, context, decision)
             _acknowledge_admission(db, job)
             return Acknowledged(decision['action'])
-        employer = _known_employer(db, publisher, context['record'])
+        employer = resolve_employer(db, publisher, context['record'])
         key = _edition_key(context, decision, employer)
         workspace, merge = _choose_workspace(db, context, decision, employer, key)
         existing_ids = [row['id'] for row in db.execute('SELECT id FROM contest_workspaces WHERE id IN (?,?)', (workspace, merge))]
@@ -93,25 +101,6 @@ def admit_record(repo, job):
         request_container_inventory(db, repo, context, payload, job['payload']['_ingestion_fence'])
         _acknowledge_admission(db, job)
     return Acknowledged('admitted')
-
-
-def _known_employer(db, publisher, record):
-    if publisher['kind'] != 'institution':
-        return None
-    declared = record.get('institution')
-    organization = publisher.get('institution_id')
-    existing = db.execute('SELECT payload FROM ingestion_organizations WHERE id=?', (organization,)).fetchone() if organization is not None else None
-    name = json.loads(existing['payload']).get('name') if existing is not None else publisher.get('authority_review', {}).get('verified_institution')
-    if not isinstance(name, str) or not isinstance(declared, str):
-        return None
-    strip_acronym = lambda value: normalized(re.sub(r'\s*\([A-Z0-9 .-]{2,25}\)', '', value))
-    if strip_acronym(name) != strip_acronym(declared):
-        return None
-    key = organization if organization is not None else 'organization:' + identity({'registry': publisher['id'], 'name': normalized(name)})
-    if existing is None:
-        db.execute('INSERT INTO ingestion_organizations VALUES (?,?) ON CONFLICT DO NOTHING',
-                   (key, encode({'name': name, 'scope': publisher_scope(publisher), 'registry_id': publisher['id']})))
-    return {'id': key, 'name': name, 'scope': publisher_scope(publisher)}
 
 
 def _edition_key(context, decision, employer):
@@ -159,11 +148,15 @@ def _workspace_payload(context, decision, employer, workspace, key):
         'authorization_reference': decision['authorization_reference'], 'scope_verified': employer is not None,
         'source_url': record['url'], 'published_at': record.get('published_at'),
         'original_published_at': decision['original_published_at'], 'status': 'authorized' if decision['kind'] == 'authorization' else 'unknown',
-        'details': {'geography': publisher['geography'], 'branch': publisher['branch'],
+        'details': {'geography': employer['scope']['geography'] if employer is not None else publisher['geography'],
+                    'branch': employer['scope']['branch'] if employer is not None else publisher['branch'],
                     'scope_basis': 'verified_institution' if employer is not None else 'publisher_hint', 'notice_id': decision['notice_id']},
         'eligibility': {'status': 'unconfirmed', 'unknown_fields': missing}, 'ingestion_version': 2,
         'identity_evidence': {'source_id': context['source_id'], 'record_key': context['record_key'],
                               'record_revision': context['record_revision'], 'registry_id': context['registry_id'],
+                              **({'employer': employer['evidence']} if employer is not None else {}),
+                              **({'original_publication': decision['original_publication_evidence']}
+                                 if decision['original_publication_evidence'] is not None else {}),
                               **({'inspection': {key: inspection[key] for key in ('url', 'sha256', 'archive_key', 'selector')}}
                                  if inspection is not None else {})}}
 
@@ -180,6 +173,8 @@ def _persist_workspace(db, payload):
         payload['details'] = {**old.get('details', {}), **payload['details']}
         if old.get('original_published_at') is not None and payload['original_published_at'] is None:
             payload['original_published_at'] = old['original_published_at']
+            if 'original_publication' in old['identity_evidence']:
+                payload['identity_evidence']['original_publication'] = old['identity_evidence']['original_publication']
         unknown = payload['eligibility']['unknown_fields']
         payload['eligibility']['unknown_fields'] = [name for name in unknown if not (
             name == 'original_publication_date' and payload['original_published_at'] is not None
@@ -192,6 +187,7 @@ def _persist_workspace(db, payload):
     db.execute('''INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES (?,?,?,?)
         ON CONFLICT(id) DO UPDATE SET identity_key=excluded.identity_key,payload=excluded.payload,updated_at=excluded.updated_at''',
         (payload['id'], payload['identity_key'], encode(payload), int(time.time())))
+    retain_employer_dependencies(db, payload)
     if payload['kind'] == 'authorization':
         db.execute('''INSERT INTO workspace_authorizations VALUES (?,?,?,?) ON CONFLICT(id)
             DO UPDATE SET institution_id=excluded.institution_id,payload=excluded.payload''',

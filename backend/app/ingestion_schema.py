@@ -29,6 +29,17 @@ INSERT INTO ingestion_schema_versions VALUES (22,'cohort catalog rollback checkp
 INSERT INTO ingestion_schema_versions VALUES (23,'directory discovery dispositions') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (24,'ambiguous registry alias claims') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (25,'versioned fact reference inputs') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (26,'verified gazette issuer identities') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_employer_names (
+    registry_id TEXT PRIMARY KEY REFERENCES registry_sources(id), organization_id TEXT NOT NULL,
+    normalized_name TEXT NOT NULL, active INTEGER NOT NULL CHECK(active IN (0,1))
+);
+CREATE INDEX IF NOT EXISTS ingestion_employer_name ON ingestion_employer_names(normalized_name,registry_id);
+CREATE TABLE IF NOT EXISTS ingestion_employer_dependencies (
+    workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id), registry_id TEXT NOT NULL REFERENCES registry_sources(id),
+    PRIMARY KEY(workspace_id,registry_id)
+);
+CREATE INDEX IF NOT EXISTS ingestion_employer_dependency ON ingestion_employer_dependencies(registry_id,workspace_id);
 CREATE TABLE IF NOT EXISTS ingestion_fact_policies (
     version INTEGER PRIMARY KEY CHECK(version>1), fingerprint TEXT UNIQUE NOT NULL,
     payload TEXT NOT NULL
