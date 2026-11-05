@@ -101,6 +101,8 @@ def admit_record(repo, job):
         if merge is not None:
             _request_identity_merge(db, repo, context, merge, workspace, payload, job['payload']['_ingestion_fence'])
         _bind_workspace_record(db, context, payload, changed)
+        from .ingestion_hierarchy_context import retain_hierarchy_dependencies
+        retain_hierarchy_dependencies(db, context, payload)
         retain_record_inventory(db, repo, context, payload)
         from .ingestion_container import request_container_inventory
         request_container_inventory(db, repo, context, payload, job['payload']['_ingestion_fence'])

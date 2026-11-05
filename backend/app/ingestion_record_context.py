@@ -34,6 +34,9 @@ def evidence_context(repo, source, key, revision):
         if row is None or row['revision'] != revision:
             raise RouteChanged('Record input was superseded')
         record = json.loads(row['payload'])
+        from .ingestion_hierarchy_context import hierarchy_references, require_hierarchy_pages
+        hierarchy_pages = hierarchy_references(record)
+        require_hierarchy_pages(db, source, reader['reader_revision'], hierarchy_pages)
         definition = qualified_definition(publisher)
         inspected = db.execute('''SELECT payload FROM ingestion_inspection_evidence WHERE source_id=?
             AND record_key=? AND record_revision=? AND state='verified' ''', (source, key, revision)).fetchone()
@@ -55,7 +58,8 @@ def evidence_context(repo, source, key, revision):
             validate_encoding_evidence(inspected_body, inspection['encoding_evidence'])
     return {'source_id': source, 'record_key': key, 'record_revision': revision, 'record': record,
             'registry_id': registry_id, 'publisher': publisher, 'definition': definition,
-            'channel_id': reader['channel_id'], 'reader_revision': reader['reader_revision'], 'inspection': inspection}
+            'channel_id': reader['channel_id'], 'reader_revision': reader['reader_revision'], 'inspection': inspection,
+            'hierarchy_pages': hierarchy_pages}
 
 
 def _verify_act(db, source, record, reader, definition):
@@ -80,6 +84,8 @@ def _verify_act(db, source, record, reader, definition):
 def require_record_context(db, context):
     """Recheck publisher and reader ownership in the transaction applying record decisions."""
     publisher = require_authority(db, context['registry_id'])
+    from .ingestion_hierarchy_context import hierarchy_references, require_hierarchy_pages
+    require_hierarchy_pages(db, context['source_id'], context['reader_revision'], hierarchy_references(context['record']))
     if (publisher.get('authority_evidence', {}).get('method') == 'archived_institution_concurso_link'
             and (context['record']['url'] != publisher['url']
                  or context['record'].get('listing_evidence', {}).get('url') != publisher['url'])):

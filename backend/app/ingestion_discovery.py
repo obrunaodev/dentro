@@ -31,7 +31,8 @@ def retain_record(db, source_id, item, observation_id=None):
                      (source_id, key)).fetchone()
     if old is not None:
         previous = json.loads(old['payload'])
-        if _semantic_record(previous) == _semantic_record(semantic):
+        if (_semantic_record(previous) == _semantic_record(semantic)
+                and _hierarchy_provenance(previous) == _hierarchy_provenance(item)):
             if observation_id is not None:
                 _bind_observation(db, source_id, key, old['revision'], observation_id, semantic)
             return old['revision']
@@ -76,6 +77,15 @@ def _bind_observation(db, source, key, revision, observation_id, semantic):
         raise ValueError('Discovery observation does not match its semantic record revision')
     db.execute('INSERT INTO discovery_record_observations VALUES (?,?,?,?) ON CONFLICT DO NOTHING',
                (source, key, revision, observation_id))
+
+
+def _hierarchy_provenance(item):
+    receipt = item.get('listing_evidence', {})
+    if 'hierarchy_ancestors' not in receipt:
+        return None
+    # An unchanged card under changed parent bytes needs a fresh context revision;
+    # retaining its old archive pointer would permanently fence valid new work.
+    return {key: receipt.get(key) for key in ('url', 'requested_url', 'sha256', 'hierarchy_ancestors')}
 
 
 def _semantic_record(item):

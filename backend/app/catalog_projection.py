@@ -173,13 +173,24 @@ def publish_catalog(repo, job, path):
     with repo.connection() as db:
         db.execute('BEGIN')
         verify_lease(db, job)
-        state = db.execute('SELECT revision FROM catalog_state WHERE id=1').fetchone()
+        state = db.execute('''SELECT catalog.revision,hierarchy.revision AS hierarchy_revision FROM catalog_state catalog
+            JOIN ingestion_hierarchy_publication_state hierarchy ON hierarchy.id=catalog.id WHERE catalog.id=1''').fetchone()
+        from .ingestion_hierarchy_invalidation import hierarchy_publication_pending
+        if hierarchy_publication_pending(db):
+            return {'publication_pending': 'hierarchy_invalidations'}
         items = [json.loads(row['payload']) for row in db.execute('''SELECT payload FROM catalog_records
             WHERE payload IS NOT NULL ORDER BY opportunity_id''').fetchall()]
-    with repo.connection() as db:
+    from .ingestion_storage import transaction
+    with transaction(repo) as db:
         verify_lease(db, job)
         locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         current = db.execute('SELECT published_revision FROM catalog_state WHERE id=1' + locking).fetchone()
+        from .ingestion_hierarchy_invalidation import hierarchy_publication_pending
+        if hierarchy_publication_pending(db):
+            return {'publication_pending': 'hierarchy_invalidations'}
+        hierarchy_revision = db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
+        if hierarchy_revision != state['hierarchy_revision']:
+            return {'skipped_superseded_generation': state['revision']}
         if current['published_revision'] > state['revision']:
             return {'skipped_superseded_generation': state['revision']}
         result = export_snapshot(repo, path, records=items)
@@ -200,7 +211,9 @@ def request_snapshot(repo, path):
             ON record.opportunity_id=dirty.opportunity_id
             WHERE record.generation IS NULL OR dirty.generation>record.generation
             UNION SELECT 1 FROM catalog_state WHERE revision>published_revision LIMIT 1''').fetchone()
-    return {**read_snapshot(path), 'catalog_pending': pending is not None}
+        from .ingestion_hierarchy_invalidation import hierarchy_publication_pending
+        hierarchy_pending = hierarchy_publication_pending(db)
+    return {**read_snapshot(path), 'catalog_pending': pending is not None or hierarchy_pending}
 
 
 def catalog_items(repo, opportunity_id=None):

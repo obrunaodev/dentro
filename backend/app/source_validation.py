@@ -18,7 +18,7 @@ from .job_queue import verify_lease
 from .pdf_text import ExtractionError, extract_pdf
 from .source_registry import SourceRegistry
 
-VALIDATOR_VERSION = 9
+VALIDATOR_VERSION = 10
 
 
 def validate_candidate(repo, source_id, lease):
@@ -102,6 +102,9 @@ def _probe_institution(entry, policy, result):
         return
     from .ingestion_institution_menu import acquire_institution_menu
     if acquire_institution_menu(entry, body, policy, result):
+        return
+    from .ingestion_institution_hierarchy import acquire_institution_hierarchy
+    if acquire_institution_hierarchy(entry, body, policy, result):
         return
     parser = DocumentHTML()
     from collectors.html_encoding import strict_html

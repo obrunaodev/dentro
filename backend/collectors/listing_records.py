@@ -90,6 +90,9 @@ def _value(node, selector):
 
 def validate_record_reader(config):
     """Validate structural selectors and reject executable or ambiguous reader configuration."""
+    if isinstance(config, dict) and config.get('mode') == 'institution_hierarchy':
+        from .institution_hierarchy import validate_hierarchy_reader
+        return validate_hierarchy_reader(config)
     if isinstance(config, dict) and config.get('mode') == 'institution_menu':
         from .institution_menus import validate_menu_reader
         return validate_menu_reader(config)
@@ -205,6 +208,9 @@ def parse_record_listing(body, source, url):
     if not isinstance(body, bytes) or not isinstance(source, dict) or not isinstance(url, str):
         raise ValueError('Invalid typed HTML listing input')
     config = source['config']['record_reader']
+    if config.get('mode') == 'institution_hierarchy':
+        from .institution_hierarchy import parse_hierarchy_listing
+        return parse_hierarchy_listing(body, source, url)
     if config.get('mode') == 'institution_menu':
         from .institution_menus import parse_menu_listing
         return parse_menu_listing(body, source, url)

@@ -308,12 +308,24 @@ def _listing_page(source, current):
     body = request_public(source, url, fetcher=fetch, data=data, headers=headers, **options)
     parser = {'html': parse_html, 'json': parse_json, 'spreadsheet': parse_spreadsheet}[source['adapter']]
     observed = _listing_response_url(source, url, body)
-    parsed, metadata = parser(body, source, observed)
+    try:
+        parsed, metadata = parser(body, source, observed)
+    except ValueError as error:
+        if source['config'].get('record_reader', {}).get('mode') != 'institution_hierarchy':
+            raise
+        reason = ('hierarchy_budget_exhausted' if str(error) == 'institution_hierarchy_row_evidence_budget_exhausted'
+                  else 'hierarchy_branch_structure_unconfirmed')
+        parsed, metadata = [], {'observed_url': observed, 'raw_rows': 0, 'unresolved_rows': 1,
+            'hierarchy_receipt': {'shape': 'unsupported', 'rows': [], 'institution_listing_complete': False},
+            'hierarchy_error': reason}
     metadata['observed_url'] = observed
     return url, body, parsed, metadata
 
 
 def _listing(source, result, cursor, page_limit):
+    if source['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy':
+        from .institution_hierarchy_cursor import collect_hierarchy_page
+        return collect_hierarchy_page(source, result, cursor)
     cached = _cached_listing(source['id'], cursor)
     if cached is not None:
         result.update({key: cached[key] for key in ('url', 'sha256', 'archive_key', 'search_batch')})

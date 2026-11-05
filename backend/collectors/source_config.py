@@ -161,7 +161,7 @@ def validate_config(adapter, config):
             raise ValueError('Typed readers must use acquisition_terms, not personal IT search filters')
     if 'record_reader' in config:
         from .listing_records import validate_record_reader
-        menu = isinstance(config['record_reader'], dict) and config['record_reader'].get('mode') == 'institution_menu'
+        menu = isinstance(config['record_reader'], dict) and config['record_reader'].get('mode') in ('institution_menu', 'institution_hierarchy')
         if adapter != 'html' or not menu and not (config.get('listing_tag') or config.get('listing_class')):
             raise ValueError('Typed HTML records require a declared listing content boundary')
         validate_record_reader(config['record_reader'])

@@ -60,6 +60,8 @@ def account_ingestion_issues(repo, sources):
                 record = json.loads(row['payload'])
                 containers.append({'source_id': row['source_id'], 'source_label': selected[row['source_id']]['label'],
                     'title': record['title'], 'url': record['url'], 'reason': row['reason'], 'checked_at': row['updated_at']})
+        from .ingestion_hierarchy_invalidation import account_hierarchy_invalidations
+        hierarchy = account_hierarchy_invalidations(repo, db, selected)
     inspections.sort(key=lambda item: (-item['checked_at'], item['url']))
     files = list({(item['source_id'], item['url'], item['reason']): item
                   for item in sorted(files, key=lambda item: item['checked_at'])}.values())
@@ -67,4 +69,5 @@ def account_ingestion_issues(repo, sources):
     containers.sort(key=lambda item: (-item['checked_at'], item['url']))
     return {'inspections': {'total': inspection_total, 'items': inspections[:20]},
             'file_refreshes': {'total': file_total, 'items': files[:20]},
-            'container_refreshes': {'total': container_total, 'items': containers[:20]}}
+            'container_refreshes': {'total': container_total, 'items': containers[:20]},
+            'hierarchy_invalidations': hierarchy}

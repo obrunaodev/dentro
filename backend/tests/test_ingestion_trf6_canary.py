@@ -136,7 +136,7 @@ class Trf6CanarySqliteTest(unittest.TestCase):
         self.assertFalse(expected['lifecycle_verified_by_pipeline'])
         self.assertIsNone(artifact['scope']['pagination']['positive_exhaustion_evidence'])
 
-    def test_actual_source_validation_exposes_unsupported_root_instead_of_false_coverage(self):
+    def test_actual_source_validation_acquires_categories_without_claiming_coverage(self):
         artifact, pages = self.archives()
         root = next(iter(pages))
         initialize_discovery(self.repo, Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json')
@@ -160,10 +160,13 @@ class Trf6CanarySqliteTest(unittest.TestCase):
             self.assertEqual(self.run_job(['source_validation']), 'succeeded')
         result = self.registry.get(self.source)
         self.assertEqual(requested, [root])
-        self.assertEqual(result['reader']['state'], 'navigation_only')
-        self.assertEqual(result['protocol_validation']['status'], 'navigation_validated')
-        self.assertEqual(result['protocol_validation']['listing_acquisition']['reason'], 'institution_listing_navigation_ambiguous')
+        self.assertEqual(result['reader']['state'], 'enumeration_ready')
+        self.assertEqual(result['protocol_validation']['status'], 'sample_validated')
+        self.assertEqual(result['protocol_validation']['listing_acquisition']['protocol'], 'institution_hierarchy')
         self.assertEqual(result['protocol_validation']['menu_acquisition']['reason'], 'institution_menu_root_unconfirmed')
+        self.assertEqual(result['protocol_validation']['hierarchy_acquisition']['state'], 'verified')
+        self.assertFalse(result['protocol_validation']['listing_receipt']['complete'])
+        self.assertEqual(result['definition']['config']['record_reader']['mode'], 'institution_hierarchy')
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()[0], 0)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_workspaces WHERE canonical_id IS NULL').fetchone()[0], 0)

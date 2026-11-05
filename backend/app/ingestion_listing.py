@@ -89,6 +89,8 @@ def enumerate_listing(repo, job, collector=collect_target):
 def _enumerate_page(repo, job, collector):
     with transaction(repo) as db:
         row, target = _context(db, job)
+        from .ingestion_hierarchy_context import pinned_hierarchy_pages
+        pinned_hierarchy_pages(db, row, target)
         verify_lease(db, job)
         db.execute("UPDATE ingestion_listing_requests SET state='running' WHERE source_id=? AND lane=?",
                    (row['source_id'], row['lane']))
@@ -144,6 +146,8 @@ def _commit_page(repo, job, pinned, target, result, started):
         raise ValueError('Untyped observations cannot bypass listing admission')
     with transaction(repo) as db:
         current, desired = _context(db, job)
+        from .ingestion_hierarchy_context import retain_hierarchy_page
+        retain_hierarchy_page(db, current, target, result)
         # Retain the old evidence if another force request arrived; it cannot satisfy that newer generation.
         if desired['reader_revision'] != target['reader_revision'] or desired['definition'] != target['definition']:
             raise RouteChanged('Listing reader changed before page commit')
@@ -198,7 +202,9 @@ def _finish_page(db, job, current, pinned, target, batch, result, started):
     state = ('ready' if promote else 'failed' if failed and exhausted else 'ready' if failed else 'blocked' if blocked else 'idle' if finished else 'ready')
     reason = result.get('limitation', 'Listing failed') if failed else (batch['blocked'] if batch.get('blocked') else 'pagination_unproven') if blocked else None
     completed = pinned['cycle_generation'] if finished else current['applied_generation']
-    cursor = None if promote or finished else pinned['cursor'] if failed or blocked else encode(following)
+    hierarchy_terminal = (target['definition']['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy'
+                          and blocked and following is not None)
+    cursor = None if promote or finished else encode(following) if hierarchy_terminal else pinned['cursor'] if failed or blocked else encode(following)
     payload = json.loads(current['payload'])
     if promote:
         following_input = {key: value for key, value in payload.items() if key != 'active_cycle'}
