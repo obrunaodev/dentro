@@ -164,6 +164,7 @@ def verify_workspace_evidence(repo, workspace):
     with transaction(repo) as db:
         require_record_context(db, context)
         require_organizer_record(db, context)
+        _require_native_workspace(db, context, workspace['id'], 'lead_pdf' in proof)
         link = db.execute('''SELECT 1 FROM workspace_record_links WHERE workspace_id=? AND source_id=?
             AND record_key=? AND revision=?''', (workspace['id'], context['source_id'], context['record_key'], context['record_revision'])).fetchone()
         if link is None:
@@ -194,6 +195,7 @@ def _inspection_document(repo, workspace_id, row):
     with transaction(repo) as db:
         require_record_context(db, context)
         require_organizer_record(db, context)
+        _require_native_workspace(db, context, workspace_id)
         link = db.execute('''SELECT 1 FROM workspace_record_links WHERE workspace_id=? AND source_id=?
             AND record_key=? AND revision=?''', (workspace_id, row['source_id'], row['record_key'], row['revision'])).fetchone()
         if link is None:
@@ -202,3 +204,44 @@ def _inspection_document(repo, workspace_id, row):
     return {'id': 'inspection-' + key, 'title': context['record']['title'], 'url': inspection['url'],
             'published_at': context['record'].get('published_at'), 'kind': 'publication',
             'sha256': inspection['sha256'], 'status': 'extracted', 'pages': [{'page': None, 'text': inspection['text']}]}
+
+
+def _require_native_workspace(db, context, workspace_id, required=False):
+    inspection = context.get('inspection')
+    if not required and (inspection is None or 'lead_pdf' not in inspection):
+        return
+    from .ingestion_lead_proof import verified_lead
+    from .ingestion_authority import require_authority
+    publisher = require_authority(db, context['registry_id'])
+    plan = workspace_plan(db, [workspace_id])
+    canonical = plan['roots'][workspace_id]
+    row = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (canonical,)).fetchone()
+    if row is None:
+        raise RouteChanged('Native preview has no current canonical workspace')
+    checked = {**context, 'publisher': publisher}
+    proof = verified_lead(db, checked, json.loads(row['payload']))
+    resource = _current_native_resource(db, proof)
+    require_resource_permission(db, {'context': {'ownership': 'container', 'permission': {
+        'workspace_id': canonical, 'resource_key': resource, 'unit_key': 'whole'}}})
+    # Permission may lock an independent record and canonical workspace. Resolve
+    # it before locking the legal issuer; acquire no workspace locks afterward.
+    if hasattr(db, 'raw') and publisher.get('institution_id') is not None:
+        db.execute('SELECT payload FROM ingestion_organizations WHERE id=? FOR SHARE', (publisher['institution_id'],)).fetchone()
+    current = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (canonical,)).fetchone()
+    if current is None or current['payload'] != row['payload'] or workspace_plan(db, [workspace_id]) != plan:
+        raise RouteChanged('Native preview workspace changed during authorization')
+    # Stored verified state and another grant cannot lend current authority to
+    # this preview's old operative issuer or old same-URL bytes.
+    verified_lead(db, checked, json.loads(current['payload']))
+    _current_native_resource(db, proof)
+
+
+def _current_native_resource(db, proof):
+    from .linked_resources import normalized_resource_url
+    row = db.execute('''SELECT resource.resource_key,version.digest FROM linked_resources resource
+        JOIN ingestion_resource_state state ON state.resource_key=resource.resource_key
+        JOIN resource_versions version ON version.resource_key=state.resource_key AND version.revision=state.raw_revision
+        WHERE resource.url=?''', (normalized_resource_url(proof['document']['url']),)).fetchone()
+    if row is None or row['digest'] != proof['document']['sha256']:
+        raise RouteChanged('Native preview no longer matches the current resource bytes')
+    return row['resource_key']
