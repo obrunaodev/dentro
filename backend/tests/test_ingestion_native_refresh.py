@@ -357,7 +357,8 @@ class NativeRefreshAssertions:
             'input_number': {'input': 123}, 'dispatch_list': {'dispatch_input': []},
             'job_number': {'job_key': 123}, 'job_oversized': {'job_key': 'x' * 241},
             'mode_list': {'mode': []}, 'state_dict': {'state': {}},
-            'availability_bool': {'availability': False}, 'reason_list': {'reason': []}}
+            'availability_bool': {'availability': False}, 'reason_list': {'reason': []},
+            'dependency_bool': {'dependency_episode': True}, 'head_list': {'head_input': []}}
         variants = ('document', 'encoding', 'selector', 'repair_marker', 'native_null', 'turn_empty') + tuple(markers)
         with self.repo.connection() as db:
             original = dict(db.execute('SELECT * FROM discovery_records WHERE source_id=? AND record_key=?',
@@ -402,6 +403,59 @@ class NativeRefreshAssertions:
         with self.repo.connection() as db:
             current = json.loads(db.execute('SELECT payload FROM ingestion_inspection_evidence').fetchone()[0])
         self.assertEqual(current['reason'], 'native_preview_retained_input_invalid')
+
+
+    def test_cancelled_native_job_resumes_after_exact_menu_membership_returns(self):
+        self.seed()
+        before = self.counts()
+        initial = dispatch_native_requalifications(self.repo)[0]
+        retained.menus.MenuHeadSqliteTest.refresh(self, b'<main>Publisher observed maintenance</main>')
+        self.assertEqual(self.run_job(['ingestion_inspection_cpu']), 'superseded')
+        with self.repo.connection() as db:
+            cancelled = dict(db.execute('SELECT state,last_error FROM worker_jobs WHERE id=?', (initial,)).fetchone())
+        self.assertEqual(cancelled['state'], 'cancelled')
+        self.assertEqual(cancelled['last_error'], 'Institutional menu leaf is absent or changed in the current root')
+        artifact, pages = self.archives()
+        retained.menus.MenuHeadSqliteTest.refresh(self, pages[artifact['requests'][0]['requested_url']])
+        repaired = dispatch_native_requalifications(self.repo)
+        self.assertEqual(len(repaired), 1)
+        self.assertNotEqual(repaired[0], initial)
+        with patch('subprocess.Popen', side_effect=AssertionError('No repeated native process')):
+            self.assertEqual(self.run_job(['ingestion_inspection_cpu']), 'inspection_incomplete')
+        self.assertEqual(dispatch_native_requalifications(self.repo), [])
+        self.assertEqual(self.counts(), before)
+
+
+    def test_explicit_user_cancel_is_not_retried_after_source_head_restoration(self):
+        self.seed()
+        before = self.counts()
+        initial = dispatch_native_requalifications(self.repo)[0]
+        job = self.queue.claim(['ingestion_inspection_cpu'])
+        self.queue.cancel(job, 'user_disabled')
+        retained.menus.MenuHeadSqliteTest.refresh(self, b'<main>Publisher observed maintenance</main>')
+        artifact, pages = self.archives()
+        retained.menus.MenuHeadSqliteTest.refresh(self, pages[artifact['requests'][0]['requested_url']])
+        self.assertEqual(dispatch_native_requalifications(self.repo), [])
+        with self.repo.connection() as db:
+            row = db.execute('SELECT state,last_error FROM worker_jobs WHERE id=?', (initial,)).fetchone()
+        self.assertEqual((row['state'], row['last_error']), ('cancelled', 'user_disabled'))
+        self.assertEqual(self.counts(), before)
+
+    def test_dead_native_job_is_not_retried_after_source_head_restoration(self):
+        self.seed()
+        before = self.counts()
+        initial = dispatch_native_requalifications(self.repo)[0]
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET state='dead',attempts=max_attempts WHERE id=?", (initial,))
+        retained.menus.MenuHeadSqliteTest.refresh(self, b'<main>Publisher observed maintenance</main>')
+        artifact, pages = self.archives()
+        retained.menus.MenuHeadSqliteTest.refresh(self, pages[artifact['requests'][0]['requested_url']])
+        self.assertEqual(dispatch_native_requalifications(self.repo), [])
+        with self.repo.connection() as db:
+            row = db.execute('SELECT state,attempts,max_attempts FROM worker_jobs WHERE id=?', (initial,)).fetchone()
+        self.assertEqual(row['state'], 'dead')
+        self.assertEqual(row['attempts'], row['max_attempts'])
+        self.assertEqual(self.counts(), before)
 
 
 

@@ -93,10 +93,10 @@ def _native_payload(payload):
 def _repair_marker_valid(marker):
     if not isinstance(marker, dict):
         return False
-    for name, minimum in (('archive_episode', 0), ('policy', 1)):
+    for name, minimum in (('archive_episode', 0), ('dependency_episode', 0), ('policy', 1)):
         if name in marker and (type(marker[name]) is not int or not minimum <= marker[name] <= 2 ** 63 - 1):
             return False
-    for name in ('input', 'dispatch_input'):
+    for name in ('input', 'dispatch_input', 'head_input'):
         if name in marker and (not isinstance(marker[name], str) or re.fullmatch('[0-9a-f]{64}', marker[name]) is None):
             return False
     if 'job_key' in marker and (not isinstance(marker['job_key'], str) or len(marker['job_key']) > 240
@@ -162,20 +162,25 @@ def _claim(repo, candidate, context, token):
         payload = json.loads(row['payload'])
         previous = payload.get('native_requalification', {})
         episode = previous.get('archive_episode', 0) + (1 if previous.get('availability') == 'missing' else 0)
-        dispatch_input = identity({'input': token, 'fence': fence, 'archive_episode': episode})
-        if previous.get('dispatch_input') == dispatch_input:
+        head = _current_head_input(db, context)
+        active = db.execute('SELECT state,last_error FROM worker_jobs WHERE job_key=?', (previous['job_key'],)).fetchone() if previous.get('job_key') else None
+        dependency = previous.get('dependency_episode', 0) + int(_restored_dependency(active, previous, head))
+        dispatch = {'input': token, 'fence': fence, 'archive_episode': episode}
+        # Preserve pre-upgrade keys for the zero-episode case; changing their
+        # shape would accidentally create new attempts for an unchanged dead job.
+        if dependency:
+            dispatch['dependency_episode'] = dependency
+        dispatch_input = identity(dispatch)
+        if previous.get('dispatch_input') == dispatch_input or active is not None and active['state'] in ('queued', 'running'):
             return None
-        if previous.get('job_key'):
-            active = db.execute('SELECT state FROM worker_jobs WHERE job_key=?', (previous['job_key'],)).fetchone()
-            if active is not None and active['state'] in ('queued', 'running'):
-                return None
         key = 'native-policy:' + dispatch_input
         prior = db.execute('SELECT state FROM worker_jobs WHERE job_key=?', (key,)).fetchone()
         if prior is not None:
             return None
         mode = 'cached' if 'native' in payload['lead_pdf'] else 'archive'
         request = {'policy': NATIVE_IDENTITY_POLICY, 'input': token, 'dispatch_input': dispatch_input,
-            'mode': mode, 'state': 'queued', 'job_key': key, 'archive_episode': episode, 'availability': 'available'}
+            'mode': mode, 'state': 'queued', 'job_key': key, 'archive_episode': episode, 'availability': 'available',
+            'head_input': head, 'dependency_episode': dependency}
         job_payload = {'source_id': candidate['source_id'], 'record_key': candidate['record_key'],
             'record_revision': candidate['revision'], 'native_requalification': request, '_ingestion_fence': fence,
             'inspection_purpose': 'container'}
@@ -187,6 +192,31 @@ def _claim(repo, candidate, context, token):
         db.execute("UPDATE discovery_records SET outcome=CASE WHEN workspace_id IS NULL THEN 'needs_inspection' ELSE outcome END WHERE source_id=? AND record_key=? AND revision=?",
             (candidate['source_id'], candidate['record_key'], candidate['revision']))
         return job
+
+
+def _current_head_input(db, context):
+    from .ingestion_hierarchy_context import hierarchy_references
+    generations = {}
+    # The shared proof contract admits at most three parents plus the leaf;
+    # require_record_context already locked and validated that complete set.
+    for proof in hierarchy_references(context['record']):
+        url = proof.get('requested_url', proof['url'])
+        row = db.execute('SELECT generation FROM ingestion_hierarchy_pages WHERE source_id=? AND page_url=?',
+            (context['source_id'], url)).fetchone()
+        if row is None:
+            raise RouteChanged('Native preview dependency head is unavailable')
+        generations[url] = row['generation']
+    return identity(generations)
+
+
+def _restored_dependency(job, previous, head):
+    # Queue cancellations are also used for explicit user drops. Only the exact
+    # current-head rejection reasons can establish a dependency recovery episode.
+    reasons = ('Institutional menu leaf is absent or changed in the current root',
+               'Institutional section is absent or changed in the current root',
+               'Institutional hierarchy parent page changed')
+    return (job is not None and job['state'] == 'cancelled' and job['last_error'] in reasons
+            and previous.get('head_input') != head)
 
 
 def _locked_evidence(db, candidate):
