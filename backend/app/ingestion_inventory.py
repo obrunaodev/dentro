@@ -52,6 +52,9 @@ def _retain_grant(db, context, workspace, resource, unit, method, evidence, url)
     proof = {'registry_id': context['registry_id'], 'reader_revision': context['reader_revision'],
         'workspace_id': workspace['id'], 'record_revision': context['record_revision'], 'url': url,
         'record_key': context['record_key'], 'source_id': context['source_id'], 'evidence': evidence}
+    inspected = evidence.get('inspection')
+    if inspected is not None and 'publications' in inspected:
+        proof['publications'] = inspected['publications']
     if context['publisher']['kind'] == 'organizer':
         proof['employer'] = workspace['identity_evidence']['employer']
     db.execute('''INSERT INTO ingestion_resource_grants VALUES (?,?,?,?,?,?,?,?,?,1,?)

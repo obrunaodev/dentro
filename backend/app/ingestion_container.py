@@ -151,6 +151,8 @@ def _retain_link(db, repo, context, workspace, scan, ordinal, link):
     db.execute('''INSERT INTO ingestion_container_links VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING''',
         (scan, ordinal, workspace['id'], link['url'], state, reason, encode(link)))
     if state != 'owned':
+        from .ingestion_link_sections import revoke_unqualified_inspected_grants
+        revoke_unqualified_inspected_grants(db, context, workspace, link['url'])
         if state == 'ignored' and reason == 'not_a_literal_pdf':
             link_id = retain_organizer_link(db, context, workspace, link, ordinal)
             if link_id is not None:
@@ -160,10 +162,22 @@ def _retain_link(db, repo, context, workspace, scan, ordinal, link):
     resource = register_resource(repo, context['source_id'], link['url'], connection=db)
     evidence = {'inspection': {'sha256': context['inspection']['sha256'], 'url': context['inspection']['url'],
         'ordinal': ordinal, 'link': link}}
+    evidence['inspection']['publications'] = attachment_publications(context, workspace, link['url'])
     grant = _retain_grant(db, context, workspace, resource, 'whole', 'container', evidence, link['url'])
-    record = {**context['record'], 'title': link['title'] or 'Documento oficial', 'published_at': None}
+    record = {**context['record'], 'title': link['title'] or 'Documento oficial',
+        'published_at': link.get('published_at'), 'field_evidence': {'published_at': {
+            **evidence['inspection'], 'publication': link.get('publication_evidence')}}}
     _retain_inventory_item(db, workspace, record, resource, 'whole', link['url'], grant)
     _schedule_owned_work(db, repo, context, workspace, resource, 'whole', grant, evidence, 'container', link['url'])
+
+
+def attachment_publications(context, workspace, url):
+    """Retain every current same-file literal date proof, including contradictory links."""
+    return [{'published_at': sibling.get('published_at'), 'field_evidence': {
+        'url': context['inspection']['url'], 'sha256': context['inspection']['sha256'],
+        'link': sibling, 'publication': sibling.get('publication_evidence')}}
+        for sibling in context['inspection']['links']
+        if sibling['url'] == url and link_relationship(sibling, workspace.get('notice_id'))[0] == 'owned']
 
 
 def link_relationship(link, notice):
@@ -172,6 +186,8 @@ def link_relationship(link, notice):
             or not isinstance(link.get('title'), str) or not isinstance(link.get('headings'), list)
             or any(not isinstance(value, str) for value in link['headings'])):
         raise ValueError('Invalid inspected container link')
+    from .ingestion_attachment_dates import validate_publication_metadata
+    validate_publication_metadata(link)
     if not public_url(link['url']):
         return 'ignored', 'non_public_link'
     parsed = urlsplit(link['url'])
@@ -192,6 +208,13 @@ def edition_relationship(link, notice):
         return 'unresolved', 'edition_relationship_unconfirmed'
     if re.search(r'\b(?:outros concursos|concursos anteriores|arquivo de concursos)\b', text):
         return 'unresolved', 'other_contests_section'
+    from .ingestion_link_sections import whole_gazette_reference
+    if whole_gazette_reference(link):
+        return 'unresolved', 'gazette_unit_relationship_unconfirmed'
+    explicit = re.search(r'\bedital\s*(?:n[.oº° ]*)?\d+\s*/\s*(?:19|20)\d{2}\b', normalized(link['title']))
+    from .ingestion_link_sections import document_section_relationship
+    if explicit is None and not document_section_relationship(link):
+        return 'unresolved', 'document_section_relationship_unconfirmed'
     return 'owned', 'verified_container_literal_pdf'
 
 

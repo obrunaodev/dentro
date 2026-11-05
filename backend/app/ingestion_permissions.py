@@ -42,8 +42,6 @@ def _current_grant(db, grant, context):
         if inspection is None:
             if record.get('document_url') != proof['url']:
                 return False
-        elif not _inspected_link_current(db, grant, proof, inspection):
-            return False
     checked = {'registry_id': proof['registry_id'], 'source_id': grant['source_id'], 'record_key': grant['record_key'],
         'record_revision': grant['record_revision'], 'reader_revision': proof['reader_revision'],
         'record': record, 'definition': qualified_definition(publisher)}
@@ -57,6 +55,9 @@ def _current_grant(db, grant, context):
                 return False
     except RouteChanged:
         return False
+    if grant['method'] == 'container' and proof['evidence'].get('inspection') is not None:
+        if not _inspected_link_current(db, grant, proof, proof['evidence']['inspection']):
+            return False
     suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
     current = db.execute('SELECT active,payload FROM ingestion_resource_grants WHERE id=?' + suffix, (grant['id'],)).fetchone()
     return current['active'] == 1 and current['payload'] == grant['payload']
@@ -71,9 +72,15 @@ def _inspected_link_current(db, grant, proof, inspection):
     current = json.loads(row['payload'])
     ordinal = inspection['ordinal']
     links = current.get('links', [])
-    return (current['sha256'] == inspection['sha256'] and current['url'] == inspection['url']
-        and current['reader_revision'] == proof['reader_revision'] and type(ordinal) is int and 0 <= ordinal < len(links)
-        and links[ordinal] == inspection['link'] and links[ordinal]['url'] == proof['url'])
+    if not (current['sha256'] == inspection['sha256'] and current['url'] == inspection['url']
+            and current['reader_revision'] == proof['reader_revision'] and type(ordinal) is int and 0 <= ordinal < len(links)
+            and links[ordinal] == inspection['link'] and links[ordinal]['url'] == proof['url']):
+        return False
+    from .ingestion_storage import canonical_workspace
+    from .ingestion_container import link_relationship
+    workspace = canonical_workspace(db, grant['workspace_id'])
+    payload = json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()[0])
+    return link_relationship(links[ordinal], payload.get('notice_id'))[0] == 'owned'
 
 
 def require_fetch_permission(db, context, resource_key, url):
@@ -88,8 +95,7 @@ def require_fetch_permission(db, context, resource_key, url):
     if not isinstance(context.get('grant_id'), str):
         raise ValueError('Download requires its verified ownership context')
     require_record_context(db, context)
-    suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
-    grant = db.execute('SELECT * FROM ingestion_resource_grants WHERE id=?' + suffix, (context['grant_id'],)).fetchone()
+    grant = db.execute('SELECT * FROM ingestion_resource_grants WHERE id=?', (context['grant_id'],)).fetchone()
     if (grant is None or grant['active'] != 1 or grant['resource_key'] != resource_key
             or grant['record_revision'] != context['record_revision'] or grant['source_id'] != context['source_id']
             or grant['record_key'] != context['record_key'] or json.loads(grant['payload'])['url'] != url):

@@ -12,6 +12,7 @@ from app.ingestion_authority import publisher_scope
 from app.ingestion_dispatch import dispatch_source
 from app.ingestion_listing import request_listing
 from app.ingestion_fetch import request_fetch
+from app.ingestion_fact_refresh import dispatch_fact_refreshes
 from app.ingestion_projection import dispatch_workspace_projections
 from app.ingestion_registry import validate_reader_result
 from app.ingestion_routes import set_route
@@ -297,7 +298,7 @@ class ConnectedGateAssertions:
         self.drain(['ingestion_container'], {'container_complete', 'container_continued'})
         amendment = edition_pdf([['Instituto Novo. Retificacao do Edital 01/2026, de 03/11/2026.',
             'Concurso publico para provimento de cargos efetivos.',
-            'Prorroga-se o prazo de inscricoes ate 22/11/2026.']])
+            'Prorroga-se o prazo de inscricoes para todos os cargos ate 22/11/2026.']])
         calls = []
         def fetch(url, **options):
             calls.append(url)
@@ -323,6 +324,49 @@ class ConnectedGateAssertions:
         inventory = workspace_documents(self.repo, workspace, include_preview=True)
         self.assertEqual({item['url'] for item in inventory}, {EDITION, BANK_PDF, EXTRA_PDF, amendment_url})
         self.assertEqual(next(item for item in inventory if item['url'] == amendment_url)['extraction_status'], 'extracted')
+        self.replay_attachment_dates(organizer, sources, updated, workspace, expected, amendment_url)
+
+    def replay_attachment_dates(self, organizer, sources, body, workspace, expected, amendment_url):
+        original_link = f'<a href="{BANK_PDF}">Edital de abertura</a>'.encode()
+        body = body.replace(original_link, b'<article>' + original_link +
+            b'<time itemprop="datePublished" datetime="2026-10-01">01/10/2026</time></article>')
+        amendment_link = f'<a href="{amendment_url}">Retificacao do Edital 01/2026 de 03/11/2026</a>'.encode()
+        dated = b'<time itemprop="datePublished" datetime="2026-11-04T10:00:00-03:00">04/11/2026</time>'
+        for index, metadata in enumerate((dated, dated.replace(b'datePublished', b'dateModified'), b'', dated + dated, dated, dated)):
+            card = b'<article>' + amendment_link + metadata + b'</article>'
+            if index == 4:
+                card += b'<article>' + amendment_link + dated.replace(b'10:00:00', b'11:00:00') + b'</article>'
+            updated = body.replace(amendment_link, card)
+            request_listing(self.repo, organizer['id'], organizer, refresh_token=f'2026-11-05T18:0{index + 2}:00+00:00')
+            with patch('collectors.sources.fetch', return_value=updated):
+                self.assertEqual(self.run_job(['ingestion_listing']), 'idle')
+            self.drain(['ingestion_admission'], {'admitted'})
+            with patch('app.ingestion_inspection.fetch', return_value=updated):
+                self.drain(['ingestion_inspection'], {'awaiting_inspection_cpu'})
+            self.drain(['ingestion_inspection_cpu'], {'inspection_verified'})
+            self.drain(['ingestion_admission'], {'admitted'})
+            self.drain(['ingestion_container'], {'container_complete', 'container_continued'})
+            self.drain(['ingestion_reconcile'], {'succeeded', 'checkpointed'})
+            dispatch_fact_refreshes(self.repo, {source['id'] for source in sources})
+            self.drain(['ingestion_facts'], {'facts_complete', 'facts_continued'})
+            self.publish_all(sources)
+            with self.repo.connection() as db:
+                current = json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()[0])
+            self.assertEqual(current['catalog_decision']['inclusion'], 'active' if index in (0, 5) else 'preliminary', current)
+            self.assertEqual({item['id'] for item in catalog_items(self.repo)}, expected if index in (0, 5) else expected - {workspace})
+            inventory = workspace_documents(self.repo, workspace)
+            amendment = next(item for item in inventory if item['url'] == amendment_url)
+            if index != 4:
+                self.assertEqual(amendment['published_at'], '2026-11-04T10:00:00-03:00' if index in (0, 5) else None)
+            if index == 4:
+                from app.ingestion_fact_context import fact_context
+                with self.repo.connection() as db:
+                    association = dict(db.execute('''SELECT c.* FROM contest_resources c JOIN linked_resources r
+                        ON r.resource_key=c.resource_key WHERE c.workspace_id=? AND r.url=?''', (workspace, amendment_url)).fetchone())
+                    context = fact_context(db, association, json.loads(association['desired_input']))
+                self.assertEqual(context['publication_state'], 'conflicting')
+                self.assertEqual(len(context['publication_evidence']), 2)
+
 
     def opening(self, notice, unknown=False, opening='02/11/2026'):
         return [f'Concurso publico do Instituto Novo. Edital de abertura {notice}, de 01/10/2026.',

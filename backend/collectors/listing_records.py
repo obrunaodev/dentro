@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from html.parser import HTMLParser
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 KINDS = ('navigation', 'listing', 'contest_candidate', 'publication', 'attachment', 'unresolved')
 VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}
@@ -149,8 +149,7 @@ def _record(node, config, url):
     locator = {'native_id': native} if native else {'url': target, 'institution': fields.get('institution'),
         'notice_id': fields.get('notice_id'), 'published_at': fields.get('published_at'), 'title': title}
     key = hashlib.sha256(json.dumps(locator, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-    links = [{'url': urljoin(url, item.attrs['href']), 'label': _text(item)}
-             for item in elements(node) if item.tag == 'a' and isinstance(item.attrs.get('href'), str)]
+    links = _observed_links(node, url)
     return {'record_key': key, 'record_type': config.get('kind', 'unresolved'),
             'record_locator': locator, 'title': title, 'url': target,
             'institution': fields.get('institution'), 'published_at': _published_date(fields.get('published_at')),
@@ -161,6 +160,29 @@ def _record(node, config, url):
                                 if fields.get(key) is not None},
             'field_evidence': {key: {'selector': config['fields'][key], 'literal': value}
                                for key, value in fields.items() if value is not None}}
+
+
+def _observed_links(root, url):
+    links, pending = [], [(root, ())]
+    while pending:
+        node, ancestors = pending.pop()
+        if node.tag in IGNORED or _hidden(node):
+            continue
+        if node.tag == 'a' and isinstance(node.attrs.get('href'), str):
+            link = {'url': urljoin(url, node.attrs['href']), 'label': _text(node)}
+            if urlsplit(link['url']).path.lower().endswith('.pdf') or node.attrs.get('type') == 'application/pdf':
+                scope = next((parent for parent in reversed(ancestors) if parent.tag in ('article', 'li', 'tr')), node)
+                anchors = [item for item in elements(scope) if item.tag == 'a' and 'href' in item.attrs]
+                if len(anchors) == 1 and anchors[0] is node:
+                    dates = [item for item in elements(scope) if item.tag == 'time' and item.attrs.get('itemprop') == 'datePublished']
+                    if len(dates) > 8:
+                        raise ValueError('Attachment publication markers exceed bounded evidence')
+                    if dates:
+                        link['publication_markers'] = [{'attributes': {key: item.attrs[key] for key in ('itemprop', 'datetime') if key in item.attrs},
+                                                       'text': _text(item)} for item in dates]
+            links.append(link)
+        pending.extend((child, (*ancestors, node)) for child in reversed(node.children) if isinstance(child, Element))
+    return links
 
 
 def _published_date(value):

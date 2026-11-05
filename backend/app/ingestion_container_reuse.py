@@ -8,7 +8,7 @@ from .ingestion_routes import RouteChanged
 from .ingestion_work_policy import TERMINAL
 
 
-POLICY = 1
+POLICY = 2
 
 
 def container_signature(context, workspace):
@@ -55,7 +55,7 @@ def prepare_link_reuse(db, context, workspace, scan, fingerprint):
         grants, documents = _current_inventory(db, context, workspace, matches)
         for ordinal, link, decision in matches:
             if decision['state'] == 'owned':
-                if not _refresh_owned(db, context, previous, decision, ordinal, link, grants, documents):
+                if not _refresh_owned(db, context, workspace, previous, decision, ordinal, link, grants, documents):
                     continue
             elif decision['state'] != 'ignored' or decision['reason'] == 'not_a_literal_pdf':
                 # Unknown relationships and organizer endpoints must be requalified against fresh evidence.
@@ -81,7 +81,7 @@ def _current_inventory(db, context, workspace, matches):
     return {row['url']: row for row in rows}, {row['url']: json.loads(row['metadata']) for row in documents}
 
 
-def _refresh_owned(db, context, previous, decision, ordinal, link, grants, documents):
+def _refresh_owned(db, context, workspace, previous, decision, ordinal, link, grants, documents):
     grant, document = grants.get(link['url']), documents.get(link['url'])
     if grant is None or document is None or document.get('units', {}).get('whole', {}).get('grant_id') != grant['id']:
         return False
@@ -91,6 +91,8 @@ def _refresh_owned(db, context, previous, decision, ordinal, link, grants, docum
             or old.get('sha256') != previous['digest'] or old.get('ordinal') != decision['ordinal']
             or old.get('link') != link or old.get('url') != context['inspection']['url']):
         return False
+    from .ingestion_container import attachment_publications
+    proof['publications'] = attachment_publications(context, workspace, link['url'])
     proof.update(record_revision=context['record_revision'])
     proof['evidence']['inspection'] = {'sha256': context['inspection']['sha256'], 'url': context['inspection']['url'],
                                      'ordinal': ordinal, 'link': link}

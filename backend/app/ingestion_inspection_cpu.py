@@ -4,6 +4,7 @@ import sys
 from urllib.parse import urljoin
 
 from .ingestion_html import scoped_html_projection
+from .ingestion_attachment_dates import publication_metadata
 
 
 def inspect_page(body, url, selector):
@@ -31,7 +32,7 @@ def inspect_page(body, url, selector):
     return {'text': projection['text'], 'headings': headings, 'links': links}
 
 
-def _links(node, url, links, headings):
+def _links(node, url, links, headings, ancestors=()):
     if isinstance(node, str) or node['tag'] in ('nav', 'header', 'footer', 'aside'):
         return
     if node['tag'] in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6'):
@@ -41,9 +42,9 @@ def _links(node, url, links, headings):
         attrs = node['attributes']
         links.append({'url': urljoin(url, attrs['href']), 'literal': attrs['href'],
             'title': _text(node).strip(), 'type': attrs.get('type'),
-            'headings': [value for _, value in headings]})
+            'headings': [value for _, value in headings], **publication_metadata(node, ancestors)})
     for child in node['children']:
-        _links(child, url, links, headings)
+        _links(child, url, links, headings, (*ancestors, node))
 
 
 def _text(node):
