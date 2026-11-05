@@ -1,0 +1,143 @@
+{
+  "purpose": "Bounded actual Chromium event JSON/script response evidence with original canonical DOM; transport foundation only",
+  "started_at": "2026-11-05T23:12:14.600702+00:00",
+  "ended_at": "2026-11-05T23:12:16.862355+00:00",
+  "runtime_image": "sha256:2b361576aaf9835efededb3e6e074ab7e4247a960e72c2e4c0ec19511f5b5d04",
+  "request": {
+    "url": "https://www.cebraspe.org.br/concursos/cgu_26_affc",
+    "permission": {
+      "roots": [],
+      "exact": [
+        "https://www.cebraspe.org.br/concursos/cgu_26_affc",
+        "https://apis.cebraspe.org.br/cebraspe/eventos/cgu_26_affc",
+        "https://www.cebraspe.org.br/concursos/static/js/main.4bdb8f79.chunk.js"
+      ]
+    },
+    "capture": {
+      "event_url": "https://apis.cebraspe.org.br/cebraspe/eventos/cgu_26_affc",
+      "script_url": "https://www.cebraspe.org.br/concursos/static/js/main.4bdb8f79.chunk.js",
+      "script_sha256": "691d3d0d8815341654d4a5a16028307cbcde23b80aaa6f6b830af8aa5fc2f8eb",
+      "cache_buster": {
+        "parameter": "_",
+        "type": "ascii_decimal",
+        "observed_dependency": {
+          "url": "https://apis.cebraspe.org.br/cebraspe/eventos/cgu_26_affc?_=1793919817347",
+          "type": "xhr",
+          "method": "GET",
+          "reason": "permission_denied",
+          "requested_page_url": "https://www.cebraspe.org.br/concursos/cgu_26_affc",
+          "frame_url": "https://www.cebraspe.org.br/concursos/cgu_26_affc"
+        }
+      }
+    }
+  },
+  "capture": {
+    "fingerprint": "ee25f17135031dd63085ecdd62d19a73eace4d7eb9c5d74945725afcebbb241d",
+    "event": {
+      "request_url": "https://apis.cebraspe.org.br/cebraspe/eventos/cgu_26_affc?_=1793920336052",
+      "final_url": "https://apis.cebraspe.org.br/cebraspe/eventos/cgu_26_affc?_=1793920336052",
+      "status": 200,
+      "method": "GET",
+      "resource_type": "xhr",
+      "sha256": "5b5ff4fbe4c56e4fc890fe36eadd0170f68b28975d6d621fea22bfd43c99ac46",
+      "bytes": 3942,
+      "content_type": "application/json; charset=utf-8",
+      "checked_at": 1793920336.838006,
+      "body_base64": "eyJpZEV2ZW50byI6MzM5MiwiZXZlbnRvTm9tZUFicmV2aWFkbyI6IkNHVSAyNiBBRkZDIiwiZXZlbnRvTm9tZUNvbXBsZXRvIjoiQ0dVIDI2IEFGRkMiLCJldmVudG9Ub3RhbFZhZ2FzIjoiNjAiLCJldmVudG9TYWxhcmlvTWF4aW1vIjoyMDAwMCwic3RyRXZlbnRvU2FsYXJpb01heGltbyI6IlIkIDIwLjAwMCwwMCIsImV2ZW50b1VSTCI6IkNHVV8yNl9BRkZDIiwiZXZlbnRvU3RhdHVzIjoiQWJlcnR1cmEiLCJldmVudG9UaXBvIjoiY29uY3Vyc29zIiwiZXZlbnRvQW5vIjoyMDI2LCJwZXJpb2RvSW5zY3JpY2FvIjoiRGUgMTAvMTAvMjAyNiBhdMOpIDA0LzExLzIwMjYgw6BzIDE4OjAwLCBob3LDoXJpbyBvZmljaWFsIGRlIEJyYXPDrWxpYS9ERiIsImV2ZW50b0NhcmdvcyI6W3siaWRBcmVhIjoiMDEiLCJhcmVhIjoiQ0FSR08gMTogQVVESVRPUiBGRURFUkFMIERFIEZJTkFOw4dBUyBFIENPTlRST0xFIChBRkZDKSDigJMgRVNQRUNJQUxJREFERTogQVVESVRPUklBIn0seyJpZEFyZWEiOiIwMiIsImFyZWEiOiJDQVJHTyAyOiBBVURJVE9SIEZFREVSQUwgREUgRklOQU7Dh0FTIEUgQ09OVFJPTEUgKEFGRkMpIOKAkyBFU1BFQ0lBTElEQURFOiBURUNOT0xPR0lBIERBIElORk9STUHDh8ODTyDigJMgQ0nDik5DSUEgREUgREFET1MifSx7ImlkQXJlYSI6IjAzIiwiYXJlYSI6IkNBUkdPIDM6IEFVRElUT1IgRkVERVJBTCBERSBGSU5BTsOHQVMgRSBDT05UUk9MRSAoQUZGQykg4oCTIEVTUEVDSUFMSURBREU6IFRFQ05PTE9HSUEgREEgSU5GT1JNQcOHw4NPIOKAkyBJTkZSQUVTVFJVVFVSQSBERSBUSSJ9LHsiaWRBcmVhIjoiMDQiLCJhcmVhIjoiQ0FSR08gNDogQVVESVRPUiBGRURFUkFMIERFIEZJTkFOw4dBUyBFIENPTlRST0xFIChBRkZDKSDigJMgRVNQRUNJQUxJREFERTogVEVDTk9MT0dJQSBEQSBJTkZPUk1Bw4fDg08g4oCTIERFU0VOVk9MVklNRU5UTyBERSBTSVNURU1BUyJ9XSwiYXJxdWl2b3NFZGl0YWwiOlt7InRpcG9FeHRlbnNhb0FycXVpdm8iOiJfLmh0bWwiLCJkYXRhQXJxdWl2byI6IjE1LzEwLzIwMjYgMTA6MDAiLCJub21lQXJxdWl2byI6IkI4NzZFNUU1N0EwQjNEOURERjYyRUQ0MkZFRDhEMkQyRDk4NzM3QTEwODcyM0Q4MzUzQzkxOTFBQkEzMURBRTUuaHRtbCIsImRlc2NyaWNhb0FycXVpdm8iOiJFZGl0YWwgbsK6XHUwMEEwMlx1MDBBMOKAkyBSZXRpZmljYcOnw6NvIGRvIHN1Yml0ZW0gNi4yLjQgZSBkbyBBbmV4byBJIOKAkyBDcm9ub2dyYW1hIFByZXZpc3RvIGRvIEVkaXRhbCBuwrogMSAtIGVtIFZMaWJyYXMiLCJpc0RhdGFWYWxpZCI6dHJ1ZSwiaXNHdWlkIjpmYWxzZSwiZGF0YUFycXVpdm9PYmoiOiIyMDI2LTEwLTE1VDEwOjAwOjAxIn0seyJ0aXBvRXh0ZW5zYW9BcnF1aXZvIjoiXy5wZGYiLCJkYXRhQXJxdWl2byI6IjE1LzEwLzIwMjYgMTA6MDAiLCJub21lQXJxdWl2byI6IjhDQzk2OUVGOUY4MUREOTA4OENDOTM2NTVGRTI3MzRDOTU0MTlCRThBOTI4NUE4ODdEOTZEOTE1NjA1RDg2N0MucGRmIiwiZGVzY3JpY2FvQXJxdWl2byI6IkVkaXRhbCBuwrpcdTAwQTAyXHUwMEEw4oCTIFJldGlmaWNhw6fDo28gZG8gc3ViaXRlbSA2LjIuNCBlIGRvIEFuZXhvIEkg4oCTIENyb25vZ3JhbWEgUHJldmlzdG8gZG8gRWRpdGFsIG7CuiAxICIsImlzRGF0YVZhbGlkIjp0cnVlLCJpc0d1aWQiOmZhbHNlLCJkYXRhQXJxdWl2b09iaiI6IjIwMjYtMTAtMTVUMTA6MDA6MDAifSx7InRpcG9FeHRlbnNhb0FycXVpdm8iOiJfLmh0bWwiLCJkYXRhQXJxdWl2byI6IjA5LzEwLzIwMjYgMTg6NDAiLCJub21lQXJxdWl2byI6IjY5RDY3MjhFRTlCMDY4ODdGQjEyMjc0NEEwNkRDRTQ2MjIwMEZGRTk4QjM3RTBFMTgwRUJCMjU1QUJFQzRDRDkuaHRtbCIsImRlc2NyaWNhb0FycXVpdm8iOiJDb211bmljYWRvIOKAkyBQYWdhbWVudG8gZGEgdGF4YSBkZSBpbnNjcmnDp8OjbyB2aWEgUGl4IGZpY2Fyw6EgdGVtcG9yYXJpYW1lbnRlIGluZGlzcG9uw612ZWwgbm8gZGlhIDEwIGRlIG91dHVicm8gZGUgMjAyNiAtIGVtIFZMaWJyYXMiLCJpc0RhdGFWYWxpZCI6dHJ1ZSwiaXNHdWlkIjpmYWxzZSwiZGF0YUFycXVpdm9PYmoiOiIyMDI2LTEwLTA5VDE4OjQwOjAxIn0seyJ0aXBvRXh0ZW5zYW9BcnF1aXZvIjoiXy5wZGYiLCJkYXRhQXJxdWl2byI6IjA5LzEwLzIwMjYgMTg6NDAiLCJub21lQXJxdWl2byI6IkEyNkZCRDkwMkY4NzE1RjhEOTE5MjY4REI0NTEwMkVFRUVEMzQ2OUY1NzlDOTY0OEJFNjVEOTdBRTRDQUU4MDAucGRmIiwiZGVzY3JpY2FvQXJxdWl2byI6IkNvbXVuaWNhZG8g4oCTIFBhZ2FtZW50byBkYSB0YXhhIGRlIGluc2NyacOnw6NvIHZpYSBQaXggZmljYXLDoSB0ZW1wb3JhcmlhbWVudGUgaW5kaXNwb27DrXZlbCBubyBkaWEgMTAgZGUgb3V0dWJybyBkZSAyMDI2IiwiaXNEYXRhVmFsaWQiOnRydWUsImlzR3VpZCI6ZmFsc2UsImRhdGFBcnF1aXZvT2JqIjoiMjAyNi0xMC0wOVQxODo0MDowMCJ9LHsidGlwb0V4dGVuc2FvQXJxdWl2byI6Il8uaHRtbCIsImRhdGFBcnF1aXZvIjoiMDkvMTAvMjAyNiAxMDowMCIsIm5vbWVBcnF1aXZvIjoiMEM3RkM3MjI0NjU3RUU2NjZBQjg0MzQ4MkJGNzU3RUVDMjIxNUYzRTQ5MEQyRUE4MjVBRjBEMTc0OTY2MTNDRS5odG1sIiwiZGVzY3JpY2FvQXJxdWl2byI6IkVkaXRhbCBuwrogMSAtIEFiZXJ0dXJhIC0gQXR1YWxpemFkbyBjb25mb3JtZSByZXRpZmljYcOnw7VlcyAtIGVtIFZMaWJyYXMiLCJpc0RhdGFWYWxpZCI6dHJ1ZSwiaXNHdWlkIjpmYWxzZSwiZGF0YUFycXVpdm9PYmoiOiIyMDI2LTEwLTA5VDEwOjAwOjI1In0seyJ0aXBvRXh0ZW5zYW9BcnF1aXZvIjoiXy5wZGYiLCJkYXRhQXJxdWl2byI6IjA5LzEwLzIwMjYgMTA6MDAiLCJub21lQXJxdWl2byI6IkZERUVGQjQxRDhBQ0Q0OEFCMzY5QTk5MTVFQTFBNDhDNjczODlFQzkxNDI3RTk4RjZGMjY0RTE5QjFGNjNGQjkucGRmIiwiZGVzY3JpY2FvQXJxdWl2byI6IkVkaXRhbCBuwrogMSAtIEFiZXJ0dXJhIC0gQXR1YWxpemFkbyBjb25mb3JtZSByZXRpZmljYcOnw7VlcyIsImlzRGF0YVZhbGlkIjp0cnVlLCJpc0d1aWQiOmZhbHNlLCJkYXRhQXJxdWl2b09iaiI6IjIwMjYtMTAtMDlUMTA6MDA6MjAifSx7InRpcG9FeHRlbnNhb0FycXVpdm8iOiJfLmh0bWwiLCJkYXRhQXJxdWl2byI6IjA5LzEwLzIwMjYgMTA6MDAiLCJub21lQXJxdWl2byI6IjkwQjg2MUUwN0Y3MkFGQjFFQ0IxQjNBRTg5NzQ0NDM3NzlGRkYxNzM4ODkwN0QxRjdGNUZEQjYyMTc2MTI5NUYuaHRtbCIsImRlc2NyaWNhb0FycXVpdm8iOiJFZGl0YWwgbsK6IDEgLSBBYmVydHVyYSAtIGVtIFZMaWJyYXMiLCJpc0RhdGFWYWxpZCI6dHJ1ZSwiaXNHdWlkIjpmYWxzZSwiZGF0YUFycXVpdm9PYmoiOiIyMDI2LTEwLTA5VDEwOjAwOjAxIn0seyJ0aXBvRXh0ZW5zYW9BcnF1aXZvIjoiXy5wZGYiLCJkYXRhQXJxdWl2byI6IjA5LzEwLzIwMjYgMTA6MDAiLCJub21lQXJxdWl2byI6IkM3QTYwRDE1Q0IwRERERkE5MjIzMzA1NkQ3MjhDNTU1NTA1RDZCOTM1RDcwNDg2NDZENDk0NDVFQjM0NkY4MjUucGRmIiwiZGVzY3JpY2FvQXJxdWl2byI6IkVkaXRhbCBuwrogMSAtIEFiZXJ0dXJhIiwiaXNEYXRhVmFsaWQiOnRydWUsImlzR3VpZCI6ZmFsc2UsImRhdGFBcnF1aXZvT2JqIjoiMjAyNi0xMC0wOVQxMDowMDowMCJ9XSwiYXJxdWl2b3NHYWJhcml0byI6W10sImFwbGljYXRpdm9zIjpbeyJub21lQXBsaWNhdGl2byI6IsOBcmVhIGRvIGNhbmRpZGF0byIsImxpbmsiOiJodHRwczovL2FyZWFkb2NhbmRpZGF0by5jZWJyYXNwZS5vcmcuYnIvTG9naW4iLCJzdHJEYXRhSW5pY2lvIjoiMjgvMTAvMjAyNiAxNzozNyIsImRhdGFJbmljaW8iOiIyMDI2LTEwLTI4VDE3OjM3OjAwIn1dLCJpc0luc2NyaWNhb0FiZXJ0YSI6ZmFsc2UsImlzREJDcmlhZG8iOjAsInRpdHVsb0NhcmdvcyI6IkNhcmdvcyIsInRpdHVsb0NhcmRDYXJnb3MiOiJDYXJnbyIsImFyZWFDYW5kaWRhdG8iOnRydWV9"
+    },
+    "script": {
+      "request_url": "https://www.cebraspe.org.br/concursos/static/js/main.4bdb8f79.chunk.js",
+      "final_url": "https://www.cebraspe.org.br/concursos/static/js/main.4bdb8f79.chunk.js",
+      "status": 200,
+      "method": "GET",
+      "resource_type": "script",
+      "sha256": "691d3d0d8815341654d4a5a16028307cbcde23b80aaa6f6b830af8aa5fc2f8eb",
+      "bytes": 47211,
+      "content_type": "application/javascript",
+      "checked_at": 1793920336.840164
+    }
+  },
+  "dom": {
+    "bytes": 28563,
+    "sha256": "2e758a9992581880fbcdd3fffad079f02d26c7ee3d0080eb3ff0a1002506a0e2",
+    "body_encoding": "gzip+base64",
+    "body": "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"
+  },
+  "independently_matched_publication_variants": [
+    {
+      "file_literal": "B876E5E57A0B3D9DDF62ED42FED8D2D2D98737A108723D8353C9191ABA31DAE5.html",
+      "api_label": "Edital nº 2 – Retificação do subitem 6.2.4 e do Anexo I – Cronograma Previsto do Edital nº 1 - em VLibras",
+      "observed_anchor_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/B876E5E57A0B3D9DDF62ED42FED8D2D2D98737A108723D8353C9191ABA31DAE5.html",
+      "observed_anchor_label": "Edital nº 2 – Retificação do subitem 6.2.4 e do Anexo I – Cronograma Previsto do Edital nº 1 - em VLibras"
+    },
+    {
+      "file_literal": "8CC969EF9F81DD9088CC93655FE2734C95419BE8A9285A887D96D915605D867C.pdf",
+      "api_label": "Edital nº 2 – Retificação do subitem 6.2.4 e do Anexo I – Cronograma Previsto do Edital nº 1 ",
+      "observed_anchor_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/8CC969EF9F81DD9088CC93655FE2734C95419BE8A9285A887D96D915605D867C.pdf",
+      "observed_anchor_label": "Edital nº 2 – Retificação do subitem 6.2.4 e do Anexo I – Cronograma Previsto do Edital nº 1 "
+    },
+    {
+      "file_literal": "69D6728EE9B06887FB122744A06DCE462200FFE98B37E0E180EBB255ABEC4CD9.html",
+      "api_label": "Comunicado – Pagamento da taxa de inscrição via Pix ficará temporariamente indisponível no dia 10 de outubro de 2026 - em VLibras",
+      "observed_anchor_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/69D6728EE9B06887FB122744A06DCE462200FFE98B37E0E180EBB255ABEC4CD9.html",
+      "observed_anchor_label": "Comunicado – Pagamento da taxa de inscrição via Pix ficará temporariamente indisponível no dia 10 de outubro de 2026 - em VLibras"
+    },
+    {
+      "file_literal": "A26FBD902F8715F8D919268DB45102EEEED3469F579C9648BE65D97AE4CAE800.pdf",
+      "api_label": "Comunicado – Pagamento da taxa de inscrição via Pix ficará temporariamente indisponível no dia 10 de outubro de 2026",
+      "observed_anchor_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/A26FBD902F8715F8D919268DB45102EEEED3469F579C9648BE65D97AE4CAE800.pdf",
+      "observed_anchor_label": "Comunicado – Pagamento da taxa de inscrição via Pix ficará temporariamente indisponível no dia 10 de outubro de 2026"
+    },
+    {
+      "file_literal": "0C7FC7224657EE666AB843482BF757EEC2215F3E490D2EA825AF0D17496613CE.html",
+      "api_label": "Edital nº 1 - Abertura - Atualizado conforme retificações - em VLibras",
+      "observed_anchor_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/0C7FC7224657EE666AB843482BF757EEC2215F3E490D2EA825AF0D17496613CE.html",
+      "observed_anchor_label": "Edital nº 1 - Abertura - Atualizado conforme retificações - em VLibras"
+    },
+    {
+      "file_literal": "FDEEFB41D8ACD48AB369A9915EA1A48C67389EC91427E98F6F264E19B1F63FB9.pdf",
+      "api_label": "Edital nº 1 - Abertura - Atualizado conforme retificações",
+      "observed_anchor_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/FDEEFB41D8ACD48AB369A9915EA1A48C67389EC91427E98F6F264E19B1F63FB9.pdf",
+      "observed_anchor_label": "Edital nº 1 - Abertura - Atualizado conforme retificações"
+    },
+    {
+      "file_literal": "90B861E07F72AFB1ECB1B3AE8974443779FFF17388907D1F7F5FDB621761295F.html",
+      "api_label": "Edital nº 1 - Abertura - em VLibras",
+      "observed_anchor_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/90B861E07F72AFB1ECB1B3AE8974443779FFF17388907D1F7F5FDB621761295F.html",
+      "observed_anchor_label": "Edital nº 1 - Abertura - em VLibras"
+    },
+    {
+      "file_literal": "C7A60D15CB0DDDFA92233056D728C555505D6B935D7048646D49445EB346F825.pdf",
+      "api_label": "Edital nº 1 - Abertura",
+      "observed_anchor_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/C7A60D15CB0DDDFA92233056D728C555505D6B935D7048646D49445EB346F825.pdf",
+      "observed_anchor_label": "Edital nº 1 - Abertura"
+    }
+  ],
+  "event_count": 1,
+  "publication_variant_count": 8,
+  "api_registration_open": false,
+  "api_status_literal": "Abertura",
+  "elapsed_seconds": 2.12,
+  "container_peak_bytes": 245760000,
+  "original_probe_json_sha256": "bb32220e48a8246e9733cb9ce58559fbbb151860d07455fab8ed21f546f84d65",
+  "normal_query_observation": "ingestion-v2-cgu-browser-query-observation.json",
+  "isolation": {
+    "cpus": 2,
+    "memory_bytes": 1073741824,
+    "gpu": false,
+    "database": false,
+    "service_configuration_changes": false,
+    "api_root_grants": false,
+    "cdn_requests_or_grants": false
+  },
+  "limitations": {
+    "response_body_buffering": "Playwright body() buffers internally; retained proofs are capped, browser buffering is constrained by existing container memory/time limits.",
+    "service_http_roundtrip": "Unit-tested at I/O boundary; actual Chromium probe directly validates runtime response with client validator.",
+    "source_head_integration": false,
+    "native_legal_identity_verified": false,
+    "files_downloaded": 0,
+    "lifecycle_verified": false,
+    "catalog_published": false,
+    "nationwide_coverage_verified": false
+  }
+}

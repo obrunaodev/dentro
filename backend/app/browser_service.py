@@ -16,14 +16,19 @@ _session = Lock()
 class RenderRequest(BaseModel):
     url: str = Field(min_length=1, max_length=8192)
     permission: dict | None = None
+    capture: dict | None = None
 
 
-def _bounded_render(url, permission=None):
+def _bounded_render(url, permission=None, capture=None):
     command = [sys.executable, '-m', 'browser_runtime', url]
     if permission is not None:
         from collectors.namespaces import validate_permission
         validate_permission(permission)
         command.append(json.dumps(permission))
+    if capture is not None:
+        from collectors.browser_client import capture_fingerprint
+        capture_fingerprint(url, permission, capture)
+        command.append(json.dumps(capture))
     process = subprocess.Popen(command,
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True)
     try:
@@ -37,7 +42,11 @@ def _bounded_render(url, permission=None):
         raise ValueError(error.decode(errors='replace')[-300:])
     if len(output) > 6 * 1024 * 1024:
         raise ValueError('Browser result exceeded the response limit')
-    return json.loads(output)
+    result = json.loads(output)
+    if capture is not None:
+        from collectors.browser_client import validated_capture
+        validated_capture(result, url, permission, capture)
+    return result
 
 
 @app.post('/render')
@@ -47,10 +56,10 @@ def render(body: RenderRequest):
         raise HTTPException(503, 'Browser worker is busy; retry the queued document')
     try:
         try:
-            result = _bounded_render(body.url, body.permission)
+            result = _bounded_render(body.url, body.permission, body.capture)
         except (OSError, ValueError) as error:
             raise HTTPException(502, str(error)[:300]) from error
-        return {key: result[key] for key in ('url', 'html', 'elapsed_seconds', 'hosts', 'permission_fingerprint', 'denied_dependencies') if key in result}
+        return {key: result[key] for key in ('url', 'html', 'elapsed_seconds', 'hosts', 'permission_fingerprint', 'denied_dependencies', 'capture') if key in result}
     finally:
         _session.release()
 
