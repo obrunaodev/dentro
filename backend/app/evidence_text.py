@@ -83,7 +83,7 @@ def workplace_locations(passages, states=()):
     """Read locations inside placement clauses, excluding unrelated UF abbreviations in tables."""
     locations = []
     for passage in passages:
-        for match in re.finditer(r'\b(?:lota[çc][aã]o|loca(?:l|is) de (?:trabalho|exerc[ií]cio)|vagas? (?:para|em))\b[^.;]{0,240}', passage['passage'], re.I):
+        for match in re.finditer(r'\b(?:lota[çc][aã]o|loca(?:l|is) de (?:trabalho|exerc[ií]cio)|vagas? (?:para|em))\b[^.;\r\n]{0,240}', passage['passage'], re.I):
             literal = match.group()
             clause = ''.join(char for char in unicodedata.normalize('NFKD', literal)
                              if not unicodedata.combining(char))

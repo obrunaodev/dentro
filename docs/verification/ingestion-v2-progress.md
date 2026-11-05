@@ -689,6 +689,12 @@ The PostgreSQL-enabled acquisition/organizer/authority/directory/ownership run r
 
 The strongest alternative was approving an organizer's entire host and crawling its national index. It was rejected because one institution's concurso link does not authorize unrelated concursos or tenants. The generic page recipe is deliberately narrower; unsupported structures still require engineering extensions and live source-family canaries. No dependencies, production images/routes, host settings or GPU services were changed. Controlled activation, broader protocol acquisition, integrated acceptance/browser/live-source gates and the remaining R3/R4 work are still incomplete.
 
+## Workplace clause boundaries
+
+Role workplace parsing now stops at a line break, so a later exam location, organizer address or experience requirement cannot supply the state of a job whose workplace is unspecified. The fact parser revision was incremented so existing saved page facts can be refreshed without downloading or extracting their documents again. A workplace wrapped onto a following line remains unresolved; municipality-to-state inference also remains unimplemented.
+
+The isolated PostgreSQL-enabled role, assessment, table, facts, refresh and projection suite reported `Ran 92 tests in 55.001s` and `OK (skipped=2)`. The shell wrapper then exited with an error because `status` is read-only in zsh; the test runner's output above is its result. The two skipped cases are not verified by this run. The alternative of scanning across lines was rejected because it attributes unrelated fields to the job. This change has not been deployed.
+
 ## Type-check the ingestion issue titles
 
 The required frontend compiler check exposed an existing error in the ingestion-issues panel: `src/regional-settings.tsx(170,15): error TS2322: Type 'unknown' is not assignable to type 'ReactNode'.` That file and its API types were unchanged from `45b8a78`. The mixed inspection/file array now supplies a known display title for file rows before rendering, preserving each publication's title and the existing `Arquivo oficial` file label. The render regression asserts both labels. It does not cast an unknown value into a renderable type or weaken the API.

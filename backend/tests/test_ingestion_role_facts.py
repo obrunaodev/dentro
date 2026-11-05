@@ -29,6 +29,20 @@ class RoleFactsTest(unittest.TestCase):
         self.assertIsNone(role['regime'])
         self.assertEqual(role['workplaces'], [])
 
+    def test_unrelated_next_field_cannot_supply_workplace(self):
+        for field in ('Local de prova: Fixture state', 'Endereço da banca: Fixture state',
+                      'Requisitos: experiência em Fixture state'):
+            with self.subTest(field=field):
+                role, = self.extract('Quadro de vagas\nCargo: Analista de Informática\n'
+                                     'Lotação: a definir\n' + field)
+                self.assertEqual(role['workplaces'], [])
+
+    def test_workplace_on_same_line_remains_cited(self):
+        role, = self.extract('Quadro de vagas\nCargo: Analista de Informática\n'
+                             'Lotação: Fixture state\nLocal de prova: outro local')
+        self.assertEqual(role['workplaces'], [{'state': 'AA', 'basis': 'explicit_role_workplace'}])
+        self.assertEqual(role['evidence']['workplaces'][0]['page'], 2)
+
     def test_generic_role_and_it_requirement_cannot_confirm_an_it_role(self):
         text = 'Quadro de cargos e vagas\nCargo: Analista\nRequisitos: informática básica.\nRegime estatutário.'
         self.assertEqual(self.extract(text), [])
