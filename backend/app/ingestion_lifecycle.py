@@ -16,7 +16,8 @@ def currentness(workspace, roles, events, complete_roles=False, now=None):
     global_phase = _role_phase(None, events, clock)
     if global_phase['stage'] in TERMINAL:
         return _decision('excluded', global_phase['stage'], global_phase['stage'], [], global_phase['evidence'])
-    original = workspace.get('original_published_at')
+    original = (_instant(workspace['original_published_at']).date().isoformat()
+                if workspace.get('original_published_at') is not None else None)
     if original is not None and original < catalog_window(clock)['from_date']:
         return _decision('excluded', 'outside_window', 'original_publication_before_window', [], [])
     if workspace['kind'] == 'authorization':

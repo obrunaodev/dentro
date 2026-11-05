@@ -4,14 +4,14 @@ import time
 from datetime import datetime, timezone
 
 from .catalog_window import catalog_window, within_catalog_window
-from .ingestion_lifecycle import currentness
+from .ingestion_lifecycle import currentness, _instant
 from .ingestion_storage import encode
 
 
 def projected_age(item, now=None):
     """Keep the original typed publication date independent of later fetch and amendment clocks."""
     original = item['details']['original_published_at']
-    value = original[:10] if original is not None else None
+    value = _instant(original).date().isoformat() if original is not None else None
     year = int(value[:4]) if value is not None else None
     age = {'publication_date': value, 'publication_year': year, 'date_precision': 'day' if value else 'unknown',
         'basis': 'verified_original_record', 'evidence': item['details']['identity_evidence']}
@@ -35,7 +35,7 @@ def refresh_projected_lifecycle(item, now=None):
         if not any(encode(proof) in selected for proof in event['evidence']):
             continue
         if event['type'] in values:
-            values[event['type']].add(event['value'])
+            values[event['type']].add(_instant(event['value'], closing=event['type'] == 'registration_deadline').isoformat())
             evidence[event['type']].extend(event['evidence'])
         elif event['type'] == 'finalized':
             evidence['finalization'].extend(event['evidence'])

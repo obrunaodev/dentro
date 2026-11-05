@@ -106,6 +106,7 @@ class ProjectionAssertions:
             path = str(Path(folder) / 'catalog.json')
             self.project()
             self.assertEqual(catalog_items(self.repo)[0]['id'], item['id'])
+            self.assertEqual(catalog_items(self.repo)[0]['lifecycle']['registration_closes_at'], '2026-11-20T23:59:59-03:00')
             self.assertEqual(self.repo.public_records()[0]['lifecycle']['stage'], 'registration_open')
             dispatch_catalog(self.repo, path, int(time.time()) + 60)
             self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['catalog_publish']), path), 'succeeded')

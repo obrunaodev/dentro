@@ -374,6 +374,10 @@ The validator now installs a successfully probed typed reader even when the publ
 
 The strongest alternative was to replace recipes whenever any probe could read a page. It was rejected because navigation readability does not prove typed listing capability, and a technical recipe must not change legal authority.
 
+## V2 publication date contract
+
+V2 catalog registration values now use explicit Brasília timestamps rather than date-only strings that browsers can display on the preceding day. Original publication timestamps are converted to the Brazilian calendar day before the rolling-window comparison. The PostgreSQL-enabled projection, publication-scope, lifecycle and existing catalog command reported `Ran 39 tests in 11.781s — OK`. This includes a five-year-boundary UTC/local-day assertion and the snapshot deadline `2026-11-20T23:59:59-03:00`. The strongest alternative was to pass date-only strings through unchanged; it was rejected because browser UTC interpretation can shift their displayed day.
+
 ## Remaining implementation and activation gates
 
 The scheduler now invokes association handoff repair only for selected v2 sources. Repair requires a current qualified document grant, does not revive exhausted queue jobs, and skips a source whose route is paused. Schema 18 adds a durable keyset cursor that advances past invalid records and wraps around to revisit repaired evidence. The PostgreSQL-enabled download, contract and listing command reported `Ran 89 tests in 36.162s — OK`, including a blocked-prefix and wraparound regression. This is not deployed; explicit recovery blocker visibility and the remaining activation gates below are still pending.

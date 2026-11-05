@@ -83,6 +83,10 @@ class IngestionLifecycleTest(unittest.TestCase):
         result = self.decide(self.schedule(), original_published_at='2010-01-01')
         self.assertEqual(result['reason'], 'original_publication_before_window')
 
+    def test_original_publication_uses_the_brazilian_day_at_the_five_year_boundary(self):
+        result = self.decide(self.schedule(), original_published_at='2021-11-04T00:30:00+00:00')
+        self.assertEqual(result['reason'], 'original_publication_before_window')
+
     def test_authorization_shows_unknowns_until_fully_allocated(self):
         result = self.decide([], roles=[], kind='authorization', scope_verified=True)
         self.assertEqual(result['inclusion'], 'active')
