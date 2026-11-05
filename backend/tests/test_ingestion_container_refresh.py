@@ -62,6 +62,28 @@ class ContainerRefreshAssertions:
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_container_scans').fetchone()[0], 1)
 
+    def test_old_policy_exhausted_ready_scan_gets_one_new_policy_job(self):
+        with patch('app.ingestion_container_reuse.POLICY', 1):
+            self.completed_container(1)
+        with self.repo.connection() as db:
+            db.execute("UPDATE ingestion_container_scans SET state='ready'")
+            db.execute("UPDATE worker_jobs SET state='dead',attempts=max_attempts WHERE kind='ingestion_container'")
+        self.assertEqual(len(dispatch_container_refreshes(self.repo, {self.source})), 1)
+        self.assertEqual(dispatch_container_refreshes(self.repo, {self.source}), [])
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_container' AND state='dead'").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_container' AND state='queued'").fetchone()[0], 1)
+
+    def test_current_policy_exhausted_ready_scan_is_not_revived(self):
+        self.completed_container(1)
+        with self.repo.connection() as db:
+            db.execute("UPDATE ingestion_container_scans SET state='ready'")
+            db.execute("UPDATE worker_jobs SET state='dead',attempts=max_attempts WHERE kind='ingestion_container'")
+        self.assertEqual(dispatch_container_refreshes(self.repo, {self.source}), [])
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_container_scans').fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_container' AND state='dead' AND attempts=max_attempts").fetchone()[0], 1)
+
     def test_idle_policy_upgrade_retracts_obsolete_owned_facts_without_new_listing(self):
         from app.ingestion_extraction import reconcile_pdf
         from app.ingestion_facts import extract_page_facts

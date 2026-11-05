@@ -48,7 +48,7 @@ def _candidate_batch(repo, sources, limit):
                    for offset in range(0, len(sources), 500)]
         sql = """SELECT scan.* FROM ingestion_container_scans scan JOIN discovery_records record
             ON record.source_id=scan.source_id AND record.record_key=scan.record_key
-            AND record.revision=scan.record_revision WHERE scan.id>? AND scan.state='complete'
+            AND record.revision=scan.record_revision WHERE scan.id>? AND scan.state IN ('ready','complete')
             AND (""" + ' OR '.join(clauses) + ') ORDER BY scan.id LIMIT ?'
         rows = db.execute(sql, (cursor, *sources, limit)).fetchall()
         if not rows and cursor:
