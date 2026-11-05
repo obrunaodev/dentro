@@ -1,6 +1,7 @@
 """Preview one positively linked opening PDF before giving it owned concurso processing rights."""
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 import shutil
@@ -14,17 +15,17 @@ from collectors.protocols import permitted_listing
 from collectors.public_session import request_public
 from collectors.sources import LIMIT, PDF_LIMIT, archive_response
 from .ingestion_admission_pool import abandon_unlaunched_turn, admit_turn, finish_turn, ready_subject, wait_subject
-from .ingestion_controlled_process import run_controlled_process
+from .ingestion_controlled_process import controlled_receipt_directory, run_controlled_process
 from .ingestion_discovery import reserve_inspection
 from .ingestion_downloads import _archive_download
 from .ingestion_http_control import reserve_publisher
-from .ingestion_lead_links import opening_pdf_link
+from .ingestion_lead_links import opening_pdf_link, section_lead_scope
 from .ingestion_lead_proof import POLICY, PROOF_KIND, expected_issuer, matching_row_header, native_preview_pages
 from .ingestion_opening_header import opening_preview_identity
 from .ingestion_pdf import archived_pdf_path
 from .ingestion_record_context import require_record_context
 from .ingestion_routes import RouteChanged, guard_routes
-from .ingestion_storage import encode, identity, transaction
+from .ingestion_storage import encode, identifier, identity, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 
 
@@ -37,6 +38,9 @@ def inspect_lead_candidate(repo, job, context):
     previous = _current_payload(repo, context)
     if previous is not None and previous.get('lead_stage') == 'pdf_pending':
         return _fetch_pdf(repo, job, context, previous)
+    section = section_lead_scope(context)
+    if section is not None:
+        return _stage_section_html(repo, job, context, previous, section)
     url = context['record']['url']
     reserve_publisher(url)
     budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'page_fetches': 1, 'depth': 1})
@@ -55,10 +59,33 @@ def inspect_lead_candidate(repo, job, context):
     return _checkpoint(repo, job, context, previous, payload, 'ingestion_inspection_cpu', 'awaiting_inspection_cpu')
 
 
+
+def _stage_section_html(repo, job, context, previous, section):
+    receipt = section['record']['listing_evidence']
+    _, body = read_public_archive(receipt['archive_key'], receipt['sha256'], LIMIT)
+    from collectors.html_encoding import ArchivedHtmlBody
+    decoding = encoding_evidence(ArchivedHtmlBody(body, receipt['encoding_evidence']))
+    payload = {'url': receipt['url'], 'sha256': receipt['sha256'], 'archive_key': receipt['archive_key'],
+        'selector': {}, 'reader_revision': context['reader_revision'], 'definition_hash': identity(context['definition']),
+        'encoding_evidence': decoding, 'section_proof': section['proof'], 'lead_stage': 'html'}
+    return _checkpoint(repo, job, context, previous, payload, 'ingestion_inspection_cpu', 'awaiting_inspection_cpu')
+
+
+def _lead_scope(context, payload):
+    section = section_lead_scope(context)
+    if section is None:
+        if 'section_proof' in payload:
+            raise RouteChanged('Section inspection requires its qualified section reader')
+        return None
+    if payload.get('section_proof') != section['proof']:
+        raise RouteChanged('Section inspection no longer matches its original scoped record')
+    return section
+
+
 def _fetch_pdf(repo, job, context, previous):
     from .ingestion_inspection import _finish
     _, body = read_public_archive(previous['archive_key'], previous['sha256'], LIMIT)
-    selected = opening_pdf_link(body, previous['url'], previous['selector'], previous['encoding_evidence'])
+    selected = opening_pdf_link(body, previous['url'], previous['selector'], previous['encoding_evidence'], _lead_scope(context, previous))
     if selected.get('state') != 'pending' or selected['link'] != previous['lead_pdf']['link']:
         return _finish(repo, job, context, 'lead_opening_row_requires_revalidation')
     if not _preview_storage_available(repo, job):
@@ -101,7 +128,13 @@ def inspect_lead_candidate_cpu(repo, job, context):
         path, _ = read_public_archive(payload['archive_key'], payload['sha256'], LIMIT)
         command = [sys.executable, '-m', 'app.ingestion_lead_links', str(path), payload['url'],
                    json.dumps(payload['selector']), json.dumps(payload['encoding_evidence'])]
+        section = _lead_scope(context, payload)
+        section_input = None if section is None else encode(section).encode()
+        if section_input is not None and len(section_input) > 1024 * 1024:
+            return _finish(repo, job, context, 'section_preview_context_limit')
         pinned = {'sha256': payload['sha256'], 'phase': phase}
+        if section_input is not None:
+            pinned['section_context_sha256'] = hashlib.sha256(section_input).hexdigest()
     else:
         path = archived_pdf_path(payload['lead_pdf']['document'])
         command = [sys.executable, '-m', 'app.ingestion_pdf', path, '1', '2']
@@ -117,12 +150,15 @@ def inspect_lead_candidate_cpu(repo, job, context):
         raise
     if not turn['admitted']:
         return Acknowledged('deferred')
-    receipt, disposition = None, 'waiting'
+    receipt, disposition, section_path = None, 'waiting', None
     try:
         budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'active_seconds': 30})
         if not budget['allowed']:
             disposition = 'finished'
             return _finish(repo, job, context, budget['reason'])
+        if phase == 'html' and section_input is not None:
+            section_path = _write_section_input(turn, section_input)
+            command.extend(['--section-file', str(section_path), pinned['section_context_sha256']])
         output = run_controlled_process(repo, job, turn, command)
         receipt = output['receipt']
         if not output['complete'] or receipt['reason'] != 'finished':
@@ -132,17 +168,44 @@ def inspect_lead_candidate_cpu(repo, job, context):
         disposition = 'finished'
         return result
     finally:
+        _finish_section_input(section_path, receipt)
         if receipt is not None:
             finish_turn(repo, turn, disposition, None if disposition == 'finished' else 'lead_requires_revalidation')
         else:
             abandon_unlaunched_turn(repo, job, turn, disposition, 'lead_requires_revalidation')
 
 
+
+def _write_section_input(turn, body):
+    folder = controlled_receipt_directory() / 'section-inputs'
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    folder.chmod(0o700)
+    path = folder / (identifier(turn['id']) + '.json')
+    # A live or unconfirmed child may still need this input; remove it only
+    # after confirmed exit, retaining the digest and original archive references.
+    descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, 'wb') as handle:
+        handle.write(body)
+    return path
+
+
+
+def _finish_section_input(path, receipt):
+    if path is None or receipt is None or receipt.get('confirmed_exit') is not True:
+        return
+    try:
+        path.unlink()
+    except OSError as error:
+        # The accepted worker result must not be retried merely because this
+        # reconstructable private transport file could not be removed.
+        logging.getLogger(__name__).warning('Completed section input cleanup failed: %s', type(error).__name__)
+
+
 def _retain_html(repo, job, context, previous, output):
     from .ingestion_inspection import _finish
     result = json.loads(output['output'])
     _, body = read_public_archive(previous['archive_key'], previous['sha256'], LIMIT)
-    selected = opening_pdf_link(body, previous['url'], previous['selector'], previous['encoding_evidence'])
+    selected = opening_pdf_link(body, previous['url'], previous['selector'], previous['encoding_evidence'], _lead_scope(context, previous))
     if result['opening'] != selected or selected.get('state') != 'pending':
         return _finish(repo, job, context, selected.get('reason', 'unique_opening_pdf_link_unconfirmed'))
     payload = {**previous, 'html_content': result['content'], 'lead_stage': 'pdf_pending',
@@ -182,6 +245,7 @@ def _current_payload(repo, context):
     payload = json.loads(row['payload'])
     if payload['reader_revision'] != context['reader_revision'] or payload['definition_hash'] != identity(context['definition']):
         raise RouteChanged('Opening inspection reader or definition changed')
+    _lead_scope(context, payload)
     return payload
 
 

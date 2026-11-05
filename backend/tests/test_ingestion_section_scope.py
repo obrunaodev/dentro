@@ -63,7 +63,9 @@ class SectionScopeTest(unittest.TestCase):
         rows, _ = parse_sections_listing(content, SOURCE, URL)
         record = {**rows[0], 'listing_evidence': {'url': URL, 'sha256': hashlib.sha256(content).hexdigest()}}
         changed = content.replace(b'A</p>', b'B</p>')
-        self.assertEqual(parse_sections_listing(changed, SOURCE, URL)[0][0], rows[0])
+        current = parse_sections_listing(changed, SOURCE, URL)[0][0]
+        self.assertEqual(current['excerpt'], rows[0]['excerpt'])
+        self.assertNotEqual(current['record_locator']['semantic_digest'], rows[0]['record_locator']['semantic_digest'])
         with self.assertRaisesRegex(ValueError, 'original archived receipt'):
             section_projection(changed, SOURCE, URL, record)
 

@@ -6,7 +6,7 @@ from collectors.archive import read_public_archive
 from collectors.banks import normalized
 from collectors.sources import LIMIT, PDF_LIMIT
 from .ingestion_encoding_context import current_inspection
-from .ingestion_lead_links import opening_pdf_link
+from .ingestion_lead_links import opening_pdf_link, section_lead_scope
 from .ingestion_opening_header import opening_preview_identity
 from .ingestion_pdf import _page_result
 from .ingestion_routes import RouteChanged
@@ -27,8 +27,8 @@ def expected_issuer(db, publisher):
 def verified_lead(db, context, workspace=None):
     """Reparse current row, supervised native pages and exact operative identity before consuming a lead proof."""
     if (context['publisher'].get('kind') != 'institution'
-            or context['definition']['config'].get('record_reader', {}).get('mode') != 'institution_hierarchy'):
-        raise RouteChanged('Opening PDF proof requires its qualified institutional hierarchy reader')
+            or context['definition']['config'].get('record_reader', {}).get('mode') not in ('institution_hierarchy', 'institution_sections')):
+        raise RouteChanged('Opening PDF proof requires its qualified institutional scoped reader')
     inspection = context.get('inspection')
     if inspection is None or not current_inspection(inspection):
         raise RouteChanged('Opening PDF requires current archived HTML interpretation')
@@ -38,7 +38,10 @@ def verified_lead(db, context, workspace=None):
             or proof.get('stage') != 'verified'):
         raise RouteChanged('Opening PDF proof subtype is unsupported or incomplete')
     _, html = read_public_archive(inspection['archive_key'], inspection['sha256'], LIMIT)
-    selected = opening_pdf_link(html, inspection['url'], inspection['selector'], inspection['encoding_evidence'])
+    section = section_lead_scope(context)
+    if section is not None and inspection.get('section_proof') != section['proof']:
+        raise RouteChanged('Opening PDF requires its exact original section proof')
+    selected = opening_pdf_link(html, inspection['url'], inspection['selector'], inspection['encoding_evidence'], section)
     if selected.get('state') != 'pending' or selected['link'] != proof['link']:
         raise RouteChanged('Opening PDF link no longer matches its exact archived row')
     document = proof['document']

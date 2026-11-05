@@ -56,13 +56,14 @@ def grant_backfill_pending(db):
 def _unchecked_query(db):
     from .repository import LocalRepository
     lineage = LocalRepository._json_field(db, 'version.payload', 'listing_evidence', 'hierarchy_ancestors')
+    section = LocalRepository._json_field(db, 'version.payload', 'listing_evidence', 'section_proof')
     return '''SELECT grant_row.id FROM ingestion_resource_grants grant_row
         JOIN discovery_record_versions version ON version.source_id=grant_row.source_id
         AND version.record_key=grant_row.record_key AND version.revision=grant_row.record_revision
         JOIN ingestion_routes route ON route.id='source:' || grant_row.source_id AND route.mode='v2'
         LEFT JOIN ingestion_hierarchy_grant_checks checked ON checked.grant_id=grant_row.id
         WHERE grant_row.active=1 AND (checked.grant_id IS NULL OR checked.record_revision<>grant_row.record_revision)
-        AND ''' + lineage + ' IS NOT NULL'
+        AND ''' + '(' + lineage + ' IS NOT NULL OR ' + section + ' IS NOT NULL)'
 
 
 def _backfill_grant(repo, grant_id):
@@ -99,5 +100,13 @@ def _backfill_grant(repo, grant_id):
         for reference, head in zip(references, heads):
             url = reference.get('requested_url', reference['url'])
             fingerprint = page_fingerprint(reference, context['reader_revision'])
-            if head is None or page_fingerprint(json.loads(head['payload']), head['reader_revision']) != fingerprint:
+            inputs = set()
+            if head is not None:
+                retained = json.loads(head['payload'])
+                if 'section_map' in retained:
+                    from .ingestion_section_heads import section_inputs
+                    inputs = section_inputs(retained, head['reader_revision'])
+                else:
+                    inputs = {page_fingerprint(retained, head['reader_revision'])}
+            if fingerprint not in inputs:
                 _invalidate_head(db, grant['source_id'], url, head['generation'] if head is not None else 0, fingerprint)

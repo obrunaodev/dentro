@@ -35,11 +35,11 @@ def admission_decision(context):
         return {'action': 'inspect', 'reason': 'act_boundary_unconfirmed'}
     if re.match(r'^(?:edital (?:de )?)?(?:processo seletivo simplificado|estagio|licitacao|pregao|fomento)\b', title):
         return {'action': 'exclude', 'reason': 'unsupported_selection_kind'}
-    if not re.search(r'\bconcursos? publicos?\b', text):
-        return {'action': 'inspect', 'reason': 'specific_concurso_evidence_missing'}
-    if definition['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy':
+    if definition['config'].get('record_reader', {}).get('mode') in ('institution_hierarchy', 'institution_sections'):
         from .ingestion_lead_admission import lead_decision
         return lead_decision(context)
+    if not re.search(r'\bconcursos? publicos?\b', text):
+        return {'action': 'inspect', 'reason': 'specific_concurso_evidence_missing'}
     metadata = record.get('contest_metadata', {})
     notice = canonical_notice_id(metadata.get('notice_id'))
     if notice is None:
@@ -83,7 +83,7 @@ def admit_record(repo, job):
         publisher = require_record_context(db, context)
         # Organizer evidence locks its parent institution's record. Acquire that
         # evidence before the admission pool, which the parent's admission needs.
-        hierarchy = context['definition']['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy'
+        hierarchy = context['definition']['config'].get('record_reader', {}).get('mode') in ('institution_hierarchy', 'institution_sections')
         if hierarchy and decision.get('reason') == 'original_publication_before_window':
             from .ingestion_lead_proof import verified_lead
             verified_lead(db, context)

@@ -24,6 +24,7 @@ def request_container_inventory(db, repo, context, workspace, fence):
             or context['definition']['role'] != context['publisher']['kind'] or record.get('unit_locator') is not None
             or record['url'] == record.get('listing_evidence', {}).get('url')
                and context['definition']['config'].get('record_reader', {}).get('self_link') is not True
+               and context['definition']['config'].get('record_reader', {}).get('mode') != 'institution_sections'
             or urlsplit(record['url']).path.casefold().endswith('.pdf')):
         return
     if context['publisher']['kind'] == 'organizer' and 'organizer_link' not in workspace['identity_evidence'].get('employer', {}):

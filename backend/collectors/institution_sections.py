@@ -65,6 +65,17 @@ def parse_sections_listing(body, source, url):
     ids = _document_ids(tree.root)
     proofs = [_section_proof(node, path, ancestors, kind, config, url, ids)
               for node, path, ancestors, kind in candidates]
+    from .institution_section_semantics import section_semantic_digest
+    for (node, _, _, kind), proof in zip(candidates, proofs):
+        if proof.get('reason') is not None:
+            continue
+        binding = None
+        if kind == 'controlled_panel':
+            header = next(child for child in node.children if isinstance(child, Element) and _matches(child, config['header']))
+            panel = next(child for child in node.children if isinstance(child, Element) and _matches(child, config['panel']))
+            control = next(child for child, _, _ in section_nodes(header) if _matches(child, config['control']))
+            binding = {'header': header, 'control': control, 'panel': panel}
+        proof['semantic_digest'] = section_semantic_digest(node, proof['semantic_path'], document_root=tree.root, binding=binding)
     collisions = Counter(tuple(normalized(value) for value in proof['semantic_path']) for proof in proofs)
     for proof in proofs:
         if collisions[tuple(normalized(value) for value in proof['semantic_path'])] > 1:
@@ -75,7 +86,9 @@ def parse_sections_listing(body, source, url):
     records = [{**_record(source['id'], url, proof), 'html_decoding': decoding_identity(body)}
                for proof in proofs if proof.get('reason') is None]
     return records, {'count': len(proofs), 'raw_rows': len(proofs), 'unresolved_rows': len(proofs) - len(records),
-        'next_url': None, 'exhaustion': 'unknown', 'section_receipt': {'policy': 1, 'sha256': hashlib.sha256(body).hexdigest(),
+        'next_url': None, 'exhaustion': 'unknown', 'section_map': {record['record_key']: {
+            'semantic_digest': record['record_locator']['semantic_digest'], 'html_decoding': record['html_decoding']} for record in records},
+        'section_receipt': {'policy': 1, 'sha256': hashlib.sha256(body).hexdigest(),
         'encoding_evidence': encoding_evidence(body), 'observed_sections': len(proofs), 'groups': proofs,
         'expected_edition_count': None, 'institution_listing_complete': False}}
 
@@ -191,9 +204,9 @@ def _section_links(content, url):
 
 
 def _record(source, url, proof):
-    key = hashlib.sha256(json.dumps({'source': source, 'path': [normalized(value) for value in proof['semantic_path']]},
+    key = hashlib.sha256(json.dumps({'root': url, 'path': [normalized(value) for value in proof['semantic_path']]},
                                    sort_keys=True).encode()).hexdigest()
     return {'record_key': 'section:' + key, 'record_type': 'contest_candidate', 'title': proof['title'], 'url': url,
             'institution': None, 'published_at': None, 'excerpt': proof['excerpt'],
             'contest_metadata': {'notice_id': None, 'lifecycle': None}, 'observed_links': proof['links'],
-            'record_locator': {'kind': 'html_section', 'locator': proof['locator'], 'semantic_path': proof['semantic_path']}}
+            'record_locator': {'kind': 'html_section', 'locator': proof['locator'], 'semantic_path': proof['semantic_path'], 'semantic_digest': proof['semantic_digest']}}

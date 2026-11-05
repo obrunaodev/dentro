@@ -136,7 +136,7 @@ class InstitutionSectionsInspectionGateTest(unittest.TestCase):
     from test_ingestion_admission import AdmissionAssertions
     prepare = AdmissionAssertions.prepare
 
-    def test_qualified_recipe_cannot_expand_section_into_whole_root_inspection(self):
+    def test_qualified_recipe_uses_original_archive_without_whole_root_fetch(self):
         from app.ingestion_registry import validate_reader_result
         from app.ingestion_listing import request_listing
         from app.ingestion_storage import transaction
@@ -162,8 +162,10 @@ class InstitutionSectionsInspectionGateTest(unittest.TestCase):
         self.assertEqual(process_job(self.repo, self.queue, admission, '/unused/catalog.json'), 'waiting_inspection')
         with patch('app.ingestion_inspection.fetch', side_effect=AssertionError('must not fetch whole root')):
             job = self.queue.claim(['ingestion_inspection'])
-            self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'inspection_incomplete')
+            self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'awaiting_inspection_cpu')
+            cpu = self.queue.claim(['ingestion_inspection_cpu'])
+            self.assertEqual(process_job(self.repo, self.queue, cpu, '/unused/catalog.json'), 'inspection_incomplete')
         with self.repo.connection() as db:
             row = db.execute('SELECT payload FROM ingestion_inspection_evidence').fetchone()
-            self.assertEqual(json.loads(row['payload'])['reason'], 'section_context_unconfirmed')
+            self.assertEqual(json.loads(row['payload'])['reason'], 'unique_opening_pdf_link_unconfirmed')
             self.assertEqual(db.execute('SELECT count(*) FROM contest_workspaces').fetchone()[0], workspace_count)

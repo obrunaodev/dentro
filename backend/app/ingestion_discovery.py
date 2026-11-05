@@ -90,7 +90,15 @@ def _hierarchy_provenance(item):
 
 def _semantic_record(item):
     # Absent optional metadata and an explicit unknown mean the same thing.
-    return {name: item.get(name) for name in SEMANTIC_FIELDS}
+    semantic = {name: item.get(name) for name in SEMANTIC_FIELDS}
+    locator = semantic.get('record_locator')
+    if isinstance(locator, dict) and locator.get('kind') == 'html_section':
+        # Exact DOM positions remain in immutable archive proof. Only interpreted
+        # section content determines new inspection budgets after control-ID churn.
+        semantic['record_locator'] = {key: value for key, value in locator.items() if key != 'locator'}
+        semantic['observed_links'] = [{key: value for key, value in link.items() if key != 'locator'}
+                                      for link in semantic['observed_links']]
+    return semantic
 
 
 def retain_derived_record(db, source_id, run_id, item):

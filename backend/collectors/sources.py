@@ -311,8 +311,13 @@ def _listing_page(source, current):
     try:
         parsed, metadata = parser(body, source, observed)
     except ValueError as error:
-        if source['config'].get('record_reader', {}).get('mode') != 'institution_hierarchy':
+        mode = source['config'].get('record_reader', {}).get('mode')
+        if mode not in ('institution_hierarchy', 'institution_sections'):
             raise
+        if mode == 'institution_sections':
+            return url, body, [], {'observed_url': observed, 'count': 0, 'raw_rows': 0, 'unresolved_rows': 1,
+                'exhaustion': 'unknown', 'next_url': None, 'section_map': {},
+                'section_error': 'section_root_structure_unconfirmed'}
         reason = ('hierarchy_budget_exhausted' if str(error) == 'institution_hierarchy_row_evidence_budget_exhausted'
                   else 'hierarchy_branch_structure_unconfirmed')
         parsed, metadata = [], {'observed_url': observed, 'raw_rows': 0, 'unresolved_rows': 1,
@@ -375,8 +380,17 @@ def _listing(source, result, cursor, page_limit):
         html_receipt = None
         if source['adapter'] == 'html' or 'embedded_json_id' in source['config']:
             from .html_encoding import encoding_evidence
-            html_receipt = encoding_evidence(body)
-            pages[-1]['encoding_evidence'] = html_receipt
+            if 'section_error' in metadata:
+                # Observed unusable bytes withdraw old group membership without
+                # claiming an interpretation that the decoder could not prove.
+                try:
+                    html_receipt = encoding_evidence(body)
+                except (ValueError, UnicodeError):
+                    html_receipt = None
+            else:
+                html_receipt = encoding_evidence(body)
+            if html_receipt is not None:
+                pages[-1]['encoding_evidence'] = html_receipt
         if hasattr(body, 'http_evidence'):
             pages[-1]['http_evidence'] = body.http_evidence
         if hasattr(body, 'browser_evidence'):
@@ -389,6 +403,8 @@ def _listing(source, result, cursor, page_limit):
             pages[-1]['unresolved_rows'] = metadata['unresolved_rows']
             if 'menu_receipt' in metadata:
                 pages[-1]['menu_receipt'] = metadata['menu_receipt']
+            if 'section_map' in metadata:
+                pages[-1]['section_map'] = metadata['section_map']
         if result['archive_key'] is None:
             result.update(url=url, sha256=digest, archive_key=key)
         for item in parsed:
@@ -399,6 +415,11 @@ def _listing(source, result, cursor, page_limit):
                             jurisdiction_hint=source['jurisdiction'])
                 if 'record_key' in item:
                     item['listing_evidence'] = {'url': observed, 'requested_url': url, 'archive_key': key, 'sha256': digest, 'page': current['page']}
+                    if item.get('record_locator', {}).get('kind') == 'html_section':
+                        locator = item['record_locator']
+                        item['listing_evidence']['section_proof'] = {'kind': 'html_section', 'policy': 1,
+                            'url': observed, 'record_key': item['record_key'], 'locator': locator['locator'],
+                            'semantic_path': locator['semantic_path'], 'semantic_digest': locator['semantic_digest']}
                     if html_receipt is not None:
                         item['listing_evidence']['encoding_evidence'] = html_receipt
                         item['listing_evidence']['http_evidence'] = dict(getattr(body, 'http_evidence', {}))
@@ -420,6 +441,8 @@ def _listing(source, result, cursor, page_limit):
             requested_window={'from_date': cursor['start_date'], 'to_date': cursor['end_date']},
             observed_date_bounds={'from_date': dates[0], 'to_date': dates[-1]} if dates else None,
             historical_coverage_verified=False)
+        if source['config'].get('record_reader', {}).get('mode') == 'institution_sections' and result['search_batch']['blocked']:
+            result['search_batch']['failure'] = None
     return observations
 
 

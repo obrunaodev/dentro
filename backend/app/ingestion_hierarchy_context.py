@@ -8,6 +8,10 @@ from .ingestion_storage import encode, identity
 
 def hierarchy_references(record):
     """Read the bounded ancestor chain and the record's own listing-page receipt."""
+    from .ingestion_section_heads import section_reference
+    section = section_reference(record)
+    if section is not None:
+        return [section]
     receipt = record.get('listing_evidence', {})
     ancestors = receipt.get('hierarchy_ancestors')
     if ancestors is None:
@@ -29,6 +33,10 @@ def require_hierarchy_pages(db, source, revision, references):
     for proof in sorted(references, key=lambda item: item.get('requested_url', item['url'])):
         row = db.execute('''SELECT reader_revision,sha256,archive_key,payload FROM ingestion_hierarchy_pages
             WHERE source_id=? AND page_url=?''' + suffix, (source, proof.get('requested_url', proof['url']))).fetchone()
+        if 'section_proof' in proof:
+            from .ingestion_section_heads import require_section_head
+            require_section_head(row, proof, revision)
+            continue
         retained = json.loads(row['payload']) if row is not None else None
         if (row is None or row['reader_revision'] != revision or row['sha256'] != proof['sha256']
                 or row['archive_key'] != proof['archive_key'] or retained['url'] != proof['url']
@@ -53,7 +61,11 @@ def pinned_hierarchy_pages(db, row, target):
 
 def retain_hierarchy_page(db, current, target, result):
     """Publish one current page head atomically with its observations and frontier checkpoint."""
-    if target['definition']['config'].get('record_reader', {}).get('mode') != 'institution_hierarchy':
+    mode = target['definition']['config'].get('record_reader', {}).get('mode')
+    if mode == 'institution_sections':
+        from .ingestion_section_heads import retain_section_head
+        return retain_section_head(db, current, target, result)
+    if mode != 'institution_hierarchy':
         return
     pages = result.get('search_batch', {}).get('pages', [])
     if not pages and result.get('search_batch', {}).get('hierarchy_gaps'):
@@ -82,6 +94,9 @@ def retain_hierarchy_page(db, current, target, result):
 
 def page_fingerprint(receipt, reader_revision):
     """Identify the exact observed page interpretation that authorizes descendant work."""
+    if 'section_proof' in receipt:
+        from .ingestion_section_heads import section_fingerprint
+        return section_fingerprint(receipt, reader_revision)
     return identity({'reader_revision': reader_revision,
         **{key: receipt.get(key) for key in ('url', 'sha256', 'archive_key', 'encoding_evidence')}})
 
