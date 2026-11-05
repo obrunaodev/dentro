@@ -174,8 +174,10 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
             item['status'] = decision['stage']
         if decision['inclusion'] == 'excluded':
             _suppress_deep_work(db, workspace)
-        elif decision['inclusion'] == 'active' and any(event['type'] == 'reopening' for event in events):
-            _resume_reopened_work(db, repo, inputs)
+        elif decision['inclusion'] == 'active':
+            # The projection's terminal-state guard already requires reopening for a
+            # closed contest. A future publication entering today's window needs none.
+            _resume_current_work(db, repo, inputs)
         verify_lease(db, job)
         if job['payload'].get('publish') is True:
             from .ingestion_publication import publish_workspace
@@ -202,7 +204,7 @@ def _suppress_deep_work(db, workspace):
             lease_token=NULL,lease_until=NULL WHERE job_key=? AND state='queued' ''', ('contest_resource:' + association['id'],))
 
 
-def _resume_reopened_work(db, repo, inputs):
+def _resume_current_work(db, repo, inputs):
     from .ingestion_work import lock_association, _schedule
     associations = [lock_association(db, row['id']) for row in inputs]
     for association in associations:

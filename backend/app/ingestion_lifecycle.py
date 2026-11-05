@@ -18,8 +18,11 @@ def currentness(workspace, roles, events, complete_roles=False, now=None):
         return _decision('excluded', global_phase['stage'], global_phase['stage'], [], global_phase['evidence'])
     original = (_instant(workspace['original_published_at']).date().isoformat()
                 if workspace.get('original_published_at') is not None else None)
-    if original is not None and original < catalog_window(clock)['from_date']:
+    window = catalog_window(clock)
+    if original is not None and original < window['from_date']:
         return _decision('excluded', 'outside_window', 'original_publication_before_window', [], [])
+    if original is not None and original > window['as_of']:
+        return _decision('excluded', 'outside_window', 'original_publication_after_clock', [], [])
     if workspace['kind'] == 'authorization':
         if workspace.get('allocation_complete') is True:
             return _decision('excluded', 'authorized', 'authorization_fully_allocated', [], [])

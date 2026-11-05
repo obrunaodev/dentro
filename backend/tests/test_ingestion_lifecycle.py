@@ -83,6 +83,15 @@ class IngestionLifecycleTest(unittest.TestCase):
         result = self.decide(self.schedule(), original_published_at='2010-01-01')
         self.assertEqual(result['reason'], 'original_publication_before_window')
 
+    def test_future_publications_are_excluded_for_editions_and_authorizations(self):
+        for kind in ('edition', 'authorization'):
+            result = self.decide(self.schedule(), kind=kind, scope_verified=True, original_published_at='2026-11-05')
+            self.assertEqual(result['reason'], 'original_publication_after_clock')
+            self.assertEqual(result['inclusion'], 'excluded')
+            self.assertFalse(result['profile_analysis_allowed'])
+        today = self.decide(self.schedule(), original_published_at='2026-11-05T00:30:00+00:00')
+        self.assertEqual(today['inclusion'], 'active')
+
     def test_original_publication_uses_the_brazilian_day_at_the_five_year_boundary(self):
         result = self.decide(self.schedule(), original_published_at='2021-11-04T00:30:00+00:00')
         self.assertEqual(result['reason'], 'original_publication_before_window')

@@ -26,10 +26,10 @@ class ProjectionAssertions:
     pending = FactsAssertions.pending
     extracted = FactsAssertions.extracted
 
-    def project(self):
+    def project(self, clock='2026-11-04T12:00:00-03:00'):
         self.assertEqual(len(dispatch_workspace_projections(self.repo, {self.source})), 1)
         job = self.queue.claim(['ingestion_project'])
-        self.assertEqual(project_workspace(self.repo, job, datetime.fromisoformat('2026-11-04T12:00:00-03:00')).outcome,
+        self.assertEqual(project_workspace(self.repo, job, datetime.fromisoformat(clock)).outcome,
                          'workspace_projected')
         with self.repo.connection() as db:
             return json.loads(db.execute("SELECT payload FROM contest_workspaces WHERE id<>'workspace'").fetchone()[0])
@@ -89,6 +89,53 @@ class ProjectionAssertions:
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT state FROM contest_resources').fetchone()[0], 'suppressed')
             self.assertEqual(db.execute('SELECT COUNT(*) FROM document_page_versions').fetchone()[0], 1)
+
+    def test_future_original_date_releases_deep_work_only_when_it_enters_the_window(self):
+        from app.ingestion_downloads import download_owned_resource
+        from app.ingestion_extraction import reconcile_pdf
+        from app.ingestion_resource_handoffs import materialize_resource
+        _, job = self.pending()
+        lines = ['Quadro de cargos e vagas', 'Cargo: Analista de informatica',
+            'Regime estatutario.', 'Local de trabalho: AA.',
+            'As inscricoes serao realizadas no periodo de 02/11/2026 a 20/11/2026.']
+        with patch('app.ingestion_downloads.fetch', return_value=edition_pdf([lines] * 2)):
+            download_owned_resource(self.repo, job)
+        materialize_resource(self.repo, self.queue.claim(['ingestion_materialize']))
+        reconcile_pdf(self.repo, self.queue.claim(['ingestion_reconcile']))
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        with self.repo.connection() as db:
+            row = db.execute("SELECT id,payload FROM contest_workspaces WHERE id<>'workspace'").fetchone()
+            payload = {**json.loads(row['payload']), 'original_published_at': '2026-11-06'}
+            db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(payload), row['id']))
+            before = dict(db.execute('SELECT * FROM contest_resources').fetchone())
+            turns = db.execute('SELECT COUNT(*) FROM processing_turns').fetchone()[0]
+        excluded = self.project()
+        self.assertEqual(excluded['catalog_decision']['reason'], 'original_publication_after_clock')
+        self.assertIsNone(self.queue.claim(['ingestion_reconcile']))
+        with self.repo.connection() as db:
+            db.execute('UPDATE ingestion_projection_requests SET desired_generation=desired_generation+1')
+        active = self.project('2026-11-06T12:00:00-03:00')
+        self.assertEqual(active['catalog_decision']['inclusion'], 'active')
+        self.assertIsNotNone(self.queue.claim(['ingestion_reconcile']))
+        with self.repo.connection() as db:
+            resumed = dict(db.execute('SELECT * FROM contest_resources').fetchone())
+            self.assertEqual(resumed['desired_generation'], before['desired_generation'])
+            self.assertEqual(resumed['attempts'], before['attempts'])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM processing_turns').fetchone()[0], turns)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM document_page_versions').fetchone()[0], 1)
+
+    def test_closed_contest_does_not_resume_from_a_later_schedule_without_reopening(self):
+        self.extracted()
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        with self.repo.connection() as db:
+            row = db.execute("SELECT id,payload FROM contest_workspaces WHERE id<>'workspace'").fetchone()
+            payload = {**json.loads(row['payload']), 'catalog_decision': {'stage': 'registration_closed'}}
+            db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(payload), row['id']))
+            db.execute("UPDATE contest_resources SET state='suppressed',reason='contest_no_longer_current'")
+        item = self.project()
+        self.assertEqual(item['catalog_decision']['reason'], 'terminal_state_requires_reopening')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT state FROM contest_resources').fetchone()[0], 'suppressed')
 
     def test_publication_requires_v2_owner_and_revocation_removes_the_snapshot_record(self):
         from app.catalog_projection import catalog_items, dispatch_catalog
