@@ -199,6 +199,24 @@ class IngestionContractsTest(unittest.TestCase):
         self.assertIsNone(self.queue.enqueue('document_links', 'legacy-fetch', {'source_id': 'source'}))
         self.assertEqual(self.queue.summary(), [])
 
+    def test_auxiliary_legacy_consumers_cannot_bypass_shared_ownership(self):
+        for kind in ('workspace_backfill', 'semantic_index', 'layout_validation', 'processing_recovery', 'publication_reassessment'):
+            self.assertIsNone(self.queue.enqueue(kind, 'legacy-' + kind, {}))
+        self.assertEqual(self.queue.summary(), [])
+
+    def test_paused_jobs_cannot_be_revived_or_promoted_by_old_ownership(self):
+        set_route(self.repo, 'shared-resources', 'legacy', 1, {'reason': 'isolated legacy fixture'})
+        job = self.queue.enqueue('layout_validation', 'legacy-layout', {})
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET state='dead' WHERE id=?", (job,))
+        set_route(self.repo, 'shared-resources', 'paused', 2, {'reason': 'migration pause'})
+        self.assertFalse(self.queue.retry(job))
+        self.assertEqual(self.queue.get('legacy-layout')['state'], 'dead')
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET state='queued' WHERE id=?", (job,))
+        self.assertFalse(self.queue.promote('legacy-layout', {}))
+        self.assertEqual(self.queue.get('legacy-layout')['priority'], 0)
+
     def test_shadow_route_cannot_write_canonical_production_work(self):
         set_route(self.repo, 'shared-resources', 'shadow', 1, {'reason': 'shadow has separate storage'})
         with self.assertRaises(RouteChanged):

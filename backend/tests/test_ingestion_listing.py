@@ -173,6 +173,19 @@ class ListingAssertions:
         set_route(self.repo, 'source:' + target['id'], 'v2', 0, {'reason': 'selected source fixture'})
         return owner, target
 
+    def test_v2_scheduler_does_not_reset_legacy_extraction_metadata(self):
+        from app.dispatcher import dispatch
+        self.prepare()
+        self.selected_v2_source()
+        with self.repo.connection() as db:
+            db.execute('''INSERT INTO extraction_documents(archive_key,job_key,document,status,updated_at)
+                VALUES (?,?,'{}','extracted',0)''', ('legacy/' + 'a' * 64, 'legacy-complete'))
+        with patch.dict('os.environ', {'DENTRO_AGENT_ENABLED': '0', 'DENTRO_PROGRESSIVE_PUBLICATION': '1'}):
+            dispatch(self.repo)
+        with self.repo.connection() as db:
+            row = db.execute('SELECT job_key,status FROM extraction_documents').fetchone()
+            self.assertEqual((row['job_key'], row['status']), ('legacy-complete', 'extracted'))
+
     def test_scheduler_dispatches_selected_source_and_preserves_newer_force_request(self):
         from app.dispatcher import dispatch
         from app.worker import process_job

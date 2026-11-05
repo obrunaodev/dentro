@@ -46,7 +46,8 @@ def job_route_ids(kind, payload):
     routes = []
     if 'source_id' in payload:
         routes.append('source:' + identifier(payload['source_id']))
-    if kind in ('collection', 'history') or kind.startswith(('document_', 'contest_', 'extraction', 'catalog_extraction', 'ingestion_')):
+    if kind in ('collection', 'history', 'workspace_backfill', 'semantic_index', 'layout_validation',
+                'processing_recovery', 'publication_reassessment') or kind.startswith(('document_', 'contest_', 'extraction', 'catalog_extraction', 'ingestion_')):
         routes.append('shared-resources')
     if kind in ('catalog_project', 'catalog_publish'):
         routes.append('catalog-publication')

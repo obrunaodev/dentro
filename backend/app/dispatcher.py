@@ -30,10 +30,14 @@ def dispatch(repo, now=None):
         if previous is None or previous['state'] == 'succeeded' and now.timestamp() - previous['updated_at'] >= 300:
             queue.enqueue('catalog_metrics', 'catalog_metrics', {}, priority=10)
     from .processing_recovery import backfill_recovery
-    backfill_recovery(repo, queue)
-    dispatch_extraction(repo, queue, int(now.timestamp()))
-    if os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') == '1':
-        dispatch_document_facts(repo, queue)
+    with repo.connection() as db:
+        route = db.execute("SELECT mode FROM ingestion_routes WHERE id='shared-resources'").fetchone()
+    legacy_processing = route is None or route['mode'] == 'legacy'
+    if legacy_processing:
+        backfill_recovery(repo, queue)
+        dispatch_extraction(repo, queue, int(now.timestamp()))
+        if os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') == '1':
+            dispatch_document_facts(repo, queue)
     active = {entry['id']: entry for entry in configured_targets(repo)}
     due = set(due_sources(repo, now))
     requests = repo.pending_collection_refreshes()
@@ -41,7 +45,8 @@ def dispatch(repo, now=None):
     backfills = repo.backfill_progress()
     attempts = {item['source_id']: item['last_attempt'] for item in repo.source_status()}
     snapshot = os.environ.get('DENTRO_PUBLIC_SNAPSHOT', str(Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'public/catalog.json'))
-    enqueued = dispatch_publication_reassessment(repo, queue) + dispatch_catalog(repo, snapshot, int(now.timestamp()))
+    enqueued = dispatch_publication_reassessment(repo, queue) if legacy_processing else []
+    enqueued += dispatch_catalog(repo, snapshot, int(now.timestamp()))
     with repo.connection() as db:
         v2_sources = {row['id'].removeprefix('source:') for row in db.execute(
             "SELECT id FROM ingestion_routes WHERE mode='v2' AND id LIKE ?", ('source:%',)).fetchall()}

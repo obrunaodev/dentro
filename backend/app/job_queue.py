@@ -178,9 +178,19 @@ class JobQueue:
         if not isinstance(job_id, str) or not job_id:
             raise ValueError('Invalid job identity')
         with self.repo.connection() as db:
+            from .ingestion_routes import RouteChanged, guard_routes
+            if not hasattr(db, 'raw'):
+                db.execute('BEGIN IMMEDIATE')
+            current = db.execute('SELECT kind,payload FROM worker_jobs WHERE id=?', (job_id,)).fetchone()
+            if current is None:
+                return False
+            try:
+                guard_routes(db, current['kind'], json.loads(current['payload']))
+            except RouteChanged:
+                return False
             row = db.execute('''UPDATE worker_jobs SET state='queued',attempts=0,available_at=?,updated_at=?,
-                last_error=NULL WHERE id=? AND state='dead' RETURNING id''',
-                (int(self.clock()), int(self.clock()), job_id)).fetchone()
+                last_error=NULL WHERE id=? AND state='dead' AND kind=? AND payload=? RETURNING id''',
+                (int(self.clock()), int(self.clock()), job_id, current['kind'], current['payload'])).fetchone()
         return row is not None
 
     def summary(self):
@@ -196,8 +206,23 @@ class JobQueue:
         if len(encoded) > 131072:
             raise ValueError('Invalid refresh payload')
         with self.repo.connection() as db:
-            db.execute('''UPDATE worker_jobs SET priority=100,payload=?,available_at=?,updated_at=?
-                WHERE job_key=? AND state='queued' ''', (encoded, int(self.clock()), int(self.clock()), key))
+            from .ingestion_routes import RouteChanged, routed_payload
+            if not hasattr(db, 'raw'):
+                db.execute('BEGIN IMMEDIATE')
+            current = db.execute('SELECT kind FROM worker_jobs WHERE job_key=?', (key,)).fetchone()
+            if current is None:
+                return False
+            try:
+                payload = routed_payload(db, current['kind'], payload)
+            except RouteChanged:
+                return False
+            encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False)
+            if len(encoded) > 131072:
+                raise ValueError('Invalid routed refresh payload')
+            row = db.execute('''UPDATE worker_jobs SET priority=100,payload=?,available_at=?,updated_at=?
+                WHERE job_key=? AND state='queued' AND kind=? RETURNING id''',
+                (encoded, int(self.clock()), int(self.clock()), key, current['kind'])).fetchone()
+        return row is not None
 
     def cancel(self, job, reason=None):
         """Retire work whose subscription or configuration is no longer active."""
