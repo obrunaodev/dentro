@@ -1,5 +1,6 @@
 """Request rendering only when ordinary HTML exposes a JavaScript-only application shell."""
 import json
+import hashlib
 import os
 from urllib.request import Request, urlopen
 
@@ -51,4 +52,5 @@ def render_application_shell(url, body, limit, permission=None):
     if len(rendered) > limit:
         raise ValueError('Rendered source exceeded the download limit')
     return RenderedBody(rendered, {'url': result['url'], 'elapsed_seconds': result.get('elapsed_seconds'),
+                                   'representation': 'rendered_utf8', 'sha256': hashlib.sha256(rendered).hexdigest(),
                                    'hosts': result.get('hosts')})

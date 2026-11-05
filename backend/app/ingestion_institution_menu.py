@@ -42,7 +42,8 @@ def acquire_institution_menu(entry, body, policy, result):
 
 def _definition(entry, body, observed):
     tree = ListingTree()
-    tree.feed(body.decode('utf-8', errors='strict'))
+    from collectors.html_encoding import strict_html
+    tree.feed(strict_html(body))
     nodes = list(menu_nodes(tree.root))
     candidates = []
     for root, ancestors in nodes:

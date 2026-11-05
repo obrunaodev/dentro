@@ -18,7 +18,7 @@ from .job_queue import verify_lease
 from .pdf_text import ExtractionError, extract_pdf
 from .source_registry import SourceRegistry
 
-VALIDATOR_VERSION = 8
+VALIDATOR_VERSION = 9
 
 
 def validate_candidate(repo, source_id, lease):
@@ -104,7 +104,8 @@ def _probe_institution(entry, policy, result):
     if acquire_institution_menu(entry, body, policy, result):
         return
     parser = DocumentHTML()
-    parser.feed(body.decode('utf-8', errors='replace'))
+    from collectors.html_encoding import strict_html
+    parser.feed(strict_html(body))
     text = normalized(' '.join(parser.parts))
     terms = policy['contest_navigation_terms']
     links = [{'url': link, 'label': label} for href, label in parser.labeled_links
@@ -236,7 +237,8 @@ def _listing_resources(url, policy, result):
             return relevant
         fallback.extend((current, item) for item in links)
         parser = Links()
-        parser.feed(body.decode('utf-8', errors='replace'))
+        from collectors.html_encoding import strict_html
+        parser.feed(strict_html(body))
         from urllib.parse import urljoin
         if parser.refresh_url:
             destination = public_https(urljoin(current, parser.refresh_url))

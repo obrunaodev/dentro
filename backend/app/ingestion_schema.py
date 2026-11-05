@@ -96,6 +96,46 @@ CREATE TABLE IF NOT EXISTS ingestion_container_links (
 );
 CREATE INDEX IF NOT EXISTS ingestion_container_workspace ON ingestion_container_scans(workspace_id,id);
 INSERT INTO ingestion_schema_versions VALUES (33,'bounded idle container policy requalification') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (34,'current institutional hierarchy parent evidence') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (35,'archived HTML interpretation requalification') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_html_refresh_gaps (
+    resource_key TEXT NOT NULL, grant_id TEXT NOT NULL, source_id TEXT NOT NULL, record_key TEXT NOT NULL,
+    record_revision BIGINT NOT NULL, semantic_generation BIGINT NOT NULL, reason TEXT NOT NULL, updated_at BIGINT NOT NULL,
+    PRIMARY KEY(resource_key,grant_id)
+);
+CREATE TABLE IF NOT EXISTS ingestion_html_refresh_recoveries (
+    input_key TEXT PRIMARY KEY, failed_job_id TEXT NOT NULL, recovery_job_id TEXT
+);
+CREATE INDEX IF NOT EXISTS ingestion_html_refresh_gap_scope
+    ON ingestion_html_refresh_gaps(source_id,record_key,record_revision,resource_key,grant_id);
+CREATE TABLE IF NOT EXISTS ingestion_hierarchy_pages (
+    source_id TEXT NOT NULL, page_url TEXT NOT NULL, reader_revision BIGINT NOT NULL,
+    cycle_generation BIGINT NOT NULL, sha256 TEXT NOT NULL, archive_key TEXT NOT NULL,
+    payload TEXT NOT NULL, updated_at BIGINT NOT NULL, generation BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY(source_id,page_url)
+);
+CREATE TABLE IF NOT EXISTS ingestion_hierarchy_dependencies (
+    workspace_id TEXT NOT NULL, source_id TEXT NOT NULL, page_url TEXT NOT NULL, record_key TEXT NOT NULL,
+    record_revision BIGINT NOT NULL, page_fingerprint TEXT NOT NULL,
+    PRIMARY KEY(workspace_id,page_url)
+);
+CREATE INDEX IF NOT EXISTS ingestion_hierarchy_dependency_input
+    ON ingestion_hierarchy_dependencies(source_id,page_url,page_fingerprint,workspace_id);
+CREATE TABLE IF NOT EXISTS ingestion_hierarchy_invalidations (
+    id TEXT PRIMARY KEY, source_id TEXT NOT NULL, page_url TEXT NOT NULL,
+    input_fingerprint TEXT NOT NULL, cursor TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL CHECK(state IN ('pending','complete')), updated_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ingestion_hierarchy_invalidation_pending
+    ON ingestion_hierarchy_invalidations(state,updated_at,id,source_id);
+CREATE TABLE IF NOT EXISTS ingestion_hierarchy_projection_fences (
+    workspace_id TEXT PRIMARY KEY, source_id TEXT NOT NULL, generation BIGINT NOT NULL, updated_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ingestion_hierarchy_projection_source ON ingestion_hierarchy_projection_fences(source_id,workspace_id);
+CREATE TABLE IF NOT EXISTS ingestion_hierarchy_publication_state (
+    id BIGINT PRIMARY KEY CHECK(id=1), revision BIGINT NOT NULL
+);
+INSERT INTO ingestion_hierarchy_publication_state VALUES (1,0) ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_container_refresh_gaps (
     scan_id TEXT NOT NULL REFERENCES ingestion_container_scans(id), source_id TEXT NOT NULL,
     record_key TEXT NOT NULL, record_revision BIGINT NOT NULL, reason TEXT NOT NULL, updated_at BIGINT NOT NULL,

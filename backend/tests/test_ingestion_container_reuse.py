@@ -46,7 +46,9 @@ class ContainerReuseAssertions:
         body = (f'<html><!-- {link_digest} --><main><h1>Concurso publico - Edital 01/2026</h1>' + ''.join(
             f'<a href="{link["url"]}">{link["title"]}</a>' for link in links) + '</main></html>').encode()
         digest = hashlib.sha256(body).hexdigest()
-        inspection.update(sha256=digest, archive_key=archive_response('reuse_fixture', body, digest))
+        from collectors.html_encoding import encoding_evidence
+        inspection.update(sha256=digest, archive_key=archive_response('reuse_fixture', body, digest),
+                          encoding_evidence=encoding_evidence(body))
         with transaction(self.repo) as db:
             db.execute('UPDATE ingestion_inspection_evidence SET payload=? WHERE source_id=? AND record_key=?',
                 (json.dumps(inspection), self.source, context['record_key']))

@@ -68,6 +68,12 @@ def _requalify(repo, candidate, context):
         if workspace_id != candidate['workspace_id']:
             return None
         workspace = json.loads(locked_row(db, 'contest_workspaces', 'id', workspace_id)['payload'])
+        from .ingestion_encoding_context import current_inspection, request_inspection_requalification
+        if not current_inspection(context['inspection']):
+            job = request_inspection_requalification(db, repo, context, fence)
+            if job is not None:
+                _dirty_projection(db, workspace_id)
+            return job
         signature = container_signature(context, workspace)
         query = '''SELECT scan.id FROM ingestion_container_scans scan JOIN ingestion_container_contexts marker
             ON marker.scan_id=scan.id WHERE scan.source_id=? AND scan.record_key=? AND scan.record_revision=?
@@ -80,8 +86,12 @@ def _requalify(repo, candidate, context):
         created = db.execute(query, args).fetchone()
         if created is None:
             return None
-        db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
-            ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''',
-            (workspace_id,))
+        _dirty_projection(db, workspace_id)
         job = db.execute('SELECT id FROM worker_jobs WHERE job_key=?', ('container_inventory:' + created['id'],)).fetchone()
         return job['id'] if job is not None else None
+
+
+def _dirty_projection(db, workspace_id):
+    db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
+        ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''',
+        (workspace_id,))

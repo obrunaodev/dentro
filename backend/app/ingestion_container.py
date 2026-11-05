@@ -41,6 +41,10 @@ def request_container_inventory(db, repo, context, workspace, fence):
         if previous is None or json.loads(previous['payload'])['record_revision'] != context['record_revision']:
             JobQueue(repo).enqueue('ingestion_inspection', key, {**payload, 'inspection_purpose': 'container'}, transaction=db)
         return
+    from .ingestion_encoding_context import current_inspection, request_inspection_requalification
+    if not current_inspection(inspected):
+        request_inspection_requalification(db, repo, context, fence)
+        return
     if 'links' not in inspected:
         return
     signature = container_signature(context, workspace)
@@ -63,7 +67,8 @@ def scan_container(repo, job):
     """Retain at most sixteen literal relationships with an atomic checkpoint for each link."""
     context = record_context(repo, job)
     inspected = context.get('inspection')
-    if inspected is None or 'links' not in inspected:
+    from .ingestion_encoding_context import current_inspection
+    if not current_inspection(inspected) or 'links' not in inspected:
         raise RouteChanged('Container content requires current verified inspection')
     upgraded = _handoff_unqualified_scan(repo, job, context)
     if upgraded is not None:
@@ -161,7 +166,7 @@ def _retain_link(db, repo, context, workspace, scan, ordinal, link):
         return
     resource = register_resource(repo, context['source_id'], link['url'], connection=db)
     evidence = {'inspection': {'sha256': context['inspection']['sha256'], 'url': context['inspection']['url'],
-        'ordinal': ordinal, 'link': link}}
+        'ordinal': ordinal, 'link': link, 'encoding_evidence': context['inspection']['encoding_evidence']}}
     evidence['inspection']['publications'] = attachment_publications(context, workspace, link['url'])
     grant = _retain_grant(db, context, workspace, resource, 'whole', 'container', evidence, link['url'])
     record = {**context['record'], 'title': link['title'] or 'Documento oficial',

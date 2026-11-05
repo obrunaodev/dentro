@@ -7,6 +7,7 @@ import time
 from urllib.error import URLError
 
 from collectors.archive import read_public_archive
+from collectors.html_encoding import ArchivedHtmlBody, encoding_evidence, validate_encoding_evidence
 from collectors.banks import normalized
 from collectors.protocols import permitted_listing
 from collectors.public_session import request_public
@@ -33,6 +34,7 @@ def inspect_candidate(repo, job):
 def _inspect_candidate(repo, job):
     context = record_context(repo, job)
     record, definition = context['record'], context['definition']
+    requalification = job['payload'].get('encoding_requalification')
     cached = (definition['config'].get('record_reader', {}).get('self_link') is True
               and record['url'] == record.get('listing_evidence', {}).get('url'))
     selector = {key: value for key, value in definition['config'].get('document', {}).items()
@@ -52,9 +54,9 @@ def _inspect_candidate(repo, job):
             allowed = organizer_inspection_allowed(db, context['publisher'], record)
         if not allowed:
             return _finish(repo, job, context, 'organizer_contest_relationship_unconfirmed')
-    if not cached:
+    if not cached and requalification is None:
         reserve_publisher(record['url'])
-    budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'depth': 1, **({} if cached else {'page_fetches': 1})})
+    budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'depth': 1, **({} if cached or requalification is not None else {'page_fetches': 1})})
     if not budget['allowed']:
         return _finish(repo, job, context, budget['reason'])
     permission = {'roots': [], 'exact': [record['url']]}
@@ -62,13 +64,14 @@ def _inspect_candidate(repo, job):
     if session is not None and permitted_listing(definition, session['url']):
         permission['exact'].append(session['url'])
     try:
-        digest, archive = _inspection_bytes(context, permission, cached)
+        digest, archive, decoding, transport = _inspection_bytes(context, permission, cached, requalification)
     except (OSError, URLError, ValueError) as error:
         if job['attempts'] >= job['max_attempts']:
             return _finish(repo, job, context, 'inspection_page_fetch_failed')
         raise error
     payload = {'url': record['url'], 'sha256': digest, 'archive_key': archive,
-               'reader_revision': context['reader_revision'], 'definition_hash': identity(definition), 'selector': selector}
+               'reader_revision': context['reader_revision'], 'definition_hash': identity(definition), 'selector': selector,
+               'encoding_evidence': decoding, **transport}
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
         _require_page_authority(db, context)
@@ -81,16 +84,32 @@ def _inspect_candidate(repo, job):
     return Acknowledged('awaiting_inspection_cpu')
 
 
-def _inspection_bytes(context, permission, cached):
+def _inspection_bytes(context, permission, cached, requalification=None):
+    if requalification is not None:
+        inspected = context.get('inspection')
+        if (inspected is None or requalification != {'policy': 2, 'sha256': inspected['sha256'],
+                                                    'archive_key': inspected['archive_key']}):
+            raise RouteChanged('Archived inspection input changed before requalification')
+        _, body = read_public_archive(inspected['archive_key'], inspected['sha256'], LIMIT)
+        # Old archives without transport receipts can only use supported byte/meta evidence.
+        from collectors.html_encoding import restore_html_body
+        transport = {key: inspected[key] for key in ('http_evidence', 'browser_evidence') if key in inspected}
+        body = restore_html_body(body, transport)
+        return inspected['sha256'], inspected['archive_key'], encoding_evidence(body), transport
     if cached:
         receipt = context['record']['listing_evidence']
-        read_public_archive(receipt['archive_key'], receipt['sha256'], LIMIT)
-        return receipt['sha256'], receipt['archive_key']
+        _, body = read_public_archive(receipt['archive_key'], receipt['sha256'], LIMIT)
+        if 'encoding_evidence' in receipt:
+            body = ArchivedHtmlBody(body, receipt['encoding_evidence'])
+        return receipt['sha256'], receipt['archive_key'], encoding_evidence(body), {key: receipt[key]
+            for key in ('http_evidence', 'browser_evidence') if key in receipt}
     body = request_public(context['definition'], context['record']['url'], fetcher=fetch, permission=permission, limit=LIMIT, timeout=20)
     if not isinstance(body, bytes) or not 1 <= len(body) <= LIMIT:
         raise ValueError('Inspection response exceeds the HTML boundary')
     digest = hashlib.sha256(body).hexdigest()
-    return digest, archive_response('inspection_pages', body, digest)
+    return digest, archive_response('inspection_pages', body, digest), encoding_evidence(body), {
+        'http_evidence': dict(getattr(body, 'http_evidence', {})),
+        'browser_evidence': dict(getattr(body, 'browser_evidence', {}))}
 
 
 def inspect_candidate_cpu(repo, job):
@@ -113,11 +132,29 @@ def _inspect_candidate_cpu(repo, job):
     payload = json.loads(row['payload'])
     if payload['reader_revision'] != context['reader_revision'] or payload['definition_hash'] != identity(context['definition']):
         raise RouteChanged('Inspection reader changed')
-    path, _ = read_public_archive(payload['archive_key'], payload['sha256'], LIMIT)
-    subject_payload = {'source_id': context['source_id'], 'record_key': context['record_key'], 'revision': context['record_revision']}
+    path, body = read_public_archive(payload['archive_key'], payload['sha256'], LIMIT)
+    if 'encoding_evidence' not in payload:
+        from collectors.html_encoding import restore_html_body
+        updated = {**payload, 'encoding_evidence': encoding_evidence(restore_html_body(body, payload))}
+        with transaction(repo) as db:
+            guard_routes(db, job['kind'], job['payload'])
+            _require_page_authority(db, context)
+            current = db.execute('''SELECT state,payload FROM ingestion_inspection_evidence WHERE source_id=?
+                AND record_key=? AND record_revision=?''',
+                (context['source_id'], context['record_key'], context['record_revision'])).fetchone()
+            if current is None or current['state'] != 'fetched' or json.loads(current['payload']) != payload:
+                raise RouteChanged('Fetched inspection changed during decoding requalification')
+            verify_lease(db, job)
+            db.execute('''UPDATE ingestion_inspection_evidence SET payload=? WHERE source_id=?
+                AND record_key=? AND record_revision=?''',
+                (encode(updated), context['source_id'], context['record_key'], context['record_revision']))
+        payload = updated
+    decoding = validate_encoding_evidence(body, payload['encoding_evidence'])
+    subject_payload = {'source_id': context['source_id'], 'record_key': context['record_key'], 'revision': context['record_revision'], 'encoding_evidence': decoding,
+                       'requalification': job['payload'].get('encoding_requalification')}
     subject = ready_subject(repo, 'inspection', identity(subject_payload), subject_payload, context['source_id'], wake_dependency=True)
     try:
-        turn = admit_turn(repo, job, subject, 'inspection', {'digest': payload['sha256'], 'selector': payload['selector']})
+        turn = admit_turn(repo, job, subject, 'inspection', {'digest': payload['sha256'], 'selector': payload['selector'], 'encoding_evidence': decoding})
     except Exception:
         wait_subject(repo, subject, subject_payload, 'inspection_requires_revalidation')
         raise
@@ -130,7 +167,7 @@ def _inspect_candidate_cpu(repo, job):
             disposition = 'finished'
             return _finish(repo, job, context, budget['reason'])
         output = run_controlled_process(repo, job, turn, [sys.executable, '-m', 'app.ingestion_inspection_cpu',
-            str(path), payload['url'], json.dumps(payload['selector'])])
+            str(path), payload['url'], json.dumps(payload['selector']), json.dumps(decoding)])
         receipt = output['receipt']
         if not output['complete'] or receipt['reason'] != 'finished':
             disposition = 'finished'
@@ -140,6 +177,8 @@ def _inspect_candidate_cpu(repo, job):
                 or not isinstance(result.get('headings'), list) or len(result['headings']) > 20
                 or any(not isinstance(value, str) or len(value) > 2000 for value in result['headings'])):
             raise ValueError('Inspection returned invalid bounded content')
+        if result.get('encoding_evidence') != decoding:
+            raise ValueError('Inspection decoding evidence changed in the CPU result')
         links = result.get('links')
         if not isinstance(links, list) or len(links) > 512:
             raise ValueError('Inspection returned invalid bounded links')
@@ -169,7 +208,7 @@ def _retain_result(repo, job, context, payload, result):
         current = db.execute('''SELECT state,payload FROM ingestion_inspection_evidence
             WHERE source_id=? AND record_key=? AND record_revision=?''',
             (context['source_id'], context['record_key'], context['record_revision'])).fetchone()
-        if current is None or current['state'] != 'fetched' or json.loads(current['payload'])['sha256'] != payload['sha256']:
+        if current is None or current['state'] != 'fetched' or json.loads(current['payload']) != {key: value for key, value in payload.items() if key not in ('text', 'headings', 'links', 'reason')}:
             raise RouteChanged('Inspection page changed before its result committed')
         db.execute('''UPDATE ingestion_inspection_evidence SET state=?,payload=?,updated_at=?
             WHERE source_id=? AND record_key=? AND record_revision=?''',

@@ -105,17 +105,28 @@ def _unattributed_charset(body):
         return (meta, 'html_meta') if meta is not None else ('utf-8', 'utf8_default')
 
 
+def current_decoding_identity(evidence):
+    """Validate the semantic policy, canonical charset and representation without a raw-byte identity."""
+    return (isinstance(evidence, dict) and set(evidence) == {'policy', 'charset', 'source'}
+            and type(evidence['policy']) is int and evidence['policy'] == POLICY
+            and isinstance(evidence['charset'], str) and evidence['charset'] in set(_SUPPORTED.values())
+            and evidence['source'] in ('browser_dom', 'http_header', 'utf8_bytes', 'html_meta', 'utf8_default', 'utf8_bom')
+            and (evidence['source'] in ('http_header', 'html_meta') or evidence['charset'] == 'utf-8'))
+
+
+def current_encoding_receipt(evidence, digest):
+    """Check a receipt's complete supported shape against an independently retained byte digest."""
+    return (isinstance(evidence, dict) and set(evidence) == {'policy', 'sha256', 'charset', 'source'}
+            and evidence['sha256'] == digest
+            and current_decoding_identity({key: value for key, value in evidence.items() if key != 'sha256'}))
+
+
 def validate_encoding_evidence(body, evidence):
     """Reject a decoding receipt copied from other bytes or an unsupported policy."""
-    if not isinstance(body, bytes) or not 1 <= len(body) <= 10 * 1024 * 1024 or not isinstance(evidence, dict):
+    if not isinstance(body, bytes) or not 1 <= len(body) <= 10 * 1024 * 1024:
         raise ValueError('Invalid archived HTML encoding evidence')
-    if (set(evidence) != {'policy', 'sha256', 'charset', 'source'} or evidence['policy'] != POLICY
-            or type(evidence['policy']) is not int or evidence['sha256'] != hashlib.sha256(body).hexdigest()
-            or evidence['source'] not in ('browser_dom', 'http_header', 'utf8_bytes', 'html_meta', 'utf8_default', 'utf8_bom')):
+    if not current_encoding_receipt(evidence, hashlib.sha256(body).hexdigest()):
         raise ValueError('Archived HTML encoding evidence does not match its bytes or policy')
-    charset = _charset(evidence['charset'])
-    if charset != evidence['charset'] or evidence['source'] in ('browser_dom', 'utf8_bytes', 'utf8_default', 'utf8_bom') and charset != 'utf-8':
-        raise ValueError('Archived HTML charset contradicts its representation')
     return dict(evidence)
 
 
@@ -126,3 +137,28 @@ def decode_html(body, evidence=None):
         return body.decode(receipt['charset']), False
     except UnicodeDecodeError:
         return body.decode(receipt['charset'], errors='replace'), True
+
+
+def strict_html(body):
+    """Reject malformed HTML before decoded text can become authoritative record evidence."""
+    text, damaged = decode_html(body)
+    if damaged:
+        raise ValueError('Declared HTML encoding cannot decode the archived bytes')
+    return text
+
+
+def decoding_identity(body):
+    """Keep charset and policy changes semantic while ignoring raw-wrapper and fetch-clock changes."""
+    return {key: value for key, value in encoding_evidence(body).items() if key != 'sha256'}
+
+
+def restore_html_body(body, receipt):
+    """Restore only captured transport or rendering facts associated with these archived bytes."""
+    if not isinstance(receipt, dict):
+        raise ValueError('Invalid archived HTML response receipt')
+    if 'encoding_evidence' in receipt:
+        return ArchivedHtmlBody(body, receipt['encoding_evidence'])
+    restored = bytes.__new__(ArchivedHtmlBody, body)
+    restored.http_evidence = receipt.get('http_evidence', {})
+    restored.browser_evidence = receipt.get('browser_evidence', {})
+    return ArchivedHtmlBody(body, encoding_evidence(restored))

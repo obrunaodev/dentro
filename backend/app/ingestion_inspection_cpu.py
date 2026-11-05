@@ -7,10 +7,14 @@ from .ingestion_html import scoped_html_projection
 from .ingestion_attachment_dates import publication_metadata
 
 
-def inspect_page(body, url, selector):
+def inspect_page(body, url, selector, evidence=None):
     """Extract bounded visible text and headings without following any links."""
     if not isinstance(selector, dict) or selector.get('title_tag', 'h1') not in ('h1', 'h2', 'h3'):
         raise ValueError('Inspection requires a declared supported title heading')
+    from collectors.html_encoding import ArchivedHtmlBody, encoding_evidence
+    if evidence is not None:
+        body = ArchivedHtmlBody(body, evidence)
+    decoding = encoding_evidence(body)
     title_tag = selector.get('title_tag', 'h1')
     projection = scoped_html_projection(body, url, selector)
     if projection is None or len(projection['text']) > 100000:
@@ -29,7 +33,7 @@ def inspect_page(body, url, selector):
     _links(projection['tree'], url, links, [])
     if len(links) > 512:
         raise ValueError('Inspection links exceed the bounded container size')
-    return {'text': projection['text'], 'headings': headings, 'links': links}
+    return {'text': projection['text'], 'headings': headings, 'links': links, 'encoding_evidence': decoding}
 
 
 def _links(node, url, links, headings, ancestors=()):
@@ -57,7 +61,8 @@ def main():
     """Emit one JSON result; the supervisor enforces the CPU deadline and process exit."""
     with open(sys.argv[1], 'rb') as handle:
         body = handle.read(5 * 1024 * 1024 + 1)
-    result = inspect_page(body, sys.argv[2], json.loads(sys.argv[3]))
+    result = inspect_page(body, sys.argv[2], json.loads(sys.argv[3]),
+                          json.loads(sys.argv[4]) if len(sys.argv) == 5 else None)
     print(json.dumps(result, ensure_ascii=False), flush=True)
 
 

@@ -16,10 +16,26 @@ def require_resource_permission(db, target):
         # Storage primitives also serve explicit migration fixtures; v2 consumers use qualified permissions.
         return
     workspace, resource, unit = (permission[name] for name in ('workspace_id', 'resource_key', 'unit_key'))
+    projection = None
+    if 'semantic_generation' in target:
+        semantic = db.execute('SELECT payload FROM resource_semantics WHERE resource_key=? AND generation=?',
+                              (resource, target['semantic_generation'])).fetchone()
+        if semantic is not None:
+            projection = json.loads(semantic['payload'])
+            from .ingestion_html import current_html_projection
+            if projection.get('kind') == 'declared_html_body' and not current_html_projection(projection):
+                raise RouteChanged('Owned HTML decoding requires requalification')
     rows = db.execute('''SELECT * FROM ingestion_resource_grants WHERE workspace_id=? AND resource_key=?
         AND unit_key=? AND active=1 ORDER BY id''', (workspace, resource, unit)).fetchall()
     for row in rows:
         if _current_grant(db, row, context):
+            if projection is not None and projection.get('kind') == 'declared_html_body':
+                proof = json.loads(row['payload'])
+                publisher = json.loads(db.execute('SELECT payload FROM registry_sources WHERE id=?',
+                                       (proof['registry_id'],)).fetchone()[0])
+                declared = qualified_definition(publisher)['config'].get('document', {})
+                if projection.get('selector') != {'tag': declared.get('html_tag'), 'class': declared.get('html_class')}:
+                    continue
             return
     raise RouteChanged('No current official ownership evidence authorizes this concurso/resource unit')
 
@@ -72,7 +88,10 @@ def _inspected_link_current(db, grant, proof, inspection):
     current = json.loads(row['payload'])
     ordinal = inspection['ordinal']
     links = current.get('links', [])
-    if not (current['sha256'] == inspection['sha256'] and current['url'] == inspection['url']
+    from .ingestion_encoding_context import current_inspection
+    if not (current_inspection(current) and current['sha256'] == inspection['sha256'] and current['url'] == inspection['url']
+            and current.get('encoding_evidence') is not None
+            and current['encoding_evidence'] == inspection.get('encoding_evidence')
             and current['reader_revision'] == proof['reader_revision'] and type(ordinal) is int and 0 <= ordinal < len(links)
             and links[ordinal] == inspection['link'] and links[ordinal]['url'] == proof['url']):
         return False

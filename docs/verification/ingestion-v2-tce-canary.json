@@ -162,29 +162,34 @@
     }
   ],
   "replay": {
-    "state": "blocked_transport_charset_not_used_by_generic_reader",
+    "state": "decoded_transport_charset_but_structural_reader_unconfirmed",
     "storage": "isolated SQLite",
-    "code_commit": "ff75a3e7e5e685db0183338b5f7feefbee41f635",
-    "working_tree_scope": "Mounted current repository, including pending generic menu work; not the old bare-metal transport image application code.",
+    "code_commit": "ad68abe",
+    "working_tree_scope": "Current pending generic HTML encoding propagation and hierarchical acquisition; original remote capture bytes unchanged.",
     "reader_revision": 3,
-    "validator_version": 8,
+    "validator_version": 9,
     "reader_state": "navigation_only",
     "protocol_status": "navigation_validated",
     "listing_acquisition": {
       "state": "unsupported",
-      "reason": "'utf-8' codec can't decode byte 0xe3 in position 9576: invalid continuation byte"
+      "reason": "institution_listing_navigation_ambiguous"
     },
     "menu_acquisition": {
       "state": "unsupported",
-      "reason": "'utf-8' codec can't decode byte 0xe3 in position 9576: invalid continuation byte"
+      "reason": "institution_menu_root_unconfirmed"
     },
     "transport_requested_urls": [
       "https://www.tce.mg.gov.br/Noticia/?cod_secao=1IRS&cod_secao_menu=3&tipo=1&url="
     ],
     "actual_dentro_candidates": [],
     "application_sources": {
-      "backend/app/source_validation.py": "1f563fd10bd469c4e2217c6d054e7166a43fa9171ee3f825fb4cc5fee50bd6e7",
-      "backend/app/ingestion_institution_listing.py": "5e671876b98a26c2a6ffda96942b9d6c1a6e740dae17daa682111438f90089f8"
+      "backend/app/source_validation.py": "d006af1e1baa93f1541dc33dfcd910b7329ad7224f77174852a948fe2970ef60",
+      "backend/app/ingestion_institution_listing.py": "a28fc950c51f477a83adcda1ea70587c48d311044dc65539496e9b9af360a612",
+      "backend/collectors/html_encoding.py": "87fe22a8e24fc910abc9882f17cc91a17a9217d53e2aea45cb971c17482ba56d"
+    },
+    "hierarchy_acquisition": {
+      "state": "unsupported",
+      "reason": "institution_hierarchy_root_purpose_unconfirmed"
     }
   },
   "encoding_evidence": {
@@ -193,5 +198,33 @@
     "utf8_decoding_verified": false,
     "independent_anchor_decoding": "HTTP-declared ISO-8859-1, original bytes retained unchanged.",
     "current_reader_result": "Both generic listing and hierarchical menu acquisition reject the Latin-1 bytes as UTF-8; navigation_only is not successful enumeration."
-  }
+  },
+  "replay_history": [
+    {
+      "state": "blocked_transport_charset_not_used_by_generic_reader",
+      "storage": "isolated SQLite",
+      "code_commit": "ff75a3e7e5e685db0183338b5f7feefbee41f635",
+      "working_tree_scope": "Mounted current repository, including pending generic menu work; not the old bare-metal transport image application code.",
+      "reader_revision": 3,
+      "validator_version": 8,
+      "reader_state": "navigation_only",
+      "protocol_status": "navigation_validated",
+      "listing_acquisition": {
+        "state": "unsupported",
+        "reason": "'utf-8' codec can't decode byte 0xe3 in position 9576: invalid continuation byte"
+      },
+      "menu_acquisition": {
+        "state": "unsupported",
+        "reason": "'utf-8' codec can't decode byte 0xe3 in position 9576: invalid continuation byte"
+      },
+      "transport_requested_urls": [
+        "https://www.tce.mg.gov.br/Noticia/?cod_secao=1IRS&cod_secao_menu=3&tipo=1&url="
+      ],
+      "actual_dentro_candidates": [],
+      "application_sources": {
+        "backend/app/source_validation.py": "1f563fd10bd469c4e2217c6d054e7166a43fa9171ee3f825fb4cc5fee50bd6e7",
+        "backend/app/ingestion_institution_listing.py": "5e671876b98a26c2a6ffda96942b9d6c1a6e740dae17daa682111438f90089f8"
+      }
+    }
+  ]
 }

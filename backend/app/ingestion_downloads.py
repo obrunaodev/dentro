@@ -46,7 +46,8 @@ def download_owned_resource(repo, job):
     if document['media_type'] == 'text/html':
         from .ingestion_html import scoped_html_projection
         projection = scoped_html_projection(body, document['url'], context['definition']['config'].get('document', {}))
-    return complete_fetch(repo, job, execution['id'], document, projection=projection, permission_context=context)
+    return complete_fetch(repo, job, execution['id'], document, projection=projection,
+                          policy_version=projection['policy_version'] if projection is not None else 1, permission_context=context)
 
 
 def _fetch_context(repo, job, url):
@@ -86,5 +87,8 @@ def _archive_download(body, url):
             raise ValueError('Downloaded HTML exceeds its supported size boundary')
         media = 'text/html'
     digest = hashlib.sha256(body).hexdigest()
-    return {'url': url, 'sha256': digest, 'archive_key': archive_response('ingestion_resource', body, digest),
-            'media_type': media, 'bytes': len(body), 'http_evidence': dict(getattr(body, 'http_evidence', {}))}
+    from collectors.html_encoding import encoding_evidence
+    decoding = {'encoding_evidence': encoding_evidence(body)} if media == 'text/html' else {}
+    return {**decoding, 'url': url, 'sha256': digest, 'archive_key': archive_response('ingestion_resource', body, digest),
+            'media_type': media, 'bytes': len(body), 'http_evidence': dict(getattr(body, 'http_evidence', {})),
+            'browser_evidence': dict(getattr(body, 'browser_evidence', {}))}

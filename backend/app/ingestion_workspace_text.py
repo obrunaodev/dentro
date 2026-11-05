@@ -73,6 +73,9 @@ def _html_page(db, resource, generation, complete, after):
         return [], None
     row = db.execute('SELECT payload FROM resource_semantics WHERE resource_key=? AND generation=?', (resource, generation)).fetchone()
     projection = json.loads(row['payload'])
+    from .ingestion_html import current_html_projection
+    if not current_html_projection(projection):
+        raise RouteChanged('Owned HTML decoding requires requalification')
     if projection.get('kind') != 'declared_html_body' or not isinstance(projection.get('text'), str):
         raise ValueError('Owned HTML has no validated content boundary')
     return [{'page': None, 'text': projection['text'], 'validation': {'accepted': True, 'scope': 'declared_html_body'}}], None
@@ -185,8 +188,9 @@ def _inspection_document(repo, workspace_id, row):
     from .ingestion_organizers import require_organizer_record
     context = evidence_context(repo, row['source_id'], row['record_key'], row['revision'])
     inspection = context.get('inspection')
-    if inspection is None:
-        raise RouteChanged('Inspected record is no longer qualified')
+    from .ingestion_encoding_context import current_inspection
+    if not current_inspection(inspection):
+        raise RouteChanged('Inspected record decoding requires requalification')
     with transaction(repo) as db:
         require_record_context(db, context)
         require_organizer_record(db, context)

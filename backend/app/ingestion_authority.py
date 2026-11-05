@@ -18,12 +18,18 @@ def _archived_record(record, definition):
         raise ValueError('Authority evidence lacks a permitted listing receipt')
     key, digest = receipt.get('archive_key'), receipt.get('sha256')
     _, body = read_public_archive(key, digest, 10 * 1024 * 1024)
+    if receipt.get('encoding_evidence') is not None:
+        from collectors.html_encoding import ArchivedHtmlBody
+        body = ArchivedHtmlBody(body, receipt['encoding_evidence'])
     parser = {'html': parse_html, 'json': parse_json, 'spreadsheet': parse_spreadsheet}[definition['adapter']]
     rows, _ = parser(body, definition, receipt['url'])
     matches = [row for row in rows if row['record_key'] == record['record_key']]
     if len(matches) != 1:
         raise ValueError('Authority record is absent or ambiguous in its archived listing')
     actual = matches[0]
+    if record.get('html_decoding') is None:
+        # Pre-policy UTF-8 records remain replayable without inventing historical transport evidence.
+        actual.pop('html_decoding', None)
     if any(actual.get(key) != record.get(key) for key in SEMANTIC_FIELDS):
         raise ValueError('Authority record does not match archived evidence')
     return actual, receipt

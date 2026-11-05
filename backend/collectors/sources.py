@@ -360,6 +360,11 @@ def _listing(source, result, cursor, page_limit):
                       'request_cursor': dict(current),
                       'observations': len(parsed), 'publisher_count': metadata.get('count'),
                       'publisher_total': metadata.get('total'), 'next_cursor': following})
+        html_receipt = None
+        if source['adapter'] == 'html' or 'embedded_json_id' in source['config']:
+            from .html_encoding import encoding_evidence
+            html_receipt = encoding_evidence(body)
+            pages[-1]['encoding_evidence'] = html_receipt
         if hasattr(body, 'http_evidence'):
             pages[-1]['http_evidence'] = body.http_evidence
         if hasattr(body, 'browser_evidence'):
@@ -382,6 +387,10 @@ def _listing(source, result, cursor, page_limit):
                             jurisdiction_hint=source['jurisdiction'])
                 if 'record_key' in item:
                     item['listing_evidence'] = {'url': observed, 'requested_url': url, 'archive_key': key, 'sha256': digest, 'page': current['page']}
+                    if html_receipt is not None:
+                        item['listing_evidence']['encoding_evidence'] = html_receipt
+                        item['listing_evidence']['http_evidence'] = dict(getattr(body, 'http_evidence', {}))
+                        item['listing_evidence']['browser_evidence'] = dict(getattr(body, 'browser_evidence', {}))
                 observations.append(item)
                 seen.add(record_identity)
         if blocked:

@@ -48,7 +48,11 @@ def evidence_context(repo, source, key, revision):
     if inspection is not None:
         from collectors.archive import read_public_archive
         from collectors.sources import LIMIT
-        read_public_archive(inspection['archive_key'], inspection['sha256'], LIMIT)
+        _, inspected_body = read_public_archive(inspection['archive_key'], inspection['sha256'], LIMIT)
+        from .ingestion_encoding_context import current_inspection
+        if current_inspection(inspection):
+            from collectors.html_encoding import validate_encoding_evidence
+            validate_encoding_evidence(inspected_body, inspection['encoding_evidence'])
     return {'source_id': source, 'record_key': key, 'record_revision': revision, 'record': record,
             'registry_id': registry_id, 'publisher': publisher, 'definition': definition,
             'channel_id': reader['channel_id'], 'reader_revision': reader['reader_revision'], 'inspection': inspection}

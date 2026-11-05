@@ -172,7 +172,10 @@ class ContainerRefreshAssertions:
                        tuple(record[key] for key in columns))
             inspection = dict(db.execute('SELECT * FROM ingestion_inspection_evidence WHERE source_id=?', (self.source,)).fetchone())
             payload = json.loads(inspection['payload'])
-            payload.update(archive_key=healthy_archive, sha256=healthy_digest)
+            from collectors.html_encoding import encoding_evidence
+            from collectors.archive import read_public_archive
+            payload.update(archive_key=healthy_archive, sha256=healthy_digest,
+                           encoding_evidence=encoding_evidence(read_public_archive(healthy_archive, healthy_digest, 10485760)[1]))
             inspection.update(source_id=alias, payload=json.dumps(payload))
             columns = list(inspection)
             db.execute('INSERT INTO ingestion_inspection_evidence(' + ','.join(columns) + ') VALUES (' + ','.join('?' for _ in columns) + ')',

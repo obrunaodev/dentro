@@ -22,6 +22,9 @@ def admission_decision(context):
     title = normalized(record['title'])
     original_text = record['title'] + '\n' + record.get('excerpt', '')
     if context.get('inspection') is not None:
+        from .ingestion_encoding_context import current_inspection
+        if not current_inspection(context['inspection']):
+            return {'action': 'inspect', 'reason': 'inspection_decoding_requires_requalification'}
         original_text += '\n' + context['inspection']['text']
     text = normalized(original_text)
     if definition['config'].get('authority_directory'):
@@ -159,7 +162,7 @@ def _workspace_payload(context, decision, employer, workspace, key):
                               **({'employer': employer['evidence']} if employer is not None else {}),
                               **({'original_publication': decision['original_publication_evidence']}
                                  if decision['original_publication_evidence'] is not None else {}),
-                              **({'inspection': {key: inspection[key] for key in ('url', 'sha256', 'archive_key', 'selector')}}
+                              **({'inspection': {key: inspection[key] for key in ('url', 'sha256', 'archive_key', 'selector', 'encoding_evidence')}}
                                  if inspection is not None else {})}}
 
 

@@ -86,7 +86,8 @@ def parse_menu_listing(body, source, url):
     config = source['config']['record_reader']
     validate_menu_reader(config)
     tree = ListingTree()
-    tree.feed(body.decode('utf-8', errors='strict'))
+    from collectors.html_encoding import strict_html
+    tree.feed(strict_html(body))
     roots = [(node, ancestors) for node, ancestors in menu_nodes(tree.root) if _matches(node, config['root'])]
     if len(roots) != 1 or not any(node.tag == 'nav' or node.attrs.get('role') == 'navigation' for node in roots[0][1]):
         raise ValueError('Institution menu root is missing or ambiguous')

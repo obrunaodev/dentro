@@ -210,7 +210,8 @@ def parse_record_listing(body, source, url):
         return parse_menu_listing(body, source, url)
     validate_record_reader(config)
     tree = ListingTree()
-    tree.feed(body.decode('utf-8', errors='replace'))
+    from collectors.html_encoding import strict_html
+    tree.feed(strict_html(body))
     scope = {key: source['config'][name] for key, name in (('tag', 'listing_tag'), ('class', 'listing_class'))
              if name in source['config']}
     if not scope:

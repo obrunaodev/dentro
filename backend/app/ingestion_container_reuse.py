@@ -17,6 +17,8 @@ def container_signature(context, workspace):
         'reader_revision': context['reader_revision'], 'definition': context['definition'],
         'authority': _authority_fingerprint(context['publisher']), 'publisher_kind': context['publisher']['kind'],
         'record_url': context['record']['url'],
+        'html_decoding': {key: value for key, value in context.get('inspection', {}).get('encoding_evidence', {}).items()
+                          if key != 'sha256'},
         'workspace': {key: workspace.get(key) for key in ('id', 'kind', 'institution_id', 'institution_unconfirmed', 'notice_id')},
         'provisional_institution': workspace.get('institution') if workspace.get('institution_id') is None else None,
         'scope': {'closed': workspace.get('status') in TERMINAL,
@@ -95,7 +97,8 @@ def _refresh_owned(db, context, workspace, previous, decision, ordinal, link, gr
     proof['publications'] = attachment_publications(context, workspace, link['url'])
     proof.update(record_revision=context['record_revision'])
     proof['evidence']['inspection'] = {'sha256': context['inspection']['sha256'], 'url': context['inspection']['url'],
-                                     'ordinal': ordinal, 'link': link}
+                                     'ordinal': ordinal, 'link': link,
+                                     'encoding_evidence': context['inspection']['encoding_evidence']}
     db.execute('UPDATE ingestion_resource_grants SET record_revision=?,payload=?,updated_at=? WHERE id=? AND active=1',
         (context['record_revision'], encode(proof), int(time.time()), grant['id']))
     return True

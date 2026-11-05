@@ -108,7 +108,7 @@ class HtmlConsumerAssertions:
         with self.repo.connection() as db:
             document = json.loads(db.execute('SELECT payload FROM resource_versions WHERE resource_key=? AND revision=1', (resource,)).fetchone()[0])
             projection = json.loads(db.execute('SELECT payload FROM resource_semantics WHERE resource_key=? AND generation=1', (resource,)).fetchone()[0])
-        complete_fetch(self.repo, job, execution['id'], document, projection, policy_version=2)
+        complete_fetch(self.repo, job, execution['id'], document, projection, policy_version=3)
         self.assertIsNotNone(job := self.queue.claim(['ingestion_materialize']))
         materialize_resource(self.repo, job)
         with self.repo.connection() as db:

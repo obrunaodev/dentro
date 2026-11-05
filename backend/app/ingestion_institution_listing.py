@@ -232,7 +232,8 @@ def _origin(body, requested, namespace):
 
 def _tree(body):
     tree = ListingTree()
-    tree.feed(body.decode('utf-8', errors='strict'))
+    from collectors.html_encoding import strict_html
+    tree.feed(strict_html(body))
     return tree
 
 

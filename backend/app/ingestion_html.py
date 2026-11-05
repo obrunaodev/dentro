@@ -8,7 +8,15 @@ from collectors.listing_records import Element, ListingTree
 from .ingestion_storage import encode, transaction
 from .ingestion_work import begin_association, complete_association, continue_association, execution_context
 
-HTML_POLICY = 1
+HTML_POLICY = 2
+
+
+def current_html_projection(projection):
+    """Require a declared body interpreted with the current supported decoding policy."""
+    from collectors.html_encoding import current_decoding_identity
+    return (isinstance(projection, dict) and projection.get('kind') == 'declared_html_body'
+            and projection.get('policy_version') == HTML_POLICY
+            and current_decoding_identity(projection.get('html_decoding')))
 
 
 def scoped_html_projection(body, url, config):
@@ -35,7 +43,8 @@ def scoped_html_projection(body, url, config):
     content = '\n'.join(line.strip() for line in ''.join(parts).splitlines() if line.strip())
     if not content:
         raise ValueError('Declared HTML body is empty')
-    projection = {'kind': 'declared_html_body', 'policy_version': HTML_POLICY, 'tree': tree,
+    from collectors.html_encoding import decoding_identity
+    projection = {'html_decoding': decoding_identity(body), 'kind': 'declared_html_body', 'policy_version': HTML_POLICY, 'tree': tree,
                   'text': content, 'links': links, 'selector': {'tag': tag, 'class': class_name}}
     encode(projection)
     return projection
@@ -92,7 +101,7 @@ def reconcile_html(repo, job):
         execution = begin_association(repo, job, connection=db)
         _, association = execution_context(db, job, execution['id'])
         projection = _projection(db, association['resource_key'], execution['input']['semantic_generation'])
-        if projection.get('kind') != 'declared_html_body' or projection.get('policy_version') != HTML_POLICY:
+        if not current_html_projection(projection):
             return continue_association(repo, job, execution['id'], 'ingestion_reconcile',
                                         'declared_html_body_reader_required', connection=db)
         return complete_association(repo, job, execution['id'], {'digest': execution['input']['document']['sha256'],

@@ -154,9 +154,14 @@ def parse_html(body, source, url):
     config = source['config']
     if 'record_reader' in config:
         from .listing_records import parse_record_listing
-        return parse_record_listing(body, source, url)
+        from .html_encoding import decoding_identity
+        records, metadata = parse_record_listing(body, source, url)
+        for record in records:
+            record['html_decoding'] = decoding_identity(body)
+        return records, metadata
     parser = Links(scope_tag=config.get('listing_tag'), scope_class=config.get('listing_class'))
-    parser.feed(body.decode('utf-8', errors='replace'))
+    from .html_encoding import strict_html
+    parser.feed(strict_html(body))
     if (config.get('listing_tag') or config.get('listing_class')) and not parser.scope_found:
         raise ValueError('Configured listing body was not found')
     observations, seen, next_url = [], set(), None
@@ -249,7 +254,8 @@ def parse_json(body, source, url):
     config = source['config']
     if 'embedded_json_id' in config:
         parser = Links(config['embedded_json_id'])
-        parser.feed(body.decode('utf-8'))
+        from .html_encoding import strict_html
+        parser.feed(strict_html(body))
         body = ''.join(parser.script)
         if not body:
             raise ValueError('Configured embedded JSON was not found')

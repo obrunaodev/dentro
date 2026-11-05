@@ -68,6 +68,9 @@ class TceCanarySqliteTest(unittest.TestCase):
         self.assertEqual(len(pages), 3)
         self.assertFalse(artifact['counts_as_covered'])
         self.assertFalse(artifact['scope']['lifecycle_verified'])
+        self.assertFalse(artifact['source_cutover_allowed'])
+        self.assertEqual(artifact['transport']['credential_environment_keys_present'], [])
+        self.assertEqual(artifact['transport']['actual_requests'], len(pages))
         return artifact, pages
 
     def anchors(self, body, url):
@@ -88,11 +91,14 @@ class TceCanarySqliteTest(unittest.TestCase):
         self.assertEqual(artifact['expected_bounded_count'], 1)
         self.assertEqual({item['edition'] for item in artifact['expected_candidates']}, {'1/2025'})
         self.assertIn(b'<div id="paginacao">\r\n</div>', pages[root])
+        self.assertIn(b'charset="utf-8"', pages[root])
         self.assertFalse(artifact['pagination']['next_pages_exhausted'])
         previous = artifact['requests'][2]['requested_url']
         labels = [title for _, title in self.anchors(pages[previous], previous)]
         self.assertTrue(any('Edital 01/2018' in title for title in labels))
         self.assertTrue(any('Edital 01/2017' in title for title in labels))
+        self.assertTrue(any('01/2014' in title for title in labels))
+        self.assertIn(b'EDITAL 002/2006', pages[previous])
         detail = artifact['requests'][1]['requested_url']
         links = self.anchors(pages[detail], detail)
         self.assertTrue(any('cebraspe.org.br/concursos/' in url.lower() for url, _ in links))
@@ -126,7 +132,7 @@ class TceCanarySqliteTest(unittest.TestCase):
         self.assertEqual(result['protocol_validation']['status'], 'navigation_validated')
         failure = artifact['replay']['listing_acquisition']
         self.assertEqual(result['protocol_validation']['listing_acquisition'], failure)
-        self.assertEqual(result['protocol_validation']['menu_acquisition'], failure)
+        self.assertEqual(result['protocol_validation']['menu_acquisition'], artifact['replay']['menu_acquisition'])
         self.assertEqual(requested, [root])
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_workspaces WHERE canonical_id IS NULL').fetchone()[0], 0)
