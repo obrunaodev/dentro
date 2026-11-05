@@ -272,7 +272,10 @@ def parse_json(body, source, url):
                 if not isinstance(children, list):
                     raise ValueError('Listing children must be an array')
                 pending.extend(reversed(children))
-    observations = [result for row in flattened if (result := _mapped_row(row, source, url)) is not None]
+    if config.get('authority_directory') is True and 'record_mapping' in config:
+        observations = _directory_json_rows(flattened, source, url)
+    else:
+        observations = [result for row in flattened if (result := _mapped_row(row, source, url)) is not None]
     pagination = config.get('pagination', {})
     total = field_at(payload, pagination['total_path'], required=True) if 'total_path' in pagination else None
     if total is not None and (type(total) is not int or total < 0):
@@ -291,3 +294,35 @@ def parse_json(body, source, url):
         observations, proof = structured_exhaustion(payload, flattened, observations, source, total, next_url)
         metadata.update(proof)
     return observations, metadata
+
+
+def _directory_json_rows(rows, source, url):
+    from .structured_records import unreadable_directory_row
+    config = source['config']
+    # A nullable field in one institution is data; a configured path absent from
+    # every row is a broken reader and must not be reported as successful coverage.
+    for field in ('title', 'url'):
+        if field == 'url' and 'url_template' in config:
+            continue
+        path = config['fields'].get(field)
+        if not isinstance(path, str):
+            raise ValueError('Directory reader requires its ' + field + ' field')
+        present = False
+        for row in rows:
+            try:
+                field_at(row, path, required=True)
+            except ValueError:
+                continue
+            present = True
+            break
+        if rows and not present:
+            raise ValueError('Configured directory ' + field + ' path was not found')
+    records = []
+    for index, row in enumerate(rows):
+        try:
+            result = _mapped_row(row, source, url)
+        except (ValueError, KeyError, TypeError) as error:
+            result = unreadable_directory_row(row, source, url, index, error)
+        if result is not None:
+            records.append(result)
+    return records

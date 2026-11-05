@@ -36,6 +36,8 @@ def discover_directory_record(repo, job, context):
 
 def _directory_entry(repo, context):
     record = context['record']
+    if record.get('reader_issues'):
+        return None, 'directory_record_unreadable'
     claim = record.get('authority_claim')
     required = ('institution_id', 'jurisdiction', 'branch', 'publisher_role')
     if (not isinstance(claim, dict) or any(not isinstance(claim.get(key), str) or not claim[key].strip() for key in required)
