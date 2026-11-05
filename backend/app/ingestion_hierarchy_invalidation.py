@@ -11,6 +11,9 @@ def hierarchy_publication_pending(db):
     from .ingestion_lead_admission import lead_handoff_pending
     if lead_handoff_pending(db):
         return True
+    from .ingestion_hierarchy_grants import grant_backfill_pending
+    if grant_backfill_pending(db):
+        return True
     return db.execute('''SELECT 1 FROM ingestion_hierarchy_invalidations WHERE state='pending'
         UNION ALL SELECT 1 FROM ingestion_hierarchy_projection_fences fence
         JOIN ingestion_projection_requests request ON request.workspace_id=fence.workspace_id
@@ -22,6 +25,8 @@ def dispatch_hierarchy_invalidations(repo, sources=None, limit=100):
     if sources is not None and not isinstance(sources, (set, list, tuple)) or type(limit) is not int or not 1 <= limit <= 100:
         raise ValueError('Invalid hierarchy invalidation scope')
     sources = sorted({identifier(source) for source in sources}) if sources is not None else None
+    from .ingestion_hierarchy_grants import backfill_grant_dependencies
+    backfill_grant_dependencies(repo, limit)
     if sources == []:
         return []
     condition, params = _selected(sources)
@@ -59,27 +64,37 @@ def _advance_event(repo, event_id, limit):
         if event is None or event['state'] != 'pending':
             return 0
         capture_routes(db, ['shared-resources', 'source:' + event['source_id']], 'v2')
-        rows = db.execute('''SELECT pointer.record_key,pointer.record_revision,pointer.workspace_id
-            FROM ingestion_hierarchy_dependencies pointer JOIN contest_workspaces workspace ON workspace.id=pointer.workspace_id
-            WHERE pointer.source_id=? AND pointer.page_url=? AND pointer.page_fingerprint=?
-            AND pointer.workspace_id>? AND ''' + current_workspace_pointer(db) + ' ORDER BY pointer.workspace_id LIMIT ?',
-            (event['source_id'], event['page_url'], event['input_fingerprint'], event['cursor'], limit)).fetchall()
-        workspaces = sorted({row['workspace_id'] for row in rows if row['workspace_id'] is not None})
+        candidates, params = _affected_workspaces(db, event)
+        rows = db.execute('SELECT DISTINCT workspace_id FROM (' + candidates + ') affected WHERE workspace_id>? ORDER BY workspace_id LIMIT ?',
+                          (*params, event['cursor'], limit)).fetchall()
+        workspaces = sorted({row['workspace_id'] for row in rows})
         if workspaces:
             lock_admission_pool(db)
             lock_workspace_plan(db, workspace_plan(db, workspaces))
+        dirtied = set()
         for row in rows:
-            current = db.execute('''SELECT 1 FROM ingestion_hierarchy_dependencies pointer
-                JOIN contest_workspaces workspace ON workspace.id=pointer.workspace_id
-                WHERE pointer.workspace_id=? AND pointer.source_id=? AND pointer.page_url=?
-                AND pointer.page_fingerprint=? AND pointer.record_revision=? AND ''' + current_workspace_pointer(db),
-                (row['workspace_id'], event['source_id'], event['page_url'], event['input_fingerprint'], row['record_revision'])).fetchone()
-            if current is not None:
-                _dirty_workspace(db, event['source_id'], canonical_workspace(db, row['workspace_id']))
+            # Admission/merge can replace either identity or independent ownership
+            # while this producer waits for the pool; never act on an old selection.
+            canonical = canonical_workspace(db, row['workspace_id'])
+            current = db.execute('SELECT 1 FROM (' + candidates + ') affected WHERE workspace_id IN (?,?) LIMIT 1',
+                                 (*params, row['workspace_id'], canonical)).fetchone()
+            if current is not None and canonical not in dirtied:
+                _dirty_workspace(db, event['source_id'], canonical)
+                dirtied.add(canonical)
         cursor = rows[-1]['workspace_id'] if rows else event['cursor']
         db.execute('''UPDATE ingestion_hierarchy_invalidations SET cursor=?,state=?,updated_at=? WHERE id=?''',
             (cursor, 'complete' if len(rows) < limit else 'pending', int(time.time()), event_id))
         return len(rows)
+
+
+def _affected_workspaces(db, event):
+    from .ingestion_hierarchy_grants import grant_dependency_query
+    identity = '''SELECT pointer.workspace_id FROM ingestion_hierarchy_dependencies pointer
+        JOIN contest_workspaces workspace ON workspace.id=pointer.workspace_id
+        WHERE pointer.source_id=? AND pointer.page_url=? AND pointer.page_fingerprint=?
+        AND ''' + current_workspace_pointer(db)
+    params = (event['source_id'], event['page_url'], event['input_fingerprint'])
+    return identity + ' UNION ALL ' + grant_dependency_query(), (*params, *params)
 
 
 def _dirty_workspace(db, source, workspace):

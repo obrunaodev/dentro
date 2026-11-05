@@ -101,6 +101,8 @@ def _refresh_owned(db, context, workspace, previous, decision, ordinal, link, gr
                                      'encoding_evidence': context['inspection']['encoding_evidence']}
     db.execute('UPDATE ingestion_resource_grants SET record_revision=?,payload=?,updated_at=? WHERE id=? AND active=1',
         (context['record_revision'], encode(proof), int(time.time()), grant['id']))
+    from .ingestion_hierarchy_grants import retain_grant_dependencies
+    retain_grant_dependencies(db, grant['id'], context)
     return True
 
 

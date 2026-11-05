@@ -61,6 +61,8 @@ def _retain_grant(db, context, workspace, resource, unit, method, evidence, url)
         ON CONFLICT(id) DO UPDATE SET record_revision=excluded.record_revision,payload=excluded.payload,
         active=1,updated_at=excluded.updated_at''', (key, workspace['id'], resource, unit, context['source_id'],
             context['record_key'], context['record_revision'], method, encode(proof), int(time.time())))
+    from .ingestion_hierarchy_grants import retain_grant_dependencies
+    retain_grant_dependencies(db, key, context)
     return key
 
 

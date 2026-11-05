@@ -23,10 +23,11 @@ def dispatch_workspace_projections(repo, sources):
     if not isinstance(sources, (set, list, tuple)):
         raise ValueError('Invalid workspace projection sources')
     sources = sorted({identifier(source) for source in sources})
+    jobs = _dispatch_required_projections(repo)
     if not sources:
-        return []
+        return jobs
     policy = fact_policy(repo)
-    jobs, day = [], datetime.now(BRAZIL).date().isoformat()
+    day = datetime.now(BRAZIL).date().isoformat()
     for offset in range(0, len(sources), 500):
         batch = sources[offset:offset + 500]
         with repo.connection() as db:
@@ -41,19 +42,51 @@ def dispatch_workspace_projections(repo, sources):
                 + ','.join('?' for _ in batch) + ') ORDER BY COALESCE(checked.updated_at,0),w.id LIMIT 100', (day, policy['version'], *batch)).fetchall()
         for row in rows:
             source = json.loads(row['payload'])['identity_evidence']['source_id']
-            try:
-                with transaction(repo) as db:
-                    publication = db.execute("SELECT mode FROM ingestion_routes WHERE id='catalog-publication'").fetchone()
-                    publishing = publication is not None and publication['mode'] == 'v2'
-                    routes = ['shared-resources', 'source:' + source] + (['catalog-publication'] if publishing else [])
-                    fence = capture_routes(db, routes, 'v2')
-                    job = JobQueue(repo).enqueue('ingestion_project', 'workspace_projection:' + row['id'],
-                        {'workspace_id': row['id'], 'source_id': source, 'publish': publishing, '_ingestion_fence': fence}, transaction=db)
-                    if job is not None:
-                        jobs.append(job)
-            except RouteChanged:
-                continue
+            job = _enqueue_projection(repo, row['id'], source)
+            if job is not None:
+                jobs.append(job)
     return jobs
+
+
+def _dispatch_required_projections(repo):
+    # Retraction is cache maintenance, not a new account search. A selection
+    # change cannot strand an already required publication fence indefinitely.
+    with transaction(repo) as db:
+        db.execute("INSERT INTO ingestion_repair_cursors VALUES ('hierarchy_projections','',0) ON CONFLICT DO NOTHING")
+        cursor = db.execute("SELECT cursor FROM ingestion_repair_cursors WHERE kind='hierarchy_projections'").fetchone()[0]
+        source = repo._json_field(db, 'workspace.payload', 'identity_evidence', 'source_id')
+        query = '''SELECT workspace.id,workspace.payload FROM ingestion_hierarchy_projection_fences fence
+            JOIN contest_workspaces workspace ON workspace.id=fence.workspace_id
+            JOIN ingestion_projection_requests request ON request.workspace_id=workspace.id
+            JOIN ingestion_routes route ON route.id='source:' || ''' + source + ''' AND route.mode='v2'
+            JOIN ingestion_routes shared ON shared.id='shared-resources' AND shared.mode='v2'
+            WHERE workspace.canonical_id IS NULL AND request.applied_generation<fence.generation
+            AND workspace.id>? ORDER BY workspace.id LIMIT 100'''
+        rows = db.execute(query, (cursor,)).fetchall()
+        if not rows and cursor:
+            rows = db.execute(query, ('',)).fetchall()
+        db.execute("UPDATE ingestion_repair_cursors SET cursor=?,updated_at=? WHERE kind='hierarchy_projections'",
+                   (rows[-1]['id'] if rows else '', int(time.time())))
+    jobs = []
+    for row in rows:
+        source = json.loads(row['payload'])['identity_evidence']['source_id']
+        job = _enqueue_projection(repo, row['id'], source)
+        if job is not None:
+            jobs.append(job)
+    return jobs
+
+
+def _enqueue_projection(repo, workspace, source):
+    try:
+        with transaction(repo) as db:
+            publication = db.execute("SELECT mode FROM ingestion_routes WHERE id='catalog-publication'").fetchone()
+            publishing = publication is not None and publication['mode'] == 'v2'
+            routes = ['shared-resources', 'source:' + source] + (['catalog-publication'] if publishing else [])
+            fence = capture_routes(db, routes, 'v2')
+            return JobQueue(repo).enqueue('ingestion_project', 'workspace_projection:' + workspace,
+                {'workspace_id': workspace, 'source_id': source, 'publish': publishing, '_ingestion_fence': fence}, transaction=db)
+    except RouteChanged:
+        return None
 
 
 def project_workspace(repo, job, now=None):

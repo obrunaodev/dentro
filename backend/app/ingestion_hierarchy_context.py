@@ -92,6 +92,9 @@ def _invalidate_head(db, source, url, generation, fingerprint):
         WHERE pointer.source_id=? AND pointer.page_url=? AND pointer.page_fingerprint=?
         AND ''' + current_workspace_pointer(db) + ' LIMIT 1', (source, url, fingerprint)).fetchone()
     if affected is None:
+        from .ingestion_hierarchy_grants import grant_dependency_query
+        affected = db.execute(grant_dependency_query() + ' LIMIT 1', (source, url, fingerprint)).fetchone()
+    if affected is None:
         return
     event = identity({'source': source, 'url': url, 'generation': generation, 'input': fingerprint})
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''

@@ -65,6 +65,8 @@ class ContainerReuseAssertions:
 
     def test_reordered_links_refresh_every_ordinal_without_new_downloads(self):
         context = self.completed_container(32)
+        with self.repo.connection() as db:
+            db.execute('DELETE FROM ingestion_hierarchy_grant_checks')
         context = self.refresh(context, list(reversed(context['inspection']['links'])))
         self.assertEqual(self.drain(), 1)
         with self.repo.connection() as db:
@@ -73,6 +75,9 @@ class ContainerReuseAssertions:
                 proof = json.loads(row['payload'])['evidence']['inspection']
                 self.assertEqual(proof['sha256'], context['inspection']['sha256'])
                 self.assertEqual(proof['link'], context['inspection']['links'][proof['ordinal']])
+            self.assertEqual(db.execute('''SELECT COUNT(*) FROM ingestion_resource_grants grant_row
+                JOIN ingestion_hierarchy_grant_checks checked ON checked.grant_id=grant_row.id
+                AND checked.record_revision=grant_row.record_revision''').fetchone()[0], 32)
 
     def test_changed_role_labels_require_new_relationship_turns(self):
         context = self.completed_container(17)

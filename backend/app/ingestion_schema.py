@@ -98,6 +98,17 @@ CREATE INDEX IF NOT EXISTS ingestion_container_workspace ON ingestion_container_
 INSERT INTO ingestion_schema_versions VALUES (33,'bounded idle container policy requalification') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (34,'current institutional hierarchy parent evidence') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (35,'archived HTML interpretation requalification') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (36,'current independent grant lineage dependencies') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_hierarchy_grant_dependencies (
+    grant_id TEXT NOT NULL, page_url TEXT NOT NULL, source_id TEXT NOT NULL,
+    page_fingerprint TEXT NOT NULL, record_revision BIGINT NOT NULL,
+    PRIMARY KEY(grant_id,page_url)
+);
+CREATE INDEX IF NOT EXISTS ingestion_hierarchy_grant_input
+    ON ingestion_hierarchy_grant_dependencies(source_id,page_url,page_fingerprint,grant_id);
+CREATE TABLE IF NOT EXISTS ingestion_hierarchy_grant_checks (
+    grant_id TEXT PRIMARY KEY, record_revision BIGINT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ingestion_html_refresh_gaps (
     resource_key TEXT NOT NULL, grant_id TEXT NOT NULL, source_id TEXT NOT NULL, record_key TEXT NOT NULL,
     record_revision BIGINT NOT NULL, semantic_generation BIGINT NOT NULL, reason TEXT NOT NULL, updated_at BIGINT NOT NULL,
