@@ -101,7 +101,7 @@ export interface IngestionCoverage {
     gazette_indexing: { by_state: Record<string, number>; basis: string } }[];
   gazette_indexing: { total: number; by_state: Record<string, number> };
   discovery_records: { total: number; by_kind: Record<string, number>; by_outcome: Record<string, number> };
-  workspaces: { total: number };
+  workspaces: { total: number; by_decision?: Record<string, number> };
   resources: { associations: number; distinct_files: number; downloaded_files: number; processing_pending: number;
     refresh_pending: number; by_state: Record<string, number>; file_count_basis: string };
   catalog_publication: { desired_generations: number; applied_generations: number; pending_workspaces: number;
@@ -297,7 +297,10 @@ function validateCollectionCoverage(value: unknown): CollectionCoverage {
       || !coverageObject(v2.gazette_indexing) || !coverageCount(v2.gazette_indexing.total) || !coverageCounts(v2.gazette_indexing.by_state)
       || !coverageObject(v2.discovery_records) || !coverageCount(v2.discovery_records.total)
       || !coverageCounts(v2.discovery_records.by_kind) || !coverageCounts(v2.discovery_records.by_outcome)
-      || !coverageObject(v2.workspaces) || !coverageCount(v2.workspaces.total) || !coverageObject(v2.resources)
+      || !coverageObject(v2.workspaces) || !coverageCount(v2.workspaces.total)
+      || (v2.workspaces.by_decision !== undefined && (!coverageCounts(v2.workspaces.by_decision)
+        || Object.values(v2.workspaces.by_decision as Record<string, number>).reduce((sum, count) => sum + count, 0) !== v2.workspaces.total))
+      || !coverageObject(v2.resources)
       || !['associations', 'distinct_files', 'downloaded_files', 'processing_pending', 'refresh_pending'].every(key => coverageCount(v2.resources && (v2.resources as Record<string, unknown>)[key]))
       || !coverageCounts(v2.resources.by_state) || typeof v2.resources.file_count_basis !== 'string'
       || !coverageObject(v2.catalog_publication)

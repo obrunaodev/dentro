@@ -22,7 +22,10 @@ def account_ingestion_coverage(repo, sources):
         resource_scope = 'item.workspace_id IN (' + workspaces + ')'
         resources = _resources(db, resource_scope, params)
         publication = _publication(db, workspaces, params)
-        workspace_count = db.execute('SELECT COUNT(*) FROM (' + workspaces + ') selected_workspaces', params).fetchone()[0]
+        decision = repo._json_field(db, 'workspace.payload', 'catalog_decision', 'inclusion')
+        dispositions = {row['decision']: row['count'] for row in db.execute(
+            "SELECT COALESCE(" + decision + ", 'unclassified') AS decision,COUNT(*) AS count FROM contest_workspaces workspace "
+            'WHERE workspace.id IN (' + workspaces + ') GROUP BY ' + decision, params)}
     gazette = {}
     for source in details:
         for state, count in source['gazette_indexing']['by_state'].items():
@@ -30,7 +33,8 @@ def account_ingestion_coverage(repo, sources):
     return {'selected_sources': len(ids), 'configured_sources': len(selected), 'sources': details,
         'gazette_indexing': {'total': sum(gazette.values()), 'by_state': gazette},
         'discovery_records': {'total': sum(records.values()), 'by_kind': records, 'by_outcome': outcomes},
-        'workspaces': {'total': workspace_count}, 'resources': resources, 'catalog_publication': publication,
+        'workspaces': {'total': sum(dispositions.values()), 'by_decision': dispositions},
+        'resources': resources, 'catalog_publication': publication,
         'national_coverage_verified': False,
         'completeness_basis': 'Only explicit current-reader listing receipts describe enumeration; processing states do not certify complete documents or nationwide coverage.'}
 
@@ -71,7 +75,8 @@ def _publication(db, workspaces, params):
     result = dict(row)
     # Projection completion is not publication; this timestamp comes only from durable publication state.
     state = db.execute('SELECT revision,published_revision,last_published_at FROM catalog_state WHERE id=1').fetchone()
-    result.update({'last_published_at': state['last_published_at'] if state else None,
+    # The schema's zero timestamp means no snapshot has been published, not January 1970.
+    result.update({'last_published_at': state['last_published_at'] if state is not None and state['last_published_at'] > 0 else None,
         'timestamp_scope': 'shared catalog publication, not proof that every selected source completed',
         'generation_basis': 'workspace projection requests, separate from snapshot publication'})
     return result

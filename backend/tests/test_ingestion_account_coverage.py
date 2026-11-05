@@ -39,6 +39,7 @@ class AccountCoverageAssertions:
         result = account_ingestion_coverage(self.repo, [source])
         self.assertEqual(result['selected_sources'], 1)
         self.assertEqual(result['workspaces']['total'], 1)
+        self.assertEqual(result['workspaces']['by_decision'], {'active': 1})
         self.assertEqual(result['resources']['associations'], 1)
         self.assertEqual(result['resources']['distinct_files'], 1)
         self.assertEqual(result['resources']['downloaded_files'], 1)
@@ -57,6 +58,21 @@ class AccountCoverageAssertions:
         self.assertEqual(coverage['ingestion_v2'], status['ingestion_v2'])
         self.assertIn('Legacy collection tables only', coverage['legacy_metrics']['basis'])
         self.assertEqual(coverage['ingestion_v2']['resources']['distinct_files'], 1)
+
+    def test_dispositions_distinguish_preliminary_excluded_and_unclassified(self):
+        source = self.populated()
+        with self.repo.connection() as db:
+            row = db.execute('SELECT id,payload FROM contest_workspaces').fetchone()
+        payload = json.loads(row['payload'])
+        for decision in ('preliminary', 'excluded', None):
+            if decision is None:
+                payload.pop('catalog_decision')
+            else:
+                payload['catalog_decision']['inclusion'] = decision
+            with self.repo.connection() as db:
+                db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(payload), row['id']))
+            result = account_ingestion_coverage(self.repo, [source])
+            self.assertEqual(result['workspaces'], {'total': 1, 'by_decision': {decision or 'unclassified': 1}})
 
     def test_other_account_and_unselected_region_do_not_receive_existing_metrics(self):
         self.populated()
@@ -89,6 +105,7 @@ class AccountCoverageAssertions:
         self.assertEqual(result['sources'][0]['coverage'], [])
         self.assertEqual(result['sources'][0]['last_successful_listing_check'], None)
         self.assertEqual(result['resources']['downloaded_files'], 0)
+        self.assertIsNone(result['catalog_publication']['last_published_at'])
         self.assertFalse(result['national_coverage_verified'])
 
     def test_shared_file_is_counted_once_across_two_owned_unit_associations(self):

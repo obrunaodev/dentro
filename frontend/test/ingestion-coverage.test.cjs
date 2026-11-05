@@ -67,6 +67,20 @@ test('accepts actual backend coverage with ISO listing checks and numeric public
   assert.doesNotMatch(html, /Invalid Date/);
 });
 
+test('separates active preliminary excluded and undecided workspaces', async () => {
+  const value = fixture();
+  value.workspaces = { total: 4, by_decision: { active: 1, preliminary: 1, excluded: 1, unclassified: 1 } };
+  await coverage({ ingestion_v2: value });
+  const { IngestionCoverage } = load('ingestion-coverage.tsx');
+  const html = renderToStaticMarkup(React.createElement(IngestionCoverage, { coverage: value }));
+  assert.match(html, /Ativos segundo as evidências: 1/);
+  assert.match(html, /Em verificação: 1/);
+  assert.match(html, /Excluídos pelas regras de seleção: 1/);
+  assert.match(html, /Ainda sem decisão: 1/);
+  value.workspaces.by_decision.active = 2;
+  await assert.rejects(coverage({ ingestion_v2: value }), /Resumo da ingestão inválido/);
+});
+
 test('distinguishes coverage stages, successful checks and recent versus historical queries', () => {
   const actual = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/ingestion-v2-coverage.json'), 'utf8')).ingestion_v2;
   actual.sources[0].coverage.push({ ...actual.sources[0].coverage[0], stage: 'edition_indexing' });

@@ -5,7 +5,8 @@ const states: Record<string, string> = {
   idle: 'Rodada concluída', bounded_complete: 'Etapa concluída no período consultado', suppressed: 'Processamento dispensado pelas regras de seleção', ready: 'Pronto para consultar', running: 'Em processamento', succeeded: 'Etapa concluída', queued: 'Na fila',
   failed: 'Falha', dead: 'Limite de tentativas atingido', pending: 'Pendente', complete: 'Etapa concluída',
   partial: 'Etapa parcialmente concluída', enumeration_ready: 'Leitor habilitado', unconfigured: 'Leitor não configurado',
-  v2: 'Ativa', shadow: 'Em validação', paused: 'Pausada',
+  v2: 'Ativa', shadow: 'Em validação', paused: 'Pausada', active: 'Ativos segundo as evidências',
+  preliminary: 'Em verificação', excluded: 'Excluídos pelas regras de seleção', unclassified: 'Ainda sem decisão',
 };
 function stateLabel(value: string): string { return states[value] || `Estado registrado: ${value}`; }
 function stageLabel(value: string): string {
@@ -32,6 +33,7 @@ export function IngestionCoverage({ coverage }: { coverage: Coverage }) {
       <div><strong>{coverage.resources.downloaded_files}</strong><span>ARQUIVOS BAIXADOS</span></div>
     </div>
     <p>{coverage.configured_sources} fontes selecionadas na sua pesquisa; {coverage.selected_sources} estão no fluxo atual. Um registro encontrado não equivale a um concurso confirmado.</p>
+    {coverage.workspaces.by_decision && <p>Situação dos concursos organizados: {counts(coverage.workspaces.by_decision)}. As oportunidades exibidas também dependem dos filtros da sua conta.</p>}
     <p>Arquivos distintos identificados: {coverage.resources.distinct_files} · vínculos com concursos: {coverage.resources.associations} · vínculos aguardando processamento: {coverage.resources.processing_pending} · arquivos aguardando atualização: {coverage.resources.refresh_pending}.</p>
     <p>Diários com indexação registrada: {coverage.gazette_indexing.total}. {counts(coverage.gazette_indexing.by_state)}. A indexação dos diários é separada da leitura dos arquivos de cada concurso.</p>
     <p>Organização dos dados para o catálogo: {coverage.catalog_publication.pending_workspaces} concursos com atualização pendente. Última publicação do catálogo compartilhado: {coverage.catalog_publication.last_published_at === null ? 'ainda não registrada' : new Date(coverage.catalog_publication.last_published_at * 1000).toLocaleString('pt-BR')}.</p>
