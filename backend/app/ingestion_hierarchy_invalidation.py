@@ -8,6 +8,9 @@ from .ingestion_hierarchy_context import current_workspace_pointer
 
 def hierarchy_publication_pending(db):
     """Keep an old snapshot marked pending until hierarchy retractions have been projected."""
+    from .ingestion_lead_admission import lead_handoff_pending
+    if lead_handoff_pending(db):
+        return True
     return db.execute('''SELECT 1 FROM ingestion_hierarchy_invalidations WHERE state='pending'
         UNION ALL SELECT 1 FROM ingestion_hierarchy_projection_fences fence
         JOIN ingestion_projection_requests request ON request.workspace_id=fence.workspace_id

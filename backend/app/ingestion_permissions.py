@@ -55,7 +55,10 @@ def _current_grant(db, grant, context):
             return False
     elif grant['method'] == 'container':
         inspection = proof['evidence'].get('inspection')
-        if inspection is None:
+        if 'lead_pdf' in proof['evidence']:
+            if set(proof['evidence']) != {'lead_pdf'}:
+                return False
+        elif inspection is None:
             if record.get('document_url') != proof['url']:
                 return False
     checked = {'registry_id': proof['registry_id'], 'source_id': grant['source_id'], 'record_key': grant['record_key'],
@@ -71,6 +74,10 @@ def _current_grant(db, grant, context):
                 return False
     except RouteChanged:
         return False
+    if grant['method'] == 'container' and 'lead_pdf' in proof['evidence']:
+        from .ingestion_lead_admission import lead_permission_current
+        if not lead_permission_current(db, grant, proof, checked):
+            return False
     if grant['method'] == 'container' and proof['evidence'].get('inspection') is not None:
         if not _inspected_link_current(db, grant, proof, proof['evidence']['inspection']):
             return False

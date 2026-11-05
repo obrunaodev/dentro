@@ -33,6 +33,9 @@ def inspect_candidate(repo, job):
 
 def _inspect_candidate(repo, job):
     context = record_context(repo, job)
+    if context['definition']['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy':
+        from .ingestion_lead_inspection import inspect_lead_candidate
+        return inspect_lead_candidate(repo, job, context)
     record, definition = context['record'], context['definition']
     requalification = job['payload'].get('encoding_requalification')
     cached = (definition['config'].get('record_reader', {}).get('self_link') is True
@@ -122,6 +125,9 @@ def inspect_candidate_cpu(repo, job):
 
 def _inspect_candidate_cpu(repo, job):
     context = record_context(repo, job)
+    if context['definition']['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy':
+        from .ingestion_lead_inspection import inspect_lead_candidate_cpu
+        return inspect_lead_candidate_cpu(repo, job, context)
     with transaction(repo) as db:
         _require_page_authority(db, context)
         row = db.execute('''SELECT state,payload FROM ingestion_inspection_evidence

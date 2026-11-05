@@ -37,6 +37,9 @@ def admission_decision(context):
         return {'action': 'exclude', 'reason': 'unsupported_selection_kind'}
     if not re.search(r'\bconcursos? publicos?\b', text):
         return {'action': 'inspect', 'reason': 'specific_concurso_evidence_missing'}
+    if definition['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy':
+        from .ingestion_lead_admission import lead_decision
+        return lead_decision(context)
     metadata = record.get('contest_metadata', {})
     notice = canonical_notice_id(metadata.get('notice_id'))
     if notice is None:
@@ -80,7 +83,17 @@ def admit_record(repo, job):
         publisher = require_record_context(db, context)
         # Organizer evidence locks its parent institution's record. Acquire that
         # evidence before the admission pool, which the parent's admission needs.
-        employer = resolve_employer(db, publisher, context['record'], decision['notice_id']) if decision['action'] == 'admit' else None
+        hierarchy = context['definition']['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy'
+        if hierarchy and decision.get('reason') == 'original_publication_before_window':
+            from .ingestion_lead_proof import verified_lead
+            verified_lead(db, context)
+        if hierarchy and decision['action'] == 'admit':
+            from .ingestion_lead_admission import lead_employer
+            employer = lead_employer(db, context, decision['notice_id'])
+            if employer is None:
+                raise RouteChanged('Opening PDF employer is not indexed under current official authority')
+        else:
+            employer = resolve_employer(db, publisher, context['record'], decision['notice_id']) if decision['action'] == 'admit' else None
         lock_admission_pool(db)
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         record = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?' + suffix,
@@ -104,6 +117,10 @@ def admit_record(repo, job):
         from .ingestion_hierarchy_context import retain_hierarchy_dependencies
         retain_hierarchy_dependencies(db, context, payload)
         retain_record_inventory(db, repo, context, payload)
+        if hierarchy:
+            from .ingestion_lead_admission import retain_lead_inventory
+            if not retain_lead_inventory(db, repo, job, context, payload):
+                return Acknowledged('awaiting_inspection_cpu')
         from .ingestion_container import request_container_inventory
         request_container_inventory(db, repo, context, payload, job['payload']['_ingestion_fence'])
         _acknowledge_admission(db, job)
@@ -164,6 +181,7 @@ def _workspace_payload(context, decision, employer, workspace, key):
                               **({'employer': employer['evidence']} if employer is not None else {}),
                               **({'original_publication': decision['original_publication_evidence']}
                                  if decision['original_publication_evidence'] is not None else {}),
+                              **({'lead_pdf': decision['lead_identity_evidence']} if 'lead_identity_evidence' in decision else {}),
                               **({'inspection': {key: inspection[key] for key in ('url', 'sha256', 'archive_key', 'selector', 'encoding_evidence')}}
                                  if inspection is not None else {})}}
 

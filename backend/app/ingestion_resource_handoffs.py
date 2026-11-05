@@ -32,6 +32,9 @@ def request_handoff(db, repo, resource, revision, target):
     pending_semantics = db.execute('SELECT desired_generation>applied_generation FROM ingestion_handoff_semantics WHERE resource_key=?', (resource,)).fetchone()[0]
     if row['desired_raw'] > row['applied_raw'] or pending_semantics:
         JobQueue(repo).enqueue('ingestion_materialize', 'resource_materialize:' + resource, payload, transaction=db)
+        if changed_semantics:
+            from .ingestion_lead_admission import invalidate_lead_handoff
+            invalidate_lead_handoff(db, resource)
 
 
 def materialize_resource(repo, job):
@@ -80,6 +83,14 @@ def materialize_resource(repo, job):
 
 def _materialize_grant(repo, job, grant):
     proof = json.loads(grant['payload'])
+    if 'lead_pdf' in proof['evidence']:
+        from .ingestion_lead_admission import request_changed_lead_admission
+        from .ingestion_routes import RouteChanged
+        try:
+            if request_changed_lead_admission(repo, job, grant):
+                return
+        except RouteChanged:
+            return
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
         context = {'ownership': grant['method']}
