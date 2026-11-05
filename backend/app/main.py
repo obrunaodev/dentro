@@ -251,6 +251,10 @@ def collection_coverage(request: Request = None):
     for source in coverage['sources']:
         source['label'] = labels[source['source_id']]
     coverage['configured_sources'] = len(definitions)
+    from .ingestion_account_coverage import account_ingestion_coverage
+    coverage['ingestion_v2'] = account_ingestion_coverage(REPO, definitions)
+    coverage['legacy_metrics'] = {'basis': 'Legacy collection tables only; excludes ingestion v2 resources.',
+        'configured_sources': len(definitions), 'source_rows': len(coverage['sources'])}
     from .search_coverage import search_coverage, discovery_health
     coverage['search_coverage'] = search_coverage(REPO, definitions)
     coverage['discovery_health'] = discovery_health(REPO)
