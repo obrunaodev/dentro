@@ -81,7 +81,7 @@ class BcbCanarySqliteTest(unittest.TestCase):
         self.assertIsNone(artifact['scope']['expected_edition_count'])
         self.assertFalse(artifact['counts_as_covered'])
 
-    def test_actual_source_validation_reports_missing_content_without_candidates(self):
+    def test_raw_shell_validation_without_renderer_does_not_invent_candidates(self):
         _, root, body = self.archive()
         policy = Path(__file__).resolve().parents[1] / 'reference_data/discovery_policy.json'
         initialize_discovery(self.repo, policy)
@@ -101,6 +101,7 @@ class BcbCanarySqliteTest(unittest.TestCase):
             requested.append(url)
             self.assertEqual(url, root)
             return body
+        # Replay the captured raw response; production fetch may render when DENTRO_BROWSER_URL is configured.
         with patch('app.source_validation.fetch', side_effect=fetch):
             self.assertEqual(self.run_job(['source_validation']), 'succeeded')
         result = self.registry.get(self.source)

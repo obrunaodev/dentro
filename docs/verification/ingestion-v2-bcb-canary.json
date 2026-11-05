@@ -41,7 +41,8 @@
     "method": "Existing collectors.sources.fetch, timeout20, disposable container without credentials, database/host volumes or GPU; existing certificate/hostname validation unchanged.",
     "maximum_raw_html_requests": 3,
     "actual_raw_html_requests": 1,
-    "reason_for_stopping": "Raw source exposes no observed archive/category/edition anchors; fetching guessed routes or repeated identical SPA shells would not produce an independent edition inventory."
+    "reason_for_stopping": "Raw source exposes no observed archive/category/edition anchors; fetching guessed routes or repeated identical SPA shells would not produce an independent edition inventory.",
+    "renderer_configuration": "The disposable capture did not set DENTRO_BROWSER_URL. Existing sources.fetch may automatically render application shells when that setting is configured; this receipt does not assess that deployed path."
   },
   "independent_raw_inventory": {
     "edition_records": null,
@@ -65,17 +66,17 @@
   "source_cutover_allowed": false,
   "runtime_sources_modified": false,
   "remaining_gaps": [
-    "A bounded browser or observed official public content protocol must render the actual listing before a finite expected edition set can be independently archived.",
+    "Archive the actual rendered listing through the already implemented, configured browser fallback or a separately evidenced public protocol before constructing a finite edition expected set; configured rendering was not tested by this raw-shell receipt.",
     "No candidate/date/role/workplace/authorization or terminal lifecycle has been proved from original content.",
     "No source-family pagination or five-year archive completeness was established."
   ],
   "replay": {
-    "executed_at": "2026-11-05T20:08:04.652268+00:00",
+    "executed_at": "2026-11-05T20:10:19.198566+00:00",
     "repository_head": "ad68abe574aa4c49f0e6125123d2db4b50d0f5d9",
     "environment": "Existing disposable local image, temporary SQLite/archive; no PostgreSQL or production writes",
     "command": "docker run --rm --network dentro-ingestion-v2-test -v \"$PWD:/workspace\" -w /workspace -e PYTHONPATH=backend:backend/tests:. dentro-ingestion-v2:test python -m unittest test_ingestion_bcb_canary -q",
-    "result": "Ran 2 tests in 2.069s\n\nOK",
-    "test_sha256": "91536f0ade5d205b287c118ea88811c4a49ccdce181e86a4d0b7b3e0bb7522f0",
+    "result": "Ran 2 tests in 1.752s\n\nOK",
+    "test_sha256": "e4750ee542baa2df303c18c2885a326dee01d40f8796960ab54fccadb801a559",
     "source_validation_sha256": "1f563fd10bd469c4e2217c6d054e7166a43fa9171ee3f825fb4cc5fee50bd6e7",
     "authority_bootstrap": "Only the isolated namespace is marked approved; no reader, edition, publication, date, employer or catalog row is seeded.",
     "protocol_status": "unsupported",
@@ -88,7 +89,8 @@
     "comparison_reason": "No independent finite publisher inventory exists in the captured JavaScript shell; missing/extra counts cannot be computed.",
     "pdf_downloads": 0,
     "coverage": "unknown, not verified empty",
-    "source_cutover_allowed": false
+    "source_cutover_allowed": false,
+    "boundary_scope": "source_validation.fetch is patched only at the network I/O boundary to return original raw shell bytes; this does not test configured automatic browser rendering or prove it is absent/broken in production."
   },
   "strongest_alternative": {
     "approach": "Seed2024/2026 records from search-index snippets or infer editions from URL/script filenames.",
