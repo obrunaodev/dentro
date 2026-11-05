@@ -4,7 +4,8 @@ import time
 
 from .ingestion_fact_policy import fact_policy
 from .ingestion_fact_context import fact_context
-from .ingestion_facts import _pending_pages
+from .ingestion_facts import _pending_pages, _fact_dependencies
+from .ingestion_continuation_context import continuation_token
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
 from .ingestion_routes import RouteChanged, capture_routes, guard_routes
@@ -72,15 +73,27 @@ def _refresh_association(repo, association_id, policy_version):
         document = immutable_input(db, current['resource_key'], target['semantic_generation'])['document']
         context = fact_context(db, dict(current), target)
         payload['fact_context'] = context['fingerprint']
-        if not _pending_pages(db, repo, current, document, policy_version, context['fingerprint']):
+        pending = _pending_pages(db, repo, current, document, policy_version, context['fingerprint'])
+        if not pending:
             return None
         key = 'association_facts:' + association_id
+        suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        previous = db.execute('SELECT id,state,payload FROM worker_jobs WHERE job_key=?' + suffix, (key,)).fetchone()
+        previous_input = json.loads(previous['payload']) if previous is not None else {}
+        # Compare the failed turn's observed inputs; missing facts or spent retries
+        # alone must not reset an exhausted job's retry allowance.
+        watched = previous_input.get('fact_dependencies', [])
+        if not isinstance(watched, list) or len(watched) > 8 or any(not isinstance(item, dict)
+                or type(item.get('page')) is not int or item['page'] < 1
+                or item.get('stage') not in ('native', 'layout', 'ocr', 'vision')
+                or 'token' not in item or not isinstance(item['token'], (str, type(None))) for item in watched):
+            raise ValueError('Invalid retained fact dependency inputs')
+        refreshed = [{**item, 'token': continuation_token(db, repo, current, document, item['page'], item['stage'])} for item in watched]
+        payload['fact_dependencies'] = refreshed if watched else _fact_dependencies(pending)
         job = JobQueue(repo).enqueue('ingestion_facts', key, payload, transaction=db)
-        previous = db.execute('SELECT id,state,payload FROM worker_jobs WHERE job_key=?', (key,)).fetchone()
-        previous_input = json.loads(previous['payload'])
         changed = (previous_input.get('fact_policy') != policy_version
-                   or previous_input.get('fact_context') != context['fingerprint'])
-        if previous['state'] == 'dead' and changed:
+                   or previous_input.get('fact_context') != context['fingerprint'] or refreshed != watched)
+        if previous is not None and previous['state'] == 'dead' and changed:
             db.execute('''UPDATE worker_jobs SET state='queued',payload=?,attempts=0,available_at=?,
                 last_error=NULL,lease_token=NULL,lease_until=NULL WHERE id=?''', (encode(payload), int(time.time()), previous['id']))
             job = previous['id']

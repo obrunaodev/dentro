@@ -1,0 +1,62 @@
+"""Pin a bounded predecessor page without admitting neighbouring acts from shared PDF bytes."""
+import hashlib
+import json
+
+from .document_quality import POLICY_VERSION
+from .ingestion_units import isolated_act_pages
+
+
+def continuation_expression(db, repo, association, document, page_alias='page', lock=False):
+    """Build an indexed dependency token only for pages declaring a continuation."""
+    if page_alias not in ('page', 'candidate'):
+        raise ValueError('Invalid continuation query alias')
+    if not hasattr(db, 'raw'):
+        db.create_function('ingestion_sha256', 1, lambda text: hashlib.sha256(text.encode()).hexdigest(), deterministic=True)
+    hashed = "encode(sha256(convert_to(prior.stage || ':' || prior.payload || ':' || prior.validation,'UTF8')),'hex')" if hasattr(db, 'raw') else "ingestion_sha256(prior.stage || ':' || prior.payload || ':' || prior.validation)"
+    accepted = repo._json_field(db, 'prior.validation', 'accepted') + " IN ('1','true')"
+    parameters = ['%continua%']
+    owned = ''
+    if association['unit_key'] != 'whole':
+        owned = ''' AND prior.stage='native' AND EXISTS (SELECT 1 FROM ingestion_unit_page_refs owned
+            WHERE owned.association_id=? AND owned.generation=? AND owned.page=prior.page)'''
+        parameters.extend([association['id'], association['desired_generation']])
+    lock_sql = ' FOR SHARE' if lock and hasattr(db, 'raw') else ''
+    predecessor = "(SELECT " + hashed + ''' FROM document_page_versions prior WHERE prior.digest=''' + page_alias + '''.digest
+        AND prior.policy_version=''' + page_alias + '''.policy_version AND prior.page=''' + page_alias + '''.page-1 AND ''' + accepted + owned + '''
+        ORDER BY CASE prior.stage WHEN 'native' THEN 0 WHEN 'layout' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END LIMIT 1''' + lock_sql + ')'
+    text = repo._json_field(db, page_alias + '.payload', 'text')
+    current_hash = hashed.replace('prior.', page_alias + '.')
+    return "CASE WHEN lower(" + text + ") LIKE ? THEN " + current_hash + " || ':' || COALESCE(" + predecessor + ",'missing') ELSE 'none' END", parameters
+
+
+def continuation_token(db, repo, association, document, page, stage):
+    """Read one physical page dependency for commit and catalog fencing."""
+    expression, parameters = continuation_expression(db, repo, association, document, lock=True)
+    suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
+    accepted = repo._json_field(db, 'page.validation', 'accepted') + " IN ('1','true')"
+    better = repo._json_field(db, 'better.validation', 'accepted') + " IN ('1','true')"
+    order = "CASE {}.stage WHEN 'native' THEN 0 WHEN 'layout' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END"
+    row = db.execute('SELECT ' + expression + ''' AS token FROM document_page_versions page
+        WHERE page.digest=? AND page.policy_version=? AND page.page=? AND page.stage=? AND ''' + accepted + ''' AND NOT EXISTS (
+        SELECT 1 FROM document_page_versions better WHERE better.digest=page.digest AND better.page=page.page
+        AND better.policy_version=page.policy_version AND ''' + better + ' AND ' + order.format('better') + '<' + order.format('page') + ')' + suffix,
+        (*parameters, document['sha256'], POLICY_VERSION, page, stage)).fetchone()
+    return row['token'] if row is not None else None
+
+
+def predecessor_page(db, repo, association, document, page):
+    """Read at most one accepted physical predecessor inside this association's owned unit."""
+    if page['page'] == 1 or page['_continuation_context'] == 'none' or page['_continuation_context'].endswith(':missing'):
+        return None
+    accepted = repo._json_field(db, 'validation', 'accepted') + " IN ('1','true')"
+    unit = " AND stage='native'" if association['unit_key'] != 'whole' else ''
+    row = db.execute('''SELECT stage,payload,validation FROM document_page_versions
+        WHERE digest=? AND policy_version=? AND page=? AND ''' + accepted + unit + '''
+        ORDER BY CASE stage WHEN 'native' THEN 0 WHEN 'layout' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END LIMIT 1''',
+        (document['sha256'], POLICY_VERSION, page['page'] - 1)).fetchone()
+    if row is None:
+        return None
+    if association['unit_key'] != 'whole':
+        owned = isolated_act_pages(db, association['id'], association['desired_generation'], document['sha256'], page['page'] - 1, 1)
+        return owned[0] if owned and owned[0]['page'] == page['page'] - 1 else None
+    return {**json.loads(row['payload']), 'validation': json.loads(row['validation'])}

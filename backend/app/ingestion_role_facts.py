@@ -7,9 +7,10 @@ from collectors.banks import normalized, public_url
 from .evidence_text import employment_passages, governing_regime, workplace_locations
 from .ingestion_storage import identity
 from .ingestion_role_tables import vacancy_rows
+from .ingestion_table_continuation import continuation_rows
 
 
-def extract_role_facts(document, reference, states, municipalities=()):
+def extract_role_facts(document, reference, states, municipalities=(), previous_page=None):
     """Return cited positive IT proposals from at most eight accepted physical pages."""
     if (not isinstance(document, dict) or not public_url(document.get('url'))
             or not isinstance(document.get('sha256'), str) or not re.fullmatch('[a-f0-9]{64}', document['sha256'])
@@ -44,12 +45,22 @@ def extract_role_facts(document, reference, states, municipalities=()):
             raise ValueError('Role facts require accepted bounded physical pages')
         roles.extend(_page_roles(document, page, pattern, states, municipality_index))
         rows, _ = vacancy_rows(page)
-        for row in rows:
+        continued = continuation_rows(page, previous_page)
+        for row in [*rows, *continued]:
             fields = row['fields']
             title = _title_field(fields['title']) + (' — ' + _title_field(fields['specialty']) if fields['specialty'] else '')
             if pattern.search(normalized(title)):
                 facts = 'Regime ' + fields['regime'] + '\nLocal de trabalho: ' + fields['workplace']
-                roles.append(_role(document, page, title, row['passage'], states, facts, row['locator'], municipality_index))
+                role = _role(document, page, title, row['passage'], states, facts, row['locator'], municipality_index)
+                if 'header_evidence' in row:
+                    proof = {**row['header_evidence'], 'source_url': document['url'], 'sha256': document['sha256']}
+                    if 'unit_key' in document:
+                        proof['unit_key'] = document['unit_key']
+                    for evidence in role['evidence'].values():
+                        if evidence:
+                            evidence.append(proof)
+                roles.append(role)
+        previous_page = page
     return roles
 
 

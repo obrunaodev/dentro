@@ -1,0 +1,68 @@
+"""Interpret explicitly continued vacancy tables within one caller-qualified owned document."""
+import hashlib
+import re
+
+from collectors.banks import normalized
+from .ingestion_role_tables import _docling_grid, _header_columns, _vacancy_rows
+
+
+def continuation_rows(page, previous):
+    """Return rows only when adjacent physical tables explicitly continue a vacancy section."""
+    if not isinstance(page, dict) or not isinstance(previous, (dict, type(None))):
+        raise ValueError('Invalid continued table pages')
+    if previous is None:
+        return []
+    for value in (page, previous):
+        if (type(value.get('page')) is not int or not isinstance(value.get('text'), str)
+                or len(value['text']) > 200000 or value.get('validation', {}).get('accepted') is not True):
+            raise ValueError('Continued tables require accepted bounded physical pages')
+    if previous['page'] + 1 != page['page']:
+        return []
+    marker = re.match(r'^\s*(?:quadro de (?:cargos(?: e vagas)?|vagas)|cargos e vagas)\s*[-–—:(]*\s*continua(?:cao|c[aã]o)?\b', normalized(page['text']))
+    if marker is None:
+        return []
+    if re.search(r'\b(?:conteudo programatico|programa de provas|bibliografia|novo edital)\b', normalized(page['text'][:1000])):
+        return []
+    if re.search(r'\b(?:conteudo programatico|programa de provas|bibliografia)\b', normalized(previous['text'])):
+        return []
+    if not isinstance(previous.get('layout'), dict) or not isinstance(page.get('layout'), dict):
+        return []
+    prior = previous['layout'].get('tables', [])
+    current = page['layout'].get('tables', [])
+    if not isinstance(prior, list) or not isinstance(current, list) or not prior or not current or len(prior) > 64 or len(current) > 64:
+        return []
+    try:
+        headers, header_locator = _docling_grid(prior[-1], len(prior) - 1, previous['page'])
+        data, locator = _docling_grid(current[0], 0, page['page'])
+    except ValueError:
+        return []
+    return _continued_rows(page, previous, headers, header_locator, data, locator)
+
+
+def _continued_rows(page, previous, grid, header_locator, data, locator):
+    if len(grid[0]) != len(data[0]) or header_locator['invalid_rows'] or any(
+            cell is not None and cell['column_header'] for row in data for cell in row):
+        return []
+    count = 1
+    while count < len(grid) and all(cell is None or cell['column_header'] for cell in grid[count]):
+        count += 1
+    if count > 8 or count == len(grid):
+        return []
+    columns = _header_columns(grid[:count])
+    if len(columns['title']) != 1 or not columns['vacancies']:
+        return []
+    # The preceding section must itself be a positively recognized vacancy table.
+    # Matching column widths alone would also accept a syllabus or requirements table.
+    if not _vacancy_rows(grid, header_locator, previous['text'], 0):
+        return []
+    header_text = '\n'.join(' | '.join(cell['text'] if cell else '' for cell in row) for row in grid[:count])
+    rows = _vacancy_rows([*grid[:count], *data], locator, header_text + '\n' + page['text'], 0)
+    for row in rows:
+        row['locator']['row_index'] -= count
+        row['passage'] = ' | '.join(cell['text'] if cell is not None else '' for cell in data[row['locator']['row_index']])
+        row['locator']['header_rows'] = []
+        row['locator']['continued_header'] = {**header_locator, 'page': previous['page'], 'header_rows': list(range(count))}
+        row['header_evidence'] = {'page': previous['page'], 'passage': header_text,
+            'text_sha256': hashlib.sha256(previous['text'].encode()).hexdigest(),
+            'table_locator': row['locator']['continued_header']}
+    return rows

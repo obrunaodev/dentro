@@ -6,6 +6,7 @@ from collectors.banks import normalized
 
 from .document_quality import POLICY_VERSION
 from .ingestion_events import extract_official_events
+from .ingestion_continuation_context import continuation_expression, continuation_token, predecessor_page
 from .evidence_text import opening_document
 from .ingestion_employment_facts import extract_employment_frameworks
 from .ingestion_fact_policy import fact_policy, fact_policy_is_current
@@ -44,8 +45,11 @@ def extract_page_facts(repo, job):
         pages = _pending_pages(db, repo, association, document, policy['version'], context['fingerprint'])
         if association['unit_key'] != 'whole':
             pages = _owned_act_pages(db, association, document, pages)
+        for page in pages:
+            page['_predecessor'] = predecessor_page(db, repo, association, document, page)
         published = context['published_at']
-        job['payload'] = {**job['payload'], 'fact_policy': policy['version'], 'fact_context': context['fingerprint']}
+        job['payload'] = {**job['payload'], 'fact_policy': policy['version'], 'fact_context': context['fingerprint'],
+                          'fact_dependencies': _fact_dependencies(pages)}
         db.execute('UPDATE worker_jobs SET payload=? WHERE id=?', (encode(job['payload']), job['id']))
     facts = [_page_facts(document, page, policy['reference'], policy['states'], published, association['unit_key'],
                          policy['municipalities']) for page in pages]
@@ -56,17 +60,21 @@ def _commit_page_facts(repo, job, association, document, policy, context, pages,
     with transaction(repo) as db:
         current, _ = _context(db, job, association['id'])
         latest = fact_context(db, dict(current), json.loads(current['desired_input']))
-        if (latest != context or current['desired_generation'] != association['desired_generation'] or current['desired_input'] != association['desired_input']
+        dependencies_changed = any(continuation_token(db, repo, current, document, page['page'], page['_stage'])
+                                   != page['_continuation_context'] for page in pages)
+        if (dependencies_changed or latest != context or current['desired_generation'] != association['desired_generation'] or current['desired_input'] != association['desired_input']
                 or not fact_policy_is_current(db, policy['fingerprint'])):
             return _acknowledge(db, job, current, True, policy['version'])
         for page, result in zip(pages, facts, strict=True):
-            result.update(fact_context=context)
+            result.update(fact_context=context, continuation_context=page['_continuation_context'])
             db.execute('''INSERT INTO ingestion_page_facts VALUES (?,?,?,?,?,?) ON CONFLICT(association_id,generation,page,stage,policy_version)
                 DO UPDATE SET payload=excluded.payload''',
                 (association['id'], association['desired_generation'], page['page'], page['_stage'], policy['version'], encode(result)))
         db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
             ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (current['workspace_id'],))
-        pending = bool(_pending_pages(db, repo, current, document, policy['version'], context['fingerprint']))
+        pending = _pending_pages(db, repo, current, document, policy['version'], context['fingerprint'])
+        if pending:
+            job['payload']['fact_dependencies'] = _fact_dependencies(pending)
         return _acknowledge(db, job, current, pending, policy['version'])
 
 
@@ -102,14 +110,16 @@ def _pending_pages(db, repo, association, document, policy_version, context_key)
     parameters = (association['id'], association['desired_generation'], policy_version, context_key, document['sha256'], POLICY_VERSION)
     if unit:
         parameters += (association['id'], association['desired_generation'])
-    rows = db.execute('''SELECT page.page,page.stage,page.payload,page.validation FROM document_page_versions page
+    continuation, continuation_parameters = continuation_expression(db, repo, association, document)
+    parameters = (*continuation_parameters, *parameters[:4], *continuation_parameters, *parameters[4:])
+    rows = db.execute('''SELECT page.page,page.stage,page.payload,page.validation,''' + continuation + ''' AS continuation_context FROM document_page_versions page
         LEFT JOIN ingestion_page_facts fact ON fact.association_id=? AND fact.generation=? AND fact.page=page.page
-        AND fact.stage=page.stage AND fact.policy_version=? AND ''' + repo._json_field(db, 'fact.payload', 'fact_context', 'fingerprint') + '''=?
+        AND fact.stage=page.stage AND fact.policy_version=? AND ''' + repo._json_field(db, 'fact.payload', 'fact_context', 'fingerprint') + '''=? AND ''' + repo._json_field(db, 'fact.payload', 'continuation_context') + '=' + continuation + '''
         WHERE page.digest=? AND page.policy_version=? AND fact.page IS NULL AND ''' + accepted + unit + ''' AND NOT EXISTS (
         SELECT 1 FROM document_page_versions better WHERE better.digest=page.digest AND better.page=page.page
         AND better.policy_version=page.policy_version AND ''' + better + ' AND ' + order.format('better') + '<' + order.format('page')
         + ') ORDER BY page.page LIMIT 8', parameters).fetchall()
-    return [{**json.loads(row['payload']), 'validation': json.loads(row['validation']), '_stage': row['stage']} for row in rows]
+    return [{**json.loads(row['payload']), 'validation': json.loads(row['validation']), '_stage': row['stage'], '_continuation_context': row['continuation_context']} for row in rows]
 
 
 def _owned_act_pages(db, association, document, pages):
@@ -118,13 +128,13 @@ def _owned_act_pages(db, association, document, pages):
         owned = isolated_act_pages(db, association['id'], association['desired_generation'], document['sha256'], page['page'], 1)
         if len(owned) != 1 or owned[0]['page'] != page['page']:
             raise RouteChanged('Owned act page changed before fact extraction')
-        result.append({**owned[0], '_stage': page['_stage']})
+        result.append({**owned[0], '_stage': page['_stage'], '_continuation_context': page['_continuation_context']})
     return result
 
 
 def _page_facts(document, page, reference, states, published, unit, municipalities=()):
     owned = {**document, 'pages': [page], 'unit_key': unit}
-    roles = extract_role_facts(owned, reference, states, municipalities)
+    roles = extract_role_facts(owned, reference, states, municipalities, previous_page=page.get('_predecessor'))
     events = extract_official_events(owned, roles, published_at=published)
     frameworks = extract_employment_frameworks(owned)
     if unit != 'whole':
@@ -142,11 +152,17 @@ def _page_facts(document, page, reference, states, published, unit, municipaliti
         'employment_frameworks': frameworks}
 
 
+def _fact_dependencies(pages):
+    return [{'page': page['page'], 'stage': page['_stage'], 'token': page['_continuation_context']}
+            for page in pages if page['_continuation_context'] != 'none']
+
+
 def _acknowledge(db, job, current, pending, policy_version):
     target = json.loads(current['desired_input'])
     payload = {'association_id': current['id'], 'source_id': target['source_id'],
                '_ingestion_fence': job['payload']['_ingestion_fence'], 'fact_policy': policy_version,
-               'fact_context': job['payload']['fact_context']}
+               'fact_context': job['payload']['fact_context'],
+               'fact_dependencies': job['payload'].get('fact_dependencies', [])}
     verify_lease(db, job)
     db.execute('''UPDATE worker_jobs SET state=?,payload=?,attempts=0,available_at=?,updated_at=?,
         lease_token=NULL,lease_until=NULL WHERE id=?''',
