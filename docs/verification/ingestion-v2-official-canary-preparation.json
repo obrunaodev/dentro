@@ -9,7 +9,7 @@
   },
   "runtime_sources_modified": false,
   "cefet_mg": {
-    "outcome": "blocked_from_this_observation_network",
+    "outcome": "local_probe_denied_but_configured_collector_root_accessible_enumeration_unverified",
     "complete_expected_set": null,
     "counts_as_covered": false,
     "request_receipts": [
@@ -187,13 +187,17 @@
       "retained_candidate_editions": [
         "1/2022"
       ],
-      "admitted_editions": [],
+      "admitted_editions": [
+        "1/2022"
+      ],
+      "confirmed_identity_editions": [],
       "publications_enumerated_on_first_page": 5
     },
     "missing_and_extra": {
       "missing_retained_candidates": [],
       "extra_retained_candidates": [],
-      "missing_admitted_editions": [
+      "missing_admitted_editions": [],
+      "confirmed_identity_unresolved": [
         "1/2022"
       ]
     },
@@ -204,7 +208,7 @@
       "Isolated original-byte replay ran; live operational comparison and production qualification have not run."
     ],
     "deterministic_replay": {
-      "recorded_at_utc": "2026-11-05T17:56:29.199474+00:00",
+      "recorded_at_utc": "2026-11-05T18:11:48.378088+00:00",
       "test_module": "backend/tests/test_ingestion_official_canary.py",
       "test_names": [
         "OfficialCanarySqliteTest.test_official_edition_heading_is_one_candidate_without_invented_employer_or_dates",
@@ -212,65 +216,333 @@
         "OfficialCanarySqliteTest.test_official_publication_cards_remain_partial_without_edition_context_or_pagination_proof",
         "OfficialCanaryPostgresTest.test_official_publication_cards_remain_partial_without_edition_context_or_pagination_proof"
       ],
-      "verification_result": "Ran 4 tests in 4.086s; OK; SQLite and PostgreSQL, no skips.",
       "network_calls": 0,
       "original_listing_sha256": "20d73fd8bf8e5b1ef1f09be1d8ede9961581b5a652c01c68abb4ac995fe48370",
       "authority_setup": "Explicit isolated test-only bootstrap of official domain, MG legislative scope and reader; does not establish a production authority review or automatic recipe acquisition.",
+      "cutover_allowed": false,
+      "verification_result": "Ran 4 tests in 12.738s; OK; SQLite and PostgreSQL, no skips.",
       "receipts": {
         "almg_edition_replay": {
-          "source_id": "publisher_fixture",
-          "reader_revision": 2,
-          "expected": [
-            "1/2022"
-          ],
-          "actual_retained_candidates": [
-            "1/2022"
-          ],
-          "missing_retained_candidates": [],
-          "extra": [],
-          "actual_admitted_editions": [],
-          "missing_admitted_editions": [
-            "1/2022"
-          ],
-          "inspection_reason": "inspection_identity_ambiguous",
-          "document_associations": 0,
-          "cutover_allowed": false,
-          "unknown": [
-            "employer",
-            "original_date",
-            "workplace",
-            "lifecycle",
-            "document_ownership"
-          ]
+          "postgresql": {
+            "source_id": "publisher_fixture",
+            "reader_revision": 2,
+            "started_at_utc": "2026-11-05T18:11:01.609868+00:00",
+            "finished_at_utc": "2026-11-05T18:11:09.498345+00:00",
+            "requested_scope": {
+              "jurisdiction": "state",
+              "state": "MG",
+              "branch": "legislative"
+            },
+            "requested_lane": "historical",
+            "requested_window": {
+              "from_date": "2021-11-05",
+              "to_date": "2026-11-05"
+            },
+            "expected": [
+              "1/2022"
+            ],
+            "actual_retained_candidates": [
+              "1/2022"
+            ],
+            "missing_retained_candidates": [],
+            "extra": [],
+            "actual_admitted_editions": [
+              "1/2022"
+            ],
+            "missing_admitted_editions": [],
+            "identity_state": "provisional",
+            "document_associations": 0,
+            "container_turns": 21,
+            "inspected_link_count": 336,
+            "active_grants": 1,
+            "inventory_files": 1,
+            "fetch_permission_probe": {
+              "requested": [
+                {
+                  "url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+                  "permission": {
+                    "roots": [
+                      "https://www.almg.gov.br/transparencia/concursos-publicos/"
+                    ],
+                    "exact": [
+                      "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf"
+                    ]
+                  }
+                }
+              ],
+              "result": "intentional transport stop; no original PDF bytes replayed",
+              "worker_outcome": "retry"
+            },
+            "owned_urls": [
+              "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf"
+            ],
+            "unresolved_urls": [
+              "https://diariolegislativo.almg.gov.br/2026/L20261014.pdf",
+              "https://diariolegislativo.almg.gov.br/2026/L20261017.pdf",
+              "https://diariolegislativo.almg.gov.br/2026/L20261020.pdf",
+              "https://dspace.almg.gov.br/bitstream/11037/44740/2/CE%20Atualizada%202022-07-30%c2%aaed-Julho%20-%20pdfA.pdf",
+              "https://mediaserver.almg.gov.br/acervo/651/104/2651104.pdf",
+              "https://mediaserver.almg.gov.br/acervo/652/405/2652405.pdf",
+              "https://mediaserver.almg.gov.br/acervo/655/622/2655622.pdf",
+              "https://mediaserver.almg.gov.br/acervo/656/631/2656631.pdf",
+              "https://mediaserver.almg.gov.br/acervo/657/188/2657188.pdf",
+              "https://mediaserver.almg.gov.br/acervo/659/175/2659175.pdf",
+              "https://mediaserver.almg.gov.br/acervo/659/564/2659564.pdf",
+              "https://mediaserver.almg.gov.br/acervo/662/213/1662213.pdf"
+            ],
+            "reference_link_decisions": [
+              {
+                "url": "https://dspace.almg.gov.br/bitstream/11037/44740/2/CE%20Atualizada%202022-07-30%c2%aaed-Julho%20-%20pdfA.pdf",
+                "state": "unresolved",
+                "reason": "document_section_relationship_unconfirmed"
+              },
+              {
+                "url": "https://mediaserver.almg.gov.br/acervo/662/213/1662213.pdf",
+                "state": "unresolved",
+                "reason": "document_section_relationship_unconfirmed"
+              }
+            ],
+            "owned_url_basis": "literal related-link decisions, not verified ownership of every PDF page",
+            "cutover_allowed": false,
+            "unknown": [
+              "employer",
+              "original_date",
+              "workplace",
+              "lifecycle",
+              "PDF_contents"
+            ]
+          },
+          "sqlite": {
+            "source_id": "publisher_fixture",
+            "reader_revision": 2,
+            "started_at_utc": "2026-11-05T18:11:10.423552+00:00",
+            "finished_at_utc": "2026-11-05T18:11:12.935183+00:00",
+            "requested_scope": {
+              "jurisdiction": "state",
+              "state": "MG",
+              "branch": "legislative"
+            },
+            "requested_lane": "historical",
+            "requested_window": {
+              "from_date": "2021-11-05",
+              "to_date": "2026-11-05"
+            },
+            "expected": [
+              "1/2022"
+            ],
+            "actual_retained_candidates": [
+              "1/2022"
+            ],
+            "missing_retained_candidates": [],
+            "extra": [],
+            "actual_admitted_editions": [
+              "1/2022"
+            ],
+            "missing_admitted_editions": [],
+            "identity_state": "provisional",
+            "document_associations": 0,
+            "container_turns": 21,
+            "inspected_link_count": 336,
+            "active_grants": 1,
+            "inventory_files": 1,
+            "fetch_permission_probe": {
+              "requested": [
+                {
+                  "url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+                  "permission": {
+                    "roots": [
+                      "https://www.almg.gov.br/transparencia/concursos-publicos/"
+                    ],
+                    "exact": [
+                      "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf"
+                    ]
+                  }
+                }
+              ],
+              "result": "intentional transport stop; no original PDF bytes replayed",
+              "worker_outcome": "retry"
+            },
+            "owned_urls": [
+              "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf"
+            ],
+            "unresolved_urls": [
+              "https://diariolegislativo.almg.gov.br/2026/L20261014.pdf",
+              "https://diariolegislativo.almg.gov.br/2026/L20261017.pdf",
+              "https://diariolegislativo.almg.gov.br/2026/L20261020.pdf",
+              "https://dspace.almg.gov.br/bitstream/11037/44740/2/CE%20Atualizada%202022-07-30%c2%aaed-Julho%20-%20pdfA.pdf",
+              "https://mediaserver.almg.gov.br/acervo/651/104/2651104.pdf",
+              "https://mediaserver.almg.gov.br/acervo/652/405/2652405.pdf",
+              "https://mediaserver.almg.gov.br/acervo/655/622/2655622.pdf",
+              "https://mediaserver.almg.gov.br/acervo/656/631/2656631.pdf",
+              "https://mediaserver.almg.gov.br/acervo/657/188/2657188.pdf",
+              "https://mediaserver.almg.gov.br/acervo/659/175/2659175.pdf",
+              "https://mediaserver.almg.gov.br/acervo/659/564/2659564.pdf",
+              "https://mediaserver.almg.gov.br/acervo/662/213/1662213.pdf"
+            ],
+            "reference_link_decisions": [
+              {
+                "url": "https://dspace.almg.gov.br/bitstream/11037/44740/2/CE%20Atualizada%202022-07-30%c2%aaed-Julho%20-%20pdfA.pdf",
+                "state": "unresolved",
+                "reason": "document_section_relationship_unconfirmed"
+              },
+              {
+                "url": "https://mediaserver.almg.gov.br/acervo/662/213/1662213.pdf",
+                "state": "unresolved",
+                "reason": "document_section_relationship_unconfirmed"
+              }
+            ],
+            "owned_url_basis": "literal related-link decisions, not verified ownership of every PDF page",
+            "cutover_allowed": false,
+            "unknown": [
+              "employer",
+              "original_date",
+              "workplace",
+              "lifecycle",
+              "PDF_contents"
+            ]
+          }
         },
         "almg_publication_replay": {
-          "source_id": "publisher_fixture",
-          "reader_revision": 2,
-          "expected_candidate_editions": [
-            "1/2022"
-          ],
-          "enumerated_publication_cards": 5,
-          "pagination": "unproven",
-          "candidate_context": "not_bound_from_heading",
-          "cutover_allowed": false
+          "postgresql": {
+            "source_id": "publisher_fixture",
+            "reader_revision": 2,
+            "started_at_utc": "2026-11-05T18:11:09.884367+00:00",
+            "finished_at_utc": "2026-11-05T18:11:10.039200+00:00",
+            "requested_lane": "historical",
+            "requested_window": {
+              "from_date": "2021-11-05",
+              "to_date": "2026-11-05"
+            },
+            "expected_candidate_editions": [
+              "1/2022"
+            ],
+            "enumerated_publication_cards": 5,
+            "pagination": "unproven",
+            "candidate_context": "not_bound_from_heading",
+            "cutover_allowed": false
+          },
+          "sqlite": {
+            "source_id": "publisher_fixture",
+            "reader_revision": 2,
+            "started_at_utc": "2026-11-05T18:11:13.323417+00:00",
+            "finished_at_utc": "2026-11-05T18:11:13.385459+00:00",
+            "requested_lane": "historical",
+            "requested_window": {
+              "from_date": "2021-11-05",
+              "to_date": "2026-11-05"
+            },
+            "expected_candidate_editions": [
+              "1/2022"
+            ],
+            "enumerated_publication_cards": 5,
+            "pagination": "unproven",
+            "candidate_context": "not_bound_from_heading",
+            "cutover_allowed": false
+          }
         }
       },
-      "cutover_allowed": false,
-      "necessary_reader_contract": [
-        "Separate a replay-bound structural title selector from the document content boundary. Current inspection accepts h1/h2/h3 only and requires exactly one heading.",
-        "Bind explicit edition context to its publication cards with separate original citations; never inherit employer from publisher metadata.",
-        "Recognize observed pagination links generically with positive terminal proof; archived first page alone cannot certify all publication pages."
+      "proven_behavior": [
+        "Unmodified official HTML retains and provisionally admits exactly the independently expected edition 1/2022; no missing or extra candidate.",
+        "Plural Concursos Públicos heading passes real native HTML inspection without changing the original source bytes or adding a source-specific runtime adapter.",
+        "All 336 literal links are checkpointed in 21 bounded worker turns.",
+        "Only consolidated edital is an eligible document link; 12 whole Diário link occurrences remain unresolved pending isolated-act evidence, and two unrelated FAQ references remain unresolved.",
+        "One current grant, one inventory file and a real fetch job reach exact permitted consolidated-PDF transport; the test intentionally stops there without downloading original bytes."
       ],
       "unresolved": [
-        "No confirmed employer, opening date, workplace, lifecycle or exact document ownership admitted from this replay.",
-        "No archived PDF body was replayed or text-extracted in these tests.",
-        "No live crawler or production source route was activated.",
-        "Execution start/end wall-clock timestamps were not separately captured; duration and receipt recording time are retained."
-      ]
+        "Employer, original opening date, workplace and lifecycle remain unresolved by this replay; identity stays provisional.",
+        "No original PDF body was replayed, text-extracted or classified. Zero associations here reflects the intentional stop before download/materialization, not an employer-based download prohibition.",
+        "Publication pagination is not proven; five first-page publication cards do not certify the complete document timeline.",
+        "Automatic acquisition of this actual institution reader shape was not tested; declarative recipe and authority were explicitly bootstrapped only in isolated test storage.",
+        "No live production source route was activated; this is not a complete source-family cutover gate."
+      ],
+      "remaining_contract": [
+        "Fetch and process original consolidated edital to prove employer, original date and eligibility; existing grant permits this without employer fallback.",
+        "Bind whole-gazette publication links to isolated acts before consuming their content for this concurso.",
+        "Acquire/validate the actual reader recipe and exhaust observed publication pagination with positive terminal evidence."
+      ],
+      "runtime_source_hashes": {
+        "backend/app/ingestion_admission.py": "e2d96d69cfa586e0b62dff79990fe25697d39fd5cf77d34f29e709f3517faf71",
+        "backend/app/ingestion_inspection.py": "9ba7e1131074fb3c36bd3bc6e3fbc4d7d96b3e7c9e81eca15a91eb0c21f20380",
+        "backend/app/ingestion_container.py": "6b94c75cbada19221665d8640c347cc079c622494edcbde678dcdde24bd7f63d",
+        "backend/app/ingestion_link_sections.py": "2378ff92eb66d41be63f4202fefa7bf8d5d83d44bd1e92678ab6080e1e817b59",
+        "backend/app/ingestion_permissions.py": "2ee23cfd1bdb8a3ab587b3f3b2636863f81df81bd42d01cd0651925bb8bb311a",
+        "backend/tests/test_ingestion_official_canary.py": "dabd0c6647268f671e92b99b7332e2d627b47e538b1fd531f37633df8b94031f"
+      }
     },
     "assessed_it_specialty_codes": [
       "204",
       "205"
+    ],
+    "deterministic_replay_history": [
+      {
+        "phase": "before_plural_public_concurso_and_document_section_fixes",
+        "receipt": {
+          "recorded_at_utc": "2026-11-05T17:56:29.199474+00:00",
+          "test_module": "backend/tests/test_ingestion_official_canary.py",
+          "test_names": [
+            "OfficialCanarySqliteTest.test_official_edition_heading_is_one_candidate_without_invented_employer_or_dates",
+            "OfficialCanaryPostgresTest.test_official_edition_heading_is_one_candidate_without_invented_employer_or_dates",
+            "OfficialCanarySqliteTest.test_official_publication_cards_remain_partial_without_edition_context_or_pagination_proof",
+            "OfficialCanaryPostgresTest.test_official_publication_cards_remain_partial_without_edition_context_or_pagination_proof"
+          ],
+          "verification_result": "Ran 4 tests in 4.086s; OK; SQLite and PostgreSQL, no skips.",
+          "network_calls": 0,
+          "original_listing_sha256": "20d73fd8bf8e5b1ef1f09be1d8ede9961581b5a652c01c68abb4ac995fe48370",
+          "authority_setup": "Explicit isolated test-only bootstrap of official domain, MG legislative scope and reader; does not establish a production authority review or automatic recipe acquisition.",
+          "receipts": {
+            "almg_edition_replay": {
+              "source_id": "publisher_fixture",
+              "reader_revision": 2,
+              "expected": [
+                "1/2022"
+              ],
+              "actual_retained_candidates": [
+                "1/2022"
+              ],
+              "missing_retained_candidates": [],
+              "extra": [],
+              "actual_admitted_editions": [],
+              "missing_admitted_editions": [
+                "1/2022"
+              ],
+              "inspection_reason": "inspection_identity_ambiguous",
+              "document_associations": 0,
+              "cutover_allowed": false,
+              "unknown": [
+                "employer",
+                "original_date",
+                "workplace",
+                "lifecycle",
+                "document_ownership"
+              ]
+            },
+            "almg_publication_replay": {
+              "source_id": "publisher_fixture",
+              "reader_revision": 2,
+              "expected_candidate_editions": [
+                "1/2022"
+              ],
+              "enumerated_publication_cards": 5,
+              "pagination": "unproven",
+              "candidate_context": "not_bound_from_heading",
+              "cutover_allowed": false
+            }
+          },
+          "cutover_allowed": false,
+          "necessary_reader_contract": [
+            "Separate a replay-bound structural title selector from the document content boundary. Current inspection accepts h1/h2/h3 only and requires exactly one heading.",
+            "Bind explicit edition context to its publication cards with separate original citations; never inherit employer from publisher metadata.",
+            "Recognize observed pagination links generically with positive terminal proof; archived first page alone cannot certify all publication pages."
+          ],
+          "unresolved": [
+            "No confirmed employer, opening date, workplace, lifecycle or exact document ownership admitted from this replay.",
+            "No archived PDF body was replayed or text-extracted in these tests.",
+            "No live crawler or production source route was activated.",
+            "Execution start/end wall-clock timestamps were not separately captured; duration and receipt recording time are retained."
+          ]
+        },
+        "superseded_analysis": "An initial raw-HTML inspection suggested a new structural title selector might be needed. Actual scoped CPU output contained one heading and one edition; the confirmed blocker was singular-only concurso vocabulary. The minimal plural fix resolved it; no new title-selector contract was required for this archived page."
+      }
     ]
   },
   "embedded_archives": {

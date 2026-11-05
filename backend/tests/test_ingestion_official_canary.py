@@ -7,8 +7,10 @@ import os
 import re
 import unittest
 from html.parser import HTMLParser
+from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import URLError
 
 from app.ingestion_authority import publisher_scope
 from app.ingestion_listing import request_listing
@@ -55,6 +57,7 @@ class OfficialCanaryAssertions:
         return artifact, body, expected
 
     def reader(self, config):
+        self.replay_started_at = datetime.now(timezone.utc).isoformat()
         artifact, body, expected = self.archived()
         entry = self.registry.get(self.source)
         entry.update(label='Assembleia Legislativa de Minas Gerais', url=artifact['almg']['requested_url'],
@@ -72,7 +75,9 @@ class OfficialCanaryAssertions:
         with transaction(self.repo) as db:
             validate_reader_result(db, entry, {'status': 'sample_validated', 'enumeration_verified': True})
         definition = {**entry['definition'], 'registry_id': self.source}
-        request_listing(self.repo, self.source, definition)
+        request_listing(self.repo, self.source, definition, lane='historical')
+        with self.repo.connection() as db:
+            self.replay_window = json.loads(db.execute('SELECT payload FROM ingestion_listing_requests WHERE source_id=?', (self.source,)).fetchone()[0])['window']
         with patch('collectors.sources.fetch', return_value=body):
             outcome = self.run_job(['ingestion_listing'])
         return entry, body, expected, outcome
@@ -94,22 +99,73 @@ class OfficialCanaryAssertions:
         admission = self.queue.claim(['ingestion_admission'])
         self.assertIsNotNone(admission)
         first = process_job(self.repo, self.queue, admission, self.snapshot)
-        self.assertEqual(first, 'waiting_inspection')
+        self.assertEqual(first, 'admitted')
         with patch('app.ingestion_inspection.fetch', return_value=body):
             self.assertEqual(self.run_job(['ingestion_inspection']), 'awaiting_inspection_cpu')
-        self.assertEqual(self.run_job(['ingestion_inspection_cpu']), 'inspection_incomplete')
+        self.assertEqual(self.run_job(['ingestion_inspection_cpu']), 'inspection_verified')
+        self.assertEqual(self.run_job(['ingestion_admission']), 'admitted')
         with self.repo.connection() as db:
-            workspaces = db.execute('SELECT COUNT(*) FROM contest_workspaces').fetchone()[0]
+            rows = db.execute('SELECT payload FROM contest_workspaces').fetchall()
+        self.assertEqual(len(rows), 1)
+        workspace = json.loads(rows[0]['payload'])
+        self.assertEqual(workspace['notice_id'], '1/2022')
+        self.assertEqual(workspace['identity_state'], 'provisional')
+        self.assertIsNone(workspace['institution_id'])
+        self.assertIsNone(workspace['original_published_at'])
+        turns = 0
+        while (job := self.queue.claim(['ingestion_container'])) is not None:
+            turns += 1
+            self.assertLessEqual(turns, 32)
+            self.assertIn(process_job(self.repo, self.queue, job, self.snapshot), {'container_continued', 'container_complete'})
+        with self.repo.connection() as db:
             associations = db.execute('SELECT COUNT(*) FROM contest_resources').fetchone()[0]
+            links = [dict(row) for row in db.execute('SELECT url,state,reason FROM ingestion_container_links ORDER BY ordinal')]
             evidence = json.loads(db.execute('SELECT payload FROM ingestion_inspection_evidence').fetchone()[0])
-        self.assertEqual(workspaces, 0)
-        self.assertEqual(associations, 0)
-        self.assertTrue(evidence['reason'])
+        self.assertIsNone(evidence['reason'])
+        self.assertEqual(len(links), 336)
+        references = [link for link in links if link['url'] in {
+            'https://dspace.almg.gov.br/bitstream/11037/44740/2/CE%20Atualizada%202022-07-30%c2%aaed-Julho%20-%20pdfA.pdf',
+            'https://mediaserver.almg.gov.br/acervo/662/213/1662213.pdf'}]
+        self.assertEqual(len(references), 2)
+        self.assertTrue(all(link['state'] == 'unresolved' and link['reason'] == 'document_section_relationship_unconfirmed' for link in references))
+        owned = {link['url'] for link in links if link['state'] == 'owned'}
+        self.assertEqual(owned, {'https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf'})
+        daily_editions = [link for link in links if link['reason'] == 'gazette_unit_relationship_unconfirmed']
+        self.assertEqual(len(daily_editions), 12)
+        self.assertTrue(all(link['state'] == 'unresolved' for link in daily_editions))
+        with self.repo.connection() as db:
+            resources = [dict(row) for row in db.execute('SELECT resource_key,url FROM linked_resources')]
+            grants = db.execute('SELECT COUNT(*) FROM ingestion_resource_grants WHERE active=1').fetchone()[0]
+            inventory = db.execute('SELECT COUNT(*) FROM workspace_documents').fetchone()[0]
+        self.assertEqual([row['url'] for row in resources], sorted(owned))
+        self.assertEqual(grants, 1)
+        self.assertEqual(inventory, 1)
+        requested = []
+        def stop_transport(url, **options):
+            self.assertEqual(url, 'https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf')
+            self.assertEqual(options['permission']['exact'], [url])
+            requested.append({'url': url, 'permission': options['permission']})
+            raise URLError('Intentional canary transport stop; original PDF bytes are not replayed')
+        with patch('app.ingestion_downloads.fetch', side_effect=stop_transport):
+            fetch = self.queue.claim(['ingestion_fetch'])
+            self.assertIsNotNone(fetch)
+            self.assertEqual(process_job(self.repo, self.queue, fetch, self.snapshot), 'retry')
+        self.assertEqual(len(requested), 1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM resource_versions').fetchone()[0], 0)
         print('ALMG_EDITION_REPLAY', json.dumps({'source_id': self.source, 'reader_revision': entry['reader']['reader_revision'],
-            'expected': sorted(expected), 'actual_retained_candidates': sorted(actual), 'missing_retained_candidates': [], 'extra': [],
-            'actual_admitted_editions': [], 'missing_admitted_editions': sorted(expected),
-            'inspection_reason': evidence['reason'], 'document_associations': associations,
-            'cutover_allowed': False, 'unknown': ['employer', 'original_date', 'workplace', 'lifecycle', 'document_ownership']}))
+            'started_at_utc': self.replay_started_at, 'finished_at_utc': datetime.now(timezone.utc).isoformat(),
+            'requested_scope': {'jurisdiction': 'state', 'state': 'MG', 'branch': 'legislative'},
+            'requested_lane': 'historical', 'requested_window': self.replay_window, 'expected': sorted(expected), 'actual_retained_candidates': sorted(actual), 'missing_retained_candidates': [], 'extra': [],
+            'actual_admitted_editions': [workspace['notice_id']], 'missing_admitted_editions': [],
+            'identity_state': workspace['identity_state'], 'document_associations': associations,
+            'container_turns': turns, 'inspected_link_count': len(links), 'active_grants': grants, 'inventory_files': inventory,
+            'fetch_permission_probe': {'requested': requested, 'result': 'intentional transport stop; no original PDF bytes replayed',
+                'worker_outcome': 'retry'},
+            'owned_urls': sorted({link['url'] for link in links if link['state'] == 'owned'}),
+            'unresolved_urls': sorted({link['url'] for link in links if link['state'] == 'unresolved'}),
+            'reference_link_decisions': references, 'owned_url_basis': 'literal related-link decisions, not verified ownership of every PDF page',
+            'cutover_allowed': False, 'unknown': ['employer', 'original_date', 'workplace', 'lifecycle', 'PDF_contents']}))
 
     def test_official_publication_cards_remain_partial_without_edition_context_or_pagination_proof(self):
         entry, body, expected, outcome = self.reader({'listing_tag': 'main', 'record_reader': {
@@ -130,7 +186,8 @@ class OfficialCanaryAssertions:
             coverage = db.execute("SELECT state FROM ingestion_coverage WHERE stage='listing_enumeration'").fetchone()
         self.assertEqual(coverage['state'], 'blocked')
         print('ALMG_PUBLICATION_REPLAY', json.dumps({'source_id': self.source, 'reader_revision': entry['reader']['reader_revision'],
-            'expected_candidate_editions': sorted(expected), 'enumerated_publication_cards': len(records),
+            'started_at_utc': self.replay_started_at, 'finished_at_utc': datetime.now(timezone.utc).isoformat(),
+            'requested_lane': 'historical', 'requested_window': self.replay_window, 'expected_candidate_editions': sorted(expected), 'enumerated_publication_cards': len(records),
             'pagination': 'unproven', 'candidate_context': 'not_bound_from_heading', 'cutover_allowed': False}))
 
 
