@@ -24,6 +24,7 @@ INSERT INTO ingestion_schema_versions VALUES (17,'bounded source resource refres
 INSERT INTO ingestion_schema_versions VALUES (18,'resumable association repair scan') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (19,'incremental verified container inventory') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (20,'cited per-association page facts') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (21,'journaled legacy queue retirement') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_page_facts (
     association_id TEXT NOT NULL, generation BIGINT NOT NULL, page INTEGER NOT NULL,
     stage TEXT NOT NULL, policy_version INTEGER NOT NULL, payload TEXT NOT NULL,
@@ -331,5 +332,14 @@ CREATE TABLE IF NOT EXISTS ingestion_migrations (
 CREATE TABLE IF NOT EXISTS ingestion_migration_items (
     migration_id TEXT NOT NULL REFERENCES ingestion_migrations(id), item_key TEXT NOT NULL,
     outcome TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(migration_id,item_key)
+);
+CREATE TABLE IF NOT EXISTS ingestion_retired_jobs (
+    migration_id TEXT NOT NULL REFERENCES ingestion_migrations(id), job_id TEXT NOT NULL,
+    previous_row TEXT NOT NULL, reason TEXT NOT NULL, recorded_at BIGINT NOT NULL,
+    PRIMARY KEY(migration_id,job_id)
+);
+CREATE TABLE IF NOT EXISTS ingestion_retirement_plans (
+    migration_id TEXT PRIMARY KEY REFERENCES ingestion_migrations(id),
+    kinds TEXT NOT NULL, routes TEXT NOT NULL, reason TEXT NOT NULL
 );
 '''

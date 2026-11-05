@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from .ingestion_resources import store_version
+from .ingestion_retirement import _legacy_job_filter, retire_jobs
 from .ingestion_routes import RouteChanged, _lock_routes, set_route
 from .ingestion_storage import encode, identifier, transaction
 from .postgres import Connection, open_repository, row_factory
@@ -48,9 +49,12 @@ def preview(repo):
         counts['active_legacy_leases'] = db.execute("""SELECT COUNT(*) FROM worker_jobs
             WHERE kind IN ('document_links','contest_download','document_link_attach','contest_attach')
             AND state='running' AND lease_until>?""", (int(time.time()),)).fetchone()[0]
+        predicate, args = _legacy_job_filter(db)
+        jobs = [dict(row) for row in db.execute('SELECT kind,state,COUNT(*) AS count FROM worker_jobs WHERE (' +
+            predicate + ') GROUP BY kind,state ORDER BY kind,state', args).fetchall()]
     return {'mode': 'preview', 'counts': counts,
             'ownership_policy': 'Legacy URL/workspace membership alone does not prove document ownership',
-            'writes': 0}
+            'legacy_jobs_by_kind_state': jobs, 'writes': 0}
 
 
 def apply_batch(repo, migration_id, batch_size=100):
@@ -117,6 +121,10 @@ def main():
     apply = commands.add_parser('apply')
     apply.add_argument('--migration-id', required=True)
     apply.add_argument('--batch-size', type=int, default=100)
+    retire = commands.add_parser('retire-jobs')
+    retire.add_argument('--migration-id', required=True)
+    retire.add_argument('--reason', required=True)
+    retire.add_argument('--batch-size', type=int, default=100)
     route = commands.add_parser('route')
     route.add_argument('route_id')
     route.add_argument('mode', choices=('legacy', 'shadow', 'v2', 'paused'))
@@ -139,6 +147,8 @@ def main():
         elif args.command == 'channels':
             from .ingestion_registry import backfill_channels
             result = backfill_channels(repo, args.after, args.batch_size)
+        elif args.command == 'retire-jobs':
+            result = retire_jobs(repo, args.migration_id, args.reason, args.batch_size)
         else:
             result = apply_batch(repo, args.migration_id, args.batch_size)
     print(json.dumps(result, ensure_ascii=False))
