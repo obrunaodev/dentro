@@ -1,14 +1,17 @@
 import json
 import os
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from threading import Event
+from threading import Barrier, Event
 
 from app.ingestion_merge import merge_workspaces
 from app.ingestion_routes import RouteChanged
+from app.ingestion_storage import lock_admission_pool
 from app.ingestion_work import request_association, begin_association, complete_association
 from app.job_queue import LeaseLost
 import test_ingestion_contracts as contracts
+from test_ingestion_admission import AdmissionAssertions
 
 
 class MergeAssertions:
@@ -122,6 +125,30 @@ class MergeAssertions:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM workspace_documents WHERE workspace_id=?', ('workspace',)).fetchone()[0], 1)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM workspace_documents WHERE workspace_id=?', ('alias',)).fetchone()[0], 2)
 
+    def test_scoped_permission_uses_the_canonical_row_identity(self):
+        self.prepare()
+        context = {**self.context, 'permission': {'workspace_id': 'alias', 'resource_key': self.resource, 'unit_key': 'whole'}}
+        self.alias_association(context=context)
+        # The database row owns identity; imported payloads may omit or retain an older ID.
+        with self.repo.connection() as db:
+            payload = json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?', ('workspace',)).fetchone()[0])
+            payload['id'] = 'stale-import-id'
+            db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(payload), 'workspace'))
+        merge_workspaces(self.repo, 'alias', 'workspace', self.proof)
+        with self.repo.connection() as db:
+            row = db.execute('SELECT desired_input FROM contest_resources WHERE workspace_id=?', ('workspace',)).fetchone()
+            permission = json.loads(row['desired_input'])['context']['permission']
+            self.assertEqual(permission, {'workspace_id': 'workspace', 'resource_key': self.resource, 'unit_key': 'whole'})
+
+    def test_scoped_permission_does_not_require_identity_inside_payload(self):
+        self.prepare()
+        context = {**self.context, 'permission': {'workspace_id': 'alias', 'resource_key': self.resource, 'unit_key': 'whole'}}
+        self.alias_association(context=context)
+        merge_workspaces(self.repo, 'alias', 'workspace', self.proof)
+        with self.repo.connection() as db:
+            target = json.loads(db.execute('SELECT desired_input FROM contest_resources WHERE workspace_id=?', ('workspace',)).fetchone()[0])
+        self.assertEqual(target['context']['permission']['workspace_id'], 'workspace')
+
 
 class IngestionMergeTest(MergeAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp
@@ -154,3 +181,136 @@ class IngestionMergePostgresTest(IngestionMergeTest):
             release.set()
             with self.assertRaises((RouteChanged, LeaseLost)):
                 future.result(timeout=5)
+
+    def test_alias_registration_and_merge_preserve_one_required_job(self):
+        self.prepare()
+        self.alias_association()
+        start = Barrier(2)
+
+        def merge():
+            start.wait(timeout=5)
+            return merge_workspaces(self.repo, 'alias', 'workspace', self.proof)
+
+        def register():
+            start.wait(timeout=5)
+            try:
+                return request_association(self.repo, 'alias', self.resource, 'whole', self.context,
+                                           {'parent_url': 'concurrent-proof'}, 'source')
+            except ValueError as error:
+                if str(error) != 'Workspace alias changed; retry transaction':
+                    raise
+                return request_association(self.repo, 'alias', self.resource, 'whole', self.context,
+                                           {'parent_url': 'concurrent-proof'}, 'source')
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            merged, registered = pool.submit(merge), pool.submit(register)
+            self.assertTrue(merged.result(timeout=10)['merged'])
+            registered.result(timeout=10)
+        canonical = self.associate('after concurrent producer')
+        with self.repo.connection() as db:
+            active = db.execute("SELECT payload FROM worker_jobs WHERE state IN ('queued','running')").fetchall()
+            self.assertEqual([json.loads(row['payload'])['association_id'] for row in active], [canonical])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM resource_provenance WHERE association_id=?', (canonical,)).fetchone()[0], 3)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_resources WHERE workspace_id=? AND state<>?', ('alias', 'suppressed')).fetchone()[0], 0)
+
+
+class OfficialPermissionMergeTest(unittest.TestCase):
+    setUp = contracts.IngestionContractsTest.setUp
+    repository = contracts.IngestionContractsTest.repository
+    prepare = AdmissionAssertions.prepare
+    record = AdmissionAssertions.record
+    retain = AdmissionAssertions.retain
+    job = AdmissionAssertions.job
+    workspace = AdmissionAssertions.workspace
+    downloaded_record = AdmissionAssertions.downloaded_record
+
+    def test_current_official_grant_survives_merge_without_payload_identity(self):
+        self.prepare()
+        record, resource = self.downloaded_record()
+        original = self.workspace(record)
+        payload = json.loads(original['payload'])
+        payload.pop('id', None)
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES (?,?,?,?)',
+                       ('canonical', 'edition:verified-merge', json.dumps(payload), 0))
+        old_job = self.queue.claim(['ingestion_reconcile'])
+        execution = begin_association(self.repo, old_job)
+        proof = {'method': 'confirmed institution and notice', 'citations': [{'source_url': record['url']}]}
+        self.assertTrue(merge_workspaces(self.repo, original['id'], 'canonical', proof)['merged'])
+        with self.assertRaises((RouteChanged, LeaseLost)):
+            complete_association(self.repo, old_job, execution['id'], {'obsolete': True})
+        job = self.queue.claim(['ingestion_reconcile'])
+        execution = begin_association(self.repo, job)
+        self.assertEqual(execution['input']['context']['permission']['workspace_id'], 'canonical')
+        complete_association(self.repo, job, execution['id'], {'official_grant_retained': True})
+        with self.repo.connection() as db:
+            grant = db.execute('SELECT workspace_id,resource_key,active FROM ingestion_resource_grants').fetchone()
+            self.assertEqual(dict(grant), {'workspace_id': 'canonical', 'resource_key': resource, 'active': 1})
+            self.assertEqual(db.execute('SELECT workspace_id FROM workspace_record_links').fetchone()[0], 'canonical')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM resource_provenance WHERE association_id=?', (job['payload']['association_id'],)).fetchone()[0], 1)
+        self.assertIsNone(self.queue.claim(['ingestion_reconcile']))
+
+
+@unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
+class OfficialPermissionMergePostgresTest(OfficialPermissionMergeTest):
+    repository = contracts.IngestionPostgresTest.repository
+
+    def test_merge_observes_record_before_workspace_lock_order(self):
+        self.prepare()
+        record, _ = self.downloaded_record()
+        original = self.workspace(record)
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES (?,?,?,?)',
+                       ('canonical', 'edition:lock-order-fixture', original['payload'], 0))
+        proof = {'method': 'confirmed institution and notice', 'citations': [{'source_url': record['url']}]}
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with self.repo.connection() as owner:
+                owner.execute('SELECT record_key FROM discovery_records WHERE source_id=? AND record_key=? FOR UPDATE',
+                              (self.source, record['record_key'])).fetchone()
+                pid = owner.execute('SELECT pg_backend_pid()').fetchone()[0]
+                future = pool.submit(merge_workspaces, self.repo, original['id'], 'canonical', proof)
+                deadline = time.monotonic() + 5
+                while not owner.execute('SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted AND ?=ANY(pg_blocking_pids(pid)))',
+                                        (pid,)).fetchone()[0]:
+                    if time.monotonic() >= deadline:
+                        self.fail('Merge did not reach the record lock barrier')
+                    time.sleep(0.01)
+                # A permission/admission transaction already owns its discovery record.
+                # It must be able to finish before the waiting identity merge proceeds.
+                owner.execute("SET LOCAL lock_timeout='2s'")
+                owner.execute('SELECT id FROM contest_workspaces WHERE id=? FOR UPDATE', (original['id'],)).fetchone()
+            self.assertTrue(future.result(timeout=10)['merged'])
+
+    def test_new_record_binding_retries_merge_before_workspace_locks(self):
+        self.prepare()
+        record, _ = self.downloaded_record()
+        original = self.workspace(record)
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES (?,?,?,?)',
+                       ('canonical', 'edition:new-record-fixture', original['payload'], 0))
+        proof = {'method': 'confirmed institution and notice', 'citations': [{'source_url': record['url']}]}
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with self.repo.connection() as admission:
+                lock_admission_pool(admission)
+                pid = admission.execute('SELECT pg_backend_pid()').fetchone()[0]
+                future = pool.submit(merge_workspaces, self.repo, original['id'], 'canonical', proof)
+                deadline = time.monotonic() + 5
+                while not admission.execute('SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted AND ?=ANY(pg_blocking_pids(pid)))',
+                                            (pid,)).fetchone()[0]:
+                    if time.monotonic() >= deadline:
+                        self.fail('Merge did not reach the admission lock barrier')
+                    time.sleep(0.01)
+                # An admission owning the pool can bind a new official record
+                # after the merge has selected and locked its original records.
+                admission.execute('''INSERT INTO discovery_records
+                    SELECT source_id,?,revision,kind,payload,outcome,budget,workspace_id,updated_at
+                    FROM discovery_records WHERE source_id=? AND record_key=?''',
+                    ('new-record', self.source, record['record_key']))
+            with self.assertRaisesRegex(ValueError, 'Workspace records changed; retry identity merge'):
+                future.result(timeout=10)
+        with self.repo.connection() as db:
+            self.assertIsNone(db.execute('SELECT canonical_id FROM contest_workspaces WHERE id=?', (original['id'],)).fetchone()[0])
+            self.assertEqual(db.execute('SELECT workspace_id FROM discovery_records WHERE record_key=?', ('new-record',)).fetchone()[0], original['id'])
+        self.assertTrue(merge_workspaces(self.repo, original['id'], 'canonical', proof)['merged'])
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_records WHERE workspace_id=?', ('canonical',)).fetchone()[0], 2)

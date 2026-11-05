@@ -34,7 +34,10 @@ def merge_workspaces(repo, alias_id, canonical_id, proof, job=None):
         _lock_routes(db, sorted(set(routes)))
         if job is not None:
             guard_routes(db, job['kind'], job['payload'])
+        records = _discovery_record_keys(db, alias, canonical, lock=True)
         lock_admission_pool(db)
+        if records != _discovery_record_keys(db, alias, canonical):
+            raise ValueError('Workspace records changed; retry identity merge')
         if hasattr(db, 'raw'):
             db.execute("SELECT id FROM ingestion_subjects WHERE kind='workspace' AND reference_id IN (?,?) ORDER BY id FOR UPDATE",
                        (alias, canonical)).fetchall()
@@ -72,6 +75,16 @@ def _association_rows(db, alias, canonical, lock=False):
         WHERE workspace_id IN (?,?) ORDER BY id''' + suffix, (alias, canonical))]
 
 
+def _discovery_record_keys(db, alias, canonical, lock=False):
+    # Admission and permission checks lock records before workspaces. The pool
+    # then freezes new bindings; a changed plan must retry without locking its
+    # new records after the pool and reversing that order.
+    suffix = ' FOR UPDATE' if lock and hasattr(db, 'raw') else ''
+    return [(row['source_id'], row['record_key']) for row in db.execute('''SELECT source_id,record_key
+        FROM discovery_records WHERE workspace_id IN (?,?) ORDER BY source_id,record_key''' + suffix,
+        (alias, canonical))]
+
+
 def _lock_associations(db, alias, canonical, planned):
     resources = {key: locked_row(db, 'ingestion_resource_state', 'resource_key', key)
                  for key in sorted({row['resource_key'] for row in planned})}
@@ -96,7 +109,7 @@ def _consolidate(db, repo, alias, canonical, rows, resources, workspace):
     for (resource, unit), members in sorted(groups.items()):
         current = next((row for row in members if row['workspace_id'] == canonical), None)
         representative = current if current is not None else members[0]
-        target, fingerprint, reason = _merged_input(db, representative, resources[resource], workspace)
+        target, fingerprint, reason = _merged_input(db, representative, resources[resource], workspace, canonical)
         key = identity({'workspace': canonical, 'resource': resource, 'unit': unit})
         fresh = current is None or current['input_fingerprint'] != fingerprint
         _prepare_canonical_association(db, key, canonical, resource, unit, current, target, fingerprint, reason, fresh)
@@ -108,11 +121,11 @@ def _consolidate(db, repo, alias, canonical, rows, resources, workspace):
                 _schedule(db, repo, key, target, fresh=fresh)
 
 
-def _merged_input(db, association, resource, workspace):
+def _merged_input(db, association, resource, workspace, canonical):
     previous = json.loads(association['desired_input'])
     context = {**previous['context'], 'institution': workspace['institution_id'], 'notice_id': canonical_notice_id(workspace['notice_id'])}
     if 'workspace_id' in context.get('permission', {}):
-        context['permission'] = {**context['permission'], 'workspace_id': workspace['id']}
+        context['permission'] = {**context['permission'], 'workspace_id': canonical}
     pinned = immutable_input(db, association['resource_key'], resource['semantic_generation'])
     reason = None
     if previous['context'].get('institution') not in (None, workspace['institution_id']):

@@ -33,6 +33,7 @@ INSERT INTO ingestion_schema_versions VALUES (26,'verified gazette issuer identi
 INSERT INTO ingestion_schema_versions VALUES (27,'edition-specific organizer relationships') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (28,'verified channel alias ownership') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (29,'scoped organizer acquisition recovery') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (31,'ordered merge discovery locks') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_organizer_links (
     id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id),
     url TEXT NOT NULL, notice_id TEXT NOT NULL, source_id TEXT NOT NULL,
@@ -169,6 +170,7 @@ CREATE TABLE IF NOT EXISTS discovery_records (
     CHECK(kind NOT IN ('navigation','listing') OR workspace_id IS NULL)
 );
 CREATE INDEX IF NOT EXISTS discovery_record_work ON discovery_records(outcome,updated_at,source_id,record_key);
+CREATE INDEX IF NOT EXISTS discovery_record_workspace ON discovery_records(workspace_id,source_id,record_key);
 CREATE INDEX IF NOT EXISTS discovery_organizer_pending ON discovery_records(source_id,record_key)
     WHERE workspace_id IS NULL AND outcome='inspection_incomplete' AND kind NOT IN ('navigation','listing');
 CREATE TABLE IF NOT EXISTS discovery_record_versions (
