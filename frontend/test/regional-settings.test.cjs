@@ -332,3 +332,24 @@ test('rejects invalid source-revalidation counts, reasons and unsafe source link
     await assert.rejects(readResearchStatus({ ingestion_issues: { hierarchy_invalidations } }), /Atualizações de fontes inválidas/);
   }
 });
+
+
+test('explains unconfirmed opening identity without asking the user to approve files', () => {
+  const { IngestionIssues } = loadTypeScript(path.join(__dirname, '../src/regional-settings.tsx'));
+  const cases = [
+    ['lead_official_row_header_conflict', /não corresponde ao cabeçalho do PDF/],
+    ['operative_employing_issuer_unconfirmed', /simples menção ao nome do órgão não basta/],
+    ['gazette_unit_relationship_unconfirmed', /edição inteira não foi atribuída ao concurso/],
+    ['unique_opening_pdf_link_unconfirmed', /equipe de engenharia precisa ampliar o leitor/],
+    ['explicit_dated_opening_header_missing', /prévia de até duas páginas/],
+    ['lead_publication_date_conflict', /duas evidências foram preservadas/],
+  ];
+  for (const [reason, explanation] of cases) {
+    const issues = { inspections: { total: 1, items: [{ source_id: 'institution', source_label: 'Órgão oficial',
+      title: 'Edital', url: 'https://official.example/contest', reason }] }, file_refreshes: { total: 0, items: [] } };
+    const markup = renderToStaticMarkup(React.createElement(IngestionIssues, { issues }));
+    assert.match(markup, explanation);
+    assert.doesNotMatch(markup, /suporte técnico adicional|aprovar arquivo|envie o PDF/);
+    assert.ok(!markup.includes(reason));
+  }
+});
