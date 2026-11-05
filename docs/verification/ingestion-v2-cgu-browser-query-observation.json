@@ -1,0 +1,68 @@
+{
+  "purpose": "Observed denied numeric cachebuster from actual isolated CGU browser request; no equivalent URL permission granted",
+  "started_at": "2026-11-05T23:03:36.004307+00:00",
+  "ended_at": "2026-11-05T23:03:38.005815+00:00",
+  "runtime_image": "sha256:2b361576aaf9835efededb3e6e074ab7e4247a960e72c2e4c0ec19511f5b5d04",
+  "permission": {
+    "roots": [],
+    "exact": [
+      "https://www.cebraspe.org.br/concursos/cgu_26_affc",
+      "https://apis.cebraspe.org.br/cebraspe/eventos/cgu_26_affc",
+      "https://www.cebraspe.org.br/concursos/static/js/main.4bdb8f79.chunk.js"
+    ]
+  },
+  "capture_requested": false,
+  "canonical_page_url": "https://www.cebraspe.org.br/concursos/cgu_26_affc",
+  "elapsed_seconds": 1.73,
+  "container_peak_bytes": 245387264,
+  "dom": {
+    "bytes": 22146,
+    "sha256": "e972345e61efea4b34eb8cfc6957dcb0b7b1b6257a5ee1282058f6903126b8d1",
+    "body_encoding": "gzip+base64",
+    "body": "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"
+  },
+  "denied_dependencies": {
+    "items": [
+      {
+        "url": "https://www.cebraspe.org.br/index.html",
+        "type": "xhr",
+        "method": "GET",
+        "reason": "permission_denied",
+        "requested_page_url": "https://www.cebraspe.org.br/concursos/cgu_26_affc",
+        "frame_url": "https://www.cebraspe.org.br/concursos/cgu_26_affc"
+      },
+      {
+        "url": "https://apis.cebraspe.org.br/cebraspe/eventos/cgu_26_affc?_=1793919817347",
+        "type": "xhr",
+        "method": "GET",
+        "reason": "permission_denied",
+        "requested_page_url": "https://www.cebraspe.org.br/concursos/cgu_26_affc",
+        "frame_url": "https://www.cebraspe.org.br/concursos/cgu_26_affc"
+      }
+    ],
+    "truncated": false,
+    "omitted": {
+      "unsafe_url": 0,
+      "non_public_address": 0,
+      "non_get": 0
+    },
+    "script_attribution": "unavailable"
+  },
+  "allowed_request_count": 87,
+  "original_probe_json_sha256": "1392d51a59d1427af0f8d0ff772d099465979008930bfb12c5bbf5c97fee1063",
+  "isolation": {
+    "cpus": 2,
+    "memory_bytes": 1073741824,
+    "gpu": false,
+    "database": false,
+    "service_configuration_changes": false,
+    "credentials": false
+  },
+  "limitations": {
+    "event_response_captured": false,
+    "script_response_hashed_in_this_probe": false,
+    "http_response_body_captured": false,
+    "concurso_coverage_verified": false,
+    "query_permission_expanded": false
+  }
+}
