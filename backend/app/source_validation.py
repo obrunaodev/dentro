@@ -30,9 +30,7 @@ def validate_candidate(repo, source_id, lease):
     entry.pop('proposed_definition', None)
     result = probe_source(entry, policy, registry.dataset('coverage_policy.json'))
     entry['protocol_validation'] = result
-    if entry['authority_status'] in ('approved', 'seeded') and entry.get('definition') is None and 'proposed_definition' in entry:
-        entry['definition'] = entry['proposed_definition']
-        entry['url'] = entry['definition']['url']
+    _install_validated_recipe(entry, result)
     registry.revise(entry, entry['revision'], 'protocol_sample_validation', entry['next_check_at'], lease=lease)
     retry = policy['review_retry_seconds'] if result['status'] in ('sample_validated', 'navigation_validated') else policy['failure_retry_seconds']
     with repo.connection() as db:
@@ -43,6 +41,20 @@ def validate_candidate(repo, source_id, lease):
         from .source_repair import request_source_repair
         request_source_repair(repo, source_id, priority=40 if lease.get('priority', 0) > 0 else -10)
     return {'source': source_id, 'status': result['status']}
+
+
+def _install_validated_recipe(entry, result):
+    proposal = entry.get('proposed_definition')
+    if proposal is None:
+        return
+    typed = any(key in proposal['config'] for key in ('record_reader', 'record_mapping'))
+    if typed and result.get('enumeration_verified') is True and result['status'] == 'sample_validated':
+        from .ingestion_authority import qualified_definition
+        # Reader readiness may improve independently; the legal publisher namespace and approval stay unchanged.
+        entry['definition'] = qualified_definition({**entry, 'definition': proposal})
+    elif entry['authority_status'] in ('approved', 'seeded') and entry.get('definition') is None:
+        entry['definition'] = proposal
+        entry['url'] = proposal['url']
 
 
 def probe_source(entry, policy, coverage):
@@ -117,12 +129,13 @@ def _probe_configured(entry, policy, coverage, result):
                            page_limit=policy['max_pages'], lookback_days=7, force_refresh=True, inventory_only=True)
     if batch['status'] == 'failed':
         raise ValueError(batch['limitation'])
-    result['pages'] = batch['search_batch']['pages']
+    listing_pages = list(batch['search_batch']['pages'])
+    result['pages'] = list(listing_pages)
     for page in list(result['pages']):
         result['pages'].extend(page.get('request_evidence', []))
     result['listing_url'] = batch['url']
     if any(key in template['config'] for key in ('record_reader', 'record_mapping')):
-        verified = bool(result['pages']) and all('raw_rows' in page for page in result['pages']) and not batch['search_batch'].get('failure')
+        verified = bool(listing_pages) and all('raw_rows' in page for page in listing_pages) and not batch['search_batch'].get('failure')
         result.update(status='sample_validated' if verified else 'blocked',
                       reason='typed_listing_verified' if verified else 'typed_listing_incomplete',
                       enumeration_verified=verified, document_extraction_verified=False,
