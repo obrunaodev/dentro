@@ -1,6 +1,42 @@
 # Ingestion v2 pause checkpoint
 
-**Historical checkpoint:** work resumed after this pause. For the current implementation, schema and remaining gates, see [ingestion-v2-progress.md](ingestion-v2-progress.md).
+## Current pause — 2026-11-05
+
+Paused at the user's explicit request before disconnecting. Branch: `codex/concurso-ingestion-v2`. Application code is committed through `2281984`; this documentation checkpoint follows it. Read the [progress receipt](ingestion-v2-progress.md) and the specification plus its acceptance/rollout companions before resuming.
+
+### Deployed versus local
+
+- Bare metal: application `3dc6d9d`, schema 31, compatibility deployment complete; v2 collection routes were not activated. Existing collection continues. See [deployment receipt](ingestion-v2-deployment-3dc6d9d.md).
+- Local: schema 33, scoped reader acquisition/redirects, connected fixtures, current attachment dates/ownership, obsolete-grant fencing, bounded idle policy requalification, coverage API/UI and archive-recovery issues are committed.
+- No GPU/runtime/clock changes were made. BH Maps remained running; Cisca's intentional state was preserved. Do not change those services just to resume.
+- The isolated browser tab, Vite port 5181 and fixture API container have been closed/stopped. The normal localhost port 5179 API was healthy at the last check.
+
+### Verification at pause
+
+- Ownership/container/reuse/merge: 93 SQLite/PostgreSQL tests passed in 83.977s.
+- Date/context/connected/fact-refresh/inspection/reuse: 90 tests passed in 116.519s.
+- Idle policy/archive/status/permission/reuse: 76 tests passed in 71.935s.
+- Official original-byte canary: 4 tests passed in 12.738s; complete source-family acceptance remains blocked.
+- Collector regression: 330 tests passed in 2.891s.
+- Actual offline CPU extraction: 3 tests passed in 57.640s, two CPUs/four GiB RAM/no GPU.
+- Final frontend: 72 passed, zero failures/skips; build 244ms; TypeScript exit 0.
+- **The final broad PostgreSQL-enabled ingestion run was interrupted for this pause. It has no passing final result.** Its log is `/tmp/dentro-final-ingestion-regression.log`; the disposable runner `condescending_chandrasekhar` was stopped. The preceding complete broad receipt remains the 852-test checkpoint recorded in the progress document.
+
+### First task on resume
+
+One additional bug is reproduced but not fixed: `ingestion_container_refresh._candidate_batch` selects only completed scans. An old-policy scan still marked `ready` whose job exhausted therefore never receives a new policy-qualified scan. A standalone SQLite reproduction failed with `0 != 1`; files are `/tmp/test_dentro_ready_policy_gap.py` and `/tmp/dentro-ready-policy-gap.log` and may be temporary.
+
+Include both ready and completed scans in the bounded candidate query. Add paired regressions: an old-policy ready/dead scan receives a new signature/job; an unchanged current-policy ready/dead scan is not revived. The existing current-signature check is intended to preserve the latter invariant. No tracked implementation edits for this fix have been made.
+
+Then rerun focused tests and the broad PostgreSQL ingestion suite. Restart only the disposable local `dentro-ingestion-v2-postgres` first if accumulated schemas consume its tmpfs; never use that cleanup on production. The prepared images/network and commands below remain available. All three agents are idle/completed.
+
+### Remaining release gates
+
+Complete the integrated active-merge chain, independently expected official-source canaries (including pagination, employer/date/workplace/lifecycle and isolated gazette acts), latest populated migration/rollback rehearsal, deployment worker wiring and controlled cohort activation. The ALMG test uses an explicit test-only recipe and intentionally stops the permitted consolidated-PDF download at the I/O boundary; it does not prove complete automatic discovery or classification. Do not claim nationwide coverage, a catalog ETA or full ingestion acceptance from these fixture passes.
+
+## Historical pause — 2026-11-04
+
+The following is retained historical context; its implementation status is superseded above.
 
 Paused at the user's request on 2026-11-04 because their network connection will change.
 
