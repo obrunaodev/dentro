@@ -50,6 +50,11 @@ class SafeRedirect(HTTPRedirectHandler):
 
 def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, cookie_jar=None, permission=None):
     """Download an HTTPS response within an explicitly supported size limit."""
+    from .request_deadline import bounded_transport
+    if bounded_transport.get():
+        from .deadline_fetch import fetch as bounded_fetch
+        return bounded_fetch(url, data=data, headers=headers, timeout=timeout, limit=limit,
+                             cookie_jar=cookie_jar, permission=permission)
     if limit not in (LIMIT, PDF_LIMIT):
         raise ValueError("Unsupported download limit")
     if cookie_jar is not None and not isinstance(cookie_jar, CookieJar):

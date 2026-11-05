@@ -4,6 +4,7 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from collectors.registry import collect_target
+from collectors.request_deadline import bounded_public_requests
 from .catalog_window import BRAZIL, catalog_window
 from .ingestion_authority import qualified_definition, require_authority
 from .ingestion_discovery import retain_record
@@ -100,8 +101,9 @@ def _enumerate_page(repo, job, collector):
     definition = _research_source(target['definition'])
     cursor['source'] = definition['id']
     started = datetime.now(timezone.utc).isoformat()
-    result = collector(definition, search_cursor=cursor, page_limit=1, inventory_only=True,
-                       document_limit=0, force_refresh=False)
+    with bounded_public_requests():
+        result = collector(definition, search_cursor=cursor, page_limit=1, inventory_only=True,
+                           document_limit=0, force_refresh=False)
     if not isinstance(result, dict) or not isinstance(result.get('observations'), list) or result.get('status') not in ('success', 'partial', 'failed'):
         raise ValueError('Listing reader returned an invalid batch')
     return _commit_page(repo, job, row, target, result, started)

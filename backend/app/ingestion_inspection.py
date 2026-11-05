@@ -10,7 +10,8 @@ from collectors.archive import read_public_archive
 from collectors.banks import normalized
 from collectors.protocols import permitted_listing
 from collectors.public_session import request_public
-from collectors.sources import LIMIT, archive_response, fetch
+from collectors.sources import LIMIT, archive_response
+from collectors.deadline_fetch import fetch
 from .ingestion_admission_pool import abandon_unlaunched_turn, admit_turn, finish_turn, ready_subject, wait_subject
 from .ingestion_controlled_process import run_controlled_process
 from .ingestion_discovery import reserve_inspection

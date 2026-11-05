@@ -7,7 +7,8 @@ from urllib.parse import urlsplit
 
 from collectors.authority import configured_publisher_roots
 from collectors.public_session import request_public
-from collectors.sources import archive_response, fetch, PDF_LIMIT
+from collectors.sources import archive_response, PDF_LIMIT
+from collectors.deadline_fetch import fetch
 from .ingestion_fetch import begin_fetch, complete_fetch
 from .ingestion_permissions import require_fetch_permission
 from .ingestion_record_context import evidence_context
