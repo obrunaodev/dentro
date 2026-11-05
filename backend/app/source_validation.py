@@ -18,7 +18,7 @@ from .job_queue import verify_lease
 from .pdf_text import ExtractionError, extract_pdf
 from .source_registry import SourceRegistry
 
-VALIDATOR_VERSION = 6
+VALIDATOR_VERSION = 7
 
 
 def validate_candidate(repo, source_id, lease):
@@ -66,6 +66,9 @@ def probe_source(entry, policy, coverage):
     try:
         if entry.get('reader_template') is not None:
             _probe_configured(entry, policy, coverage, result)
+        elif (entry['kind'] == 'institution' and isinstance(entry.get('definition'), dict)
+              and any(key in entry['definition']['config'] for key in ('record_reader', 'record_mapping'))):
+            _probe_configured({**entry, 'reader_template': entry['definition']}, policy, coverage, result)
         elif entry['kind'] == 'institution':
             _probe_institution(entry, policy, result)
         else:
@@ -91,9 +94,12 @@ def _probe_institution(entry, policy, result):
     url = public_https(entry['url'])
     if url is None:
         raise ValueError('Institution requires a public URL')
-    body = fetch(url, timeout=policy['request_timeout_seconds'])
+    body = fetch(url, timeout=policy['request_timeout_seconds'], permission={'roots': [url], 'exact': []})
     archive = archive_response('validation_pages', body, hashlib.sha256(body).hexdigest())
-    result['pages'].append({'url': url, 'archive_key': archive})
+    result['pages'].append({'url': url, 'sha256': hashlib.sha256(body).hexdigest(), 'archive_key': archive})
+    from .ingestion_institution_listing import acquire_institution_listing
+    if acquire_institution_listing(entry, body, policy, result, fetch):
+        return
     parser = DocumentHTML()
     parser.feed(body.decode('utf-8', errors='replace'))
     text = normalized(' '.join(parser.parts))
@@ -114,7 +120,7 @@ def _probe_institution(entry, policy, result):
     entry['proposed_definition'] = validate_source({
         'label': entry['label'], 'url': url, 'adapter': 'html', 'role': 'institution',
         'jurisdiction': entry['jurisdiction'], 'branch': entry['branch'], 'geography': entry['geography'],
-        'allowed_hosts': [urlsplit(url).hostname], 'path_prefix': '/', 'enabled': True,
+        'allowed_hosts': [urlsplit(url).hostname], 'path_prefix': urlsplit(url).path or '/', 'enabled': True,
         'config': {'include_root': True, 'include_terms': terms,
                    'exclude_terms': policy['excluded_document_terms']}})
 

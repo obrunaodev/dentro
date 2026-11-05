@@ -49,9 +49,14 @@ class ListingTree(HTMLParser):
         self.stack[-1].children.append(data)
 
 
+def _hidden(node):
+    return ('hidden' in node.attrs or node.attrs.get('aria-hidden') == 'true'
+            or re.search(r'(?:display\s*:\s*none|visibility\s*:\s*hidden)', node.attrs.get('style', ''), re.I) is not None)
+
+
 def elements(node):
     """Traverse visible content while excluding site navigation and noncontent elements."""
-    if node.tag in IGNORED or 'hidden' in node.attrs or node.attrs.get('aria-hidden') == 'true':
+    if node.tag in IGNORED or _hidden(node):
         return
     yield node
     for child in node.children:
@@ -60,7 +65,7 @@ def elements(node):
 
 
 def _text(node):
-    if node.tag in IGNORED or 'hidden' in node.attrs or node.attrs.get('aria-hidden') == 'true':
+    if node.tag in IGNORED or _hidden(node):
         return ''
     return ' '.join(' '.join(child if isinstance(child, str) else _text(child)
                              for child in node.children).split())
@@ -84,8 +89,11 @@ def _value(node, selector):
 
 def validate_record_reader(config):
     """Validate structural selectors and reject executable or ambiguous reader configuration."""
-    if not isinstance(config, dict) or set(config) - {'record', 'fields', 'link', 'self_link', 'id_attribute', 'kind', 'end', 'empty'}:
+    if not isinstance(config, dict) or set(config) - {'record', 'fields', 'link', 'self_link', 'id_attribute', 'kind', 'end', 'end_text', 'empty'}:
         raise ValueError('Invalid record reader configuration')
+    if 'end_text' in config and ('end' not in config or not isinstance(config['end_text'], str)
+            or not config['end_text'].strip() or len(config['end_text']) > 200):
+        raise ValueError('Invalid literal listing end evidence')
     if 'self_link' in config and type(config['self_link']) is not bool:
         raise ValueError('Invalid single-page record flag')
     self_link = config.get('self_link') is True
@@ -193,7 +201,11 @@ def parse_record_listing(body, source, url):
         raise ValueError('Ambiguous or unauthorized listing continuation')
     terminal = config.get('self_link') is True
     if 'end' in config:
-        terminal |= any(_matches(item, config['end']) for item in nodes)
+        from .banks import normalized
+        markers = [item for item in nodes if _matches(item, config['end'])]
+        if 'end_text' in config and any(normalized(_text(item)) != normalized(config['end_text']) for item in markers):
+            raise ValueError('Listing terminal text changed')
+        terminal |= bool(markers)
     empty = any(_matches(item, config['empty']) for item in nodes) if 'empty' in config else False
     if empty and records or terminal and next_links:
         raise ValueError('Listing terminal evidence contradicts its records or continuation')
