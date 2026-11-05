@@ -85,6 +85,7 @@ class ContainerAssertions:
             workspace = {**json.loads(row['payload']), 'status': 'registration_closed',
                          'catalog_decision': {'inclusion': 'excluded', 'stage': 'registration_closed'}}
             db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(workspace), row['id']))
+        self.assertEqual(self.scan(), 'container_requalified')
         self.assertEqual(self.scan(), 'container_complete')
         with self.repo.connection() as db:
             states = {row['url']: row['state'] for row in db.execute('SELECT url,state FROM ingestion_container_links').fetchall()}

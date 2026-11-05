@@ -206,7 +206,7 @@ class ContainerReuseAssertions:
         with self.assertRaises(RouteChanged):
             self.drain()
 
-    def test_changed_scope_after_first_turn_fences_incomplete_scan(self):
+    def test_changed_scope_after_first_turn_hands_off_incomplete_scan(self):
         context = self.completed_container()
         links = [{**link, 'title': link['title'] + ' Cargo Tecnico de TI'} for link in context['inspection']['links']]
         self.refresh(context, links)
@@ -215,8 +215,133 @@ class ContainerReuseAssertions:
             row = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (self.initial['workspace_id'],)).fetchone()
             payload = {**json.loads(row['payload']), 'status': 'registration_closed'}
             db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(payload), self.initial['workspace_id']))
-        with self.assertRaises(RouteChanged):
-            self.drain()
+        self.assertEqual(self.drain(), 3)
+
+    def pending_projection_container(self):
+        from app.ingestion_downloads import download_owned_resource
+        from app.ingestion_resource_handoffs import materialize_resource
+        from app.ingestion_extraction import reconcile_pdf
+        from app.ingestion_facts import extract_page_facts
+        from app.ingestion_projection import dispatch_workspace_projections
+        from test_ingestion_gazette import edition_pdf
+        from unittest.mock import patch
+        links = '<a href="https://storage.example.org/0.pdf">Edital de abertura</a>' + ''.join(
+            f'<a href="https://storage.example.org/{index}.pdf">Anexo {index}</a>' for index in range(1, 16))
+        links += '<a href="https://storage.example.org/homologacao.pdf">Homologacao do resultado final</a>'
+        container.ContainerAssertions.inspected(self, links)
+        first = self.queue.claim(['ingestion_container'])
+        self.assertEqual(scan_container(self.repo, first).outcome, 'container_continued')
+        with patch('app.ingestion_downloads.fetch', return_value=edition_pdf([[
+                'Homologo o resultado final do concurso publico regido pelo Edital 01/2026.']])):
+            download_owned_resource(self.repo, self.queue.claim(['ingestion_fetch']))
+        materialize_resource(self.repo, self.queue.claim(['ingestion_materialize']))
+        reconcile_pdf(self.repo, self.queue.claim(['ingestion_reconcile']))
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        self.assertEqual(len(dispatch_workspace_projections(self.repo, {self.source})), 1)
+        return first, self.queue.claim(['ingestion_project'])
+
+    def apply_pending_projection(self, job):
+        from datetime import datetime
+        from app.ingestion_projection import project_workspace
+        self.assertEqual(project_workspace(self.repo, job,
+            datetime.fromisoformat('2026-11-04T12:00:00-03:00')).outcome, 'workspace_projected')
+
+    def assert_closed_scope_handoff(self, original):
+        from app.ingestion_listing import request_record_admission
+        with transaction(self.repo) as db:
+            request_record_admission(db, self.repo, self.source, original['payload']['record_key'],
+                original['payload']['record_revision'], original['payload']['_ingestion_fence'], 'current')
+            self.assertEqual(db.execute('SELECT cursor FROM ingestion_container_scans WHERE id=?',
+                (original['payload']['scan_id'],)).fetchone()[0], 16)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_container' AND state='queued'").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ingestion_resource_grants g JOIN linked_resources r ON r.resource_key=g.resource_key WHERE r.url='https://storage.example.org/homologacao.pdf'").fetchone()[0], 0)
+        self.assertIsNone(self.queue.claim(['ingestion_admission']))
+        self.assertEqual(self.drain(), 2)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ingestion_resource_grants g JOIN linked_resources r ON r.resource_key=g.resource_key WHERE r.url='https://storage.example.org/homologacao.pdf'").fetchone()[0], 1)
+            owned = db.execute("SELECT COUNT(*) FROM ingestion_container_links l JOIN ingestion_container_contexts c ON c.scan_id=l.scan_id WHERE l.scan_id<>? AND l.state='owned'", (original['payload']['scan_id'],)).fetchone()[0]
+            self.assertEqual(owned, 1)
+
+    def test_real_projection_closure_requalifies_remaining_legal_update(self):
+        from app.worker import process_job
+        original, projection = self.pending_projection_container()
+        self.apply_pending_projection(projection)
+        job = self.queue.claim(['ingestion_container'])
+        self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'container_requalified')
+        self.assert_closed_scope_handoff(original)
+
+    def test_projection_between_preflight_and_turn_gets_atomic_handoff(self):
+        from contextlib import contextmanager
+        from unittest.mock import patch
+        original, projection = self.pending_projection_container()
+        connection = self.repo.connection
+        fired = False
+        owner = self
+
+        class ConnectionProbe:
+            def __init__(self, db):
+                self.db, self.preflight_read = db, False
+
+            def __getattr__(self, name):
+                return getattr(self.db, name)
+
+            def execute(self, sql, *args):
+                result = self.db.execute(sql, *args)
+                if sql.startswith('SELECT 1 FROM ingestion_container_contexts WHERE scan_id='):
+                    self.preflight_read = True
+                return result
+
+        @contextmanager
+        def boundary():
+            nonlocal fired
+            with connection() as db:
+                probe = ConnectionProbe(db)
+                yield probe
+            if probe.preflight_read and not fired:
+                fired = True
+                owner.apply_pending_projection(projection)
+
+        job = self.queue.claim(['ingestion_container'])
+        with patch.object(self.repo, 'connection', boundary):
+            self.assertEqual(scan_container(self.repo, job).outcome, 'container_requalified')
+        self.assertTrue(fired)
+        self.assert_closed_scope_handoff(original)
+
+    def test_unchanged_excluded_metadata_preserves_completed_decision_reuse(self):
+        context = self.completed_container(32)
+        self.refresh(context, context['inspection']['links'], {'status': 'registration_closed',
+            'catalog_decision': {'inclusion': 'excluded', 'stage': 'registration_closed'}})
+        self.assertEqual(self.drain(), 2)
+        context = evidence_context(self.repo, self.source, context['record_key'], context['record_revision'])
+        self.refresh(context, list(reversed(context['inspection']['links'])), {'catalog_decision': {
+            'inclusion': 'excluded', 'stage': 'registration_closed', 'reason': 'clock rechecked',
+            'checked_at': '2026-11-08T12:00:00Z'}})
+        self.assertEqual(self.drain(), 1)
+
+    def test_untouched_scope_a_b_a_preserves_scan_identity(self):
+        links = '<a href="https://storage.example.org/edital.pdf">Edital de abertura</a>'
+        container.ContainerAssertions.inspected(self, links)
+        first = self.queue.claim(['ingestion_container'])
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload FROM contest_workspaces WHERE id<>'workspace'").fetchone()
+            initial = json.loads(row['payload'])
+            closed = {**initial, 'status': 'registration_closed',
+                      'catalog_decision': {'inclusion': 'excluded', 'stage': 'registration_closed'}}
+            db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(closed), initial['id']))
+        self.assertEqual(scan_container(self.repo, first).outcome, 'container_requalified')
+        self.assertEqual(self.drain(), 1)
+        context = evidence_context(self.repo, self.source, first['payload']['record_key'], first['payload']['record_revision'])
+        with transaction(self.repo) as db:
+            db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(initial), initial['id']))
+            request_container_inventory(db, self.repo, context, initial, first['payload']['_ingestion_fence'])
+        resumed = self.queue.claim(['ingestion_container'])
+        self.assertIsNotNone(resumed)
+        self.assertEqual(resumed['payload']['scan_id'], first['payload']['scan_id'])
+        self.assertEqual(scan_container(self.repo, resumed).outcome, 'container_complete')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ingestion_container_links WHERE scan_id=? AND state='owned'",
+                (first['payload']['scan_id'],)).fetchone()[0], 1)
+
 
 
 class ContainerReuseSqliteTest(ContainerReuseAssertions, unittest.TestCase):
@@ -240,6 +365,29 @@ class ContainerReuseSqliteTest(ContainerReuseAssertions, unittest.TestCase):
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_container_scans').fetchone()[0], 1)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_container_contexts').fetchone()[0], 0)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_container_links').fetchone()[0], 16)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_container'").fetchone()[0], 1)
+
+
+    def test_signed_scope_handoff_ack_failure_rolls_back_new_policy_work(self):
+        import sqlite3
+        links = ''.join(f'<a href="https://storage.example.org/{index}.pdf">Anexo {index}</a>' for index in range(17))
+        container.ContainerAssertions.inspected(self, links)
+        first = self.queue.claim(['ingestion_container'])
+        scan_container(self.repo, first)
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload FROM contest_workspaces WHERE id<>'workspace'").fetchone()
+            item = json.loads(row['payload'])
+            item.update(status='registration_closed')
+            db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(item), item['id']))
+            db.execute("""CREATE TRIGGER fail_signed_handoff BEFORE UPDATE ON worker_jobs
+                WHEN OLD.kind='ingestion_container' AND NEW.state='succeeded'
+                BEGIN SELECT RAISE(ABORT, 'injected signed handoff acknowledgement failure'); END""")
+        with self.assertRaisesRegex(sqlite3.IntegrityError, 'injected signed handoff acknowledgement failure'):
+            scan_container(self.repo, self.queue.claim(['ingestion_container']))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_container_scans').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_container_contexts').fetchone()[0], 1)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_container_links').fetchone()[0], 16)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_container'").fetchone()[0], 1)
 

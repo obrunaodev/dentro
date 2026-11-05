@@ -70,7 +70,9 @@ def scan_container(repo, job):
         return upgraded
     for _ in range(16):
         with transaction(repo) as db:
-            row, payload = _scan_state(db, job, context)
+            row, payload = _scan_state(db, repo, job, context)
+            if row is None:
+                return Acknowledged('container_requalified')
             fingerprint = container_signature(context, payload)
             prepare_link_reuse(db, context, payload, row, fingerprint)
             cursor = next_unseen_ordinal(db, row['id'], row['cursor'], len(inspected['links']))
@@ -84,7 +86,9 @@ def scan_container(repo, job):
                        (cursor, int(time.time()), row['id']))
             verify_lease(db, job)
     with transaction(repo) as db:
-        row, _ = _scan_state(db, job, context)
+        row, _ = _scan_state(db, repo, job, context)
+        if row is None:
+            return Acknowledged('container_requalified')
         cursor = row['cursor']
         complete = cursor == len(inspected['links'])
         db.execute('UPDATE ingestion_container_scans SET cursor=?,state=?,updated_at=? WHERE id=?',
@@ -102,15 +106,19 @@ def _handoff_unqualified_scan(repo, job, context):
     if marker is not None:
         return None
     with transaction(repo) as db:
-        row, workspace = _scan_state(db, job, context, allow_unqualified=True)
-        verify_lease(db, job)
-        request_container_inventory(db, repo, context, workspace, job['payload']['_ingestion_fence'])
-        db.execute('''UPDATE worker_jobs SET state='succeeded',lease_token=NULL,lease_until=NULL,updated_at=?
-            WHERE id=?''', (int(time.time()), job['id']))
+        row, workspace = _scan_state(db, repo, job, context, allow_unqualified=True)
+        _redirect_scan(db, repo, job, context, workspace)
     return Acknowledged('container_requalified')
 
 
-def _scan_state(db, job, context, allow_unqualified=False):
+def _redirect_scan(db, repo, job, context, workspace):
+    verify_lease(db, job)
+    request_container_inventory(db, repo, context, workspace, job['payload']['_ingestion_fence'])
+    db.execute('''UPDATE worker_jobs SET state='succeeded',lease_token=NULL,lease_until=NULL,updated_at=?
+        WHERE id=?''', (int(time.time()), job['id']))
+
+
+def _scan_state(db, repo, job, context, allow_unqualified=False):
     guard_routes(db, job['kind'], job['payload'])
     require_record_context(db, context)
     row = db.execute('SELECT * FROM ingestion_container_scans WHERE id=?', (job['payload']['scan_id'],)).fetchone()
@@ -125,13 +133,10 @@ def _scan_state(db, job, context, allow_unqualified=False):
         return row, payload
     marker = db.execute('SELECT fingerprint,prepared FROM ingestion_container_contexts WHERE scan_id=?', (row['id'],)).fetchone()
     signature = container_signature(context, payload)
-    if marker is not None and marker['fingerprint'] != signature and not marker['prepared'] and row['cursor'] == 0:
-        # No decisions exist yet, so the first turn can adopt a newly closed workspace's stricter scope.
-        db.execute('''UPDATE ingestion_container_contexts SET fingerprint=?,generation=(
-            SELECT COALESCE(MAX(generation),0)+1 FROM ingestion_container_contexts WHERE fingerprint=?)
-            WHERE scan_id=?''', (signature, signature, row['id']))
-    elif marker is None or marker['fingerprint'] != signature:
-        raise RouteChanged('Container relationship scope changed before processing')
+    if marker is None or marker['fingerprint'] != signature:
+        # Keep the old scan's identity and decisions intact; the child is qualified for today's scope.
+        _redirect_scan(db, repo, job, context, payload)
+        return None, payload
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
     row = db.execute('SELECT * FROM ingestion_container_scans WHERE id=?' + suffix, (row['id'],)).fetchone()
     return row, payload

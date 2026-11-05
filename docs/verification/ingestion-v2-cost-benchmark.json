@@ -100,7 +100,8 @@
     "observation": "32 unchanged contextual links plus one new link take three processing turns after both a raw-only page change and a record revision; desired maximum is one turn. Current grants must retain the new evidence digest and record revision.",
     "status": "Implemented and verified on SQLite and PostgreSQL.",
     "after": "One turn for the new link after raw-only HTML change; one turn after the next record revision with no new links. Every retained grant references the current inspection digest, ordinal and record revision.",
-    "verification": "Ran 43 tests in 51.752s \u2014 OK (SQLite and PostgreSQL container reuse, existing container and incremental regression, including atomic pre-schema-32 handoff and stable metadata).",
-    "upgrade": "An unqualified partial scan retains its forensic decisions and attempts while an atomic handoff queues one independently qualified schema-32 scan; an injected acknowledgement failure rolls back the handoff."
+    "verification": "Ran 52 tests in 58.355s \u2014 OK (SQLite and PostgreSQL container reuse, existing container and incremental regression, including pre-schema-32 handoff, real projection closure, per-turn races, stable metadata and A\u2192B\u2192A scope identity).",
+    "upgrade": "An unqualified partial scan retains its forensic decisions and attempts while an atomic handoff queues one independently qualified schema-32 scan; an injected acknowledgement failure rolls back the handoff.",
+    "signed_scope_handoff": "A changed processing scope queues a deterministic qualified child and acknowledges its predecessor atomically at every processing turn and final checkpoint. Existing decisions and fingerprints are preserved. Actual PDF facts/projected finalization no longer strands the seventeenth legal-update link."
   }
 }
