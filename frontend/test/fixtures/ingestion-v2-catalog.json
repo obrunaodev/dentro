@@ -1,0 +1,686 @@
+{
+  "items": [
+    {
+      "catalog_age": {
+        "basis": "verified_original_record",
+        "date_precision": "day",
+        "evidence": {
+          "employer": {
+            "authority_fingerprint": "47329d69f8ed8b6c942c7b62fcf849e1b17784ac59f93f3dc57ed3bac80e51da",
+            "authority_sources": [
+              "publisher_fixture"
+            ],
+            "name": "Instituto de Pesquisa",
+            "organization_id": "organization:fb81c20ae6eb7a49753bdcf53221948be1d41c95e8c74445e2ea020756927faa",
+            "registry_id": "publisher_fixture",
+            "scope": {
+              "branch": "executive",
+              "geography": {
+                "jurisdiction": "state",
+                "municipality_id": null,
+                "state": "AA"
+              },
+              "jurisdiction": "state",
+              "kind": "institution"
+            }
+          },
+          "record_key": "cef4c3ce21abc8fbfcaf0c2c8c3f5884054cca3cf8d27c8da1798365287553b3",
+          "record_revision": 1,
+          "registry_id": "publisher_fixture",
+          "source_id": "source_be15bd2b9571a8a0c0c432a2"
+        },
+        "publication_date": "2026-10-01",
+        "publication_year": 2026,
+        "reason": "within_window",
+        "within_window": true
+      },
+      "category": "confirmed",
+      "details": {
+        "branch": "executive",
+        "geography": {
+          "jurisdiction": "state",
+          "municipality_id": null,
+          "state": "AA"
+        },
+        "identity_evidence": {
+          "employer": {
+            "authority_fingerprint": "47329d69f8ed8b6c942c7b62fcf849e1b17784ac59f93f3dc57ed3bac80e51da",
+            "authority_sources": [
+              "publisher_fixture"
+            ],
+            "name": "Instituto de Pesquisa",
+            "organization_id": "organization:fb81c20ae6eb7a49753bdcf53221948be1d41c95e8c74445e2ea020756927faa",
+            "registry_id": "publisher_fixture",
+            "scope": {
+              "branch": "executive",
+              "geography": {
+                "jurisdiction": "state",
+                "municipality_id": null,
+                "state": "AA"
+              },
+              "jurisdiction": "state",
+              "kind": "institution"
+            }
+          },
+          "record_key": "cef4c3ce21abc8fbfcaf0c2c8c3f5884054cca3cf8d27c8da1798365287553b3",
+          "record_revision": 1,
+          "registry_id": "publisher_fixture",
+          "source_id": "source_be15bd2b9571a8a0c0c432a2"
+        },
+        "ingestion_version": 2,
+        "institution_id": "organization:fb81c20ae6eb7a49753bdcf53221948be1d41c95e8c74445e2ea020756927faa",
+        "it_roles": [
+          {
+            "page": 1,
+            "passage": "Cargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+            "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+            "source_url": "https://files.example.org/open.pdf",
+            "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+            "title": "Analista de informatica",
+            "unit_key": "whole"
+          }
+        ],
+        "notice_id": "1/2026",
+        "original_published_at": "2026-10-01",
+        "scope_basis": "verified_institution",
+        "workspace_id": "discovered-6282407df292163b7e901b43"
+      },
+      "evidence": {
+        "currentness": [
+          {
+            "page": 1,
+            "passage": "Concurso publico. Instituto de Pesquisa. Edital 01/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+            "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+            "source_url": "https://files.example.org/open.pdf",
+            "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+            "unit_key": "whole"
+          },
+          {
+            "page": 1,
+            "passage": "Concurso publico. Instituto de Pesquisa. Edital 01/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+            "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+            "source_url": "https://files.example.org/open.pdf",
+            "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+            "unit_key": "whole"
+          }
+        ]
+      },
+      "history": [],
+      "id": "discovered-6282407df292163b7e901b43",
+      "institution": "Instituto de Pesquisa",
+      "jurisdiction": "state",
+      "lifecycle": {
+        "as_of": "2026-11-05",
+        "basis": "official_registration_dates",
+        "cancellation_confirmed": false,
+        "conflicts": [],
+        "decision": {
+          "inclusion": "active",
+          "stage": "registration_open",
+          "reason": "eligible_current_it_role",
+          "unknown_fields": [],
+          "role_ids": [
+            "role-d7544afc65cdfb6d525f1d211e2dc0825ced60f9cfea3a97c1c5ad294e4cd355"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "passage": "Concurso publico. Instituto de Pesquisa. Edital 01/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+              "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+              "source_url": "https://files.example.org/open.pdf",
+              "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+              "unit_key": "whole"
+            },
+            {
+              "page": 1,
+              "passage": "Concurso publico. Instituto de Pesquisa. Edital 01/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+              "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+              "source_url": "https://files.example.org/open.pdf",
+              "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+              "unit_key": "whole"
+            }
+          ],
+          "profile_analysis_allowed": true
+        },
+        "events": [
+          {
+            "effective_at": null,
+            "evidence": [
+              {
+                "page": 1,
+                "passage": "Concurso publico. Instituto de Pesquisa. Edital 01/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+                "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+                "source_url": "https://files.example.org/open.pdf",
+                "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+                "unit_key": "whole"
+              }
+            ],
+            "published_at": "2026-11-04",
+            "scope": "all",
+            "subjects": [],
+            "type": "registration_opening",
+            "value": "2026-11-02T00:00:00-03:00"
+          },
+          {
+            "effective_at": null,
+            "evidence": [
+              {
+                "page": 1,
+                "passage": "Concurso publico. Instituto de Pesquisa. Edital 01/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+                "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+                "source_url": "https://files.example.org/open.pdf",
+                "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+                "unit_key": "whole"
+              }
+            ],
+            "published_at": "2026-11-04",
+            "scope": "all",
+            "subjects": [],
+            "type": "registration_deadline",
+            "value": "2026-11-20T23:59:59-03:00"
+          }
+        ],
+        "evidence": {
+          "registration_opening": [
+            {
+              "page": 1,
+              "passage": "Concurso publico. Instituto de Pesquisa. Edital 01/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+              "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+              "source_url": "https://files.example.org/open.pdf",
+              "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+              "unit_key": "whole"
+            }
+          ],
+          "registration_deadline": [
+            {
+              "page": 1,
+              "passage": "Concurso publico. Instituto de Pesquisa. Edital 01/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+              "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+              "source_url": "https://files.example.org/open.pdf",
+              "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+              "unit_key": "whole"
+            }
+          ],
+          "exam_schedule": [],
+          "exam_completion": [],
+          "finalization": []
+        },
+        "exam_date": null,
+        "exam_dates": [],
+        "finalization_confirmed": false,
+        "ingestion_version": 2,
+        "interruption_evidence": [],
+        "registration_closes_at": "2026-11-20T23:59:59-03:00",
+        "registration_not_started": false,
+        "registration_opens_at": "2026-11-02T00:00:00-03:00",
+        "roles": [
+          {
+            "block_id": null,
+            "evidence": {
+              "is_it": [
+                {
+                  "page": 1,
+                  "passage": "Cargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+                  "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+                  "source_url": "https://files.example.org/open.pdf",
+                  "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+                  "unit_key": "whole"
+                }
+              ],
+              "regime": [
+                {
+                  "page": 1,
+                  "passage": "Cargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+                  "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+                  "source_url": "https://files.example.org/open.pdf",
+                  "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+                  "unit_key": "whole"
+                }
+              ],
+              "title": [
+                {
+                  "page": 1,
+                  "passage": "Cargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+                  "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+                  "source_url": "https://files.example.org/open.pdf",
+                  "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+                  "unit_key": "whole"
+                }
+              ],
+              "workplaces": [
+                {
+                  "page": 1,
+                  "passage": "Cargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+                  "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+                  "source_url": "https://files.example.org/open.pdf",
+                  "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+                  "unit_key": "whole"
+                }
+              ]
+            },
+            "id": "role-d7544afc65cdfb6d525f1d211e2dc0825ced60f9cfea3a97c1c5ad294e4cd355",
+            "is_it": true,
+            "regime": "statutory",
+            "title": "Analista de informatica",
+            "workplaces": [
+              {
+                "basis": "explicit_role_workplace",
+                "state": "AA"
+              }
+            ]
+          }
+        ],
+        "schedule_interrupted": false,
+        "stage": "registration_open",
+        "unknown_fields": [],
+        "workspace": {
+          "identity_state": "confirmed",
+          "institution_id": "organization:fb81c20ae6eb7a49753bdcf53221948be1d41c95e8c74445e2ea020756927faa",
+          "kind": "edition",
+          "original_published_at": "2026-10-01",
+          "scope_verified": true
+        }
+      },
+      "observation_id": 10,
+      "regime": "statutory",
+      "registration_deadline": "2026-11-20",
+      "requires_review": false,
+      "revision": 2,
+      "role_status": "confirmed_it",
+      "selection_kind": "concurso",
+      "source_checked_at": "2026-11-05T17:33:44.460334+00:00",
+      "source_location": {},
+      "source_published_at": "2026-11-04",
+      "source_url": "https://publisher.example.org/journal/concurso/open",
+      "status": "published",
+      "title": "Concurso público — Edital 01/2026",
+      "verification": "automatic_evidence",
+      "workplace": "AA",
+      "profile_analysis_allowed": true,
+      "location_unconfirmed": false,
+      "branch_unconfirmed": false,
+      "catalog_eligibility": {
+        "cancelled": false,
+        "eligible": true,
+        "reason": "eligible_current_it_role",
+        "stage": "registration_open",
+        "as_of": "2026-11-05",
+        "evidence": {
+          "registration_opening": [
+            {
+              "page": 1,
+              "passage": "Concurso publico. Instituto de Pesquisa. Edital 01/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+              "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+              "source_url": "https://files.example.org/open.pdf",
+              "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+              "unit_key": "whole"
+            }
+          ],
+          "registration_deadline": [
+            {
+              "page": 1,
+              "passage": "Concurso publico. Instituto de Pesquisa. Edital 01/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 02/11/2026 a 20/11/2026.",
+              "sha256": "b6579a97f9db75bbaa13b526e0eb6b0ea9e4b3a4152a77e8ac25ef0eabfa765a",
+              "source_url": "https://files.example.org/open.pdf",
+              "text_sha256": "fc5e7bbe7e39af82bd34e47c34fd51f25766454db6e1a919e7f4c3f07f41c351",
+              "unit_key": "whole"
+            }
+          ],
+          "exam_schedule": [],
+          "exam_completion": [],
+          "finalization": []
+        },
+        "interruption_evidence": []
+      },
+      "followed": false
+    },
+    {
+      "catalog_age": {
+        "basis": "verified_original_record",
+        "date_precision": "day",
+        "evidence": {
+          "employer": {
+            "authority_fingerprint": "47329d69f8ed8b6c942c7b62fcf849e1b17784ac59f93f3dc57ed3bac80e51da",
+            "authority_sources": [
+              "publisher_fixture"
+            ],
+            "name": "Instituto de Pesquisa",
+            "organization_id": "organization:fb81c20ae6eb7a49753bdcf53221948be1d41c95e8c74445e2ea020756927faa",
+            "registry_id": "publisher_fixture",
+            "scope": {
+              "branch": "executive",
+              "geography": {
+                "jurisdiction": "state",
+                "municipality_id": null,
+                "state": "AA"
+              },
+              "jurisdiction": "state",
+              "kind": "institution"
+            }
+          },
+          "record_key": "7f8251c4d5a6880cfd458e2675e849d3fcde9dc220a49c53d00b3bcd807a0c79",
+          "record_revision": 1,
+          "registry_id": "publisher_fixture",
+          "source_id": "source_be15bd2b9571a8a0c0c432a2"
+        },
+        "publication_date": "2026-10-01",
+        "publication_year": 2026,
+        "reason": "within_window",
+        "within_window": true
+      },
+      "category": "confirmed",
+      "details": {
+        "branch": "executive",
+        "geography": {
+          "jurisdiction": "state",
+          "municipality_id": null,
+          "state": "AA"
+        },
+        "identity_evidence": {
+          "employer": {
+            "authority_fingerprint": "47329d69f8ed8b6c942c7b62fcf849e1b17784ac59f93f3dc57ed3bac80e51da",
+            "authority_sources": [
+              "publisher_fixture"
+            ],
+            "name": "Instituto de Pesquisa",
+            "organization_id": "organization:fb81c20ae6eb7a49753bdcf53221948be1d41c95e8c74445e2ea020756927faa",
+            "registry_id": "publisher_fixture",
+            "scope": {
+              "branch": "executive",
+              "geography": {
+                "jurisdiction": "state",
+                "municipality_id": null,
+                "state": "AA"
+              },
+              "jurisdiction": "state",
+              "kind": "institution"
+            }
+          },
+          "record_key": "7f8251c4d5a6880cfd458e2675e849d3fcde9dc220a49c53d00b3bcd807a0c79",
+          "record_revision": 1,
+          "registry_id": "publisher_fixture",
+          "source_id": "source_be15bd2b9571a8a0c0c432a2"
+        },
+        "ingestion_version": 2,
+        "institution_id": "organization:fb81c20ae6eb7a49753bdcf53221948be1d41c95e8c74445e2ea020756927faa",
+        "it_roles": [
+          {
+            "page": 1,
+            "passage": "Cargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+            "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+            "source_url": "https://files.example.org/upcoming.pdf",
+            "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+            "title": "Analista de informatica",
+            "unit_key": "whole"
+          }
+        ],
+        "notice_id": "2/2026",
+        "original_published_at": "2026-10-01",
+        "scope_basis": "verified_institution",
+        "workspace_id": "discovered-d9472de60faaa03a216fd7d0"
+      },
+      "evidence": {
+        "currentness": [
+          {
+            "page": 1,
+            "passage": "Concurso publico. Instituto de Pesquisa. Edital 02/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+            "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+            "source_url": "https://files.example.org/upcoming.pdf",
+            "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+            "unit_key": "whole"
+          },
+          {
+            "page": 1,
+            "passage": "Concurso publico. Instituto de Pesquisa. Edital 02/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+            "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+            "source_url": "https://files.example.org/upcoming.pdf",
+            "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+            "unit_key": "whole"
+          }
+        ]
+      },
+      "history": [],
+      "id": "discovered-d9472de60faaa03a216fd7d0",
+      "institution": "Instituto de Pesquisa",
+      "jurisdiction": "state",
+      "lifecycle": {
+        "as_of": "2026-11-05",
+        "basis": "official_opening_notice",
+        "cancellation_confirmed": false,
+        "conflicts": [],
+        "decision": {
+          "inclusion": "active",
+          "stage": "published",
+          "reason": "eligible_current_it_role",
+          "unknown_fields": [],
+          "role_ids": [
+            "role-d7544afc65cdfb6d525f1d211e2dc0825ced60f9cfea3a97c1c5ad294e4cd355"
+          ],
+          "evidence": [
+            {
+              "page": 1,
+              "passage": "Concurso publico. Instituto de Pesquisa. Edital 02/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+              "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+              "source_url": "https://files.example.org/upcoming.pdf",
+              "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+              "unit_key": "whole"
+            },
+            {
+              "page": 1,
+              "passage": "Concurso publico. Instituto de Pesquisa. Edital 02/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+              "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+              "source_url": "https://files.example.org/upcoming.pdf",
+              "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+              "unit_key": "whole"
+            }
+          ],
+          "profile_analysis_allowed": true
+        },
+        "events": [
+          {
+            "effective_at": null,
+            "evidence": [
+              {
+                "page": 1,
+                "passage": "Concurso publico. Instituto de Pesquisa. Edital 02/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+                "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+                "source_url": "https://files.example.org/upcoming.pdf",
+                "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+                "unit_key": "whole"
+              }
+            ],
+            "published_at": "2026-11-04",
+            "scope": "all",
+            "subjects": [],
+            "type": "registration_opening",
+            "value": "2026-11-10T00:00:00-03:00"
+          },
+          {
+            "effective_at": null,
+            "evidence": [
+              {
+                "page": 1,
+                "passage": "Concurso publico. Instituto de Pesquisa. Edital 02/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+                "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+                "source_url": "https://files.example.org/upcoming.pdf",
+                "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+                "unit_key": "whole"
+              }
+            ],
+            "published_at": "2026-11-04",
+            "scope": "all",
+            "subjects": [],
+            "type": "registration_deadline",
+            "value": "2026-11-20T23:59:59-03:00"
+          }
+        ],
+        "evidence": {
+          "registration_opening": [
+            {
+              "page": 1,
+              "passage": "Concurso publico. Instituto de Pesquisa. Edital 02/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+              "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+              "source_url": "https://files.example.org/upcoming.pdf",
+              "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+              "unit_key": "whole"
+            }
+          ],
+          "registration_deadline": [
+            {
+              "page": 1,
+              "passage": "Concurso publico. Instituto de Pesquisa. Edital 02/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+              "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+              "source_url": "https://files.example.org/upcoming.pdf",
+              "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+              "unit_key": "whole"
+            }
+          ],
+          "exam_schedule": [],
+          "exam_completion": [],
+          "finalization": []
+        },
+        "exam_date": null,
+        "exam_dates": [],
+        "finalization_confirmed": false,
+        "ingestion_version": 2,
+        "interruption_evidence": [],
+        "registration_closes_at": "2026-11-20T23:59:59-03:00",
+        "registration_not_started": true,
+        "registration_opens_at": "2026-11-10T00:00:00-03:00",
+        "roles": [
+          {
+            "block_id": null,
+            "evidence": {
+              "is_it": [
+                {
+                  "page": 1,
+                  "passage": "Cargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+                  "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+                  "source_url": "https://files.example.org/upcoming.pdf",
+                  "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+                  "unit_key": "whole"
+                }
+              ],
+              "regime": [
+                {
+                  "page": 1,
+                  "passage": "Cargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+                  "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+                  "source_url": "https://files.example.org/upcoming.pdf",
+                  "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+                  "unit_key": "whole"
+                }
+              ],
+              "title": [
+                {
+                  "page": 1,
+                  "passage": "Cargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+                  "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+                  "source_url": "https://files.example.org/upcoming.pdf",
+                  "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+                  "unit_key": "whole"
+                }
+              ],
+              "workplaces": [
+                {
+                  "page": 1,
+                  "passage": "Cargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+                  "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+                  "source_url": "https://files.example.org/upcoming.pdf",
+                  "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+                  "unit_key": "whole"
+                }
+              ]
+            },
+            "id": "role-d7544afc65cdfb6d525f1d211e2dc0825ced60f9cfea3a97c1c5ad294e4cd355",
+            "is_it": true,
+            "regime": "statutory",
+            "title": "Analista de informatica",
+            "workplaces": [
+              {
+                "basis": "explicit_role_workplace",
+                "state": "AA"
+              }
+            ]
+          }
+        ],
+        "schedule_interrupted": false,
+        "stage": "published",
+        "unknown_fields": [],
+        "workspace": {
+          "identity_state": "confirmed",
+          "institution_id": "organization:fb81c20ae6eb7a49753bdcf53221948be1d41c95e8c74445e2ea020756927faa",
+          "kind": "edition",
+          "original_published_at": "2026-10-01",
+          "scope_verified": true
+        }
+      },
+      "observation_id": 9,
+      "regime": "statutory",
+      "registration_deadline": "2026-11-20",
+      "requires_review": false,
+      "revision": 1,
+      "role_status": "confirmed_it",
+      "selection_kind": "concurso",
+      "source_checked_at": "2026-11-05T17:33:44.460334+00:00",
+      "source_location": {},
+      "source_published_at": "2026-11-04",
+      "source_url": "https://publisher.example.org/journal/concurso/upcoming",
+      "status": "published",
+      "title": "Concurso público — Edital 02/2026",
+      "verification": "automatic_evidence",
+      "workplace": "AA",
+      "profile_analysis_allowed": true,
+      "location_unconfirmed": false,
+      "branch_unconfirmed": false,
+      "catalog_eligibility": {
+        "cancelled": false,
+        "eligible": true,
+        "reason": "eligible_current_it_role",
+        "stage": "published",
+        "as_of": "2026-11-05",
+        "evidence": {
+          "registration_opening": [
+            {
+              "page": 1,
+              "passage": "Concurso publico. Instituto de Pesquisa. Edital 02/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+              "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+              "source_url": "https://files.example.org/upcoming.pdf",
+              "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+              "unit_key": "whole"
+            }
+          ],
+          "registration_deadline": [
+            {
+              "page": 1,
+              "passage": "Concurso publico. Instituto de Pesquisa. Edital 02/2026.\nQuadro de cargos e vagas.\nCargo: Analista de informatica\nRegime estatutario.\nLocal de trabalho: AA.\nAs inscricoes para todos os cargos serao realizadas no periodo de 10/11/2026 a 20/11/2026.",
+              "sha256": "d4665657b69291ba07625951ef0b78656d932bfd3b0266f2cb1c306a55edefbd",
+              "source_url": "https://files.example.org/upcoming.pdf",
+              "text_sha256": "b912e25a1d662c408439bfcb080f3d7f131d7270eeda6a620945c258b1ee9940",
+              "unit_key": "whole"
+            }
+          ],
+          "exam_schedule": [],
+          "exam_completion": [],
+          "finalization": []
+        },
+        "interruption_evidence": []
+      },
+      "followed": false
+    }
+  ],
+  "catalog_window": {
+    "years": 5,
+    "from_date": "2021-11-05",
+    "as_of": "2026-11-05"
+  },
+  "last_published_at": "2026-11-05T17:33:45.825454+00:00",
+  "content_sha256": "51cf02b45cb5abaa4a06254043dff6742958a8a444188e1a46567011b30fea58",
+  "snapshot_id": "56d0737a435470beb81c75fb",
+  "previous_snapshot_id": null,
+  "item_count": 2,
+  "snapshot_file": "catalog.56d0737a435470beb81c75fb.json",
+  "regions_configured": true,
+  "view": "active",
+  "catalog_revision": "ce33835fc0ad769f4a328210868ed6049bc40c71dfa6746bfae9395c93e62efd"
+}

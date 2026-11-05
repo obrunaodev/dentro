@@ -19,6 +19,31 @@ export interface ContestLifecycle {
   conflicts?: string[];
 }
 
+export interface LegacyNoticeDetails {
+  ingestion_version?: undefined;
+  processing_coverage?: { status: 'complete' | 'partial'; accepted_pages: number; total_pages: number };
+  branch?: GovernmentBranch;
+  geography?: { jurisdiction?: RegionalScope; state?: string | null; state_code?: string | null; municipality_id?: string | null };
+  notice_id?: string | null; notice_url?: string; notice_sha256?: string | null;
+  banca?: { name: string; source_url: string; page: number | string | null; passage: string } | null;
+  it_roles?: { title: string; source_url: string; page: number | string | null; passage: string }[];
+  diary_origin?: { source?: string; act_url?: string; edition_url?: string; published_at?: string; page?: number | string } | null;
+}
+
+/** A public document passage retained with its immutable byte and text identities. */
+export interface IngestionV2RoleCitation {
+  title: string; source_url: string; page: number; passage: string;
+  sha256: string; text_sha256: string; unit_key: string;
+}
+
+/** Evidence references remain explicit when the opening document or banca is unknown. */
+export interface IngestionV2NoticeDetails extends Omit<LegacyNoticeDetails, 'ingestion_version' | 'notice_id' | 'notice_url' | 'it_roles'> {
+  ingestion_version: 2; workspace_id: string; institution_id: string | null;
+  notice_id: string | null; notice_url?: string | null; original_published_at: string | null;
+  identity_evidence: { source_id: string; registry_id: string; record_key: string; record_revision: number };
+  it_roles: IngestionV2RoleCitation[];
+}
+
 export interface CatalogItem {
   catalog_included?: boolean;
   catalog_pending?: boolean;
@@ -46,15 +71,7 @@ export interface CatalogItem {
   category?: string;
   search_aliases?: string[];
   lifecycle?: ContestLifecycle;
-  details?: {
-    processing_coverage?: { status: 'complete' | 'partial'; accepted_pages: number; total_pages: number };
-    branch?: GovernmentBranch;
-    geography?: { jurisdiction?: RegionalScope; state?: string | null; state_code?: string | null; municipality_id?: string | null };
-    notice_id?: string | null; notice_url?: string; notice_sha256?: string | null;
-    banca?: { name: string; source_url: string; page: number | string | null; passage: string } | null;
-    it_roles?: { title: string; source_url: string; page: number | string | null; passage: string }[];
-    diary_origin?: { source?: string; act_url?: string; edition_url?: string; published_at?: string; page?: number | string } | null;
-  } | null;
+  details?: LegacyNoticeDetails | IngestionV2NoticeDetails | null;
 }
 
 export interface Discovery {
@@ -265,7 +282,10 @@ function validateCatalog(value: unknown): Catalog {
     if (item.history !== undefined && (!Array.isArray(item.history) || item.history.some(entry =>
       !entry || typeof entry !== 'object' || !['title', 'status', 'source_url', 'recorded_at'].every(key => typeof entry[key] === 'string') ||
       !(entry.registration_deadline === null || typeof entry.registration_deadline === 'string')))) throw new Error('Histórico inválido.');
-    if (item.details !== undefined && item.details !== null) validateNoticeDetails(item.details);
+    if (item.details !== undefined && item.details !== null) {
+      validateNoticeDetails(item.details, item.id as string);
+      if ((item.details as Record<string, unknown>).ingestion_version === 2 && !validV2Source(item.source_url)) throw new Error('Evidência de ingestão inválida.');
+    }
     if (item.search_aliases !== undefined && (!Array.isArray(item.search_aliases) || item.search_aliases.some(alias => typeof alias !== 'string'))) throw new Error('Siglas de busca inválidas.');
     if (item.lifecycle !== undefined) validateLifecycle(item.lifecycle);
   }
@@ -317,12 +337,16 @@ function validateProcessingCoverage(value: unknown): void {
   }
 }
 
-function validateNoticeDetails(value: unknown): void {
+function validateNoticeDetails(value: unknown, itemId: string): void {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Evidência do edital inválida.');
   const details = value as Record<string, unknown>;
   if (details.branch !== undefined && !['executive', 'legislative', 'judiciary', 'independent'].includes(String(details.branch))) throw new Error('Poder do concurso inválido.');
   if (details.geography !== undefined) validateGeographicEvidence(details.geography);
   if (details.processing_coverage !== undefined) validateProcessingCoverage(details.processing_coverage);
+  if (details.ingestion_version !== undefined) {
+    validateV2NoticeDetails(details, itemId);
+    return;
+  }
   // Regional classification also exists before an opening notice has been published.
   if (!['notice_id', 'notice_url', 'notice_sha256', 'banca', 'it_roles', 'diary_origin'].some(field => field in details)) return;
   if (!(details.notice_id === null || typeof details.notice_id === 'string') || !validSource(details.notice_url) ||
@@ -334,6 +358,44 @@ function validateNoticeDetails(value: unknown): void {
   if (details.diary_origin !== null && (!details.diary_origin || typeof details.diary_origin !== 'object')) throw new Error('Origem no diário inválida.');
   const origin = details.diary_origin as Record<string, unknown> | null;
   if (origin?.act_url !== undefined && !validSource(origin.act_url)) throw new Error('Origem no diário inválida.');
+}
+
+function validV2Source(value: unknown): boolean {
+  if (!validSource(value)) return false;
+  const url = new URL(value as string);
+  return url.protocol === 'https:' && !url.username && !url.password;
+}
+
+function validEvidenceIdentifier(value: unknown): boolean {
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= 240;
+}
+
+function validateV2NoticeDetails(details: Record<string, unknown>, itemId: string): void {
+  const identity = details.identity_evidence as Record<string, unknown> | null;
+  if (details.ingestion_version !== 2 || details.workspace_id !== itemId || !validEvidenceIdentifier(details.workspace_id) ||
+      !(details.notice_id === null || typeof details.notice_id === 'string' && /^\d+\/(?:19|20)\d{2}$/.test(details.notice_id)) ||
+      !(details.institution_id === null || validEvidenceIdentifier(details.institution_id)) ||
+      !(details.original_published_at === null || typeof details.original_published_at === 'string' && Number.isFinite(Date.parse(details.original_published_at))) ||
+      !identity || typeof identity !== 'object' || Array.isArray(identity) ||
+      !['source_id', 'registry_id', 'record_key'].every(key => validEvidenceIdentifier(identity[key])) ||
+      !Number.isSafeInteger(identity.record_revision) || (identity.record_revision as number) < 1 ||
+      !Array.isArray(details.it_roles) || details.it_roles.length > 10000 || details.it_roles.some(role =>
+        !role || typeof role !== 'object' || Array.isArray(role) ||
+        typeof role.title !== 'string' || !role.title.trim() || typeof role.passage !== 'string' || !role.passage.trim() ||
+        !validV2Source(role.source_url) || !Number.isSafeInteger(role.page) || role.page < 1 ||
+        !validEvidenceIdentifier(role.unit_key) || !['sha256', 'text_sha256'].every(key =>
+          typeof role[key] === 'string' && /^[a-f0-9]{64}$/.test(role[key])))) throw new Error('Evidência de ingestão inválida.');
+  if (details.notice_url !== undefined && details.notice_url !== null && !validV2Source(details.notice_url)) throw new Error('Evidência do edital inválida.');
+  if (details.banca !== undefined && details.banca !== null) {
+    const banca = details.banca as Record<string, unknown>;
+    if (!banca || typeof banca !== 'object' || Array.isArray(banca) || typeof banca.name !== 'string' ||
+        !banca.name.trim() || !validV2Source(banca.source_url)) throw new Error('Banca inválida.');
+  }
+  if (details.diary_origin !== undefined && details.diary_origin !== null) {
+    const origin = details.diary_origin as Record<string, unknown>;
+    if (!origin || typeof origin !== 'object' || Array.isArray(origin) ||
+        ['act_url', 'edition_url'].some(key => origin[key] !== undefined && !validV2Source(origin[key]))) throw new Error('Origem no diário inválida.');
+  }
 }
 
 function validateGeographicEvidence(value: unknown): void {
