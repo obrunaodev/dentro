@@ -255,7 +255,7 @@ class DeploymentTest(unittest.TestCase):
         self.write('dependency-images.private.json', bases)
         release, digest = self.make_tested_release()
         self.write('plan.json', {'manifest_sha256': digest})
-        with patch.object(deploy, 'run') as io, patch.object(deploy, 'output', side_effect=lambda args: json.dumps([{'Id': next(value for value in bases.values() if value.endswith(args[-1].split(':')[-1]))}])):
+        with patch.object(deploy, 'run') as io, patch.object(deploy, 'output', side_effect=lambda args: json.dumps([{'Id': next(value for value in bases.values() if value.endswith(args[-1].split(':')[-1])), 'Config': {'User': '10001:10001' if 'browser' in args[-1] else ''}}])):
             deploy.build(self.root, release, REVISION)
         commands = [call.args[0] for call in io.call_args_list]
         self.assertEqual(sum(cmd[:3] == ['docker', 'image', 'tag'] for cmd in commands), 3)
@@ -265,14 +265,21 @@ class DeploymentTest(unittest.TestCase):
         self.assertIn("shutil.rmtree('/app/backend')", text)
         self.assertIn('COPY backend/ /app/backend/', text)
         self.assertNotIn('pip install', text)
+        self.assertIn('USER 0\nRUN', text)
+        self.assertIn('USER 0\nLABEL', text)
+        self.assertIn('USER 10001:10001\nLABEL', (self.root / 'browser.Dockerfile').read_text())
 
     def test_image_verification_checks_all_expected_and_unexpected_files_offline(self):
         self.write('source-manifest.json', {'backend/a.py': 'digest'})
+        bases = {kind: 'sha256:' + digit * 64 for kind, digit in [('runtime', '1'), ('documents', '2'), ('browser', '3')]}
+        self.write('dependency-images.private.json', bases)
         self.write('images.override.private.json', {'services': {'api': {'image': 'dentro-runtime:' + REVISION[:7], 'command': [], 'environment': {}}}})
         self.write('plan.json', {'families': {'api': 'runtime'}})
         def inspected(args):
-            kind = args[-1].split(':')[0].removeprefix('dentro-')
-            return json.dumps([{'Id': 'sha256:' + '1' * 64, 'Config': {'Labels': {'org.opencontainers.image.revision': REVISION, 'org.dentro.runtime-family': kind}}}])
+            kind = next((name for name, value in bases.items() if value == args[-1]), None)
+            if kind is None:
+                kind = args[-1].split(':')[0].removeprefix('dentro-')
+            return json.dumps([{'Id': 'sha256:' + '1' * 64, 'Config': {'User': '10001:10001' if kind == 'browser' else '', 'Labels': {'org.opencontainers.image.revision': REVISION, 'org.dentro.runtime-family': kind}}}])
         with patch.object(deploy, 'output', side_effect=inspected), patch.object(deploy.subprocess, 'run', return_value=SimpleNamespace(stdout=json.dumps({'files': 1, 'mismatches': [], 'unexpected': []}))) as io:
             deploy.verify_images(self.root, REVISION)
             deploy.verify_images(self.root, REVISION)
@@ -284,6 +291,14 @@ class DeploymentTest(unittest.TestCase):
             self.assertIn('--read-only', command)
             self.assertNotIn('--gpus', command)
             self.assertNotIn('--volumes-from', command)
+        def wrong_user(args):
+            details = json.loads(inspected(args))
+            if args[-1].startswith('dentro-browser:'):
+                details[0]['Config']['User'] = '0'
+            return json.dumps(details)
+        with patch.object(deploy, 'output', side_effect=wrong_user), patch.object(deploy.subprocess, 'run', return_value=SimpleNamespace(stdout=json.dumps({'files': 1, 'mismatches': [], 'unexpected': []}))):
+            with self.assertRaisesRegex(RuntimeError, 'Candidate image user differs'):
+                deploy.verify_images(self.root, REVISION)
         (self.root / 'verified-images.json').unlink()
         with patch.object(deploy, 'output', side_effect=inspected), patch.object(deploy.subprocess, 'run', return_value=SimpleNamespace(stdout=json.dumps({'files': 2, 'mismatches': [], 'unexpected': ['backend/stale.py']}))):
             with self.assertRaises(RuntimeError):

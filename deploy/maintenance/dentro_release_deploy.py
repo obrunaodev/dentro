@@ -158,6 +158,13 @@ def backup(root):
     print(json.dumps({'backup_verified': True, 'bytes': path.stat().st_size}))
 
 
+def image_user(details):
+    user = details['Config']['User']
+    if not isinstance(user, str) or user and re.fullmatch(r'[A-Za-z0-9_.-]+(?::[A-Za-z0-9_.-]+)?', user) is None:
+        raise ValueError('Invalid dependency image user')
+    return user if user else '0'
+
+
 def verify_images(root, revision):
     expected = json.loads((root / 'source-manifest.json').read_text())
     script = """import hashlib,json,sys
@@ -168,10 +175,14 @@ for path in root.rglob('*'):
         actual['backend/'+path.relative_to(root).as_posix()]=hashlib.sha256(path.read_bytes()).hexdigest()
 print(json.dumps({'files':len(actual),'mismatches':[key for key,value in expected.items() if actual.get(key)!=value],'unexpected':sorted(set(actual)-set(expected))}))
 """
+    bases = json.loads((root / 'dependency-images.private.json').read_text())
     verified = {}
     for kind in ('runtime', 'documents', 'browser'):
         image = 'dentro-' + kind + ':' + revision[:7]
         details = json.loads(output(['docker', 'image', 'inspect', image]))[0]
+        base = json.loads(output(['docker', 'image', 'inspect', bases[kind]]))[0]
+        if image_user(details) != image_user(base):
+            raise RuntimeError('Candidate image user differs from dependency: ' + image)
         if (details['Config'].get('Labels', {}).get('org.opencontainers.image.revision') != revision
                 or details['Config'].get('Labels', {}).get('org.dentro.runtime-family') != kind):
             raise RuntimeError('Candidate image revision label differs: ' + image)
@@ -316,11 +327,13 @@ def build(root, release, revision):
     for kind, base in bases.items():
         alias = 'dentro-dependency-' + kind + ':' + base.split(':')[1]
         run(['docker', 'image', 'tag', base, alias])
-        if json.loads(output(['docker', 'image', 'inspect', alias]))[0]['Id'] != base:
+        details = json.loads(output(['docker', 'image', 'inspect', alias]))[0]
+        if details['Id'] != base:
             raise RuntimeError('Dependency image alias differs from its frozen ID')
+        user = image_user(details)
         dockerfile = root / (kind + '.Dockerfile')
         cleanup = json.dumps(['python', '-c', "import shutil; shutil.rmtree('/app/backend')"])
-        dockerfile.write_text('FROM ' + alias + '\nRUN ' + cleanup + '\nCOPY backend/ /app/backend/\nLABEL org.opencontainers.image.revision=' + revision + ' org.dentro.runtime-family=' + kind + '\n')
+        dockerfile.write_text('FROM ' + alias + '\nUSER 0\nRUN ' + cleanup + '\nCOPY backend/ /app/backend/\nUSER ' + user + '\nLABEL org.opencontainers.image.revision=' + revision + ' org.dentro.runtime-family=' + kind + '\n')
         image = 'dentro-' + kind + ':' + revision[:7]
         with (root / ('build-' + kind + '.log')).open('w') as log:
             run(['docker', 'build', '--pull=false', '-f', str(dockerfile), '-t', image, str(release)], stdout=log, stderr=subprocess.STDOUT)
