@@ -27,6 +27,7 @@ INSERT INTO ingestion_schema_versions VALUES (20,'cited per-association page fac
 INSERT INTO ingestion_schema_versions VALUES (21,'journaled legacy queue retirement') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (22,'cohort catalog rollback checkpoints') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (23,'directory discovery dispositions') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (24,'ambiguous registry alias claims') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_directory_decisions (
     source_id TEXT NOT NULL, record_key TEXT NOT NULL, record_revision BIGINT NOT NULL,
     payload TEXT NOT NULL, updated_at BIGINT NOT NULL,
@@ -104,6 +105,10 @@ CREATE TABLE IF NOT EXISTS ingestion_channels (
 );
 CREATE TABLE IF NOT EXISTS ingestion_channel_aliases (
     source_id TEXT PRIMARY KEY, channel_id TEXT NOT NULL REFERENCES ingestion_channels(id)
+);
+CREATE TABLE IF NOT EXISTS ingestion_channel_alias_claims (
+    source_id TEXT NOT NULL, channel_id TEXT NOT NULL REFERENCES ingestion_channels(id),
+    PRIMARY KEY(source_id,channel_id)
 );
 CREATE TABLE IF NOT EXISTS ingestion_reader_states (
     channel_id TEXT PRIMARY KEY REFERENCES ingestion_channels(id),

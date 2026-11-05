@@ -13,8 +13,12 @@ def synchronize_channel(db, entry):
     channel_id = 'channel:' + identity({'registry_source': source_id})
     from collectors.registry import validate_source
     definition = validate_source(entry['definition']) if entry.get('definition') is not None else None
+    aliases = {source_id}
+    if definition is not None:
+        aliases.add(identifier(definition['id']))
     fingerprint = _reader_fingerprint(definition)
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    _lock_aliases(db, aliases)
     if hasattr(db, 'raw'):
         db.execute('SELECT pg_advisory_xact_lock(hashtext(?))', ('channel:' + source_id,))
     previous = db.execute('SELECT * FROM ingestion_reader_states WHERE channel_id=?' + suffix, (channel_id,)).fetchone()
@@ -25,25 +29,47 @@ def synchronize_channel(db, entry):
     db.execute('''INSERT INTO ingestion_channels(id,payload,reader_revision) VALUES (?,?,?)
         ON CONFLICT(id) DO UPDATE SET payload=excluded.payload,reader_revision=excluded.reader_revision''',
         (channel_id, encode(payload), revision))
-    aliases = {source_id}
-    if definition is not None:
-        aliases.add(identifier(definition['id']))
-    for alias in sorted(aliases):
-        existing = db.execute('SELECT channel_id FROM ingestion_channel_aliases WHERE source_id=?', (alias,)).fetchone()
-        if existing is not None and existing['channel_id'] != channel_id:
-            raise ValueError('Source alias has conflicting registry channel ownership')
-        db.execute('INSERT INTO ingestion_channel_aliases VALUES (?,?) ON CONFLICT DO NOTHING', (alias, channel_id))
+    ambiguous = [alias for alias in sorted(aliases) if _claim_alias(db, alias, channel_id)]
     if previous is None or changed:
         db.execute('''INSERT INTO ingestion_reader_states VALUES (?,?,?,?,?,?)
             ON CONFLICT(channel_id) DO UPDATE SET reader_revision=excluded.reader_revision,state=excluded.state,
             fingerprint=excluded.fingerprint,receipt=excluded.receipt,updated_at=excluded.updated_at''',
             (channel_id, revision, 'unconfigured', fingerprint, encode({'reason': 'reader_requires_validation'}), int(time.time())))
+    for alias in ambiguous:
+        db.execute("""UPDATE ingestion_reader_states SET state='unconfigured',receipt=?,updated_at=?
+            WHERE fingerprint=? AND channel_id IN (SELECT channel_id FROM ingestion_channel_alias_claims WHERE source_id=?)""",
+            (encode({'reason': 'ambiguous_registry_alias', 'alias': alias}), int(time.time()), fingerprint, alias))
     return channel_id, revision
+
+
+def _lock_aliases(db, aliases):
+    # Take shared alias identities before reader rows so concurrent sources cannot
+    # hold their own reader while waiting to invalidate one another.
+    if hasattr(db, 'raw'):
+        for alias in sorted(aliases):
+            db.execute('SELECT pg_advisory_xact_lock(hashtext(?))', ('channel-alias:' + alias,))
+
+
+def _claim_alias(db, alias, channel):
+    existing = db.execute('SELECT channel_id FROM ingestion_channel_aliases WHERE source_id=?', (alias,)).fetchone()
+    claims = {channel} if existing is None else {channel, existing['channel_id']}
+    db.executemany('INSERT INTO ingestion_channel_alias_claims VALUES (?,?) ON CONFLICT DO NOTHING',
+                   [(alias, value) for value in sorted(claims)])
+    # Keep the old mapping for audit; a contested alias cannot be used as a reader.
+    db.execute('INSERT INTO ingestion_channel_aliases VALUES (?,?) ON CONFLICT DO NOTHING', (alias, channel))
+    return _ambiguous_alias(db, alias)
+
+
+def _ambiguous_alias(db, alias):
+    return len(db.execute('SELECT channel_id FROM ingestion_channel_alias_claims WHERE source_id=? LIMIT 2', (alias,)).fetchall()) > 1
 
 
 def reader_status(db, source_id):
     """Read separate technical readiness without changing publisher authority."""
     identifier(source_id)
+    if _ambiguous_alias(db, source_id):
+        return {'state': 'unconfigured', 'channel_id': None, 'reader_revision': None,
+                'receipt': {'reason': 'ambiguous_registry_alias', 'alias': source_id}}
     row = db.execute('''SELECT r.* FROM ingestion_channel_aliases a JOIN ingestion_reader_states r
         ON r.channel_id=a.channel_id WHERE a.source_id=?''', (source_id,)).fetchone()
     if row is None:
@@ -59,6 +85,7 @@ def _reader_fingerprint(definition):
 def bind_observed_channel(db, source_id, definition):
     """Bind account-derived source aliases only to the matching current registry recipe."""
     from collectors.registry import validate_source
+    from .ingestion_routes import RouteChanged
     if not isinstance(definition, dict) or 'registry_id' not in definition:
         return
     row = db.execute('SELECT payload FROM registry_sources WHERE id=?', (definition['registry_id'],)).fetchone()
@@ -66,11 +93,14 @@ def bind_observed_channel(db, source_id, definition):
         return
     synchronize_channel(db, json.loads(row['payload']))
     current = reader_status(db, definition['registry_id'])
+    if (current['channel_id'] is None or current['receipt'].get('reason') == 'ambiguous_registry_alias'
+            or _ambiguous_alias(db, source_id)):
+        raise RouteChanged('Registry reader alias has competing publisher claims')
     if current['fingerprint'] != _reader_fingerprint(validate_source(definition)):
         return
     old = db.execute('SELECT channel_id FROM ingestion_channel_aliases WHERE source_id=?', (source_id,)).fetchone()
     if old is not None and old['channel_id'] != current['channel_id']:
-        raise ValueError('Observed source alias has conflicting channel ownership')
+        raise RouteChanged('Observed source alias has conflicting channel ownership')
     db.execute('INSERT INTO ingestion_channel_aliases VALUES (?,?) ON CONFLICT DO NOTHING', (source_id, current['channel_id']))
 
 
@@ -91,6 +121,13 @@ def validate_reader_result(db, entry, result):
         state = 'navigation_only'
     else:
         state = 'unconfigured'
+    aliases = [entry['id']]
+    from collectors.registry import validate_source
+    if definition is not None:
+        aliases.append(validate_source(definition)['id'])
+    if any(_ambiguous_alias(db, alias) for alias in aliases):
+        state = 'unconfigured'
+        result = {'reason': 'ambiguous_registry_alias', 'probe': result}
     db.execute('UPDATE ingestion_reader_states SET state=?,receipt=?,updated_at=? WHERE channel_id=? AND reader_revision=?',
                (state, encode(result), int(time.time()), channel, revision))
     return state
@@ -165,7 +202,18 @@ def backfill_channels(repo, after='', limit=100):
     if not isinstance(after, str) or type(limit) is not int or not 1 <= limit <= 1000:
         raise ValueError('Invalid channel backfill cursor')
     with transaction(repo) as db:
-        rows = db.execute('SELECT id,payload FROM registry_sources WHERE id>? ORDER BY id LIMIT ?', (after, limit)).fetchall()
-        for row in rows:
-            synchronize_channel(db, json.loads(row['payload']))
-    return {'after': rows[-1]['id'] if rows else after, 'processed': len(rows), 'complete': len(rows) < limit}
+        suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        rows = db.execute('SELECT id,payload FROM registry_sources WHERE id>? ORDER BY id LIMIT ?' + suffix, (after, limit)).fetchall()
+        entries = [json.loads(row['payload']) for row in rows]
+        aliases = {entry['id'] for entry in entries}
+        from collectors.registry import validate_source
+        aliases.update(validate_source(entry['definition'])['id'] for entry in entries if entry.get('definition') is not None)
+        # Registry order and recipe-alias order differ; lock the whole batch before
+        # touching any reader, including when two batches contain crossed duplicates.
+        _lock_aliases(db, aliases)
+        for entry in entries:
+            synchronize_channel(db, entry)
+        ambiguous = db.execute('''SELECT COUNT(*) FROM (SELECT source_id FROM ingestion_channel_alias_claims
+            GROUP BY source_id HAVING COUNT(*)>1) contested''').fetchone()[0]
+    return {'after': rows[-1]['id'] if rows else after, 'processed': len(rows), 'complete': len(rows) < limit,
+            'ambiguous_aliases': ambiguous}

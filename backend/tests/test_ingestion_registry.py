@@ -3,6 +3,8 @@ import json
 import os
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 
 from app.ingestion_registry import backfill_channels, reader_status, retain_listing_coverage, validate_reader_result
 from app.ingestion_storage import transaction
@@ -29,6 +31,61 @@ class RegistryAssertions:
         with transaction(self.repo) as db:
             validate_reader_result(db, entry, {'status': 'sample_validated', 'enumeration_verified': True})
         return entry
+
+    def legacy_duplicate(self):
+        self.seed()
+        duplicate = {**self.entry, 'id': 'duplicate'}
+        with self.repo.connection() as db:
+            db.execute('''INSERT INTO registry_sources(id,jurisdiction,branch,state,municipality_id,url,payload,updated_at,authority_status)
+                VALUES (?,?,?,?,?,?,?,?,'seeded')''',
+                (duplicate['id'], duplicate['jurisdiction'], duplicate['branch'], duplicate['geography']['state'],
+                 duplicate['geography']['municipality_id'], duplicate['url'], json.dumps(duplicate), '2026-11-04T00:00:00Z'))
+        return duplicate
+
+    def test_ambiguous_legacy_aliases_are_retained_without_stopping_the_backfill(self):
+        from collectors.registry import validate_source
+        duplicate = self.legacy_duplicate()
+        alias = validate_source(self.entry['definition'])['id']
+        with self.repo.connection() as db:
+            original = db.execute('SELECT channel_id FROM ingestion_channel_aliases WHERE source_id=?', (alias,)).fetchone()[0]
+        result = backfill_channels(self.repo)
+        self.assertTrue(result['complete'])
+        self.assertEqual(result['processed'], 2)
+        self.assertEqual(result['ambiguous_aliases'], 1)
+        self.assertEqual(backfill_channels(self.repo)['ambiguous_aliases'], 1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_channels').fetchone()[0], 2)
+            self.assertEqual(db.execute('SELECT channel_id FROM ingestion_channel_aliases WHERE source_id=?', (alias,)).fetchone()[0], original)
+            self.assertEqual(reader_status(db, alias)['receipt']['reason'], 'ambiguous_registry_alias')
+            self.assertIsNone(reader_status(db, alias)['channel_id'])
+            for source in (self.entry['id'], duplicate['id']):
+                entry = SourceRegistry(self.repo).get(source)
+                validate_reader_result(db, entry, {'status': 'sample_validated', 'enumeration_verified': True})
+                self.assertEqual(reader_status(db, source)['state'], 'unconfigured')
+
+    def test_ambiguous_current_reader_cannot_bind_an_account_alias(self):
+        from app.ingestion_registry import bind_observed_channel
+        from app.ingestion_routes import RouteChanged
+        self.legacy_duplicate()
+        backfill_channels(self.repo)
+        with transaction(self.repo) as db:
+            with self.assertRaisesRegex(RouteChanged, 'competing publisher'):
+                bind_observed_channel(db, 'account-derived', {**self.entry['definition'], 'registry_id': self.entry['id']})
+            self.assertIsNone(db.execute("SELECT channel_id FROM ingestion_channel_aliases WHERE source_id='account-derived'").fetchone())
+
+    def test_a_new_unambiguous_recipe_can_progress_while_the_old_alias_stays_retained(self):
+        from collectors.registry import validate_source
+        self.legacy_duplicate()
+        alias = validate_source(self.entry['definition'])['id']
+        backfill_channels(self.repo)
+        entry = self.registry.get(self.entry['id'])
+        entry['url'] = entry['definition']['url'] = 'https://publisher.example.org/revised-listing'
+        self.registry.revise(entry, entry['revision'], 'new explicit namespace fixture')
+        current = self.registry.get(entry['id'])
+        with transaction(self.repo) as db:
+            validate_reader_result(db, current, {'status': 'sample_validated'})
+            self.assertEqual(reader_status(db, current['id'])['state'], 'navigation_only')
+            self.assertEqual(reader_status(db, alias)['state'], 'unconfigured')
 
     def test_reader_change_preserves_channel_aliases_and_old_coverage(self):
         self.seed()
@@ -108,3 +165,33 @@ class IngestionRegistryTest(RegistryAssertions, unittest.TestCase):
 class IngestionRegistryPostgresTest(RegistryAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp
     repository = contracts.IngestionPostgresTest.repository
+
+    def test_concurrent_alias_backfills_do_not_deadlock_or_choose_a_publisher(self):
+        self.legacy_duplicate()
+        barrier = Barrier(2)
+        def backfill(after):
+            barrier.wait(timeout=10)
+            return backfill_channels(self.repo, after, 1)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            result = list(pool.map(backfill, ['', 'duplicate']))
+        self.assertEqual([row['processed'] for row in result], [1, 1])
+        self.assertEqual(backfill_channels(self.repo)['ambiguous_aliases'], 1)
+
+    def test_crossed_duplicate_aliases_lock_the_complete_batch_before_reader_rows(self):
+        self.seed()
+        for source_id, path in (('a1', 'one'), ('a2', 'two'), ('b1', 'two'), ('b2', 'one')):
+            entry = copy.deepcopy(self.entry)
+            entry.update(id=source_id, url='https://publisher.example.org/' + path)
+            entry['definition']['url'] = entry['url']
+            with self.repo.connection() as db:
+                db.execute('''INSERT INTO registry_sources(id,jurisdiction,branch,state,municipality_id,url,payload,updated_at,authority_status)
+                    VALUES (?,?,?,?,?,?,?,?,'seeded')''', (source_id, entry['jurisdiction'], entry['branch'],
+                    entry['geography']['state'], entry['geography']['municipality_id'], entry['url'], json.dumps(entry), '2026-11-04T00:00:00Z'))
+        barrier = Barrier(2)
+        def backfill(after):
+            barrier.wait(timeout=10)
+            return backfill_channels(self.repo, after, 2)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            result = list(pool.map(backfill, ['', 'a2']))
+        self.assertEqual([row['processed'] for row in result], [2, 2])
+        self.assertEqual(backfill_channels(self.repo)['ambiguous_aliases'], 2)
