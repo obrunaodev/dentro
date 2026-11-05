@@ -96,6 +96,14 @@ class SourceRegistryTest(unittest.TestCase):
         self.assertTrue(self.registry.discover(candidate))
         self.assertFalse(self.registry.discover(candidate))
 
+    def test_publisher_roles_at_the_same_url_keep_separate_source_identities(self):
+        candidate = {**self.entry, 'id': 'institution-at-shared-url', 'kind': 'institution', 'definition': None}
+        self.assertIsNone(self.registry.identity_for(candidate))
+        self.assertTrue(self.registry.discover(candidate))
+        self.assertEqual(self.registry.identity_for(candidate), candidate['id'])
+        self.assertEqual(self.registry.identity_for(self.entry), self.entry['id'])
+        self.assertFalse(self.registry.discover({**candidate, 'id': 'duplicate-institution'}))
+
     def test_discovery_is_hidden_and_unscheduled_until_explicit_review(self):
         candidate = {**self.entry, 'id': 'pending-candidate', 'url': 'https://publisher.example.org/candidate'}
         self.assertTrue(self.registry.discover(candidate))

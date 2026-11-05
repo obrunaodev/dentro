@@ -1,5 +1,6 @@
 """Maintain the operational publication registry independently of seed files and deployments."""
 import copy
+import hashlib
 import json
 import time
 from contextlib import nullcontext
@@ -111,12 +112,20 @@ class SourceRegistry:
         now = datetime.now(timezone.utc).isoformat()
         geo, encoded = entry['geography'], json.dumps(entry, ensure_ascii=False)
         with self.repo.connection() as db:
+            if not hasattr(db, 'raw'):
+                db.execute('BEGIN IMMEDIATE')
             if lease is not None:
                 from .ingestion_routes import guard_routes
                 guard_routes(db, lease['kind'], lease['payload'])
+            if hasattr(db, 'raw'):
+                scope = [entry['url'], entry['jurisdiction'], entry['branch'], geo['state'], geo['municipality_id'], entry['kind']]
+                key = hashlib.sha256(('registry-publisher:' + json.dumps(scope)).encode()).digest()[:8]
+                db.execute('SELECT pg_advisory_xact_lock(?)', (int.from_bytes(key, 'big', signed=True),))
+            # One official portal can be both a gazette and an institution publisher.
             existing = db.execute('''SELECT id FROM registry_sources WHERE url=? AND jurisdiction=? AND branch=?
-                AND state IS NOT DISTINCT FROM ? AND municipality_id IS NOT DISTINCT FROM ? LIMIT 1''',
-                (entry['url'], entry['jurisdiction'], entry['branch'], geo['state'], geo['municipality_id'])).fetchone()
+                AND state IS NOT DISTINCT FROM ? AND municipality_id IS NOT DISTINCT FROM ? AND '''
+                + self.repo._json_field(db, 'payload', 'kind') + '=? LIMIT 1',
+                (entry['url'], entry['jurisdiction'], entry['branch'], geo['state'], geo['municipality_id'], entry['kind'])).fetchone()
             if existing:
                 return False
             row = db.execute('''INSERT INTO registry_sources
@@ -140,13 +149,14 @@ class SourceRegistry:
                 ORDER BY next_check_at,id LIMIT ?''', (int(time.time()) if now is None else int(now), limit))]
 
     def identity_for(self, entry):
-        """Resolve a discovered URL to the stored identity for that exact jurisdiction and power."""
+        """Resolve the URL for its exact publisher role, jurisdiction and power."""
         entry = validate_entry(entry)
         geo = entry['geography']
         with self.repo.connection() as db:
             row = db.execute('''SELECT id FROM registry_sources WHERE url=? AND jurisdiction=? AND branch=?
-                AND state IS NOT DISTINCT FROM ? AND municipality_id IS NOT DISTINCT FROM ? LIMIT 1''',
-                (entry['url'], entry['jurisdiction'], entry['branch'], geo['state'], geo['municipality_id'])).fetchone()
+                AND state IS NOT DISTINCT FROM ? AND municipality_id IS NOT DISTINCT FROM ? AND '''
+                + self.repo._json_field(db, 'payload', 'kind') + '=? LIMIT 1',
+                (entry['url'], entry['jurisdiction'], entry['branch'], geo['state'], geo['municipality_id'], entry['kind'])).fetchone()
         return row['id'] if row else None
 
     def directory(self, preferences):

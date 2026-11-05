@@ -3,6 +3,8 @@ import json
 import os
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
 from pathlib import Path
 from unittest.mock import patch
 
@@ -64,6 +66,14 @@ class AuthorityAssertions:
         self.assertEqual(child['authority_evidence']['literal_link'], child['url'])
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_organizations').fetchone()[0], 1)
+
+    def test_a_gazette_and_institution_at_one_url_keep_their_roles(self):
+        self.prepare()
+        institution = self.registry.get('child')
+        journal = {**institution, 'id': 'same-site-gazette', 'kind': 'gazette'}
+        self.assertTrue(self.registry.discover(journal))
+        self.assertEqual(self.registry.identity_for(institution), 'child')
+        self.assertEqual(self.registry.identity_for(journal), 'same-site-gazette')
 
     def test_seeded_parent_is_not_automatic_approval(self):
         self.prepare()
@@ -137,3 +147,18 @@ class IngestionAuthorityTest(AuthorityAssertions, unittest.TestCase):
 class IngestionAuthorityPostgresTest(AuthorityAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp
     repository = contracts.IngestionPostgresTest.repository
+
+    def test_concurrent_new_publisher_paths_create_one_scoped_role(self):
+        self.prepare()
+        barrier = Barrier(8)
+        candidate = {'label': 'Concurrent institution', 'kind': 'institution', 'definition': None,
+            'url': 'https://new-institution.example.org/', 'provenance_url': self.parent['url'],
+            'jurisdiction': self.parent['jurisdiction'], 'branch': self.parent['branch'], 'geography': self.parent['geography']}
+        def discover(index):
+            barrier.wait(timeout=10)
+            return SourceRegistry(self.repo).discover({**candidate, 'id': 'parallel-' + str(index)})
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(discover, range(8)))
+        self.assertEqual(sum(results), 1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM registry_sources WHERE url=?', (candidate['url'],)).fetchone()[0], 1)

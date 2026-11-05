@@ -394,6 +394,8 @@ class SourceDiscoveryTest(unittest.TestCase):
         with self.repo.connection() as db:
             identity = db.execute('SELECT id FROM registry_sources ORDER BY id LIMIT 1').fetchone()['id']
         source = self.registry.get(identity)
+        source.update(kind='institution', definition=None)
+        self.registry.revise(source, source['revision'], 'existing institution fixture')
         definition = {'id': 'existing', 'url': 'https://directory.gov.br/', 'jurisdiction': source['jurisdiction'],
             'state': source['geography']['state'], 'branch': source['branch'], 'entry_tag': 'h3',
             'host_suffixes': ['.org'], 'exclude_labels': '^$'}
