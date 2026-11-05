@@ -18,7 +18,7 @@ from .job_queue import verify_lease
 from .pdf_text import ExtractionError, extract_pdf
 from .source_registry import SourceRegistry
 
-VALIDATOR_VERSION = 11
+VALIDATOR_VERSION = 12
 
 
 def validate_candidate(repo, source_id, lease):
@@ -137,6 +137,10 @@ def _probe_institution(entry, policy, result):
 
 def _probe_configured(entry, policy, coverage, result):
     template = validate_source(entry['reader_template'])
+    reader = template['config'].get('record_reader')
+    if isinstance(reader, dict) and reader.get('mode') == 'institution_menu' and 'membership_policy' not in reader:
+        # A verified recheck must change the recipe revision so idle legacy menus are enumerated again.
+        template = {**template, 'config': {**template['config'], 'record_reader': {**reader, 'membership_policy': 1}}}
     if any(key in template['config'] for key in ('record_reader', 'record_mapping')):
         from .ingestion_authority import qualified_definition
         template = qualified_definition({**entry, 'definition': template})
