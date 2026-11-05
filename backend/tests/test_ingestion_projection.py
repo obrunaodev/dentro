@@ -49,6 +49,41 @@ class ProjectionAssertions:
         self.assertEqual(revoked['catalog_decision']['reason'], 'official_identity_evidence_unavailable')
         self.assertEqual(revoked['facts']['roles'], [])
 
+    def test_pending_supplementary_files_do_not_erase_verified_core_facts(self):
+        from app.ingestion_admission import admit_record
+        from app.ingestion_downloads import download_owned_resource
+        from app.ingestion_resource_handoffs import materialize_resource
+        self.extracted()
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        records = self.retain(*(self.record(native='supplement-' + str(index),
+            document_url='https://publisher.example.org/journal/supplement-' + str(index) + '.pdf') for index in range(128)))
+        for record in records:
+            self.assertEqual(admit_record(self.repo, self.job(record)).outcome, 'admitted')
+        body = edition_pdf([['Documento complementar do concurso publico.',
+            'Este documento apresenta orientacoes administrativas sobre o atendimento ao candidato.',
+            'As informacoes complementares descrevem os procedimentos para consulta dos documentos oficiais.']])
+        with patch('app.ingestion_downloads.fetch', return_value=body):
+            while (job := self.queue.claim(['ingestion_fetch'])) is not None:
+                download_owned_resource(self.repo, job)
+        while (job := self.queue.claim(['ingestion_materialize'])) is not None:
+            materialize_resource(self.repo, job)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_resources').fetchone()[0], 129)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_page_facts').fetchone()[0], 1)
+        item = self.project()
+        self.assertEqual(item['catalog_decision']['inclusion'], 'active')
+        self.assertEqual(item['catalog_decision']['stage'], 'registration_open')
+        from app.ingestion_extraction import reconcile_pdf
+        while (job := self.queue.claim(['ingestion_reconcile'])) is not None:
+            reconcile_pdf(self.repo, job)
+        while (job := self.queue.claim(['ingestion_facts'])) is not None:
+            extract_page_facts(self.repo, job)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_page_facts').fetchone()[0], 129)
+        item = self.project()
+        self.assertEqual(item['catalog_decision']['inclusion'], 'active')
+        self.assertEqual(item['catalog_decision']['stage'], 'registration_open')
+
     def test_operative_homologation_hides_active_discovery_but_preserves_details(self):
         self.extracted(lines=['Homologo o resultado final do concurso publico regido pelo Edital 01/2026.'])
         extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))

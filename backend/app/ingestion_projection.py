@@ -132,9 +132,16 @@ def project_workspace(repo, job, now=None):
 
 def _workspace_facts(repo, workspace, policy_version):
     with repo.connection() as db:
+        # Extraction progress and empty supplementary pages cannot invalidate
+        # already proved eligibility. Only domain facts consume this read budget.
+        contributes = '(' + ' OR '.join(repo._json_field(db, 'fact.payload', field) + "<>'[]'"
+            for field in ('roles', 'events', 'employment_frameworks')) + ' OR ' \
+            + repo._json_field(db, 'fact.payload', 'opening_notice') + " IN ('1','true'))"
         rows = db.execute('''SELECT c.*,r.semantic_generation AS latest FROM contest_resources c
             JOIN ingestion_resource_state r ON r.resource_key=c.resource_key
-            WHERE c.workspace_id=? ORDER BY c.resource_key,c.id LIMIT 129''', (workspace,)).fetchall()
+            WHERE c.workspace_id=? AND EXISTS (SELECT 1 FROM ingestion_page_facts fact
+                WHERE fact.association_id=c.id AND fact.generation=c.desired_generation AND fact.policy_version=?
+                AND ''' + contributes + ') ORDER BY c.resource_key,c.id LIMIT 129', (workspace, policy_version)).fetchall()
     if len(rows) > 128:
         return [], [], True
     facts, inputs, size = [], [], 0
@@ -154,8 +161,8 @@ def _workspace_facts(repo, workspace, policy_version):
                 dependencies = []
                 cursor, cursor_stage = 0, ''
                 while True:
-                    batch = db.execute('''SELECT page,stage,payload FROM ingestion_page_facts WHERE association_id=? AND generation=?
-                        AND policy_version=? AND ''' + repo._json_field(db, 'payload', 'fact_context', 'fingerprint') + '''=?
+                    batch = db.execute('''SELECT page,stage,payload FROM ingestion_page_facts fact WHERE association_id=? AND generation=?
+                        AND policy_version=? AND ''' + contributes + ' AND ' + repo._json_field(db, 'fact.payload', 'fact_context', 'fingerprint') + '''=?
                         AND (page>? OR (page=? AND stage>?)) ORDER BY page,stage LIMIT 8''',
                         (row['id'], row['desired_generation'], policy_version, context['fingerprint'], cursor, cursor, cursor_stage)).fetchall()
                     for fact in batch:
