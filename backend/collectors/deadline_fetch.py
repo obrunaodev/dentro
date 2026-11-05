@@ -16,6 +16,18 @@ from .sources import LIMIT, PDF_LIMIT
 
 
 def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, permission=None, cookie_jar=None):
+    """Apply shared host admission when called by an ingestion worker."""
+    from .request_deadline import public_request_control
+    control = public_request_control.get()
+    options = {'data': data, 'headers': headers, 'timeout': timeout, 'limit': limit,
+               'permission': permission, 'cookie_jar': cookie_jar}
+    if control is None:
+        return _fetch(url, **options)
+    with control.request(url, timeout):
+        return _fetch(url, **options)
+
+
+def _fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, permission=None, cookie_jar=None):
     """Fetch public bytes under a wall-clock deadline without inheriting database credentials."""
     if (not isinstance(url, str) or not 1 <= len(url) <= 16384
             or type(timeout) not in (int, float) or not math.isfinite(timeout) or not 0 < timeout <= 120

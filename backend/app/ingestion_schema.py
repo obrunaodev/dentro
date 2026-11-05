@@ -33,6 +33,11 @@ INSERT INTO ingestion_schema_versions VALUES (26,'verified gazette issuer identi
 INSERT INTO ingestion_schema_versions VALUES (27,'edition-specific organizer relationships') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (28,'verified channel alias ownership') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (29,'scoped organizer acquisition recovery') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (30,'shared publisher request admission') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_http_hosts (
+    host TEXT PRIMARY KEY, owner TEXT, lease_until DOUBLE PRECISION NOT NULL DEFAULT 0,
+    next_at DOUBLE PRECISION NOT NULL DEFAULT 0, blocked_until DOUBLE PRECISION NOT NULL DEFAULT 0
+);
 INSERT INTO ingestion_schema_versions VALUES (31,'ordered merge discovery locks') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS ingestion_organizer_links (
     id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id),

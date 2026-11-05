@@ -18,6 +18,7 @@ from .ingestion_discovery import reserve_inspection
 from .ingestion_record_context import record_context, require_record_context
 from .ingestion_routes import RouteChanged, guard_routes
 from .ingestion_storage import encode, identity, transaction
+from .ingestion_http_control import reserve_publisher
 from .job_queue import Acknowledged, verify_lease
 
 
@@ -51,6 +52,8 @@ def _inspect_candidate(repo, job):
             allowed = organizer_inspection_allowed(db, context['publisher'], record)
         if not allowed:
             return _finish(repo, job, context, 'organizer_contest_relationship_unconfirmed')
+    if not cached:
+        reserve_publisher(record['url'])
     budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'depth': 1, **({} if cached else {'page_fetches': 1})})
     if not budget['allowed']:
         return _finish(repo, job, context, budget['reason'])

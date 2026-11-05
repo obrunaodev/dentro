@@ -14,6 +14,7 @@ from .ingestion_permissions import require_fetch_permission
 from .ingestion_record_context import evidence_context
 from .ingestion_routes import RouteChanged, capture_routes
 from .ingestion_storage import transaction
+from .ingestion_http_control import reserve_publisher
 from .job_queue import Acknowledged, JobQueue, verify_lease
 
 
@@ -29,6 +30,11 @@ def download_owned_resource(repo, job):
     if shutil.disk_usage(root).free < reserve + PDF_LIMIT:
         JobQueue(repo).defer(job, 'archive_disk_reserve', 60)
         return Acknowledged('waiting_storage')
+    with repo.connection() as db:
+        row = db.execute('SELECT url FROM linked_resources WHERE resource_key=?', (job['payload']['resource_key'],)).fetchone()
+    if row is None:
+        raise ValueError('Missing resource download URL')
+    reserve_publisher(row['url'])
     execution = begin_fetch(repo, job)
     context = _fetch_context(repo, job, execution['input']['url'])
     permission = {'roots': [root for root, _ in configured_publisher_roots(context['definition'])],

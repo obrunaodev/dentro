@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 bounded_transport = ContextVar('dentro_bounded_public_transport', default=False)
+public_request_control = ContextVar('dentro_public_request_control', default=None)
 
 
 @contextmanager

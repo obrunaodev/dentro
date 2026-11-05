@@ -48,6 +48,22 @@ class DownloadsAssertions:
         repair_association_jobs(self.repo, source_ids={self.source})
         self.assertEqual(self.queue.get('contest_resource:' + association)['state'], 'cancelled')
 
+    def test_publisher_wait_does_not_create_fetch_executions(self):
+        import time
+        from app.worker import process_job
+        _, job = self.pending()
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO ingestion_http_hosts(host,blocked_until) VALUES (?,?)',
+                       ('cdn.example.net', time.time() + 120))
+        with patch('app.ingestion_downloads.fetch') as network:
+            self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'waiting_publisher')
+            network.assert_not_called()
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_fetch_executions').fetchone()[0], 0)
+            stored = db.execute('SELECT state,attempts FROM worker_jobs WHERE id=?', (job['id'],)).fetchone()
+        self.assertEqual(stored['state'], 'queued')
+        self.assertEqual(stored['attempts'], 0)
+
     def test_repair_cursor_passes_blocked_prefix_and_revisits_repaired_evidence(self):
         from app.ingestion_work import repair_association_jobs
         self.prepare()

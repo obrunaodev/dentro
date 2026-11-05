@@ -53,6 +53,7 @@ from .ingestion_container import scan_container
 from .ingestion_facts import extract_page_facts
 from .ingestion_projection import project_workspace
 from .ingestion_organizer_acquisition import acquire_organizer_reader
+from .ingestion_http_control import HostBackpressure, ingestion_http_scope
 
 
 def _heartbeat(queue, job, stopping, seconds):
@@ -182,7 +183,8 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
         if (os.environ.get('DENTRO_STAGED_LAYOUT') == '1'
                 and job['kind'] in ('extraction', 'catalog_extraction')):
             check_layout_capacity(repo)
-        result = execute_job(repo, job, snapshot_path, collector)
+        with ingestion_http_scope(repo, job):
+            result = execute_job(repo, job, snapshot_path, collector)
         if isinstance(result, Acknowledged):
             return result.outcome
         if result is None:
@@ -207,6 +209,12 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
             return 'lease_lost'
     except LeaseLost:
         return 'lease_lost'
+    except HostBackpressure as error:
+        try:
+            queue.defer(job, str(error), delay=error.delay)
+            return 'waiting_publisher'
+        except LeaseLost:
+            return 'lease_lost'
     except (PublicationLinkRejected, FetchUnavailable) as error:
         try:
             queue.cancel(job, str(error))

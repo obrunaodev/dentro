@@ -62,6 +62,19 @@ class InspectionAssertions:
         self.assertEqual(len(context['documents']), 1)
         self.assertIn('Edital 01/2026', context['documents'][0]['pages'][0]['text'])
 
+    def test_publisher_wait_preserves_candidate_inspection_budget(self):
+        import time
+        from urllib.parse import urlsplit
+        self.candidate()
+        with self.repo.connection() as db:
+            row = db.execute('SELECT budget,payload FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()
+            before = row['budget']
+            host = urlsplit(json.loads(row['payload'])['url']).hostname
+            db.execute('INSERT INTO ingestion_http_hosts(host,blocked_until) VALUES (?,?)', (host, time.time() + 120))
+        self.assertEqual(self.run_inspection_fetch(b'unused'), ('waiting_publisher', 0))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT budget FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()[0], before)
+
     def test_ambiguous_page_is_retained_without_creating_a_contest(self):
         self.candidate()
         page = b'<html><main><h1>Concurso publico - Edital 01/2026</h1><p>Edital 02/2026.</p></main></html>'
