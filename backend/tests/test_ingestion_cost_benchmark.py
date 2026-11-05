@@ -158,9 +158,8 @@ class IncrementalContainerReplaySqliteTest(unittest.TestCase):
             body = (f'<html><!-- changed raw wrapper {revision_change} --><main><h1>Concurso publico - Edital 01/2026</h1>{links}</main></html>').encode()
             digest = hashlib.sha256(body).hexdigest()
             inspection.update(sha256=digest, archive_key=archive_response('incremental_fixture', body, digest))
-            if not revision_change:
-                inspection['links'] = [*inspection['links'], {**inspection['links'][0],
-                    'url': 'https://storage.example.org/new.pdf', 'literal': '/new.pdf', 'title': 'Anexo novo'}]
+            from app.ingestion_inspection_cpu import inspect_page
+            inspection.update(inspect_page(body, inspection['url'], {'html_tag': 'main'}))
             revision = scan['record_revision'] + int(revision_change)
             with transaction(self.repo) as db:
                 db.execute('UPDATE discovery_records SET revision=? WHERE source_id=? AND record_key=?',
