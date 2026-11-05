@@ -287,3 +287,48 @@ test('rejects malformed archive issue counts, transport URLs and internal paths'
     await assert.rejects(readResearchStatus({ ingestion_issues: { container_refreshes } }), /Pendências de arquivos inválidas/);
   }
 });
+
+test('explains automatic source revalidation and counts pending stages without claiming completed links', () => {
+  const { IngestionIssues } = loadTypeScript(path.join(__dirname, '../src/regional-settings.tsx'));
+  const issues = { inspections: { total: 0, items: [] }, file_refreshes: { total: 0, items: [] },
+    hierarchy_invalidations: { total: 25, items: [
+      { source_id: 'official', source_label: 'Órgão oficial', url: 'https://official.example/concursos',
+        reason: 'hierarchy_parent_changed', checked_at: 1793900000 },
+      { source_id: 'official', source_label: 'Órgão oficial', url: 'https://official.example/concursos',
+        reason: 'hierarchy_projection_pending', checked_at: 1793900000 },
+    ] } };
+  const markup = renderToStaticMarkup(React.createElement(IngestionIssues, { issues }));
+  assert.match(markup, /leitura incompleta · 25/);
+  assert.match(markup, /página oficial que indicava estes concursos mudou/);
+  assert.match(markup, /última versão publicada e sinaliza a atualização pendente/);
+  assert.match(markup, /atualização da situação dos concursos afetados está pendente/);
+  assert.match(markup, /total soma etapas de processamento; um concurso pode ter mais de uma pendência/);
+  assert.match(markup, /automaticamente quando a coleta estiver ativa/);
+  assert.match(markup, /Mostrando até 20 exemplos/);
+  assert.doesNotMatch(markup, /está revisando|está recalculando|hierarchy_parent_changed|hierarchy_projection_pending|vínculos já foram verificados|aprovar fonte/);
+});
+
+test('accepts optional source-revalidation issues alongside older status contracts', async () => {
+  const entry = { source_id: 'official', source_label: 'Fonte', url: 'https://official.example/concursos',
+    reason: 'hierarchy_parent_changed', checked_at: 1793900000 };
+  for (const reason of ['hierarchy_parent_changed', 'hierarchy_projection_pending']) {
+    const value = { ingestion_issues: { hierarchy_invalidations: { total: 1, items: [{ ...entry, reason }] } } };
+    assert.deepEqual(await readResearchStatus(value), value);
+  }
+  assert.deepEqual(await readResearchStatus({}), {});
+});
+
+test('rejects invalid source-revalidation counts, reasons and unsafe source links', async () => {
+  const entry = { source_id: 'official', source_label: 'Fonte', url: 'https://official.example/concursos',
+    reason: 'hierarchy_parent_changed', checked_at: 1793900000 };
+  const invalid = [null, { total: -1, items: [] }, { total: 0, items: [entry] },
+    { total: 21, items: Array.from({ length: 21 }, () => entry) },
+    ...[null, 'file:///tmp/private', '/tmp/private', 'javascript:alert(1)', 'https://secret:password@official.example/'].map(
+      url => ({ total: 1, items: [{ ...entry, url }] })),
+    { total: 1, items: [{ ...entry, checked_at: '1793900000' }] },
+    { total: 1, items: [{ ...entry, reason: '/home/private/state' }] },
+    { total: 1, items: [{ ...entry, source_label: '' }] }];
+  for (const hierarchy_invalidations of invalid) {
+    await assert.rejects(readResearchStatus({ ingestion_issues: { hierarchy_invalidations } }), /Atualizações de fontes inválidas/);
+  }
+});

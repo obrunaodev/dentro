@@ -423,6 +423,19 @@ function validateArchiveRefreshIssues(value: unknown): void {
         !Number.isSafeInteger(item.checked_at) || item.checked_at < 0)) throw new Error('Pendências de arquivos inválidas.');
 }
 
+function validateHierarchyInvalidations(value: unknown): void {
+  if (value === undefined) return;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Atualizações de fontes inválidas.');
+  const issues = value as Record<string, unknown>;
+  if (!Number.isSafeInteger(issues.total) || (issues.total as number) < 0 || !Array.isArray(issues.items) ||
+      issues.items.length > 20 || issues.items.length > (issues.total as number) || issues.items.some(item =>
+        !item || typeof item !== 'object' || Array.isArray(item) ||
+        !['source_id', 'source_label'].every(key => typeof item[key] === 'string' && item[key].trim()) ||
+        typeof item.url !== 'string' || !validSource(item.url) || new URL(item.url).username || new URL(item.url).password ||
+        !['hierarchy_parent_changed', 'hierarchy_projection_pending'].includes(item.reason) ||
+        !Number.isSafeInteger(item.checked_at) || item.checked_at < 0)) throw new Error('Atualizações de fontes inválidas.');
+}
+
 function validateNoticeDetails(value: unknown, itemId: string): void {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Evidência do edital inválida.');
   const details = value as Record<string, unknown>;
@@ -600,8 +613,11 @@ export const api = {
     ingestion_blocks?: { source_id: string; label: string; url: string; category: string; checked_at: number }[];
     ingestion_issues?: { inspections: { total: number; items: { source_id: string; source_label: string; title: string; url: string; reason: string; checked_at: number }[] };
       container_refreshes?: { total: number; items: { source_id: string; source_label: string; title: string; url: string; reason: 'archive_missing_or_corrupt'; checked_at: number }[] };
+      hierarchy_invalidations?: { total: number; items: { source_id: string; source_label: string; url: string;
+        reason: 'hierarchy_parent_changed' | 'hierarchy_projection_pending'; checked_at: number }[] };
       file_refreshes: { total: number; items: { source_id: string; source_label: string; url: string; reason: string; checked_at: number }[] } } }>('/api/collection/status');
     validateArchiveRefreshIssues(value.ingestion_issues?.container_refreshes);
+    validateHierarchyInvalidations(value.ingestion_issues?.hierarchy_invalidations);
     return value;
   },
   refreshRegions: () => request<{ queued: boolean; source_count: number }>('/api/collection/refresh', { method: 'POST' }),
