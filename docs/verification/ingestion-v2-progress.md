@@ -1,6 +1,6 @@
 # Concurso ingestion v2 — implementation progress
 
-Status on 2026-11-04: **partial R1–R4 foundations and consumers implemented and tested locally; the redesigned crawler is not activated.** This is a progress receipt for the [specification](../specs/concurso-ingestion-v2.md), not acceptance of all five releases.
+Status on 2026-11-05: **partial R1–R4 foundations and consumers implemented and tested locally; the redesigned crawler is not activated.** This is a progress receipt for the [specification](../specs/concurso-ingestion-v2.md), not acceptance of all five releases.
 
 ## Implemented
 
@@ -386,7 +386,7 @@ The scheduler now invokes association handoff repair only for selected v2 source
 | --- | --- |
 | R1 integration | Complete proven legacy association consolidation and its race tests. Keep ambiguous legacy inventories unresolved. |
 | R2 | Connect deterministic authority and reader/coverage state to administration; extend inspection/container inventory beyond the institution path and add live source-family canaries. Source dispatch and gazette acquisition/indexing have tested consumers. |
-| R3 | Complete generalized cited fact extraction, reference-policy refresh, historical legal-event reconciliation, multi-role reopening scenarios and the remaining service/API acceptance fixtures. The bounded PDF-fact → currentness → catalog/snapshot/chat path now has local integration tests. |
+| R3 | Complete generalized cited fact extraction, publication-context refresh, historical legal-event reconciliation, multi-role reopening scenarios and the remaining service/API acceptance fixtures. Database vocabulary/parser refresh now has a bounded consumer. The bounded PDF-fact → currentness → catalog/snapshot/chat path now has local integration tests. |
 | R4 | Complete incremental link scans, qualified fetch/handoff repair, whole-request network deadlines/rate limits and the integrated throughput/recall benchmark. CPU stage consumers, automatic turn recovery and historical frontiers now have local tests. |
 | R5 | Browser/API visibility, official canaries, complete migration/rollback rehearsal and controlled activation. |
 
@@ -520,3 +520,11 @@ Before this change, the complete PostgreSQL ingestion command reported `Ran 520 
 Workspace currentness now applies both ends of the rolling discovery window using the Brazilian calendar day. A publication dated after the evaluation day is excluded with `original_publication_after_clock`, matching the existing public age filter. When it enters the window, projection can resume its already-queued remaining pages without resetting extraction generations, retry allowances or page caches. The existing closed/finalized/suspended guard still requires an explicit reopening; advancing the clock alone cannot restart those concursos.
 
 The PostgreSQL-enabled lifecycle/projection/cutover command reported `Ran 39 tests in 15.149s — OK`. The integrated case uses an actual two-page PDF, extracts only its preview, suppresses its pending second page, then readmits that page after the original publication day arrives. No extra extraction turn occurs during re-projection. The strongest alternative was relying only on the public catalog age filter; it was rejected because it leaves the processing state inconsistent and can waste deep extraction before the publication enters the window. This remains tested local code, not a production deployment.
+
+## Versioned fact vocabulary and bounded refresh
+
+Schema 25 retains parser/extraction revisions, IT vocabulary and IBGE state names in `ingestion_fact_policies`; revision 1 remains reserved for old facts whose exact reference input was not pinned. Page facts use the resulting revision, and catalog projection records which revision it used in `ingestion_projection_fact_inputs`. A reference change makes old classification ineligible for current projection. The selected-source scheduler rotates through at most 100 associations per dispatch, parses only existing accepted pages in eight-page jobs, and preserves original page caches, association generations and failure allowances. Blocked records cannot hold the scan cursor indefinitely. Reverting to a retained vocabulary can reuse its already-derived facts without parsing or extraction. Source/import timestamps and term order do not create another revision.
+
+The PostgreSQL-enabled fact-refresh/facts/projection/unit/cutover command reported `Ran 53 tests in 33.378s — OK`. Its actual nine-page fixture retains both fact revisions, performs no additional extraction turns and leaves the extraction association unchanged. Other assertions cover a changed territory name, simultaneous policy registration on eight independent connections, current catalog retraction/recovery, blocked-prefix continuation and a dead fact job that remains dead until its effective policy changes. Policy allocation commits separately before domain locks; committing workers recheck their reference fingerprint, permission, lease and input. This feature is backend/scheduler functionality; no reference-policy browser editor was added.
+
+The strongest alternative was deleting classifications and re-extracting every PDF whenever reference data changed. It was rejected because it discards useful history and repeats expensive work despite having validated text. This does not yet cover changed publication metadata outside an association's effective input, historical overwritten legal events or generalized job tables. No new package, model or GPU service was used.

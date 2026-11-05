@@ -4,7 +4,7 @@ import time
 from datetime import datetime
 
 from .catalog_window import BRAZIL
-from .ingestion_facts import FACT_POLICY
+from .ingestion_fact_policy import fact_policy, fact_policy_is_current
 from .ingestion_lifecycle import currentness
 from .ingestion_permissions import require_resource_permission
 from .ingestion_record_context import evidence_context, require_record_context
@@ -18,6 +18,9 @@ def dispatch_workspace_projections(repo, sources):
     if not isinstance(sources, (set, list, tuple)):
         raise ValueError('Invalid workspace projection sources')
     sources = sorted({identifier(source) for source in sources})
+    if not sources:
+        return []
+    policy = fact_policy(repo)
     jobs, day = [], datetime.now(BRAZIL).date().isoformat()
     for offset in range(0, len(sources), 500):
         batch = sources[offset:offset + 500]
@@ -26,9 +29,11 @@ def dispatch_workspace_projections(repo, sources):
             rows = db.execute('''SELECT w.id,w.payload FROM contest_workspaces w
                 JOIN ingestion_projection_requests request ON request.workspace_id=w.id
                 LEFT JOIN ingestion_projection_checks checked ON checked.workspace_id=w.id
+                LEFT JOIN ingestion_projection_fact_inputs fact_input ON fact_input.workspace_id=w.id
                 WHERE w.canonical_id IS NULL AND (request.desired_generation>request.applied_generation
-                OR checked.checked_day IS NULL OR checked.checked_day<>?) AND ''' + source + ' IN ('
-                + ','.join('?' for _ in batch) + ') ORDER BY COALESCE(checked.updated_at,0),w.id LIMIT 100', (day, *batch)).fetchall()
+                OR checked.checked_day IS NULL OR checked.checked_day<>? OR fact_input.policy_version IS NULL
+                OR fact_input.policy_version<>?) AND ''' + source + ' IN ('
+                + ','.join('?' for _ in batch) + ') ORDER BY COALESCE(checked.updated_at,0),w.id LIMIT 100', (day, policy['version'], *batch)).fetchall()
         for row in rows:
             source = json.loads(row['payload'])['identity_evidence']['source_id']
             try:
@@ -65,7 +70,8 @@ def project_workspace(repo, job, now=None):
         context = evidence_context(repo, identity['source_id'], identity['record_key'], identity['record_revision'])
     except RouteChanged:
         context = None
-    facts, inputs, blocked = _workspace_facts(repo, workspace)
+    policy = fact_policy(repo)
+    facts, inputs, blocked = _workspace_facts(repo, workspace, policy['version'])
     roles, events = _merged_facts(facts)
     decision = currentness(payload, roles, events, complete_roles=False, now=clock)
     previous_terminal = payload.get('catalog_decision', {}).get('stage') in ('registration_closed', 'finalized', 'cancelled', 'suspended')
@@ -78,10 +84,10 @@ def project_workspace(repo, job, now=None):
             'reason': 'official_identity_evidence_unavailable' if context is None else 'evidence_processing_limit',
             'unknown_fields': ['official_identity_evidence' if context is None else 'evidence_processing_limit'],
             'role_ids': [], 'evidence': [], 'profile_analysis_allowed': False}
-    return _apply_projection(repo, job, row['payload'], request['desired_generation'], context, inputs, roles, events, decision, clock)
+    return _apply_projection(repo, job, row['payload'], request['desired_generation'], context, inputs, roles, events, decision, clock, policy)
 
 
-def _workspace_facts(repo, workspace):
+def _workspace_facts(repo, workspace, policy_version):
     with repo.connection() as db:
         rows = db.execute('''SELECT c.*,r.semantic_generation AS latest FROM contest_resources c
             JOIN ingestion_resource_state r ON r.resource_key=c.resource_key
@@ -104,7 +110,7 @@ def _workspace_facts(repo, workspace):
                 while True:
                     batch = db.execute('''SELECT page,payload FROM ingestion_page_facts WHERE association_id=? AND generation=?
                         AND policy_version=? AND page>? ORDER BY page,stage LIMIT 8''',
-                        (row['id'], row['desired_generation'], FACT_POLICY, cursor)).fetchall()
+                        (row['id'], row['desired_generation'], policy_version, cursor)).fetchall()
                     for fact in batch:
                         size += len(fact['payload'].encode())
                         if size > 250000:
@@ -140,7 +146,7 @@ def _merged_facts(facts):
     return merged, list(events.values())
 
 
-def _apply_projection(repo, job, previous, generation, context, inputs, roles, events, decision, clock):
+def _apply_projection(repo, job, previous, generation, context, inputs, roles, events, decision, clock, policy):
     workspace = job['payload']['workspace_id']
     # Keep evidence fencing, suppression, publication readiness and acknowledgement in one transaction.
     with transaction(repo) as db:
@@ -162,7 +168,7 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
                 raise RouteChanged('Projection resource evidence changed')
         payload = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()['payload']
         request = db.execute('SELECT desired_generation FROM ingestion_projection_requests WHERE workspace_id=?', (workspace,)).fetchone()
-        if payload != previous or request['desired_generation'] != generation:
+        if payload != previous or request['desired_generation'] != generation or not fact_policy_is_current(db, policy['fingerprint']):
             verify_lease(db, job)
             db.execute("UPDATE worker_jobs SET state='queued',attempts=0,available_at=?,lease_token=NULL,lease_until=NULL WHERE id=?", (int(time.time()), job['id']))
             return Acknowledged('projection_continued')
@@ -187,6 +193,8 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
         db.execute('''INSERT INTO ingestion_projection_checks VALUES (?,?,?,?) ON CONFLICT(workspace_id)
             DO UPDATE SET checked_day=excluded.checked_day,reason=excluded.reason,updated_at=excluded.updated_at''',
             (workspace, clock.date().isoformat(), decision['reason'], int(time.time())))
+        db.execute('''INSERT INTO ingestion_projection_fact_inputs VALUES (?,?) ON CONFLICT(workspace_id)
+            DO UPDATE SET policy_version=excluded.policy_version''', (workspace, policy['version']))
         db.execute("UPDATE worker_jobs SET state='succeeded',lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?", (int(time.time()), job['id']))
     return Acknowledged('workspace_projected')
 

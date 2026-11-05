@@ -28,6 +28,14 @@ INSERT INTO ingestion_schema_versions VALUES (21,'journaled legacy queue retirem
 INSERT INTO ingestion_schema_versions VALUES (22,'cohort catalog rollback checkpoints') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (23,'directory discovery dispositions') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (24,'ambiguous registry alias claims') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (25,'versioned fact reference inputs') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_fact_policies (
+    version INTEGER PRIMARY KEY CHECK(version>1), fingerprint TEXT UNIQUE NOT NULL,
+    payload TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ingestion_projection_fact_inputs (
+    workspace_id TEXT PRIMARY KEY REFERENCES contest_workspaces(id), policy_version INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ingestion_directory_decisions (
     source_id TEXT NOT NULL, record_key TEXT NOT NULL, record_revision BIGINT NOT NULL,
     payload TEXT NOT NULL, updated_at BIGINT NOT NULL,

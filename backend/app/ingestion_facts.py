@@ -3,9 +3,9 @@ import json
 import hashlib
 import time
 
-from reference_data import research_terms
 from .document_quality import POLICY_VERSION
 from .ingestion_events import extract_official_events
+from .ingestion_fact_policy import fact_policy, fact_policy_is_current
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
 from .ingestion_role_facts import extract_role_facts
@@ -14,8 +14,6 @@ from .ingestion_storage import encode, identifier, transaction
 from .ingestion_units import isolated_act_pages
 from .ingestion_work import lock_association
 from .job_queue import Acknowledged, JobQueue, verify_lease
-
-FACT_POLICY = 1
 
 
 def request_page_facts(db, repo, association):
@@ -31,30 +29,29 @@ def request_page_facts(db, repo, association):
 def extract_page_facts(repo, job):
     """Parse no more than eight accepted pages and retain one continuation for later evidence."""
     association_id = identifier(job['payload'].get('association_id'))
+    policy = fact_policy(repo)
     with transaction(repo) as db:
         association, target = _context(db, job, association_id)
         document = immutable_input(db, association['resource_key'], target['semantic_generation'])['document']
-        pages = _pending_pages(db, repo, association, document)
+        pages = _pending_pages(db, repo, association, document, policy['version'])
         if association['unit_key'] != 'whole':
             pages = _owned_act_pages(db, association, document, pages)
         published = _publication_date(db, association, document['url'])
-    reference = research_terms(repo)
-    with repo.connection() as db:
-        territories = [json.loads(row['payload']) for row in db.execute(
-            "SELECT payload FROM registry_territories WHERE kind='state' ORDER BY state").fetchall()]
-    states = [{'code': state['sigla'], 'name': state['nome']} for state in territories]
-    facts = [_page_facts(document, page, reference, states, published, association['unit_key']) for page in pages]
+        job['payload'] = {**job['payload'], 'fact_policy': policy['version']}
+        db.execute('UPDATE worker_jobs SET payload=? WHERE id=?', (encode(job['payload']), job['id']))
+    facts = [_page_facts(document, page, policy['reference'], policy['states'], published, association['unit_key']) for page in pages]
     with transaction(repo) as db:
         current, _ = _context(db, job, association_id)
-        if current['desired_generation'] != association['desired_generation'] or current['desired_input'] != association['desired_input']:
-            return _acknowledge(db, job, current, True)
+        if (current['desired_generation'] != association['desired_generation'] or current['desired_input'] != association['desired_input']
+                or not fact_policy_is_current(db, policy['fingerprint'])):
+            return _acknowledge(db, job, current, True, policy['version'])
         for page, result in zip(pages, facts, strict=True):
             db.execute('INSERT INTO ingestion_page_facts VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING',
-                (association_id, association['desired_generation'], page['page'], page['_stage'], FACT_POLICY, encode(result)))
+                (association_id, association['desired_generation'], page['page'], page['_stage'], policy['version'], encode(result)))
         db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
             ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (current['workspace_id'],))
-        pending = bool(_pending_pages(db, repo, current, document))
-        return _acknowledge(db, job, current, pending)
+        pending = bool(_pending_pages(db, repo, current, document, policy['version']))
+        return _acknowledge(db, job, current, pending, policy['version'])
 
 
 def _context(db, job, association_id):
@@ -77,7 +74,7 @@ def _context(db, job, association_id):
     return current, target
 
 
-def _pending_pages(db, repo, association, document):
+def _pending_pages(db, repo, association, document, policy_version):
     if document['media_type'] != 'application/pdf':
         return []
     accepted = repo._json_field(db, 'page.validation', 'accepted') + " IN ('1','true')"
@@ -85,7 +82,7 @@ def _pending_pages(db, repo, association, document):
     order = "CASE {}.stage WHEN 'native' THEN 0 WHEN 'layout' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END"
     unit = '' if association['unit_key'] == 'whole' else ''' AND page.stage='native' AND EXISTS (
         SELECT 1 FROM ingestion_unit_page_refs ref WHERE ref.association_id=? AND ref.generation=? AND ref.page=page.page)'''
-    parameters = (association['id'], association['desired_generation'], FACT_POLICY, document['sha256'], POLICY_VERSION)
+    parameters = (association['id'], association['desired_generation'], policy_version, document['sha256'], POLICY_VERSION)
     if unit:
         parameters += (association['id'], association['desired_generation'])
     rows = db.execute('''SELECT page.page,page.stage,page.payload,page.validation FROM document_page_versions page
@@ -130,9 +127,10 @@ def _page_facts(document, page, reference, states, published, unit):
     return {'digest': document['sha256'], 'roles': roles, 'events': events}
 
 
-def _acknowledge(db, job, current, pending):
+def _acknowledge(db, job, current, pending, policy_version):
     target = json.loads(current['desired_input'])
-    payload = {'association_id': current['id'], 'source_id': target['source_id'], '_ingestion_fence': target['_ingestion_fence']}
+    payload = {'association_id': current['id'], 'source_id': target['source_id'],
+               '_ingestion_fence': target['_ingestion_fence'], 'fact_policy': policy_version}
     verify_lease(db, job)
     db.execute('''UPDATE worker_jobs SET state=?,payload=?,attempts=0,available_at=?,updated_at=?,
         lease_token=NULL,lease_until=NULL WHERE id=?''',
