@@ -57,7 +57,8 @@ def _request(db, repo, source, lane, target, now):
     forced = token is not None and (old.get('refresh_token') is None or _timestamp(token) > _timestamp(old['refresh_token']))
     pending = row['desired_generation'] > row['applied_generation']
     daily = lane == 'current' and row['checked_at'] is not None and now - _timestamp(row['checked_at']) >= timedelta(days=1)
-    fresh = row['desired_generation'] == 0 or changed or forced or daily and not pending
+    recheck = False if changed or forced else _blocked_recheck_due(db, row, old, now)
+    fresh = row['desired_generation'] == 0 or changed or forced or daily and not pending or recheck
     if fresh:
         restart = not pending or changed or row['state'] in ('blocked', 'failed')
         if restart:
@@ -75,6 +76,20 @@ def _request(db, repo, source, lane, target, now):
             db.execute('''UPDATE worker_jobs SET state='queued',payload=?,attempts=0,available_at=?,last_error=NULL,
                 lease_token=NULL,lease_until=NULL WHERE job_key=? AND state<>'running' ''', (encode(payload), int(now.timestamp()), key))
     return row['desired_generation'] + int(fresh)
+
+
+def _blocked_recheck_due(db, row, payload, now):
+    if row['lane'] != 'current' or row['state'] != 'blocked':
+        return False
+    deadline = payload.get('blocked_recheck_after')
+    if deadline is not None:
+        return now >= _timestamp(deadline)
+    # Older blocked rows have no reliable completion time. Set a future
+    # maintenance deadline without inventing a successful publisher check.
+    payload['blocked_recheck_after'] = (now + timedelta(days=1)).isoformat()
+    db.execute('UPDATE ingestion_listing_requests SET payload=? WHERE source_id=? AND lane=?',
+               (encode(payload), row['source_id'], row['lane']))
+    return False
 
 
 def enumerate_listing(repo, job, collector=collect_target):
@@ -206,6 +221,8 @@ def _finish_page(db, job, current, pinned, target, batch, result, started):
                           and blocked and following is not None)
     cursor = None if promote or finished else encode(following) if hierarchy_terminal else pinned['cursor'] if failed or blocked else encode(following)
     payload = json.loads(current['payload'])
+    if state == 'blocked' and current['lane'] == 'current':
+        payload['blocked_recheck_after'] = (_timestamp(started) + timedelta(days=1)).isoformat()
     if promote:
         following_input = {key: value for key, value in payload.items() if key != 'active_cycle'}
         payload['active_cycle'] = {'generation': current['desired_generation'], 'input': following_input}
