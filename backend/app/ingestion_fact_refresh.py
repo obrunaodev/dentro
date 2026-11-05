@@ -6,7 +6,7 @@ from .ingestion_fact_policy import fact_policy
 from .ingestion_facts import _pending_pages
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
-from .ingestion_routes import RouteChanged, guard_routes
+from .ingestion_routes import RouteChanged, capture_routes, guard_routes
 from .ingestion_storage import encode, identifier, transaction
 from .ingestion_work import lock_association
 from .job_queue import JobQueue
@@ -60,8 +60,9 @@ def _refresh_association(repo, association_id, policy_version):
         permission = {field: row[field] for field in ('workspace_id', 'resource_key', 'unit_key')}
         if target.get('context', {}).get('permission') != permission:
             return None
+        fence = capture_routes(db, ['shared-resources', 'source:' + target['source_id']], 'v2')
         payload = {'association_id': association_id, 'source_id': target['source_id'],
-                   '_ingestion_fence': target['_ingestion_fence'], 'fact_policy': policy_version}
+                   '_ingestion_fence': fence, 'fact_policy': policy_version}
         guard_routes(db, 'ingestion_facts', payload)
         require_resource_permission(db, target)
         current = lock_association(db, association_id)

@@ -115,6 +115,29 @@ class FactRefreshAssertions:
             db.execute('UPDATE registry_territories SET payload=? WHERE id=?', (json.dumps(state), row['id']))
         self.assertNotEqual(fact_policy(self.repo)['version'], original['version'])
 
+    def test_new_owner_can_reclassify_cached_pages_but_old_worker_cannot_commit(self):
+        from app.ingestion_routes import RouteChanged, set_route
+        self.extracted(9)
+        old = self.queue.claim(['ingestion_facts'])
+        with self.repo.connection() as db:
+            association = dict(db.execute('SELECT * FROM contest_resources').fetchone())
+            turns = db.execute('SELECT COUNT(*) FROM processing_turns').fetchone()[0]
+        set_route(self.repo, 'source:' + self.source, 'paused', 1, {'reason': 'fixture cutover'})
+        self.assertEqual(dispatch_fact_refreshes(self.repo, {self.source}), [])
+        set_route(self.repo, 'source:' + self.source, 'v2', 2, {'reason': 'validated owner resume'})
+        with self.assertRaises(RouteChanged):
+            extract_page_facts(self.repo, old)
+        self.queue.cancel_superseded(old, 'fixture stale owner')
+        self.assertEqual(len(dispatch_fact_refreshes(self.repo, {self.source})), 1)
+        for outcome in ('facts_continued', 'facts_complete'):
+            fresh = self.queue.claim(['ingestion_facts'])
+            self.assertEqual(fresh['payload']['_ingestion_fence']['routes']['source:' + self.source], 3)
+            self.assertEqual(extract_page_facts(self.repo, fresh).outcome, outcome)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_page_facts').fetchone()[0], 9)
+            self.assertEqual(dict(db.execute('SELECT * FROM contest_resources').fetchone()), association)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM processing_turns').fetchone()[0], turns)
+
     def test_bounded_refresh_cursor_advances_past_revoked_associations(self):
         from unittest.mock import patch
         from app.ingestion_admission import admit_record

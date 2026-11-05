@@ -60,9 +60,10 @@ def _context(db, job, association_id):
     if row is None:
         raise ValueError('Missing fact association')
     target = json.loads(row['desired_input'])
-    guard_routes(db, job['kind'], target)
-    if target['_ingestion_fence'] != job['payload']['_ingestion_fence']:
-        raise RouteChanged('Fact job belongs to a superseded source owner')
+    # A fresh worker may read retained pages after a deliberate owner change.
+    # Its own fence governs writes; the old extraction fence is provenance only.
+    if target['source_id'] != job['payload']['source_id']:
+        raise RouteChanged('Fact association belongs to another source')
     permission = target.get('context', {}).get('permission')
     if permission != {'workspace_id': row['workspace_id'], 'resource_key': row['resource_key'], 'unit_key': row['unit_key']}:
         raise ValueError('Page facts require qualified owned evidence')
@@ -130,7 +131,7 @@ def _page_facts(document, page, reference, states, published, unit):
 def _acknowledge(db, job, current, pending, policy_version):
     target = json.loads(current['desired_input'])
     payload = {'association_id': current['id'], 'source_id': target['source_id'],
-               '_ingestion_fence': target['_ingestion_fence'], 'fact_policy': policy_version}
+               '_ingestion_fence': job['payload']['_ingestion_fence'], 'fact_policy': policy_version}
     verify_lease(db, job)
     db.execute('''UPDATE worker_jobs SET state=?,payload=?,attempts=0,available_at=?,updated_at=?,
         lease_token=NULL,lease_until=NULL WHERE id=?''',
