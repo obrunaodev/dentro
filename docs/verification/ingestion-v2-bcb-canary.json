@@ -1,0 +1,97 @@
+{
+  "purpose": "Original official BCB JavaScript-shell canary; unavailable edition denominator is not an empty catalog.",
+  "scope": {
+    "jurisdiction": "federal",
+    "branch": "executive",
+    "institution": "Banco Central do Brasil",
+    "window": {
+      "from": "2021-11-05",
+      "through": "2026-11-05"
+    },
+    "finite_edition_expected_set": null,
+    "expected_edition_count": null,
+    "pagination_exhaustion": "unknown",
+    "employer_roles_workplaces_and_lifecycle": "unconfirmed"
+  },
+  "requests": [
+    {
+      "requested_url": "https://www.bcb.gov.br/acessoinformacao/concursospublicos",
+      "captured_at": "2026-11-05T20:06:30.368575+00:00",
+      "elapsed_seconds": 0.43,
+      "bytes": 2871,
+      "sha256": "e64d3a8ecfc66b359e640b507d59ff35fe4ac1be596e969812068cc0aa3fb1d4",
+      "http_evidence": {
+        "schema": 1,
+        "url": "https://www.bcb.gov.br/acessoinformacao/concursospublicos",
+        "final_url": "https://www.bcb.gov.br/acessoinformacao/concursospublicos",
+        "status": 200,
+        "checked_at": 1793909189.9477153,
+        "full_checked_at": 1793909189.9477153,
+        "etag": "\"6ae23d46-b37\"",
+        "last_modified": "Wed, 28 Oct 2026 18:21:58 GMT",
+        "content_type": "text/html",
+        "sha256": "e64d3a8ecfc66b359e640b507d59ff35fe4ac1be596e969812068cc0aa3fb1d4"
+      },
+      "body": "H4sIAAAAAAACA6VW3XLUNhS+Zp9CuBfQmcgugSyddDczu4FASLKBhCYpN4wsH3sVZMlIss3S6fNw1bv2CfJiPbK9GydQytJMZi1L3/edo/O3O7qbaO4WBZC5y+XOYDDyTyKZysZB4ej0JGg2gSU7gzujHBxDpCsovC9FNQ4u6K8TuqvzgjkRSwgI18qBcuNg/+kYkgyCaMXjc2Ys4FHpUvpzsNpXLIdx4E2WLOtLoP3Y3MZ1p/QreCTcpZQk4iNhmlgwlUi0Ie9LIGnpSsOs58AHDZYIw0hpmSGUekNSqHfEgEQxAwhSwF1A5gbSceDvbbejqK7rMOZxmOkqRHuEG22tNiITahwE36qSotc2zKzDyPGQ6zz6XiXvT6Z1JoEyxeQC9awX/FwPBWNmoeNH7Y4TTsLOlCmuyS7G0TBJEk2mGCYhR1F7PLiZhAQsN6JwQqte/I/Jv6gQBznRRMeX4ESlMQsqQR3lPAgIsxYyTIshjAAGJBZSJAwP8B+vffVJ2w3yESQCCvy8hcEMC4sGGEmFQvsgjN4gtmSV+OglLUklZp1dfbr6GxOOeHX1ZwWtZXSnlfHBvforFxzlSaob5wz6XEhQmkCOfmQ6vF2MlYC60Mb1glCLxM3HCVSCA21eNohQwgkmqeVMwvjBbRWjY+1sT0OoBD5soBtS6rrXQS18ktipdvRZk/IeS+mG9xnezSEHyrXUpof+4afNLf54y6OX8MLoAoxbjAOdbYv8ZnNFPkvORiLPopi/zZnh7G2chYXKOo3rWmXSgVHMQVuq7TQB9fVGihBws+QF9+XlpxOuvTvRB9rudQWcYo7xPcSP67bn1n6pmaVmyYrY3aXpwShHR41Pj9ey0VH3uu/f6AlWJhZeWOs03QywmsaBZy3d8uuoO/uP7v0+B45LhyqQ/B9HBj1HrFtIsHOA1Rhpd+jZ8Pzg/M3ZLMT4BTujqB35g1GskwVRGc+7Oyndtv7OU2uxZBgaYdhKBai2GS9ZxVoEHuJwZbERBmuZVTiC503ftp3VA/oehpLERtc4re+OopURNMiKghqtHfq0WvpcJ6IiVY1eES4xnL7AGH4FJd7L5SllnIO1NC6d06qHZRw7H/w9EdgnFLLEG9HaoC0w7Z270456DXK6WAL7St1i9ewuaQ2/TnwlRYyjcfnsFMPLJvTXd1+t7iioSY39revw7LDhhOcCv1/d/d8HpPnzgXnJ3Hyb3Ltl5d5GB4kidNVq/JLA0eiHN2KXzdhhl82ItZeKLEogZaV0b6XG6XeJ1JWWLhgXbrFNHix3Cm1FJ3qygmGSMd24hZPV6HvN7h8//uLDs7xcrzpznZQSbjULn5fqHd0f7r3YejzdbGP0TZSzp3ubj36bHq1BOZqePTx4eHyyBuX8zeGjw8OL3TUoJ89ezi6eTM7WoMxOJ7Pp9OJ0Dcrw1eTJo+H+4RqU16f7x6eTzeE6Qd46en76+uVsDcrpZPJ6Njvebyn99ii0XKRCSktxEr3a23ve3Lcbca1ir0FuUNu1pRcHB5PhdPdhQ8TybZv4y5ycYRc/H746efL4/MVXLUV+DPpxGDW/k/8BEyed4jcLAAA="
+    }
+  ],
+  "transport": {
+    "host": "bare-metal",
+    "image_tag": "dentro-runtime:3dc6d9d",
+    "method": "Existing collectors.sources.fetch, timeout20, disposable container without credentials, database/host volumes or GPU; existing certificate/hostname validation unchanged.",
+    "maximum_raw_html_requests": 3,
+    "actual_raw_html_requests": 1,
+    "reason_for_stopping": "Raw source exposes no observed archive/category/edition anchors; fetching guessed routes or repeated identical SPA shells would not produce an independent edition inventory."
+  },
+  "independent_raw_inventory": {
+    "edition_records": null,
+    "observed_anchor_links": [],
+    "application_root": "app-root (empty)",
+    "javascript_required_literal": "Essa pagina depende do javascript para abrir, favor habilitar o javascript do seu browser!",
+    "external_module_scripts": [
+      "polyfills-ZVNQFFHS.js",
+      "main-H6QRD7WJ.js"
+    ],
+    "proof": "Original HTMLParser observations from the captured raw HTML; JS assets were not fetched or executed.",
+    "unknown_is_not_zero": true
+  },
+  "primary_research": {
+    "official_source": "https://www.bcb.gov.br/acessoinformacao/concursospublicos",
+    "official_additional_lead_not_collected": "https://www.bcb.gov.br/estabilidadefinanceira/exibenormativo?numero=583&tipo=Resolu%C3%A7%C3%A3o+BCB",
+    "web_open_observation": "Both source and additional primary lead report JavaScript required.",
+    "search_index_warning": "Search index snippets mention Analista2024 and a2026 authorization, but were not accepted as original archived finite inventory or current eligibility evidence."
+  },
+  "counts_as_covered": false,
+  "source_cutover_allowed": false,
+  "runtime_sources_modified": false,
+  "remaining_gaps": [
+    "A bounded browser or observed official public content protocol must render the actual listing before a finite expected edition set can be independently archived.",
+    "No candidate/date/role/workplace/authorization or terminal lifecycle has been proved from original content.",
+    "No source-family pagination or five-year archive completeness was established."
+  ],
+  "replay": {
+    "executed_at": "2026-11-05T20:08:04.652268+00:00",
+    "repository_head": "ad68abe574aa4c49f0e6125123d2db4b50d0f5d9",
+    "environment": "Existing disposable local image, temporary SQLite/archive; no PostgreSQL or production writes",
+    "command": "docker run --rm --network dentro-ingestion-v2-test -v \"$PWD:/workspace\" -w /workspace -e PYTHONPATH=backend:backend/tests:. dentro-ingestion-v2:test python -m unittest test_ingestion_bcb_canary -q",
+    "result": "Ran 2 tests in 2.069s\n\nOK",
+    "test_sha256": "91536f0ade5d205b287c118ea88811c4a49ccdce181e86a4d0b7b3e0bb7522f0",
+    "source_validation_sha256": "1f563fd10bd469c4e2217c6d054e7166a43fa9171ee3f825fb4cc5fee50bd6e7",
+    "authority_bootstrap": "Only the isolated namespace is marked approved; no reader, edition, publication, date, employer or catalog row is seeded.",
+    "protocol_status": "unsupported",
+    "protocol_reason": "no_contest_navigation_or_notice",
+    "reader_state": "unsupported",
+    "actual_discovered_candidates": [],
+    "expected_candidates": null,
+    "missing_candidates": null,
+    "extra_candidates": null,
+    "comparison_reason": "No independent finite publisher inventory exists in the captured JavaScript shell; missing/extra counts cannot be computed.",
+    "pdf_downloads": 0,
+    "coverage": "unknown, not verified empty",
+    "source_cutover_allowed": false
+  },
+  "strongest_alternative": {
+    "approach": "Seed2024/2026 records from search-index snippets or infer editions from URL/script filenames.",
+    "rejected_because": "Cached summaries and application asset filenames do not establish a finite current official listing, edition identity or legal lifecycle."
+  }
+}
