@@ -1,0 +1,49 @@
+{
+  "purpose": "Current-schema synthetic populated migration and cohort rollback acceptance; not a restored production-copy rehearsal.",
+  "captured_at": "2026-11-05T19:49:59Z",
+  "repository_head_at_test": "8828f1f7ce844aa4dbb09159eb6cf84ebc3b95f7",
+  "test_file": "backend/tests/test_ingestion_populated_rollback.py",
+  "test_sha256": "6d41be2eceb3e9b16898a75741dbb4145b9000fd325b9a0f81b71cdcbabfeacc",
+  "test_was_uncommitted_at_execution": true,
+  "schema_version_asserted": 33,
+  "environment": {
+    "image": "dentro-ingestion-v2:test",
+    "database": "Disposable local PostgreSQL schema plus temporary SQLite database and archives",
+    "network": "dentro-ingestion-v2-test",
+    "production_access": false,
+    "gpu_access": false,
+    "new_dependencies": false
+  },
+  "command": "docker run --rm --network dentro-ingestion-v2-test -v \"$PWD:/workspace\" -w /workspace -e PYTHONPATH=backend:backend/tests:. -e DENTRO_TEST_DATABASE_URL=postgresql://postgres@dentro-ingestion-v2-postgres/dentro_test dentro-ingestion-v2:test python -m unittest test_ingestion_populated_rollback -q",
+  "result": "Ran 2 tests in 4.249s\n\nOK",
+  "skips": 0,
+  "test_method": "test_cli_migration_then_fenced_cohort_restore_and_retained_fact_resume",
+  "proven_behaviors": [
+    "Real native PDF extraction, accepted page facts and active catalog projection precede the migration rehearsal.",
+    "The actual maintenance CLI entrypoint runs with argv/environment/stdout boundaries against the same isolated database; internal migration, cutover and projection functions are not mocked.",
+    "Preview reports eight linked resources and zero writes; four synthetic legacy PDF references retain raw versions with ownership explicitly unresolved, one invalid metadata row remains unresolved, and resumable two-row apply batches are idempotent.",
+    "Two seeded pre-fence legacy attachment/publication jobs are durably retired instead of replayed.",
+    "Checkpoint captures one affected canonical workspace with paused owners while leaving an unaffected catalog cohort outside its manifest.",
+    "Rollback refuses live publisher/projection leases; real worker dispatch returns superseded for both after ownership epochs change.",
+    "Repeated restore is idempotent and advances the catalog revision beyond the partially applied revision.",
+    "Actual catalog publication writes a readable restored snapshot before ingestion resumes.",
+    "Resume rebuilds an active projection from retained facts without changing raw-version, accepted-page, physical-processing-turn or page-fact counts, and without changing completed association desired/applied generations.",
+    "Saved identity, profile changes after checkpoint, private upload ownership/path, existing private PDF file, unrelated catalog content and retired legacy jobs persist.",
+    "The original synthetic legacy PDF is reread through the archive API and its SHA-256 remains valid; private material text is absent from the public snapshot."
+  ],
+  "remaining_gaps": [
+    "No latest production-populated database/archive snapshot was copied, restored or upgraded by this test.",
+    "The fixture begins with current schema 33; it does not demonstrate schema 25-to-33 restoration on the earlier production population.",
+    "Four legacy rows share one archived synthetic PDF; this is not production-scale archive verification or throughput evidence.",
+    "Ambiguous legacy ownership stays unresolved; the fixture does not implement proof-based mapping or consolidation of the full historical population.",
+    "No isolated shadow expected-set recall, false-attachment, HTTP-request or byte-cost comparison is supplied.",
+    "No two scheduled source refresh cycles, forced refresh, live official-source cutover or browser migration gate is established.",
+    "No production route, worker deployment, application rollback or source cohort was changed."
+  ],
+  "strongest_alternative": {
+    "approach": "Rely only on separate migration and rollback domain tests plus the earlier schema-25 populated receipt.",
+    "rejected_because": "Those receipts do not execute the current CLI migration, actual accepted facts, live stale publisher/projection fencing, restored snapshot publication and retained-fact resume together."
+  },
+  "full_specification_accepted": false,
+  "production_cutover_allowed": false
+}
