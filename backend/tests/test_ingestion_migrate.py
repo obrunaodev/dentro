@@ -6,7 +6,7 @@ import unittest
 import uuid
 from pathlib import Path
 
-from app.ingestion_migrate import ReadOnlyRepository, apply_batch, preview
+from app.ingestion_migrate import MAX_LEGACY_METADATA_BYTES, ReadOnlyRepository, apply_batch, preview, repair_invalid_metadata
 from app.ingestion_routes import RouteChanged, set_route
 from app.ingestion_retirement import retire_jobs
 from app.job_queue import JobQueue
@@ -81,6 +81,55 @@ class IngestionMigrationTest(unittest.TestCase):
         self.assertEqual(result['counts']['invalid_metadata'], 1)
         with self.repo.connection() as db:
             self.assertEqual(db.execute("SELECT document FROM linked_resources WHERE resource_key='resource-0'").fetchone()[0], 'not-json')
+
+    def test_large_extracted_text_is_preserved_without_copying_it_into_raw_versions(self):
+        set_route(self.repo, 'shared-resources', 'paused', 0, {'reason': 'fixture'})
+        legacy = json.dumps({**self.document, 'pages': [{'page': 1, 'text': 'x' * 1048576}]})
+        with self.repo.connection() as db:
+            db.execute("UPDATE linked_resources SET document=? WHERE resource_key='resource-0'", (legacy,))
+        result = apply_batch(self.repo, 'fixture')
+        self.assertEqual(result['counts'], {'version_retained_ownership_unresolved': 2, 'awaiting_download': 1})
+        with self.repo.connection() as db:
+            version = json.loads(db.execute("SELECT payload FROM resource_versions WHERE resource_key='resource-0'").fetchone()[0])
+            self.assertEqual(version, self.document)
+            self.assertEqual(db.execute("SELECT document FROM linked_resources WHERE resource_key='resource-0'").fetchone()[0], legacy)
+            receipt = json.loads(db.execute("SELECT payload FROM ingestion_migration_items WHERE item_key='resource-0'").fetchone()[0])
+            self.assertEqual(receipt['legacy_document_sha256'], hashlib.sha256(legacy.encode()).hexdigest())
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM worker_jobs').fetchone()[0], 0)
+
+    def test_metadata_repair_keeps_the_original_failure_receipt_and_resumes_idempotently(self):
+        set_route(self.repo, 'shared-resources', 'paused', 0, {'reason': 'fixture'})
+        with self.repo.connection() as db:
+            db.execute("UPDATE linked_resources SET document='not-json' WHERE resource_key='resource-0'")
+        apply_batch(self.repo, 'fixture')
+        legacy = json.dumps({**self.document, 'pages': [{'page': 1, 'text': 'x' * 1048576}]})
+        with self.repo.connection() as db:
+            db.execute("UPDATE linked_resources SET document=? WHERE resource_key='resource-0'", (legacy,))
+        result = repair_invalid_metadata(self.repo, 'fixture', 1)
+        self.assertFalse(result['complete'])
+        self.assertEqual(result['counts'], {'version_retained_ownership_unresolved': 1})
+        self.assertTrue(repair_invalid_metadata(self.repo, 'fixture', 1)['complete'])
+        self.assertEqual(repair_invalid_metadata(self.repo, 'fixture', 1)['counts'], result['counts'])
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT outcome FROM ingestion_migration_items WHERE migration_id='fixture' AND item_key='resource-0'").fetchone()[0], 'invalid_metadata')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM resource_versions').fetchone()[0], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_resources').fetchone()[0], 0)
+        set_route(self.repo, 'shared-resources', 'v2', 1, {'reason': 'resume'})
+        with self.assertRaises(RouteChanged):
+            repair_invalid_metadata(self.repo, 'fixture')
+
+    def test_oversized_legacy_metadata_is_not_loaded_or_misreported_as_a_missing_download(self):
+        set_route(self.repo, 'shared-resources', 'paused', 0, {'reason': 'fixture'})
+        legacy = 'x' * (MAX_LEGACY_METADATA_BYTES + 1)
+        with self.repo.connection() as db:
+            db.execute("UPDATE linked_resources SET document=? WHERE resource_key='resource-0'", (legacy,))
+        result = apply_batch(self.repo, 'fixture')
+        self.assertEqual(result['counts']['metadata_read_limit_exceeded'], 1)
+        self.assertEqual(result['counts']['awaiting_download'], 1)
+        with self.repo.connection() as db:
+            receipt = json.loads(db.execute("SELECT payload FROM ingestion_migration_items WHERE item_key='resource-0'").fetchone()[0])
+            self.assertEqual(receipt['metadata_bytes'], len(legacy))
+            self.assertIsNone(receipt['legacy_document_sha256'])
 
     def test_retirement_preserves_exact_rows_and_resumes_without_replaying_work(self):
         queue = JobQueue(self.repo)

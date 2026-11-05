@@ -542,3 +542,23 @@ A new fact worker now uses its own current source/shared fence when reading an o
 The PostgreSQL-enabled refresh/facts/projection/cutover command reported `Ran 45 tests in 33.499s — OK`. The new nine-page case fences an executing old worker, explicitly resumes the source under a new epoch, processes two fact turns and proves extraction generations, association retry allowances and physical extraction-turn count remain unchanged. The strongest alternative was rebinding every extraction association before reading its cached text; it was rejected because the current grant plus the new worker fence already establish safe read/write ownership without mutating completed extraction provenance.
 
 Before the retirement and final owner-refresh additions, the complete PostgreSQL ingestion run reported `Ran 540 tests in 240.272s — OK (skipped=1)`. The broader backend run reported `Ran 1501 tests in 408.644s — FAILED (failures=3, errors=57, skipped=424)`; all 60 failing identifiers match the baseline, with none introduced or resolved. The retirement and owner-refresh focused runs above cover their subsequent changes. Production still runs the previous application; the new image is being used only against the restored isolated copy.
+
+## Completed populated metadata/queue rehearsal
+
+The `be93a27` candidate image (`sha256:e197314ab25eefcf3f8e0ebbc31dfe388ff2a35be38fc78dffb87b3e41a65d23`, 1,039,737,961 bytes) completed the isolated populated rehearsal under `20261105T001828Z/populated-bulk`. All 331 tracked backend files matched the uploaded commit. The earlier alias-fix rehearsal was stopped at a transactional checkpoint and resumed with the pipelined writer; its logs and committed journal remain saved. This is an isolated candidate, not the production application image.
+
+The rehearsal preserved signatures/counts for the user, preferences, selected sources, 28 opportunities, one opportunity alias, 28 catalog records and 568 workspaces. It verified 16 imported archive digests and found zero retired-job payload/state mismatches. Both manifest and migration replay were idempotent. A separate read-only bounded scan checked all 28,582 imported version locators: zero missing files, unsafe paths or digest/filename mismatches. That scan proves availability, not a hash check of every archive byte. The full PostgreSQL ingestion run before the final fact-owner and compact-import changes reported `Ran 542 tests in 227.867s — OK (skipped=1)`; their focused tests are recorded separately.
+
+The original metadata pass retained 28,582 versions, recorded 77,343 resources awaiting download and rejected 227 metadata bodies. A size-only diagnostic established that all 227 exceed the 1 MiB new-version payload limit: 1,048,940–29,675,452 bytes, 824,048,658 bytes in total. A diagnostic that attempted to buffer them together exited 137 under its isolated 512 MiB limit; no production service or data was modified by it.
+
+## Compact legacy version import and repair
+
+Legacy import now keeps the file URL/digest/archive/media/HTTP receipt in the immutable version and leaves extracted pages in the original legacy record and evidence ledger. Each migration receipt retains the original metadata SHA-256. Imports read one row at a time with an explicit 32 MiB read limit; larger rows record `metadata_read_limit_exceeded`, rather than being loaded or mislabeled as an absent download. This status is stored in `ingestion_migration_items` and requires engineering recovery of that metadata. It has no dedicated browser interface.
+
+`repair-metadata` revisits rejected rows from a named migration through a separate resumable journal. It requires paused shared processing, creates no document ownership or acquisition work, and preserves the earlier failure receipt. The migration/cutover command reported `Ran 32 tests in 9.631s — OK`, including real PostgreSQL, large extracted text, the read limit, original receipt preservation, continuation and idempotence. The strongest alternative was raising the global version-payload limit; it was rejected because it duplicates extracted text and still allows batches to buffer hundreds of megabytes.
+
+```sh
+python -m app.ingestion_migrate repair-metadata --migration-id original-migration-run-id --batch-size 25
+```
+
+Repeat the same command until complete. Any remaining failed records retain their original bodies; after engineering changes their input, the returned repair migration ID can be used as the source for a new explicit repair pass. This command is not an automatic production retry or full association consolidation.
