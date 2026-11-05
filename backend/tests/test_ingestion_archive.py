@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from collectors.archive import read_public_archive, validate_archive_key
+from collectors.archive import ArchiveEvidenceUnavailable, read_public_archive, validate_archive_key
 from collectors.sources import archive_response
 from app.ingestion_pdf import archived_pdf_path
 from test_ingestion_gazette import edition_pdf
@@ -36,8 +36,16 @@ class PublicArchiveTest(unittest.TestCase):
         public = self.root / 'public'
         public.mkdir()
         (public / 'source').symlink_to(outside, target_is_directory=True)
-        with self.assertRaisesRegex(ValueError, 'boundary'):
+        with self.assertRaisesRegex(ValueError, 'boundary') as boundary:
             read_public_archive('source/' + self.digest, self.digest, 25 * 1024 * 1024)
+        self.assertNotIsInstance(boundary.exception, ArchiveEvidenceUnavailable)
+
+    def test_missing_bytes_have_typed_failure_without_exposing_private_path(self):
+        with self.assertRaises(ArchiveEvidenceUnavailable) as unavailable:
+            read_public_archive('missing/' + self.digest, self.digest, 25 * 1024 * 1024)
+        self.assertEqual(str(unavailable.exception), 'Public archive bytes unavailable')
+        self.assertIsInstance(unavailable.exception, ValueError)
+        self.assertIsInstance(unavailable.exception.__cause__, FileNotFoundError)
 
     def test_invalid_keys_and_modified_or_oversized_bytes_are_rejected(self):
         for key in ('../' + self.digest, 'private/upload.pdf', '/source/' + self.digest,

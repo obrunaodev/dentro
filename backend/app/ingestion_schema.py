@@ -95,6 +95,14 @@ CREATE TABLE IF NOT EXISTS ingestion_container_links (
     PRIMARY KEY(scan_id,ordinal)
 );
 CREATE INDEX IF NOT EXISTS ingestion_container_workspace ON ingestion_container_scans(workspace_id,id);
+INSERT INTO ingestion_schema_versions VALUES (33,'bounded idle container policy requalification') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_container_refresh_gaps (
+    scan_id TEXT NOT NULL REFERENCES ingestion_container_scans(id), source_id TEXT NOT NULL,
+    record_key TEXT NOT NULL, record_revision BIGINT NOT NULL, reason TEXT NOT NULL, updated_at BIGINT NOT NULL,
+    PRIMARY KEY(source_id,record_key,record_revision)
+);
+CREATE INDEX IF NOT EXISTS ingestion_container_refresh_gap_scope
+    ON ingestion_container_refresh_gaps(source_id,record_key,record_revision,updated_at,scan_id);
 CREATE TABLE IF NOT EXISTS ingestion_repair_cursors (
     kind TEXT PRIMARY KEY, cursor TEXT NOT NULL, updated_at BIGINT NOT NULL
 );

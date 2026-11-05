@@ -410,6 +410,19 @@ function validateProcessingCoverage(value: unknown): void {
   }
 }
 
+function validateArchiveRefreshIssues(value: unknown): void {
+  if (value === undefined) return;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Pendências de arquivos inválidas.');
+  const issues = value as Record<string, unknown>;
+  if (!Number.isSafeInteger(issues.total) || (issues.total as number) < 0 || !Array.isArray(issues.items) ||
+      issues.items.length > 20 || issues.items.length > (issues.total as number) || issues.items.some(item =>
+        !item || typeof item !== 'object' || Array.isArray(item) ||
+        !['source_id', 'source_label', 'title'].every(key => typeof item[key] === 'string' && item[key].trim()) ||
+        !validSource(item.url) || new URL(item.url).username || new URL(item.url).password ||
+        item.reason !== 'archive_missing_or_corrupt' ||
+        !Number.isSafeInteger(item.checked_at) || item.checked_at < 0)) throw new Error('Pendências de arquivos inválidas.');
+}
+
 function validateNoticeDetails(value: unknown, itemId: string): void {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Evidência do edital inválida.');
   const details = value as Record<string, unknown>;
@@ -582,10 +595,15 @@ export const api = {
   sourceEvidenceUrl: (id: string, key: string) => `${base}/api/admin/registry/${encodeURIComponent(id)}/evidence?${new URLSearchParams({ key })}`,
   coverage: async () => validateCollectionCoverage(await request<unknown>('/api/coverage')),
   developmentLogin: () => request<{ username: string }>('/api/auth/development', { method: 'POST' }),
-  researchStatus: () => request<{ state: string; source_count: number; pending_sources: number; unreadable_sources: number; last_error: string | null; updated_at: number | null;
+  researchStatus: async () => {
+    const value = await request<{ state: string; source_count: number; pending_sources: number; unreadable_sources: number; last_error: string | null; updated_at: number | null;
     ingestion_blocks?: { source_id: string; label: string; url: string; category: string; checked_at: number }[];
     ingestion_issues?: { inspections: { total: number; items: { source_id: string; source_label: string; title: string; url: string; reason: string; checked_at: number }[] };
-      file_refreshes: { total: number; items: { source_id: string; source_label: string; url: string; reason: string; checked_at: number }[] } } }>('/api/collection/status'),
+      container_refreshes?: { total: number; items: { source_id: string; source_label: string; title: string; url: string; reason: 'archive_missing_or_corrupt'; checked_at: number }[] };
+      file_refreshes: { total: number; items: { source_id: string; source_label: string; url: string; reason: string; checked_at: number }[] } } }>('/api/collection/status');
+    validateArchiveRefreshIssues(value.ingestion_issues?.container_refreshes);
+    return value;
+  },
   refreshRegions: () => request<{ queued: boolean; source_count: number }>('/api/collection/refresh', { method: 'POST' }),
   catalog: async (view: 'active' | 'followed' | 'history' = 'active') => validateCatalog(await request<unknown>(`/api/catalog?view=${view}`, { cache: 'no-store' })),
   regions: async () => validateRegions(await request<unknown>('/api/preferences/regions')),

@@ -5,7 +5,8 @@ import json
 def account_ingestion_issues(repo, sources):
     """Return bounded examples and totals without exposing another account's scope."""
     selected = {source['id']: source for source in sources}
-    inspections, files, inspection_total, file_total = [], [], 0, 0
+    inspections, files, containers = [], [], []
+    inspection_total, file_total, container_total = 0, 0, 0
     ids = sorted(selected)
     with repo.connection() as db:
         for offset in range(0, len(ids), 500):
@@ -32,7 +33,19 @@ def account_ingestion_issues(repo, sources):
                 + ' ORDER BY item.updated_at DESC,item.resource_key LIMIT 20', tuple(batch)).fetchall()
             files.extend({'source_id': row['source_id'], 'source_label': selected[row['source_id']]['label'],
                 'url': row['url'], 'reason': row['reason'], 'checked_at': row['updated_at']} for row in rows)
+            container_join = ''' JOIN discovery_records record ON record.source_id=item.source_id
+                AND record.record_key=item.record_key AND record.revision=item.record_revision'''
+            container_total += db.execute('SELECT COUNT(*) FROM ingestion_container_refresh_gaps item' + scope
+                + container_join + file_where, tuple(batch)).fetchone()[0]
+            rows = db.execute('SELECT item.source_id,item.reason,item.updated_at,record.payload FROM ingestion_container_refresh_gaps item'
+                + scope + container_join + file_where + ' ORDER BY item.updated_at DESC,item.scan_id LIMIT 20', tuple(batch)).fetchall()
+            for row in rows:
+                record = json.loads(row['payload'])
+                containers.append({'source_id': row['source_id'], 'source_label': selected[row['source_id']]['label'],
+                    'title': record['title'], 'url': record['url'], 'reason': row['reason'], 'checked_at': row['updated_at']})
     inspections.sort(key=lambda item: (-item['checked_at'], item['url']))
     files.sort(key=lambda item: (-item['checked_at'], item['url']))
+    containers.sort(key=lambda item: (-item['checked_at'], item['url']))
     return {'inspections': {'total': inspection_total, 'items': inspections[:20]},
-            'file_refreshes': {'total': file_total, 'items': files[:20]}}
+            'file_refreshes': {'total': file_total, 'items': files[:20]},
+            'container_refreshes': {'total': container_total, 'items': containers[:20]}}

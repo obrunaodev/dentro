@@ -152,7 +152,10 @@ export function IngestionBlocks({ blocks }: { blocks: NonNullable<Awaited<Return
 
 /** Explain retained inspection and document-refresh gaps without treating them as completed searches. */
 export function IngestionIssues({ issues }: { issues?: Awaited<ReturnType<typeof api.researchStatus>>['ingestion_issues'] }) {
-  if (!issues || !issues.inspections.total && !issues.file_refreshes.total) return null;
+  if (!issues) return null;
+  const archives = issues.container_refreshes;
+  const total = issues.inspections.total + issues.file_refreshes.total + (archives ? archives.total : 0);
+  if (total === 0) return null;
   const reasons: Record<string, string> = {
     inspection_requires_scoped_institution_page: 'A página precisa de um leitor de conteúdo oficial específico.',
     inspection_identity_ambiguous: 'A página não identifica um único concurso e edital com segurança.',
@@ -162,18 +165,20 @@ export function IngestionIssues({ issues }: { issues?: Awaited<ReturnType<typeof
     organizer_contest_relationship_unconfirmed: 'A banca ainda não foi vinculada a este concurso por uma publicação oficial do órgão. O sistema retoma a inspeção automaticamente quando encontra essa comprovação.',
     current_permission_unavailable: 'Não há comprovação atual para consultar este arquivo.',
     proof_scan_incomplete: 'Ainda há vínculos oficiais deste arquivo que não foram verificados.',
+    archive_missing_or_corrupt: 'O arquivo original arquivado está ausente ou corrompido. A equipe de engenharia precisa recuperar ou corrigir esse arquivo para retomar sua verificação. Os outros registros continuam sendo processados.',
   };
-  const entries = [...issues.inspections.items,
-    ...issues.file_refreshes.items.map(item => ({ ...item, title: 'Arquivo oficial' }))];
-  return <details><summary>Registros e arquivos com leitura incompleta · {issues.inspections.total + issues.file_refreshes.total}</summary>
-    <p>As evidências foram preservadas. Falhas de leitura precisam de correção técnica; vínculos ainda não comprovados aguardam novas evidências oficiais. Essas pendências não foram consideradas pesquisas concluídas.</p>
-    {entries.map(item => <div className="run-row" key={`${item.source_id}:${item.url}:${item.reason}`}>
+  const entries = [...issues.inspections.items.map(item => ({ ...item, group: 'inspection' })),
+    ...issues.file_refreshes.items.map(item => ({ ...item, title: 'Arquivo oficial', group: 'file_refresh' })),
+    ...(archives ? archives.items.map(item => ({ ...item, group: 'container_refresh' })) : [])];
+  return <details><summary>Registros e arquivos com leitura incompleta · {total}</summary>
+    <p>Os registros de origem e os motivos dessas pendências foram mantidos. Falhas de leitura precisam de correção técnica; vínculos ainda não comprovados aguardam novas evidências oficiais. Essas pendências não foram consideradas pesquisas concluídas.</p>
+    {entries.map(item => <div className="run-row" key={`${item.group}:${item.source_id}:${item.url}:${item.reason}`}>
       <strong>{item.title}</strong><span>{item.source_label}</span>
       <a href={item.url} target="_blank" rel="noreferrer">Consultar fonte ↗</a>
       {typeof item.checked_at === 'number' && <span>Última verificação: {new Date(item.checked_at * 1000).toLocaleString('pt-BR')}</span>}
       <p>{reasons[item.reason] || 'A verificação precisa de suporte técnico adicional.'}</p>
     </div>)}
-    {issues.inspections.total > issues.inspections.items.length || issues.file_refreshes.total > issues.file_refreshes.items.length
+    {issues.inspections.total > issues.inspections.items.length || issues.file_refreshes.total > issues.file_refreshes.items.length || archives && archives.total > archives.items.length
       ? <p>Mostrando até 20 exemplos de cada tipo.</p> : null}
   </details>;
 }

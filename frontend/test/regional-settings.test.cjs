@@ -232,3 +232,58 @@ test('renders geography-only authorizations without inventing edital evidence or
   assert.match(markup, /href="https:\/\/official.example\/diario\/ato"/);
   assert.match(markup, /Conferir no edital/);
 });
+
+test('explains archived-original failures as engineering work while other records continue', () => {
+  const { IngestionIssues } = loadTypeScript(path.join(__dirname, '../src/regional-settings.tsx'));
+  const issues = { inspections: { total: 0, items: [] }, file_refreshes: { total: 0, items: [] },
+    container_refreshes: { total: 21, items: [{ source_id: 'institution', source_label: 'Órgão oficial',
+      title: 'Concurso público · Edital 1/2026', url: 'https://official.example/concurso',
+      reason: 'archive_missing_or_corrupt', checked_at: 1793900000 }] } };
+  const markup = renderToStaticMarkup(React.createElement(IngestionIssues, { issues }));
+  assert.match(markup, /Registros e arquivos com leitura incompleta · 21/);
+  assert.match(markup, /arquivo original arquivado está ausente ou corrompido/);
+  assert.match(markup, /equipe de engenharia precisa recuperar ou corrigir/);
+  assert.match(markup, /outros registros continuam sendo processados/);
+  assert.match(markup, /registros de origem e os motivos dessas pendências foram mantidos/);
+  assert.match(markup, /Última verificação:/);
+  assert.match(markup, /Mostrando até 20 exemplos de cada tipo/);
+  assert.match(markup, /href="https:\/\/official.example\/concurso"/);
+  assert.doesNotMatch(markup, /archive_missing_or_corrupt|\/tmp\/|aprovar fonte|revisão manual|As evidências foram preservadas/i);
+  assert.equal(renderToStaticMarkup(React.createElement(IngestionIssues, {
+    issues: { inspections: { total: 0, items: [] }, file_refreshes: { total: 0, items: [] } },
+  })), '');
+});
+
+async function readResearchStatus(payload) {
+  const original = global.fetch;
+  global.fetch = async () => ({ status: 200, ok: true, json: async () => payload });
+  try {
+    const { api } = loadTypeScript(path.join(__dirname, '../src/api.ts'));
+    return await api.researchStatus();
+  } finally { global.fetch = original; }
+}
+
+test('accepts bounded archive issues and older research-status responses', async () => {
+  const previous = { state: 'succeeded', source_count: 1, pending_sources: 0, unreadable_sources: 0,
+    last_error: null, updated_at: 1793900000, ingestion_issues: {
+      inspections: { total: 0, items: [] }, file_refreshes: { total: 0, items: [] } } };
+  assert.deepEqual(await readResearchStatus(previous), previous);
+  const current = structuredClone(previous);
+  current.ingestion_issues.container_refreshes = { total: 1, items: [{ source_id: 'official', source_label: 'Fonte',
+    title: 'Concurso', url: 'https://official.example/concurso', reason: 'archive_missing_or_corrupt', checked_at: 1793900000 }] };
+  assert.deepEqual(await readResearchStatus(current), current);
+});
+
+test('rejects malformed archive issue counts, transport URLs and internal paths', async () => {
+  const entry = { source_id: 'official', source_label: 'Fonte', title: 'Concurso',
+    url: 'https://official.example/concurso', reason: 'archive_missing_or_corrupt', checked_at: 1793900000 };
+  const invalid = [null, { total: -1, items: [] }, { total: 0, items: [entry] },
+    { total: 21, items: Array.from({ length: 21 }, () => entry) },
+    ...['file:///tmp/private.pdf', '/tmp/private.pdf', 'javascript:alert(1)', 'https://secret:password@official.example/'].map(
+      url => ({ total: 1, items: [{ ...entry, url }] })),
+    { total: 1, items: [{ ...entry, checked_at: '1793900000' }] },
+    { total: 1, items: [{ ...entry, reason: '/home/private/archive.bin' }] }];
+  for (const container_refreshes of invalid) {
+    await assert.rejects(readResearchStatus({ ingestion_issues: { container_refreshes } }), /Pendências de arquivos inválidas/);
+  }
+});
