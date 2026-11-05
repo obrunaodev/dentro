@@ -137,10 +137,27 @@ class MenuHeadSqliteTest(canary.CefetCanarySqliteTest):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_resource_grants').fetchone()[0], 0)
         return outcome, evidence, context
 
-    def test_original_pdf_remains_unowned_when_operative_issuer_is_not_proven(self):
-        outcome, evidence, _ = self.native_pipeline()
-        self.assertEqual(outcome, 'inspection_incomplete')
-        self.assertEqual(evidence['reason'], 'operative_employing_issuer_unconfirmed')
+    def test_original_pdf_proves_its_local_alias_before_any_owned_grant(self):
+        from app.worker import process_job
+        from app.ingestion_permissions import _current_grant
+        outcome, evidence, context = self.native_pipeline()
+        self.assertEqual(outcome, 'inspection_verified')
+        issuer = evidence['lead_pdf']['identity']['issuer']
+        self.assertEqual(issuer['name'], 'CEFET-MG')
+        self.assertEqual(issuer['operative_name'], 'Centro Federal de Educação Tecnológica de Minas Gerais')
+        self.assertEqual(issuer['same_act_alias']['alias'], 'CEFET-MG')
+        held = []
+        while (job := self.queue.claim(['ingestion_admission'])) is not None:
+            if job['payload']['record_key'] == context['record_key']:
+                self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot), 'admitted')
+                break
+            held.append(job)
+        else:
+            self.fail('Original verified preview did not schedule admission')
+        with self.repo.connection() as db:
+            grant = db.execute('SELECT * FROM ingestion_resource_grants WHERE active=1').fetchone()
+            self.assertIsNotNone(grant)
+            self.assertTrue(_current_grant(db, grant, {'ownership': 'container'}))
 
     def test_supported_native_issuer_confirms_menu_candidate_before_owned_grant(self):
         from test_ingestion_gazette import edition_pdf

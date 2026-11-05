@@ -31,8 +31,14 @@ def opening_preview_identity(pages, expected_issuer):
     if boundary is not None:
         following = following[:boundary.start()]
     issuer = _operative_issuer(following, expected_issuer)
+    registration = None
     if issuer is None:
-        return {'state': 'unconfirmed', 'reason': 'operative_employing_issuer_unconfirmed'}
+        from .ingestion_registration_issuer import registration_issuer
+        folded, positions = _normalized_positions(following[:12000])
+        registration = registration_issuer(following, expected_issuer, folded, positions)
+        if registration is None:
+            return {'state': 'unconfirmed', 'reason': 'operative_employing_issuer_unconfirmed'}
+        issuer = registration['passage']
     metadata = _metadata_block(before[-1200:])
     formal = _formal_issuer(metadata, expected_issuer)
     if not _header_issuer_compatible(header['header_issuer'], expected_issuer, formal):
@@ -40,9 +46,12 @@ def opening_preview_identity(pages, expected_issuer):
     publication = _publication_date(metadata)
     if publication['state'] == 'conflicting':
         return {'state': 'unconfirmed', 'reason': 'conflicting_explicit_publication_dates'}
+    issuer_proof = {'name': expected_issuer, 'page': 1, 'passage': issuer, 'formal_metadata': formal}
+    if registration is not None:
+        issuer_proof.update(registration)
     return {'state': 'verified', 'notice_id': header['notice_id'], 'issued_on': header['issued_on'],
             'published_on': publication['date'], 'header': header,
-            'issuer': {'name': expected_issuer, 'page': 1, 'passage': issuer, 'formal_metadata': formal},
+            'issuer': issuer_proof,
             'publication': publication}
 
 
@@ -117,7 +126,8 @@ def _operative_issuer(text, expected):
     title = r'(?:(?:presidente|diretor|diretora|reitor|reitora|prefeito|prefeita|secretario|secretaria)\s+(?:do|da)\s+)?'
     pattern = r'\b(?:o|a)\s+' + title + issuer + r'\s*,(?P<body>.{0,1800}?)\btorna publica\s+a\s+realizacao\s+de\s+concurso publico\b'
     matches = list(re.finditer(pattern, folded))
-    first_operation = re.search(r'\btorna publica\s+a\s+realizacao\s+de\s+concurso publico\b', folded)
+    from .ingestion_registration_issuer import OPERATIVE
+    first_operation = re.search(r'\b' + OPERATIVE, folded)
     if len(matches) != 1 or first_operation is None or matches[0].end() != first_operation.end():
         return None
     passage = matches[0].group(0)
