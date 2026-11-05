@@ -143,3 +143,25 @@ class InspectionSqliteTest(InspectionAssertions, unittest.TestCase):
 class InspectionPostgresTest(InspectionAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp
     repository = contracts.IngestionPostgresTest.repository
+
+
+class InspectionTitleTest(unittest.TestCase):
+    def test_declared_heading_level_keeps_the_same_concurso_identity_and_link_context(self):
+        from app.ingestion_inspection_cpu import inspect_page
+        body = (b'<section><h2>Concurso publico - Edital 01/2026</h2><h3>Documentos</h3>'
+                b'<a href="/edital.pdf">Edital de abertura</a></section>')
+        result = inspect_page(body, 'https://publisher.example.org/concurso', {'html_tag': 'section', 'title_tag': 'h2'})
+        self.assertEqual(result['headings'], ['Concurso publico - Edital 01/2026'])
+        self.assertEqual(result['links'][0]['headings'], ['Concurso publico - Edital 01/2026', 'Documentos'])
+
+    def test_a_declared_title_level_is_not_replaced_with_an_unrelated_heading(self):
+        from app.ingestion_inspection_cpu import inspect_page
+        body = b'<section><h1>Concurso publico - Edital 02/2026</h1></section>'
+        result = inspect_page(body, 'https://publisher.example.org/concurso', {'html_tag': 'section', 'title_tag': 'h2'})
+        self.assertEqual(result['headings'], [])
+
+    def test_invalid_subprocess_heading_selectors_are_rejected(self):
+        from app.ingestion_inspection_cpu import inspect_page
+        for selector in ([], {'html_tag': 'section', 'title_tag': 'div'}, {'html_tag': 'section', 'title_tag': None}):
+            with self.subTest(selector=selector), self.assertRaises(ValueError):
+                inspect_page(b'<section>Conteudo</section>', 'https://publisher.example.org/concurso', selector)

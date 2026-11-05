@@ -86,6 +86,103 @@ class AcquisitionAssertions:
         self.assertEqual(outcome, 'organizer_reader_ready')
         self.assertEqual(entry['definition']['config']['document'], {'html_tag': 'article'})
 
+    def test_section_with_a_second_level_title_acquires_the_same_scoped_reader(self):
+        self.institution_link()
+        body = BODY.replace(b'main', b'section').replace(b'h1', b'h2')
+        entry, outcome, _ = self.acquire(body)
+        self.assertEqual(outcome, 'organizer_reader_ready')
+        self.assertEqual(entry['definition']['config']['document'], {'html_tag': 'section'})
+        self.assertEqual(entry['definition']['config']['record_reader']['fields']['title'], {'tag': 'h2'})
+
+    def test_unique_cms_class_scopes_listing_and_document_extraction_to_one_concurso(self):
+        from collectors.document_html import DocumentHTML
+        from collectors.protocols import parse_html
+        self.institution_link()
+        body = (b'<html><div class="side"><h2>Edital 99/2026</h2><a href="/unrelated.pdf">Edital</a></div>'
+                b'<div class="edition-pane layout"><h2>Concurso publico Edital 01/2026</h2>'
+                b'<a href="https://storage.example.org/edital.pdf">Edital de abertura</a></div></html>')
+        entry, outcome, _ = self.acquire(body)
+        self.assertEqual(outcome, 'organizer_reader_ready')
+        config = entry['definition']['config']
+        qualified_definition(entry)
+        self.assertEqual(config['document'], {'html_tag': 'div', 'html_class': 'edition-pane'})
+        self.assertEqual(config['listing_class'], 'edition-pane')
+        records, metadata = parse_html(body, entry['definition'], entry['url'])
+        self.assertEqual(metadata['exhaustion'], 'explicit_end')
+        self.assertEqual(records[0]['observed_links'], [{'url': 'https://storage.example.org/edital.pdf', 'label': 'Edital de abertura'}])
+        document = DocumentHTML(config['document']['html_class'], config['document']['html_tag'])
+        document.feed(body.decode())
+        self.assertNotIn('99/2026', ''.join(document.parts))
+        self.assertEqual(document.links, ['https://storage.example.org/edital.pdf'])
+
+    def test_cms_reader_cannot_use_different_listing_record_and_document_scopes(self):
+        self.institution_link()
+        body = b'<html><div class="edition"><h2>Edital 01/2026</h2><a href="/edital.pdf">Edital</a></div></html>'
+        entry, outcome, _ = self.acquire(body)
+        self.assertEqual(outcome, 'organizer_reader_ready')
+        for component, key, value in (('config', 'listing_class', 'other'), ('document', 'html_class', 'other'),
+                                     ('record', 'class', 'other'), ('document', 'html_tag', 'section')):
+            with self.subTest(component=component, key=key):
+                forged = copy.deepcopy(entry)
+                config = forged['definition']['config']
+                target = config if component == 'config' else config['document'] if component == 'document' else config['record_reader']['record']
+                target[key] = value
+                with self.assertRaises(ValueError):
+                    qualified_definition(forged)
+
+    def test_repeated_sections_can_use_a_unique_discovered_class(self):
+        self.institution_link()
+        body = (b'<html><section><h2>Noticias</h2></section><section class="current-edition">'
+                b'<h3>Edital 01/2026</h3><a href="/edital.pdf">Edital</a></section></html>')
+        entry, outcome, _ = self.acquire(body)
+        self.assertEqual(outcome, 'organizer_reader_ready')
+        self.assertEqual(entry['definition']['config']['document'], {'html_tag': 'section', 'html_class': 'current-edition'})
+
+    def test_cms_reader_inventories_only_owned_attachments_after_activation(self):
+        from app.ingestion_listing import request_listing
+        self.institution_link()
+        body = (b'<html><div class="aside"><h2>Edital 99/2026</h2><a href="/unrelated.pdf">Edital</a></div>'
+                b'<div class="edition"><h2>Concurso publico Edital 01/2026</h2>'
+                b'<a href="https://storage.example.org/edital.pdf">Edital de abertura</a></div></html>')
+        entry, outcome, _ = self.acquire(body)
+        self.assertEqual(outcome, 'organizer_reader_ready')
+        set_route(self.repo, 'source:' + entry['id'], 'v2', 0, {'reason': 'isolated CMS endpoint acceptance cohort'})
+        request_listing(self.repo, entry['id'], {**entry['definition'], 'registry_id': entry['id']})
+        with patch('collectors.sources.fetch', return_value=body):
+            self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_listing']), '/unused/catalog.json'), 'idle')
+        for kind in ('ingestion_admission', 'ingestion_inspection', 'ingestion_inspection_cpu', 'ingestion_admission', 'ingestion_container'):
+            job = self.queue.claim([kind])
+            self.assertIsNotNone(job, kind)
+            self.assertNotIn(process_job(self.repo, self.queue, job, '/unused/catalog.json'), ('retry', 'superseded'))
+        with self.repo.connection() as db:
+            grants = db.execute('SELECT workspace_id,payload FROM ingestion_resource_grants').fetchall()
+        self.assertEqual(len(grants), 1)
+        self.assertEqual(grants[0]['workspace_id'], self.parent_workspace['id'])
+        self.assertEqual(json.loads(grants[0]['payload'])['url'], 'https://storage.example.org/edital.pdf')
+
+    def test_duplicate_cms_classes_and_unscoped_divs_are_not_guessed(self):
+        self.institution_link()
+        body = (b'<html><div class="content"><h2>Edital 01/2026</h2><a href="/edital.pdf">Edital</a></div>'
+                b'<div class="content"><h2>Edital 02/2026</h2></div></html>')
+        entry, outcome, _ = self.acquire(body)
+        self.assertEqual(outcome, 'organizer_reader_blocked')
+        self.assertIsNone(entry['definition'])
+
+    def test_hidden_duplicate_class_cannot_leak_through_document_inspection(self):
+        self.institution_link()
+        body = (b'<html><div class="content"><h2>Edital 01/2026</h2><a href="/edital.pdf">Edital</a></div>'
+                b'<div class="content" hidden><a href="/unrelated.pdf">Outra edicao</a></div></html>')
+        entry, outcome, _ = self.acquire(body)
+        self.assertEqual(outcome, 'organizer_reader_blocked')
+        self.assertIsNone(entry['definition'])
+
+    def test_conflicting_edition_headings_cannot_be_hidden_by_another_heading_level(self):
+        self.institution_link()
+        body = b'<html><main><h1>Edital 02/2026</h1><h2>Edital 01/2026</h2><a href="/edital.pdf">Edital</a></main></html>'
+        entry, outcome, _ = self.acquire(body)
+        self.assertEqual(outcome, 'organizer_reader_blocked')
+        self.assertIsNone(entry['definition'])
+
     def test_a_javascript_shell_does_not_become_an_empty_verified_reader(self):
         self.institution_link()
         entry, outcome, _ = self.acquire(b'<html><main><div id="app">Loading...</div></main></html>')
@@ -224,6 +321,19 @@ class AcquisitionAssertions:
             request_organizer_acquisition(db, self.repo, link)
             request_organizer_acquisition(db, self.repo, link)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_organizer_acquire'").fetchone()[0], 1)
+
+    def test_new_acquisition_policy_rechecks_a_previously_blocked_endpoint(self):
+        with patch('app.ingestion_organizer_acquisition.ACQUISITION_POLICY', 1):
+            self.institution_link()
+            entry, outcome, _ = self.acquire(b'<html><div id="app">Loading...</div></html>')
+            self.assertEqual(outcome, 'organizer_reader_blocked')
+            self.assertIsNone(entry['definition'])
+        self.assertEqual(len(dispatch_organizer_acquisitions(self.repo, {self.parent_source})), 1)
+        body = b'<html><div class="edition"><h2>Concurso publico Edital 01/2026</h2><a href="/edital.pdf">Edital</a></div></html>'
+        entry, outcome, fetch = self.acquire(body)
+        self.assertEqual(outcome, 'organizer_reader_ready')
+        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual(dispatch_organizer_acquisitions(self.repo, {self.parent_source}), [])
 
     def test_long_institution_labels_fit_the_existing_source_contract(self):
         self.institution_link()

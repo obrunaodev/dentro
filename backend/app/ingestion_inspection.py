@@ -41,6 +41,10 @@ def _inspect_candidate(repo, job):
             or record['url'] == record.get('listing_evidence', {}).get('url') and not cached
             or not permitted_listing(definition, record['url'])):
         return _finish(repo, job, context, 'inspection_requires_scoped_institution_page')
+    if cached:
+        title_tag = definition['config']['record_reader']['fields']['title'].get('tag')
+        if title_tag in ('h1', 'h2', 'h3'):
+            selector['title_tag'] = title_tag
     if context['publisher']['kind'] == 'organizer':
         with transaction(repo) as db:
             from .ingestion_organizers import organizer_inspection_allowed

@@ -2,10 +2,12 @@
 import hashlib
 import json
 import time
+from collections import Counter
 from urllib.parse import parse_qs, urlsplit
 
 from collectors.deadline_fetch import fetch
 from collectors.protocols import parse_html
+from collectors.listing_records import ListingTree, elements
 from collectors.registry import validate_source
 from collectors.sources import LIMIT, archive_response
 from .ingestion_container import edition_relationship
@@ -15,6 +17,8 @@ from .ingestion_routes import capture_routes, guard_routes, RouteChanged
 from .ingestion_storage import encode, identifier, identity, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 from .source_registry import SourceRegistry
+
+ACQUISITION_POLICY = 2
 
 
 def dispatch_organizer_acquisitions(repo, sources, limit=100):
@@ -57,7 +61,7 @@ def request_organizer_acquisition(db, repo, link_id):
         raise ValueError('Unknown institutional organizer link')
     if _current_link(db, row) is None:
         return None
-    fingerprint = identity({'revision': row['record_revision'], 'proof': json.loads(row['payload']), 'policy': 1})
+    fingerprint = identity({'revision': row['record_revision'], 'proof': json.loads(row['payload']), 'policy': ACQUISITION_POLICY})
     fence = capture_routes(db, ['shared-resources', 'source:' + row['source_id']], 'v2')
     payload = {'source_id': row['source_id'], 'link_id': link_id, 'link_fingerprint': fingerprint,
         '_ingestion_fence': fence}
@@ -149,19 +153,23 @@ def _require_link(db, job):
     verify_lease(db, job)
     row = db.execute('SELECT * FROM ingestion_organizer_links WHERE id=?', (identifier(job['payload'].get('link_id')),)).fetchone()
     if (row is None or row['source_id'] != job['payload']['source_id']
-            or identity({'revision': row['record_revision'], 'proof': json.loads(row['payload']), 'policy': 1}) != job['payload'].get('link_fingerprint')
+            or identity({'revision': row['record_revision'], 'proof': json.loads(row['payload']), 'policy': ACQUISITION_POLICY}) != job['payload'].get('link_fingerprint')
             or _current_link(db, row) is None):
         raise RouteChanged('Institutional organizer link was revoked or superseded')
     return row
 
 
-def _definition(entry, tag):
+def _definition(entry, tag, heading='h1', scoped_class=None):
     url = urlsplit(entry['url'])
     query = parse_qs(url.query, keep_blank_values=True)
     if any(len(values) != 1 for values in query.values()):
         raise ValueError('Organizer endpoint has an ambiguous query namespace')
     config = {'listing_tag': tag, 'document': {'html_tag': tag}, 'record_reader': {
-        'self_link': True, 'record': {'tag': tag}, 'kind': 'contest_candidate', 'fields': {'title': {'tag': 'h1'}}}}
+        'self_link': True, 'record': {'tag': tag}, 'kind': 'contest_candidate', 'fields': {'title': {'tag': heading}}}}
+    if scoped_class is not None:
+        config['listing_class'] = scoped_class
+        config['document']['html_class'] = scoped_class
+        config['record_reader']['record']['class'] = scoped_class
     if query:
         config['namespace_query'] = {key: values[0] for key, values in query.items()}
     return validate_source({'url': entry['url'], 'label': entry['label'], 'adapter': 'html', 'role': 'organizer',
@@ -170,8 +178,12 @@ def _definition(entry, tag):
 
 
 def _reader(entry, link, body):
-    for tag in ('main', 'article'):
-        definition = _definition(entry, tag)
+    try:
+        candidates = _reader_boundaries(body, link['notice_id'])
+    except (ValueError, UnicodeError):
+        return None, 'exact_concurso_page_structure_or_identity_unconfirmed'
+    for tag, heading, scoped_class in candidates:
+        definition = _definition(entry, tag, heading, scoped_class)
         try:
             records, metadata = parse_html(body, definition, entry['url'])
         except (ValueError, UnicodeError):
@@ -180,6 +192,46 @@ def _reader(entry, link, body):
                 and edition_relationship({'headings': [], 'title': records[0]['title']}, link['notice_id'])[0] == 'owned'):
             return definition, 'exact_concurso_page_verified'
     return None, 'exact_concurso_page_structure_or_identity_unconfirmed'
+
+
+def _heading_text(node):
+    return ' '.join(' '.join(child if isinstance(child, str) else _heading_text(child)
+                             for child in node.children).split())
+
+
+def _reader_boundaries(body, notice):
+    tree = ListingTree()
+    tree.feed(body.decode('utf-8', errors='replace'))
+    nodes = list(elements(tree.root))
+    # Inspection also sees hidden/template scopes, so visible-only uniqueness would leak their links.
+    pending, all_nodes = [tree.root], []
+    while pending:
+        node = pending.pop()
+        all_nodes.append(node)
+        pending.extend(child for child in node.children if not isinstance(child, str))
+    tags = Counter(node.tag for node in all_nodes)
+    classes = Counter((node.tag, value) for node in all_nodes for value in set(node.attrs.get('class', '').split()))
+    candidates = []
+    for node in nodes:
+        if node.tag not in ('main', 'article', 'section', 'div'):
+            continue
+        headings = [child for child in elements(node) if child.tag in ('h1', 'h2', 'h3')]
+        titles = [_heading_text(heading) for heading in headings]
+        if edition_relationship({'title': '', 'headings': titles}, notice)[0] != 'owned':
+            continue
+        matching = [heading for heading in headings
+                    if edition_relationship({'title': _heading_text(heading), 'headings': []}, notice)[0] == 'owned']
+        if len(matching) != 1:
+            continue
+        if node.tag != 'div' and tags[node.tag] == 1:
+            candidates.append((node.tag, matching[0].tag, None))
+        # A visible unique class scopes both listing metadata and later document inspection.
+        for value in node.attrs.get('class', '').split():
+            if 1 <= len(value) <= 160 and classes[node.tag, value] == 1:
+                candidates.append((node.tag, matching[0].tag, value))
+        if len(candidates) > 32:
+            raise ValueError('Organizer content boundary candidates exceed the finite acquisition budget')
+    return candidates
 
 
 def _finish(repo, job, outcome):

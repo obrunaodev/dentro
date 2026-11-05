@@ -8,6 +8,9 @@ from .ingestion_html import scoped_html_projection
 
 def inspect_page(body, url, selector):
     """Extract bounded visible text and headings without following any links."""
+    if not isinstance(selector, dict) or selector.get('title_tag', 'h1') not in ('h1', 'h2', 'h3'):
+        raise ValueError('Inspection requires a declared supported title heading')
+    title_tag = selector.get('title_tag', 'h1')
     projection = scoped_html_projection(body, url, selector)
     if projection is None or len(projection['text']) > 100000:
         raise ValueError('Inspection needs a bounded declared content area')
@@ -16,7 +19,7 @@ def inspect_page(body, url, selector):
         node = pending.pop()
         if isinstance(node, str):
             continue
-        if node['tag'] == 'h1':
+        if node['tag'] == title_tag:
             headings.append(_text(node))
         pending.extend(reversed(node['children']))
     if len(headings) > 20 or any(len(value) > 2000 for value in headings):

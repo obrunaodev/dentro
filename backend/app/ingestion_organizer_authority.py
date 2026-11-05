@@ -64,10 +64,15 @@ def restrict_organizer_reader(entry, definition):
     url = urlsplit(entry['url'])
     query = parse_qs(url.query, keep_blank_values=True)
     config = definition['config']
+    record = config.get('record_reader', {})
+    document = config.get('document', {})
+    classes = (config.get('listing_class'), document.get('html_class'), record.get('record', {}).get('class'))
     if (definition['url'] != entry['url'] or definition['role'] != 'organizer'
             or definition['allowed_hosts'] != [url.hostname] or definition['path_prefix'] != (url.path or '/')
             or any(len(values) != 1 for values in query.values())
             or config.get('namespace_query', {}) != {key: values[0] for key, values in query.items()}
-            or set(config) - {'listing_tag', 'document', 'record_reader', 'namespace_query'}
-            or config.get('record_reader', {}).get('self_link') is not True):
+            or set(config) - {'listing_tag', 'listing_class', 'document', 'record_reader', 'namespace_query'}
+            or len(set(classes)) != 1
+            or classes[0] is not None and len({config.get('listing_tag'), document.get('html_tag'), record.get('record', {}).get('tag')}) != 1
+            or record.get('self_link') is not True):
         raise ValueError('Institution-linked organizer approval permits only its exact finite page reader')
