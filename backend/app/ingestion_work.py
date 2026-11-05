@@ -246,13 +246,16 @@ def repair_association_jobs(repo, limit=100, source_ids=None):
         try:
             with transaction(repo) as db:
                 target = json.loads(row['desired_input'])
-                guard_routes(db, 'ingestion_reconcile', target)
                 if source_ids is not None:
                     from .ingestion_permissions import require_resource_permission
                     permission = target.get('context', {}).get('permission')
                     if not isinstance(permission, dict) or not all(key in permission for key in ('workspace_id', 'resource_key', 'unit_key')):
                         continue
+                    target = {**target, '_ingestion_fence': capture_routes(db,
+                        ['shared-resources', 'source:' + target['source_id']], 'v2')}
                     require_resource_permission(db, target)
+                else:
+                    guard_routes(db, 'ingestion_reconcile', target)
                 current = lock_association(db, row['id'])
                 if source_ids is not None and permission != {'workspace_id': current['workspace_id'], 'resource_key': current['resource_key'], 'unit_key': current['unit_key']}:
                     continue
@@ -266,8 +269,10 @@ def repair_association_jobs(repo, limit=100, source_ids=None):
                 if queued is not None and queued['state'] == 'dead':
                     db.execute("UPDATE contest_resources SET state='failed',reason='Queue execution allowance exhausted' WHERE id=?", (row['id'],))
                 elif current['state'] in ('ready', 'running') and current['attempts'] < current['max_attempts']:
-                    db.execute("UPDATE contest_resources SET state='ready' WHERE id=?", (row['id'],))
-                    _schedule(db, repo, row['id'], json.loads(current['desired_input']))
+                    # Ownership may change without new semantic input. Retarget only after
+                    # current proof validation; preserve generations and failure allowances.
+                    db.execute("UPDATE contest_resources SET state='ready',desired_input=? WHERE id=?", (encode(target), row['id']))
+                    _schedule(db, repo, row['id'], target)
         except RouteChanged:
             continue
     return len(rows)

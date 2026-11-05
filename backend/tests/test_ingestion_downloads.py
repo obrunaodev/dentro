@@ -76,6 +76,34 @@ class DownloadsAssertions:
         self.assertEqual(self.queue.get('contest_resource:' + associations[0]['id'])['state'], 'queued')
         self.assertEqual(self.queue.get('contest_resource:' + associations[1]['id'])['state'], 'cancelled')
 
+    def test_selected_repair_rebinds_owner_without_changing_input_generation_or_budget(self):
+        from app.ingestion_extraction import reconcile_pdf
+        from app.ingestion_routes import set_route
+        from app.ingestion_work import repair_association_jobs
+        from app.worker import process_job
+        _, job = self.pending()
+        with patch('app.ingestion_downloads.fetch', return_value=edition_pdf([
+                ['Concurso publico. Instituto de Pesquisa. Edital 01/2026.', 'Quadro de cargos e vagas.',
+                 'Cargo: Analista de informatica. Regime estatutario. Local de trabalho: AA.']])):
+            download_owned_resource(self.repo, job)
+        materialize_resource(self.repo, self.queue.claim(['ingestion_materialize']))
+        old = self.queue.claim(['ingestion_reconcile'])
+        with self.repo.connection() as db:
+            before = dict(db.execute('SELECT * FROM contest_resources').fetchone())
+        set_route(self.repo, 'source:' + self.source, 'paused', 1, {'reason': 'cutover'})
+        self.assertEqual(process_job(self.repo, self.queue, old, '/tmp/unused-ingestion-snapshot'), 'superseded')
+        set_route(self.repo, 'source:' + self.source, 'v2', 2, {'reason': 'resume validated reader'})
+        repair_association_jobs(self.repo, source_ids={self.source})
+        with self.repo.connection() as db:
+            current = dict(db.execute('SELECT * FROM contest_resources').fetchone())
+            self.assertEqual(current['desired_generation'], before['desired_generation'])
+            self.assertEqual(current['input_fingerprint'], before['input_fingerprint'])
+            self.assertEqual(current['attempts'], before['attempts'])
+            self.assertEqual(json.loads(current['desired_input'])['_ingestion_fence']['routes']['source:' + self.source], 3)
+        fresh = self.queue.claim(['ingestion_reconcile'])
+        self.assertIsNotNone(fresh)
+        self.assertEqual(reconcile_pdf(self.repo, fresh).outcome, 'succeeded')
+
     def test_download_is_byte_only_and_handoff_creates_one_reconciliation(self):
         _, job = self.pending(two=True)
         body = edition_pdf([['Concurso publico. Instituto de Pesquisa. Edital 01/2026.']])
