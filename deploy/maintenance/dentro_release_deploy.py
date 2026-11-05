@@ -85,8 +85,13 @@ def image_family(item):
     return match[1] if match is not None else None
 
 
+def _mounts(item):
+    # Docker inspection emits identical mounts in nondeterministic array order.
+    return sorted(item['Mounts'], key=lambda row: json.dumps(row, sort_keys=True))
+
+
 def protected_configuration(item):
-    return {key: item[key] for key in ('Image', 'Config', 'HostConfig', 'Mounts')}
+    return {**{key: item[key] for key in ('Image', 'Config', 'HostConfig')}, 'Mounts': _mounts(item)}
 
 
 def require_protected_unchanged(before, after):
@@ -585,7 +590,7 @@ def verify(root, revision, rollback=False):
             if (dict(value.split('=', 1) for value in current['Config']['Env']) != dict(value.split('=', 1) for value in item['Config']['Env'])
                     or current['Config']['Cmd'] != item['Config']['Cmd']
                     or any(current['HostConfig'].get(key) != item['HostConfig'].get(key) for key in ('Memory', 'NanoCpus', 'Runtime', 'Devices', 'DeviceRequests'))
-                    or current['Mounts'] != item['Mounts']):
+                    or _mounts(current) != _mounts(item)):
                 raise RuntimeError('Updated service configuration drift: ' + item['Name'])
         else:
             require_protected_unchanged(item, current)

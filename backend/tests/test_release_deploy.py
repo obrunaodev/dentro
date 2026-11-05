@@ -285,6 +285,17 @@ class DeploymentTest(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(RuntimeError):
                 deploy.require_protected_unchanged(before, changed)
 
+    def test_mount_order_is_ignored_but_binding_changes_still_fail(self):
+        before = container('inference')
+        before['Mounts'] = [{'Type': 'bind', 'Source': '/models', 'Destination': '/models', 'RW': False},
+                            {'Type': 'volume', 'Name': 'app_data', 'Destination': '/app/data', 'RW': True}]
+        after = copy.deepcopy(before)
+        after['Mounts'].reverse()
+        deploy.require_protected_unchanged(before, after)
+        after['Mounts'][0]['RW'] = False
+        with self.assertRaisesRegex(RuntimeError, 'Protected container'):
+            deploy.require_protected_unchanged(before, after)
+
     def test_dependency_images_require_all_families_and_uniform_immutable_ids(self):
         rows = [container('api'), container('cpu-layout-worker', 'dentro-documents'), container('browser-worker', 'dentro-browser')]
         services = [row['Config']['Labels']['com.docker.compose.service'] for row in rows]
