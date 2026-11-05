@@ -1,6 +1,10 @@
 # Ingestion v2 pause checkpoint
 
-## Current pause — 2026-11-05
+## Resumed — 2026-11-05
+
+Work resumed at the user's request. Commit `634e3df` fixes the exhausted old-policy ready-scan gap described below. Its paired regressions reproduced the original failure, then the SQLite/PostgreSQL refresh/reuse run passed: `Ran 52 tests in 63.189s`, `OK`. The full PostgreSQL-enabled ingestion regression has restarted; its active log is `/tmp/dentro-resumed-ingestion-regression.log`. The earlier interrupted run remains unverified. Commit `a5d0c8f` adds opt-in CPU-only worker wiring; its five host Compose checks passed, but no new worker or v2 route has been activated. GPU/shared-service states remain unchanged.
+
+## Saved pause — 2026-11-05
 
 Paused at the user's explicit request before disconnecting. Branch: `codex/concurso-ingestion-v2`. Application code is committed through `2281984`; this documentation checkpoint follows it. Read the [progress receipt](ingestion-v2-progress.md) and the specification plus its acceptance/rollout companions before resuming.
 
@@ -22,7 +26,7 @@ Paused at the user's explicit request before disconnecting. Branch: `codex/concu
 - Final frontend: 72 passed, zero failures/skips; build 244ms; TypeScript exit 0.
 - **The final broad PostgreSQL-enabled ingestion run was interrupted for this pause. It has no passing final result.** Its log is `/tmp/dentro-final-ingestion-regression.log`; the disposable runner `condescending_chandrasekhar` was stopped. The preceding complete broad receipt remains the 852-test checkpoint recorded in the progress document.
 
-### First task on resume
+### First task at the saved pause (now completed)
 
 One additional bug is reproduced but not fixed: `ingestion_container_refresh._candidate_batch` selects only completed scans. An old-policy scan still marked `ready` whose job exhausted therefore never receives a new policy-qualified scan. A standalone SQLite reproduction failed with `0 != 1`; files are `/tmp/test_dentro_ready_policy_gap.py` and `/tmp/dentro-ready-policy-gap.log` and may be temporary.
 
@@ -30,7 +34,7 @@ Include both ready and completed scans in the bounded candidate query. Add paire
 
 Then rerun focused tests and the broad PostgreSQL ingestion suite. Restart only the disposable local `dentro-ingestion-v2-postgres` first if accumulated schemas consume its tmpfs; never use that cleanup on production. The prepared images/network and commands below remain available. All three agents are idle/completed.
 
-### Remaining release gates
+### Remaining release gates at the saved pause
 
 Complete the integrated active-merge chain, independently expected official-source canaries (including pagination, employer/date/workplace/lifecycle and isolated gazette acts), latest populated migration/rollback rehearsal, deployment worker wiring and controlled cohort activation. The ALMG test uses an explicit test-only recipe and intentionally stops the permitted consolidated-PDF download at the I/O boundary; it does not prove complete automatic discovery or classification. Do not claim nationwide coverage, a catalog ETA or full ingestion acceptance from these fixture passes.
 
