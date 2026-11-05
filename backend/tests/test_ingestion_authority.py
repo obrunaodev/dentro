@@ -87,6 +87,10 @@ class AuthorityAssertions:
         self.assertEqual(self.approve()['reason'], 'institution_or_scope_evidence_incomplete')
         self.assertEqual(self.registry.get('child')['authority_status'], 'pending')
 
+    def test_a_native_id_without_an_explicit_institution_name_stays_pending(self):
+        self.prepare({'institution': None})
+        self.assertEqual(self.approve()['reason'], 'institution_or_scope_evidence_incomplete')
+
     def test_directory_cannot_establish_a_gazette_relationship(self):
         self.prepare({'publisher_role': 'gazette'})
         self.assertEqual(self.approve()['reason'], 'directory_relationship_or_scope_mismatch')
@@ -162,3 +166,28 @@ class IngestionAuthorityPostgresTest(AuthorityAssertions, unittest.TestCase):
         self.assertEqual(sum(results), 1)
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM registry_sources WHERE url=?', (candidate['url'],)).fetchone()[0], 1)
+
+    def test_concurrent_child_approvals_lock_the_shared_authority_chain_without_upgrading(self):
+        self.prepare()
+        child = self.registry.get('child')
+        second = {key: child[key] for key in ('label', 'kind', 'definition', 'provenance_url', 'jurisdiction', 'branch', 'geography')}
+        second.update(id='second-child', url='https://second-institution.example.org/')
+        self.registry.discover(second)
+        raw = {'id': 'second-row', 'title': 'Second institution', 'institution': 'Second institution',
+            'institution_id': 'second-native', 'url': second['url'], 'jurisdiction': 'state', 'branch': 'executive',
+            'state': 'AA', 'municipality_id': None, 'publisher_role': 'institution'}
+        body = json.dumps({'items': [raw], 'end': True}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        archive = archive_response('directory_fixture', body, digest)
+        records, _ = parse_json(body, validate_source(self.parent['definition']), self.parent['url'])
+        record = {**records[0], 'listing_evidence': {'url': self.parent['url'], 'sha256': digest, 'archive_key': archive}}
+        with transaction(self.repo) as db:
+            retain_record(db, 'directory-records', record)
+        barrier = Barrier(2)
+        def approve(item):
+            identity, key = item
+            barrier.wait(timeout=10)
+            return approve_directory_record(self.repo, identity, 1, self.parent['id'], 'directory-records', key, 'directory-verifier')
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(approve, [('child', self.record['record_key']), ('second-child', record['record_key'])]))
+        self.assertEqual([result['state'] for result in results], ['approved', 'approved'])

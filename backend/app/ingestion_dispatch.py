@@ -16,8 +16,9 @@ def dispatch_source(repo, source_id, definition, refresh_token=None):
         _record_block(repo, source_id, 'Selected source has no registry identity')
         return []
     queue, created = JobQueue(repo), []
+    lanes = ('current',) if definition.get('config', {}).get('authority_directory') is True else ('current', 'historical')
     try:
-        for lane in ('current', 'historical'):
+        for lane in lanes:
             key = 'listing:' + source_id + ':' + lane
             previous = queue.get(key)
             request_listing(repo, source_id, definition, lane, refresh_token if lane == 'current' else None)

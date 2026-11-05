@@ -51,7 +51,8 @@ def approve_directory_record(repo, source_id, expected_revision, parent_id, reco
     record, receipt = _archived_record(json.loads(row['payload']), definition)
     claim = record.get('authority_claim', {})
     required = {'institution_id', 'jurisdiction', 'branch', 'publisher_role'}
-    if not required <= claim.keys() or not all(isinstance(claim[key], str) and claim[key].strip() for key in required):
+    if (not required <= claim.keys() or not all(isinstance(claim[key], str) and claim[key].strip() for key in required)
+            or not isinstance(record.get('institution'), str) or not record['institution'].strip()):
         return {'state': 'pending', 'reason': 'institution_or_scope_evidence_incomplete'}
     expected = {'jurisdiction': candidate['jurisdiction'], 'branch': candidate['branch'],
                 'state': candidate['geography']['state'], 'municipality_id': candidate['geography']['municipality_id']}
@@ -68,8 +69,19 @@ def _commit_directory_approval(repo, registry, candidate, revision, parent, reco
             from .ingestion_routes import guard_routes
             guard_routes(db, lease['kind'], lease['payload'])
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
-        rows = {row['id']: row for row in db.execute('SELECT id,revision FROM registry_sources WHERE id IN (?,?) ORDER BY id' + suffix,
-                                                     tuple(sorted((parent['id'], candidate['id']))))}
+        chain = _authority_chain(db, parent['id'])
+        if not chain:
+            raise ValueError('Directory authority was revoked before approval')
+        if candidate['id'] in chain:
+            raise ValueError('Authority approval would create a directory cycle')
+        keys = sorted(set(chain) | {candidate['id']})
+        # Lock the complete set together. Shared ancestor locks followed by upgrades
+        # would let simultaneous child approvals deadlock on their common parent.
+        rows = {row['id']: row for row in db.execute('SELECT id,revision FROM registry_sources WHERE id IN ('
+            + ','.join('?' for _ in keys) + ') ORDER BY id' + suffix, tuple(keys))}
+        if _authority_chain(db, parent['id']) != chain:
+            raise ValueError('Directory authority changed before approval')
+        require_authority(db, parent['id'])
         if rows[parent['id']]['revision'] != parent['revision'] or rows[candidate['id']]['revision'] != revision:
             raise ValueError('Authority evidence changed before approval')
         latest = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?' + suffix,

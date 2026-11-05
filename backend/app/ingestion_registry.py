@@ -129,7 +129,8 @@ def retain_listing_coverage(db, run):
     state, counts = _coverage_chain(db, keys, _cursor_key(first))
     if reader['state'] != 'enumeration_ready' or batch.get('failure'):
         state = 'blocked'
-    payload = {'latest_batch': batch, 'chain': counts, 'reader_state': reader['state'], 'national_coverage_verified': False}
+    payload = {'latest_batch': batch, 'chain': counts, 'reader_state': reader['state'], 'national_coverage_verified': False,
+        'inventory_kind': 'institution_directory' if definition['config'].get('authority_directory') is True else 'publication_listing'}
     db.execute('''INSERT INTO ingestion_coverage VALUES (?,?,?,?,?,?,?,?)
         ON CONFLICT(channel_id,reader_revision,scope_hash,window_key,stage) DO UPDATE SET
         state=excluded.state,payload=excluded.payload,updated_at=excluded.updated_at''',

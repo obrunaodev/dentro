@@ -26,6 +26,12 @@ INSERT INTO ingestion_schema_versions VALUES (19,'incremental verified container
 INSERT INTO ingestion_schema_versions VALUES (20,'cited per-association page facts') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (21,'journaled legacy queue retirement') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (22,'cohort catalog rollback checkpoints') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (23,'directory discovery dispositions') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_directory_decisions (
+    source_id TEXT NOT NULL, record_key TEXT NOT NULL, record_revision BIGINT NOT NULL,
+    payload TEXT NOT NULL, updated_at BIGINT NOT NULL,
+    PRIMARY KEY(source_id,record_key,record_revision)
+);
 CREATE TABLE IF NOT EXISTS ingestion_page_facts (
     association_id TEXT NOT NULL, generation BIGINT NOT NULL, page INTEGER NOT NULL,
     stage TEXT NOT NULL, policy_version INTEGER NOT NULL, payload TEXT NOT NULL,

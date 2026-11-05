@@ -15,6 +15,9 @@ def admit_candidate(repo, job):
         raise ValueError('Invalid candidate admission job')
     try:
         context = record_context(repo, job)
+        if context['definition']['config'].get('authority_directory') is True:
+            from .ingestion_directory import discover_directory_record
+            return discover_directory_record(repo, job, context)
         if context['publisher']['kind'] == 'gazette' and context['record']['record_type'] == 'publication':
             from .ingestion_edition_acquisition import request_edition_acquisition
             return request_edition_acquisition(repo, job, context)

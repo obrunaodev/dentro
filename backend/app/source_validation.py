@@ -11,6 +11,7 @@ from collectors.banks import normalized
 from collectors.protocols import Links
 from collectors.publication_links import publication_resources, excluded_publication
 from collectors.registry import validate_source, collect_target
+from collectors.request_deadline import bounded_public_requests
 from collectors.sources import PDF_LIMIT, archive_response, fetch
 from .discovery_provider import public_https
 from .job_queue import verify_lease
@@ -28,7 +29,8 @@ def validate_candidate(repo, source_id, lease):
         return None
     policy = registry.dataset('discovery_policy.json')
     entry.pop('proposed_definition', None)
-    result = probe_source(entry, policy, registry.dataset('coverage_policy.json'))
+    with bounded_public_requests():
+        result = probe_source(entry, policy, registry.dataset('coverage_policy.json'))
     entry['protocol_validation'] = result
     _install_validated_recipe(entry, result)
     registry.revise(entry, entry['revision'], 'protocol_sample_validation', entry['next_check_at'], lease=lease)
