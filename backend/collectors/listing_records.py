@@ -90,6 +90,9 @@ def _value(node, selector):
 
 def validate_record_reader(config):
     """Validate structural selectors and reject executable or ambiguous reader configuration."""
+    if isinstance(config, dict) and config.get('mode') == 'auxiliary_event':
+        from .auxiliary_event_protocol import validate_auxiliary_reader
+        return validate_auxiliary_reader(config)
     if isinstance(config, dict) and config.get('mode') == 'institution_sections':
         from .institution_sections import validate_sections_reader
         return validate_sections_reader(config)

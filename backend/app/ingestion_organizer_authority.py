@@ -66,6 +66,15 @@ def restrict_organizer_reader(entry, definition):
     config = definition['config']
     record = config.get('record_reader', {})
     document = config.get('document', {})
+    if record.get('mode') == 'auxiliary_event':
+        from collectors.auxiliary_event_protocol import validate_auxiliary_reader
+        validate_auxiliary_reader(record)
+        if (definition['url'] != entry['url'] or definition['role'] != 'organizer'
+                or definition['allowed_hosts'] != [url.hostname] or definition['path_prefix'] != url.path
+                or set(config) != {'record_reader'} or record['descriptor']['canonical_page_url'] != entry['url']
+                or record['descriptor']['parent']['registry_id'] != entry['id']):
+            raise ValueError('Auxiliary organizer recipe must remain on its exact approved event page')
+        return
     classes = (config.get('listing_class'), document.get('html_class'), record.get('record', {}).get('class'))
     if (definition['url'] != entry['url'] or definition['role'] != 'organizer'
             or definition['allowed_hosts'] != [url.hostname] or definition['path_prefix'] != (url.path or '/')

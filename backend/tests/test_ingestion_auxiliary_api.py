@@ -101,6 +101,17 @@ class AuxiliaryTransportTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Non-finite'):
                 parse_event(descriptor, changed(response, json.dumps(value).encode()))
 
+    def test_cached_304_preserves_truthful_status_and_requires_current_full_check(self):
+        descriptor, _, _, response, _ = recipe()
+        checked = response.http_evidence['checked_at']
+        receipt = {**response.http_evidence, 'status': 304, 'schema': 1, 'full_checked_at': checked - 1}
+        output = parse_event(descriptor, _ResponseBody(response, receipt))
+        self.assertEqual(output['response_receipt']['status'], 304)
+        for changes in ({'full_checked_at': checked + 1}, {'full_checked_at': checked - 86401},
+                        {'full_checked_at': float('nan')}, {'schema': True}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, 'full-check'):
+                parse_event(descriptor, _ResponseBody(response, {**receipt, **changes}))
+
     def test_wrong_event_redirect_duplicate_keys_and_excess_variants_fail(self):
         descriptor, _, _, response, _ = recipe()
         wrong = json.loads(response)

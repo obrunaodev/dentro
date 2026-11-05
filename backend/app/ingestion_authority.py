@@ -13,6 +13,12 @@ from .source_registry import SourceRegistry
 
 
 def _archived_record(record, definition):
+    if definition['config'].get('record_reader', {}).get('mode') == 'auxiliary_event':
+        from collectors.auxiliary_event_records import replay_auxiliary_record, event_recipe_digest
+        if event_recipe_digest(definition['config']['record_reader']['descriptor']) != event_recipe_digest(record['listing_evidence']['auxiliary_proof']['descriptor']):
+            raise ValueError('Archived auxiliary record differs from its current reader recipe')
+        actual, _ = replay_auxiliary_record(record)
+        return actual, record['listing_evidence']
     receipt = record.get('listing_evidence')
     if not isinstance(receipt, dict) or not public_url(receipt.get('url')) or not permitted_listing(definition, receipt['url']):
         raise ValueError('Authority evidence lacks a permitted listing receipt')

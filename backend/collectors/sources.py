@@ -20,6 +20,7 @@ from .transport import transport_url, PublicHTTPSHandler
 from .catalog_scope import CATALOG_YEARS, excluded_observation, outside_catalog_window
 
 LIMIT = 5 * 1024 * 1024
+AUXILIARY_LIMIT = 2 * 1024 * 1024
 PDF_LIMIT = 25 * 1024 * 1024
 
 class SafeRedirect(HTTPRedirectHandler):
@@ -55,7 +56,7 @@ def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, cookie_jar=None
         from .deadline_fetch import fetch as bounded_fetch
         return bounded_fetch(url, data=data, headers=headers, timeout=timeout, limit=limit,
                              cookie_jar=cookie_jar, permission=permission)
-    if limit not in (LIMIT, PDF_LIMIT):
+    if limit not in (AUXILIARY_LIMIT, LIMIT, PDF_LIMIT):
         raise ValueError("Unsupported download limit")
     if cookie_jar is not None and not isinstance(cookie_jar, CookieJar):
         raise ValueError('Invalid anonymous cookie jar')
@@ -332,6 +333,9 @@ def _listing_page(source, current):
 
 
 def _listing(source, result, cursor, page_limit):
+    if source['config'].get('record_reader', {}).get('mode') == 'auxiliary_event':
+        from .auxiliary_event_protocol import collect_auxiliary_event
+        return collect_auxiliary_event(source, result, cursor, fetch)
     if source['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy':
         from .institution_hierarchy_cursor import collect_hierarchy_page
         return collect_hierarchy_page(source, result, cursor)

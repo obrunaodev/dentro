@@ -8,6 +8,10 @@ from .ingestion_storage import encode, identity
 
 def hierarchy_references(record):
     """Read the bounded ancestor chain and the record's own listing-page receipt."""
+    from .ingestion_auxiliary_heads import auxiliary_reference
+    auxiliary = auxiliary_reference(record)
+    if auxiliary is not None:
+        return [auxiliary]
     from .ingestion_menu_heads import menu_reference
     menu = menu_reference(record)
     if menu is not None:
@@ -37,6 +41,10 @@ def require_hierarchy_pages(db, source, revision, references):
     for proof in sorted(references, key=lambda item: item.get('requested_url', item['url'])):
         row = db.execute('''SELECT reader_revision,sha256,archive_key,payload FROM ingestion_hierarchy_pages
             WHERE source_id=? AND page_url=?''' + suffix, (source, proof.get('requested_url', proof['url']))).fetchone()
+        if 'auxiliary_proof' in proof:
+            from .ingestion_auxiliary_heads import require_auxiliary_reference
+            require_auxiliary_reference(db, source, revision, proof, row)
+            continue
         if 'menu_proof' in proof:
             from .ingestion_menu_heads import require_menu_head
             require_menu_head(row, proof, revision)
@@ -70,6 +78,14 @@ def pinned_hierarchy_pages(db, row, target):
 def retain_hierarchy_page(db, current, target, result):
     """Publish one current page head atomically with its observations and frontier checkpoint."""
     mode = target['definition']['config'].get('record_reader', {}).get('mode')
+    if mode == 'auxiliary_event':
+        from .ingestion_auxiliary_heads import retain_auxiliary_head
+        pages = result.get('search_batch', {}).get('pages', [])
+        if not pages and result['status'] == 'failed':
+            return
+        if len(pages) != 1:
+            raise ValueError('Auxiliary listing requires exactly one observed canonical page')
+        return retain_auxiliary_head(db, current['source_id'], target['reader_revision'], current['cycle_generation'], pages[0])
     if mode == 'institution_menu':
         from .ingestion_menu_heads import retain_menu_head
         return retain_menu_head(db, current, target, result)
@@ -102,6 +118,9 @@ def retain_hierarchy_page(db, current, target, result):
 
 def page_fingerprint(receipt, reader_revision):
     """Identify the exact observed page interpretation that authorizes descendant work."""
+    if 'auxiliary_proof' in receipt:
+        from .ingestion_auxiliary_heads import auxiliary_fingerprint
+        return auxiliary_fingerprint(receipt, reader_revision)
     if 'menu_proof' in receipt:
         from .ingestion_menu_heads import menu_fingerprint
         return menu_fingerprint(receipt, reader_revision)
@@ -114,6 +133,9 @@ def page_fingerprint(receipt, reader_revision):
 
 def current_page_inputs(receipt, reader_revision):
     """Expand only the bounded current proof inputs of the page's actual declared protocol."""
+    if 'auxiliary_map' in receipt:
+        from .ingestion_auxiliary_heads import auxiliary_inputs
+        return auxiliary_inputs(receipt, reader_revision)
     if 'menu_map' in receipt:
         from .ingestion_menu_heads import menu_inputs
         return menu_inputs(receipt, reader_revision)

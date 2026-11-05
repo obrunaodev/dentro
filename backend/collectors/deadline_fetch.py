@@ -12,7 +12,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 
 from .http_cache import _ResponseBody
-from .sources import LIMIT, PDF_LIMIT
+from .sources import AUXILIARY_LIMIT, LIMIT, PDF_LIMIT
 
 
 def fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, permission=None, cookie_jar=None):
@@ -31,7 +31,7 @@ def _fetch(url, data=None, headers=None, timeout=30, limit=LIMIT, permission=Non
     """Fetch public bytes under a wall-clock deadline without inheriting database credentials."""
     if (not isinstance(url, str) or not 1 <= len(url) <= 16384
             or type(timeout) not in (int, float) or not math.isfinite(timeout) or not 0 < timeout <= 120
-            or type(limit) is not int or limit not in (LIMIT, PDF_LIMIT) or data is not None and not isinstance(data, bytes)
+            or type(limit) is not int or limit not in (AUXILIARY_LIMIT, LIMIT, PDF_LIMIT) or data is not None and not isinstance(data, bytes)
             or data is not None and len(data) > LIMIT):
         raise ValueError('Invalid bounded HTTP request')
     if headers is not None and (not isinstance(headers, dict) or len(headers) > 64

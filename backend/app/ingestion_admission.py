@@ -19,6 +19,8 @@ def admission_decision(context):
     if not isinstance(context, dict) or not isinstance(context.get('record'), dict):
         raise ValueError('Invalid candidate admission context')
     record, definition = context['record'], context['definition']
+    if definition['config'].get('record_reader', {}).get('mode') == 'auxiliary_event':
+        return {'action': 'inspect', 'reason': 'auxiliary_opening_identity_unconfirmed'}
     title = normalized(record['title'])
     original_text = record['title'] + '\n' + record.get('excerpt', '')
     if context.get('inspection') is not None:

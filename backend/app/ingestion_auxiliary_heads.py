@@ -1,11 +1,11 @@
-"""Retain auxiliary event semantic heads; shared reader/admission dispatch remains unwired."""
+"""Retain auxiliary semantic heads and fence current institution-approved event membership."""
 import json
 import re
 import time
 
 from collectors.archive import validate_archive_key
 from collectors.auxiliary_api import validate_descriptor
-from collectors.auxiliary_event_records import event_semantic
+from collectors.auxiliary_event_records import event_semantic, event_recipe_digest
 from collectors.html_encoding import current_decoding_identity
 from .ingestion_auxiliary_context import require_auxiliary_parent
 from .ingestion_routes import RouteChanged
@@ -26,7 +26,7 @@ def auxiliary_reference(record):
             or not isinstance(proof.get('semantic_digest'), str) or re.fullmatch('[a-f0-9]{64}', proof['semantic_digest']) is None):
         raise ValueError('Invalid auxiliary event membership proof')
     descriptor = validate_descriptor(proof['descriptor'])
-    if receipt['url'] != descriptor['canonical_page_url'] or identity(descriptor) != proof['recipe_digest']:
+    if receipt['url'] != descriptor['canonical_page_url'] or event_recipe_digest(descriptor) != proof['recipe_digest']:
         raise ValueError('Auxiliary recipe differs from its canonical page proof')
     if event_semantic(descriptor, record.get('title'), record.get('observed_links')) != proof['semantic_digest']:
         raise ValueError('Auxiliary exposed event fields differ from their semantic proof')
@@ -51,11 +51,13 @@ def auxiliary_inputs(receipt, revision):
     if not isinstance(proof, dict):
         raise ValueError('Auxiliary head requires its explicit reviewed recipe proof')
     descriptor = validate_descriptor(proof['descriptor'])
-    if receipt.get('url') != descriptor['canonical_page_url'] or identity(descriptor) != proof.get('recipe_digest'):
+    if receipt.get('url') != descriptor['canonical_page_url'] or event_recipe_digest(descriptor) != proof.get('recipe_digest'):
         raise ValueError('Current auxiliary map recipe binding changed')
     values = receipt.get('auxiliary_map')
     if not isinstance(values, dict) or len(values) > 1:
         raise ValueError('Invalid bounded auxiliary event map')
+    if receipt.get('auxiliary_qualified') is False:
+        return set()
     inputs = set()
     for key, value in values.items():
         if (not isinstance(key, str) or re.fullmatch('auxiliary:[a-f0-9]{64}', key) is None
@@ -81,6 +83,14 @@ def require_auxiliary_head(db, source, revision, record):
     suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
     row = db.execute('SELECT * FROM ingestion_hierarchy_pages WHERE source_id=? AND page_url=?' + suffix,
                      (source, reference['requested_url'])).fetchone()
+    require_auxiliary_reference(db, source, revision, reference, row)
+
+
+def require_auxiliary_reference(db, source, revision, reference, row):
+    """Fence an already field-validated record reference against its current head."""
+    if not isinstance(reference, dict) or not isinstance(reference.get('auxiliary_proof'), dict):
+        raise ValueError('Invalid auxiliary current-head reference')
+    _require_source_parent(db, source, revision, reference['auxiliary_proof']['descriptor'])
     retained = json.loads(row['payload']) if row is not None else None
     expected = auxiliary_fingerprint(reference, revision)
     if (row is None or row['reader_revision'] != revision or retained['url'] != reference['url']
@@ -94,6 +104,10 @@ def retain_auxiliary_head(db, source, revision, cycle, receipt):
     from .ingestion_hierarchy_context import _invalidate_head, current_page_inputs
     if not isinstance(source, str) or not source or type(revision) is not int or revision < 1 or type(cycle) is not int or cycle < 1:
         raise ValueError('Invalid auxiliary head scope')
+    gap = receipt.get('auxiliary_dependency_gap')
+    if gap is not None:
+        _retain_dependency_gap(db, source, revision, cycle, receipt)
+        return
     new = auxiliary_inputs(receipt, revision)
     proof = receipt['auxiliary_proof']
     _require_source_parent(db, source, revision, proof['descriptor'])
@@ -120,3 +134,42 @@ def _require_source_parent(db, source, revision, descriptor):
     if (reader['state'] != 'enumeration_ready' or reader['reader_revision'] != revision or channel is None
             or json.loads(channel['payload'])['registry_source_id'] != descriptor['parent']['registry_id']):
         raise RouteChanged('Auxiliary head source is not the current approved reader channel')
+
+
+def _retain_dependency_gap(db, source, revision, cycle, observation):
+    from .ingestion_hierarchy_context import _invalidate_head, current_page_inputs
+    gap = observation['auxiliary_dependency_gap']
+    descriptor = validate_descriptor(gap['descriptor'])
+    from collectors.archive import read_public_archive
+    from collectors.http_cache import _ResponseBody
+    from collectors.auxiliary_api import transport_receipt, observed_script_count
+    bodies = {}
+    for name, url in (('shell', descriptor['canonical_page_url']), ('script', descriptor['script']['url'])):
+        evidence = gap[name]
+        _, raw = read_public_archive(evidence['archive_key'], evidence['sha256'], 2 * 1024 * 1024)
+        bodies[name] = _ResponseBody(raw, evidence)
+        transport_receipt(bodies[name], url, 2 * 1024 * 1024)
+    if gap['reason'] == 'reviewed_script_digest_changed':
+        if gap['script']['sha256'] == descriptor['script']['sha256']:
+            raise ValueError('Dependency gap requires actually changed successful script bytes')
+    elif gap['reason'] == 'reviewed_script_reference_changed':
+        if observed_script_count(descriptor, bodies['shell']) == 1:
+            raise ValueError('Dependency gap requires actually absent or ambiguous script reference')
+    else:
+        raise ValueError('Unsupported observed auxiliary dependency gap')
+    _require_source_parent(db, source, revision, descriptor)
+    key = (source, observation['requested_url'])
+    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    previous = db.execute('SELECT * FROM ingestion_hierarchy_pages WHERE source_id=? AND page_url=?' + suffix, key).fetchone()
+    if previous is None:
+        # No previously qualified event exists to withdraw; the durable source
+        # run still carries this observed dependency failure and its originals.
+        return
+    payload = json.loads(previous['payload'])
+    old = current_page_inputs(payload, previous['reader_revision'])
+    for fingerprint in sorted(old):
+        _invalidate_head(db, source, observation['requested_url'], previous['generation'], fingerprint)
+    retained = {**payload, 'auxiliary_qualified': False, 'auxiliary_dependency_gap': gap}
+    db.execute('''UPDATE ingestion_hierarchy_pages SET reader_revision=?,cycle_generation=?,payload=?,
+        updated_at=?,generation=generation+1 WHERE source_id=? AND page_url=?''',
+        (revision, cycle, encode(retained), int(time.time()), *key))

@@ -1,4 +1,4 @@
-"""Replay one captured event against its original DOM; acquisition dispatch is not wired yet."""
+"""Replay captured event records against four immutable original source objects."""
 import base64
 import hashlib
 import json
@@ -19,13 +19,19 @@ def digest(value):
                                     separators=(',', ':'), allow_nan=False).encode()).hexdigest()
 
 
+def event_recipe_digest(descriptor):
+    """Keep the reviewed exact script/API recipe stable across newly observed shell bytes."""
+    validate_descriptor(descriptor)
+    return digest({key: value for key, value in descriptor.items() if key != 'page_sha256'})
+
+
 def event_semantic(descriptor, title, links):
     """Bind every exposed title and literal attachment to the same reviewed event recipe."""
     validate_descriptor(descriptor)
     if not isinstance(title, str) or not title.strip() or len(title) > 2000 or not isinstance(links, list) or len(links) > 64:
         raise ValueError('Invalid bounded auxiliary event semantic input')
     return digest({'title': title, 'links': links, 'parent': descriptor['parent'],
-                   'script_sha256': descriptor['script']['sha256'], 'recipe': digest(descriptor)})
+                   'script_sha256': descriptor['script']['sha256'], 'recipe': event_recipe_digest(descriptor)})
 
 
 class _Anchors(HTMLParser):
@@ -52,9 +58,14 @@ class _Anchors(HTMLParser):
             raise ValueError('Event DOM exceeds its bounded anchor inventory')
 
 
-def _variants(descriptor, raw):
+def _variants(descriptor, raw, allow_nonmember):
     event = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique_object, parse_constant=_reject_nonfinite_constant)
-    if not isinstance(event, dict) or at_pointer(event, descriptor['event_key_pointer']) != descriptor['event_key']:
+    if not isinstance(event, dict):
+        raise ValueError('Captured response must be one explicit event object')
+    key = at_pointer(event, descriptor['event_key_pointer'])
+    if key != descriptor['event_key']:
+        if allow_nonmember and isinstance(key, str) and key.strip() and len(key) <= 128:
+            return None, []
         raise ValueError('Captured response does not identify the reviewed event')
     title = at_pointer(event, descriptor['title_pointer'])
     rows = at_pointer(event, descriptor['publications_pointer'])
@@ -71,11 +82,11 @@ def _variants(descriptor, raw):
     return title, variants
 
 
-def captured_event_record(descriptor, original_page, script, dom, report, permission, capture, archives):
+def captured_event_record(descriptor, original_page, script, dom, report, permission, capture, archives, allow_nonmember=False):
     """Return one provisional record referencing separately archived DOM and exact raw API bytes."""
     validate_descriptor(descriptor)
     qualify_script(descriptor, original_page, script)
-    if (not isinstance(capture, dict) or not isinstance(report, dict) or not isinstance(dom, bytes) or not 1 <= len(dom) <= 5 * 1024 * 1024
+    if (type(allow_nonmember) is not bool or not isinstance(capture, dict) or not isinstance(report, dict) or not isinstance(dom, bytes) or not 1 <= len(dom) <= 5 * 1024 * 1024
             or not isinstance(archives, dict) or set(archives) != {'dom', 'api', 'shell', 'script'}
             or capture.get('event_url') != descriptor['endpoint_url']
             or capture.get('script_url') != descriptor['script']['url']
@@ -93,7 +104,7 @@ def captured_event_record(descriptor, original_page, script, dom, report, permis
     validate_archive_key(archives['script'], descriptor['script']['sha256'])
     validate_archive_key(archives['dom'], dom_sha)
     validate_archive_key(archives['api'], proof['event']['sha256'])
-    title, variants = _variants(descriptor, raw)
+    title, variants = _variants(descriptor, raw, allow_nonmember)
     parser = _Anchors()
     parser.feed(strict_html(dom))
     if parser.current is not None:
@@ -110,9 +121,10 @@ def captured_event_record(descriptor, original_page, script, dom, report, permis
             raise ValueError('Captured publication anchor is not a public HTTPS URL')
         links.append({**variant, 'url': url, 'label': matches[0]['title'], 'literal': matches[0]['href']})
     key = 'auxiliary:' + digest({'url': descriptor['canonical_page_url'], 'event_key': descriptor['event_key']})
-    semantic = event_semantic(descriptor, title, links)
+    semantic = (event_semantic(descriptor, title, links) if title is not None
+                else digest({'membership': 'absent', 'recipe': event_recipe_digest(descriptor), 'api_sha256': proof['event']['sha256']}))
     auxiliary = {'kind': 'auxiliary_event', 'policy': 1, 'record_key': key, 'semantic_digest': semantic,
-        'recipe_digest': digest(descriptor), 'descriptor': descriptor, 'capture_fingerprint': proof['fingerprint'],
+        'recipe_digest': event_recipe_digest(descriptor), 'descriptor': descriptor, 'capture_fingerprint': proof['fingerprint'],
         'api': {**{name: value for name, value in proof['event'].items() if name != 'body_base64'}, 'archive_key': archives['api']},
         'script': proof['script'], 'capture_request': {'permission': permission, 'capture': capture},
         'shell': {'archive_key': archives['shell'], 'http_evidence': original_page.http_evidence},
@@ -120,16 +132,18 @@ def captured_event_record(descriptor, original_page, script, dom, report, permis
     receipt = {'url': descriptor['canonical_page_url'], 'requested_url': descriptor['canonical_page_url'],
         'sha256': dom_sha, 'archive_key': archives['dom'], 'encoding_evidence': encoding_evidence(dom),
         'auxiliary_proof': auxiliary}
+    if title is None:
+        return None, {**receipt, 'auxiliary_map': {}, 'auxiliary_membership': 'absent'}
     record = {'record_key': key, 'record_type': 'contest_candidate', 'title': title,
         'url': descriptor['canonical_page_url'], 'institution': None, 'published_at': None,
         'excerpt': title, 'contest_metadata': {'notice_id': None, 'lifecycle': None},
         'observed_links': links, 'record_locator': {'kind': 'auxiliary_event', 'semantic_digest': semantic},
         'html_decoding': decoding_identity(dom), 'listing_evidence': receipt}
     return record, {**receipt, 'auxiliary_map': {key: {'semantic_digest': semantic,
-        'recipe_digest': digest(descriptor), 'parent': descriptor['parent'], 'html_decoding': record['html_decoding']}}}
+        'recipe_digest': event_recipe_digest(descriptor), 'parent': descriptor['parent'], 'html_decoding': record['html_decoding']}}}
 
 
-def archive_captured_event(source, descriptor, original_page, script, dom, report, permission, capture):
+def archive_captured_event(source, descriptor, original_page, script, dom, report, permission, capture, allow_nonmember=False):
     """Archive the exact DOM and API objects once before retaining their compact references."""
     from .sources import archive_response
     if (not isinstance(source, str) or re.fullmatch('[A-Za-z0-9_-]{1,128}', source) is None
@@ -142,12 +156,12 @@ def archive_captured_event(source, descriptor, original_page, script, dom, repor
     pending = {'dom': source + '/' + dom_sha, 'api': source + '/' + api_sha,
         'shell': source + '/' + hashlib.sha256(original_page).hexdigest(),
         'script': source + '/' + hashlib.sha256(script).hexdigest()}
-    captured_event_record(descriptor, original_page, script, dom, report, permission, capture, pending)
+    captured_event_record(descriptor, original_page, script, dom, report, permission, capture, pending, allow_nonmember)
     raw = base64.b64decode(report['event']['body_base64'], validate=True)
     archives = {'dom': archive_response(source, dom, dom_sha), 'api': archive_response(source, raw, api_sha),
         'shell': archive_response(source, original_page, hashlib.sha256(original_page).hexdigest()),
         'script': archive_response(source, script, hashlib.sha256(script).hexdigest())}
-    return captured_event_record(descriptor, original_page, script, dom, report, permission, capture, archives)
+    return captured_event_record(descriptor, original_page, script, dom, report, permission, capture, archives, allow_nonmember)
 
 
 def replay_auxiliary_record(record):
@@ -175,6 +189,7 @@ def replay_auxiliary_record(record):
     actual, page = captured_event_record(descriptor, _ResponseBody(shell_raw, proof['shell']['http_evidence']),
         _ResponseBody(script_raw, proof['original_script']['http_evidence']), dom, report,
         proof['capture_request']['permission'], proof['capture_request']['capture'], archives)
-    if actual != record:
+    context_fields = {'source_definition', 'research_context', 'geography', 'jurisdiction_hint', 'retain_documents'}
+    if actual != {key: value for key, value in record.items() if key not in context_fields}:
         raise ValueError('Auxiliary record differs from its immutable original DOM/API evidence')
     return actual, page

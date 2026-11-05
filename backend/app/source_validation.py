@@ -163,10 +163,15 @@ def _probe_configured(entry, policy, coverage, result):
             # Rows prove reader capability; missing publisher exhaustion still blocks coverage.
             verified = verified and all(type(page['raw_rows']) is int and page['raw_rows'] > 0
                 and page.get('observations', 0) > 0 and page.get('exhaustion') == 'unknown' for page in listing_pages)
+        if isinstance(reader, dict) and reader.get('mode') == 'auxiliary_event':
+            verified = verified and all(page.get('observations') == 1 and page.get('auxiliary_map') for page in listing_pages)
         result.update(status='sample_validated' if verified else 'blocked',
                       reason='typed_listing_verified' if verified else 'typed_listing_incomplete',
                       enumeration_verified=verified, document_extraction_verified=False,
                       listing_receipt=batch['search_batch'])
+        if isinstance(reader, dict) and reader.get('mode') == 'auxiliary_event':
+            result['reason'] = 'auxiliary_event_capture_verified' if verified else 'auxiliary_event_capture_unqualified'
+            result['auxiliary_event_verified'] = verified
         if verified:
             entry['proposed_definition'] = template
         return

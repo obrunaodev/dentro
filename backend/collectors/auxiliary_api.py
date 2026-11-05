@@ -97,11 +97,27 @@ def transport_receipt(body, url, limit):
         raise ValueError('Auxiliary source exceeded its byte limit')
     receipt = getattr(body, 'http_evidence', None)
     if (not isinstance(receipt, dict) or receipt.get('url') != url or receipt.get('final_url') != url
-            or receipt.get('status') != 200 or receipt.get('sha256') != hashlib.sha256(body).hexdigest()
+            or type(receipt.get('status')) is not int or receipt['status'] not in (200, 304) or receipt.get('sha256') != hashlib.sha256(body).hexdigest()
             or type(receipt.get('checked_at')) not in (int, float)
             or not math.isfinite(receipt['checked_at']) or receipt['checked_at'] <= 0):
         raise ValueError('Auxiliary source requires its exact successful original HTTP receipt')
+    if receipt['status'] == 304:
+        from .http_cache import FULL_CHECK_SECONDS
+        full = receipt.get('full_checked_at')
+        if (type(receipt.get('schema')) is not int or receipt['schema'] != 1
+                or type(full) not in (int, float) or not math.isfinite(full) or full <= 0
+                or not 0 <= receipt['checked_at'] - full <= FULL_CHECK_SECONDS):
+            raise ValueError('Cached auxiliary response lacks its bounded original full-check receipt')
     return receipt
+
+
+def observed_script_count(descriptor, page):
+    """Count exact reviewed script references in successfully observed bounded shell bytes."""
+    validate_descriptor(descriptor)
+    transport_receipt(page, descriptor['canonical_page_url'], 2 * 1024 * 1024)
+    links = _ScriptLinks()
+    links.feed(strict_html(page))
+    return [urljoin(descriptor['canonical_page_url'], link) for link in links.links].count(descriptor['script']['url'])
 
 
 def qualify_script(descriptor, page, script):
@@ -112,10 +128,7 @@ def qualify_script(descriptor, page, script):
     if (hashlib.sha256(page).hexdigest() != descriptor['page_sha256']
             or hashlib.sha256(script).hexdigest() != descriptor['script']['sha256']):
         raise ValueError('Reviewed event page or application-script bytes changed')
-    links = _ScriptLinks()
-    links.feed(strict_html(page))
-    observed = [urljoin(descriptor['canonical_page_url'], link) for link in links.links]
-    if observed.count(descriptor['script']['url']) != 1:
+    if observed_script_count(descriptor, page) != 1:
         raise ValueError('Application script is absent or ambiguous in the original event page')
     literal = re.escape(descriptor['script']['endpoint_literal'])
     if re.search(r'([\"\'])' + literal + r'\1', script.decode('utf-8')) is None:

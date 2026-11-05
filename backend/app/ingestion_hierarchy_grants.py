@@ -58,9 +58,10 @@ def _unchecked_query(db):
     lineage = LocalRepository._json_field(db, 'version.payload', 'listing_evidence', 'hierarchy_ancestors')
     section = LocalRepository._json_field(db, 'version.payload', 'listing_evidence', 'section_proof')
     menu = LocalRepository._json_field(db, 'version.payload', 'listing_evidence', 'menu_proof')
+    auxiliary = LocalRepository._json_field(db, 'version.payload', 'listing_evidence', 'auxiliary_proof')
     old_menu = LocalRepository._json_field(db, 'version.payload', 'field_evidence', 'menu_row')
     unchecked = '(checked.grant_id IS NULL OR checked.record_revision<>grant_row.record_revision)'
-    lineage_present = '(' + lineage + ' IS NOT NULL OR ' + section + ' IS NOT NULL OR ' + menu + ' IS NOT NULL)'
+    lineage_present = '(' + lineage + ' IS NOT NULL OR ' + section + ' IS NOT NULL OR ' + menu + ' IS NOT NULL OR ' + auxiliary + ' IS NOT NULL)'
     legacy = '(' + old_menu + ' IS NOT NULL AND ' + menu + ' IS NULL)'
     return '''SELECT grant_row.id FROM ingestion_resource_grants grant_row
         JOIN discovery_record_versions version ON version.source_id=grant_row.source_id

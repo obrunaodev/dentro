@@ -24,7 +24,7 @@ def http(body, url, content_type):
                                'sha256': hashlib.sha256(body).hexdigest(), 'content_type': content_type})
 
 
-def fixture(entry):
+def fixture_args(entry):
     url = entry['url']
     route = url.rstrip('/').split('/')[-1]
     script_url = url.rsplit('/', 1)[0] + '/app.js'
@@ -51,9 +51,13 @@ def fixture(entry):
                    'bytes': len(script), 'content_type': 'application/javascript'}}
     body = b'<html><a href="/docs/opening.pdf">Edital de abertura</a></html>'
     dom = RenderedBody(body, {'url': url, 'representation': 'rendered_utf8', 'sha256': hashlib.sha256(body).hexdigest(), 'capture': report})
-    return captured_event_record(descriptor, page, script, dom, report, permission, spec,
+    return [descriptor, page, script, dom, report, permission, spec,
         {'dom': 'auxiliary/' + hashlib.sha256(dom).hexdigest(), 'api': 'auxiliary/' + hashlib.sha256(raw).hexdigest(),
-         'shell': 'auxiliary/' + hashlib.sha256(page).hexdigest(), 'script': 'auxiliary/' + hashlib.sha256(script).hexdigest()})
+         'shell': 'auxiliary/' + hashlib.sha256(page).hexdigest(), 'script': 'auxiliary/' + hashlib.sha256(script).hexdigest()}]
+
+
+def fixture(entry):
+    return captured_event_record(*fixture_args(entry))
 
 
 class AuxiliaryHeadTest(auxiliary.AuxiliaryParentTest):
