@@ -158,7 +158,7 @@ def _inspect_candidate_cpu(repo, job):
 def _retain_result(repo, job, context, payload, result):
     text = normalized(result['text'])
     notices = set(re.findall(r'\bedital\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', text))
-    headings = [normalized(value) for value in result['headings'] if re.search(r'\bconcurso publico\b', normalized(value))]
+    headings = [normalized(value) for value in result['headings'] if re.search(r'\bconcursos? publicos?\b', normalized(value))]
     heading_notices = set(re.findall(r'\bedital\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', headings[0])) if len(headings) == 1 else set()
     confirmed = len(result['headings']) == 1 and len(notices) == 1 and notices == heading_notices
     payload = {**payload, 'text': result['text'], 'headings': result['headings'], 'links': result['links'],

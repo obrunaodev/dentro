@@ -32,7 +32,7 @@ def admission_decision(context):
         return {'action': 'inspect', 'reason': 'act_boundary_unconfirmed'}
     if re.match(r'^(?:edital (?:de )?)?(?:processo seletivo simplificado|estagio|licitacao|pregao|fomento)\b', title):
         return {'action': 'exclude', 'reason': 'unsupported_selection_kind'}
-    if not re.search(r'\bconcurso publico\b', text):
+    if not re.search(r'\bconcursos? publicos?\b', text):
         return {'action': 'inspect', 'reason': 'specific_concurso_evidence_missing'}
     metadata = record.get('contest_metadata', {})
     notice = canonical_notice_id(metadata.get('notice_id'))
