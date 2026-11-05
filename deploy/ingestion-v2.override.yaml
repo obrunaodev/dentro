@@ -1,0 +1,70 @@
+# Opt-in consumers only; route activation remains a separate verified cohort operation.
+x-ingestion-worker: &ingestion-worker
+  image: ${DENTRO_IMAGE:-dentro-runtime:local}
+  profiles: [ingestion-v2]
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 150s
+  cpus: 1
+  mem_limit: 2g
+  environment: &ingestion-environment
+    DATABASE_URL: ${DATABASE_URL:?Set the PostgreSQL connection URI}
+    DENTRO_DATA_DIR: /data
+    DENTRO_AGENT_ENABLED: "0"
+    DENTRO_CONTEST_FIRST: "1"
+    DENTRO_INCREMENTAL_CATALOG: "1"
+    DENTRO_PROGRESSIVE_EXTRACTION: "1"
+    DENTRO_SEPARATE_OCR: "1"
+    DENTRO_STAGED_LAYOUT: "1"
+    DENTRO_REQUIRE_VALIDATED_PDF: "1"
+    DENTRO_DOWNLOAD_RESERVE_BYTES: ${DENTRO_DOWNLOAD_RESERVE_BYTES:-2147483648}
+    DENTRO_BROWSER_URL: ${DENTRO_BROWSER_URL:-}
+    DENTRO_LAYOUT_DEVICE: cpu
+    CUDA_VISIBLE_DEVICES: ""
+    NVIDIA_VISIBLE_DEVICES: void
+    HF_HUB_OFFLINE: "1"
+    OMP_NUM_THREADS: "1"
+    OMP_THREAD_LIMIT: "1"
+  volumes:
+    - app_data:/data
+  depends_on:
+    registry-init:
+      condition: service_completed_successfully
+
+services:
+  ingestion-listing-worker:
+    <<: *ingestion-worker
+    command: [python, -m, app.worker, --kind, ingestion-listing, --concurrency, "1"]
+    mem_limit: 1g
+
+  ingestion-admission-worker:
+    <<: *ingestion-worker
+    command: [python, -m, app.worker, --kind, ingestion-admission, --concurrency, "1"]
+
+  ingestion-download-worker:
+    <<: *ingestion-worker
+    command: [python, -m, app.worker, --kind, ingestion-download, --concurrency, "2"]
+
+  ingestion-cpu-worker:
+    <<: *ingestion-worker
+    command: [python, -m, app.worker, --kind, ingestion-cpu, --concurrency, "2"]
+    cpus: 2
+    mem_limit: 4g
+
+  ingestion-layout-worker:
+    <<: *ingestion-worker
+    image: ${DENTRO_EXTRACTION_IMAGE:?Set the existing CPU document image}
+    command: [python, -m, app.worker, --kind, ingestion-layout, --concurrency, "1"]
+    cpus: 2
+    mem_limit: 4g
+    environment:
+      <<: *ingestion-environment
+      DENTRO_PDF_LAYOUT: "1"
+      DENTRO_LAYOUT_PERSISTENT: "1"
+      DENTRO_LAYOUT_THREADS: "2"
+      DOCLING_ARTIFACTS_PATH: /models
+      OMP_NUM_THREADS: "2"
+      OMP_THREAD_LIMIT: "2"
+    volumes:
+      - app_data:/data
+      - extraction_models:/models:ro
