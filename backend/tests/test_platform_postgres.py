@@ -69,6 +69,32 @@ class PlatformPostgresTest(unittest.TestCase):
         self.assertIn('candidate', registry.due())
         self.assertEqual(registry.get('candidate')['revision'], 2)
 
+    def test_coverage_configured_request_and_stale_lease_on_postgres(self):
+        from app.coverage_worker import check_source
+        from app.source_registry import SourceRegistry
+        with tempfile.TemporaryDirectory() as folder:
+            entry = seed_registry(self.repo, folder)
+            registry = SourceRegistry(self.repo)
+            current = registry.get(entry['id'])
+            current['definition'] = {**current['definition'], 'adapter': 'json', 'config': {
+                'request': {'query': {'date': '{publication_date}'}}, 'date_partition': 'day',
+                'items_path': 'items', 'fields': {'title': 'title', 'url': 'url'}}}
+            registry.revise(current, current['revision'], 'fixture')
+            self.queue.enqueue('coverage', 'coverage-postgres', {})
+            stale = self.queue.claim(['coverage'])
+            with self.repo.connection() as db:
+                db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (stale['id'],))
+            active = self.queue.claim(['coverage'])
+            def response(url, **kwargs):
+                self.assertIn('?date=', url)
+                return b'{"items": []}'
+            with patch('app.coverage_worker.fetch', side_effect=response), patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder}):
+                with self.assertRaises(LeaseLost):
+                    check_source(self.repo, entry['id'], stale)
+                result = check_source(self.repo, entry['id'], active)
+            self.assertEqual(result['status'], 'reachable')
+            self.assertFalse(registry.get(entry['id'])['endpoint_verification']['historical_coverage_verified'])
+
     def test_source_review_pagination_and_authority_decisions_use_postgres(self):
         from app.source_registry import SourceRegistry
         from app.source_review import review_page, decide_source
