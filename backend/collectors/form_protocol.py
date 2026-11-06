@@ -126,17 +126,21 @@ def _fields(body, config):
     return parser
 
 
-def _request(source, jar, url, data=None, limit=None):
+def _request(source, jar, url, data=None, limit=None, *, fetcher=None, retain=True):
     from .sources import LIMIT
     if not permitted_listing(source, url) or urlsplit(url).hostname != urlsplit(source['url']).hostname:
         raise ValueError('Public form attempted to submit outside its configured origin')
     headers = {'Content-Type': 'application/x-www-form-urlencoded'} if data is not None else {}
-    body = fetch(url, data=data, headers=headers, cookie_jar=jar, limit=LIMIT if limit is None else limit)
+    request = fetch if fetcher is None else fetcher
+    body = request(url, data=data, headers=headers, cookie_jar=jar, limit=LIMIT if limit is None else limit)
     digest = hashlib.sha256(body).hexdigest()
-    return body, {'url': url, 'sha256': digest, 'archive_key': archive_response('form_protocol', body, digest)}
+    evidence = {'url': url, 'sha256': digest}
+    if retain:
+        evidence['archive_key'] = archive_response('form_protocol', body, digest)
+    return body, evidence
 
 
-def _search(source, cursor):
+def _search(source, cursor, *, fetcher=None, retain=True):
     config = source['config']['form']
     if any(not isinstance(cursor.get(key), str) for key in ('start_date', 'end_date')):
         raise ValueError('Public form requires explicit date boundaries')
@@ -145,7 +149,7 @@ def _search(source, cursor):
         raise ValueError('Public form requires a search window of at most eight dates')
     context = {**cursor, 'from_date_br': start.strftime('%d/%m/%Y'), 'to_date_br': end.strftime('%d/%m/%Y')}
     jar = CookieJar()
-    body, first = _request(source, jar, source['url'])
+    body, first = _request(source, jar, source['url'], fetcher=fetcher, retain=retain)
     form = _fields(body, config)
     fields = render(config['fields'], context)
     if set(fields) - form.controls or config['submit_value'] not in form.controls:
@@ -154,11 +158,20 @@ def _search(source, cursor):
         raise ValueError('Configured public form choice was not observed')
     action = urljoin(source['url'], form.action)
     values = {**form.values, **fields, config['event_parameter']: config['submit_value']}
-    body, second = _request(source, jar, action, data=urlencode(values).encode())
+    body, second = _request(source, jar, action, data=urlencode(values).encode(), fetcher=fetcher, retain=retain)
     updated = _fields(body, config)
     if any(updated.values.get(key) != value for key, value in fields.items()):
         raise ValueError('Publisher did not accept the configured public search fields')
     return _FormSession(jar, urljoin(source['url'], updated.action), {**updated.values, **fields}, body, [first, second])
+
+
+def probe_form(source, cursor, fetcher):
+    """Check one public form search without retaining session-bearing responses."""
+    if not isinstance(source, dict) or source.get('adapter') != 'form' or not isinstance(cursor, dict) or not callable(fetcher):
+        raise ValueError('Invalid public form probe')
+    session = _search(source, cursor, fetcher=fetcher, retain=False)
+    _rows(source, session)
+    return hashlib.sha256(session.body).hexdigest()
 
 
 def _rows(source, session):

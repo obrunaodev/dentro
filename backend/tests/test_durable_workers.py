@@ -1,12 +1,15 @@
 import tempfile
 import time
 import unittest
+import io
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Event
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs
 
 from app.collection import configured_targets
 from app.coverage_worker import check_source
@@ -305,7 +308,7 @@ class DurableWorkerTest(unittest.TestCase):
         registry = SourceRegistry(self.repo)
         entry = registry.get(self.entry['id'])
         entry['definition'] = {**entry['definition'], 'adapter': 'json', 'config': {
-            'request': {'query': {'date': '{publication_date}'}}, 'date_partition': 'day',
+            'request': {'query': {'date': '{publication_date}', 'token': 'fixture-secret'}}, 'date_partition': 'day',
             'items_path': 'items', 'fields': {'title': 'title', 'url': 'url'}}}
         registry.revise(entry, entry['revision'], 'fixture')
         self.queue.enqueue('coverage', 'configured-health', {})
@@ -313,12 +316,14 @@ class DurableWorkerTest(unittest.TestCase):
         def response(url, **kwargs):
             if '?date=' not in url:
                 raise HTTPError(url, 400, 'missing date', {}, None)
+            self.assertIsNotNone(kwargs.get('cookie_jar'))
             return b'{"items": []}'
         with patch('app.coverage_worker.fetch', side_effect=response), patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
             result = check_source(self.repo, entry['id'], job)
         self.assertEqual(result['status'], 'reachable')
         current = registry.get(entry['id'])
         self.assertFalse(current['endpoint_verification']['historical_coverage_verified'])
+        self.assertNotIn('fixture-secret', str(current['endpoint_verification']))
         self.assertEqual(current['collection_status'], 'unvalidated')
 
     def test_coverage_json_error_page_is_not_reachable(self):
@@ -383,3 +388,133 @@ class DurableWorkerTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Registry revision changed'):
                 check_source(self.repo, self.entry['id'], self.queue.claim(['coverage']))
         self.assertEqual(registry.get(self.entry['id'])['label'], 'Revised publisher')
+
+    def test_coverage_form_probe_submits_configured_search_without_archiving_secrets(self):
+        registry = SourceRegistry(self.repo)
+        entry = registry.get(self.entry['id'])
+        entry['definition'] = {**entry['definition'], 'adapter': 'form', 'config': {
+            'form': {'id': 'search', 'fields': {'from': '{from_date_br}', 'to': '{to_date_br}'},
+                     'event_parameter': 'event', 'submit_value': 'find', 'date_column': 0,
+                     'title_column': 1, 'date_kind': 'publication'}}}
+        registry.revise(entry, entry['revision'], 'fixture')
+        self.queue.enqueue('coverage', 'form-health', {})
+        requests = []
+        def response(url, data=None, **options):
+            requests.append((url, data, options))
+            values = parse_qs(data.decode()) if data else {}
+            start = values.get('from', [''])[0]
+            end = values.get('to', [''])[0]
+            return (f'<form id="search" action="/journal"><input name="state" value="secret-session">'
+                    f'<input name="from" value="{start}"><input name="to" value="{end}">'
+                    '<button name="find">Find</button></form>').encode()
+        with patch('app.coverage_worker.fetch', side_effect=response), patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
+            result = check_source(self.repo, entry['id'], self.queue.claim(['coverage']))
+        self.assertEqual(result['status'], 'reachable')
+        self.assertEqual(len(requests), 2)
+        self.assertEqual([item[2]['timeout'] for item in requests], [15, 15])
+        self.assertIs(requests[0][2]['cookie_jar'], requests[1][2]['cookie_jar'])
+        self.assertIn(b'secret-session', requests[1][1])
+        receipt = registry.get(entry['id'])['endpoint_verification']
+        self.assertFalse(receipt['historical_coverage_verified'])
+        self.assertNotIn('secret-session', str(receipt))
+        self.assertNotIn('archive_key', receipt)
+        self.assertFalse(any(path.is_file() and b'secret-session' in path.read_bytes()
+                             for path in Path(self.directory.name).rglob('*') if path.name != 'workers.sqlite'))
+
+    def test_coverage_spreadsheet_checks_configured_sheet_and_headers(self):
+        registry = SourceRegistry(self.repo)
+        entry = registry.get(self.entry['id'])
+        entry['definition'] = {**entry['definition'], 'adapter': 'spreadsheet', 'config': {
+            'sheet': 'Publications', 'fields': {'title': 'Title', 'url': 'URL'}}}
+        registry.revise(entry, entry['revision'], 'fixture')
+        self.queue.enqueue('coverage', 'spreadsheet-health', {})
+        with patch('app.coverage_worker.fetch', return_value=self._health_workbook(['Title', 'URL'])), patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
+            result = check_source(self.repo, entry['id'], self.queue.claim(['coverage']))
+        self.assertEqual(result['status'], 'reachable')
+        self.assertFalse(registry.get(entry['id'])['endpoint_verification']['historical_coverage_verified'])
+        self.queue.enqueue('coverage', 'spreadsheet-bad', {})
+        with patch('app.coverage_worker.fetch', return_value=self._health_workbook(['Wrong'])):
+            result = check_source(self.repo, entry['id'], self.queue.claim(['coverage']))
+        self.assertEqual(result['status'], 'unavailable')
+
+    @staticmethod
+    def _health_workbook(headers):
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, 'w') as archive:
+            archive.writestr('xl/workbook.xml', '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Publications" r:id="r1"/></sheets></workbook>')
+            archive.writestr('xl/_rels/workbook.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>')
+            cells = ''.join(f'<c r="{chr(65 + index)}1" t="inlineStr"><is><t>{header}</t></is></c>' for index, header in enumerate(headers))
+            archive.writestr('xl/worksheets/sheet1.xml', '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1">' + cells + '</row></sheetData></worksheet>')
+        return output.getvalue()
+
+    def test_coverage_html_error_in_heading_not_only_title(self):
+        self.queue.enqueue('coverage', 'error-heading', {})
+        with patch('app.coverage_worker.fetch', return_value=b'<html><title>Portal</title><h1>Access denied</h1></html>'):
+            result = check_source(self.repo, self.entry['id'], self.queue.claim(['coverage']))
+        self.assertEqual(result['status'], 'unavailable')
+
+    def test_coverage_html_errors_and_legitimate_pages(self):
+        pages = [
+            (b'<html><body>403 Forbidden</body></html>', 'unavailable'),
+            (b'Backend temporarily down', 'unavailable'),
+            ('<html><title>Portal</title><body>Serviço indisponível</body></html>'.encode(), 'unavailable'),
+            (b'<html><title>Portal</title><div class="cf-turnstile"></div></html>', 'unavailable'),
+            (b'<html><title>Publications</title><h1>Concurso publico</h1><p>Servico disponivel.</p></html>', 'reachable'),
+            (b'<html><title>Portal</title><h1>Erro no edital de concurso</h1><p>Nota de retificacao</p></html>', 'reachable'),
+            (b'<html><h1>Publications</h1><p>' + b'Public documents available for search. ' * 4 + b'</p><div class="g-recaptcha"></div></html>', 'reachable'),
+        ]
+        for index, (body, expected) in enumerate(pages):
+            with self.subTest(index=index):
+                self.queue.enqueue('coverage', 'error-case-' + str(index), {})
+                with patch('app.coverage_worker.fetch', return_value=body), patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
+                    result = check_source(self.repo, self.entry['id'], self.queue.claim(['coverage']))
+                self.assertEqual(result['status'], expected)
+
+    def test_coverage_form_http_failure_preserves_code_without_secrets(self):
+        registry = SourceRegistry(self.repo)
+        entry = registry.get(self.entry['id'])
+        entry['definition'] = {**entry['definition'], 'adapter': 'form', 'config': {
+            'form': {'id': 'search', 'fields': {'from': '{from_date_br}', 'to': '{to_date_br}'},
+                     'event_parameter': 'event', 'submit_value': 'find', 'date_column': 0,
+                     'title_column': 1, 'date_kind': 'publication'}}}
+        registry.revise(entry, entry['revision'], 'fixture')
+        self.queue.enqueue('coverage', 'form-forbidden', {})
+        error = HTTPError('https://publisher.example.org/?token=secret', 403, 'secret', {}, None)
+        with patch('app.coverage_worker.fetch', side_effect=error):
+            result = check_source(self.repo, entry['id'], self.queue.claim(['coverage']))
+        receipt = registry.get(entry['id'])['endpoint_verification']
+        self.assertEqual(result['status'], 'unavailable')
+        self.assertEqual(receipt['http_status'], 403)
+        self.assertEqual(receipt['transport_status'], 'failed')
+        self.assertNotIn('secret', str(receipt))
+
+    def test_coverage_form_rejects_ignored_search_and_http_200_error(self):
+        registry = SourceRegistry(self.repo)
+        entry = registry.get(self.entry['id'])
+        entry['definition'] = {**entry['definition'], 'adapter': 'form', 'config': {
+            'form': {'id': 'search', 'fields': {'from': '{from_date_br}', 'to': '{to_date_br}'},
+                     'event_parameter': 'event', 'submit_value': 'find', 'date_column': 0,
+                     'title_column': 1, 'date_kind': 'publication'}}}
+        registry.revise(entry, entry['revision'], 'fixture')
+        form = b'<form id="search" action="/journal"><input name="from"><input name="to"><button name="find">Find</button></form>'
+        for index, responses in enumerate(([form, form], [form, b'<h1>Access denied</h1>'])):
+            self.queue.enqueue('coverage', 'form-rejected-' + str(index), {})
+            with patch('app.coverage_worker.fetch', side_effect=responses):
+                result = check_source(self.repo, entry['id'], self.queue.claim(['coverage']))
+            receipt = registry.get(entry['id'])['endpoint_verification']
+            self.assertEqual(result['status'], 'unavailable')
+            self.assertEqual(receipt['transport_status'], 'reachable')
+            self.assertFalse(receipt['historical_coverage_verified'])
+
+    def test_coverage_spreadsheet_rejects_error_html_and_corrupt_zip(self):
+        registry = SourceRegistry(self.repo)
+        entry = registry.get(self.entry['id'])
+        entry['definition'] = {**entry['definition'], 'adapter': 'spreadsheet', 'config': {
+            'sheet': 'Publications', 'fields': {'title': 'Title', 'url': 'URL'}}}
+        registry.revise(entry, entry['revision'], 'fixture')
+        for index, body in enumerate((b'<html><h1>Server error</h1></html>', b'PK\x03\x04bad')):
+            self.queue.enqueue('coverage', 'bad-workbook-' + str(index), {})
+            with patch('app.coverage_worker.fetch', return_value=body):
+                result = check_source(self.repo, entry['id'], self.queue.claim(['coverage']))
+            self.assertEqual(result['status'], 'unavailable')
+            self.assertEqual(registry.get(entry['id'])['endpoint_verification']['transport_status'], 'reachable')

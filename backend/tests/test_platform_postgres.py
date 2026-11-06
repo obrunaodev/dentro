@@ -95,6 +95,42 @@ class PlatformPostgresTest(unittest.TestCase):
             self.assertEqual(result['status'], 'reachable')
             self.assertFalse(registry.get(entry['id'])['endpoint_verification']['historical_coverage_verified'])
 
+    def test_coverage_form_and_spreadsheet_on_postgres(self):
+        from app.coverage_worker import check_source
+        from app.source_registry import SourceRegistry
+        from test_durable_workers import DurableWorkerTest
+        from urllib.parse import parse_qs
+        with tempfile.TemporaryDirectory() as folder:
+            entry = seed_registry(self.repo, folder)
+            registry = SourceRegistry(self.repo)
+            source = registry.get(entry['id'])
+            source['definition'] = {**source['definition'], 'adapter': 'form', 'config': {
+                'form': {'id': 'search', 'fields': {'from': '{from_date_br}', 'to': '{to_date_br}'},
+                         'event_parameter': 'event', 'submit_value': 'find', 'date_column': 0,
+                         'title_column': 1, 'date_kind': 'publication'}}}
+            registry.revise(source, source['revision'], 'fixture')
+            self.queue.enqueue('coverage', 'form-pg', {})
+            def response(url, data=None, **options):
+                fields = parse_qs(data.decode()) if data else {}
+                start, end = fields.get('from', [''])[0], fields.get('to', [''])[0]
+                return (f'<form id="search" action="/journal"><input name="state" value="secret">'
+                        f'<input name="from" value="{start}"><input name="to" value="{end}">'
+                        '<button name="find">Find</button></form>').encode()
+            with patch('app.coverage_worker.fetch', side_effect=response), patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder}):
+                result = check_source(self.repo, entry['id'], self.queue.claim(['coverage']))
+            self.assertEqual(result['status'], 'reachable')
+            self.assertNotIn('secret', str(registry.get(entry['id'])['endpoint_verification']))
+            source = registry.get(entry['id'])
+            source['definition'] = {**source['definition'], 'adapter': 'spreadsheet', 'config': {
+                'sheet': 'Publications', 'fields': {'title': 'Title', 'url': 'URL'}}}
+            registry.revise(source, source['revision'], 'fixture')
+            self.queue.enqueue('coverage', 'spreadsheet-pg', {})
+            workbook = DurableWorkerTest._health_workbook(['Title', 'URL'])
+            with patch('app.coverage_worker.fetch', return_value=workbook), patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder}):
+                result = check_source(self.repo, entry['id'], self.queue.claim(['coverage']))
+            self.assertEqual(result['status'], 'reachable')
+            self.assertFalse(registry.get(entry['id'])['endpoint_verification']['historical_coverage_verified'])
+
     def test_source_review_pagination_and_authority_decisions_use_postgres(self):
         from app.source_registry import SourceRegistry
         from app.source_review import review_page, decide_source
