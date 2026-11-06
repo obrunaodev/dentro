@@ -66,6 +66,24 @@ class SourceAgentTest(unittest.TestCase):
         self.assertEqual(self.server.request['format']['type'], 'object')
         self.assertEqual(self.server.request['format']['properties']['evidence_quote']['maxLength'], 200)
 
+    def test_model_cannot_approve_a_directory_candidate_without_typed_proof(self):
+        current = self.registry.get('candidate')
+        current['discovery_evidence'] = {'official_directory': {'url': current['provenance_url'],
+                                                                 'sha256': 'a' * 64, 'archive_key': 'fixture'}}
+        self.registry.revise(current, current['revision'], 'directory fixture')
+        result = self.assess()
+        current = self.registry.get('candidate')
+        self.assertTrue(result['official'])
+        self.assertEqual(current['authority_status'], 'pending')
+        self.assertIsNone(current['definition'])
+
+    def test_directory_candidate_is_not_queued_for_model_assessment(self):
+        from app.research_workflow import _queue_assessments
+        candidate = self.registry.get('candidate')
+        candidate['discovery_evidence'] = {'method': 'typed_official_directory'}
+        self.assertEqual(_queue_assessments(self.repo, [candidate], False), 0)
+        self.assertIsNone(self.queue.get('source_assessment:candidate'))
+
     def test_fabricated_quote_cannot_approve_source(self):
         self.server.decision['evidence_quote'] = 'This sentence is not on the page'
         self.assess()

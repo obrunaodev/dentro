@@ -215,10 +215,12 @@ def _queue_unreadable_sources(repo, entries, force):
 
 
 def _queue_assessments(repo, entries, force):
-    from .source_agent import AGENT_VERSION
+    from .source_agent import AGENT_VERSION, directory_candidate
     queue, pending = JobQueue(repo), 0
     model = os.environ.get('DENTRO_SOURCE_MODEL', 'qwen3:30b-a3b')
     for entry in entries:
+        if directory_candidate(entry):
+            continue
         assessment = entry.get('agent_assessment')
         due = (assessment is None or assessment.get('version') != AGENT_VERSION
                or assessment.get('model') != model or time.time() - assessment['checked_at'] >= 86400)

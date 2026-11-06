@@ -193,6 +193,9 @@ def _validate_directories(definitions):
             if entry.get('detail_pages') is not True:
                 raise ValueError('Directory detail reader requires detail pages')
             validate_detail_reader(entry['detail_reader'])
+        if 'typed_channel' in entry:
+            from .ingestion_directory_handoff import validate_typed_channel
+            validate_typed_channel(entry['typed_channel'])
 
 
 def _upgrade_discovery_controls(repo, policy_path):

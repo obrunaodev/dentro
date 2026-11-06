@@ -25,6 +25,15 @@ IDENTITY_SCHEMA = {'type': 'object', 'additionalProperties': False,
     'required': ['official', 'scope_matches', 'reason', 'evidence_quote']}
 
 
+def directory_candidate(entry):
+    """Identify directory-derived candidates that require deterministic authority evidence."""
+    if not isinstance(entry, dict):
+        raise ValueError('Invalid source candidate')
+    evidence = entry.get('discovery_evidence')
+    return (isinstance(evidence, dict) and (isinstance(evidence.get('official_directory'), dict)
+            or evidence.get('method') == 'typed_official_directory'))
+
+
 def assess_source(repo, source_id, lease):
     """Approve a discovered source only when observed links and model evidence agree on its scope."""
     registry = SourceRegistry(repo)
@@ -56,7 +65,7 @@ def assess_source(repo, source_id, lease):
                   'evidence': evidence, 'observed_link': linked}
     entry['agent_assessment'] = assessment
     # Model output cannot invent URLs, change location, override a human decision, or configure an adapter.
-    if linked and result['official'] and result['scope_matches']:
+    if linked and result['official'] and result['scope_matches'] and not directory_candidate(entry):
         entry['authority_status'] = 'approved'
         validation = entry.get('protocol_validation', {})
         if validation.get('status') in ('sample_validated', 'navigation_validated') and validation.get('validator_version') == VALIDATOR_VERSION:

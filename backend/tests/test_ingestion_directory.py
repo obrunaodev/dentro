@@ -14,6 +14,145 @@ import test_ingestion_contracts as contracts
 
 
 class DirectoryConsumerAssertions:
+    def prepare_directory_handoff(self, directory_changes=None, target_changes=None):
+        directory = {'id': 'typed-fixture', 'url': self.parent['url'], 'jurisdiction': 'state', 'state': 'AA',
+            'branch': 'executive', 'entry_tag': 'h3', 'exclude_labels': '^$', 'host_suffixes': ['.org'],
+            'typed_channel': {'registry_id': self.parent['id'], 'source_id': 'directory-records'}}
+        directory.update(directory_changes or {})
+        target = {'kind': 'directory', 'directory_id': directory['id'], 'jurisdiction': 'state',
+                  'state': 'AA', 'branch': 'executive', 'municipality_id': None}
+        target.update(target_changes or {})
+        policy = {'official_directories': [directory], 'review_retry_seconds': 3600, 'failure_retry_seconds': 60,
+                  'request_timeout_seconds': 5, 'max_pages': 1}
+        with self.repo.connection() as db:
+            db.execute("INSERT INTO reference_datasets VALUES ('discovery_policy.json',?,'fixture') ON CONFLICT(name) DO UPDATE SET payload=excluded.payload", (json.dumps(policy),))
+            db.execute("INSERT INTO discovery_targets(id,payload,status) VALUES ('directory:typed',?,'unresolved')", (json.dumps(target),))
+        self.queue.enqueue('official_directory', 'official-directory:typed', {'target_id': 'directory:typed'})
+        return self.queue.claim(['official_directory'])
+
+    def test_official_directory_job_hands_off_to_verified_typed_reader_without_model(self):
+        import hashlib
+        import time
+        from app.dispatcher import dispatch_discovery
+        from app.ingestion_listing import enumerate_listing
+        from app.source_discovery import discover_target
+        self.ready_directory({'url': 'https://new-institution.example.org/', 'institution_id': 'new-native'})
+        job = self.prepare_directory_handoff()
+        with patch('app.institution_inventory.fetch', side_effect=AssertionError('Legacy scanner must not run')), \
+                patch('app.source_agent.urlopen', side_effect=AssertionError('Model must not run')):
+            result = discover_target(self.repo, 'directory:typed', job)
+        self.assertEqual(result['handoff_state'], 'requested')
+        self.assertEqual(self.queue.get('listing:directory-records:current')['state'], 'queued')
+        body = json.dumps({'items': [{'id': 'fresh-directory-row', 'title': 'Instituto de Pesquisa',
+            'institution': 'Instituto de Pesquisa', 'institution_id': 'new-native',
+            'url': 'https://new-institution.example.org/', 'jurisdiction': 'state', 'branch': 'executive',
+            'state': 'AA', 'municipality_id': None, 'publisher_role': 'institution'}], 'end': True}).encode()
+        with patch('collectors.sources.fetch', return_value=body), \
+                patch('app.source_agent.urlopen', side_effect=AssertionError('Model must not run')):
+            self.assertEqual(enumerate_listing(self.repo, self.queue.claim(['ingestion_listing'])).outcome, 'idle')
+            self.assertEqual(admit_candidate(self.repo, self.queue.claim(['ingestion_admission'])).outcome, 'directory_approved')
+        candidate = self.registry.get(self.decision()['candidate_id'])
+        self.assertEqual(candidate['url'], 'https://new-institution.example.org/')
+        self.assertTrue(authority_current(self.repo, candidate['id']))
+        proof = candidate['authority_evidence']
+        self.assertEqual(proof['record_source_id'], 'directory-records')
+        self.assertNotEqual(proof['record_key'], self.record['record_key'])
+        self.assertEqual(proof['parent_revision'], self.parent['revision'])
+        self.assertEqual(proof['receipt']['sha256'], hashlib.sha256(body).hexdigest())
+        self.assertEqual(proof['scope']['institution_id'], 'new-native')
+        with patch('app.source_agent.urlopen', side_effect=AssertionError('Model must not run')):
+            dispatch_discovery(self.repo, self.queue, int(time.time()))
+        self.assertIsNotNone(self.queue.get('source_validation:' + candidate['id']))
+        with patch('app.institution_inventory.fetch', side_effect=AssertionError('Legacy scanner must not run')):
+            repeated = discover_target(self.repo, 'directory:typed', job)
+        self.assertEqual(repeated['handoff_state'], 'requested')
+        with self.repo.connection() as db:
+            rows = db.execute('SELECT id FROM registry_sources WHERE url=?', ('https://new-institution.example.org/',)).fetchall()
+        self.assertEqual([row['id'] for row in rows], [candidate['id']])
+
+    def test_handoff_rejects_invented_directory_and_wrong_scope(self):
+        from app.source_discovery import discover_target
+        self.ready_directory()
+        job = self.prepare_directory_handoff({'url': 'https://invented.example.org/'})
+        with patch('app.institution_inventory.fetch', side_effect=AssertionError('Do not fall back')):
+            result = discover_target(self.repo, 'directory:typed', job)
+        self.assertEqual(result['handoff_state'], 'blocked')
+        self.assertIn('identity or scope', result['reason'])
+        self.assertIsNone(self.queue.get('listing:directory-records:current'))
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload FROM reference_datasets WHERE name='discovery_policy.json'").fetchone()
+            policy = json.loads(row['payload'])
+            policy['official_directories'][0]['url'] = self.parent['url']
+            policy['official_directories'][0]['state'] = 'BB'
+            db.execute("UPDATE reference_datasets SET payload=? WHERE name='discovery_policy.json'", (json.dumps(policy),))
+        result = discover_target(self.repo, 'directory:typed', job)
+        self.assertEqual(result['handoff_state'], 'blocked')
+        self.assertIn('target scope', result['reason'])
+        self.assertIsNone(self.queue.get('listing:directory-records:current'))
+
+    def test_handoff_revoked_parent_never_schedules_listing(self):
+        from app.source_discovery import discover_target
+        self.ready_directory()
+        job = self.prepare_directory_handoff()
+        parent = self.registry.get(self.parent['id'])
+        parent['authority_status'] = 'rejected'
+        self.registry.revise(parent, parent['revision'], 'revoked')
+        result = discover_target(self.repo, 'directory:typed', job)
+        self.assertEqual(result['handoff_state'], 'blocked')
+        self.assertIsNone(self.queue.get('listing:directory-records:current'))
+
+    def test_handoff_stale_lease_does_not_commit_listing(self):
+        from app.source_discovery import discover_target
+        from app.job_queue import LeaseLost
+        self.ready_directory()
+        job = self.prepare_directory_handoff()
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (job['id'],))
+        with self.assertRaises(LeaseLost):
+            discover_target(self.repo, 'directory:typed', job)
+        self.assertIsNone(self.queue.get('listing:directory-records:current'))
+
+    def test_handoff_rejects_an_unrelated_activated_channel(self):
+        from app.source_discovery import discover_target
+        self.ready_directory()
+        job = self.prepare_directory_handoff({'typed_channel': {'registry_id': self.parent['id'], 'source_id': 'source'}})
+        result = discover_target(self.repo, 'directory:typed', job)
+        self.assertEqual(result['handoff_state'], 'blocked')
+        self.assertIn('reader channel', result['reason'])
+        self.assertIsNone(self.queue.get('listing:source:current'))
+
+    def test_handoff_requires_a_validated_enumeration_reader(self):
+        from app.source_discovery import discover_target
+        self.ready_directory()
+        job = self.prepare_directory_handoff()
+        with transaction(self.repo) as db:
+            validate_reader_result(db, self.parent, {'status': 'blocked'})
+        result = discover_target(self.repo, 'directory:typed', job)
+        self.assertEqual(result['handoff_state'], 'blocked')
+        self.assertIn('verified enumeration reader', result['reason'])
+        self.assertIsNone(self.queue.get('listing:directory-records:current'))
+
+    def test_handoff_requires_matching_job_and_active_route(self):
+        from app.source_discovery import discover_target
+        self.ready_directory()
+        job = self.prepare_directory_handoff()
+        with self.assertRaisesRegex(ValueError, 'own discovery lease'):
+            discover_target(self.repo, 'directory:typed', {**job, 'payload': {'target_id': 'different'}})
+        set_route(self.repo, 'source:directory-records', 'paused', 1, {'reason': 'test pause'})
+        result = discover_target(self.repo, 'directory:typed', job)
+        self.assertEqual(result['handoff_state'], 'blocked')
+        self.assertIsNone(self.queue.get('listing:directory-records:current'))
+
+    def test_handoff_configuration_rejects_ambiguous_channel_mapping(self):
+        from app.bootstrap_discovery import _validate_directories
+        base = {'id': 'fixture', 'url': 'https://directory.gov.br/', 'jurisdiction': 'federal',
+                'branch': 'executive', 'entry_tag': 'h3', 'exclude_labels': '^$', 'host_suffixes': ['.gov.br']}
+        _validate_directories([{**base, 'typed_channel': {'registry_id': 'registry', 'source_id': 'source'}}])
+        for value in ({}, {'registry_id': 'registry'}, {'registry_id': 'registry', 'source_id': ''},
+                      {'registry_id': 'registry', 'source_id': 'source', 'other': 'unexpected'}):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                _validate_directories([{**base, 'typed_channel': value}])
+
     def ready_directory(self, changes=None):
         AuthorityAssertions.prepare(self, changes)
         with transaction(self.repo) as db:

@@ -33,6 +33,21 @@ def discover_target(repo, target_id, lease):
         return {'routed_to': kind, 'target': target_id}
     policy = registry.dataset('discovery_policy.json')
     if target['kind'] == 'directory':
+        definition = next(item for item in policy['official_directories'] if item['id'] == target['directory_id'])
+        if 'typed_channel' in definition:
+            if (lease.get('kind') != 'official_directory' or not isinstance(lease.get('payload'), dict)
+                    or lease['payload'].get('target_id') != target_id):
+                raise ValueError('Directory handoff requires its own discovery lease')
+            from .ingestion_directory_handoff import request_directory_reader
+            from .ingestion_routes import RouteChanged
+            try:
+                result = request_directory_reader(repo, definition, target, lease)
+            except (RouteChanged, ValueError) as error:
+                result = {'handoff_state': 'blocked', 'reason': str(error)[:300], 'complete': False}
+                targets.record(target_id, 'blocked', result, int(time.time()) + policy['failure_retry_seconds'], lease)
+                return result
+            targets.record(target_id, 'unresolved', result, int(time.time()) + policy['review_retry_seconds'], lease)
+            return result
         from .institution_inventory import discover_directory
         result = discover_directory(repo, target, policy, lease, stored.get('result'))
         delay = 60 if result.get('pending_detail_urls') else policy['review_retry_seconds']
