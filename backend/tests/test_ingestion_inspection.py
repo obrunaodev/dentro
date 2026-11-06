@@ -75,6 +75,23 @@ class InspectionAssertions:
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT budget FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()[0], before)
 
+    def test_shorter_cpu_deadline_uses_only_its_reserved_budget(self):
+        self.candidate()
+        page = b'<html><main><h1>Concurso publico - Edital 01/2026</h1></main></html>'
+        self.assertEqual(self.run_inspection_fetch(page), ('awaiting_inspection_cpu', 1))
+        with self.repo.connection() as db:
+            policy = json.loads(db.execute('SELECT payload FROM ingestion_processing_policy WHERE id=1').fetchone()[0])
+            policy['preview_seconds'] = 10
+            db.execute('UPDATE ingestion_processing_policy SET payload=? WHERE id=1', (json.dumps(policy),))
+            budget = json.loads(db.execute('SELECT budget FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()[0])
+            budget['active_seconds'] = 110
+            db.execute('UPDATE discovery_records SET budget=? WHERE source_id=?', (json.dumps(budget), self.source))
+        job = self.queue.claim(['ingestion_inspection_cpu'])
+        self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'inspection_verified')
+        with self.repo.connection() as db:
+            budget = json.loads(db.execute('SELECT budget FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()[0])
+        self.assertEqual(budget['active_seconds'], 120)
+
     def test_ambiguous_page_is_retained_without_creating_a_contest(self):
         self.candidate()
         page = b'<html><main><h1>Concurso publico - Edital 01/2026</h1><p>Edital 02/2026.</p></main></html>'

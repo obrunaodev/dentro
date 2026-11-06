@@ -179,7 +179,7 @@ def _inspect_candidate_cpu(repo, job):
         return Acknowledged('deferred')
     receipt, disposition = None, 'waiting'
     try:
-        budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'active_seconds': 30})
+        budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'active_seconds': turn['seconds']})
         if not budget['allowed']:
             disposition = 'finished'
             return _finish(repo, job, context, budget['reason'])
