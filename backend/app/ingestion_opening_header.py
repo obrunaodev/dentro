@@ -4,7 +4,7 @@ from datetime import date
 
 from collectors.banks import normalized
 
-NATIVE_IDENTITY_POLICY = 2
+NATIVE_IDENTITY_POLICY = 3
 
 MONTHS = {name: index + 1 for index, name in enumerate(('janeiro', 'fevereiro', 'marco', 'abril', 'maio',
     'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'))}
@@ -43,12 +43,17 @@ def opening_preview_identity(pages, expected_issuer):
         issuer = registration['passage']
     metadata = _metadata_block(before[-1200:])
     formal = _formal_issuer(metadata, expected_issuer)
+    from .ingestion_executive_opening import heading_issuer_context
+    heading_context = heading_issuer_context(before[-1200:], header['header_issuer'], expected_issuer)
     if not _header_issuer_compatible(header['header_issuer'], expected_issuer, formal):
-        return {'state': 'unconfirmed', 'reason': 'header_issuer_conflicts_with_operative_employer'}
+        if heading_context is None:
+            return {'state': 'unconfirmed', 'reason': 'header_issuer_conflicts_with_operative_employer'}
     publication = _publication_date(metadata)
     if publication['state'] == 'conflicting':
         return {'state': 'unconfirmed', 'reason': 'conflicting_explicit_publication_dates'}
     issuer_proof = {'name': expected_issuer, 'page': 1, 'passage': issuer, 'formal_metadata': formal}
+    if heading_context is not None:
+        issuer_proof['same_act_heading_context'] = heading_context
     if registration is not None:
         issuer_proof.update(registration)
     return {'state': 'verified', 'notice_id': header['notice_id'], 'issued_on': header['issued_on'],
@@ -125,7 +130,7 @@ def _header_issuer_compatible(header, expected, formal):
 def _operative_issuer(text, expected):
     folded, positions = _normalized_positions(text[:12000])
     issuer = re.escape(normalized(expected))
-    title = r'(?:(?:presidente|diretor|diretora|reitor|reitora|prefeito|prefeita|secretario|secretaria)\s+(?:do|da)\s+)?'
+    title = r'(?:(?:presidente|diretor|diretora|reitor|reitora|prefeito|prefeita|secretario(?:-executivo)?(?: adjunto)?|secretaria(?:-executiva)?(?: adjunta)?)\s+(?:do|da)\s+)?'
     pattern = r'\b(?:o|a)\s+' + title + issuer + r'\s*,(?P<body>.{0,1800}?)\btorna publica\s+a\s+realizacao\s+de\s+concurso publico\b'
     matches = list(re.finditer(pattern, folded))
     from .ingestion_registration_issuer import OPERATIVE
@@ -134,6 +139,9 @@ def _operative_issuer(text, expected):
         return None
     passage = matches[0].group(0)
     if not _legal_qualifier(matches[0]['body']):
+        return None
+    from .ingestion_executive_opening import executive_qualifier, executive_statement_prefix
+    if executive_qualifier(matches[0]['body']) and not executive_statement_prefix(text[:positions[matches[0].start()]]):
         return None
     if re.search(r'\b(?:retifica|homologa|processo seletivo simplificado)\b', passage):
         return None
@@ -151,6 +159,9 @@ def _legal_qualifier(body):
     clauses = [part.strip() for part in body.split(',')]
     if clauses[0] == 'tendo em vista a legislacao':
         return len(clauses) == 1
+    from .ingestion_executive_opening import executive_qualifier
+    if executive_qualifier(body):
+        return True
     if not re.fullmatch(r'tendo em vista o disposto no inciso [ivxlcdm]+', clauses[0]):
         return False
     number = r'\d[\d.]*[oa]?'
