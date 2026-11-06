@@ -246,7 +246,7 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
         item.update(catalog_decision=decision, facts={'roles': roles, 'events': events, 'complete_roles': False},
                     profile_analysis_allowed=decision['profile_analysis_allowed'])
         item['eligibility'] = {'status': decision['inclusion'], 'reason': decision['reason'], 'unknown_fields': decision['unknown_fields']}
-        if decision['stage'] in ('authorized', 'published', 'registration_open', 'registration_closed', 'finalized', 'cancelled', 'suspended'):
+        if decision['stage'] in ('authorized', 'published', 'registration_open', 'registration_closed', 'finalized', 'cancelled', 'suspended', 'unknown'):
             item['status'] = decision['stage']
         if decision['inclusion'] == 'excluded':
             _suppress_deep_work(db, item)
