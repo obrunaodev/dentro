@@ -15,7 +15,7 @@ from collectors.sources import LIMIT, archive_response
 from collectors.deadline_fetch import fetch
 from .ingestion_admission_pool import abandon_unlaunched_turn, admit_turn, finish_turn, ready_subject, wait_subject
 from .ingestion_controlled_process import run_controlled_process
-from .ingestion_discovery import reserve_inspection
+from .ingestion_discovery import remaining_inspection_seconds, reserve_inspection
 from .ingestion_record_context import record_context, require_record_context
 from .ingestion_routes import RouteChanged, guard_routes
 from .ingestion_storage import encode, identity, transaction
@@ -171,7 +171,9 @@ def _inspect_candidate_cpu(repo, job):
                        'requalification': job['payload'].get('encoding_requalification')}
     subject = ready_subject(repo, 'inspection', identity(subject_payload), subject_payload, context['source_id'], wake_dependency=True)
     try:
-        turn = admit_turn(repo, job, subject, 'inspection', {'digest': payload['sha256'], 'selector': payload['selector'], 'encoding_evidence': decoding})
+        remaining = remaining_inspection_seconds(repo, job, context['record_key'], context['record_revision'])
+        turn = admit_turn(repo, job, subject, 'inspection', {'digest': payload['sha256'], 'selector': payload['selector'], 'encoding_evidence': decoding},
+                          max_seconds=max(1, remaining))
     except Exception:
         wait_subject(repo, subject, subject_payload, 'inspection_requires_revalidation')
         raise

@@ -116,6 +116,31 @@ def retain_derived_record(db, source_id, run_id, item):
     return revision
 
 
+def remaining_inspection_seconds(repo, job, record_key, revision):
+    """Read remaining CPU time without changing or resetting the record's budget."""
+    identifier(record_key)
+    if (not isinstance(job, dict) or not isinstance(job.get('payload'), dict)
+            or job['payload'].get('record_key') != record_key
+            or type(revision) is not int or job['payload'].get('record_revision') != revision):
+        raise ValueError('Invalid inspection budget request')
+    source = identifier(job['payload'].get('source_id'))
+    with transaction(repo) as db:
+        guard_routes(db, job['kind'], job['payload'])
+        verify_lease(db, job)
+        row = db.execute('SELECT revision,budget FROM discovery_records WHERE source_id=? AND record_key=?',
+                         (source, record_key)).fetchone()
+        if row is None or row['revision'] != revision:
+            raise RouteChanged('Inspection record revision changed')
+        policy = db.execute('SELECT revision,payload FROM ingestion_inspection_policy WHERE id=1').fetchone()
+        budget, limits = json.loads(row['budget']), json.loads(policy['payload'])
+        if budget['policy_revision'] != policy['revision']:
+            raise ValueError('Inspection budget requires an explicit policy migration')
+        spent, maximum = budget['active_seconds'], limits['active_seconds']
+        if type(spent) is not int or type(maximum) is not int or spent < 0 or maximum < 0:
+            raise ValueError('Invalid persisted inspection budget')
+        return max(0, maximum - spent)
+
+
 def reserve_inspection(repo, job, record_key, revision, increments):
     """Reserve bounded work before I/O, keeping spent budgets across retries and restarts."""
     identifier(record_key)
