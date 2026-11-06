@@ -11,3 +11,14 @@ Limits: a record that already spent 60 of its 120 inspection seconds cannot comp
 A stronger alternative—treating a homologation title or every file linked from an official page as owned, global evidence—was rejected because a partial act or a whole gazette could incorrectly hide an active contest.
 
 Checks on the isolated draft after the latest scope changes used SQLite and an isolated PostgreSQL 16 instance with 256 MiB of shared memory: `Ran 30 tests in 50.454s` / `OK`. A two-database regression for the independent stale-status fix reported `Ran 2 tests in 3.223s` / `OK`. The final full PDF run failed: `Ran 1 test in 18.569s` / `FAILED (failures=1)`, with `linked_act_layout_unreadable`. An earlier full PDF run reported `Ran 1 test in 75.286s` / `OK` before later scope and recovery hardening.
+
+
+## Bare-metal CPU recheck, 2026-11-06
+
+The local Docker VM exposed 7.66 GiB of memory, with two test PostgreSQL containers holding approximately 6 GiB in memory-backed database files; `MemAvailable` was approximately 690 MiB. This makes host memory pressure a plausible explanation for the local OOM, but does not prove the exact kernel OOM decision. No database contents or running production services were removed.
+
+On the bare metal, with approximately 39 GiB of host memory available, the original five-page PDF passed the current draft's complete CPU path twice with SQLite (`Ran 1 test in 62.882s` / `OK`; `Ran 1 test in 47.898s` / `OK`) and once with isolated PostgreSQL 16 (`Ran 1 test in 64.242s` / `OK`). Each test container was limited to two CPU cores and 4 GiB, used no GPU, and reused the existing read-only model volume. HTTP was fixture-backed, and the private original document was not committed. These results supersede the earlier implication that the full test was not repeatable, but do not establish reliability under production load or resolve the budget, reinspection, scope, duplicate-path, browser and rollout gaps above.
+
+A separate integration copy was prepared from the current committed project plus the draft, preserving unrelated uncommitted changes. Its fixture-backed SQLite and PostgreSQL regression run reported `Ran 48 tests in 198.295s` / `OK (skipped=2)`. The copied implementation remains uncommitted and undeployed.
+
+The same integration copy also passed the complete original-PDF PostgreSQL path: `Ran 1 test in 59.223s` / `OK`, using the same isolated CPU limits and fixture-backed HTTP.
