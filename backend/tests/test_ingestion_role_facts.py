@@ -5,6 +5,16 @@ from app.ingestion_role_facts import extract_role_facts
 
 
 class RoleFactsTest(unittest.TestCase):
+    def test_unconfirmed_titles_can_support_scope_without_confirming_it(self):
+        text = 'Quadro de cargos e vagas\nCargo: Técnico administrativo\nRegime estatutário.\nLocal de trabalho: AA.'
+        roles = extract_role_facts(self.document(text), {'role_terms': ['Informática'],
+            'policy': {'generic_role_families': []}}, [{'code': 'AA', 'name': 'Fixture state'}], include_unconfirmed=True)
+        role, = roles
+        self.assertIsNone(role['is_it'])
+        self.assertEqual(role['evidence']['is_it'], [])
+        self.assertEqual(role['title'], 'Técnico administrativo')
+        self.assertEqual(self.extract(text), [])
+
     def document(self, text):
         return {'url': 'https://publisher.example.org/edital.pdf', 'sha256': hashlib.sha256(text.encode()).hexdigest(),
             'pages': [{'page': 2, 'text': text, 'validation': {'accepted': True}}]}

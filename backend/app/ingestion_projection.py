@@ -10,6 +10,7 @@ from .ingestion_fact_policy import fact_policy, fact_policy_is_current
 from .ingestion_fact_context import fact_context
 from .ingestion_employers import employer_evidence_current
 from .ingestion_employment_facts import apply_document_frameworks
+from .ingestion_event_scope_resolution import resolve_role_scopes
 from .ingestion_lifecycle import currentness
 from .ingestion_permissions import require_resource_permission
 from .ingestion_record_context import evidence_context, require_record_context
@@ -188,7 +189,10 @@ def _workspace_facts(repo, workspace, policy_version):
 
 def _merged_facts(facts):
     roles, events = {}, {}
+    scope_roles = {}
     for fact in facts:
+        for role in fact.get('scope_roles', []):
+            scope_roles[role['id']] = role
         for event in fact['events']:
             events[encode(event)] = event
         for role in fact['roles']:
@@ -204,7 +208,7 @@ def _merged_facts(facts):
         role['evidence'] = {field: list({encode(proof): proof for value in variants for proof in value['evidence'][field]}.values())
                             for field in role['evidence']}
         merged.append(role)
-    return apply_document_frameworks(merged, facts), list(events.values())
+    return apply_document_frameworks(merged, facts), resolve_role_scopes(list(events.values()), list(scope_roles.values()))
 
 
 def _apply_projection(repo, job, previous, generation, context, inputs, roles, events, decision, clock, policy, employer_current):
