@@ -32,10 +32,10 @@ def vacancy_rows(page):
                 issues.append({'table_index': index, 'reason': str(error)})
                 continue
             issues.extend({'table_index': index, 'row_index': row, 'reason': 'table_cells_overlap'} for row in locator['invalid_rows'])
-            rows.extend(_vacancy_rows(grid, locator, page['text'], 0))
+            rows.extend(_vacancy_rows(grid, locator, page['text'], 0, issues))
     else:
         for grid, locator, start in _markdown_tables(page['text']):
-            rows.extend(_vacancy_rows(grid, locator, page['text'], start))
+            rows.extend(_vacancy_rows(grid, locator, page['text'], start, issues))
     return rows, issues
 
 
@@ -103,9 +103,10 @@ def _pipe_cells(line):
     return [cell.strip() for cell in re.split(r'(?<!\\)\|', line.strip().strip('|'))]
 
 
-def _vacancy_rows(grid, locator, text, start):
+def _vacancy_rows(grid, locator, text, start, issues):
     # Each row is interpreted independently. Empty cells never inherit a preceding
     # job or location; only an explicit Docling row span authorizes that inheritance.
+    issue_locator = {key: locator[key] for key in ('format', 'table_index', 'first_line') if key in locator}
     header_count = 1
     if locator['format'] == 'docling':
         for row in grid[1:]:
@@ -113,14 +114,18 @@ def _vacancy_rows(grid, locator, text, start):
                 break
             header_count += 1
             if header_count > 8:
+                issues.append({**issue_locator, 'reason': 'vacancy_header_depth_unsupported'})
                 return []
     columns = _header_columns(grid[:header_count])
     if len(columns['title']) != 1 or not columns['vacancies'] or any(len(columns[field]) > 1 for field in ('specialty', 'regime', 'workplace')):
+        if columns['title'] and columns['vacancies']:
+            issues.append({**issue_locator, 'reason': 'vacancy_headers_ambiguous'})
         return []
     if locator['format'] == 'docling':
         anchor = text.find(next(row[columns['title'][0]]['text'] for row in grid[:header_count]
                                 if row[columns['title'][0]] is not None))
         if anchor < 0:
+            issues.append({**issue_locator, 'reason': 'vacancy_header_text_unavailable'})
             return []
         start = anchor
     before = normalized(text[:start])
@@ -130,11 +135,21 @@ def _vacancy_rows(grid, locator, text, start):
         return []
     output = []
     for index, row in enumerate(grid[header_count:], header_count):
+        if locator['format'] == 'docling' and index in locator['invalid_rows']:
+            continue
+        if not any(cell is not None and cell['text'].strip() for cell in row):
+            continue
         values = {field: _plain(row[cols[0]]['text']) if cols and row[cols[0]] is not None else '' for field, cols in columns.items() if field != 'vacancies'}
         counts = [row[col]['text'] for col in columns['vacancies'] if row[col] is not None]
-        if not values['title'] or not any(re.fullmatch(r'\s*(?:\d+(?:\s*\+\s*CR)?|CR|cadastro (?:de )?reserva)\s*[*¹²³]*', value, re.I) for value in counts):
-            continue
-        if any(len(value) > 500 for value in values.values()):
+        reason = None
+        if not values['title']:
+            reason = 'vacancy_title_unreadable'
+        elif not any(re.fullmatch(r'\s*(?:\d+(?:\s*\+\s*CR)?|CR|cadastro (?:de )?reserva)\s*[*¹²³]*', value, re.I) for value in counts):
+            reason = 'vacancy_count_unreadable'
+        elif any(len(value) > 500 for value in values.values()):
+            reason = 'vacancy_field_too_long'
+        if reason is not None:
+            issues.append({**issue_locator, 'row_index': index, 'reason': reason})
             continue
         passage = '\n'.join([' | '.join(cell['text'] if cell is not None else '' for cell in header) for header in grid[:header_count]]
                             + [' | '.join(cell['text'] if cell is not None else '' for cell in row)])

@@ -181,6 +181,32 @@ class VacancyTablesTest(unittest.TestCase):
         self.assertEqual(self.roles(page), [])
         self.assertEqual(vacancy_rows(page)[1][0]['reason'], 'table_page_ownership_ambiguous')
 
+    def test_unreadable_vacancy_count_is_retained_as_an_inventory_gap(self):
+        page = self.page(markdown(rows=[ROWS[0], ['Técnico de Informática', '', 'ilegível', '', '', '']]))
+        rows, issues = vacancy_rows(page)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(issues, [{'format': 'markdown', 'first_line': 2,
+                                  'row_index': 2, 'reason': 'vacancy_count_unreadable'}])
+
+    def test_blank_title_and_oversized_fields_cannot_silently_complete_inventory(self):
+        for row, reason in ((['', 'Informática', '1', '', '', ''], 'vacancy_title_unreadable'),
+                            (['Analista ' + 'x' * 501, '', '1', '', '', ''], 'vacancy_field_too_long')):
+            with self.subTest(reason=reason):
+                rows, issues = vacancy_rows(self.page(markdown(rows=[row])))
+                self.assertEqual(rows, [])
+                self.assertEqual(issues[0]['reason'], reason)
+                self.assertEqual(issues[0]['row_index'], 1)
+
+    def test_ambiguous_vacancy_headers_are_not_reported_as_complete_empty_tables(self):
+        page = self.page(markdown(['Cargo', 'Cargo', 'Vagas'], [['Analista', 'Técnico', '1']]))
+        rows, issues = vacancy_rows(page)
+        self.assertEqual(rows, [])
+        self.assertEqual(issues[0]['reason'], 'vacancy_headers_ambiguous')
+
+    def test_unrelated_nonvacancy_table_does_not_create_an_inventory_gap(self):
+        rows, issues = vacancy_rows(self.page(markdown(['Matéria', 'Questões'], [['Português', '10']])))
+        self.assertEqual((rows, issues), ([], []))
+
     def test_huge_or_out_of_range_table_dimensions_are_rejected_before_allocation(self):
         for change in ({'num_rows': 10000000}, {'num_cols': 10000000}, {'num_cols': True}):
             table = docling_table()
@@ -239,6 +265,17 @@ class TablePipelineAssertions:
     workspace = FactsAssertions.workspace
     extracted = FactsAssertions.extracted
     project = ProjectionAssertions.project
+
+    def test_native_table_inventory_gap_is_stored_with_the_valid_role(self):
+        text = markdown(headers=['Cargo', 'Especialidade', 'Vagas'], rows=[
+            ['Analista', 'Informatica', '2'], ['Tecnico de Informatica', '', 'ilegivel']])
+        self.extracted(lines=text.splitlines())
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        with self.repo.connection() as db:
+            facts = json.loads(db.execute('SELECT payload FROM ingestion_page_facts').fetchone()[0])
+        self.assertEqual([role['title'] for role in facts['roles']], ['Analista — Informatica'])
+        self.assertEqual(facts['table_issues'][0]['reason'], 'vacancy_count_unreadable')
+        self.assertEqual(facts['table_issues'][0]['row_index'], 2)
 
     def test_downloaded_table_text_reaches_catalog_without_a_gpu_or_new_extraction(self):
         text = markdown(headers=[*HEADERS[:-1], 'Lotacao'], rows=[['Analista', 'Informatica', '2', 'Superior', 'Estatutario', 'AA']])
