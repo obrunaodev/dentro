@@ -142,20 +142,22 @@ def _page_facts(document, page, reference, states, published, unit, municipaliti
         return {'digest': document['sha256'], 'unit_key': unit, 'roles': [], 'events': events,
                 'table_issues': [], 'opening_notice': False, 'employment_frameworks': [], 'content_kind': 'html'}
     owned = {**document, 'pages': [page], 'unit_key': unit}
-    roles = extract_role_facts(owned, reference, states, municipalities, previous_page=page.get('_predecessor'))
+    inventory = extract_role_facts(owned, reference, states, municipalities, previous_page=page.get('_predecessor'), include_unconfirmed=True)
+    roles = [role for role in inventory if role['is_it'] is True]
     events = extract_official_events(owned, roles, published_at=published)
     frameworks = extract_employment_frameworks(owned)
     if unit != 'whole':
         location = {'text_sha256': page['text_sha256'], 'unit_text_sha256': hashlib.sha256(page['text'].encode()).hexdigest(),
                     'first_line': page['first_line'], 'last_line': page['last_line']}
-        for role in roles:
+        for role in inventory:
             role['evidence'] = {field: [{**proof, **location} for proof in proofs] for field, proofs in role['evidence'].items()}
         for event in events:
             event['evidence'] = [{**proof, **location} for proof in event['evidence']]
         for framework in frameworks:
             framework['evidence'] = [{**proof, **location} for proof in framework['evidence']]
     _, table_issues = vacancy_rows(page)
-    return {'digest': document['sha256'], 'unit_key': unit, 'roles': roles, 'events': events, 'table_issues': table_issues,
+    scope_roles = [{'id': role['id'], 'title': role['title'], 'evidence': role['evidence']['title']} for role in inventory]
+    return {'digest': document['sha256'], 'unit_key': unit, 'roles': roles, 'scope_roles': scope_roles, 'events': events, 'table_issues': table_issues,
         'opening_notice': page['page'] == document.get('owned_first_page', 1) and opening_document(owned, normalized),
         'employment_frameworks': frameworks}
 

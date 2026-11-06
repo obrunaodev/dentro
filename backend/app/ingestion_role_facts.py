@@ -10,15 +10,15 @@ from .ingestion_role_tables import vacancy_rows
 from .ingestion_table_continuation import continuation_rows
 
 
-def extract_role_facts(document, reference, states, municipalities=(), previous_page=None):
-    """Return cited positive IT proposals from at most eight accepted physical pages."""
+def extract_role_facts(document, reference, states, municipalities=(), previous_page=None, include_unconfirmed=False):
+    """Read cited IT roles, optionally retaining other explicit role titles for publication scope."""
     if (not isinstance(document, dict) or not public_url(document.get('url'))
             or not isinstance(document.get('sha256'), str) or not re.fullmatch('[a-f0-9]{64}', document['sha256'])
             or not isinstance(document.get('pages'), list) or not 1 <= len(document['pages']) <= 8
             or not isinstance(reference, dict) or not isinstance(reference.get('role_terms'), list)
             or not isinstance(reference.get('policy'), dict)
             or not isinstance(reference.get('policy', {}).get('generic_role_families'), list)
-            or not isinstance(states, list)):
+            or not isinstance(states, list) or type(include_unconfirmed) is not bool):
         raise ValueError('Invalid role extraction input')
     if any(not isinstance(value, str) or not value.strip() or len(value) > 500
            for value in reference['role_terms'] + reference['policy']['generic_role_families']):
@@ -43,15 +43,19 @@ def extract_role_facts(document, reference, states, municipalities=(), previous_
                 or not isinstance(page.get('text'), str) or len(page['text']) > 200000
                 or page.get('validation', {}).get('accepted') is not True):
             raise ValueError('Role facts require accepted bounded physical pages')
-        roles.extend(_page_roles(document, page, pattern, states, municipality_index))
+        roles.extend(_page_roles(document, page, pattern, states, municipality_index, include_unconfirmed))
         rows, _ = vacancy_rows(page)
         continued = continuation_rows(page, previous_page)
         for row in [*rows, *continued]:
             fields = row['fields']
             title = _title_field(fields['title']) + (' — ' + _title_field(fields['specialty']) if fields['specialty'] else '')
-            if pattern.search(normalized(title)):
+            confirmed = pattern.search(normalized(title)) is not None
+            if confirmed or include_unconfirmed:
                 facts = 'Regime ' + fields['regime'] + '\nLocal de trabalho: ' + fields['workplace']
                 role = _role(document, page, title, row['passage'], states, facts, row['locator'], municipality_index)
+                if not confirmed:
+                    role.update(is_it=None)
+                    role['evidence']['is_it'] = []
                 if 'header_evidence' in row:
                     proof = {**row['header_evidence'], 'source_url': document['url'], 'sha256': document['sha256']}
                     if 'unit_key' in document:
@@ -64,7 +68,7 @@ def extract_role_facts(document, reference, states, municipalities=(), previous_
     return roles
 
 
-def _page_roles(document, page, pattern, states, municipalities):
+def _page_roles(document, page, pattern, states, municipalities, include_unconfirmed):
     marker = re.compile(r'(?im)^[ \t]*(?:(?P<number>\d+(?:\.\d+)+)[ \t]+)?(?:cargo|emprego(?: p[uú]blico)?)(?:[ \t]+\d+)?[ \t]*[:–—-][ \t]*(?P<title>[^\n;]{0,500})')
     matches = list(marker.finditer(page['text']))
     roles = []
@@ -91,9 +95,14 @@ def _page_roles(document, page, pattern, states, municipalities):
         specialty = re.search(r'(?im)(?:^\s*|\|\s*)(?:especialidade|[aá]rea)\s*[:–—-]\s*([^\n;]{1,500})', section)
         if specialty is not None:
             title += ' — ' + _title_field(specialty[1])
-        if not pattern.search(normalized(title)):
+        confirmed = pattern.search(normalized(title)) is not None
+        if not confirmed and not include_unconfirmed:
             continue
-        roles.append(_role(document, page, title, section, states, municipalities=municipalities))
+        role = _role(document, page, title, section, states, municipalities=municipalities)
+        if not confirmed:
+            role.update(is_it=None)
+            role['evidence']['is_it'] = []
+        roles.append(role)
     return roles
 
 
