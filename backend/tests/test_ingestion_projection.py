@@ -99,6 +99,17 @@ class ProjectionAssertions:
         self.assertEqual([row['id'] for row in retained], [item['id']])
         self.assertFalse(retained[0]['profile_analysis_allowed'])
 
+    def test_revoked_finalization_does_not_leave_a_final_status(self):
+        self.extracted(lines=['Homologo o resultado final do concurso publico regido pelo Edital 01/2026.'])
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        self.assertEqual(self.project()['status'], 'finalized')
+        publisher = SourceRegistry(self.repo).get(self.source)
+        publisher['authority_status'] = 'rejected'
+        SourceRegistry(self.repo).revise(publisher, publisher['revision'], 'revoke final evidence')
+        result = self.project()
+        self.assertEqual(result['status'], 'unknown')
+        self.assertEqual(result['catalog_decision']['inclusion'], 'preliminary')
+
     def test_missing_role_facts_remain_preliminary_and_scope_is_required_for_dispatch(self):
         self.extracted(lines=['As inscricoes serao realizadas no periodo de 02/11/2026 a 20/11/2026.'])
         extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
