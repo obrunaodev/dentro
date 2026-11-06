@@ -1,0 +1,18 @@
+[
+  {
+    "id": "executive-archived-edition-canary",
+    "url": "https://www.concursopublico.cefetmg.br/concurso-publico-tecnico-administrativos-2024-edital-geral-no-02-2024/",
+    "selector": {"html_tag": "main", "title_tag": "h2"}
+  },
+  {
+    "id": "legislative-listing-canary",
+    "url": "https://www.almg.gov.br/transparencia/concursos-publicos/",
+    "observed_redirects": ["https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/index.html"],
+    "selector": {"html_tag": "main"}
+  },
+  {
+    "id": "judiciary-listing-canary",
+    "url": "https://portal.trf6.jus.br/concursos-2/concursos-servidores/",
+    "selector": {"html_tag": "div", "html_class": "ct-inner-content"}
+  }
+]

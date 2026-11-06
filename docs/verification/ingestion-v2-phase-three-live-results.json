@@ -1,0 +1,86 @@
+{
+  "purpose": "Live crawler transport and HTML-scope checks; not enumeration or cutover acceptance",
+  "checked_at": "2026-11-06T15:24:58.060760+00:00",
+  "sources": [
+    {
+      "id": "executive-archived-edition-canary",
+      "requested_url": "https://www.concursopublico.cefetmg.br/concurso-publico-tecnico-administrativos-2024-edital-geral-no-02-2024/",
+      "started_at": "2026-11-06T15:24:58.180690+00:00",
+      "counts_as_covered": false,
+      "sha256": "cf53953a70f382efd987af5fd464446232f7ec68425863a09444e773163f4abc",
+      "bytes": 117812,
+      "http_evidence": {
+        "schema": 1,
+        "url": "https://www.concursopublico.cefetmg.br/concurso-publico-tecnico-administrativos-2024-edital-geral-no-02-2024/",
+        "final_url": "https://www.concursopublico.cefetmg.br/concurso-publico-tecnico-administrativos-2024-edital-geral-no-02-2024/",
+        "status": 200,
+        "checked_at": 1793978698.2773695,
+        "full_checked_at": 1793978698.2773695,
+        "etag": null,
+        "last_modified": null,
+        "content_type": "text/html; charset=UTF-8",
+        "sha256": "cf53953a70f382efd987af5fd464446232f7ec68425863a09444e773163f4abc"
+      },
+      "scope_readable": true,
+      "text_characters": 30589,
+      "observed_links": 168,
+      "notice_references": [
+        "02/2024",
+        "213/2025"
+      ],
+      "elapsed_seconds": 0.455
+    },
+    {
+      "id": "legislative-listing-canary",
+      "requested_url": "https://www.almg.gov.br/transparencia/concursos-publicos/",
+      "started_at": "2026-11-06T15:24:58.636174+00:00",
+      "counts_as_covered": false,
+      "sha256": "1404cb64f6d1260a13f09d7659d8459415922e15e337364dbd1919a4f7c14597",
+      "bytes": 263722,
+      "http_evidence": {
+        "schema": 1,
+        "url": "https://www.almg.gov.br/transparencia/concursos-publicos/",
+        "final_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/index.html",
+        "status": 200,
+        "checked_at": 1793978698.741145,
+        "full_checked_at": 1793978698.741145,
+        "etag": null,
+        "last_modified": "Fri, 06 Nov 2026 15:24:59 GMT",
+        "content_type": "text/html;charset=UTF-8",
+        "sha256": "1404cb64f6d1260a13f09d7659d8459415922e15e337364dbd1919a4f7c14597"
+      },
+      "scope_readable": true,
+      "text_characters": 22123,
+      "observed_links": 336,
+      "notice_references": [
+        "1/2022"
+      ],
+      "elapsed_seconds": 0.631
+    },
+    {
+      "id": "judiciary-listing-canary",
+      "requested_url": "https://portal.trf6.jus.br/concursos-2/concursos-servidores/",
+      "started_at": "2026-11-06T15:24:59.266777+00:00",
+      "counts_as_covered": false,
+      "sha256": "d3870fdc6490fe8908fe97199fe9ff0710a25b90961dcd53a74b0fbeec097cca",
+      "bytes": 51063,
+      "http_evidence": {
+        "schema": 1,
+        "url": "https://portal.trf6.jus.br/concursos-2/concursos-servidores/",
+        "final_url": "https://portal.trf6.jus.br/concursos-2/concursos-servidores/",
+        "status": 200,
+        "checked_at": 1793978699.3573189,
+        "full_checked_at": 1793978699.3573189,
+        "etag": null,
+        "last_modified": null,
+        "content_type": "text/html; charset=UTF-8",
+        "sha256": "d3870fdc6490fe8908fe97199fe9ff0710a25b90961dcd53a74b0fbeec097cca"
+      },
+      "scope_readable": true,
+      "text_characters": 970,
+      "observed_links": 7,
+      "notice_references": [],
+      "elapsed_seconds": 0.569
+    }
+  ]
+}

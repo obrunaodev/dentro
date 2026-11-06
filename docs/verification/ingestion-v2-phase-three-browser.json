@@ -1,0 +1,26 @@
+{
+  "environment": "isolated synthetic SQLite API and frontend; not production",
+  "frontend": "http://127.0.0.1:5181/",
+  "api_port": 18744,
+  "checks": {
+    "automatic_admin_session": true,
+    "saved_branch_selection_survives_reload": [
+      "executive",
+      "legislative"
+    ],
+    "catalog_active_count": 2,
+    "preliminary_count": 1,
+    "closed_and_finalized_absent_from_active": true,
+    "official_document_visible": true,
+    "chat_uses_stored_page_and_source_citation": true,
+    "console_errors_observed": 0
+  },
+  "fixture_status": {
+    "synthetic": true,
+    "model_io": "controlled fixture",
+    "completed_refreshes": 2,
+    "error": null
+  },
+  "model_quality_tested": false,
+  "screenshot": "ingestion-v2-phase-three-chat.jpg"
+}
