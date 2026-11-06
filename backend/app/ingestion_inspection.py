@@ -33,6 +33,9 @@ def inspect_candidate(repo, job):
 
 def _inspect_candidate(repo, job):
     context = record_context(repo, job)
+    if 'linked_act' in job['payload']:
+        from .ingestion_linked_act_preview import fetch_linked_act_preview
+        return fetch_linked_act_preview(repo, job)
     if context['definition']['config'].get('record_reader', {}).get('mode') in ('institution_hierarchy', 'institution_sections', 'institution_menu'):
         from .ingestion_lead_inspection import inspect_lead_candidate
         return inspect_lead_candidate(repo, job, context)
@@ -130,6 +133,9 @@ def inspect_candidate_cpu(repo, job):
 
 def _inspect_candidate_cpu(repo, job):
     context = record_context(repo, job)
+    if 'linked_act' in job['payload']:
+        from .ingestion_linked_act_preview import inspect_linked_act_cpu
+        return inspect_linked_act_cpu(repo, job)
     if context['definition']['config'].get('record_reader', {}).get('mode') in ('institution_hierarchy', 'institution_sections', 'institution_menu'):
         from .ingestion_lead_inspection import inspect_lead_candidate_cpu
         return inspect_lead_candidate_cpu(repo, job, context)

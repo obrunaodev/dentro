@@ -108,11 +108,11 @@ def _pending_pages(db, repo, association, document, policy_version, context_key)
     accepted = repo._json_field(db, 'page.validation', 'accepted') + " IN ('1','true')"
     better = repo._json_field(db, 'better.validation', 'accepted') + " IN ('1','true')"
     order = "CASE {}.stage WHEN 'native' THEN 0 WHEN 'layout' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END"
-    unit = '' if association['unit_key'] == 'whole' else ''' AND page.stage='native' AND EXISTS (
+    unit = '' if association['unit_key'] == 'whole' else ''' AND page.stage=? AND EXISTS (
         SELECT 1 FROM ingestion_unit_page_refs ref WHERE ref.association_id=? AND ref.generation=? AND ref.page=page.page)'''
     parameters = (association['id'], association['desired_generation'], policy_version, context_key, document['sha256'], POLICY_VERSION)
     if unit:
-        parameters += (association['id'], association['desired_generation'])
+        parameters += (json.loads(association['desired_input'])['context']['unit_locator'].get('page_stage', 'native'), association['id'], association['desired_generation'])
     continuation, continuation_parameters = continuation_expression(db, repo, association, document)
     parameters = (*continuation_parameters, *parameters[:4], *continuation_parameters, *parameters[4:])
     rows = db.execute('''SELECT page.page,page.stage,page.payload,page.validation,''' + continuation + ''' AS continuation_context FROM document_page_versions page
@@ -120,7 +120,7 @@ def _pending_pages(db, repo, association, document, policy_version, context_key)
         AND fact.stage=page.stage AND fact.policy_version=? AND ''' + repo._json_field(db, 'fact.payload', 'fact_context', 'fingerprint') + '''=? AND ''' + repo._json_field(db, 'fact.payload', 'continuation_context') + '=' + continuation + '''
         WHERE page.digest=? AND page.policy_version=? AND fact.page IS NULL AND ''' + accepted + unit + ''' AND NOT EXISTS (
         SELECT 1 FROM document_page_versions better WHERE better.digest=page.digest AND better.page=page.page
-        AND better.policy_version=page.policy_version AND ''' + better + ' AND ' + order.format('better') + '<' + order.format('page')
+        AND better.policy_version=page.policy_version AND ''' + better + ' AND ' + (order.format('better') + '<' + order.format('page') if not unit else '1=0')
         + ') ORDER BY page.page LIMIT 8', parameters).fetchall()
     return [{**json.loads(row['payload']), 'validation': json.loads(row['validation']), '_stage': row['stage'], '_continuation_context': row['continuation_context']} for row in rows]
 

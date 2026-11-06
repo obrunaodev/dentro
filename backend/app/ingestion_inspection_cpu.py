@@ -36,7 +36,7 @@ def inspect_page(body, url, selector, evidence=None):
     return {'text': projection['text'], 'headings': headings, 'links': links, 'encoding_evidence': decoding}
 
 
-def _links(node, url, links, headings, ancestors=()):
+def _links(node, url, links, headings, ancestors=(), locator=(), relationship=None):
     if isinstance(node, str) or node['tag'] in ('nav', 'header', 'footer', 'aside'):
         return
     if node['tag'] in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6'):
@@ -46,9 +46,27 @@ def _links(node, url, links, headings, ancestors=()):
         attrs = node['attributes']
         links.append({'url': urljoin(url, attrs['href']), 'literal': attrs['href'],
             'title': _text(node).strip(), 'type': attrs.get('type'),
-            'headings': [value for _, value in headings], **publication_metadata(node, ancestors)})
-    for child in node['children']:
-        _links(child, url, links, headings, (*ancestors, node))
+            'headings': [value for _, value in headings], **publication_metadata(node, ancestors),
+            **({'adjacent_paragraph': relationship} if relationship is not None else {})})
+    children = [(index, child) for index, child in enumerate(node['children'])
+                if not isinstance(child, str) or child.strip()]
+    for offset, (index, child) in enumerate(children):
+        adjacent = relationship
+        if isinstance(child, dict) and child['tag'] == 'p' and offset:
+            previous_index, previous = children[offset - 1]
+            if isinstance(previous, dict) and previous['tag'] == 'p':
+                paragraph = _text(previous).strip()
+                anchors = _anchor_count(child)
+                if paragraph and len(paragraph) <= 4000 and anchors == 1:
+                    adjacent = {'text': paragraph, 'paragraph_locator': [*locator, previous_index],
+                                'attachment_locator': [*locator, index]}
+        _links(child, url, links, headings, (*ancestors, node), (*locator, index), adjacent)
+
+
+def _anchor_count(node):
+    if isinstance(node, str):
+        return 0
+    return int(node['tag'] == 'a' and 'href' in node['attributes']) + sum(_anchor_count(child) for child in node['children'])
 
 
 def _text(node):

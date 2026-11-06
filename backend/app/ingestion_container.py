@@ -58,6 +58,8 @@ def request_container_inventory(db, repo, context, workspace, fence):
     db.execute('''INSERT INTO ingestion_container_contexts(scan_id,fingerprint,generation)
         SELECT ?,?,COALESCE(MAX(generation),0)+1 FROM ingestion_container_contexts WHERE fingerprint=?
         ON CONFLICT DO NOTHING''', (scan, signature, signature))
+    from .ingestion_linked_act_preview import wake_changed_linked_acts
+    wake_changed_linked_acts(db, repo, context, workspace, scan, fence)
     state = db.execute('SELECT state FROM ingestion_container_scans WHERE id=?', (scan,)).fetchone()['state']
     if state == 'ready':
         JobQueue(repo).enqueue('ingestion_container', 'container_inventory:' + scan,
@@ -86,7 +88,7 @@ def scan_container(repo, job):
                 db.execute('UPDATE ingestion_container_scans SET cursor=? WHERE id=?', (cursor, row['id']))
                 break
             # Commit one resource before locking another, avoiding opposite-order shared-resource locks.
-            _retain_link(db, repo, context, payload, row['id'], cursor, inspected['links'][cursor])
+            _retain_link(db, repo, context, payload, row['id'], cursor, inspected['links'][cursor], job['payload']['_ingestion_fence'])
             cursor = next_unseen_ordinal(db, row['id'], cursor + 1, len(inspected['links']))
             db.execute('UPDATE ingestion_container_scans SET cursor=?,updated_at=? WHERE id=?',
                        (cursor, int(time.time()), row['id']))
@@ -150,7 +152,7 @@ def _scan_state(db, repo, job, context, allow_unqualified=False):
     return row, payload
 
 
-def _retain_link(db, repo, context, workspace, scan, ordinal, link):
+def _retain_link(db, repo, context, workspace, scan, ordinal, link, fence):
     from .ingestion_organizers import retain_organizer_link
     state, reason = link_relationship(link, workspace.get('notice_id'))
     closed = workspace['status'] in TERMINAL or workspace.get('catalog_decision', {}).get('inclusion') == 'excluded'
@@ -159,6 +161,9 @@ def _retain_link(db, repo, context, workspace, scan, ordinal, link):
     db.execute('''INSERT INTO ingestion_container_links VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING''',
         (scan, ordinal, workspace['id'], link['url'], state, reason, encode(link)))
     if state != 'owned':
+        if state == 'unresolved' and 'homolog' in normalized(link['title']):
+            from .ingestion_linked_act_preview import request_linked_act_preview
+            request_linked_act_preview(db, repo, context, workspace, scan, ordinal, link, fence)
         from .ingestion_link_sections import revoke_unqualified_inspected_grants
         revoke_unqualified_inspected_grants(db, context, workspace, link['url'])
         if state == 'ignored' and reason == 'not_a_literal_pdf':

@@ -108,6 +108,19 @@ class AdmissionPoolAssertions:
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT state FROM ingestion_subjects WHERE id=?', (subject,)).fetchone()[0], 'ready')
 
+    def test_requested_deadline_is_bounded_by_policy(self):
+        subject = self.subject('bounded-deadline')
+        job = self.job(subject)
+        with self.repo.connection() as db:
+            row = db.execute('SELECT payload FROM ingestion_processing_policy WHERE id=1').fetchone()
+            policy = json.loads(row['payload'])
+            policy['preview_seconds'] = 3
+            db.execute('UPDATE ingestion_processing_policy SET payload=? WHERE id=1', (json.dumps(policy),))
+        turn = admit_turn(self.repo, job, subject, 'inspection', {'digest': 'deadline'}, max_seconds=10)
+        self.assertEqual(turn['seconds'], 3)
+        self.run_child(job, turn)
+        finish_turn(self.repo, turn, 'finished')
+
     def test_invalid_persisted_policy_cannot_raise_physical_capacity(self):
         with self.repo.connection() as db:
             row = db.execute('SELECT payload FROM ingestion_processing_policy WHERE id=1').fetchone()

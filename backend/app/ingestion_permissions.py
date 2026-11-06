@@ -50,7 +50,8 @@ def _current_grant(db, grant, context):
     publisher, record = json.loads(publisher['payload']), json.loads(record['payload'])
     if grant['method'] != context['ownership']:
         return False
-    if grant['method'] == 'isolated_act':
+    linked_act = grant['method'] == 'isolated_act' and 'linked_act' in proof['evidence']
+    if grant['method'] == 'isolated_act' and not linked_act:
         if record.get('unit_locator') != context.get('unit_locator') or record.get('boundary_evidence', {}).get('confirmed') is not True:
             return False
     elif grant['method'] == 'container':
@@ -74,6 +75,10 @@ def _current_grant(db, grant, context):
                 return False
     except RouteChanged:
         return False
+    if linked_act:
+        from .ingestion_linked_act_grant import linked_act_permission_current
+        if not linked_act_permission_current(db, grant, proof, checked, context.get('unit_locator')):
+            return False
     if grant['method'] == 'container' and 'lead_pdf' in proof['evidence']:
         from .ingestion_lead_admission import lead_permission_current
         if not lead_permission_current(db, grant, proof, checked):
@@ -130,6 +135,8 @@ def require_fetch_permission(db, context, resource_key, url):
     workspace = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (grant['workspace_id'],)).fetchone()
     if workspace is None or document_work_scope(db, json.loads(workspace['payload']), url, grant['unit_key']) == 'none':
         raise RouteChanged('Closed or excluded concurso does not authorize this document acquisition')
+    evidence = json.loads(grant['payload'])['evidence']
+    unit = evidence.get('unit_locator') if 'linked_act' in evidence else context['record'].get('unit_locator')
     if not _current_grant(db, grant, {'ownership': grant['method'], **(
-            {'unit_locator': context['record']['unit_locator']} if grant['method'] == 'isolated_act' else {})}):
+            {'unit_locator': unit} if grant['method'] == 'isolated_act' else {})}):
         raise RouteChanged('The exact file relationship is no longer supported by official evidence')

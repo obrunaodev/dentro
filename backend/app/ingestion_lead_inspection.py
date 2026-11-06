@@ -156,7 +156,7 @@ def inspect_lead_candidate_cpu(repo, job, context):
         subject_key = identity({'native_input': subject_key, 'repair': job['payload']['native_requalification']['dispatch_input']})
     subject = ready_subject(repo, 'inspection', subject_key, subject_payload, context['source_id'], wake_dependency=True)
     try:
-        turn = admit_turn(repo, job, subject, 'inspection', pinned)
+        turn = admit_turn(repo, job, subject, 'inspection', pinned, max_seconds=10)
     except Exception:
         wait_subject(repo, subject, subject_payload, 'lead_requires_revalidation')
         raise
@@ -164,7 +164,7 @@ def inspect_lead_candidate_cpu(repo, job, context):
         return Acknowledged('deferred')
     receipt, disposition, section_path = None, 'waiting', None
     try:
-        budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'active_seconds': 30})
+        budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'active_seconds': turn['seconds']})
         if not budget['allowed']:
             disposition = 'finished'
             if job['payload'].get('native_requalification') is not None:

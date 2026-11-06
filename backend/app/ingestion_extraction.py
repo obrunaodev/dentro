@@ -27,6 +27,9 @@ class InputAdvanced(RuntimeError):
 
 def reconcile_pdf(repo, job):
     """Process one finite batch; never call a GPU agent or acknowledge generic queue work twice."""
+    if job.get('kind') == 'ingestion_layout' and 'linked_act' in job.get('payload', {}):
+        from .ingestion_linked_act_layout import inspect_linked_act_layout
+        return inspect_linked_act_layout(repo, job)
     snapshot, target, plan = _snapshot(repo, job)
     if snapshot['state'] == 'suppressed':
         return _ack_suppressed(repo, job, snapshot['id'])

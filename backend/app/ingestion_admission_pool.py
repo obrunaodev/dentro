@@ -52,7 +52,7 @@ def ready_subject(repo, kind, reference_id, payload, source_id, wake_dependency=
     return key
 
 
-def admit_turn(repo, job, subject_id, stage, pinned_input, connection=None):
+def admit_turn(repo, job, subject_id, stage, pinned_input, connection=None, max_seconds=None):
     """Reserve one of two slots only for the oldest ready subject and one shared input sponsor."""
     identifier(subject_id)
     if stage not in STAGES:
@@ -67,6 +67,9 @@ def admit_turn(repo, job, subject_id, stage, pinned_input, connection=None):
         lock_admission_pool(db)
         policy = processing_policy(db)
         _validate_batch(stage, pinned_input, policy)
+        maximum = policy['preview_seconds'] if stage in ('preview', 'inspection') else policy['batch_seconds']
+        if max_seconds is not None and (type(max_seconds) is not int or max_seconds < 1):
+            raise ValueError('CPU turn deadline must be a positive number of seconds')
         subject = locked_row(db, 'ingestion_subjects', 'id', subject_id)
         oldest = db.execute("SELECT id FROM ingestion_subjects WHERE state='ready' ORDER BY ready_order,id LIMIT 1").fetchone()
         active = db.execute("SELECT slot FROM processing_turns WHERE state IN ('running','stopping')").fetchall()
@@ -81,14 +84,14 @@ def admit_turn(repo, job, subject_id, stage, pinned_input, connection=None):
             return _yield_admission(db, job, 'waiting_shared_input')
         verify_lease(db, job)
         key, slot = uuid.uuid4().hex, next(number for number in range(policy['slots']) if number not in occupied)
-        seconds = policy['preview_seconds'] if stage in ('preview', 'inspection') else policy['batch_seconds']
+        seconds = maximum if max_seconds is None else min(maximum, max_seconds)
         payload = {'stage': stage, 'input': pinned_input, 'policy': policy, 'subject_payload': json.loads(subject['payload'])}
         db.execute('INSERT INTO processing_turns VALUES (?,?,?,?,?,?,?,\'running\',?,NULL)',
                    (key, subject_id, slot, job['id'], job['lease_token'], now + min(15, seconds), now + seconds, encode(payload)))
         db.execute("INSERT INTO ingestion_turn_inputs VALUES (?,?,'active')", (key, input_key))
         db.execute("UPDATE ingestion_subjects SET state='running',ready_order=?,reason=NULL WHERE id=?", (_next_order(db), subject_id))
     return {'admitted': True, 'id': key, 'subject_id': subject_id, 'slot': slot, 'lease_token': job['lease_token'],
-            'deadline': now + seconds, 'payload': payload}
+            'deadline': now + seconds, 'seconds': seconds, 'payload': payload}
 
 
 def renew_turn(repo, job, turn_id):

@@ -24,8 +24,8 @@ def reconcile_isolated_act(repo, job):
         end = min(unit['end']['page'], first + 7)
         digest = execution['input']['document']['sha256']
         pages = db.execute('''SELECT page,payload,validation FROM document_page_versions
-            WHERE digest=? AND policy_version=? AND stage='native' AND page>=? AND page<=? ORDER BY page''',
-            (digest, POLICY_VERSION, first, end)).fetchall()
+            WHERE digest=? AND policy_version=? AND stage=? AND page>=? AND page<=? ORDER BY page''',
+            (digest, POLICY_VERSION, unit.get('page_stage', 'native'), first, end)).fetchall()
         refs = _references(pages, unit, first, end)
         execution_context(db, job, execution['id'])
         if refs is None:
@@ -49,6 +49,8 @@ def _unit_locator(target):
     if (context.get('ownership') != 'isolated_act' or target['document']['media_type'] != 'application/pdf'
             or not isinstance(unit, dict) or unit.get('raw_revision') != target['raw_revision']):
         raise ValueError('Unit requires its positively owned immutable gazette version')
+    if unit.get('page_stage', 'native') not in ('native', 'layout'):
+        raise ValueError('Unsupported isolated act page stage')
     for name in ('start', 'end'):
         point = unit.get(name)
         if (not isinstance(point, dict) or type(point.get('page')) is not int or point['page'] < 1
@@ -97,9 +99,9 @@ def isolated_act_pages(db, association_id, generation, digest, first_page=1, lim
     if immutable_input(db, association['resource_key'], target['semantic_generation'])['document']['sha256'] != digest:
         raise ValueError('Act evidence digest belongs to another resource')
     rows = db.execute('''SELECT r.*,p.payload,p.validation FROM ingestion_unit_page_refs r JOIN document_page_versions p
-        ON p.digest=? AND p.page=r.page AND p.stage='native' AND p.policy_version=?
+        ON p.digest=? AND p.page=r.page AND p.stage=? AND p.policy_version=?
         WHERE r.association_id=? AND r.generation=? AND r.page>=? ORDER BY r.page LIMIT ?''',
-        (digest, POLICY_VERSION, association_id, generation, first_page, limit)).fetchall()
+        (digest, target['context']['unit_locator'].get('page_stage', 'native'), POLICY_VERSION, association_id, generation, first_page, limit)).fetchall()
     pages = []
     for row in rows:
         page = json.loads(row['payload'])

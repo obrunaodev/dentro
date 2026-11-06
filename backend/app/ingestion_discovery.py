@@ -125,6 +125,8 @@ def reserve_inspection(repo, job, record_key, revision, increments):
             type(value) is not int or value < 0 for value in increments.values()):
         raise ValueError('Invalid inspection budget counters')
     if (not isinstance(job, dict) or job.get('kind') not in ('ingestion_inspection', 'ingestion_inspection_cpu', 'ingestion_gazette')
+            and not (job.get('kind') == 'ingestion_layout' and isinstance(job.get('payload'), dict)
+                     and 'linked_act' in job['payload'])
             or not isinstance(job.get('payload'), dict)):
         raise ValueError('Invalid inspection job')
     if (type(job['payload'].get('record_revision')) is not int or job['payload'].get('record_key') != record_key

@@ -4,7 +4,7 @@ import time
 
 from .ingestion_inventory import _schedule_owned_work
 from .ingestion_permissions import _current_grant
-from .ingestion_routes import capture_routes, guard_routes
+from .ingestion_routes import RouteChanged, capture_routes, guard_routes
 from .ingestion_storage import canonical_workspace, encode, identifier, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 
@@ -14,7 +14,8 @@ def request_handoff(db, repo, resource, revision, target):
     identifier(resource)
     if type(revision) is not int or revision < 1:
         raise ValueError('Invalid materialization raw revision')
-    grant = db.execute('SELECT 1 FROM ingestion_resource_grants WHERE resource_key=? AND active=1 LIMIT 1', (resource,)).fetchone()
+    linked = repo._json_field(db, 'payload', 'evidence', 'linked_act', 'scan_id')
+    grant = db.execute('SELECT 1 FROM ingestion_resource_grants WHERE resource_key=? AND (active=1 OR ' + linked + ' IS NOT NULL) LIMIT 1', (resource,)).fetchone()
     edition = db.execute('SELECT 1 FROM ingestion_edition_requests WHERE resource_key=? LIMIT 1', (resource,)).fetchone()
     if grant is None and edition is None:
         return
@@ -46,8 +47,9 @@ def materialize_resource(repo, job):
             raise ValueError('Missing resource handoff')
         semantic = db.execute('SELECT desired_generation FROM ingestion_handoff_semantics WHERE resource_key=?', (resource,)).fetchone()
         edition_cursor = handoff['cursor'].startswith('edition:')
-        grants = [] if edition_cursor else db.execute('''SELECT * FROM ingestion_resource_grants WHERE resource_key=? AND active=1 AND id>?
-            ORDER BY id LIMIT 32''', (resource, handoff['cursor'])).fetchall()
+        linked = repo._json_field(db, 'payload', 'evidence', 'linked_act', 'scan_id')
+        grants = [] if edition_cursor else db.execute('''SELECT * FROM ingestion_resource_grants WHERE resource_key=? AND (active=1 OR '''
+            + linked + ''' IS NOT NULL) AND id>? ORDER BY id LIMIT 32''', (resource, handoff['cursor'])).fetchall()
         editions = db.execute('''SELECT * FROM ingestion_edition_requests WHERE resource_key=? AND id>?
             ORDER BY id LIMIT ?''', (resource, handoff['cursor'][8:] if edition_cursor else '', 32 - len(grants))).fetchall()
     # Each grant has its own transaction and namespace. A revoked one cannot retract another's permission.
@@ -85,14 +87,30 @@ def _materialize_grant(repo, job, grant):
     proof = json.loads(grant['payload'])
     if 'lead_pdf' in proof['evidence']:
         from .ingestion_lead_admission import request_changed_lead_admission
-        from .ingestion_routes import RouteChanged
         try:
             if request_changed_lead_admission(repo, job, grant):
                 return
         except RouteChanged:
             return
+    linked_context = None
+    if 'linked_act' in proof['evidence']:
+        from .ingestion_record_context import evidence_context
+        try:
+            linked_context = evidence_context(repo, grant['source_id'], grant['record_key'], grant['record_revision'])
+        except (RouteChanged, ValueError, OSError):
+            pass
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
+        if linked_context is not None:
+            from .ingestion_record_context import require_record_context
+            try:
+                require_record_context(db, linked_context)
+            except RouteChanged:
+                linked_context = None
+        if 'linked_act' in proof['evidence']:
+            from .ingestion_linked_act_grant import invalidate_changed_linked_act
+            if invalidate_changed_linked_act(db, repo, job, grant, proof, linked_context):
+                return
         context = {'ownership': grant['method']}
         if grant['method'] == 'isolated_act':
             context['unit_locator'] = proof['evidence']['unit_locator']

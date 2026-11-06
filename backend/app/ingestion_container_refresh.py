@@ -80,7 +80,10 @@ def _requalify(repo, candidate, context):
             AND scan.workspace_id=? AND scan.digest=? AND marker.fingerprint=? LIMIT 1'''
         args = (context['source_id'], context['record_key'], context['record_revision'], workspace_id,
                 context['inspection']['sha256'], signature)
-        if db.execute(query, args).fetchone() is not None:
+        existing = db.execute(query, args).fetchone()
+        if existing is not None:
+            from .ingestion_linked_act_preview import wake_changed_linked_acts
+            wake_changed_linked_acts(db, repo, context, workspace, existing['id'], fence)
             return None
         request_container_inventory(db, repo, context, workspace, fence)
         created = db.execute(query, args).fetchone()

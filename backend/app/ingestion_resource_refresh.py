@@ -118,7 +118,10 @@ def _refresh_resource(repo, job, scan, resource):
                 workspace = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (grant['workspace_id'],)).fetchone()
                 item = json.loads(workspace['payload'])
                 if item['status'] in TERMINAL or item.get('catalog_decision', {}).get('inclusion') == 'excluded':
-                    continue
+                    from .ingestion_work_policy import document_work_scope
+                    if ('linked_act' not in proof['evidence'] or document_work_scope(
+                            db, item, proof['url'], grant['unit_key']) != 'legal_update'):
+                        continue
                 eligible = True
                 request_fetch(repo, resource, source, scan['active_floor'], force=bool(scan['active_force']), connection=db)
                 _record_result(db, job, scan, resource, 'requested', None)
