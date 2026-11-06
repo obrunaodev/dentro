@@ -7,7 +7,7 @@ from .ingestion_container_reuse import container_signature
 from collectors.archive import ArchiveEvidenceUnavailable
 from .ingestion_record_context import evidence_context, require_record_context
 from .ingestion_routes import RouteChanged, capture_routes
-from .ingestion_storage import canonical_workspace, identifier, locked_row, transaction
+from .ingestion_storage import canonical_workspace, identifier, lock_admission_pool, locked_row, transaction
 
 
 def dispatch_container_refreshes(repo, sources, limit=100):
@@ -64,6 +64,7 @@ def _requalify(repo, candidate, context):
     with transaction(repo) as db:
         fence = capture_routes(db, ['shared-resources', 'source:' + context['source_id']], 'v2')
         require_record_context(db, context)
+        lock_admission_pool(db)
         workspace_id = canonical_workspace(db, candidate['workspace_id'])
         if workspace_id != candidate['workspace_id']:
             return None
@@ -74,6 +75,9 @@ def _requalify(repo, candidate, context):
             if job is not None:
                 _dirty_projection(db, workspace_id)
             return job
+        from .ingestion_relationship_recovery import needs_relationship_recovery, request_relationship_recovery
+        if needs_relationship_recovery(context['inspection']):
+            return request_relationship_recovery(db, repo, context, fence)
         signature = container_signature(context, workspace)
         query = '''SELECT scan.id FROM ingestion_container_scans scan JOIN ingestion_container_contexts marker
             ON marker.scan_id=scan.id WHERE scan.source_id=? AND scan.record_key=? AND scan.record_revision=?
@@ -82,8 +86,9 @@ def _requalify(repo, candidate, context):
                 context['inspection']['sha256'], signature)
         existing = db.execute(query, args).fetchone()
         if existing is not None:
-            from .ingestion_linked_act_preview import wake_changed_linked_acts
+            from .ingestion_linked_act_preview import wake_changed_linked_acts, wake_uninspected_linked_acts
             wake_changed_linked_acts(db, repo, context, workspace, existing['id'], fence)
+            wake_uninspected_linked_acts(db, repo, context, workspace, existing['id'], fence)
             return None
         request_container_inventory(db, repo, context, workspace, fence)
         created = db.execute(query, args).fetchone()

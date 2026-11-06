@@ -132,6 +132,9 @@ def inspect_candidate_cpu(repo, job):
 
 
 def _inspect_candidate_cpu(repo, job):
+    if 'relationship_recovery' in job['payload']:
+        from .ingestion_relationship_recovery import recover_relationships
+        return recover_relationships(repo, job)
     context = record_context(repo, job)
     if 'linked_act' in job['payload']:
         from .ingestion_linked_act_preview import inspect_linked_act_cpu

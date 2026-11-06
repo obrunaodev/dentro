@@ -500,3 +500,6 @@ CREATE TABLE IF NOT EXISTS ingestion_catalog_checkpoint_items (
     payload TEXT NOT NULL, PRIMARY KEY(checkpoint_id,workspace_id)
 );
 '''
+
+from .ingestion_recovery_schema import SCHEMA as RECOVERY_SCHEMA
+SCHEMA += RECOVERY_SCHEMA

@@ -176,6 +176,7 @@ class LinkedActPreviewTest(CefetEndToEndTest):
         context = evidence_context(self.repo, grant['source_id'], grant['record_key'], grant['record_revision'])
         context = {**context, 'grant_id': grant['id'], 'permission_fence': target['_ingestion_fence']}
         with self.repo.connection() as db:
+            db.execute('UPDATE ingestion_recovery_allowances SET seconds=120')
             require_fetch_permission(db, context, grant['resource_key'], json.loads(grant['payload'])['url'])
             document = _archive_download(data + b'\n', json.loads(grant['payload'])['url'])
             revision = store_version(db, grant['resource_key'], document)['raw_revision']
@@ -216,6 +217,22 @@ class LinkedActPreviewTest(CefetEndToEndTest):
         queued = self.queue.claim(['ingestion_layout'])
         self.assertEqual(process_job(self.repo, self.queue, queued, self.snapshot), 'linked_act_verified')
         with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ingestion_resource_grants WHERE method='isolated_act' AND active=1").fetchone()[0], 1)
+            self.assertEqual(db.execute("SELECT seconds FROM ingestion_recovery_allowances WHERE input_key='' ").fetchone()[0], 120)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ingestion_recovery_allowances WHERE input_key<>'' ").fetchone()[0], 2)
+            document = _archive_download(data, json.loads(grant['payload'])['url'])
+            revision = store_version(db, grant['resource_key'], document)['raw_revision']
+            request_handoff(db, self.repo, grant['resource_key'], revision, target)
+        while (queued := self.queue.claim(['ingestion_materialize'])) is not None:
+            process_job(self.repo, self.queue, queued, self.snapshot)
+        queued = self.queue.claim(['ingestion_inspection_cpu'])
+        self.assertIsNotNone(queued)
+        self.assertEqual(process_job(self.repo, self.queue, queued, self.snapshot), 'linked_act_awaiting_layout')
+        queued = self.queue.claim(['ingestion_layout'])
+        self.assertEqual(process_job(self.repo, self.queue, queued, self.snapshot), 'linked_act_verified')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ingestion_recovery_allowances WHERE input_key<>'' ").fetchone()[0], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_recovery_allowances WHERE seconds=120').fetchone()[0], 2)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM ingestion_resource_grants WHERE method='isolated_act' AND active=1").fetchone()[0], 1)
 
     def test_stale_worker_cannot_fetch_the_linked_act(self):

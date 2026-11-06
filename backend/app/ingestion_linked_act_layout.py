@@ -6,7 +6,7 @@ import time
 from .document_quality import POLICY_VERSION
 from .ingestion_admission_pool import admit_turn, abandon_unlaunched_turn, finish_turn, ready_subject, wait_subject
 from .ingestion_controlled_process import run_controlled_process
-from .ingestion_discovery import reserve_inspection
+from .ingestion_recovery_budget import reserve_recovery
 from .ingestion_extraction import _decode_batch
 from .ingestion_linked_act_preview import _finish_preview, _require_preview
 from .ingestion_page_plan import retain_page_batch
@@ -45,10 +45,9 @@ def inspect_linked_act_layout(repo, job):
         return Acknowledged('deferred')
     receipt, disposition = None, 'waiting'
     try:
-        budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'active_seconds': turn['seconds']})
-        if not budget['allowed']:
+        if not reserve_recovery(repo, job, context, seconds=turn['seconds']):
             disposition = 'finished'
-            return _finish_preview(repo, job, context, budget['reason'])
+            return _finish_preview(repo, job, context, 'linked_act_recovery_budget_exhausted')
         output = run_controlled_process(repo, job, turn, [sys.executable, '-m', 'app.ingestion_cpu',
             path, 'layout', str(plan['first']), str(plan['count'])])
         receipt = output['receipt']

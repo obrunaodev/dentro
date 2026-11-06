@@ -6,7 +6,8 @@ from collectors.public_session import request_public
 from collectors.sources import PDF_LIMIT
 from collectors.deadline_fetch import fetch
 from collectors.transport import transport_url
-from .ingestion_discovery import reserve_inspection
+from .document_quality import POLICY_VERSION
+from .ingestion_recovery_budget import POLICY as RECOVERY_POLICY, reserve_recovery
 from .ingestion_downloads import _archive_download
 from .ingestion_http_control import reserve_publisher
 from .ingestion_linked_act_relationship import recorded_homologation
@@ -24,15 +25,37 @@ def request_linked_act_preview(db, repo, context, workspace, scan, ordinal, link
     proof = recorded_homologation(context, notice, link)
     if proof is None:
         return None
-    key = 'linked-act:' + identity({'workspace': workspace['id'], 'scan': scan, 'ordinal': ordinal, 'fence': fence, 'proof': proof})
+    from .ingestion_storage import lock_admission_pool
+    lock_admission_pool(db)
+    request = {'workspace': workspace['id'], 'scan': scan, 'ordinal': ordinal, 'fence': fence, 'proof': proof}
+    key = 'linked-act:' + identity({**request, 'recovery_policy': RECOVERY_POLICY})
     if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', (key,)).fetchone() is not None:
         return key
+    previous = db.execute('SELECT state FROM worker_jobs WHERE job_key=?', ('linked-act:' + identity(request),)).fetchone()
+    if previous is not None and previous['state'] in ('queued', 'running'):
+        return None
     payload = {'source_id': context['source_id'], 'record_key': context['record_key'],
         'record_revision': context['record_revision'], 'inspection_purpose': 'container', '_ingestion_fence': fence,
         'linked_act': {'workspace_id': workspace['id'], 'scan_id': scan, 'ordinal': ordinal,
                        'notice_id': notice, 'proof': proof, 'phase': 'fetch'}}
     JobQueue(repo).enqueue('ingestion_inspection', key, payload, transaction=db)
     return key
+
+
+def wake_uninspected_linked_acts(db, repo, context, workspace, scan, fence):
+    """Revisit at most sixteen unresolved attachments under the durable recovery policy."""
+    cursor_key = 'linked-uninspected:' + scan
+    db.execute("INSERT INTO ingestion_repair_cursors VALUES (?, '', 0) ON CONFLICT DO NOTHING", (cursor_key,))
+    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    cursor = db.execute('SELECT cursor FROM ingestion_repair_cursors WHERE kind=?' + suffix, (cursor_key,)).fetchone()[0]
+    query = "SELECT ordinal,payload FROM ingestion_container_links WHERE scan_id=? AND state='unresolved' AND ordinal>? ORDER BY ordinal LIMIT 16"
+    rows = db.execute(query, (scan, int(cursor) if cursor else -1)).fetchall()
+    if not rows and cursor:
+        rows = db.execute(query, (scan, -1)).fetchall()
+    db.execute('UPDATE ingestion_repair_cursors SET cursor=?,updated_at=? WHERE kind=?',
+               (str(rows[-1]['ordinal']) if rows else '', int(time.time()), cursor_key))
+    for row in rows:
+        request_linked_act_preview(db, repo, context, workspace, scan, row['ordinal'], json.loads(row['payload']), fence)
 
 
 def _require_preview(db, job, context):
@@ -85,14 +108,33 @@ def fetch_linked_act_preview(repo, job):
     preview = job['payload']['linked_act']
     if preview['phase'] != 'fetch':
         raise RouteChanged('Linked act fetch stage changed')
-    from .ingestion_lead_inspection import _preview_storage_available
-    if not _preview_storage_available(repo, job):
-        return Acknowledged('waiting_storage')
-    budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'file_previews': 1, 'depth': 2})
-    if not budget['allowed']:
-        return _finish_preview(repo, job, context, budget['reason'])
+    from .ingestion_preview_cache import claim_preview, publish_preview, release_preview
+    acquisition = claim_preview(repo, job, context, _require_preview)
+    if acquisition['state'] == 'waiting':
+        JobQueue(repo).defer(job, 'waiting_shared_preview_fetch', delay=5)
+        return Acknowledged('waiting_shared_preview_fetch')
+    if acquisition['state'] == 'cached':
+        return _retain_preview(repo, job, context, acquisition['document'])
+    try:
+        from .ingestion_lead_inspection import _preview_storage_available
+        if not _preview_storage_available(repo, job):
+            return Acknowledged('waiting_storage')
+        reserve_publisher(transport_url(preview['proof']['url']))
+        if not reserve_recovery(repo, job, context, fetches=1):
+            return _finish_preview(repo, job, context, 'linked_act_recovery_budget_exhausted')
+        document = _fetch_preview_document(context, preview)
+        if document['media_type'] != 'application/pdf':
+            return _finish_preview(repo, job, context, 'linked_act_response_not_pdf')
+        with transaction(repo) as db:
+            _require_preview(db, job, context)
+            publish_preview(db, job, acquisition['resource_key'], document)
+        return _retain_preview(repo, job, context, document)
+    finally:
+        release_preview(repo, job, acquisition['resource_key'])
+
+
+def _fetch_preview_document(context, preview):
     url = transport_url(preview['proof']['url'])
-    reserve_publisher(url)
     exact = [url]
     session = context['definition']['config'].get('public_session')
     if session is not None:
@@ -101,9 +143,11 @@ def fetch_linked_act_preview(repo, job):
             exact.append(session['url'])
     body = request_public(context['definition'], url, fetcher=fetch, permission={'roots': [], 'exact': exact},
                           limit=PDF_LIMIT, timeout=20)
-    document = _archive_download(body, url)
-    if document['media_type'] != 'application/pdf':
-        return _finish_preview(repo, job, context, 'linked_act_response_not_pdf')
+    return _archive_download(body, url)
+
+
+def _retain_preview(repo, job, context, document):
+    preview = job['payload']['linked_act']
     with transaction(repo) as db:
         _require_preview(db, job, context)
         payload = {**job['payload'], 'linked_act': {**preview, 'phase': 'native', 'document': document}}
@@ -140,6 +184,18 @@ def inspect_linked_act_cpu(repo, job):
         _require_preview(db, job, context)
     document = preview['document']
     path = archived_pdf_path(document)
+    with transaction(repo) as db:
+        _require_preview(db, job, context)
+        metadata = db.execute('SELECT total_pages FROM ingestion_pdf_metadata WHERE digest=? AND policy_version=?',
+                              (document['sha256'], POLICY_VERSION)).fetchone()
+        if metadata is not None:
+            pages = db.execute("SELECT page FROM document_page_versions WHERE digest=? AND policy_version=? AND stage='native' ORDER BY page",
+                               (document['sha256'], POLICY_VERSION)).fetchall()
+            cached = 1 <= metadata['total_pages'] <= 8 and [row['page'] for row in pages] == list(range(1, metadata['total_pages'] + 1))
+        else:
+            cached = False
+    if cached:
+        return _handoff_layout(repo, job, context)
     subject_payload = {'source_id': context['source_id'], 'record_key': context['record_key'],
         'revision': context['record_revision'], 'linked_act': identity(preview['proof']), 'sha256': document['sha256']}
     subject = ready_subject(repo, 'inspection', identity(subject_payload), subject_payload, context['source_id'], wake_dependency=True)
@@ -152,10 +208,9 @@ def inspect_linked_act_cpu(repo, job):
         return Acknowledged('deferred')
     receipt, disposition = None, 'waiting'
     try:
-        budget = reserve_inspection(repo, job, context['record_key'], context['record_revision'], {'active_seconds': turn['seconds']})
-        if not budget['allowed']:
+        if not reserve_recovery(repo, job, context, seconds=turn['seconds']):
             disposition = 'finished'
-            return _finish_preview(repo, job, context, budget['reason'])
+            return _finish_preview(repo, job, context, 'linked_act_recovery_budget_exhausted')
         output = run_controlled_process(repo, job, turn, [sys.executable, '-m', 'app.ingestion_pdf', path, '1', '8'])
         receipt = output['receipt']
         if not output['complete'] or receipt['reason'] != 'finished':
@@ -193,7 +248,7 @@ def request_changed_linked_act_preview(db, repo, context, grant, proof, document
     relation = linked['relation']
     if recorded_homologation(context, relation['notice_id'], relation['link']) != relation:
         return None
-    key = 'linked-act-revision:' + identity({'grant': grant['id'], 'revision': revision,
+    key = 'linked-act-revision:' + identity({'grant': grant['id'], 'revision': revision, 'recovery_policy': RECOVERY_POLICY,
                                               'sha256': document['sha256'], 'fence': context['fence']})
     if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', (key,)).fetchone() is not None:
         return key

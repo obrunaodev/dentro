@@ -13,7 +13,7 @@ POLICY = 2
 
 def container_signature(context, workspace):
     """Separate raw page changes from changes that require new relationship decisions."""
-    return identity({'policy': POLICY, 'source': context['source_id'], 'record': context['record_key'],
+    signature = {'policy': POLICY, 'source': context['source_id'], 'record': context['record_key'],
         'reader_revision': context['reader_revision'], 'definition': context['definition'],
         'authority': _authority_fingerprint(context['publisher']), 'publisher_kind': context['publisher']['kind'],
         'record_url': context['record']['url'],
@@ -25,7 +25,11 @@ def container_signature(context, workspace):
                   'excluded': workspace.get('catalog_decision', {}).get('inclusion') == 'excluded',
                   'excluded_stage': workspace.get('catalog_decision', {}).get('stage')
                       if workspace.get('catalog_decision', {}).get('inclusion') == 'excluded' else None},
-        'employer': workspace.get('identity_evidence', {}).get('employer')})
+        'employer': workspace.get('identity_evidence', {}).get('employer')}
+    recovered = context.get('inspection', {}).get('relationship_recovery_policy')
+    if recovered is not None:
+        signature['relationship_recovery_policy'] = recovered
+    return identity(signature)
 
 
 def qualified_scan_id(db, scan_id):
