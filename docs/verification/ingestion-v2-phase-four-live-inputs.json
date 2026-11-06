@@ -1,0 +1,41 @@
+[
+  {
+    "id": "federal-executive-directory",
+    "url": "https://portal.concursos.ifmg.edu.br/edital/index/abertos",
+    "selector": {
+      "html_tag": "div",
+      "html_class": "tab-content"
+    }
+  },
+  {
+    "id": "state-legislative-edition",
+    "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/index.html",
+    "selector": {
+      "html_tag": "main"
+    }
+  },
+  {
+    "id": "federal-judiciary-documents",
+    "url": "https://portal.trf6.jus.br/concursos-2/concursos-servidores/editaisedocumentos/",
+    "selector": {
+      "html_tag": "div",
+      "html_class": "ct-inner-content"
+    }
+  },
+  {
+    "id": "municipal-executive-directory",
+    "url": "https://prefeitura.pbh.gov.br/oportunidades-de-trabalho",
+    "selector": {
+      "html_tag": "div",
+      "html_class": "view-programas-e-projetos"
+    }
+  },
+  {
+    "id": "municipal-legislative-directory",
+    "url": "https://www.cmbh.mg.gov.br/transparencia/concursos",
+    "selector": {
+      "html_tag": "div",
+      "html_class": "region-content"
+    }
+  }
+]

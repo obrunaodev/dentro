@@ -1,0 +1,33 @@
+{
+  "observed_at": "2026-11-06T16:03:04.413237+00:00",
+  "read_only": true,
+  "counts_are_paths_not_complete_concursos": true,
+  "urls": [
+    {
+      "url": "https://portal.concursos.ifmg.edu.br/edital/ver/168",
+      "exact_observations": 0,
+      "workspace_documents": 0
+    },
+    {
+      "url": "https://portal.concursos.ifmg.edu.br/edital/index/abertos",
+      "exact_observations": 0,
+      "workspace_documents": 0
+    },
+    {
+      "url": "https://portal.trf6.jus.br/concursos-2/concursos-servidores/",
+      "exact_observations": 81,
+      "workspace_documents": 0
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/index.html",
+      "exact_observations": 1172,
+      "workspace_documents": 0
+    }
+  ],
+  "registry_probe": {
+    "query": "SELECT id,url,authority_status FROM registry_sources WHERE url ILIKE %s LIMIT 20",
+    "parameter": "%ifmg.edu.br%",
+    "matches": [],
+    "meaning": "No matching institution-portal URL was registered at the follow-up check; the DOU workspace is a separate path."
+  }
+}

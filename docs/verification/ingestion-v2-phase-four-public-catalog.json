@@ -1,0 +1,32 @@
+{
+  "observed_at": "2026-11-06T15:59:24.581063+00:00",
+  "view": "public active; no user session",
+  "last_published_at": "2026-11-06T03:02:09.740629+00:00",
+  "catalog_pending": true,
+  "items": [
+    {
+      "id": "auto-35ac2f8091d15629028e43e9",
+      "title": "PORTARIA/MGI Nº 5.505, DE 3 DE JULHO DE 2026",
+      "institution": "Secretaria Especial da Receita Federal do Brasil",
+      "status": "authorized"
+    },
+    {
+      "id": "auto-5e21a6ba4161250552b828d4",
+      "title": "PORTARIA MGI Nº 5.508, DE 3 DE JULHO DE 2026",
+      "institution": "Banco Central do Brasil",
+      "status": "authorized"
+    },
+    {
+      "id": "auto-d7549747e2690595113fef5f",
+      "title": "PORTARIA MGI Nº 5.092, DE 22 DE JUNHO DE 2026",
+      "institution": "Agência Nacional de Proteção de Dados - ANPD",
+      "status": "authorized"
+    },
+    {
+      "id": "auto-fad933a23687b5d8310048e9",
+      "title": "PORTARIA MGI Nº 5.093, DE 22 DE JUNHO DE 2026",
+      "institution": "Controladoria Geral da União - CGU",
+      "status": "authorized"
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "observed_at": "2026-11-06T15:53:26.644965+00:00",
+  "scope": "Selected federal/MG/Belo Horizonte sources; independent bounded official sample, not nationwide census",
+  "coverage_gate": "failed",
+  "cases": [
+    {
+      "id": "ifmg-1077-2026",
+      "name": "IFMG — Edital 1077/2026",
+      "expected": "active_it",
+      "finding": "Missing active catalog entry; DOU workspace already exists and is queued. Institution portal is absent from saved source selection.",
+      "workspace_ids": [
+        "discovered-1e526fe750bad59536e688f2"
+      ],
+      "official_urls": [
+        "https://portal.concursos.ifmg.edu.br/edital/ver/168",
+        "https://www.in.gov.br/web/dou/-/edital-n-1.077-de-6-de-outubro-de-2026-737184646"
+      ],
+      "evidence": "Official current portal: registration 13 October through 13 November 2026; computing teaching specialties at MG campuses. Opening PDF first page cites the statutory framework; five-page inspection is a preview, not a complete reading.",
+      "catalog_ids": [],
+      "captured_public_active_catalog_ids": []
+    },
+    {
+      "id": "bcb-authorization-2026",
+      "name": "Banco Central — Portaria MGI 5508/2026",
+      "expected": "potential_it_unconfirmed",
+      "finding": "Present in stored opportunities and public active API. Not a confirmed missing concurso.",
+      "workspace_ids": [],
+      "official_urls": [
+        "https://www.gov.br/gestao/pt-br/assuntos/editoria-defeso-eleitoral/publicadas-portarias-que-autorizam-concurso-na-receita-federal-e-no-banco-central"
+      ],
+      "evidence": "MGI confirms July 2026 authorization; this audit does not infer IT specialties or work locations.",
+      "catalog_ids": [
+        "auto-5e21a6ba4161250552b828d4"
+      ],
+      "captured_public_active_catalog_ids": [
+        "auto-5e21a6ba4161250552b828d4"
+      ]
+    },
+    {
+      "id": "anpd-authorization-2026",
+      "name": "ANPD — Portaria MGI 5092/2026",
+      "expected": "potential_it_unconfirmed",
+      "finding": "Present in stored opportunities and public active API. Live news endpoint displayed maintenance through the web research tool.",
+      "workspace_ids": [],
+      "official_urls": [
+        "https://www.gov.br/anpd/pt-br/assuntos/noticias/primeiro-concurso-publico-para-carreira-propria-da-anpd-e-autorizado"
+      ],
+      "evidence": "Official indexed June authorization and retained DOU opportunity. Current complete agency-site enumeration was not established.",
+      "catalog_ids": [
+        "auto-d7549747e2690595113fef5f"
+      ],
+      "captured_public_active_catalog_ids": [
+        "auto-d7549747e2690595113fef5f"
+      ]
+    },
+    {
+      "id": "cgu-2026",
+      "name": "CGU — Edital 1/2026",
+      "expected": "closed_registration_unless_later_reopened",
+      "finding": "Public API still exposes the older authorization; opening DOU workspaces remain queued. Authorization-to-edital lifecycle is stale.",
+      "workspace_ids": [
+        "discovered-518b7f8236f9dbdbd03df37f",
+        "discovered-a7c013eef4397cc759d69b74"
+      ],
+      "official_urls": [
+        "https://www.gov.br/cgu/pt-br/acesso-a-informacao/concursos",
+        "https://www.cebraspe.org.br/cgu-divulga-edital-para-cargos-de-auditor-federal-de-financas-e-controle/"
+      ],
+      "evidence": "Both institution and organizer state registration ends 4 November 2026. A later explicit reopening would need separate evidence.",
+      "catalog_ids": [
+        "auto-fad933a23687b5d8310048e9"
+      ],
+      "captured_public_active_catalog_ids": [
+        "auto-fad933a23687b5d8310048e9"
+      ]
+    },
+    {
+      "id": "almg-1-2022",
+      "name": "ALMG — Edital 1/2022",
+      "expected": "historical_it_homologation",
+      "finding": "Not an active-opportunity omission. Historical source enumeration is still unproven: current page reports 236 documents and pagination.",
+      "workspace_ids": [],
+      "official_urls": [
+        "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/index.html",
+        "https://diariolegislativo.almg.gov.br/2024/L20240604.pdf"
+      ],
+      "evidence": "Official legislative gazette records homologation of computing specialties in June 2024. Current portal appointments do not reopen registration; site label Em andamento is not sufficient lifecycle evidence.",
+      "catalog_ids": [],
+      "captured_public_active_catalog_ids": []
+    },
+    {
+      "id": "trf6-1-2024",
+      "name": "TRF6 — first staff concurso",
+      "expected": "historical_homologated",
+      "finding": "Not an active-opportunity omission. The selected source points at the institutional homepage, while the actual concurso page and document list are deeper.",
+      "workspace_ids": [],
+      "official_urls": [
+        "https://portal.trf6.jus.br/concursos-2/concursos-servidores/",
+        "https://portal.trf6.jus.br/concursos-2/concursos-servidores/editaisedocumentos/"
+      ],
+      "evidence": "Official document inventory lists Edital 14, dated 30 July 2025, as homologation. Later locality choices and appointments are not new openings.",
+      "catalog_ids": [],
+      "captured_public_active_catalog_ids": []
+    },
+    {
+      "id": "emater-1-2026",
+      "name": "EMATER-MG — Edital 1/2026",
+      "expected": "closed_registration_unless_later_reopened",
+      "finding": "The 2026 concurso exists in stored opportunities; it is absent from the captured public active API. Stored legacy status still says published.",
+      "workspace_ids": [],
+      "official_urls": [
+        "https://fundep.selecao.net.br/informacoes/71",
+        "https://www.mg.gov.br/agricultura/noticias/emater-mg-esta-com-inscricoes-abertas-para-concurso-com-120-vagas"
+      ],
+      "evidence": "Institution and organizer give 30 October 2026 as registration closing date. Organizer Em andamento does not mean registration remains open.",
+      "catalog_ids": [
+        "auto-10ae196347b2cb43dcb1acfb"
+      ],
+      "captured_public_active_catalog_ids": []
+    },
+    {
+      "id": "cefet-754-2026",
+      "name": "CEFET-MG — DOU Edital 754/2026",
+      "expected": "unresolved_requires_inspection",
+      "finding": "Publication was discovered and remains queued; it is not yet proven to be an eligible current IT concurso.",
+      "workspace_ids": [
+        "discovered-0c976e33a8df7de8fe4092f1"
+      ],
+      "official_urls": [
+        "https://www.in.gov.br/web/dou/-/edital-n-754-de-26-de-outubro-de-2026-740981816"
+      ],
+      "evidence": "Persisted DOU metadata only. Do not add an active item before checking selection type, roles and dates. Historical 02/2024 final-act handling was tested in phase two, not live-certified here.",
+      "catalog_ids": [],
+      "captured_public_active_catalog_ids": []
+    },
+    {
+      "id": "tce-mg-1-2025",
+      "name": "TCE-MG — Edital 1/2025",
+      "expected": "unresolved_latest_status",
+      "finding": "Institution news source is selected, but no matching catalog opportunity is stored. Final active eligibility was not established.",
+      "workspace_ids": [],
+      "official_urls": [
+        "https://www.cebraspe.org.br/concursos/tce_mg_25",
+        "https://doc.tce.mg.gov.br/Home/ViewDiario/2025_09_09_Diario.pdf"
+      ],
+      "evidence": "Organizer landing page is a JavaScript shell in direct HTML; current complete organizer-document enumeration was not verified.",
+      "catalog_ids": [],
+      "captured_public_active_catalog_ids": []
+    }
+  ]
+}
