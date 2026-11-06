@@ -69,6 +69,29 @@ class PlatformPostgresTest(unittest.TestCase):
         self.assertIn('candidate', registry.due())
         self.assertEqual(registry.get('candidate')['revision'], 2)
 
+    def test_configured_directory_detail_is_idempotent_on_postgres(self):
+        from app.institution_inventory import discover_directory
+        from app.source_registry import SourceRegistry
+        definition = {'id': 'fixture', 'url': 'https://directory.gov.br/', 'entry_tag': 'h3',
+            'branch': 'judiciary', 'jurisdiction': 'federal', 'exclude_labels': '^$', 'detail_pages': True,
+            'detail_reader': {'scope_tag': 'article', 'scope_class': 'institution', 'identity_tag': 'h1',
+                              'website_label': 'Site institucional'}}
+        pages = {definition['url']: b'<h3><a href="/court">Court Example</a></h3>',
+            'https://directory.gov.br/court': b'<article class="institution"><h1>Court Example</h1><a href="https://court.example.org/">Site institucional</a></article>'}
+        with tempfile.TemporaryDirectory() as folder, patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder}):
+            seed_registry(self.repo, folder)
+            self.queue.enqueue('official_directory', 'directory', {})
+            lease = self.queue.claim(['official_directory'])
+            policy = {'official_directories': [definition], 'request_timeout_seconds': 5, 'max_pages': 3}
+            with patch('app.institution_inventory.fetch', side_effect=lambda url, **kwargs: pages[url]):
+                first = discover_directory(self.repo, {'directory_id': 'fixture'}, policy, lease)
+                second = discover_directory(self.repo, {'directory_id': 'fixture'}, policy, lease, first)
+            self.assertEqual(first['candidate_ids'], second['candidate_ids'])
+            candidate = SourceRegistry(self.repo).get(first['candidate_ids'][0])
+            self.assertEqual(candidate['url'], 'https://court.example.org/')
+            self.assertEqual(candidate['authority_status'], 'pending')
+            self.assertEqual(candidate['revision'], 1)
+
     def test_coverage_configured_request_and_stale_lease_on_postgres(self):
         from app.coverage_worker import check_source
         from app.source_registry import SourceRegistry

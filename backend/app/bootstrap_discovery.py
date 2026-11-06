@@ -188,6 +188,11 @@ def _validate_directories(definitions):
             raise ValueError('Invalid official directory reader')
         if entry['jurisdiction'] in ('state', 'municipal') and not isinstance(entry.get('state'), str):
             raise ValueError('State directory requires explicit geography')
+        if 'detail_reader' in entry:
+            from .institution_inventory import validate_detail_reader
+            if entry.get('detail_pages') is not True:
+                raise ValueError('Directory detail reader requires detail pages')
+            validate_detail_reader(entry['detail_reader'])
 
 
 def _upgrade_discovery_controls(repo, policy_path):
