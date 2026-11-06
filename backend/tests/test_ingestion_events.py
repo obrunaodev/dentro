@@ -20,6 +20,30 @@ class IngestionEventsTest(unittest.TestCase):
                      'Sera homologado o resultado final do concurso publico apos o encerramento dos recursos.'):
             self.assertNotIn('finalized', [event['type'] for event in self.events(text)])
 
+    def test_explicit_whole_competition_act_is_not_limited_by_its_result_list(self):
+        text = ('1 - HOMOLOGAR o Concurso Público de provas destinado ao provimento de vagas do Quadro '
+                'de Pessoal Permanente do órgão, da carreira de Cargos Técnicos-Administrativos, '
+                'nos termos do Edital Geral nº 02/2024, conforme especificado:\n'
+                '1.1 TÉCNICO DE TECNOLOGIA DA INFORMAÇÃO - LOTAÇÃO EM BELO HORIZONTE\n'
+                '1.2 TÉCNICO DE LABORATÓRIO - QUÍMICA')
+        event, = self.events(text)
+        self.assertEqual(event['type'], 'finalized')
+        self.assertEqual(event['scope'], 'all')
+        for limitation in ('exclusivamente para o cargo de Técnico de Tecnologia da Informação, ',
+                           'somente para a especialidade de Informática, ',
+                           'exceto o cargo de Técnico de Informática, ',
+                           'parcialmente, '):
+            with self.subTest(limitation=limitation):
+                partial = text.replace('nos termos do Edital', limitation + 'nos termos do Edital')
+                result, = self.events(partial)
+                self.assertNotEqual(result['scope'], 'all')
+                after_colon = text.replace('conforme especificado:', 'conforme especificado: ' + limitation)
+                result, = self.events(after_colon)
+                self.assertNotEqual(result['scope'], 'all')
+        partial = text.replace('conforme especificado:', 'conforme especificado: referente ao cargo de Informática.')
+        result, = self.events(partial)
+        self.assertNotEqual(result['scope'], 'all')
+
     def test_role_specific_homologation_retains_scope_and_exact_page_hash(self):
         text = 'Homologo o resultado final do concurso publico para o cargo de Analista de Sistemas.'
         roles = [{'id': 'systems', 'title': 'Analista de Sistemas'}, {'id': 'networks', 'title': 'Analista de Redes'}]

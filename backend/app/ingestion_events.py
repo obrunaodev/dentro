@@ -34,9 +34,12 @@ def extract_official_events(document, roles, published_at=None):
                 'sha256': document['sha256'], 'text_sha256': hashlib.sha256(page['text'].encode()).hexdigest()}
             if 'unit_key' in document:
                 citation['unit_key'] = document['unit_key']
-            events.extend({'type': name, 'value': value, 'scope': kind, 'subjects': subjects,
-                           'published_at': published_at, 'effective_at': None, 'evidence': [citation]}
-                          for name, value in candidates)
+            for name, value in candidates:
+                event_scope, event_subjects = kind, subjects
+                if name == 'finalized' and _whole_contest_homologation(section):
+                    event_scope, event_subjects = 'all', []
+                events.append({'type': name, 'value': value, 'scope': event_scope, 'subjects': event_subjects,
+                               'published_at': published_at, 'effective_at': None, 'evidence': [citation]})
     return events
 
 
@@ -79,6 +82,18 @@ def _section_events(document, text, page):
     if _operative_reopening(text):
         events.append(('reopening', None))
     return events
+
+
+def _whole_contest_homologation(text):
+    text = ' '.join(normalized(text).split())
+    match = re.search(r'\bhomologar o concurso publico de provas destinado ao provimento de vagas '
+                      r'do quadro de pessoal permanente\b(?P<qualifier>[^:]{0,500}):', text)
+    if match is None:
+        return False
+    return re.search(r'\b(?:apenas|somente|exclusivamente|restrit[oa]s?|'
+                     r'exceto|ressalvad[oa]s?|parcial(?:mente)?|com exclusao|(?:para|referente) (?:o|os|a|as|ao|aos) '
+                     r'(?:cargo|cargos|especialidade|especialidades|bloco|blocos))\b',
+                     match['qualifier'] + ' ' + text[match.end():]) is None
 
 
 def _explicit_global(text):

@@ -1,0 +1,7 @@
+# CEFET final-act parsing
+
+Locally implemented and tested; not deployed. On 2026-11-05 the existing collector on the bare metal fetched the exact official PDF linked from the archived CEFET edition page. The PDF is 173,773 bytes with SHA-256 `669e3bd764087240bd72355fa3825f49a6d4925fd737f031ed29397f2ec08ad6`. Its first page explicitly homologates the competition governed by Edital 02/2024. No personal results from the PDF are retained in this receipt.
+
+The former parser returned `finalized / unresolved` for its operative paragraph. The updated parser returns `finalized / all` for that original page and continues to leave explicitly partial or role-limited statements unresolved. This checks parsing only: the crawler still has to prove and connect the separate Edital 213/2025 to the competition before this event can affect its status.
+
+Frozen tree `9a98502d9d53094c5dc07de64709fe9b88e9f76d` passed event, lifecycle, HTML and CEFET discovery checks on SQLite/PostgreSQL: `Ran 51 tests in 32.845s` and `OK`. The original PDF's checksum and extracted event were verified separately against the same tree. Independent review caught two false-global cases; regressions now cover explicit limitations before and after the result-list colon, including partial homologation. Treating every homologation as applying to the entire competition was rejected because some acts address only a role or block.

@@ -4,7 +4,7 @@ import json
 from .document_quality import POLICY_VERSION
 from .ingestion_storage import encode, identity, transaction
 
-PARSER_REVISION = 13
+PARSER_REVISION = 14
 
 
 def fact_policy(repo):
