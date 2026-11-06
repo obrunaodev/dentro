@@ -88,6 +88,48 @@ class RoleFactsTest(unittest.TestCase):
         self.assertIsNone(role['regime'])
         self.assertEqual(role['workplaces'], [])
 
+    def test_numbered_job_sections_are_not_confused_with_syllabus_or_requirements(self):
+        job = ('3.3 CARGO 3: TÉCNICO DE LABORATÓRIO/ÁREA - INFORMÁTICA\n'
+               '3.3.1 ESCOLARIDADE: Ensino médio técnico.\n'
+               '3.3.5 REMUNERAÇÃO INICIAL: R$ 2.667,19.')
+        role, = self.extract(job)
+        self.assertIn('INFORMÁTICA', role['title'])
+        self.assertEqual(self.extract('Conteúdo programático\n' + job), [])
+        self.assertEqual(self.extract('3.3 CARGO 3: ANALISTA ADMINISTRATIVO\n'
+            '3.3.1 ESCOLARIDADE: Informática básica.\n3.3.5 REMUNERAÇÃO INICIAL: R$ 2.667,19.'), [])
+        self.assertEqual(self.extract('3.3 CARGO 3: TÉCNICO DE INFORMÁTICA\n'
+                                      'Exemplo de questão sem descrição da vaga.'), [])
+
+    def test_wrapped_following_job_cannot_supply_its_regime(self):
+        text = ('3.3 CARGO 3: TÉCNICO DE INFORMÁTICA\n'
+                '3.3.1 ESCOLARIDADE: Ensino técnico.\n'
+                '3.3.5 REMUNERAÇÃO INICIAL: R$ 2.667,19.\n'
+                '3.4 CARGO 4:\nASSISTENTE ADMINISTRATIVO\nRegime celetista.')
+        role, = self.extract(text)
+        self.assertIsNone(role['regime'])
+        self.assertNotIn('Regime celetista', role['evidence']['title'][0]['passage'])
+
+    def test_original_cefet_opening_page_yields_its_it_job(self):
+        import base64
+        import gzip
+        import io
+        import json
+        from pathlib import Path
+        from pypdf import PdfReader
+        artifact = Path(__file__).resolve().parents[2] / 'docs/verification/ingestion-v2-cefet-opening-canary.json'
+        receipt = json.loads(artifact.read_text())
+        pdf = gzip.decompress(base64.b64decode(receipt['body']))
+        self.assertEqual(hashlib.sha256(pdf).hexdigest(), receipt['sha256'])
+        text = PdfReader(io.BytesIO(pdf)).pages[2].extract_text()
+        document = {'url': receipt['requested_url'], 'sha256': receipt['sha256'],
+                    'pages': [{'page': 3, 'text': text, 'validation': {'accepted': True}}]}
+        reference = {'role_terms': ['Analista', 'Técnico', 'Informática'],
+                     'policy': {'generic_role_families': ['Analista', 'Técnico']}}
+        roles = extract_role_facts(document, reference, [])
+        role, = [item for item in roles if 'INFORMÁTICA' in item['title']]
+        self.assertEqual(role['evidence']['title'][0]['page'], 3)
+        self.assertIn('3.3 CARGO 3:', role['evidence']['title'][0]['passage'])
+
     def test_unaccepted_page_cannot_supply_role_facts(self):
         document = self.document('Quadro de vagas\nCargo: Analista de Informática')
         document['pages'][0]['validation']['accepted'] = False

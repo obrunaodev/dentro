@@ -65,10 +65,12 @@ def extract_role_facts(document, reference, states, municipalities=(), previous_
 
 
 def _page_roles(document, page, pattern, states, municipalities):
-    marker = re.compile(r'(?im)^\s*(?:cargo|emprego(?: p[uú]blico)?)\s*[:–—-]\s*([^\n;]{1,500})')
+    marker = re.compile(r'(?im)^[ \t]*(?:(?P<number>\d+(?:\.\d+)+)[ \t]+)?(?:cargo|emprego(?: p[uú]blico)?)(?:[ \t]+\d+)?[ \t]*[:–—-][ \t]*(?P<title>[^\n;]{0,500})')
     matches = list(marker.finditer(page['text']))
     roles = []
     for index, match in enumerate(matches):
+        if not match['title'].strip():
+            continue
         start, end = match.start(), matches[index + 1].start() if index + 1 < len(matches) else len(page['text'])
         section = page['text'][start:end]
         boundary = re.search(r'(?im)^\s*(?:conte[uú]do program[aá]tico|programa de provas|bibliografia)\b', section)
@@ -77,11 +79,15 @@ def _page_roles(document, page, pattern, states, municipalities):
         header = normalized(page['text'][:start])
         vacancy = list(re.finditer(r'\b(?:quadro de (?:cargos|vagas)|cargos e vagas|das vagas|vagas oferecidas)\b', header))
         syllabus = list(re.finditer(r'\b(?:conteudo programatico|programa de provas|questoes de exemplo|bibliografia)\b', header))
-        if not vacancy or syllabus and syllabus[-1].start() > vacancy[-1].start():
+        if syllabus and (not vacancy or syllabus[-1].start() > vacancy[-1].start()):
+            continue
+        numbered_job = match['number'] is not None and all(re.search(pattern, section, re.I) for pattern in
+            (r'\bescolaridade\b', r'\bremunera[cç][aã]o\s+inicial\b'))
+        if not vacancy and not numbered_job:
             continue
         # PDF columns often flatten into one line. Requirements must never become part
         # of the job title, even when the extractor removes the column separators.
-        title = _title_field(match[1])
+        title = _title_field(match['title'])
         specialty = re.search(r'(?im)(?:^\s*|\|\s*)(?:especialidade|[aá]rea)\s*[:–—-]\s*([^\n;]{1,500})', section)
         if specialty is not None:
             title += ' — ' + _title_field(specialty[1])
