@@ -80,6 +80,21 @@ class AdmissionAssertions:
                              'WHERE r.source_id=? AND r.record_key=?', (self.source, record['record_key'])).fetchone()
         return dict(row)
 
+    def test_grouped_and_prefixed_dated_headers_keep_canonical_identity(self):
+        self.prepare()
+        records = self.retain(
+            self.record('grouped', title='EDITAL Nº 1.077, DE 6 DE OUTUBRO DE 2026', excerpt='Concurso público para provimento de cargos.'),
+            self.record('plain', title='EDITAL Nº 1077/2026', excerpt='Concurso público para provimento de cargos.'),
+            self.record('prefixed', title='EDITAL XYZ Nº 1, DE 8 DE OUTUBRO DE 2026', excerpt='Concurso público para provimento de cargos.'))
+        workspaces = []
+        for record, expected in zip(records, ('1077/2026', '1077/2026', '1/2026'), strict=True):
+            self.assertEqual(admit_record(self.repo, self.job(record)).outcome, 'admitted')
+            workspace = self.workspace(record)
+            self.assertEqual(json.loads(workspace['payload'])['notice_id'], expected)
+            workspaces.append(workspace['id'])
+        self.assertEqual(workspaces[0], workspaces[1])
+        self.assertNotEqual(workspaces[0], workspaces[2])
+
     def test_generic_role_is_admitted_without_it_words_and_with_literal_identity(self):
         self.prepare()
         record, = self.retain(self.record())

@@ -26,10 +26,13 @@ def notice_identifier(document):
     header = ''.join(char for char in unicodedata.normalize('NFKD', pages[0]['text'].casefold())
                      if not unicodedata.combining(char))
     header = ' '.join(header.split())[:2500]
-    notice = re.search(r'\bedital\s*(?:[a-z]+(?:[-/][a-z]+)?\s+){0,7}(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', header)
+    prefix = r'\bedital\s*(?:[a-z]+(?:[-/][a-z]+)?\s+){0,7}(?:n[.oº° ]*)?'
+    number = r'(\d{1,3}(?:\.\d{3})+|\d+)'
+    notice = re.search(prefix + number + r'\s*/\s*((?:19|20)\d{2})\b', header)
     if notice is None:
-        notice = re.search(r'\bedital\s*(?:n[.oº° ]*)?(\d+),?\s+de\s+\d{1,2}\s+de\s+\w+\s+de\s+((?:19|20)\d{2})\b', header)
-    return '/'.join(notice.groups()) if notice else None
+        notice = re.search(prefix + number + r',?\s+de\s+\d{1,2}\s+de\s+\w+\s+de\s+((?:19|20)\d{2})\b', header)
+    # Brazilian thousands separators are spelling, not a different edital identity.
+    return notice[1].replace('.', '') + '/' + notice[2] if notice else None
 
 
 def governed_notice_ids(document):
