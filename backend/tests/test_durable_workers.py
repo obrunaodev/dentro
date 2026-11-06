@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from threading import Event
 from unittest.mock import patch
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 from app.collection import configured_targets
 from app.coverage_worker import check_source
@@ -300,3 +300,86 @@ class DurableWorkerTest(unittest.TestCase):
         current = SourceRegistry(self.repo).get(self.entry['id'])
         self.assertEqual(current['endpoint_verification']['error'], 'URLError')
         self.assertGreater(current['next_check_at'], int(time.time()))
+
+    def test_coverage_uses_configured_json_request_and_does_not_claim_coverage(self):
+        registry = SourceRegistry(self.repo)
+        entry = registry.get(self.entry['id'])
+        entry['definition'] = {**entry['definition'], 'adapter': 'json', 'config': {
+            'request': {'query': {'date': '{publication_date}'}}, 'date_partition': 'day',
+            'items_path': 'items', 'fields': {'title': 'title', 'url': 'url'}}}
+        registry.revise(entry, entry['revision'], 'fixture')
+        self.queue.enqueue('coverage', 'configured-health', {})
+        job = self.queue.claim(['coverage'])
+        def response(url, **kwargs):
+            if '?date=' not in url:
+                raise HTTPError(url, 400, 'missing date', {}, None)
+            return b'{"items": []}'
+        with patch('app.coverage_worker.fetch', side_effect=response), patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
+            result = check_source(self.repo, entry['id'], job)
+        self.assertEqual(result['status'], 'reachable')
+        current = registry.get(entry['id'])
+        self.assertFalse(current['endpoint_verification']['historical_coverage_verified'])
+        self.assertEqual(current['collection_status'], 'unvalidated')
+
+    def test_coverage_json_error_page_is_not_reachable(self):
+        registry = SourceRegistry(self.repo)
+        entry = registry.get(self.entry['id'])
+        entry['definition'] = {**entry['definition'], 'adapter': 'json', 'config': {
+            'items_path': 'items', 'fields': {'title': 'title', 'url': 'url'}}}
+        registry.revise(entry, entry['revision'], 'fixture')
+        self.queue.enqueue('coverage', 'json-error', {})
+        with patch('app.coverage_worker.fetch', return_value=b'<html><title>Error</title></html>'):
+            result = check_source(self.repo, entry['id'], self.queue.claim(['coverage']))
+        self.assertEqual(result['status'], 'unavailable')
+
+    def test_coverage_http_failures_remain_explicit_and_do_not_expose_urls(self):
+        registry = SourceRegistry(self.repo)
+        for code in (401, 403):
+            self.queue.enqueue('coverage', 'http-' + str(code), {})
+            error = HTTPError('https://publisher.example.org/?token=secret', code, 'secret', {}, None)
+            with patch('app.coverage_worker.fetch', side_effect=error):
+                check_source(self.repo, self.entry['id'], self.queue.claim(['coverage']))
+            receipt = registry.get(self.entry['id'])['endpoint_verification']
+            self.assertEqual(receipt['http_status'], code)
+            self.assertEqual(receipt['transport_status'], 'failed')
+            self.assertNotIn('secret', str(receipt))
+
+    def test_coverage_without_recipe_is_unconfigured_without_fetch(self):
+        registry = SourceRegistry(self.repo)
+        entry = registry.get(self.entry['id'])
+        entry['definition'] = None
+        registry.revise(entry, entry['revision'], 'fixture')
+        self.queue.enqueue('coverage', 'unconfigured', {})
+        with patch('app.coverage_worker.fetch', side_effect=AssertionError('unexpected request')):
+            result = check_source(self.repo, entry['id'], self.queue.claim(['coverage']))
+        self.assertEqual(result['status'], 'unconfigured')
+        self.assertEqual(registry.get(entry['id'])['endpoint_verification']['transport_status'], 'not_checked')
+
+    def test_coverage_rejects_http_200_error_title(self):
+        self.queue.enqueue('coverage', 'error-title', {})
+        with patch('app.coverage_worker.fetch', return_value=b'<html><title> 503 Service Unavailable </title></html>'):
+            result = check_source(self.repo, self.entry['id'], self.queue.claim(['coverage']))
+        self.assertEqual(result['status'], 'unavailable')
+        receipt = SourceRegistry(self.repo).get(self.entry['id'])['endpoint_verification']
+        self.assertEqual(receipt['transport_status'], 'reachable')
+        self.assertFalse(receipt['historical_coverage_verified'])
+
+    def test_coverage_timeout_remains_a_failure(self):
+        self.queue.enqueue('coverage', 'timeout', {})
+        with patch('app.coverage_worker.fetch', side_effect=TimeoutError('timeout')):
+            result = check_source(self.repo, self.entry['id'], self.queue.claim(['coverage']))
+        self.assertEqual(result['status'], 'unavailable')
+        self.assertEqual(SourceRegistry(self.repo).get(self.entry['id'])['endpoint_verification']['error'], 'TimeoutError')
+
+    def test_coverage_does_not_write_over_new_source_revision(self):
+        registry = SourceRegistry(self.repo)
+        self.queue.enqueue('coverage', 'revision', {})
+        def response(url, **kwargs):
+            changed = registry.get(self.entry['id'])
+            changed['label'] = 'Revised publisher'
+            registry.revise(changed, changed['revision'], 'fixture_update')
+            return b'<html><title>Official journal</title></html>'
+        with patch('app.coverage_worker.fetch', side_effect=response), patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': self.directory.name}):
+            with self.assertRaisesRegex(ValueError, 'Registry revision changed'):
+                check_source(self.repo, self.entry['id'], self.queue.claim(['coverage']))
+        self.assertEqual(registry.get(self.entry['id'])['label'], 'Revised publisher')
