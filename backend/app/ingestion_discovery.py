@@ -81,6 +81,11 @@ def _bind_observation(db, source, key, revision, observation_id, semantic):
 
 def _hierarchy_provenance(item):
     receipt = item.get('listing_evidence', {})
+    if 'directory_detail' in receipt:
+        detail = receipt['directory_detail']
+        return {'directory_detail': {key: detail.get(key) for key in ('url', 'sha256', 'reader')},
+                'directory_root_sha256': receipt.get('sha256'),
+                'directory_definition_hash': receipt.get('directory_definition_hash')}
     if 'hierarchy_ancestors' not in receipt:
         return None
     # An unchanged card under changed parent bytes needs a fresh context revision;

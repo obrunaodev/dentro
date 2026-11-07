@@ -1,5 +1,7 @@
 # C04 — directory handoff progress
 
+This report records the earlier partial implementation. See [the two-page handoff verification](ingestion-v2-c04-two-page.md) for the subsequent work and its current limitations.
+
 Starting commit: `9d855c1`. Work was performed in the isolated C04 worktree based on the C03 and C02 commits. No application image was built and no deployment, route activation, production write or schema migration was performed. The main worktree's unrelated drafts were not modified.
 
 ## Reproduction and implementation

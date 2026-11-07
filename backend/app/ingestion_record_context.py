@@ -34,6 +34,10 @@ def evidence_context(repo, source, key, revision):
         if row is None or row['revision'] != revision:
             raise RouteChanged('Record input was superseded')
         record = json.loads(row['payload'])
+        if 'directory_detail' in record.get('listing_evidence', {}):
+            from .ingestion_directory_detail import directory_snapshot_current
+            if not directory_snapshot_current(db, record, source, registry_id):
+                raise RouteChanged('Directory snapshot is no longer current')
         from .ingestion_hierarchy_context import hierarchy_references, require_hierarchy_pages
         hierarchy_pages = hierarchy_references(record)
         require_hierarchy_pages(db, source, reader['reader_revision'], hierarchy_pages)
@@ -84,6 +88,10 @@ def _verify_act(db, source, record, reader, definition):
 def require_record_context(db, context):
     """Recheck publisher and reader ownership in the transaction applying record decisions."""
     publisher = require_authority(db, context['registry_id'])
+    if 'directory_detail' in context['record'].get('listing_evidence', {}):
+        from .ingestion_directory_detail import directory_snapshot_current
+        if not directory_snapshot_current(db, context['record'], context['source_id'], context['registry_id'], lock=True):
+            raise RouteChanged('Directory snapshot changed before commit')
     from .ingestion_hierarchy_context import hierarchy_references, require_hierarchy_pages
     require_hierarchy_pages(db, context['source_id'], context['reader_revision'], hierarchy_references(context['record']))
     if (publisher.get('authority_evidence', {}).get('method') == 'archived_institution_concurso_link'

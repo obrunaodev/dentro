@@ -78,6 +78,21 @@ class InstitutionInventoryTest(unittest.TestCase):
         self.assertEqual(directory_entries(body, definition), [
             {'url': 'https://agency.gov.br', 'label': 'Agency', 'branch': 'executive'}])
 
+    def test_directory_uses_declared_encoding_for_institution_identity(self):
+        definition = {'url': 'https://directory.gov.br', 'entry_tag': 'h3', 'branch': 'executive',
+                      'exclude_labels': '^$'}
+        body = '<meta charset="windows-1252"><h3><a href="/agency">Instituição Pública</a></h3>'.encode('cp1252')
+        self.assertEqual(directory_entries(body, definition)[0]['label'], 'Instituição Pública')
+
+    def test_body_directory_does_not_treat_navigation_or_footer_as_entries(self):
+        definition = {'url': 'https://directory.gov.br', 'entry_tag': 'body', 'branch': 'judiciary',
+                      'exclude_labels': '^$'}
+        body = (b'<body><nav><a href="/unrelated">Other</a></nav>'
+                b'<main><a href="/court">Court</a></main>'
+                b'<footer><a href="/footer">Footer</a></footer></body>')
+        self.assertEqual(directory_entries(body, definition), [
+            {'url': 'https://directory.gov.br/court', 'label': 'Court', 'branch': 'judiciary'}])
+
     def test_concurso_archives_keep_official_site_boundary(self):
         parent = {'id': 'institution', 'url': 'https://official.gov.br', 'jurisdiction': 'state',
                   'branch': 'legislative', 'geography': {'jurisdiction': 'state', 'state': 'AA', 'municipality_id': None}}

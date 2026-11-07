@@ -41,12 +41,18 @@ def discover_target(repo, target_id, lease):
             from .ingestion_directory_handoff import request_directory_reader
             from .ingestion_routes import RouteChanged
             try:
-                result = request_directory_reader(repo, definition, target, lease)
+                if definition.get('detail_pages') is True and 'detail_reader' in definition:
+                    from .ingestion_directory_two_page import scan_directory_details
+                    return scan_directory_details(repo, target_id, definition, target, policy, lease, stored.get('result'))
+                else:
+                    result = request_directory_reader(repo, definition, target, lease)
             except (RouteChanged, ValueError) as error:
                 result = {'handoff_state': 'blocked', 'reason': str(error)[:300], 'complete': False}
                 targets.record(target_id, 'blocked', result, int(time.time()) + policy['failure_retry_seconds'], lease)
                 return result
-            targets.record(target_id, 'unresolved', result, int(time.time()) + policy['review_retry_seconds'], lease)
+            blocked = result.get('handoff_state') == 'blocked'
+            delay = policy['failure_retry_seconds'] if blocked else 60 if result.get('pending_detail_urls') else policy['review_retry_seconds']
+            targets.record(target_id, 'blocked' if blocked else 'unresolved', result, int(time.time()) + delay, lease)
             return result
         from .institution_inventory import discover_directory
         result = discover_directory(repo, target, policy, lease, stored.get('result'))

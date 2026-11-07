@@ -2,6 +2,7 @@
 import json
 import time
 import uuid
+from contextlib import nullcontext
 
 from .job_queue import verify_lease
 
@@ -30,13 +31,15 @@ class DiscoveryRegistry:
                 WHERE next_check_at<=?
                 ORDER BY CASE WHEN {kind}='directory' THEN 0 ELSE 1 END,next_check_at,updated_at,id LIMIT ?''', (now, limit))]
 
-    def record(self, target_id, status, result, next_check_at, lease):
-        """Fence an attempt's evidence and retry date with the executing job lease."""
+    def record(self, target_id, status, result, next_check_at, lease, transaction=None):
+        """Fence an attempt's evidence and retry date, optionally in the caller's transaction."""
         if status not in ('unresolved', 'needs_review', 'blocked', 'source_known') or not isinstance(result, dict):
             raise ValueError('Invalid discovery result')
         if type(next_check_at) is not int or next_check_at < 0:
             raise ValueError('Invalid discovery retry date')
-        with self.repo.connection() as db:
+        if transaction is not None and not callable(getattr(transaction, 'execute', None)):
+            raise ValueError('Invalid discovery transaction')
+        with (self.repo.connection() if transaction is None else nullcontext(transaction)) as db:
             verify_lease(db, lease)
             row = db.execute('''UPDATE discovery_targets SET status=?,result=?,next_check_at=?,
                 attempts=attempts+1,updated_at=? WHERE id=? RETURNING id''',

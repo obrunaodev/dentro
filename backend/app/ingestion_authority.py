@@ -33,6 +33,14 @@ def _archived_record(record, definition):
     if len(matches) != 1:
         raise ValueError('Authority record is absent or ambiguous in its archived listing')
     actual = matches[0]
+    if 'directory_detail' in receipt:
+        if sum(row.get('url') == actual.get('url') for row in rows) != 1:
+            raise ValueError('Directory detail URL is claimed by multiple listing rows')
+        identifier(receipt.get('directory_target_id'))
+        if receipt.get('directory_definition_hash') != identity({'definition': definition}):
+            raise ValueError('Directory reader changed since the two-page evidence was retained')
+        from .ingestion_directory_detail import derive_directory_detail
+        actual = derive_directory_detail(actual, receipt['directory_detail'], definition)
     if record.get('html_decoding') is None:
         # Pre-policy UTF-8 records remain replayable without inventing historical transport evidence.
         actual.pop('html_decoding', None)
@@ -96,6 +104,11 @@ def _commit_directory_approval(repo, registry, candidate, revision, parent, reco
         require_authority(db, parent['id'])
         if rows[parent['id']]['revision'] != parent['revision'] or rows[candidate['id']]['revision'] != revision:
             raise ValueError('Authority evidence changed before approval')
+        if 'directory_detail' in receipt:
+            from .ingestion_directory_detail import directory_snapshot_current
+            from .ingestion_routes import RouteChanged
+            if not directory_snapshot_current(db, {**record, 'listing_evidence': receipt}, record_source, parent['id'], lock=True):
+                raise RouteChanged('Directory snapshot changed before authority approval')
         latest = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?' + suffix,
                             (record_source, record['record_key'])).fetchone()
         if latest is None or latest['revision'] != record_revision:
@@ -135,6 +148,8 @@ def require_authority(db, source_id):
         keys = sorted(chain)
         db.execute('SELECT id FROM registry_sources WHERE id IN (' + ','.join('?' for _ in keys)
                    + ') ORDER BY id FOR SHARE', tuple(keys)).fetchall()
+        if _authority_chain(db, source_id, lock_snapshot=True) != chain:
+            raise RouteChanged('Publisher authority changed while acquiring its snapshot locks')
         records = set()
         for key in keys:
             entry = json.loads(db.execute('SELECT payload FROM registry_sources WHERE id=?', (key,)).fetchone()['payload'])
@@ -143,7 +158,7 @@ def require_authority(db, source_id):
                 records.add((proof['record_source_id'], proof['record_key']))
         for key in sorted(records):
             db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=? FOR SHARE', key).fetchone()
-    current = _authority_chain(db, source_id)
+    current = _authority_chain(db, source_id, lock_snapshot=hasattr(db, 'raw'))
     if current != chain:
         raise RouteChanged('Publisher authority changed while acquiring its locks')
     row = db.execute('SELECT payload FROM registry_sources WHERE id=?', (source_id,)).fetchone()
@@ -176,7 +191,7 @@ def _review_is_current(entry, review):
             and review.get('verified_scope') == publisher_scope(entry))
 
 
-def _authority_chain(db, source_id):
+def _authority_chain(db, source_id, lock_snapshot=False):
     chain = {}
     while source_id not in chain and len(chain) < 16:
         row = db.execute('SELECT payload,authority_status,revision FROM registry_sources WHERE id=?', (source_id,)).fetchone()
@@ -203,17 +218,35 @@ def _authority_chain(db, source_id):
                 or any(proof['scope'].get(key) != entry['geography'][key] for key in ('state', 'municipality_id'))
                 or not isinstance(proof.get('parent_source_id'), str)):
             return None
-        record = db.execute('SELECT payload FROM discovery_records WHERE source_id=? AND record_key=?',
+        record = db.execute('SELECT revision,payload FROM discovery_records WHERE source_id=? AND record_key=?',
                             (proof.get('record_source_id'), proof.get('record_key'))).fetchone()
         if record is None:
             return None
+        receipt = proof.get('receipt')
+        if isinstance(receipt, dict) and 'directory_detail' in receipt and record['revision'] != proof.get('record_revision'):
+            return None
         actual = json.loads(record['payload'])
+        actual_receipt = actual.get('listing_evidence')
+        actual_detail = isinstance(actual_receipt, dict) and 'directory_detail' in actual_receipt
+        proof_detail = isinstance(receipt, dict) and 'directory_detail' in receipt
+        if actual_detail != proof_detail or actual_detail and actual_receipt != receipt:
+            return None
         if actual.get('url') != proof['literal_link'] or actual.get('authority_claim') != proof['scope']:
             return None
         parent = db.execute('SELECT payload,authority_status FROM registry_sources WHERE id=?', (proof['parent_source_id'],)).fetchone()
         if (parent is None or _authority_fingerprint({**json.loads(parent['payload']), 'authority_status': parent['authority_status']})
                 != proof.get('parent_authority_fingerprint')):
             return None
+        if isinstance(receipt, dict) and 'directory_detail' in receipt:
+            try:
+                current_definition = qualified_definition(json.loads(parent['payload']))
+            except ValueError:
+                return None
+            if receipt.get('directory_definition_hash') != identity({'definition': current_definition}):
+                return None
+            from .ingestion_directory_detail import directory_snapshot_current
+            if not directory_snapshot_current(db, actual, proof['record_source_id'], proof['parent_source_id'], lock=lock_snapshot):
+                return None
         source_id = proof['parent_source_id']
     return None
 
