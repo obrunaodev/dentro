@@ -28,6 +28,13 @@ def acquire_institution_listing(entry, body, policy, result, fetch):
     limit = min(policy['max_pages'], 3)
     deadline = time.monotonic() + min(60, policy['request_timeout_seconds'] * limit)
     try:
+        from .ingestion_institution_cards import acquire_card_listing
+        card_reader = acquire_card_listing(entry, body, policy, result, fetch, deadline)
+        if card_reader is not None:
+            definition, receipt, detail_sample = card_reader
+            completed = _complete(entry, definition, [receipt], result, False, 'institution_card_sample_incomplete')
+            result['listing_acquisition']['detail_sample'] = detail_sample
+            return completed
         url, body, requested = _listing_entry(entry, body, policy, result, fetch, deadline)
         definition = _definition(entry, url, body)
         pages, seen = [], set()
@@ -136,7 +143,7 @@ def _page_rows(body, definition, url):
 
 
 def _qualified_rows(rows):
-    if not 1 <= len(rows) <= 200 or any(not re.search(r'\b(?:concurso(?: publico)?|processo seletivo|edital)\b', normalized(row['title'])) for row in rows):
+    if not 1 <= len(rows) <= 200 or any(not re.search(r'\b(?:concurso(?: publico)?|processo seletivo|edital|estagio|bolsista|selecao)\b', normalized(row['title'])) for row in rows):
         raise ValueError('institution_listing_rows_not_confirmed')
 
 
@@ -181,13 +188,15 @@ def _receipt(url, body, rows, metadata, requested):
     return {'url': url, 'requested_url': requested, **_transport(body), 'sha256': hashlib.sha256(body).hexdigest(),
         'archive_key': archive_response('validation_pages', body, hashlib.sha256(body).hexdigest()),
         'raw_rows': len(rows), 'next_url': metadata['next_url'], 'exhaustion': metadata['exhaustion'],
-        'records': [{key: row[key] for key in ('record_key', 'title', 'url', 'published_at', 'original_published_at', 'excerpt', 'field_evidence')} for row in rows]}
+        'records': [{key: row[key] for key in ('record_key', 'title', 'url', 'institution', 'published_at', 'original_published_at', 'excerpt', 'field_evidence')} for row in rows]}
 
 
 def _complete(entry, definition, pages, result, complete, reason='institution_listing_structure_verified'):
     for receipt in pages:
         from collectors.archive import read_public_archive
+        from collectors.html_encoding import restore_html_body
         _, body = read_public_archive(receipt['archive_key'], receipt['sha256'], LIMIT)
+        body = restore_html_body(body, receipt)
         rows, metadata = _page_rows(body, definition, receipt['url'])
         receipt.update(exhaustion=metadata['exhaustion'])
     if complete and pages[-1]['exhaustion'] != 'explicit_end':

@@ -35,6 +35,12 @@ def admission_decision(context):
         return {'action': 'listing', 'reason': 'listing_navigation_only'}
     if 'unit_locator' in record and not record.get('boundary_evidence', {}).get('confirmed'):
         return {'action': 'inspect', 'reason': 'act_boundary_unconfirmed'}
+    if re.match(r'^(?:edital (?:de )?)?(?:processo seletivo (?:de )?)?estagio\b', title):
+        return {'action': 'exclude', 'reason': 'internship_selection'}
+    if re.match(r'^(?:edital (?:de )?)?processo seletivo\b.*\b(?:professor substituto|professor visitante|contratacao temporaria)\b', title):
+        return {'action': 'exclude', 'reason': 'temporary_selection'}
+    if re.match(r'^(?:edital (?:de )?)?(?:processo seletivo (?:de )?)?bolsista\b', title):
+        return {'action': 'exclude', 'reason': 'scholarship_selection'}
     if re.match(r'^(?:edital (?:de )?)?(?:processo seletivo simplificado|estagio|licitacao|pregao|fomento)\b', title):
         return {'action': 'exclude', 'reason': 'unsupported_selection_kind'}
     if definition['config'].get('record_reader', {}).get('mode') in ('institution_hierarchy', 'institution_sections', 'institution_menu'):
