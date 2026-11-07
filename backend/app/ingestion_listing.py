@@ -193,6 +193,15 @@ def _commit_page(repo, job, pinned, target, result, started):
         # Retain the old evidence if another force request arrived; it cannot satisfy that newer generation.
         if desired['reader_revision'] != target['reader_revision'] or desired['definition'] != target['definition']:
             raise RouteChanged('Listing reader changed before page commit')
+        if batch.get('requested_window') and batch.get('listing_complete') is True:
+            from .ingestion_registry import audit_listing_identities
+            reason = audit_listing_identities(db, {**result, 'source': current['source_id']})
+            if reason:
+                batch.update(blocked=reason, failure=reason, listing_complete=False,
+                             next_cursor=batch['pages'][0]['request_cursor'])
+                batch['pages'][0]['next_cursor'] = batch['next_cursor']
+                result.update(status='partial', sweep_complete=False,
+                              limitation='Listing identity reconciliation did not prove completion.')
         summary = {key: value for key, value in result.items() if key != 'observations'}
         summary.update(collection_mode='ingestion_v2', source=job['payload']['source_id'],
                        observations_count=len(observations), refresh_generation=pinned['cycle_generation'])
@@ -233,8 +242,8 @@ def request_record_admission(db, repo, source, key, revision, fence, lane):
 
 def _finish_page(db, job, current, pinned, target, batch, result, started):
     changed = current['desired_generation'] > pinned['cycle_generation']
-    failed = result['status'] == 'failed' or batch.get('failure') is not None
     blocked = batch.get('blocked') is not None
+    failed = result['status'] == 'failed' or batch.get('failure') is not None and not blocked
     following = batch.get('next_cursor')
     finished = not failed and not blocked and following is None and batch.get('listing_complete') is True
     if following is None and not finished and not failed:
@@ -249,6 +258,10 @@ def _finish_page(db, job, current, pinned, target, batch, result, started):
     hierarchy_terminal = (target['definition']['config'].get('record_reader', {}).get('mode') == 'institution_hierarchy'
                           and blocked and following is not None)
     cursor = None if promote or finished else encode(following) if hierarchy_terminal else pinned['cursor'] if failed or blocked else encode(following)
+    if blocked and reason == 'pagination_history_missing' and pinned['cursor'] is not None and not promote:
+        # Old cursors have no count proof; replay the same frozen window, retaining prior records.
+        payload['pagination_replay'] = {'previous_page': json.loads(pinned['cursor'])['page'], 'started_at': started}
+        state, reason, cursor = 'ready', 'pagination_history_replay', None
     if state == 'blocked' and current['lane'] == 'current':
         payload['blocked_recheck_after'] = (_timestamp(started) + timedelta(days=1)).isoformat()
     if promote:

@@ -1,0 +1,400 @@
+{
+  "scope": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/",
+  "checked_at": "2026-11-07T17:34:52.729181+00:00",
+  "complete": true,
+  "limit_pages": 60,
+  "limit_seconds": 120,
+  "pages": [
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=1",
+      "sha256": "f8c7d4ee99edf0cc1f1c4f6df7ebe59fb7b940691359f8bbace3f084b6e7cca0",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=2",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=2",
+      "sha256": "b474f2d0089c86d41254718db85567d07037a1072b5ced5c46b567d96b6b695d",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=3",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=3",
+      "sha256": "c83da27a8729d98e8e2dfdddc2cc02e17ec4a858829a9953dc84423da78b273e",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=4",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=4",
+      "sha256": "27f40bd1c5e8616c45f049eaa1a2616dd8a50e671c2f93fdf5bb3ef4ade028e1",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=5",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=5",
+      "sha256": "9059ce33fe0d197b3234f3042211ab02b613c03d7cea165881fff83cbea40927",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=6",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=6",
+      "sha256": "4c36df6d5ea60d2ddd90c14a2ee14cf78a503a1cb69e1f484521969b08911d6c",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=7",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=7",
+      "sha256": "b141f7a26d4975b2f9183cf0c99d4e6f451dac4b49b7006a9207d7dcd0530cbc",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=8",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=8",
+      "sha256": "9a21c1b75d955aada435e25b55d6d0496c68d36ff8ac94e75a84878fdeaa3de3",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=9",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=9",
+      "sha256": "3b10e4a5f81bf83045ee4c29e344bedcf9ee21e7e13811a9a545d437d0ebf1b7",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=10",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=10",
+      "sha256": "1d62a7a6052b88a20e7749163d4e6ba040ba72bcad6c9c015d46aa4bfc3cd2bd",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=11",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=11",
+      "sha256": "fffc71c824fc374da849e9a87acb6894476a86a17a59d63d1922d47e34aed9b8",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=12",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=12",
+      "sha256": "b94fbfb33dc5f7359f7437ed2d82d8eb56e26b9b13d11038bc07090d459795d6",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=13",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=13",
+      "sha256": "7d33954445ab02ba22a5d8562cd4990a523d6aa7797660abd9b3d7c1a603b7dc",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=14",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=14",
+      "sha256": "87c2f3bf633a611b2d3b63ca321d5248ce4f4733fd4218527c7e2567902b7548",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=15",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=15",
+      "sha256": "45c2dcff1a19be14e00513da4cf8582fa5bbb1244f49327eb56c999552cf7423",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=16",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=16",
+      "sha256": "fde07786278f18b5e5699a15209437f7758a6aa76c320ff6d258a57a0c8412c8",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=17",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=17",
+      "sha256": "3500719821f798179994c47738a9d2f1d9a08174d5f3f4551382379c5214e637",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=18",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=18",
+      "sha256": "c3a3a28655b4bf150281ae5c2cd3d4793bd5ee9969081caba09c2d069242372f",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=19",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=19",
+      "sha256": "410667f291785dfbd650f94a643635fccf35736effb34eeadfe97bc09ae66d93",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=20",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=20",
+      "sha256": "5db5621d85998bd668186f79b99eb85395334e55f2c9ed00e8c22781de40cd34",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=21",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=21",
+      "sha256": "7bd597cd20f6558d8b3fc8734252f658710f94f481484bd62dd922dd00fd4f32",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=22",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=22",
+      "sha256": "6a99b6111ce27a882ad65a8fa4e96010240c1eaa2b7bb5b582eb5e68c9411f7c",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=23",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=23",
+      "sha256": "1e22cfbdb3c41ce00392d92529c0cce4835ded9a23dda5da655e55f4cdacde00",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=24",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=24",
+      "sha256": "fde3e190e6e6d1c351a17a11b64af3238f520f818cc12040af0c13b0e0a7c0d4",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=25",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=25",
+      "sha256": "eae61af0a33fc60e9b6f81410469cacbaf0ff586ac898df07ed6634c31ad62aa",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=26",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=26",
+      "sha256": "6cc281ff6cb74df656aa1ef0c78f3b6828bd4ee4cc56464fe35f0831704bac84",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=27",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=27",
+      "sha256": "113ea2f7c1b4f51c204e9f24971f651dcd503ec91a56acc11c5de4dd6b6106de",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=28",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=28",
+      "sha256": "c075d2c67ab351ac019bc55457584a4c37b013a63670f7fc784863ed89f6b129",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=29",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=29",
+      "sha256": "e94fff582a551030b21946d160b1012e92ee083083b5c60cd414cc5ecb6561f8",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=30",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=30",
+      "sha256": "b578abf7c779bd38236cd85d38e5fb6a6f9fe62c6e942cb97c45f850275ec291",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=31",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=31",
+      "sha256": "cf2711119ba27fb12fdc2e76cb9f093b1c53dc13ac98cea0ecf363383b8b91b1",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=32",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=32",
+      "sha256": "5f5ea523edbe770d1521f42d07e2f3ea471408db19cfe2c5d383f11d6dc0303f",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=33",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=33",
+      "sha256": "c340adf0f7f4681e1e7fc7c884bff6930b9af413a3feb60f8e5b03f34a9d0e8a",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=34",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=34",
+      "sha256": "e7ae0d46c68103f6d72bcae2695e8a13178689da13be97efdae9adbc788e98d1",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=35",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=35",
+      "sha256": "1d027b5aa388f837ac359b3225e4c7f62af3b88d7b5709e6ce7718169873d703",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=36",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=36",
+      "sha256": "f63fe935e0b50fc169bcb839b8972257c0d415968c3a2055bd377e444acb8e07",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=37",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=37",
+      "sha256": "2c4c67790e0f7095aab41ecd739f49c3ab3bedb236e3f4342e2abe657b2c40d6",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=38",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=38",
+      "sha256": "52b739f42523dc1730236dfd158cb29aea4f83bbe385bdc29cac2abcd8b435e1",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=39",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=39",
+      "sha256": "39256e6e68b9ef42aefbcdcd7671fc11e3de0820c3032d83960704533100e9c3",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=40",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=40",
+      "sha256": "2466a55c1630a9cb042d969f84d87fe01d76c253e093b3e514be7888323e3b8e",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=41",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=41",
+      "sha256": "a32c29653a5cecf7fd0827c8e348a3bfd48d634fd783ebc9ce9b12268147b9b9",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=42",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=42",
+      "sha256": "d89234ea5f027f55bd6cdcf61644be13d2d1a926da0d1523870b4ee79da0c647",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=43",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=43",
+      "sha256": "af8c8ee69bc1388548aa28223ae50b719bfb3d4c3ba198bd90cddd85aa302e5f",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=44",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=44",
+      "sha256": "d735fecf3aba94424e9034c448439afd812fcb5a0489e594e7657a422446718f",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=45",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=45",
+      "sha256": "5060194d439a105bf88bd1dd2f5ecae3dc2f4cebb7c0d331ab9f2fda24fdd6f2",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=46",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=46",
+      "sha256": "9cf2c4b96dd357aecdc2554a3a816edd5c924e30f7f4996c450a04415c2b6e31",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=47",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=47",
+      "sha256": "602142e84bcac7178d37807010e25f6dfed6758f5e29c5619097f940ff027d70",
+      "raw_rows": 5,
+      "total": 236,
+      "next_url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=48",
+      "exhaustion": "unknown"
+    },
+    {
+      "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/?pagina=48",
+      "sha256": "0ef7d666e755d3c73ca982e4eeb9bca78e3bb37dcee75814f60dd27441edd9b3",
+      "raw_rows": 1,
+      "total": 236,
+      "next_url": null,
+      "exhaustion": "explicit_end"
+    }
+  ],
+  "rows": 236,
+  "distinct_records": 236,
+  "observed_date_bounds": {
+    "from_date": "2022-07-06",
+    "to_date": "2026-10-27"
+  },
+  "elapsed_seconds": 30.68
+}

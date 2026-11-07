@@ -182,6 +182,56 @@ def _cursor_key(cursor):
         if key not in ('source', 'listing_cache', 'previous_page_sha256')})
 
 
+def audit_listing_identities(db, run):
+    """Check the exact completed page chain for repeated or unprovable identities."""
+    batch = run.get('search_batch', {})
+    if batch.get('listing_complete') is not True or batch.get('blocked'):
+        return None
+    if len(batch.get('pages', [])) != 1:
+        return 'pagination_identity_chain_unproven'
+    page = batch['pages'][0]
+    definition = run['source_definition']
+    reader = reader_status(db, identifier(run['source']))
+    if reader['channel_id'] is None:
+        return 'pagination_history_missing'
+    scope = identity({'geography': definition['geography'], 'context': definition.get('research_context', {})})
+    window = encode(batch['requested_window'])
+    keys = (reader['channel_id'], reader['reader_revision'], scope, window)
+    first = {'start_date': batch['requested_window']['from_date'], 'end_date': batch['requested_window']['to_date'],
+             'page': definition['config'].get('pagination', {}).get('start', 1)}
+    if definition['config'].get('date_partition') == 'day':
+        first['publication_date'] = first['start_date']
+    current, target = _cursor_key(first), _cursor_key(page['request_cursor'])
+    visited, identities = set(), set()
+    while current != target:
+        if current in visited or len(visited) >= 1000:
+            return 'pagination_identity_chain_unproven'
+        visited.add(current)
+        row = db.execute('''SELECT next_key,state,payload FROM ingestion_coverage_pages WHERE
+            channel_id=? AND reader_revision=? AND scope_hash=? AND window_key=? AND cursor_key=?''',
+            (*keys, current)).fetchone()
+        if row is None or row['state'] != 'complete' or row['next_key'] is None:
+            return 'pagination_history_missing'
+        reason = _include_listing_identities(json.loads(row['payload']), identities)
+        if reason:
+            return reason
+        current = row['next_key']
+    return _include_listing_identities(page, identities)
+
+
+def _include_listing_identities(page, identities):
+    keys = page.get('record_keys')
+    if (not isinstance(keys, list) or any(not isinstance(key, str) for key in keys)
+            or type(page.get('identity_rows')) is not int):
+        return 'pagination_history_missing'
+    if page['identity_rows'] != len(keys) or len(set(keys)) != len(keys) or identities.intersection(keys):
+        return 'publisher_duplicate_records'
+    if len(identities) + len(keys) > 100000:
+        return 'pagination_identity_budget_exhausted'
+    identities.update(keys)
+    return None
+
+
 def _coverage_chain(db, keys, current):
     seen = set()
     while current is not None and len(seen) < 5000:

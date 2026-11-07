@@ -88,7 +88,14 @@ class InstitutionAcquisitionAssertions:
                 job = self.queue.claim(['ingestion_listing'])
                 if job is None:
                     break
-                self.assertIn(process_job(self.repo, self.queue, job, self.snapshot), ('ready', 'idle'))
+                outcome = process_job(self.repo, self.queue, job, self.snapshot)
+                self.assertIn(outcome, ('ready', 'idle', 'blocked'))
+                if outcome == 'blocked':
+                    with self.repo.connection() as db:
+                        row = db.execute('SELECT reason FROM ingestion_listing_requests WHERE source_id=? AND lane=?',
+                                         (source['id'], job['payload']['lane'])).fetchone()
+                    self.assertEqual(row['reason'], 'pagination_unproven')
+                    break
             else:
                 self.fail('Acquired fixture exceeded its finite listing turns')
         return source, requested

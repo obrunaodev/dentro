@@ -251,22 +251,23 @@ def _next_page(source, cursor, metadata):
         return None
     start, step = config.get('start', 1), config.get('step', 1)
     total = metadata.get('total')
-    preceding = (cursor['page'] - start) // step * config.get('page_size', metadata['count'])
+    preceding = metadata.get('preceding_rows') if 'record_mapping' in source['config'] else (cursor['page'] - start) // step * config.get('page_size', metadata['count'])
     if 'record_mapping' in source['config'] and metadata['exhaustion'] == 'explicit_end':
-        if total is not None and preceding + metadata['count'] != total:
+        if total is not None and preceding is not None and preceding + metadata['count'] != total:
             raise ValueError('Terminal page does not reconcile with the advertised total')
         return None
     if 'next_path' in config:
-        if total is not None and preceding + metadata['count'] < total:
+        if total is not None and preceding is not None and preceding + metadata['count'] < total:
             raise ValueError('Publisher omitted continuation before the advertised total')
         return None
     if not metadata['count']:
-        if total is not None and total > preceding:
+        if total is not None and preceding is not None and total > preceding:
             raise ValueError('Publisher returned an empty page before the advertised total')
         return None
     if total is not None:
-        consumed = ((cursor['page'] - start) // step + 1) * config.get('page_size', metadata['count'])
-        if consumed >= total:
+        consumed = (None if preceding is None else preceding + metadata['count']) if 'record_mapping' in source['config'] else (
+            (cursor['page'] - start) // step + 1) * config.get('page_size', metadata['count'])
+        if consumed is not None and consumed >= total:
             return None
     elif metadata['count'] < config.get('page_size', metadata['count']):
         return None
@@ -351,21 +352,30 @@ def _listing(source, result, cursor, page_limit):
             url, body, parsed, metadata = _listing_page(source, current)
             digest = hashlib.sha256(body).hexdigest()
             key = archive_response(source['id'], body, digest)
-            if digest == current.get('previous_page_sha256'):
+            if digest == current.get('previous_page_sha256') and not any(name in source['config'] for name in ('record_reader', 'record_mapping')):
                 raise ValueError('Publisher repeated the preceding page')
             blocked = None
             typed = any(name in source['config'] for name in ('record_reader', 'record_mapping'))
-            following = _next_cursor(source, current, metadata, parsed)
+            progress = None
             if typed:
-                pagination = source['config'].get('pagination', {})
-                preceding = ((current['page'] - pagination.get('start', 1)) // pagination.get('step', 1)
-                             * pagination.get('page_size', metadata['count']))
-                if metadata.get('total') is not None and preceding + metadata['count'] == metadata['total']:
+                from .pagination_evidence import advance_evidence
+                progress, blocked = advance_evidence(source, current, metadata, digest, url, parsed)
+                total, consumed_rows = metadata.get('total'), progress['rows']
+                if (total is not None and consumed_rows is not None and
+                        (consumed_rows > total or metadata['exhaustion'] == 'explicit_end' and consumed_rows != total
+                         or metadata.get('next_url') and consumed_rows >= total)):
+                    blocked = blocked or 'publisher_total_mismatch'
+            following = None if blocked else _next_cursor(source, current, metadata, parsed)
+            if typed:
+                preceding = metadata['preceding_rows']
+                if metadata.get('total') is not None and preceding is not None and preceding + metadata['count'] == metadata['total']:
                     metadata['exhaustion'] = 'reconciled_total'
                 partition_ended = following is None or following.get('publication_date') != current.get('publication_date')
                 if (not metadata.get('next_url') and (source['adapter'] != 'json' or partition_ended)
                         and metadata['exhaustion'] not in ('explicit_end', 'reconciled_total')):
-                    blocked = 'pagination_unproven'
+                    blocked = blocked or 'pagination_unproven'
+                if preceding is None:
+                    blocked = blocked or 'pagination_history_missing'
                 if current.get('publication_date') and any(item['published_at'] is not None
                         and item['published_at'] != current['publication_date'] for item in parsed):
                     blocked = 'publisher_date_filter_mismatch'
@@ -373,6 +383,8 @@ def _listing(source, result, cursor, page_limit):
                 following = {key: value for key, value in current.items() if key != 'previous_page_sha256'}
             if not blocked and following is not None and following.get('publication_date') == current.get('publication_date'):
                 following['previous_page_sha256'] = digest
+            if not blocked and following is not None and progress is not None:
+                following['pagination_evidence'] = progress
         except (HTTPError, URLError, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
             if isinstance(exc, HTTPError):
                 exc.close()
@@ -408,6 +420,11 @@ def _listing(source, result, cursor, page_limit):
         if typed:
             pages[-1]['exhaustion'] = metadata['exhaustion']
             pages[-1]['raw_rows'] = metadata['raw_rows']
+            pages[-1]['excluded_rows'] = metadata.get('excluded_rows', 0)
+            pages[-1]['identity_rows'] = (len(parsed) if source['adapter'] == 'spreadsheet' else
+                                          metadata['raw_rows'] - metadata.get('excluded_rows', 0))
+            pages[-1]['record_keys'] = [item['record_key'] for item in parsed]
+            pages[-1]['pagination_evidence'] = progress
             pages[-1]['unresolved_rows'] = metadata['unresolved_rows']
             if 'menu_receipt' in metadata:
                 pages[-1]['menu_receipt'] = metadata['menu_receipt']
@@ -453,9 +470,10 @@ def _listing(source, result, cursor, page_limit):
                               'end_date': cursor['end_date'], 'failure': failure, 'listing_checked_at': result['checked_at']}
     if any(name in source['config'] for name in ('record_reader', 'record_mapping')):
         dates = sorted(item['published_at'] for item in observations if item['published_at'] is not None)
-        result['search_batch'].update(blocked=failure if failure in ('pagination_unproven', 'publisher_date_filter_mismatch') else None,
+        bounds = pages[-1].get('pagination_evidence', {}).get('bounds') if pages else None
+        result['search_batch'].update(blocked=failure if failure in ('pagination_unproven', 'pagination_history_missing', 'publisher_date_filter_mismatch', 'publisher_pagination_cycle', 'publisher_total_changed', 'publisher_total_mismatch', 'pagination_evidence_budget_exhausted') else None,
             requested_window={'from_date': cursor['start_date'], 'to_date': cursor['end_date']},
-            observed_date_bounds={'from_date': dates[0], 'to_date': dates[-1]} if dates else None,
+            observed_date_bounds=bounds or ({'from_date': dates[0], 'to_date': dates[-1]} if dates else None),
             historical_coverage_verified=False)
         if source['config'].get('record_reader', {}).get('mode') == 'institution_sections' and result['search_batch']['blocked']:
             result['search_batch']['failure'] = None

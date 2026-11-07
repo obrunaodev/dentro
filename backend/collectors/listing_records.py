@@ -102,8 +102,17 @@ def validate_record_reader(config):
     if isinstance(config, dict) and config.get('mode') == 'institution_menu':
         from .institution_menus import validate_menu_reader
         return validate_menu_reader(config)
-    if not isinstance(config, dict) or set(config) - {'record', 'fields', 'link', 'self_link', 'id_attribute', 'kind', 'end', 'end_text', 'empty'}:
+    if not isinstance(config, dict) or set(config) - {'record', 'fields', 'link', 'self_link', 'id_attribute', 'kind', 'end', 'end_text', 'empty', 'pagination_scope', 'pagination_next', 'pagination_end', 'pagination_total', 'pagination_total_label'}:
         raise ValueError('Invalid record reader configuration')
+    if ('pagination_scope' in config) != ('pagination_next' in config):
+        raise ValueError('Pagination requires a scope and a next-link selector')
+    if 'pagination_end' in config and 'pagination_scope' not in config:
+        raise ValueError('Pagination terminal evidence requires a scope')
+    if ('pagination_total' in config) != ('pagination_total_label' in config):
+        raise ValueError('Pagination total requires its literal label')
+    if 'pagination_total_label' in config and (not isinstance(config['pagination_total_label'], str)
+            or not config['pagination_total_label'].strip() or len(config['pagination_total_label']) > 200):
+        raise ValueError('Invalid pagination total label')
     if 'end_text' in config and ('end' not in config or not isinstance(config['end_text'], str)
             or not config['end_text'].strip() or len(config['end_text']) > 200):
         raise ValueError('Invalid literal listing end evidence')
@@ -120,7 +129,7 @@ def validate_record_reader(config):
     if self_link and ('link' in config or 'title' not in fields or config.get('kind', 'unresolved') not in ('contest_candidate', 'unresolved')):
         raise ValueError('Single-page records require an explicit title and no primary link selector')
     selectors = [config['record'], *fields.values()] + ([config['link']] if 'link' in config else [])
-    selectors += [config[key] for key in ('end', 'empty') if key in config]
+    selectors += [config[key] for key in ('end', 'empty', 'pagination_scope', 'pagination_next', 'pagination_end', 'pagination_total') if key in config]
     for selector in selectors:
         if not isinstance(selector, dict) or not selector or set(selector) - {'tag', 'class', 'id', 'attribute', 'where'}:
             raise ValueError('Invalid listing structural selector')
@@ -136,7 +145,7 @@ def validate_record_reader(config):
                 raise ValueError('Invalid listing selector value')
             if key in ('tag', 'attribute') and not re.fullmatch('[a-z][a-z0-9:_-]*', value):
                 raise ValueError('Invalid listing element or attribute name')
-    if any('attribute' in config[key] for key in ('record', 'link', 'end', 'empty') if key in config):
+    if any('attribute' in config[key] for key in ('record', 'link', 'end', 'empty', 'pagination_scope', 'pagination_next', 'pagination_end', 'pagination_total') if key in config):
         raise ValueError('Listing boundaries must match elements, not field values')
     if not set(config['record']) & {'tag', 'class', 'id'} or not self_link and not set(config['link']) & {'tag', 'class', 'id'}:
         raise ValueError('Records and links need explicit structural boundaries')
@@ -249,9 +258,33 @@ def parse_record_listing(body, source, url):
             raise ValueError('Primary record URL is outside its publisher namespace')
     next_links = [urljoin(url, item.attrs['href']) for item in nodes if item.tag == 'a'
                   and 'next' in item.attrs.get('rel', '').split() and item.attrs.get('href')]
+    pagination_terminal = False
+    if 'pagination_scope' in config:
+        def visible(node):
+            if node.tag in IGNORED - {'nav'} or _hidden(node):
+                return
+            yield node
+            for child in node.children:
+                if isinstance(child, Element):
+                    yield from visible(child)
+        scopes = [item for item in visible(tree.root) if _matches(item, config['pagination_scope'])]
+        if len(scopes) > 1:
+            raise ValueError('Pagination scope is ambiguous')
+        selected = ([item for item in visible(scopes[0]) if _matches(item, config['pagination_next'])]
+                    if scopes else [])
+        if any(item.tag != 'a' or not item.attrs.get('href') for item in selected):
+            raise ValueError('Pagination continuation is not a link')
+        if scopes and 'pagination_end' in config:
+            ends = [item for item in visible(scopes[0]) if _matches(item, config['pagination_end'])]
+            ended = [item for item in ends if any(child is link for child in visible(item) for link in selected)]
+            if ended:
+                if len(ended) != 1 or len(selected) != 1 or selected[0].attrs['href'] != '#':
+                    raise ValueError('Pagination terminal evidence is ambiguous')
+                pagination_terminal, selected = True, []
+        next_links += [urljoin(url, item.attrs['href']) for item in selected]
     if len(set(next_links)) > 1 or any(not permitted_listing(source, link) for link in next_links):
         raise ValueError('Ambiguous or unauthorized listing continuation')
-    terminal = config.get('self_link') is True
+    terminal = config.get('self_link') is True or pagination_terminal
     if 'end' in config:
         from .banks import normalized
         markers = [item for item in nodes if _matches(item, config['end'])]
@@ -268,6 +301,16 @@ def parse_record_listing(body, source, url):
         if record['record_key'] in unique and unique[record['record_key']] != record:
             raise ValueError('Publisher reused a record identity with conflicting contents')
         unique[record['record_key']] = record
-    return list(unique.values()), {'count': len(records), 'next_url': next_links[0] if next_links else None,
+    total = None
+    if 'pagination_total' in config:
+        from .banks import normalized
+        totals = [item for item in nodes if _matches(item, config['pagination_total'])]
+        if len(totals) != 1:
+            raise ValueError('Pagination total missing or ambiguous')
+        match = re.fullmatch(r'([0-9]{1,9})\s+(.+)', _text(totals[0]))
+        if not match or normalized(match[2]) != normalized(config['pagination_total_label']):
+            raise ValueError('Pagination total label changed')
+        total = int(match[1])
+    return list(unique.values()), {'count': len(records), 'next_url': next_links[0] if next_links else None, 'total': total,
                      'exhaustion': 'explicit_end' if terminal or empty else 'unknown',
                      'raw_rows': len(records), 'unresolved_rows': sum(item['record_type'] == 'unresolved' for item in records)}

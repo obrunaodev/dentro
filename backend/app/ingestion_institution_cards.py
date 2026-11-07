@@ -32,6 +32,10 @@ def acquire_card_listing(entry, body, policy, result, fetch, deadline):
         if scope is None:
             continue
         definition = _definition(entry, url, scope, selector, recipe)
+        pagination = _pagination_recipe(tree.root, entry['url'])
+        if pagination is not None:
+            definition['config']['record_reader'].update(pagination)
+            definition = validate_source(definition)
         try:
             rows, metadata = parse_html(body, definition, url)
         except ValueError:
@@ -63,6 +67,33 @@ def _walk(root):
             continue
         yield node, trail
         pending.extend((child, (*trail, node)) for child in reversed(node.children) if isinstance(child, Element))
+
+
+def _pagination_recipe(root, namespace):
+    # A named navigation region and a literal next-link marker bound the proof.
+    pending, navigations = [root], []
+    while pending:
+        node = pending.pop()
+        if node.tag in ('header', 'footer', 'aside', 'script', 'style', 'template', 'noscript') or _hidden(node):
+            continue
+        if node.tag == 'nav' and node.attrs.get('aria-label'):
+            navigations.append(node)
+        pending.extend(child for child in node.children if isinstance(child, Element))
+    candidates = []
+    for nav in navigations:
+        if sum(other.attrs['aria-label'] == nav.attrs['aria-label'] for other in navigations) != 1:
+            continue
+        links = [node for child in nav.children if isinstance(child, Element) for node, _ in _walk(child)
+                 if node.tag == 'a' and node.attrs.get('href')]
+        for link in links:
+            marker = ('rel' if 'next' in link.attrs.get('rel', '').split() else
+                      'aria-label' if normalized(link.attrs.get('aria-label', '')) in ('next', 'proxima', 'proximo') else None)
+            if marker and url_in_namespace(urljoin(namespace, link.attrs['href']), namespace):
+                literal = link.attrs[marker]
+                if sum(node.attrs.get(marker) == literal for node in links) == 1:
+                    candidates.append({'pagination_scope': {'tag': 'nav', 'where': {'aria-label': nav.attrs['aria-label']}},
+                                       'pagination_next': {'tag': 'a', 'where': {marker: literal}}})
+    return candidates[0] if len(candidates) == 1 else None
 
 
 def _groups(walked):
