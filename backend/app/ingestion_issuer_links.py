@@ -37,8 +37,11 @@ def request_literal_issuer_leads(db, repo, context, employer):
     if not current_html_projection(projection):
         return []
     read_public_archive(row['archive_key'], row['digest'], 10 * 1024 * 1024)
+    from .ingestion_issuer_alias import act_issuer_aliases
+    aliases = act_issuer_aliases(projection['text'], employer['name'])
+    alias = aliases[0] if len(aliases) == 1 else None
     leads = _competition_addresses(projection['text'])
-    return [_queue_lead(db, repo, context, employer, row, grant['id'], url, passage) for url, passage in leads]
+    return [_queue_lead(db, repo, context, employer, row, grant['id'], url, passage, alias) for url, passage in leads]
 
 
 def _competition_addresses(text):
@@ -64,21 +67,25 @@ def _competition_addresses(text):
     return sorted(found.items())
 
 
-def _queue_lead(db, repo, context, employer, archive, grant_id, url, passage):
+def _queue_lead(db, repo, context, employer, archive, grant_id, url, passage, alias):
+    from .notice_details import canonical_notice_id, notice_identifier
     scope = employer['scope']
     native = {'url': url, 'institution_id': employer['id'], 'jurisdiction': scope['jurisdiction'],
               'branch': scope['branch'], 'geography': scope['geography']}
-    candidate = {'id': 'gazette_' + identity(native)[:40], 'url': url, 'label': employer['name'],
+    label = alias['displayed_name'] if alias is not None else employer['name']
+    candidate = {'id': 'gazette_' + identity(native)[:40], 'url': url, 'label': label,
         'kind': 'institution', 'jurisdiction': scope['jurisdiction'], 'branch': scope['branch'],
         'geography': scope['geography'], 'status': 'discovered', 'collection_status': 'unvalidated',
         'provenance_url': context['record']['url'], 'definition': None, 'institution_id': employer['id'],
         'discovery_evidence': {'method': 'gazette_literal_competition_address', 'source_id': context['source_id'],
             'record_key': context['record']['record_key'], 'record_revision': context['record_revision'],
-            'archive_key': archive['archive_key'], 'sha256': archive['digest'], 'passage': passage}}
+            'archive_key': archive['archive_key'], 'sha256': archive['digest'], 'passage': passage,
+            'notice_id': canonical_notice_id(notice_identifier({'pages': [{'page': 1, 'text': context['record']['title']}]})),
+            **({'issuer_alias': alias} if alias is not None else {})}}
     SourceRegistry(repo).discover(candidate, transaction=db)
     geo = scope['geography']
     role = repo._json_field(db, 'payload', 'kind')
-    row = db.execute('''SELECT id,payload,authority_status FROM registry_sources WHERE url=? AND jurisdiction=? AND branch=?
+    row = db.execute('''SELECT id,payload,authority_status,revision FROM registry_sources WHERE url=? AND jurisdiction=? AND branch=?
         AND state IS NOT DISTINCT FROM ? AND municipality_id IS NOT DISTINCT FROM ? AND ''' + role + "='institution' LIMIT 1",
         (url, scope['jurisdiction'], scope['branch'], geo['state'], geo['municipality_id'])).fetchone()
     if row is None:
@@ -88,11 +95,27 @@ def _queue_lead(db, repo, context, employer, archive, grant_id, url, passage):
     indexed = db.execute('SELECT organization_id FROM ingestion_employer_names WHERE registry_id=? AND active=1', (source,)).fetchone()
     if ((indexed is not None and indexed['organization_id'] != employer['id'])
             or (stored.get('institution_id') is not None and stored['institution_id'] != employer['id'])
-            or (indexed is None and normalized(stored['label']) != normalized(employer['name']))):
+            or (indexed is None and normalized(stored['label']) not in (normalized(employer['name']), normalized(label)))):
         return {'source_id': source, 'target_id': None, 'url': url, 'authority': 'conflicting_organization'}
+    scope_proof = stored.get('authority_evidence', {})
+    if row['authority_status'] == 'approved' and scope_proof.get('method') == 'archived_gazette_portal_edition':
+        if scope_proof.get('match', {}).get('notice_id') != candidate['discovery_evidence']['notice_id']:
+            return {'source_id': source, 'target_id': None, 'url': url, 'authority': 'different_edition_requires_separate_channel'}
+        from .ingestion_authority import require_authority
+        from .ingestion_routes import RouteChanged
+        try:
+            require_authority(db, source)
+        except RouteChanged:
+            return {'source_id': source, 'target_id': None, 'url': url, 'authority': 'approval_stale'}
+        return {'source_id': source, 'target_id': 'institution:' + source, 'url': url, 'authority': 'approved'}
+    previous_evidence = stored.get('discovery_evidence', {})
+    if (row['authority_status'] == 'pending' and previous_evidence.get('method') == 'gazette_literal_competition_address'
+            and (stored.get('label') != label or previous_evidence != candidate['discovery_evidence'])):
+        stored.update(label=label, discovery_evidence=candidate['discovery_evidence'])
+        SourceRegistry(repo).revise(stored, row['revision'], 'refresh_gazette_issuer_alias', transaction=db)
     target = 'institution:' + source
     payload = {'kind': 'institution', 'jurisdiction': scope['jurisdiction'], 'branch': scope['branch'],
-               'state': geo['state'], 'municipality_id': geo['municipality_id'], 'label': employer['name'],
+               'state': geo['state'], 'municipality_id': geo['municipality_id'], 'label': label,
                'initial_urls': [url], 'registry_id': source,
                'gazette_lead': {'source_id': context['source_id'], 'record_key': context['record']['record_key'],
                    'record_revision': context['record_revision'], 'grant_id': grant_id,
@@ -123,42 +146,50 @@ def literal_lead_current(repo, target):
     """Recheck the act, issuer and immutable bytes before researching its candidate site."""
     if not isinstance(target, dict) or not isinstance(target.get('gazette_lead'), dict):
         raise ValueError('Invalid gazette site research target')
+    from .ingestion_storage import transaction
+    with transaction(repo) as db:
+        return literal_lead_current_db(db, target)
+
+
+def literal_lead_current_db(db, target, exclude_registry=None):
+    """Revalidate a gazette lead within an existing authority transaction."""
+    if not isinstance(target, dict) or not isinstance(target.get('gazette_lead'), dict):
+        raise ValueError('Invalid gazette site research target')
     from .ingestion_authority import require_authority
     from .ingestion_employers import employer_evidence_current, resolve_employer
     from .ingestion_routes import RouteChanged, capture_routes
-    from .ingestion_storage import transaction
     proof = target['gazette_lead']
     try:
-        with transaction(repo) as db:
-            capture_routes(db, ['shared-resources', 'source:' + proof['source_id']], 'v2')
-            if not employer_evidence_current(db, {'institution_id': proof['employer']['organization_id'],
-                                                  'identity_evidence': {'employer': proof['employer']}}):
-                return False
-            grant = db.execute('SELECT * FROM ingestion_resource_grants WHERE id=? AND active=1', (proof['grant_id'],)).fetchone()
-            if (grant is None or grant['source_id'] != proof['source_id'] or grant['record_key'] != proof['record_key']
-                    or grant['record_revision'] != proof['record_revision']
-                    or not _current_grant(db, grant, {'ownership': 'container'})):
-                return False
-            evidence = json.loads(grant['payload'])
-            if evidence['evidence'].get('gazette_publication') is not True:
-                return False
-            publication = db.execute('SELECT payload FROM discovery_records WHERE source_id=? AND record_key=?',
-                                     (proof['source_id'], proof['record_key'])).fetchone()
-            issuer = resolve_employer(db, require_authority(db, evidence['registry_id']), json.loads(publication['payload']))
-            if issuer is None or issuer['id'] != proof['employer']['organization_id']:
-                return False
-            row = db.execute('''SELECT v.digest,v.archive_key,s.payload FROM ingestion_resource_state r
-                JOIN resource_versions v ON v.resource_key=r.resource_key AND v.revision=r.raw_revision
-                JOIN resource_semantics s ON s.resource_key=r.resource_key AND s.generation=r.semantic_generation
-                WHERE r.resource_key=?''', (grant['resource_key'],)).fetchone()
-            if row is None or row['digest'] != proof['digest']:
-                return False
-            projection = json.loads(row['payload'])
-            if not current_html_projection(projection):
-                return False
-            read_public_archive(row['archive_key'], row['digest'], 10 * 1024 * 1024)
-            urls = target.get('initial_urls')
-            return (isinstance(urls, list) and len(urls) == 1
-                    and urls == [url for url, _ in _competition_addresses(projection['text']) if url in urls])
+        capture_routes(db, ['shared-resources', 'source:' + proof['source_id']], 'v2')
+        if not employer_evidence_current(db, {'institution_id': proof['employer']['organization_id'],
+                                              'identity_evidence': {'employer': proof['employer']}}):
+            return False
+        grant = db.execute('SELECT * FROM ingestion_resource_grants WHERE id=? AND active=1', (proof['grant_id'],)).fetchone()
+        if (grant is None or grant['source_id'] != proof['source_id'] or grant['record_key'] != proof['record_key']
+                or grant['record_revision'] != proof['record_revision']
+                or not _current_grant(db, grant, {'ownership': 'container'})):
+            return False
+        evidence = json.loads(grant['payload'])
+        if evidence['evidence'].get('gazette_publication') is not True:
+            return False
+        publication = db.execute('SELECT payload FROM discovery_records WHERE source_id=? AND record_key=?',
+                                 (proof['source_id'], proof['record_key'])).fetchone()
+        issuer = resolve_employer(db, require_authority(db, evidence['registry_id']), json.loads(publication['payload']),
+                                  exclude_registry=exclude_registry)
+        if issuer is None or issuer['id'] != proof['employer']['organization_id']:
+            return False
+        row = db.execute('''SELECT v.digest,v.archive_key,s.payload FROM ingestion_resource_state r
+            JOIN resource_versions v ON v.resource_key=r.resource_key AND v.revision=r.raw_revision
+            JOIN resource_semantics s ON s.resource_key=r.resource_key AND s.generation=r.semantic_generation
+            WHERE r.resource_key=?''', (grant['resource_key'],)).fetchone()
+        if row is None or row['digest'] != proof['digest']:
+            return False
+        projection = json.loads(row['payload'])
+        if not current_html_projection(projection):
+            return False
+        read_public_archive(row['archive_key'], row['digest'], 10 * 1024 * 1024)
+        urls = target.get('initial_urls')
+        return (isinstance(urls, list) and len(urls) == 1
+                and urls == [url for url, _ in _competition_addresses(projection['text']) if url in urls])
     except (RouteChanged, ValueError, OSError, KeyError, TypeError):
         return False

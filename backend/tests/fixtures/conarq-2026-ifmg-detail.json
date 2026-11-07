@@ -1,0 +1,643 @@
+{
+  "@components": {
+    "actions": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-minas-gerais/instituto-federal-de-educacao-ciencia-e-tecnologia-de-minas-gerais/@actions"
+    }, 
+    "aliases": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-minas-gerais/instituto-federal-de-educacao-ciencia-e-tecnologia-de-minas-gerais/@aliases"
+    }, 
+    "breadcrumbs": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-minas-gerais/instituto-federal-de-educacao-ciencia-e-tecnologia-de-minas-gerais/@breadcrumbs"
+    }, 
+    "contextnavigation": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-minas-gerais/instituto-federal-de-educacao-ciencia-e-tecnologia-de-minas-gerais/@contextnavigation"
+    }, 
+    "navigation": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-minas-gerais/instituto-federal-de-educacao-ciencia-e-tecnologia-de-minas-gerais/@navigation"
+    }, 
+    "navroot": {
+      "@id": "https://www.gov.br/conarq/pt-br", 
+      "@type": "LRF", 
+      "title": "Portugu\u00eas (Brasil)"
+    }, 
+    "translations": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-minas-gerais/instituto-federal-de-educacao-ciencia-e-tecnologia-de-minas-gerais/@translations"
+    }, 
+    "types": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-minas-gerais/instituto-federal-de-educacao-ciencia-e-tecnologia-de-minas-gerais/@types"
+    }, 
+    "workflow": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-minas-gerais/instituto-federal-de-educacao-ciencia-e-tecnologia-de-minas-gerais/@workflow"
+    }
+  }, 
+  "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-minas-gerais/instituto-federal-de-educacao-ciencia-e-tecnologia-de-minas-gerais", 
+  "@type": "Document", 
+  "UID": "21b8a4086a724e4c965c0003d59917d5", 
+  "allow_discussion": false, 
+  "alt_card": "", 
+  "blocks": {
+    "0016c703-0bb1-45e0-8fb3-db0a56396c4c": {
+      "@type": "slate", 
+      "plaintext": "\n(31) 2513-5291", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": " (31) 2513-5291"
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "149ddbe2-302e-45dd-86fd-7120fb0555f3": {
+      "@type": "slate", 
+      "plaintext": "\nBR MGIFMG", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": " BR MGIFMG"
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "20d32cdd-13c6-45b5-8cbe-6a847754d37c": {
+      "@type": "slate", 
+      "plaintext": "Minist\u00e9rio da Educa\u00e7\u00e3o", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Minist\u00e9rio da Educa\u00e7\u00e3o"
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "2ffde53f-7875-4c94-a382-07ad7f377659": {
+      "@type": "slate", 
+      "plaintext": "Vincula\u00e7\u00e3o Administrativa:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Vincula\u00e7\u00e3o Administrativa:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "352256e8-ac34-49a9-bf82-cf4d4c1e4815": {
+      "@type": "slate", 
+      "plaintext": "URL:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "URL:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "39d8a9cc-a661-4c7a-adb9-41c007cc3809": {
+      "@type": "slate", 
+      "plaintext": "\n30.575-180", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": " 30.575-180"
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "3d1ad221-c3b2-4982-b726-519190644199": {
+      "@type": "slate", 
+      "plaintext": "\n2008", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": " 2008"
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "3d762232-82a4-498b-9261-7359fee1ad1b": {
+      "@type": "slate", 
+      "plaintext": "http://www.ifmg.edu.br/portal", 
+      "value": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "text": "http://www.ifmg.edu.br/portal"
+                }
+              ], 
+              "data": {
+                "target": null, 
+                "title": null, 
+                "url": "http://www.ifmg.edu.br/portal"
+              }, 
+              "type": "link"
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "44e2503f-76cd-4f47-b7a8-a060bb933d69": {
+      "@type": "slate", 
+      "plaintext": "Endere\u00e7o:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Endere\u00e7o:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "50ad75be-57ef-4faf-8b0a-ac5143767c99": {
+      "@type": "slate", 
+      "plaintext": "\nMG", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": " MG"
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "54c18f9e-c9de-472f-bd4f-b9bf2473bb2d": {
+      "@type": "slate", 
+      "plaintext": "E-mail:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "E-mail:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "6977c292-ed54-4433-a820-ba68580b0edf": {
+      "@type": "slate", 
+      "plaintext": "Condi\u00e7\u00f5es de acesso aos documentos:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Condi\u00e7\u00f5es de acesso aos documentos:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "76b055a8-7396-43b0-9a36-b045631a6508": {
+      "@type": "slate", 
+      "plaintext": "Data do Cadastro", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Data do Cadastro"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "81086b52-2320-41e5-aad0-b85b238aaf08": {
+      "@type": "slate", 
+      "plaintext": "31.10.17", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "31.10.17"
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "85fc776b-e615-4dfc-b8b5-994f9acd9535": {
+      "@type": "slate", 
+      "plaintext": "Estado:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Estado:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "86ef71fd-8aad-4a24-a725-0afc059cf559": {
+      "@type": "slate", 
+      "plaintext": "Cidade:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Cidade:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "9601fd2d-136d-41ab-b7c1-00d59d9366ea": {
+      "@type": "description"
+    }, 
+    "97b9ddae-37f5-436e-867a-1d407a86a926": {
+      "@type": "dateSocialShareBlock"
+    }, 
+    "9815f5bc-0385-44b1-a5ae-0f0f194e55d5": {
+      "@type": "slate", 
+      "plaintext": "\nInstituto Federal de Educa\u00e7\u00e3o Ci\u00eancia e Tecnologia de Minas Gerais", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": " Instituto Federal de Educa\u00e7\u00e3o Ci\u00eancia e Tecnologia de Minas Gerais"
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "982a06da-d9f8-4e07-b3ce-3b561d2e4318": {
+      "@type": "slate", 
+      "plaintext": "gabinete@ifmg.edu.br", 
+      "value": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "text": "gabinete@ifmg.edu.br"
+                }
+              ], 
+              "data": {
+                "target": null, 
+                "title": null, 
+                "url": "mailto:gabinete@ifmg.edu.br"
+              }, 
+              "type": "link"
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "99922e95-1dd8-4701-aa8a-32c68bb409dc": {
+      "@type": "slate", 
+      "plaintext": "Promover educa\u00e7\u00e3o b\u00e1sica, profissional e superior, nos diferentes n\u00edveis e modalidades, em benef\u00edcio da sociedade.", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Promover educa\u00e7\u00e3o b\u00e1sica, profissional e superior, nos diferentes n\u00edveis e modalidades, em benef\u00edcio da sociedade."
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "a3aee9e2-0cbb-4375-91e0-59a69db7f515": {
+      "@type": "slate", 
+      "plaintext": "CEP:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "CEP:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "b08e2dcb-b5c9-4dce-a3d7-00624880fa7a": {
+      "@type": "slate", 
+      "plaintext": "Avenida Professor Mario Werneck, n\u00ba 2590 -\u00a0Buritis", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Avenida Professor Mario Werneck, n\u00ba 2590 - Buritis"
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "b166ef89-dfff-465d-9feb-0ad30adca8ff": {
+      "@type": "slate", 
+      "plaintext": "Miss\u00e3o Institucional:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Miss\u00e3o Institucional:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "bf27398b-85aa-4bf9-a1a0-98eb3c5593f9": {
+      "@type": "slate", 
+      "plaintext": "Dia e hor\u00e1rio de atendimento:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Dia e hor\u00e1rio de atendimento:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "c9fbb90a-ff82-4f28-b28e-620150d20b4d": {
+      "@type": "slate", 
+      "plaintext": "O acervo do IFMG est\u00e1 em processo de diagn\u00f3stico e tratamento devido \u00e0 acumula\u00e7\u00e3o desordenada de documentos desde a cria\u00e7\u00e3o do Instituto e \u00e0 aus\u00eancia de profissionais da \u00e1rea de arquivologia. Um Programa de Gest\u00e3o de documentos est\u00e1 sendo implantado com o objetivo de tratar os documentos acumulados e estabelecer novas diretrizes de Gest\u00e3o Documental para a Reitoria e para os 17 campi com a utiliza\u00e7\u00e3o das ferramentas tecnol\u00f3gicas.", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "O acervo do IFMG est\u00e1 em processo de diagn\u00f3stico e tratamento devido \u00e0 acumula\u00e7\u00e3o desordenada de documentos desde a cria\u00e7\u00e3o do Instituto e \u00e0 aus\u00eancia de profissionais da \u00e1rea de arquivologia. Um Programa de Gest\u00e3o de documentos est\u00e1 sendo implantado com o objetivo de tratar os documentos acumulados e estabelecer novas diretrizes de Gest\u00e3o Documental para a Reitoria e para os 17 campi com a utiliza\u00e7\u00e3o das ferramentas tecnol\u00f3gicas."
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "cd310319-29d5-431f-a748-ab3ab593c73e": {
+      "@type": "slate", 
+      "plaintext": "Ano de Cria\u00e7\u00e3o:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Ano de Cria\u00e7\u00e3o:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "d3c022e2-247b-4c26-beda-82ad99da5a1b": {
+      "@type": "slate", 
+      "plaintext": "CODEARQ:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "CODEARQ:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "de4281a8-7b3d-47d8-976d-687c25f2d2d2": {
+      "@type": "slate", 
+      "plaintext": "Nome da Institui\u00e7\u00e3o:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Nome da Institui\u00e7\u00e3o:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "e134e48b-8a7f-47ad-8d59-3d9f34950cad": {
+      "@type": "slate", 
+      "plaintext": "\nBelo Horizonte", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": " Belo Horizonte"
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "edd0030e-3661-408f-9f51-1a493de883f2": {
+      "@type": "slate", 
+      "plaintext": "Caracteriza\u00e7\u00e3o do acervo:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Caracteriza\u00e7\u00e3o do acervo:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }, 
+    "f17bc324-9e05-4b08-9644-f3cd674a2657": {
+      "@type": "slate", 
+      "plaintext": "Acesso e difus\u00e3o conforme LAI - Lei de acesso \u00e0 informa\u00e7\u00e3o.", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Acesso e difus\u00e3o conforme LAI - Lei de acesso \u00e0 informa\u00e7\u00e3o."
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "f22cc352-fdc5-49b8-9412-de1ddb6214b6": {
+      "@type": "slate", 
+      "plaintext": "De segunda a sexta-feira, das 7h \u00e0s 20h.", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "De segunda a sexta-feira, das 7h \u00e0s 20h."
+            }
+          ], 
+          "type": "p"
+        }
+      ]
+    }, 
+    "f28c8124-47bf-4dd2-953d-a62abb898ef2": {
+      "@type": "title"
+    }, 
+    "ff55eecd-2b8a-46ee-8dad-77b518697c81": {
+      "@type": "slate", 
+      "plaintext": "Telefone:", 
+      "value": [
+        {
+          "children": [
+            {
+              "text": "Telefone:"
+            }
+          ], 
+          "type": "h3"
+        }
+      ]
+    }
+  }, 
+  "blocks_layout": {
+    "items": [
+      "f28c8124-47bf-4dd2-953d-a62abb898ef2", 
+      "9601fd2d-136d-41ab-b7c1-00d59d9366ea", 
+      "97b9ddae-37f5-436e-867a-1d407a86a926", 
+      "d3c022e2-247b-4c26-beda-82ad99da5a1b", 
+      "149ddbe2-302e-45dd-86fd-7120fb0555f3", 
+      "de4281a8-7b3d-47d8-976d-687c25f2d2d2", 
+      "9815f5bc-0385-44b1-a5ae-0f0f194e55d5", 
+      "44e2503f-76cd-4f47-b7a8-a060bb933d69", 
+      "b08e2dcb-b5c9-4dce-a3d7-00624880fa7a", 
+      "86ef71fd-8aad-4a24-a725-0afc059cf559", 
+      "e134e48b-8a7f-47ad-8d59-3d9f34950cad", 
+      "85fc776b-e615-4dfc-b8b5-994f9acd9535", 
+      "50ad75be-57ef-4faf-8b0a-ac5143767c99", 
+      "a3aee9e2-0cbb-4375-91e0-59a69db7f515", 
+      "39d8a9cc-a661-4c7a-adb9-41c007cc3809", 
+      "ff55eecd-2b8a-46ee-8dad-77b518697c81", 
+      "0016c703-0bb1-45e0-8fb3-db0a56396c4c", 
+      "54c18f9e-c9de-472f-bd4f-b9bf2473bb2d", 
+      "982a06da-d9f8-4e07-b3ce-3b561d2e4318", 
+      "352256e8-ac34-49a9-bf82-cf4d4c1e4815", 
+      "3d762232-82a4-498b-9261-7359fee1ad1b", 
+      "cd310319-29d5-431f-a748-ab3ab593c73e", 
+      "3d1ad221-c3b2-4982-b726-519190644199", 
+      "2ffde53f-7875-4c94-a382-07ad7f377659", 
+      "20d32cdd-13c6-45b5-8cbe-6a847754d37c", 
+      "b166ef89-dfff-465d-9feb-0ad30adca8ff", 
+      "99922e95-1dd8-4701-aa8a-32c68bb409dc", 
+      "edd0030e-3661-408f-9f51-1a493de883f2", 
+      "c9fbb90a-ff82-4f28-b28e-620150d20b4d", 
+      "6977c292-ed54-4433-a820-ba68580b0edf", 
+      "f17bc324-9e05-4b08-9644-f3cd674a2657", 
+      "bf27398b-85aa-4bf9-a1a0-98eb3c5593f9", 
+      "f22cc352-fdc5-49b8-9412-de1ddb6214b6", 
+      "76b055a8-7396-43b0-9a36-b045631a6508", 
+      "81086b52-2320-41e5-aad0-b85b238aaf08"
+    ]
+  }, 
+  "changeNote": "", 
+  "contributors": [], 
+  "created": "2020-09-10T15:56:14+00:00", 
+  "creators": [], 
+  "descricao_card": "", 
+  "description": "", 
+  "effective": "2020-09-10T15:56:37+00:00", 
+  "exclude_from_nav": true, 
+  "expires": null, 
+  "icone_card": null, 
+  "id": "instituto-federal-de-educacao-ciencia-e-tecnologia-de-minas-gerais", 
+  "image_card": null, 
+  "is_folderish": true, 
+  "items": [], 
+  "items_total": 0, 
+  "language": {
+    "title": "Portugu\u00eas (Brasil)", 
+    "token": "pt-br"
+  }, 
+  "layout": "document_view", 
+  "lock": {
+    "locked": false, 
+    "stealable": true
+  }, 
+  "modified": "2020-09-10T15:56:37+00:00", 
+  "nav_title": null, 
+  "next_item": {}, 
+  "parent": {
+    "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-minas-gerais", 
+    "@type": "Document", 
+    "description": "", 
+    "effective": "2020-09-10T14:18:00+00:00", 
+    "end": null, 
+    "getObjSize": null, 
+    "getRemoteUrl": null, 
+    "head_title": null, 
+    "image_field": null, 
+    "image_scales": {
+      "image_card": [
+        {
+          "content-type": "image/jpeg", 
+          "download": "@@images/image_card-160-f0730a367074eadad074abcaf8312d8d.jpeg", 
+          "filename": "entidades-custodiadoras-no-estado-de-minas-gerais.jpeg", 
+          "height": 111, 
+          "scales": {
+            "icon": {
+              "download": "@@images/image_card-32-b412808edc2bd6ae4bde244a25b38e69.jpeg", 
+              "height": 22, 
+              "width": 32
+            }, 
+            "thumb": {
+              "download": "@@images/image_card-128-03e4e76b2ddd9b0db55af3d9142ee085.jpeg", 
+              "height": 88, 
+              "width": 128
+            }, 
+            "tile": {
+              "download": "@@images/image_card-64-8a74372943e386d172d38971badc6787.jpeg", 
+              "height": 44, 
+              "width": 64
+            }
+          }, 
+          "size": 6938, 
+          "width": 160
+        }
+      ]
+    }, 
+    "mime_type": null, 
+    "nav_title": null, 
+    "review_state": "published", 
+    "start": null, 
+    "title": "Entidades Custodiadoras no Estado de Minas Gerais", 
+    "type_title": "P\u00e1gina"
+  }, 
+  "preview_caption_link": null, 
+  "preview_image_link": null, 
+  "previous_item": {}, 
+  "relatedItems": [], 
+  "review_state": "published", 
+  "rights": "", 
+  "subjects": [], 
+  "title": "Instituto Federal de Educa\u00e7\u00e3o Ci\u00eancia e Tecnologia de Minas Gerais", 
+  "titulo_card": "", 
+  "type_title": "P\u00e1gina", 
+  "version": "current", 
+  "versioning_enabled": true, 
+  "working_copy": null, 
+  "working_copy_of": null
+}

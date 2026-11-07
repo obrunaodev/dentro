@@ -43,6 +43,7 @@ from .ingestion_resource_handoffs import materialize_resource
 from .ingestion_extraction import reconcile_pdf
 from .ingestion_gazette_cpu import index_edition_cpu
 from .ingestion_listing import enumerate_listing
+from .ingestion_directory_jobs import run_issuer_directory
 from .ingestion_candidate_jobs import admit_candidate, merge_candidate_workspaces
 from .ingestion_edition_acquisition import materialize_cached_edition
 from .ingestion_controlled_process import controlled_receipt_directory
@@ -73,6 +74,7 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
                 'ingestion_reconcile': reconcile_pdf, 'ingestion_layout': reconcile_pdf, 'ingestion_ocr': reconcile_pdf,
                 'ingestion_gazette': index_edition_cpu,
                 'ingestion_listing': enumerate_listing, 'ingestion_admission': admit_candidate,
+                'ingestion_issuer_directory': run_issuer_directory,
                 'ingestion_inspection': inspect_candidate, 'ingestion_inspection_cpu': inspect_candidate_cpu,
                 'ingestion_resource_refresh': refresh_source_resources,
                 'ingestion_container': scan_container, 'ingestion_html_refresh': refresh_html,
@@ -352,7 +354,7 @@ def main():
              'ingestion-cpu': ['ingestion_reconcile', 'ingestion_ocr', 'ingestion_gazette', 'ingestion_inspection_cpu', 'ingestion_html_refresh', 'ingestion_facts'], 'ingestion-layout': ['ingestion_layout'],
              'ingestion-listing': ['ingestion_listing'], 'ingestion-admission': ['ingestion_admission', 'ingestion_merge', 'ingestion_inspection', 'ingestion_container', 'ingestion_project', 'ingestion_organizer_acquire'],
              'triage': ['document_triage'], 'workspace': ['workspace_backfill'],
-             'discovery': ['discovery'], 'inventory': ['official_directory', 'institution_discovery'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
+             'discovery': ['discovery'], 'inventory': ['official_directory', 'institution_discovery', 'ingestion_issuer_directory'], 'validation': ['source_validation'], 'agent': ['research', 'source_assessment', 'source_repair'],
              'research': ['research'],
              'extraction': ['document_resume', 'catalog_extraction', 'extraction', 'extraction_scan'],
              'layout': ['document_layout'], 'stage-validation': ['layout_validation', 'processing_recovery'], 'ocr': ['document_ocr'], 'index': ['semantic_index'],

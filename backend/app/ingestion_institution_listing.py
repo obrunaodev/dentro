@@ -12,7 +12,7 @@ from collectors.protocols import parse_html
 from collectors.registry import validate_source
 from collectors.sources import LIMIT, archive_response
 
-LISTING_LABELS = {'concursos', 'concursos publicos', 'concursos e processos seletivos'}
+LISTING_LABELS = {'concursos', 'concursos publicos', 'concursos e processos seletivos', 'concursos e seletivos'}
 END_LABELS = {'fim dos resultados', 'fim da lista', 'fim da listagem', 'nao ha mais resultados'}
 
 
@@ -36,6 +36,13 @@ def acquire_institution_listing(entry, body, policy, result, fetch):
             result['listing_acquisition']['detail_sample'] = detail_sample
             return completed
         url, body, requested = _listing_entry(entry, body, policy, result, fetch, deadline)
+        if url != entry['url']:
+            card_reader = acquire_card_listing(entry, body, policy, result, fetch, deadline, listing_url=url)
+            if card_reader is not None:
+                definition, receipt, detail_sample = card_reader
+                completed = _complete(entry, definition, [receipt], result, False, 'institution_card_sample_incomplete')
+                result['listing_acquisition']['detail_sample'] = detail_sample
+                return completed
         definition = _definition(entry, url, body)
         pages, seen = [], set()
         for _ in range(limit):
@@ -81,6 +88,8 @@ def _listing_entry(entry, body, policy, result, fetch, deadline):
     if len(links) != 1:
         raise ValueError('institution_listing_navigation_ambiguous')
     target = links.pop()
+    if target.rstrip('/') == base.rstrip('/'):
+        raise ValueError('institution_listing_navigation_self_reference')
     if not url_in_namespace(target, entry['url']):
         raise ValueError('institution_listing_navigation_outside_namespace')
     downloaded = _fetch_page(target, target, policy, result, fetch, deadline)

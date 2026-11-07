@@ -19,6 +19,11 @@ def admission_decision(context):
     if not isinstance(context, dict) or not isinstance(context.get('record'), dict):
         raise ValueError('Invalid candidate admission context')
     record, definition = context['record'], context['definition']
+    proof = context.get('publisher', {}).get('authority_evidence', {})
+    portal = proof if proof.get('method') == 'archived_gazette_portal_edition' else None
+    if portal is not None and (record.get('record_key') != portal['match']['record_key']
+                               or record.get('url') != portal['match']['detail_url']):
+        return {'action': 'exclude', 'reason': 'outside_verified_portal_edition'}
     if definition['config'].get('record_reader', {}).get('mode') == 'auxiliary_event':
         return {'action': 'inspect', 'reason': 'auxiliary_opening_identity_unconfirmed'}
     title = normalized(record['title'])
@@ -66,6 +71,10 @@ def admission_decision(context):
         if len(notices) > 1:
             return {'action': 'inspect', 'reason': 'multiple_edition_references'}
         notice = canonical_notice_id(notice_identifier({'pages': [{'page': 1, 'text': original_text}]}))
+    if notice is None and portal is not None:
+        from .ingestion_portal_edition import _card_notice
+        if _card_notice(record['title']) == portal['match']['notice_id']:
+            notice = portal['match']['notice_id']
     operative = re.search(r'\b(?:fica[m]? autorizad[oa]s?|autorizo|autorizar)\b.{0,160}\bconcurso publico\b', text) is not None
     authorization = operative and (definition['role'] == 'authorization' or record.get('boundary_evidence', {}).get('confirmed') is True)
     original = record.get('original_published_at') if not authorization else record.get('published_at')

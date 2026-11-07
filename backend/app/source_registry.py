@@ -84,6 +84,11 @@ class SourceRegistry:
             current = db.execute('SELECT revision FROM registry_sources WHERE id=?' + suffix, (entry['id'],)).fetchone()
             if current is None or current['revision'] != expected_revision:
                 raise ValueError('Registry revision changed before verification completed')
+            proof = stored.get('authority_evidence')
+            if isinstance(proof, dict) and proof.get('method') == 'archived_gazette_portal_edition':
+                from .ingestion_portal_probe import verify_portal_authority
+                if verify_portal_authority(db, stored, proof) is None:
+                    raise ValueError('Gazette portal edition proof is no longer current')
             synchronize_channel(db, entry)
             if reason == 'protocol_sample_validation':
                 validate_reader_result(db, entry, entry['protocol_validation'])

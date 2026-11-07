@@ -188,6 +188,12 @@ def _commit_page(repo, job, pinned, target, result, started):
         raise ValueError('Untyped observations cannot bypass listing admission')
     with transaction(repo) as db:
         current, desired = _context(db, job)
+        publisher = require_authority(db, target['registry_id'])
+        authority = publisher.get('authority_evidence', {})
+        if authority.get('method') == 'archived_gazette_portal_edition':
+            match = authority['match']
+            observations = [item for item in observations if item['record_key'] == match['record_key']
+                            and item['url'] == match['detail_url']]
         from .ingestion_hierarchy_context import retain_hierarchy_page
         retain_hierarchy_page(db, current, target, result)
         # Retain the old evidence if another force request arrived; it cannot satisfy that newer generation.

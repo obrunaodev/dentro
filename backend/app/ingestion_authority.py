@@ -223,6 +223,19 @@ def _authority_chain(db, source_id, lock_snapshot=False):
         if proof is None:
             review = entry.get('authority_review', {})
             return chain if _review_is_current(entry, review) else None
+        if isinstance(proof, dict) and proof.get('method') in ('archived_independent_issuer_directory', 'archived_gazette_portal_edition'):
+            if proof['method'] == 'archived_independent_issuer_directory':
+                from .ingestion_directory_authority import verify_directory_authority
+                parent_id = verify_directory_authority(db, entry, proof)
+            else:
+                from .ingestion_portal_probe import verify_portal_authority
+                parent_id = verify_portal_authority(db, entry, proof)
+            parent = db.execute('SELECT payload,authority_status FROM registry_sources WHERE id=?', (parent_id,)).fetchone() if parent_id else None
+            if (parent is None or _authority_fingerprint({**json.loads(parent['payload']), 'authority_status': parent['authority_status']})
+                    != proof.get('parent_authority_fingerprint')):
+                return None
+            source_id = parent_id
+            continue
         if isinstance(proof, dict) and proof.get('method') == 'archived_institution_concurso_link':
             from .ingestion_organizer_authority import organizer_authority_parent
             parent_id = organizer_authority_parent(db, entry, proof)

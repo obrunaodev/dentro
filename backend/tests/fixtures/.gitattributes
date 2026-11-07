@@ -1,2 +1,5 @@
 ifmg-2026-dou-opening.html -text -diff
 ifmg-2026-conarq-directory.html -text -diff
+ifmg-2026-portal-root.html -text -diff
+ifmg-2026-official-home.html -text -diff
+conarq-2026-*.json -text -diff

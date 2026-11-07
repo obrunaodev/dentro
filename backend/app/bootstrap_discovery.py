@@ -20,6 +20,7 @@ def initialize_discovery(repo, policy_path):
     _upgrade_institution_policy(repo, policy_path)
     _upgrade_archive_policy(repo, policy_path)
     _upgrade_discovery_controls(repo, policy_path)
+    _upgrade_issuer_directory(repo, policy_path)
     policy = SourceRegistry(repo).dataset('discovery_policy.json')
     with repo.connection() as db:
         places = [dict(row) for row in db.execute('SELECT * FROM registry_territories')]
@@ -82,6 +83,10 @@ def validate_policy(policy):
     """Validate discovery configuration before it can schedule external requests."""
     if not isinstance(policy, dict) or policy.get('schema_version') != 1:
         raise ValueError('Invalid discovery policy')
+    directory = policy.get('independent_issuer_directory')
+    if directory is not None and (not isinstance(directory, dict) or set(directory) != {'api_root', 'web_root'}
+                                  or not all(public_url(directory[key]) for key in directory)):
+        raise ValueError('Invalid independent issuer directory')
     limits = {'max_websites': (1, 10), 'max_pages': (1, 20), 'max_depth': (0, 3),
               'max_candidates': (1, 20), 'max_sample_documents': (1, 3),
               'minimum_sample_characters': (1, 10000), 'request_timeout_seconds': (1, 30),
@@ -173,6 +178,19 @@ def _upgrade_archive_policy(repo, policy_path):
                    (json.dumps(validate_policy(policy), ensure_ascii=False),))
 
 
+
+
+def _upgrade_issuer_directory(repo, policy_path):
+    policy = SourceRegistry(repo).dataset('discovery_policy.json')
+    if 'independent_issuer_directory' in policy:
+        return
+    defaults = validate_policy(json.loads(Path(policy_path).read_bytes()))
+    if 'independent_issuer_directory' not in defaults:
+        return
+    policy['independent_issuer_directory'] = defaults['independent_issuer_directory']
+    with repo.connection() as db:
+        db.execute("UPDATE reference_datasets SET payload=? WHERE name='discovery_policy.json'",
+                   (json.dumps(validate_policy(policy), ensure_ascii=False),))
 
 
 def _validate_directories(definitions):

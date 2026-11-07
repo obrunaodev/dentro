@@ -24,6 +24,10 @@
       "independent"
     ]
   },
+  "independent_issuer_directory": {
+    "api_root": "https://www.gov.br/conarq/++api++/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas",
+    "web_root": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas"
+  },
   "providers": [
     {
       "id": "wikidata-official-websites",

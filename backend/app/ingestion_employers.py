@@ -48,10 +48,12 @@ def _employer_identity(db, entry):
     return {'id': organization, 'name': name, 'scope': publisher_scope(entry), 'registry_id': entry['id']}
 
 
-def resolve_employer(db, publisher, record, notice=None):
+def resolve_employer(db, publisher, record, notice=None, exclude_registry=None):
     """Identify one evidenced institution without assigning the gazette's name, power or headquarters to it."""
     if not isinstance(publisher, dict) or not isinstance(record, dict):
         raise ValueError('Invalid issuer resolution input')
+    if exclude_registry is not None:
+        identifier(exclude_registry)
     if publisher['kind'] == 'organizer':
         from .ingestion_organizers import organizer_employer
         return organizer_employer(db, publisher, record, notice)
@@ -60,7 +62,11 @@ def resolve_employer(db, publisher, record, notice=None):
         return None
     if publisher['kind'] == 'institution':
         employer = _indexed_employer(db, publisher)
-        return _evidenced_employer(db, employer) if employer is not None and issuer_name(employer['name']) == issuer_name(declared) else None
+        proof = publisher.get('authority_evidence', {})
+        alias = proof.get('match', {}).get('issuer_alias', {}).get('displayed_name') if proof.get('method') == 'archived_gazette_portal_edition' else None
+        matches = employer is not None and (issuer_name(employer['name']) == issuer_name(declared)
+            or isinstance(alias, str) and issuer_name(alias) == issuer_name(declared))
+        return _evidenced_employer(db, employer) if matches else None
     isolated = record.get('unit_locator') is not None and record.get('boundary_evidence', {}).get('confirmed') is True
     mapped = isinstance(record.get('field_evidence', {}).get('institution'), dict)
     if publisher['kind'] != 'gazette' or not (isolated or mapped):
@@ -72,10 +78,10 @@ def resolve_employer(db, publisher, record, notice=None):
         if any(not part for part in parts):
             return None
         declared = parts[-1]
-    return _gazette_employer(db, publisher, declared)
+    return _gazette_employer(db, publisher, declared, exclude_registry)
 
 
-def _gazette_employer(db, publisher, declared):
+def _gazette_employer(db, publisher, declared, exclude_registry=None):
     # A single short label can denote multiple unrelated institutions even when
     # only one has been indexed so far; wait for an explicit full name.
     if len(issuer_name(declared).split()) < 2:
@@ -85,11 +91,14 @@ def _gazette_employer(db, publisher, declared):
         AND source.jurisdiction=? ORDER BY name.registry_id LIMIT 33''', (issuer_name_key(declared), publisher['jurisdiction'])).fetchall()
     if len(rows) > 32:
         return None
-    candidates = {}
+    candidates, portal_candidates = {}, set()
     from .ingestion_routes import RouteChanged
     from .ingestion_authority import require_authority
     for row in rows:
         entry = json.loads(row['payload'])
+        is_portal = entry.get('authority_evidence', {}).get('method') == 'archived_gazette_portal_edition'
+        if entry['id'] == exclude_registry or exclude_registry is not None and is_portal:
+            continue
         if any(publisher['geography'][field] is not None and publisher['geography'][field] != entry['geography'][field]
                for field in ('state', 'municipality_id')):
             continue
@@ -101,7 +110,13 @@ def _gazette_employer(db, publisher, declared):
         if employer is not None and issuer_name_key(employer['name']) == issuer_name_key(declared):
             if employer['id'] in candidates and candidates[employer['id']]['scope'] != employer['scope']:
                 return None
+            if employer['id'] in candidates and is_portal and employer['id'] not in portal_candidates:
+                continue
             candidates[employer['id']] = _evidenced_employer(db, employer)
+            if is_portal:
+                portal_candidates.add(employer['id'])
+            else:
+                portal_candidates.discard(employer['id'])
     return next(iter(candidates.values())) if len(candidates) == 1 else None
 
 

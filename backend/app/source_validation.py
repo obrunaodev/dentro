@@ -33,6 +33,14 @@ def validate_candidate(repo, source_id, lease):
         result = probe_source(entry, policy, registry.dataset('coverage_policy.json'))
     entry['protocol_validation'] = result
     _install_validated_recipe(entry, result)
+    from .ingestion_portal_probe import evaluate_gazette_portal
+    evidence = evaluate_gazette_portal(repo, entry, result)
+    if evidence is not None:
+        entry['portal_edition_evidence'] = evidence
+        if evidence['state'] == 'matched' and entry['authority_status'] == 'pending':
+            from .ingestion_portal_probe import portal_authority_proof
+            entry['authority_evidence'] = portal_authority_proof(repo, entry, evidence)
+            entry['authority_status'] = 'approved'
     registry.revise(entry, entry['revision'], 'protocol_sample_validation', entry['next_check_at'], lease=lease)
     retry = policy['review_retry_seconds'] if result['status'] in ('sample_validated', 'navigation_validated') else policy['failure_retry_seconds']
     with repo.connection() as db:

@@ -1,0 +1,1368 @@
+{
+  "@components": {
+    "actions": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/@actions"
+    }, 
+    "aliases": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/@aliases"
+    }, 
+    "breadcrumbs": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/@breadcrumbs"
+    }, 
+    "contextnavigation": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/@contextnavigation"
+    }, 
+    "navigation": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/@navigation"
+    }, 
+    "navroot": {
+      "@id": "https://www.gov.br/conarq/pt-br", 
+      "@type": "LRF", 
+      "title": "Portugu\u00eas (Brasil)"
+    }, 
+    "translations": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/@translations"
+    }, 
+    "types": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/@types"
+    }, 
+    "workflow": {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/@workflow"
+    }
+  }, 
+  "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas", 
+  "@type": "Document", 
+  "UID": "9d8d10402a75453daaa94bd3bd523ae1", 
+  "allow_discussion": false, 
+  "alt_card": "", 
+  "blocks": {
+    "9601fd2d-136d-41ab-b7c1-00d59d9366ea": {
+      "@type": "description"
+    }, 
+    "97b9ddae-37f5-436e-867a-1d407a86a926": {
+      "@type": "dateSocialShareBlock"
+    }, 
+    "d3a9e690-3a81-4b11-8fb9-59bb76bde6dd": {
+      "@type": "listingCardsBlock", 
+      "align": "center", 
+      "backgroundColor": "gray", 
+      "cardSize": "md", 
+      "columns": "4", 
+      "hideDescription": false, 
+      "hideIcons": false
+    }, 
+    "f28c8124-47bf-4dd2-953d-a62abb898ef2": {
+      "@type": "title"
+    }
+  }, 
+  "blocks_layout": {
+    "items": [
+      "f28c8124-47bf-4dd2-953d-a62abb898ef2", 
+      "9601fd2d-136d-41ab-b7c1-00d59d9366ea", 
+      "97b9ddae-37f5-436e-867a-1d407a86a926", 
+      "d3a9e690-3a81-4b11-8fb9-59bb76bde6dd"
+    ]
+  }, 
+  "changeNote": "", 
+  "contributors": [], 
+  "created": "2020-09-04T11:55:13+00:00", 
+  "creators": [], 
+  "descricao_card": "", 
+  "description": "", 
+  "effective": "2020-09-04T11:55:19+00:00", 
+  "exclude_from_nav": false, 
+  "expires": null, 
+  "icone_card": null, 
+  "id": "consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas", 
+  "image_card": null, 
+  "is_folderish": true, 
+  "items": [
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-acre", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T20:13:00+00:00", 
+      "end": null, 
+      "getObjSize": "3.8 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-82f3b9805ac385ac7229fda610cbbdc1.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-acre.jpeg", 
+            "height": 112, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-c0f6b1ea33ac8c2960b945b37443e903.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-2c316091d4b0f9224cd300747ef021d6.jpeg", 
+                "height": 89, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-f1c448f2da69b342cee7a08688299797.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 3852, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Acre", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-alagoas", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T14:08:00+00:00", 
+      "end": null, 
+      "getObjSize": "6.3 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-159-9d44c163af9840a105f72d2847edc0b2.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-de-alagoas.jpeg", 
+            "height": 106, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-ab8c7fe99e03ff6dd581c804a51376e8.jpeg", 
+                "height": 21, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-c0d48a866893251a4ec0de652adf9e15.jpeg", 
+                "height": 85, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-54b63649266d9127590133c537f583a8.jpeg", 
+                "height": 42, 
+                "width": 64
+              }
+            }, 
+            "size": 6460, 
+            "width": 159
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado de Alagoas", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-amapa", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T20:21:00+00:00", 
+      "end": null, 
+      "getObjSize": "7.6 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-53e73180b8b16c4dc0fad107dac1323f.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-amapa.jpeg", 
+            "height": 111, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-a8cc5d0cac9a0097586b795aa3cd4884.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-c301561ed468c2a0036bfd8e87acdb81.jpeg", 
+                "height": 88, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-6aff9400c696e19eead2ef46f5218628.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 7819, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Amap\u00e1", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-amazonas", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T20:32:00+00:00", 
+      "end": null, 
+      "getObjSize": "8.1 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-db13f446c72aaea7e147b41bdb0ccaa2.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-amazonas.jpeg", 
+            "height": 112, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-20cbe2939a318c38e6e153e61562481e.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-9a34e9fc46f5a5ba90b2eef4b8f3001e.jpeg", 
+                "height": 89, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-706a8e3e39c1ce6b24ca8abbd2e44fca.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 8257, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Amazonas", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-da-bahia", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-09T18:29:00+00:00", 
+      "end": null, 
+      "getObjSize": "8.7 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-01e33cbaa62163e89783da73e3352fc9.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-da-bahia.jpeg", 
+            "height": 107, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-6caa6523b797dd0bb2ae87dc9015dbda.jpeg", 
+                "height": 21, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-812465f61a45e3c8e8009a9ef3f3351a.jpeg", 
+                "height": 85, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-a3c08cadf99f60a1955c63519ef03335.jpeg", 
+                "height": 42, 
+                "width": 64
+              }
+            }, 
+            "size": 8948, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado da Bahia", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-ceara", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T20:46:00+00:00", 
+      "end": null, 
+      "getObjSize": "7.9 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-5c09291a439020b69d3488fac658b92e.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-ceara.jpeg", 
+            "height": 110, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-2ac6f804253286dfe58cb112d8b8966e.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-ee3accbd8e1af2fea7615cb268365409.jpeg", 
+                "height": 88, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-4a655424fd927012ece34983c1b9432a.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 8061, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Cear\u00e1", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-distrito-federal", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-08T20:01:00+00:00", 
+      "end": null, 
+      "getObjSize": "6.5 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-c34eae09aff16a418359e25f5ee593ba.jpeg", 
+            "filename": "entidades-custodiadoras-no-distrito-federal.jpeg", 
+            "height": 111, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-91762af628fa8bb8b60d86377c3efc7e.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-8b27993496474054e541b0ec68db9a09.jpeg", 
+                "height": 88, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-995176cdb36221330e7db9bd140d2163.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 6617, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Distrito Federal", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-espirito-santo", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T21:09:00+00:00", 
+      "end": null, 
+      "getObjSize": "7.1 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-4249d5e32fa6a84f301f5604b66b70df.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-espirito-santo.jpeg", 
+            "height": 111, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-2e4663ab98071dd0b47f7bbf8f9c6a49.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-daf32b1bfb662908a0e329a402c483ea.jpeg", 
+                "height": 88, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-e3fdd3bc6f6ffd9e24ee07badac8514f.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 7280, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Esp\u00edrito Santo", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-goias", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T14:13:00+00:00", 
+      "end": null, 
+      "getObjSize": "9.2 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-75fe00baad3da76e2954bcdce0843710.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-de-goias.jpeg", 
+            "height": 113, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-effb0360b0a705058c684efd7bea2e61.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-9c740bd596e415ba1cb61682a1cdd783.jpeg", 
+                "height": 90, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-e5a8b36c0d05c6a51102e9598ac868f6.jpeg", 
+                "height": 45, 
+                "width": 64
+              }
+            }, 
+            "size": 9382, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado de Goi\u00e1s", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-maranhao", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T21:11:00+00:00", 
+      "end": null, 
+      "getObjSize": "8.8 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-ef75680c98250fc17e779e010d0e024b.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-maranhao.jpeg", 
+            "height": 107, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-608c2314fd2b49bf420e343d99ff6224.jpeg", 
+                "height": 21, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-b43b442fec333bd2c542dd284ac8670d.jpeg", 
+                "height": 85, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-633b959b72b9d2f63fca2369965c3086.jpeg", 
+                "height": 42, 
+                "width": 64
+              }
+            }, 
+            "size": 8961, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Maranh\u00e3o", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-mato-grosso", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T21:18:00+00:00", 
+      "end": null, 
+      "getObjSize": "8.0 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-3ada646fe264530c3bdf43abef5b313c.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-mato-grosso.jpeg", 
+            "height": 111, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-914dde8de1e03f3e93242e8255832169.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-9dff94bc20fb8b9f1977c6faab3a5102.jpeg", 
+                "height": 88, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-e2ed615afda776b605665654bd774a32.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 8142, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Mato Grosso", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-mato-grosso-do-sul", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T21:20:00+00:00", 
+      "end": null, 
+      "getObjSize": "6.5 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-c9e97451a4633f7051cd0d13a579bfa8.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-mato-grosso-do-sul.jpeg", 
+            "height": 112, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-bb089143a7bc3bad7689faf9b9194046.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-3f3be21868d736ffe661480d4cf2a13c.jpeg", 
+                "height": 89, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-a64a9391b45cb7613476f2435014937e.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 6637, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Mato Grosso do Sul", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-minas-gerais", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T14:18:00+00:00", 
+      "end": null, 
+      "getObjSize": "6.8 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-f0730a367074eadad074abcaf8312d8d.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-de-minas-gerais.jpeg", 
+            "height": 111, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-b412808edc2bd6ae4bde244a25b38e69.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-03e4e76b2ddd9b0db55af3d9142ee085.jpeg", 
+                "height": 88, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-8a74372943e386d172d38971badc6787.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 6938, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado de Minas Gerais", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-para", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T21:22:00+00:00", 
+      "end": null, 
+      "getObjSize": "7.3 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-46b4ca07f4adf18b5d3935b71eeef6d5.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-para.jpeg", 
+            "height": 107, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-27c18529d7cb6e35c2fa279a0f928d4c.jpeg", 
+                "height": 21, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-1459681b58c7c76fba4644cd7eec5d46.jpeg", 
+                "height": 85, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-e51a8ccdc6e08d93c595f6fe13d5d874.jpeg", 
+                "height": 42, 
+                "width": 64
+              }
+            }, 
+            "size": 7442, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Par\u00e1", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-da-paraiba", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T13:49:00+00:00", 
+      "end": null, 
+      "getObjSize": "6.0 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-c52c7b04fbe7f6ca48e732a5a7cc699a.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-da-paraiba.jpeg", 
+            "height": 110, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-c828502c90e06c5c2b40051064412184.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-aba32632fed6d6c173b9e9ec253df467.jpeg", 
+                "height": 88, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-86df0a1d0572729a73ad37715a0f8217.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 6157, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado da Para\u00edba", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-parana", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T21:23:00+00:00", 
+      "end": null, 
+      "getObjSize": "8.3 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-51172fab9b600664ce95addd7969d6a4.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-parana.jpeg", 
+            "height": 112, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-28725c85618f994d8d012ee69ed761d1.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-74fc09f1882b6e80224cb4b2e05adce7.jpeg", 
+                "height": 89, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-4799aa81e6c3434ed698baadd1da9043.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 8463, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Paran\u00e1", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-pernambuco", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T16:07:00+00:00", 
+      "end": null, 
+      "getObjSize": "8.0 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-9606105218582df7498b4b5e0df956a3.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-de-pernambuco.jpeg", 
+            "height": 104, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-f689fbabc04bb7a91f2a36c5e01cb423.jpeg", 
+                "height": 20, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-efd8006f6e13a29871945099da8a4211.jpeg", 
+                "height": 83, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-68d93cebbbb704718ba46ea4eee9b5fe.jpeg", 
+                "height": 41, 
+                "width": 64
+              }
+            }, 
+            "size": 8159, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado de Pernambuco", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-piaui", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T21:24:00+00:00", 
+      "end": null, 
+      "getObjSize": "9.2 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-d6f7f1b20eaaa403ec961c8f6df5f3f2.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-piaui.jpeg", 
+            "height": 107, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-4dba27675ff6c87f9db832fe3a40decc.jpeg", 
+                "height": 21, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-810dbb19a77cb9845c62eac633e928d4.jpeg", 
+                "height": 85, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-9d8a2fc86e586c44f4210a13c22c6619.jpeg", 
+                "height": 42, 
+                "width": 64
+              }
+            }, 
+            "size": 9454, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Piau\u00ed", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-rio-de-janeiro", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T21:26:00+00:00", 
+      "end": null, 
+      "getObjSize": "7.4 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-979a8f61597e20f908ec45ddb951df47.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-rio-de-janeiro.jpeg", 
+            "height": 112, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-08e09196e1731e40aca2aedc11c6299c.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-77c18eac9ccee38deb5517e590bf2325.jpeg", 
+                "height": 89, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-ac72da8ac5704d362ca0a9d1514c76b6.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 7582, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Rio de Janeiro", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-rio-grande-do-norte", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T21:27:00+00:00", 
+      "end": null, 
+      "getObjSize": "7.2 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-25639ef929e4cd7d109e95999960803e.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-rio-grande-do-norte.jpeg", 
+            "height": 106, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-ec61766a306987a1fffaec20a4aecc08.jpeg", 
+                "height": 21, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-ddd84519fcf2de05ee22ae8ad3cf2bae.jpeg", 
+                "height": 84, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-d6930620fc9fa69e2b327f426842aa56.jpeg", 
+                "height": 42, 
+                "width": 64
+              }
+            }, 
+            "size": 7384, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Rio Grande do Norte", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-rio-grande-do-sul", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T21:31:00+00:00", 
+      "end": null, 
+      "getObjSize": "8.9 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-e93b3684daabdaf282b60a7ed450387d.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-do-rio-grande-do-sul.jpeg", 
+            "height": 113, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-32fa177eb73aa4c1dacb369f94420941.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-e75704190989e096a7cbb24bdf5ceaf9.jpeg", 
+                "height": 90, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-547756ec623c3bba7b4bc9027ebfe13e.jpeg", 
+                "height": 45, 
+                "width": 64
+              }
+            }, 
+            "size": 9105, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Rio Grande do Sul", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-roraima", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T16:30:00+00:00", 
+      "end": null, 
+      "getObjSize": "7.5 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-069a428d3e2cf87eac8d03b9c04ccd82.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-de-roraima.jpeg", 
+            "height": 106, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-866762e6146967cd44f2bbe8e5437272.jpeg", 
+                "height": 21, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-bfe2d75c4547622573845fd7f0e92b68.jpeg", 
+                "height": 84, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-a498a5cc80c95f3e3f51832afe1e33ca.jpeg", 
+                "height": 42, 
+                "width": 64
+              }
+            }, 
+            "size": 7714, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado de Roraima", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-rondonia", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T16:27:00+00:00", 
+      "end": null, 
+      "getObjSize": "7.2 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-af4d00f5e97510b6dc59f9f20f2f3178.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-de-rondonia.jpeg", 
+            "height": 111, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-1f8ac68f2afe262e28092a3711b1b25f.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-9fef4bf05152ea0cc3d046368af1f910.jpeg", 
+                "height": 88, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-af569fd5946f9a5b3dc8de2b545c867c.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 7395, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado de Rond\u00f4nia", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-santa-catarina", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T16:36:00+00:00", 
+      "end": null, 
+      "getObjSize": "9.5 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-b6db7a0637470dfcd4c2591a0ad8c523.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-de-santa-catarina.jpeg", 
+            "height": 111, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-949159da64e56effa47e03c1e1b002ff.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-b6e8daa6390ef62a9f0fb445ca9f5917.jpeg", 
+                "height": 88, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-58a9fc94be3361f7dfaf5d12744ab63a.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 9736, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado de Santa Catarina", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-sao-paulo", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T17:24:00+00:00", 
+      "end": null, 
+      "getObjSize": "5.1 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/png", 
+            "download": "@@images/image_card-300-a75a07d522767490861c487fe4c6f7f4.png", 
+            "filename": "entidades-custodiadoras-no-estado-de-sao-paulo.png", 
+            "height": 200, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-e9a501a2690d8836b734551c26990880.png", 
+                "height": 21, 
+                "width": 32
+              }, 
+              "mini": {
+                "download": "@@images/image_card-200-ea6e92a7c33417d0482d08f7b36e4a7a.png", 
+                "height": 133, 
+                "width": 200
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-6fe25d65b6cfdd2a62d7c4f20c32f7da.png", 
+                "height": 85, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-83636771940406a7dc00b864c40b7a88.png", 
+                "height": 42, 
+                "width": 64
+              }
+            }, 
+            "size": 5173, 
+            "width": 300
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado de S\u00e3o Paulo", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-de-sergipe", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2020-09-10T19:49:00+00:00", 
+      "end": null, 
+      "getObjSize": "7.2 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/jpeg", 
+            "download": "@@images/image_card-160-55b63d7913efba8f79ddb1cb3a043cb6.jpeg", 
+            "filename": "entidades-custodiadoras-no-estado-de-sergipe.jpeg", 
+            "height": 111, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-a1df8b08dad23cc720cac86d50a00246.jpeg", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "thumb": {
+                "download": "@@images/image_card-128-c572af8a71a7e4d19da0eb3378561882.jpeg", 
+                "height": 88, 
+                "width": 128
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-952350fdaf947dcf53faa0c5cdcb807d.jpeg", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 7418, 
+            "width": 160
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado de Sergipe", 
+      "type_title": "P\u00e1gina"
+    }, 
+    {
+      "@id": "https://www.gov.br/conarq/pt-br/servicos-1/consulta-as-entidades-custodiadoras-de-acervos-arquivisticos-cadastradas/entidades-custodiadoras-no-estado-do-tocantins", 
+      "@type": "Document", 
+      "description": "", 
+      "effective": "2022-05-27T14:16:00+00:00", 
+      "end": null, 
+      "getObjSize": "1.2 KB", 
+      "getRemoteUrl": null, 
+      "head_title": null, 
+      "image_field": "", 
+      "image_scales": {
+        "image_card": [
+          {
+            "content-type": "image/png", 
+            "download": "@@images/image_card-119-a66b4452ea8d64fb2254b53d125d98c3.png", 
+            "filename": "entidades-custodiadoras-no-estado-do-tocantins.png", 
+            "height": 83, 
+            "scales": {
+              "icon": {
+                "download": "@@images/image_card-32-5ec0e6087953e7cc4ee5e715b9001480.png", 
+                "height": 22, 
+                "width": 32
+              }, 
+              "tile": {
+                "download": "@@images/image_card-64-ddeaae1a284f3ee5b042e31c43639730.png", 
+                "height": 44, 
+                "width": 64
+              }
+            }, 
+            "size": 1183, 
+            "width": 119
+          }
+        ]
+      }, 
+      "mime_type": "text/plain", 
+      "nav_title": null, 
+      "review_state": "published", 
+      "start": null, 
+      "title": "Entidades Custodiadoras no Estado do Tocantins", 
+      "type_title": "P\u00e1gina"
+    }
+  ], 
+  "items_total": 27, 
+  "language": {
+    "title": "Portugu\u00eas (Brasil)", 
+    "token": "pt-br"
+  }, 
+  "layout": "document_view", 
+  "lock": {
+    "locked": false, 
+    "stealable": true
+  }, 
+  "modified": "2022-05-27T14:16:51+00:00", 
+  "nav_title": null, 
+  "next_item": {}, 
+  "parent": {
+    "@id": "https://www.gov.br/conarq/pt-br/servicos-1", 
+    "@type": "Document", 
+    "description": "", 
+    "effective": "2020-09-01T20:15:31+00:00", 
+    "end": null, 
+    "getObjSize": null, 
+    "getRemoteUrl": null, 
+    "head_title": null, 
+    "image_field": null, 
+    "image_scales": {}, 
+    "mime_type": null, 
+    "nav_title": null, 
+    "review_state": "published", 
+    "start": null, 
+    "title": "Servi\u00e7os", 
+    "type_title": "P\u00e1gina"
+  }, 
+  "preview_caption_link": null, 
+  "preview_image_link": null, 
+  "previous_item": {}, 
+  "relatedItems": [], 
+  "review_state": "published", 
+  "rights": "", 
+  "subjects": [], 
+  "title": "Consulta \u00e0s entidades custodiadoras de acervos arquiv\u00edsticos cadastradas", 
+  "titulo_card": "", 
+  "type_title": "P\u00e1gina", 
+  "version": "current", 
+  "versioning_enabled": true, 
+  "working_copy": null, 
+  "working_copy_of": null
+}

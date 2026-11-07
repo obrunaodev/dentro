@@ -46,6 +46,9 @@ def follow_gazette_issuer(repo, workspace, selected):
         employer = resolve_employer(db, publisher, record, workspace.get('notice_id'))
         if employer is None:
             result = _request_directories(db, repo, publisher, record)
+            if mapped:
+                from .ingestion_directory_jobs import request_issuer_directory
+                result['independent_directory'] = request_issuer_directory(db, repo, source, record, row['revision'], selected)
         else:
             result = _request_institution(db, repo, employer, selected)
             from .ingestion_issuer_links import request_literal_issuer_leads

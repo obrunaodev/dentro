@@ -44,6 +44,8 @@ def source_owner(repo, source, definition):
                     WHERE claim.source_id=alias.source_id AND claim.channel_id<>alias.channel_id)
                 ORDER BY alias.source_id LIMIT 1''', (reader['channel_id'],)).fetchone()
             if previous is None:
+                if publisher.get('authority_evidence', {}).get('method') == 'archived_gazette_portal_edition':
+                    return _fresh_portal_owner(db, source, definition, publisher, reader)
                 raise RouteChanged('Source route awaits activation of this verified publisher channel')
             return _inherit(db, source, definition, publisher, reader, previous['source_id'])
     except (RouteChanged, ValueError) as error:
@@ -83,6 +85,34 @@ def _inherit(db, source, definition, publisher, reader, previous):
     receipt = {'method': 'verified_channel_alias', 'registry_id': publisher['id'], 'channel_id': reader['channel_id'],
         'reader_revision': reader['reader_revision'], 'parent_source_id': previous, 'parent_fence': fence}
     db.execute('INSERT INTO ingestion_routes(id,mode,epoch,receipt,updated_at) VALUES (?,\'v2\',1,?,?)',
+               (route, encode(receipt), int(time.time())))
+    db.execute('DELETE FROM ingestion_dispatch_blocks WHERE source_id=?', (source,))
+    return 'v2'
+
+
+def _fresh_portal_owner(db, source, definition, publisher, reader):
+    """Activate only a new, edition-scoped channel whose gazette producer already belongs to v2."""
+    proof = publisher['authority_evidence']
+    parent = 'source:' + identifier(proof['record_source_id'])
+    route = 'source:' + source
+    _lock_routes(db, ['shared-resources', parent, route], shared=False)
+    fence = capture_routes(db, ['shared-resources', parent], 'v2')
+    existing = db.execute('SELECT mode FROM ingestion_routes WHERE id=?', (route,)).fetchone()
+    if existing is not None:
+        return _existing_owner(db, source, existing['mode'], 'v2')
+    if (db.execute('SELECT 1 FROM source_runs WHERE source_id=? LIMIT 1', (source,)).fetchone() is not None
+            or db.execute('SELECT 1 FROM worker_jobs WHERE job_key=? LIMIT 1', ('collection:' + source,)).fetchone() is not None):
+        raise RouteChanged('Existing legacy source requires explicit migration')
+    current = require_authority(db, publisher['id'])
+    if qualified_definition(current) != qualified_definition(publisher):
+        raise RouteChanged('Portal authority changed before activation')
+    bind_observed_channel(db, source, definition)
+    bound = reader_status(db, source)
+    if bound['channel_id'] != reader['channel_id'] or bound['state'] != 'enumeration_ready':
+        raise RouteChanged('Portal reader is not verified for this channel')
+    receipt = {'method': 'new_verified_edition_portal', 'registry_id': publisher['id'],
+               'parent_fence': fence, 'channel_id': bound['channel_id'], 'reader_revision': bound['reader_revision']}
+    db.execute("INSERT INTO ingestion_routes(id,mode,epoch,receipt,updated_at) VALUES (?,'v2',1,?,?)",
                (route, encode(receipt), int(time.time())))
     db.execute('DELETE FROM ingestion_dispatch_blocks WHERE source_id=?', (source,))
     return 'v2'
