@@ -38,12 +38,14 @@ def research_status(repo, owner):
     entries = matching_sources(repo, preferences) if preferences['configured'] else []
     from .ingestion_account_status import account_ingestion_issues
     from .ingestion_account_coverage import account_ingestion_coverage
+    from .ingestion_inventory_ledger import account_inventory_ledger
     return {'state': job['state'] if job else 'not_started', 'source_count': len(sources),
             'pending_sources': sum(entry['authority_status'] == 'pending' for entry in entries),
             'unreadable_sources': sum(entry['authority_status'] != 'pending' and entry['definition'] is None for entry in entries),
             'ingestion_blocks': _selected_ingestion_blocks(repo, sources),
             'ingestion_issues': account_ingestion_issues(repo, sources),
             'ingestion_v2': account_ingestion_coverage(repo, sources),
+            'inventory_ledger': account_inventory_ledger(repo, preferences),
             'last_error': job['last_error'] if job else None,
             'updated_at': job['updated_at'] if job else None}
 

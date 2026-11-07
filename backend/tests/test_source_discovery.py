@@ -381,6 +381,27 @@ class SourceDiscoveryTest(unittest.TestCase):
         self.assertEqual(len(second['candidate_ids']), 2)
         self.assertFalse(second['complete'])
 
+    def test_failed_legacy_directory_records_blocked_and_retains_checkpoint(self):
+        directory_id = 'directory:test-failure'
+        definition = {'id': 'test-failure', 'url': 'https://directory.jus.br/', 'jurisdiction': 'federal',
+            'branch': 'judiciary', 'entry_tag': 'body', 'host_suffixes': ['.jus.br'],
+            'exclude_labels': '^$', 'detail_pages': True}
+        policy = self.registry.dataset('discovery_policy.json')
+        policy['official_directories'] = [definition]
+        previous = {'processed_detail_urls': ['https://directory.jus.br/one'], 'inventory_version': 5,
+                    'complete_scan': False, 'complete': False, 'sha256': 'old-digest'}
+        with self.repo.connection() as db:
+            db.execute("UPDATE reference_datasets SET payload=? WHERE name='discovery_policy.json'", (json.dumps(policy),))
+            db.execute("INSERT INTO discovery_targets(id,payload,status,result) VALUES (?,?,'needs_review',?)",
+                (directory_id, json.dumps({'kind': 'directory', 'directory_id': 'test-failure'}), json.dumps(previous)))
+        with patch('app.institution_inventory.fetch', side_effect=URLError('offline')):
+            result = discover_target(self.repo, directory_id, self.job('institution_discovery', payload={'target_id': directory_id}))
+        self.assertEqual(result['last_failure']['error'], 'URLError')
+        saved = self.targets.get(directory_id)
+        self.assertEqual(saved['status'], 'blocked')
+        self.assertEqual(saved['result']['processed_detail_urls'], previous['processed_detail_urls'])
+        self.assertFalse(saved['result']['complete'])
+
     def test_institution_jobs_have_a_separate_consumer_from_old_locality_jobs(self):
         from app.discovery_registry import discovery_job
         kind, key = discovery_job('institution:official', 'institution')

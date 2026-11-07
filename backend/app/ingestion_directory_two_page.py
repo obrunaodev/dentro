@@ -87,9 +87,15 @@ def scan_directory_details(repo, target_id, directory, target, policy, lease, pr
             observations[item['url']] = {**observations[item['url']], 'state': 'failed'}
             errors.append({'url': item['url'], 'error': type(error).__name__, 'message': str(error)[:300]})
     pending = [item['url'] for item in entries if item['url'] not in processed]
+    inventory = _inventory_rows(rows, directory)
     result = {'handoff_state': 'requested', 'source_id': pinned['source_id'], 'registry_id': pinned['registry_id'],
             'two_page_handoff_version': HANDOFF_VERSION,
-            'archive_key': root_archive, 'sha256': root_digest, 'institutions_observed': len(entries),
+            'directory_url': directory['url'], 'archive_key': root_archive, 'sha256': root_digest,
+            'institutions_observed': len(entries),
+            'publisher_revision': pinned['publisher_revision'], 'reader_revision': pinned['reader_revision'],
+            'directory_input_hash': identity({'directory': directory, 'target': target}),
+            'observed_institutions': inventory,
+            'unresolved_directory_rows': len(rows) - len(inventory),
             'records_retained': len(records), 'processed_detail_urls': sorted(processed),
             'pending_detail_urls': pending, 'detail_attempts': attempts,
             'detail_observations': observations,
@@ -98,6 +104,22 @@ def scan_directory_details(repo, target_id, directory, target, policy, lease, pr
             'errors': errors, 'complete': False,
             'meaning': 'Details on the observed page were checked; pagination and source coverage are not yet proven.'}
     return _commit_directory_scan(repo, pinned, target_id, directory, target, lease, result, records, policy)
+
+
+def _inventory_rows(rows, directory):
+    """Preserve directory identities independently of later detail-page success."""
+    scope = ('jurisdiction', 'branch', 'state', 'municipality_id')
+    result = []
+    for row in rows:
+        claim = row.get('authority_claim', {})
+        if (not isinstance(claim, dict) or claim.get('publisher_role') != 'institution'
+                or not isinstance(claim.get('institution_id'), str) or not claim['institution_id'].strip()
+                or not isinstance(row.get('institution'), str) or not row['institution'].strip()
+                or any(claim.get(key) != directory.get(key) for key in scope)):
+            continue
+        result.append({'record_key': row['record_key'], 'institution_id': claim['institution_id'],
+                       'name': row['institution'], 'detail_url': row.get('url'), 'scope': claim})
+    return result
 
 
 def _inspect_directory_detail(item, row, context, observations):

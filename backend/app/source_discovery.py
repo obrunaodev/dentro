@@ -46,7 +46,7 @@ def discover_target(repo, target_id, lease):
                     return scan_directory_details(repo, target_id, definition, target, policy, lease, stored.get('result'))
                 else:
                     result = request_directory_reader(repo, definition, target, lease)
-            except (RouteChanged, ValueError) as error:
+            except (RouteChanged, ValueError, OSError) as error:
                 result = {'handoff_state': 'blocked', 'reason': str(error)[:300], 'complete': False}
                 targets.record(target_id, 'blocked', result, int(time.time()) + policy['failure_retry_seconds'], lease)
                 return result
@@ -55,7 +55,13 @@ def discover_target(repo, target_id, lease):
             targets.record(target_id, 'blocked' if blocked else 'unresolved', result, int(time.time()) + delay, lease)
             return result
         from .institution_inventory import discover_directory
-        result = discover_directory(repo, target, policy, lease, stored.get('result'))
+        try:
+            result = discover_directory(repo, target, policy, lease, stored.get('result'))
+        except (OSError, ValueError) as error:
+            result = {**(stored.get('result') or {}), 'complete': False, 'handoff_state': 'blocked',
+                      'last_failure': {'error': type(error).__name__, 'message': str(error)[:300]}}
+            targets.record(target_id, 'blocked', result, int(time.time()) + policy['failure_retry_seconds'], lease)
+            return result
         delay = 60 if result.get('pending_detail_urls') else policy['review_retry_seconds']
         targets.record(target_id, 'needs_review', result, int(time.time()) + delay, lease)
         return result

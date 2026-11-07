@@ -4,7 +4,7 @@ from .ingestion_authority import qualified_definition, require_authority
 from .ingestion_listing import request_listing
 from .ingestion_registry import reader_status
 from .ingestion_routes import RouteChanged, capture_routes
-from .ingestion_storage import identifier, transaction
+from .ingestion_storage import identifier, identity, transaction
 from .job_queue import verify_lease
 
 
@@ -22,7 +22,9 @@ def request_directory_reader(repo, directory, target, lease):
         generation = request_listing(repo, context['source_id'], context['definition'], 'current', connection=db)
         verify_lease(db, lease)
     return {'handoff_state': 'requested', 'source_id': context['source_id'], 'registry_id': context['registry_id'],
-            'generation': generation, 'complete': False,
+            'generation': generation, 'complete': False, 'directory_url': directory['url'],
+            'publisher_revision': context['publisher_revision'], 'reader_revision': context['reader_revision'],
+            'directory_input_hash': identity({'directory': directory, 'target': target}),
             'meaning': 'Typed listing requested; source enumeration and coverage are not yet proven.'}
 
 
