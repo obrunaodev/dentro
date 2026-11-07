@@ -1,5 +1,7 @@
 # C05 — selected-scope inventory gap ledger
 
+This report records the earlier partial C05 implementation. See [the follow-up verification](ingestion-v2-c05-relationships-pagination.md) for relationship checks and pagination.
+
 Starting commit: `4070217`. The implementation is in the isolated C05 worktree; unrelated drafts in the main worktree were not modified. Evidence below uses synthetic fixtures, not live websites or a production database.
 
 ## Symptom and changes

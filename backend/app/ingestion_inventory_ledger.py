@@ -2,7 +2,7 @@
 import json
 from urllib.parse import urlsplit, urlunsplit
 
-from .ingestion_authority import _authority_chain
+from .ingestion_authority import _authority_chain, _directory_identity_matches
 from .ingestion_registry import _reader_fingerprint, reader_status
 from .ingestion_storage import identity
 
@@ -37,7 +37,7 @@ def account_inventory_ledger(repo, preferences):
                     item['archive_key'] = directory['archive_key']
                     item['source_url'] = directory['source_url']
             elif policy and policy.get('detail_pages') is not True:
-                items, directory['records_truncated'], invalid = _direct_inventory(
+                items, directory['records_truncated'], invalid, _ = _direct_inventory(
                     db, directory, max(0, MAX_INSTITUTIONS - len(observations)))
                 observations_truncated |= directory['records_truncated']
                 directory['unassigned_rows_present'] |= invalid
@@ -178,14 +178,15 @@ def _matches(scope, preferences):
         {city['id'] for city in state.get('cities', [])} for state in states)
 
 
-def _direct_inventory(db, directory, limit):
+def _direct_inventory(db, directory, limit, after=''):
     source = directory['source_id']
     current_reader = reader_status(db, source)
-    rows = db.execute('''SELECT record.payload,(SELECT observation.payload
+    rows = db.execute('''SELECT record.record_key AS page_key,record.payload,(SELECT observation.payload
         FROM discovery_record_observations link JOIN source_observations observation ON observation.rowid=link.observation_id
         WHERE link.source_id=record.source_id AND link.record_key=record.record_key AND link.revision=record.revision
         ORDER BY observation.rowid DESC LIMIT 1) AS observation
-        FROM discovery_records record WHERE record.source_id=? ORDER BY record.record_key LIMIT ?''', (source, limit + 1)).fetchall()
+        FROM discovery_records record WHERE record.source_id=? AND record.record_key>? ORDER BY record.record_key LIMIT ?''',
+        (source, after, limit + 1)).fetchall()
     items, invalid = [], False
     for row in rows[:limit]:
         if row['observation'] is None:
@@ -204,7 +205,7 @@ def _direct_inventory(db, directory, limit):
         items.append({'record_key': record['record_key'], 'institution_id': claim['institution_id'],
             'name': record['institution'], 'detail_url': record.get('url'), 'scope': claim,
             'sha256': evidence['sha256'], 'archive_key': evidence['archive_key'], 'source_url': evidence.get('url')})
-    return items, len(rows) > limit, invalid
+    return items, len(rows) > limit, invalid, rows[limit - 1]['page_key'] if limit and len(rows) >= limit else None
 
 
 def _observation(db, directory, item):
@@ -222,9 +223,13 @@ def _observation(db, directory, item):
         decision = json.loads(row['decision']) if row['decision'] else {}
         candidate = decision.get('candidate_id')
         state, reason = 'pending_authority', decision.get('reason', 'directory_record_awaiting_admission')
-        verified = bool(candidate and _authority_chain(db, candidate))
+        chain_current = bool(candidate and _authority_chain(db, candidate))
+        verified = chain_current and _directory_identity_matches(
+            db, candidate, item['name'], item['institution_id'], directory['registry_id'])
         if candidate and not verified:
-            reason = 'authority_evidence_not_current'
+            reason = 'publisher_identity_unresolved' if chain_current else 'authority_evidence_not_current'
+            if chain_current:
+                candidate = None
         if verified:
             reader = reader_status(db, candidate)
             if reader['state'] == 'enumeration_ready':
@@ -234,10 +239,14 @@ def _observation(db, directory, item):
     return {'record_key': key, 'institution_id': item['institution_id'], 'name': item['name'],
         'scope': item['scope'], 'detail_url': _display_url(item['detail_url']), 'target_id': directory['target_id'],
         'sha256': item['sha256'], 'archive_key': item['archive_key'], 'source_url': _display_url(item.get('source_url')),
-        'candidate_id': candidate, 'identity_verified': verified, 'state': state, 'reason': reason,
+        'candidate_id': candidate, 'identity_verified': verified,
+        'deduplication_key': 'publisher:' + candidate if verified else None, 'state': state, 'reason': reason,
         'reader_state': reader['state'] if reader else None,
+        'relationship_check_available': verified,
         'publisher_roles': {'institution': 'verified' if verified else 'missing' if state == 'missing_institution' else 'pending',
                             'gazette': 'unknown', 'organizer': 'unknown'}}
+
+
 
 
 def _receipt(directories, observations, truncated, observations_truncated=False):

@@ -3,7 +3,7 @@ import time
 
 from collectors.registry import applicable_branch
 from .ingestion_admission import _record_disposition, _acknowledge_admission
-from .ingestion_authority import approve_directory_record, authority_current
+from .ingestion_authority import approve_directory_record, authority_current, _directory_identity_matches
 from .ingestion_record_context import require_record_context
 from .ingestion_routes import guard_routes
 from .ingestion_storage import encode, identity, transaction
@@ -84,7 +84,12 @@ def _discover_institution(repo, job, context, entry):
         return {'state': 'pending', 'reason': 'directory_self_reference', 'candidate_id': candidate_id}
     candidate = registry.get(candidate_id)
     if candidate['authority_status'] == 'approved' and authority_current(repo, candidate_id):
-        return {'state': 'approved', 'reason': 'existing_verified_publisher', 'candidate_id': candidate_id}
+        with repo.connection() as db:
+            matches = _directory_identity_matches(db, candidate_id, entry['label'],
+                context['record']['authority_claim']['institution_id'], context['registry_id'])
+        if matches:
+            return {'state': 'approved', 'reason': 'existing_verified_publisher', 'candidate_id': candidate_id}
+        return {'state': 'pending', 'reason': 'publisher_identity_unresolved', 'candidate_id': candidate_id}
     result = approve_directory_record(repo, candidate_id, candidate['revision'], context['registry_id'],
         context['source_id'], context['record_key'], 'typed-directory-consumer', lease=job)
     return {'state': result['state'], 'reason': result.get('reason', 'archived_official_directory'), 'candidate_id': candidate_id}

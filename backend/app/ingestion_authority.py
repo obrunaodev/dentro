@@ -130,6 +130,26 @@ def _commit_directory_approval(repo, registry, candidate, revision, parent, reco
     return {'state': 'approved', 'evidence': proof}
 
 
+
+def _directory_identity_matches(db, candidate, name, native_id, parent_id):
+    # A shared official portal does not prove that two listed institutions are the same employer.
+    from .ingestion_employers import issuer_name
+    row = db.execute('SELECT payload FROM registry_sources WHERE id=?', (candidate,)).fetchone()
+    if row is None:
+        return False
+    publisher = json.loads(row['payload'])
+    proof = publisher.get('authority_evidence') or {}
+    if (proof.get('parent_source_id') == parent_id
+            and proof.get('scope', {}).get('institution_id') != native_id):
+        return False
+    organization = publisher.get('institution_id')
+    organization_row = db.execute('SELECT payload FROM ingestion_organizations WHERE id=?', (organization,)).fetchone() if organization else None
+    verified_name = json.loads(organization_row['payload']).get('name') if organization_row is not None else publisher.get('label')
+    names = (verified_name, name)
+    if any(not isinstance(value, str) or not value.strip() or len(value) > 1000 for value in names):
+        return False
+    return issuer_name(verified_name) == issuer_name(name)
+
 def authority_current(repo, source_id):
     """Require a current approved chain; seeds, labels and model confidence cannot form its root."""
     identifier(source_id)

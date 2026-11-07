@@ -895,6 +895,42 @@ def account_research_status(request: Request):
     return research_status(REPO, current_user(request)['id'])
 
 
+@app.get('/api/collection/inventory/relationships')
+def inventory_relationships(request: Request, institution_id: str, gazette_cursor: str | None = None,
+                            organizer_cursor: str | None = None):
+    """Inspect current publisher evidence for an institution in the account's scope."""
+    user = current_user(request)
+    preferences = REPO.get_region_preferences(user['id'])
+    try:
+        entry = SourceRegistry(REPO).get(institution_id)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail='Identificador de instituição inválido.') from error
+    from .ingestion_inventory_ledger import _matches
+    scope = ({**entry['geography'], 'jurisdiction': entry['jurisdiction'], 'branch': entry['branch']}
+             if entry is not None else {})
+    if not preferences['configured'] or entry is None or entry['kind'] != 'institution' or not _matches(scope, preferences):
+        raise HTTPException(status_code=404, detail='Instituição fora da pesquisa configurada.')
+    from .ingestion_inventory_relationships import publisher_relationships
+    try:
+        return publisher_relationships(REPO, institution_id, gazette_cursor, organizer_cursor)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+
+
+@app.get('/api/collection/inventory/{target_id}/institutions')
+def inventory_directory_page(request: Request, target_id: str, cursor: str | None = None, limit: int = 200):
+    """Read one bounded directory page using the account's saved scope."""
+    from .ingestion_inventory_pagination import directory_inventory_page
+    preferences = REPO.get_region_preferences(current_user(request)['id'])
+    try:
+        return directory_inventory_page(REPO, preferences, target_id, cursor, limit)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    except ValueError as error:
+        stale = 'changed' in str(error) or cursor is not None and 'not current' in str(error)
+        raise HTTPException(status_code=409 if stale else 422, detail=str(error)) from error
+
+
 @app.post('/api/admin/snapshot')
 def snapshot(request: Request):
     admin_user(request)

@@ -226,6 +226,7 @@ class InventoryLedgerAssertions:
         self.assertEqual(result['observed_institutions'], 1)
         self.assertEqual(result['counts']['missing_reader'], 1)
         self.assertEqual(len(result['institutions'][0]['directory_evidence']), 2)
+        self.assertTrue(result['institutions'][0]['deduplication_key'].startswith('publisher:'))
 
     def test_status_api_exposes_account_scoped_ledger(self):
         from app.research_workflow import research_status
