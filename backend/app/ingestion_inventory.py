@@ -18,6 +18,9 @@ def retain_record_inventory(db, repo, context, workspace):
     record = context['record']
     if context['publisher']['kind'] == 'organizer' and 'organizer_link' not in workspace['identity_evidence'].get('employer', {}):
         return []
+    if context['definition']['config'].get('record_reader', {}).get('mode') == 'auxiliary_event':
+        from .ingestion_auxiliary_inventory import retain_auxiliary_inventory
+        return retain_auxiliary_inventory(db, repo, context, workspace)
     unit = record.get('unit_locator')
     if unit is not None:
         if record.get('boundary_evidence', {}).get('confirmed') is not True:

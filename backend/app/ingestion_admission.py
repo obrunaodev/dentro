@@ -9,7 +9,7 @@ from .ingestion_employers import resolve_employer, retain_employer_dependencies
 from .ingestion_inventory import retain_record_inventory
 from .ingestion_record_context import record_context, require_record_context
 from .ingestion_routes import RouteChanged, guard_routes
-from .ingestion_storage import encode, identity, lock_admission_pool, lock_workspace_plan, locked_row, transaction, workspace_plan
+from .ingestion_storage import canonical_workspace, encode, identity, lock_admission_pool, lock_workspace_plan, locked_row, transaction, workspace_plan
 from .job_queue import Acknowledged, JobQueue, verify_lease
 from .notice_details import canonical_notice_id, notice_identifier
 
@@ -103,11 +103,15 @@ def admit_record(repo, job):
     """Commit admission and its ledger links; return None when bounded inspection must supply evidence."""
     context = record_context(repo, job)
     decision = admission_decision(context)
-    if decision['action'] == 'inspect':
+    auxiliary = context['definition']['config'].get('record_reader', {}).get('mode') == 'auxiliary_event'
+    if decision['action'] == 'inspect' and not auxiliary:
         return None
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
         publisher = require_record_context(db, context)
+        if auxiliary:
+            from .ingestion_auxiliary_admission import auxiliary_admission
+            decision = auxiliary_admission(db, context)
         # Organizer evidence locks its parent institution's record. Acquire that
         # evidence before the admission pool, which the parent's admission needs.
         hierarchy = context['definition']['config'].get('record_reader', {}).get('mode') in ('institution_hierarchy', 'institution_sections', 'institution_menu')
@@ -133,6 +137,10 @@ def admit_record(repo, job):
             return Acknowledged(decision['action'])
         key = _edition_key(context, decision, employer)
         workspace, merge = _choose_workspace(db, context, decision, employer, key)
+        if auxiliary and workspace != decision['parent_workspace_id']:
+            existing = db.execute('SELECT 1 FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()
+            if existing is None or canonical_workspace(db, workspace) != decision['parent_workspace_id']:
+                raise RouteChanged('Auxiliary event cannot change the institutional edition workspace')
         existing_ids = [row['id'] for row in db.execute('SELECT id FROM contest_workspaces WHERE id IN (?,?)', (workspace, merge))]
         if existing_ids:
             lock_workspace_plan(db, workspace_plan(db, existing_ids))

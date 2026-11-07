@@ -108,9 +108,90 @@ class AuxiliaryWorkerAssertions:
             self.assertEqual(reader_status(db, self.source)['state'], 'enumeration_ready')
         context = evidence_context(self.repo, self.source, rows[0]['record_key'], rows[0]['revision'])
         self.assertEqual(len(context['record']['observed_links']), 1)
-        self.assertEqual(self.run_worker('ingestion_admission'), 'waiting_inspection')
+        self.assertEqual(self.run_worker('ingestion_admission'), 'admitted')
+        with self.repo.connection() as db:
+            grants = db.execute('SELECT workspace_id,payload FROM ingestion_resource_grants WHERE source_id=?', (self.source,)).fetchall()
+            self.assertEqual(len(grants), 1)
+            self.assertEqual(grants[0]['workspace_id'], self.parent_workspace['id'])
+            self.assertEqual(json.loads(grants[0]['payload'])['url'], 'https://organizer.example.org/docs/opening.pdf')
+
+    def test_event_title_for_another_edital_never_joins_or_grants_files(self):
+        self.prepare_auxiliary()
+        self.change_api(title='Concurso público - Edital 02/2026')
+        request_listing(self.repo, self.source, {**self.entry['definition'], 'registry_id': self.source})
+        self.assertEqual(self.run_worker('ingestion_listing'), 'blocked')
+        self.assertEqual(self.run_worker('ingestion_admission'), 'superseded')
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_resource_grants WHERE source_id=?', (self.source,)).fetchone()[0], 0)
+
+    def test_parent_identity_mismatch_cannot_create_a_second_edition(self):
+        self.prepare_auxiliary()
+        with self.repo.connection() as db:
+            db.execute('UPDATE contest_workspaces SET identity_key=? WHERE id=?',
+                       ('edition:legacy-mismatch', self.parent_workspace['id']))
+        request_listing(self.repo, self.source, {**self.entry['definition'], 'registry_id': self.source})
+        self.assertEqual(self.run_worker('ingestion_listing'), 'blocked')
+        self.assertEqual(self.run_worker('ingestion_admission'), 'admitted')
+        with self.repo.connection() as db:
+            grants = db.execute('SELECT workspace_id FROM ingestion_resource_grants WHERE source_id=?', (self.source,)).fetchall()
+            self.assertEqual({row['workspace_id'] for row in grants}, {self.parent_workspace['id']})
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM contest_workspaces WHERE id<>'workspace'").fetchone()[0], 1)
+
+    def test_competing_workspace_cannot_borrow_parent_edition_edge(self):
+        self.prepare_auxiliary()
+        with self.repo.connection() as db:
+            parent = db.execute('SELECT identity_key,payload FROM contest_workspaces WHERE id=?',
+                                (self.parent_workspace['id'],)).fetchone()
+            db.execute('UPDATE contest_workspaces SET identity_key=? WHERE id=?',
+                       ('edition:legacy-mismatch', self.parent_workspace['id']))
+            db.execute('INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES (?,?,?,0)',
+                       ('competing-edition', parent['identity_key'], parent['payload']))
+        request_listing(self.repo, self.source, {**self.entry['definition'], 'registry_id': self.source})
+        self.assertEqual(self.run_worker('ingestion_listing'), 'blocked')
+        self.assertEqual(self.run_worker('ingestion_admission'), 'superseded')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_resource_grants WHERE source_id=?', (self.source,)).fetchone()[0], 0)
+
+    def test_owned_pdf_download_uses_only_the_exact_event_file_grant(self):
+        from app.ingestion_downloads import download_owned_resource
+        self.prepare_auxiliary()
+        request_listing(self.repo, self.source, {**self.entry['definition'], 'registry_id': self.source})
+        self.assertEqual(self.run_worker('ingestion_listing'), 'blocked')
+        self.assertEqual(self.run_worker('ingestion_admission'), 'admitted')
+        job = self.queue.claim(['ingestion_fetch'])
+        self.assertIsNotNone(job)
+        with patch('app.ingestion_downloads.fetch', return_value=b'%PDF-1.4\n%%EOF') as fetch:
+            download_owned_resource(self.repo, job)
+        self.assertEqual(fetch.call_args.args[0], 'https://organizer.example.org/docs/opening.pdf')
+        self.assertEqual(fetch.call_args.kwargs['permission']['exact'], ['https://organizer.example.org/docs/opening.pdf'])
+        self.assertNotIn('https://organizer.example.org/', fetch.call_args.kwargs['permission']['roots'])
+
+    def test_owned_pdf_permission_is_revoked_with_institution_or_changed_event(self):
+        from app.ingestion_permissions import require_resource_permission
+        self.prepare_auxiliary()
+        definition = {**self.entry['definition'], 'registry_id': self.source}
+        request_listing(self.repo, self.source, definition)
+        self.assertEqual(self.run_worker('ingestion_listing'), 'blocked')
+        self.assertEqual(self.run_worker('ingestion_admission'), 'admitted')
+        with self.repo.connection() as db:
+            grant = db.execute('SELECT * FROM ingestion_resource_grants WHERE source_id=?', (self.source,)).fetchone()
+            target = {'context': {'ownership': 'container', 'permission': {'workspace_id': grant['workspace_id'],
+                'resource_key': grant['resource_key'], 'unit_key': grant['unit_key']}}}
+            require_resource_permission(db, target)
+        self.change_api(title='Concurso público atualizado')
+        request_listing(self.repo, self.source, definition, refresh_token='2099-01-01T00:00:00Z')
+        self.assertEqual(self.run_worker('ingestion_listing'), 'blocked')
+        with self.repo.connection() as db, self.assertRaises(RouteChanged):
+            require_resource_permission(db, target)
+        self.assertEqual(self.run_worker('ingestion_admission'), 'admitted')
+        with self.repo.connection() as db:
+            require_resource_permission(db, target)
+        registry = SourceRegistry(self.repo)
+        parent = registry.get(self.parent_source)
+        parent['authority_status'] = 'rejected'
+        registry.revise(parent, parent['revision'], 'revoke institution after exact event admission')
+        with self.repo.connection() as db, self.assertRaises(RouteChanged):
+            require_resource_permission(db, target)
 
     def change_api(self, **fields):
         values = json.loads(base64.b64decode(self.args[4]['event']['body_base64']))

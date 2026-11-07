@@ -56,7 +56,10 @@ def _current_grant(db, grant, context):
             return False
     elif grant['method'] == 'container':
         inspection = proof['evidence'].get('inspection')
-        if 'lead_pdf' in proof['evidence']:
+        if 'auxiliary_event' in proof['evidence']:
+            if set(proof['evidence']) != {'auxiliary_event'}:
+                return False
+        elif 'lead_pdf' in proof['evidence']:
             if set(proof['evidence']) != {'lead_pdf'}:
                 return False
         elif proof['evidence'].get('gazette_publication') is True:
@@ -71,7 +74,7 @@ def _current_grant(db, grant, context):
                 return False
     checked = {'registry_id': proof['registry_id'], 'source_id': grant['source_id'], 'record_key': grant['record_key'],
         'record_revision': grant['record_revision'], 'reader_revision': proof['reader_revision'],
-        'record': record, 'definition': qualified_definition(publisher)}
+        'record': record, 'definition': qualified_definition(publisher), 'publisher': publisher}
     try:
         require_record_context(db, checked)
         if publisher['kind'] == 'organizer':
@@ -82,6 +85,13 @@ def _current_grant(db, grant, context):
                 return False
     except RouteChanged:
         return False
+    if grant['method'] == 'container' and 'auxiliary_event' in proof['evidence']:
+        from .ingestion_auxiliary_inventory import auxiliary_grant_current
+        try:
+            if not auxiliary_grant_current(db, grant, proof, checked):
+                return False
+        except (RouteChanged, ValueError):
+            return False
     if linked_act:
         from .ingestion_linked_act_grant import linked_act_permission_current
         if not linked_act_permission_current(db, grant, proof, checked, context.get('unit_locator')):

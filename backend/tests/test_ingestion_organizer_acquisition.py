@@ -213,6 +213,35 @@ class AcquisitionAssertions:
         self.assertEqual(receipt['browser_evidence']['hosts'], ['organizer.example.org'])
         self.assertEqual(self.server.requests, [{'url': TARGET, 'permission': permission}])
 
+    def test_denied_browser_dependency_remains_visible_without_broader_authority(self):
+        from collectors.browser_client import RenderedBody
+        self.institution_link()
+        denied = {'items': [{'reason': 'permission_denied', 'url': 'https://api.example.org/events/one'}]}
+        body = RenderedBody(b'<html><main>Loading</main></html>',
+            {'url': TARGET, 'denied_dependencies': denied})
+        entry, outcome, fetch = self.acquire(body)
+        self.assertEqual(outcome, 'organizer_reader_blocked')
+        self.assertEqual(entry['protocol_validation']['reason'], 'organizer_render_dependency_denied')
+        self.assertEqual(entry['protocol_validation']['pages'][0]['browser_evidence']['denied_dependencies'], denied)
+        self.assertEqual(fetch.call_args.kwargs['permission'], {'roots': [], 'exact': [TARGET]})
+        self.assertIsNone(entry['definition'])
+
+    def test_browser_timeout_preserves_retry_and_succeeds_after_renderer_recovers(self):
+        from urllib.error import URLError
+        self.institution_link()
+        job = self.queue.claim(['ingestion_organizer_acquire'])
+        with patch('app.ingestion_organizer_acquisition.fetch', side_effect=URLError('renderer timeout')):
+            self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'retry')
+        stored = self.queue.get(job['job_key'])
+        self.assertEqual(stored['state'], 'queued')
+        self.assertIn('renderer timeout', stored['last_error'])
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET available_at=0 WHERE id=?', (job['id'],))
+        entry, outcome, _ = self.acquire()
+        self.assertEqual(outcome, 'organizer_reader_ready')
+        self.assertTrue(authority_current(self.repo, entry['id']))
+        self.assertIsNone(self.queue.get(job['job_key'])['last_error'])
+
     def test_revocation_during_the_request_cannot_commit_reader_readiness(self):
         self.institution_link()
         registry = SourceRegistry(self.repo)

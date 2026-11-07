@@ -77,6 +77,39 @@ class AuxiliaryRecordTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'unique literal'):
                     captured_event_record(*changed)
 
+    def test_navigation_anchors_neither_prove_nor_conflict_with_publications(self):
+        from test_ingestion_auxiliary_heads import fixture_args
+        entry = {'url': 'https://organizer.example.org/concursos/one', 'id': 'one',
+            'authority_evidence': {'organizer_link_id': 'link', 'organizer_link_fingerprint': 'b' * 64}}
+        with patch('test_ingestion_auxiliary_heads._authority_fingerprint', return_value='a' * 64):
+            args = fixture_args(entry)
+        anchor = b'<a href="/docs/opening.pdf">Edital de abertura</a>'
+        for tag in ('nav', 'footer', 'header', 'aside', 'template'):
+            with self.subTest(tag=tag):
+                raw = bytes(args[3]).replace(b'</html>', b'<' + tag.encode() + b'>' + anchor + b'</' + tag.encode() + b'></html>')
+                current = list(args)
+                current[3] = RenderedBody(raw, {**args[3].browser_evidence, 'sha256': hashlib.sha256(raw).hexdigest()})
+                current[7] = {**args[7], 'dom': 'auxiliary/' + hashlib.sha256(raw).hexdigest()}
+                record, _ = captured_event_record(*current)
+                self.assertEqual(len(record['observed_links']), 1)
+                raw = b'<html><' + tag.encode() + b'>' + anchor + b'</' + tag.encode() + b'></html>'
+                current[3] = RenderedBody(raw, {**args[3].browser_evidence, 'sha256': hashlib.sha256(raw).hexdigest()})
+                current[7] = {**args[7], 'dom': 'auxiliary/' + hashlib.sha256(raw).hexdigest()}
+                with self.assertRaisesRegex(ValueError, 'unique literal'):
+                    captured_event_record(*current)
+
+    def test_social_host_cannot_be_an_event_publication(self):
+        from test_ingestion_auxiliary_heads import fixture_args
+        entry = {'url': 'https://organizer.example.org/concursos/one', 'id': 'one',
+            'authority_evidence': {'organizer_link_id': 'link', 'organizer_link_fingerprint': 'b' * 64}}
+        with patch('test_ingestion_auxiliary_heads._authority_fingerprint', return_value='a' * 64):
+            args = fixture_args(entry)
+        raw = bytes(args[3]).replace(b'/docs/opening.pdf', b'https://www.youtube.com/opening.pdf')
+        args[3] = RenderedBody(raw, {**args[3].browser_evidence, 'sha256': hashlib.sha256(raw).hexdigest()})
+        args[7] = {**args[7], 'dom': 'auxiliary/' + hashlib.sha256(raw).hexdigest()}
+        with self.assertRaisesRegex(ValueError, 'public HTTPS'):
+            captured_event_record(*args)
+
     def test_unqualified_dom_script_or_archive_receipt_is_rejected(self):
         args, _ = original_capture()
         for position, replacement in ((3, bytes(args[3])), (7, {**args[7], 'api': 'private/not-a-digest'})):

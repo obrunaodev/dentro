@@ -9,6 +9,7 @@ from urllib.parse import unquote, urljoin, urlsplit
 from .archive import read_public_archive, validate_archive_key
 from .auxiliary_api import at_pointer, qualify_script, validate_descriptor, _unique_object, _reject_nonfinite_constant
 from .banks import public_url
+from .authority import source_host
 from .browser_client import validated_capture
 from .html_encoding import decoding_identity, encoding_evidence, strict_html
 
@@ -38,8 +39,13 @@ class _Anchors(HTMLParser):
     def __init__(self):
         super().__init__()
         self.rows, self.current = [], None
+        self.excluded = 0
 
     def handle_starttag(self, tag, attrs):
+        if tag in ('nav', 'footer', 'header', 'aside', 'script', 'style', 'template'):
+            self.excluded += 1
+        if self.excluded:
+            return
         if tag == 'a':
             if self.current is not None:
                 raise ValueError('Nested event anchors are ambiguous')
@@ -47,10 +53,15 @@ class _Anchors(HTMLParser):
             self.current = {'href': links[0], 'parts': []} if len(links) == 1 and links[0] else {'href': None, 'parts': []}
 
     def handle_data(self, text):
-        if self.current is not None:
+        if not self.excluded and self.current is not None:
             self.current['parts'].append(text)
 
     def handle_endtag(self, tag):
+        if tag in ('nav', 'footer', 'header', 'aside', 'script', 'style', 'template') and self.excluded:
+            self.excluded -= 1
+            return
+        if self.excluded:
+            return
         if tag == 'a' and self.current is not None:
             self.rows.append({'href': self.current['href'], 'title': ' '.join(''.join(self.current['parts']).split())})
             self.current = None
@@ -117,7 +128,7 @@ def captured_event_record(descriptor, original_page, script, dom, report, permis
         if len(matches) != 1:
             raise ValueError('API publication has no unique literal canonical DOM anchor')
         url = urljoin(descriptor['canonical_page_url'], matches[0]['href'])
-        if not public_url(url) or urlsplit(url).scheme != 'https' or urlsplit(url).fragment:
+        if not public_url(url) or source_host(url) is None or urlsplit(url).scheme != 'https' or urlsplit(url).fragment:
             raise ValueError('Captured publication anchor is not a public HTTPS URL')
         links.append({**variant, 'url': url, 'label': matches[0]['title'], 'literal': matches[0]['href']})
     key = 'auxiliary:' + digest({'url': descriptor['canonical_page_url'], 'event_key': descriptor['event_key']})

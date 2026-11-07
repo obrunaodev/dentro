@@ -18,7 +18,7 @@ from .ingestion_storage import encode, identifier, identity, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 from .source_registry import SourceRegistry
 
-ACQUISITION_POLICY = 2
+ACQUISITION_POLICY = 3
 
 
 def dispatch_organizer_acquisitions(repo, sources, limit=100):
@@ -95,6 +95,11 @@ def acquire_organizer_reader(repo, job):
             receipt[name] = evidence
     receipt['archive_key'] = archive_response('organizer_reader_samples', body, receipt['sha256'])
     definition, reason = _reader(candidate, link, body)
+    browser = receipt.get('browser_evidence', {})
+    denied = browser.get('denied_dependencies', {})
+    if (definition is None and isinstance(denied, dict) and isinstance(denied.get('items'), list)
+            and any(isinstance(item, dict) and item.get('reason') == 'permission_denied' for item in denied['items'])):
+        reason = 'organizer_render_dependency_denied'
     return _commit_reader(repo, job, candidate, definition, reason, receipt)
 
 
