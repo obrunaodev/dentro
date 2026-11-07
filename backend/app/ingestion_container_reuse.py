@@ -26,6 +26,9 @@ def container_signature(context, workspace):
                   'excluded_stage': workspace.get('catalog_decision', {}).get('stage')
                       if workspace.get('catalog_decision', {}).get('inclusion') == 'excluded' else None},
         'employer': workspace.get('identity_evidence', {}).get('employer')}
+    reference = context.get('inspection', {}).get('gazette_reference')
+    if reference is not None:
+        signature['gazette_reference'] = reference
     recovered = context.get('inspection', {}).get('relationship_recovery_policy')
     if recovered is not None:
         signature['relationship_recovery_policy'] = recovered

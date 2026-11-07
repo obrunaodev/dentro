@@ -44,7 +44,9 @@ def source_owner(repo, source, definition):
                     WHERE claim.source_id=alias.source_id AND claim.channel_id<>alias.channel_id)
                 ORDER BY alias.source_id LIMIT 1''', (reader['channel_id'],)).fetchone()
             if previous is None:
-                if publisher.get('authority_evidence', {}).get('method') == 'archived_gazette_portal_edition':
+                method = publisher.get('authority_evidence', {}).get('method')
+                event = qualified_definition(publisher)['config'].get('record_reader', {}).get('mode') == 'auxiliary_event'
+                if method == 'archived_gazette_portal_edition' or method == 'archived_institution_concurso_link' and event:
                     return _fresh_portal_owner(db, source, definition, publisher, reader)
                 raise RouteChanged('Source route awaits activation of this verified publisher channel')
             return _inherit(db, source, definition, publisher, reader, previous['source_id'])
@@ -91,7 +93,7 @@ def _inherit(db, source, definition, publisher, reader, previous):
 
 
 def _fresh_portal_owner(db, source, definition, publisher, reader):
-    """Activate only a new, edition-scoped channel whose gazette producer already belongs to v2."""
+    """Activate a new exact edition channel only under its active v2 parent."""
     proof = publisher['authority_evidence']
     parent = 'source:' + identifier(proof['record_source_id'])
     route = 'source:' + source
@@ -110,7 +112,8 @@ def _fresh_portal_owner(db, source, definition, publisher, reader):
     bound = reader_status(db, source)
     if bound['channel_id'] != reader['channel_id'] or bound['state'] != 'enumeration_ready':
         raise RouteChanged('Portal reader is not verified for this channel')
-    receipt = {'method': 'new_verified_edition_portal', 'registry_id': publisher['id'],
+    method = ('new_verified_organizer_endpoint' if publisher['kind'] == 'organizer' else 'new_verified_edition_portal')
+    receipt = {'method': method, 'registry_id': publisher['id'],
                'parent_fence': fence, 'channel_id': bound['channel_id'], 'reader_revision': bound['reader_revision']}
     db.execute("INSERT INTO ingestion_routes(id,mode,epoch,receipt,updated_at) VALUES (?,'v2',1,?,?)",
                (route, encode(receipt), int(time.time())))

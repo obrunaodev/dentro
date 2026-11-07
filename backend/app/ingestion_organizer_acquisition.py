@@ -18,7 +18,7 @@ from .ingestion_storage import encode, identifier, identity, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 from .source_registry import SourceRegistry
 
-ACQUISITION_POLICY = 3
+ACQUISITION_POLICY = 4
 
 
 def dispatch_organizer_acquisitions(repo, sources, limit=100):
@@ -100,6 +100,15 @@ def acquire_organizer_reader(repo, job):
     if (definition is None and isinstance(denied, dict) and isinstance(denied.get('items'), list)
             and any(isinstance(item, dict) and item.get('reason') == 'permission_denied' for item in denied['items'])):
         reason = 'organizer_render_dependency_denied'
+        from .ingestion_organizer_event_discovery import discover_event_reader
+        try:
+            discovered = discover_event_reader(candidate, body, fetch)
+        except ValueError:
+            discovered = None
+        if discovered is not None:
+            definition, event_receipt = discovered
+            receipt['event_capture'] = event_receipt
+            reason = 'organizer_exact_event_verified'
     return _commit_reader(repo, job, candidate, definition, reason, receipt)
 
 

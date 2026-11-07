@@ -17,16 +17,27 @@ def retain_organizer_link(db, context, workspace, link, ordinal):
     if not isinstance(context, dict) or not isinstance(workspace, dict) or not isinstance(link, dict) or type(ordinal) is not int or ordinal < 0:
         raise ValueError('Invalid organizer relationship input')
     if (context['publisher']['kind'] != 'institution' or context['definition']['role'] != 'institution'
-            or workspace['identity_state'] != 'confirmed' or context.get('inspection') is None
-            or edition_relationship(link, workspace['notice_id'])[0] != 'owned'):
+            or context.get('inspection') is None):
         return None
     inspected_links = context['inspection']['links']
     if ordinal >= len(inspected_links) or inspected_links[ordinal] != link:
         raise ValueError('Organizer link does not match its inspected location')
-    employer = resolve_employer(db, context['publisher'], context['record'], workspace['notice_id'])
-    if employer is None or employer['id'] != workspace['institution_id']:
+    employer = resolve_employer(db, context['publisher'], context['record'], workspace.get('notice_id'))
+    if employer is None or employer['id'] != workspace.get('institution_id'):
         return None
-    authority = link_authority(link['url'], context['record']['url'], link['title'],
+    reference = None
+    label = link['title']
+    if workspace['identity_state'] != 'confirmed' or edition_relationship(link, workspace['notice_id'])[0] != 'owned':
+        from .ingestion_organizer_gazette import declared_gazette_link, resolve_gazette_edition
+        declared = declared_gazette_link(link)
+        reference = resolve_gazette_edition(db, employer, link) if declared is not None else None
+        if reference is None:
+            return None
+        label = declared['declaration']
+        row = db.execute('SELECT payload FROM contest_workspaces WHERE id=?',
+                         (canonical_workspace(db, reference['workspace_id']),)).fetchone()
+        workspace = json.loads(row['payload'])
+    authority = link_authority(link['url'], context['record']['url'], label,
         {'institution': workspace['institution']}, configured_publisher_roots(context['definition']), [])
     if authority is None or authority['role'] != 'organizer':
         return None
@@ -34,7 +45,8 @@ def retain_organizer_link(db, context, workspace, link, ordinal):
     # Rebuild the root from this institution's record. The canonical workspace may
     # currently use organizer evidence; copying that proof would create a cycle.
     payload = {'registry_id': context['registry_id'], 'reader_revision': context['reader_revision'], 'employer': employer['evidence'],
-        'inspection': {'sha256': context['inspection']['sha256'], 'url': context['inspection']['url'], 'ordinal': ordinal, 'link': link}}
+        'inspection': {'sha256': context['inspection']['sha256'], 'url': context['inspection']['url'], 'ordinal': ordinal, 'link': link},
+        **({'gazette_reference': reference} if reference is not None else {})}
     db.execute('''INSERT INTO ingestion_organizer_links VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(id)
         DO UPDATE SET record_revision=excluded.record_revision,payload=excluded.payload''',
         (key, workspace['id'], link['url'], workspace['notice_id'], context['source_id'], context['record_key'], context['record_revision'], encode(payload)))
@@ -123,6 +135,14 @@ def _current_link(db, row):
         return None
     if not valid:
         return None
+    if 'gazette_reference' in proof:
+        from .ingestion_organizer_gazette import declared_gazette_link, gazette_edition_current
+        reference = proof['gazette_reference']
+        declared = declared_gazette_link(stored['link'])
+        current = gazette_edition_current(db, reference, proof['employer']['organization_id'])
+        if (declared is None or declared['url'] != reference['url'] or current is None
+                or current['notice_id'] != reference['notice_id'] or current['digest'] != reference['digest']):
+            return None
     workspace = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (canonical_workspace(db, row['workspace_id']),)).fetchone()
     if workspace is None:
         return None

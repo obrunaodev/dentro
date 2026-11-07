@@ -29,7 +29,7 @@ def event_recipe_digest(descriptor):
 def event_semantic(descriptor, title, links):
     """Bind every exposed title and literal attachment to the same reviewed event recipe."""
     validate_descriptor(descriptor)
-    if not isinstance(title, str) or not title.strip() or len(title) > 2000 or not isinstance(links, list) or len(links) > 64:
+    if not isinstance(title, str) or not title.strip() or len(title) > 2000 or not isinstance(links, list) or len(links) > 128:
         raise ValueError('Invalid bounded auxiliary event semantic input')
     return digest({'title': title, 'links': links, 'parent': descriptor['parent'],
                    'script_sha256': descriptor['script']['sha256'], 'recipe': event_recipe_digest(descriptor)})
@@ -79,17 +79,22 @@ def _variants(descriptor, raw, allow_nonmember):
             return None, []
         raise ValueError('Captured response does not identify the reviewed event')
     title = at_pointer(event, descriptor['title_pointer'])
-    rows = at_pointer(event, descriptor['publications_pointer'])
-    if not isinstance(title, str) or not title.strip() or len(title) > 2000 or not isinstance(rows, list) or len(rows) > 64:
+    if not isinstance(title, str) or not title.strip() or len(title) > 2000:
         raise ValueError('Invalid bounded captured event')
     variants = []
-    for index, row in enumerate(rows):
-        mapped = {name: at_pointer(row, pointer) for name, pointer in descriptor['publication_fields'].items()}
-        if (any(not isinstance(value, str) or len(value) > 8192 for value in mapped.values())
-                or not mapped['title'].strip() or not mapped['file_literal'].strip()
-                or '/' in mapped['file_literal'] or '\\' in mapped['file_literal']):
-            raise ValueError('Captured publication requires a literal filename and bounded fields')
-        variants.append({**mapped, 'json_pointer': descriptor['publications_pointer'] + '/' + str(index)})
+    for path in descriptor.get('publication_pointers', [descriptor['publications_pointer']]):
+        rows = at_pointer(event, path)
+        if not isinstance(rows, list) or len(rows) > 64 or len(variants) + len(rows) > 128:
+            raise ValueError('Invalid bounded captured event')
+        for index, row in enumerate(rows):
+            mapped = {name: at_pointer(row, pointer) for name, pointer in descriptor['publication_fields'].items()}
+            if (any(not isinstance(value, str) or len(value) > 8192 for value in mapped.values())
+                    or not mapped['title'].strip() or not mapped['file_literal'].strip()
+                    or '/' in mapped['file_literal'] or '\\' in mapped['file_literal']):
+                raise ValueError('Captured publication requires a literal filename and bounded fields')
+            variants.append({**mapped, 'json_pointer': path + '/' + str(index)})
+    if len({row['file_literal'] for row in variants}) != len(variants):
+        raise ValueError('Captured publication lists repeat a filename')
     return title, variants
 
 
@@ -116,6 +121,12 @@ def captured_event_record(descriptor, original_page, script, dom, report, permis
     validate_archive_key(archives['dom'], dom_sha)
     validate_archive_key(archives['api'], proof['event']['sha256'])
     title, variants = _variants(descriptor, raw, allow_nonmember)
+    if title is not None and descriptor.get('title_binding') == 'displayed_heading':
+        from .document_html import DocumentHTML
+        headings = DocumentHTML()
+        headings.feed(strict_html(dom))
+        if title.strip() not in headings.headings:
+            raise ValueError('Event title no longer matches a displayed heading')
     parser = _Anchors()
     parser.feed(strict_html(dom))
     if parser.current is not None:

@@ -35,7 +35,9 @@ def validate_descriptor(value):
     required = {'version', 'canonical_page_url', 'endpoint_url', 'event_key', 'event_key_pointer',
                 'title_pointer', 'publications_pointer', 'publication_fields', 'page_sha256', 'script', 'parent',
                 'route_key', 'event_key_comparison'}
-    if not isinstance(value, dict) or set(value) != required or type(value['version']) is not int or value['version'] != 1:
+    if (not isinstance(value, dict) or not required <= set(value) <= required | {'title_binding', 'publication_pointers'}
+            or type(value['version']) is not int or value['version'] != 1
+            or 'title_binding' in value and value['title_binding'] != 'displayed_heading'):
         raise ValueError('Invalid auxiliary event descriptor')
     for name in ('canonical_page_url', 'endpoint_url'):
         exact_public_url(value[name])
@@ -45,6 +47,13 @@ def validate_descriptor(value):
         raise ValueError('Invalid original event-page digest')
     for name in ('event_key_pointer', 'title_pointer', 'publications_pointer'):
         pointer_parts(value[name])
+    pointers = value.get('publication_pointers', [value['publications_pointer']])
+    if (not isinstance(pointers, list) or not 1 <= len(pointers) <= 4
+            or any(not isinstance(pointer, str) for pointer in pointers)
+            or len(set(pointers)) != len(pointers) or pointers[0] != value['publications_pointer']):
+        raise ValueError('Invalid bounded publication lists')
+    for pointer in pointers:
+        pointer_parts(pointer)
     fields = value['publication_fields']
     if not isinstance(fields, dict) or set(fields) != {'title', 'file_literal', 'date_literal'}:
         raise ValueError('Publication fields must be explicit literal mappings')
@@ -157,15 +166,21 @@ def parse_event(descriptor, body):
     event = json.loads(body.decode('utf-8'), object_pairs_hook=_unique_object, parse_constant=_reject_nonfinite_constant)
     if not isinstance(event, dict) or at_pointer(event, descriptor['event_key_pointer']) != descriptor['event_key']:
         raise ValueError('Response does not identify the one explicitly selected event')
-    title, rows = at_pointer(event, descriptor['title_pointer']), at_pointer(event, descriptor['publications_pointer'])
-    if not isinstance(title, str) or not title.strip() or len(title) > 2000 or not isinstance(rows, list) or len(rows) > 64:
+    title = at_pointer(event, descriptor['title_pointer'])
+    if not isinstance(title, str) or not title.strip() or len(title) > 2000:
         raise ValueError('Invalid bounded event title or publication list')
     variants = []
-    for index, row in enumerate(rows):
-        mapped = {name: at_pointer(row, pointer) for name, pointer in descriptor['publication_fields'].items()}
-        if any(not isinstance(value, str) or len(value) > 8192 for value in mapped.values()) or not mapped['title'].strip() or not mapped['file_literal'].strip():
-            raise ValueError('Publication fields must remain bounded literal strings')
-        variants.append({**mapped, 'json_pointer': descriptor['publications_pointer'] + '/' + str(index)})
+    for path in descriptor.get('publication_pointers', [descriptor['publications_pointer']]):
+        rows = at_pointer(event, path)
+        if not isinstance(rows, list) or len(rows) > 64 or len(variants) + len(rows) > 128:
+            raise ValueError('Invalid bounded event title or publication list')
+        for index, row in enumerate(rows):
+            mapped = {name: at_pointer(row, pointer) for name, pointer in descriptor['publication_fields'].items()}
+            if any(not isinstance(value, str) or len(value) > 8192 for value in mapped.values()) or not mapped['title'].strip() or not mapped['file_literal'].strip():
+                raise ValueError('Publication fields must remain bounded literal strings')
+            variants.append({**mapped, 'json_pointer': path + '/' + str(index)})
+    if len({row['file_literal'] for row in variants}) != len(variants):
+        raise ValueError('Publication lists repeat a filename')
     return {'event': {'canonical_page_url': descriptor['canonical_page_url'], 'event_key': descriptor['event_key'],
                       'title': title, 'legal_identity': 'unconfirmed', 'lifecycle': 'unconfirmed'},
             'publication_variants': variants, 'response_receipt': receipt, 'file_permissions': []}

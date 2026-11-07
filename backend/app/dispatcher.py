@@ -113,6 +113,8 @@ def dispatch(repo, now=None):
     from .ingestion_issuer_refresh import dispatch_issuer_refreshes
     from .ingestion_organizer_refresh import dispatch_organizer_refreshes
     from .ingestion_organizer_acquisition import dispatch_organizer_acquisitions
+    from .ingestion_organizer_event_dispatch import dispatch_organizer_events
+    from .ingestion_organizer_gazette_refresh import dispatch_gazette_page_rechecks
     repair_association_jobs(repo, source_ids=set(active) & v2_sources)
     return (enqueued + dispatch_discovery(repo, queue, int(now.timestamp()))
             + dispatch_research(repo, queue, int(now.timestamp())) + dispatch_history_frontiers(repo)
@@ -125,6 +127,10 @@ def dispatch(repo, now=None):
             + dispatch_issuer_refreshes(repo, set(active) & v2_sources, selected=active)
             + dispatch_organizer_refreshes(repo, set(active) & v2_sources)
             + dispatch_organizer_acquisitions(repo, set(active) & v2_sources)
+            + dispatch_gazette_page_rechecks(repo, set(active) & v2_sources)
+            + dispatch_organizer_events(repo, {key: active[key] for key in set(active) & v2_sources},
+                {key: max((item['requested_at'] for item in requests if item['source_id'] == key), default=None)
+                 for key in set(active) & v2_sources})
             + dispatch_workspace_projections(repo, set(active) & v2_sources))
 
 

@@ -46,7 +46,15 @@ def admission_decision(context):
     text = normalized(original_text)
     if definition['config'].get('authority_directory'):
         return {'action': 'directory', 'reason': 'institution_directory_record'}
+    reference = (context.get('inspection') or {}).get('gazette_reference')
+    if isinstance(reference, dict):
+        return {'action': 'admit', 'kind': 'edition', 'notice_id': reference['notice_id'],
+            'original_published_at': None, 'original_publication_evidence': None, 'authorization_reference': None}
     if record['record_type'] in ('navigation', 'listing') or re.fullmatch(r'(?:concursos?(?: publicos?)?|editais|arquivo)(?: (?:de )?20\d{2})?', title):
+        document = definition['config'].get('document', {})
+        if (record['record_type'] == 'contest_candidate' and context['publisher']['kind'] == 'institution'
+                and any(document.get(key) for key in ('html_tag', 'html_class'))):
+            return {'action': 'inspect', 'reason': 'institution_page_needs_edition_evidence'}
         return {'action': 'listing', 'reason': 'listing_navigation_only'}
     if 'unit_locator' in record and not record.get('boundary_evidence', {}).get('confirmed'):
         return {'action': 'inspect', 'reason': 'act_boundary_unconfirmed'}
@@ -109,6 +117,10 @@ def admit_record(repo, job):
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
         publisher = require_record_context(db, context)
+        if (context.get('inspection') or {}).get('gazette_reference') is not None:
+            from .ingestion_organizer_gazette import inspection_gazette_current
+            if inspection_gazette_current(db, context) is None:
+                raise RouteChanged('Institution page gazette relationship changed before admission')
         if auxiliary:
             from .ingestion_auxiliary_admission import auxiliary_admission
             decision = auxiliary_admission(db, context)

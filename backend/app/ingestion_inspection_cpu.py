@@ -36,9 +36,14 @@ def inspect_page(body, url, selector, evidence=None):
     return {'text': projection['text'], 'headings': headings, 'links': links, 'encoding_evidence': decoding}
 
 
-def _links(node, url, links, headings, ancestors=(), locator=(), relationship=None):
+def _links(node, url, links, headings, ancestors=(), locator=(), relationship=None, paragraph=None):
     if isinstance(node, str) or node['tag'] in ('nav', 'header', 'footer', 'aside'):
         return
+    if node['tag'] == 'p' and _anchor_count(node) == 2:
+        text = _text(node).strip()
+        urls = _paragraph_urls(node, url)
+        if 20 <= len(text) <= 4000 and len(set(urls)) == 2:
+            paragraph = {'text': text, 'urls': urls, 'locator': list(locator)}
     if node['tag'] in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6'):
         level = int(node['tag'][1])
         headings[:] = [entry for entry in headings if entry[0] < level] + [(level, _text(node))]
@@ -47,7 +52,8 @@ def _links(node, url, links, headings, ancestors=(), locator=(), relationship=No
         links.append({'url': urljoin(url, attrs['href']), 'literal': attrs['href'],
             'title': _text(node).strip(), 'type': attrs.get('type'),
             'headings': [value for _, value in headings], **publication_metadata(node, ancestors),
-            **({'adjacent_paragraph': relationship} if relationship is not None else {})})
+            **({'adjacent_paragraph': relationship} if relationship is not None else {}),
+            **({'paragraph_context': paragraph} if paragraph is not None else {})})
     children = [(index, child) for index, child in enumerate(node['children'])
                 if not isinstance(child, str) or child.strip()]
     for offset, (index, child) in enumerate(children):
@@ -60,7 +66,14 @@ def _links(node, url, links, headings, ancestors=(), locator=(), relationship=No
                 if paragraph and len(paragraph) <= 4000 and anchors == 1:
                     adjacent = {'text': paragraph, 'paragraph_locator': [*locator, previous_index],
                                 'attachment_locator': [*locator, index]}
-        _links(child, url, links, headings, (*ancestors, node), (*locator, index), adjacent)
+        _links(child, url, links, headings, (*ancestors, node), (*locator, index), adjacent, paragraph)
+
+
+def _paragraph_urls(node, base):
+    if isinstance(node, str):
+        return []
+    own = [urljoin(base, node['attributes']['href'])] if node['tag'] == 'a' and 'href' in node['attributes'] else []
+    return own + [url for child in node['children'] for url in _paragraph_urls(child, base)]
 
 
 def _anchor_count(node):

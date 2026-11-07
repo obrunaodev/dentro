@@ -242,6 +242,41 @@ class AcquisitionAssertions:
         self.assertTrue(authority_current(self.repo, entry['id']))
         self.assertIsNone(self.queue.get(job['job_key'])['last_error'])
 
+    def test_real_event_recipe_is_discovered_from_scoped_browser_evidence(self):
+        import hashlib
+        from collectors.browser_client import RenderedBody
+        from collectors.http_cache import _ResponseBody
+        from test_ingestion_c09_cgu_replay import recent_capture, receipt_url
+        args = recent_capture()
+        page, script, dom, capture = args[1], args[2], args[3], args[6]
+        witness = capture['cache_buster']['observed_dependency']
+        initial = RenderedBody(b'<html>Application shell</html>', {'url': receipt_url(),
+            'denied_dependencies': {'items': [witness], 'truncated': False}})
+        self.institution_link(target=receipt_url())
+        job = self.queue.claim(['ingestion_organizer_acquire'])
+        seen = []
+        def fetch(url, **options):
+            seen.append((url, options))
+            if url == receipt_url():
+                return page if options.get('headers') else initial
+            if url == args[0]['script']['url']:
+                return script
+            raw = b'other application bundle'
+            return _ResponseBody(raw, {'url': url, 'final_url': url, 'status': 200, 'checked_at': 1,
+                'sha256': hashlib.sha256(raw).hexdigest(), 'content_type': 'application/javascript'})
+        with patch('app.ingestion_organizer_acquisition.fetch', side_effect=fetch), patch(
+                'app.ingestion_organizer_event_discovery.render_application_shell', return_value=dom):
+            self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'organizer_reader_ready')
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload FROM registry_sources WHERE " + self.repo._json_field(db, 'payload', 'kind') + "='organizer'").fetchone()
+        entry = json.loads(row['payload'])
+        reader = entry['definition']['config']['record_reader']
+        self.assertEqual(reader['mode'], 'auxiliary_event')
+        self.assertEqual(reader['descriptor']['endpoint_url'], args[0]['endpoint_url'])
+        self.assertEqual(entry['protocol_validation']['reason'], 'organizer_exact_event_verified')
+        self.assertTrue(all(options['permission']['roots'] == [] for _, options in seen))
+        self.assertEqual(len(entry['protocol_validation']['pages'][0]['event_capture']['auxiliary_map']), 1)
+
     def test_revocation_during_the_request_cannot_commit_reader_readiness(self):
         self.institution_link()
         registry = SourceRegistry(self.repo)
