@@ -9,7 +9,7 @@ from .ingestion_storage import encode, identifier, identity, transaction
 from .job_queue import JobQueue
 
 
-def dispatch_issuer_refreshes(repo, sources, limit=100):
+def dispatch_issuer_refreshes(repo, sources, limit=100, selected=None):
     """Revisit bounded stored identities without fetching pages or resetting inspection budgets."""
     if not isinstance(sources, (set, list, tuple)) or type(limit) is not int or not 1 <= limit <= 1000:
         raise ValueError('Invalid issuer refresh scope')
@@ -19,7 +19,11 @@ def dispatch_issuer_refreshes(repo, sources, limit=100):
         rows = _candidate_batch(repo, sources[offset:offset + 500], remaining)
         for row in rows:
             try:
-                job = _queue_resolution(repo, json.loads(row['payload']))
+                workspace = json.loads(row['payload'])
+                job = _queue_resolution(repo, workspace)
+                if selected is not None:
+                    from .ingestion_issuer_followup import follow_gazette_issuer
+                    follow_gazette_issuer(repo, workspace, selected)
             except RouteChanged:
                 continue
             if job is not None:

@@ -22,7 +22,17 @@ def admission_decision(context):
     if definition['config'].get('record_reader', {}).get('mode') == 'auxiliary_event':
         return {'action': 'inspect', 'reason': 'auxiliary_opening_identity_unconfirmed'}
     title = normalized(record['title'])
-    original_text = record['title'] + '\n' + record.get('excerpt', '')
+    excerpt = record.get('excerpt')
+    if excerpt is None:
+        excerpt = ''
+    if not isinstance(excerpt, str):
+        raise ValueError('Invalid candidate excerpt')
+    if '<' in excerpt and '>' in excerpt:
+        from collectors.document_html import DocumentHTML
+        parser = DocumentHTML()
+        parser.feed(excerpt)
+        excerpt = ''.join(parser.parts)
+    original_text = record['title'] + '\n' + excerpt
     if context.get('inspection') is not None:
         from .ingestion_encoding_context import current_inspection
         if not current_inspection(context['inspection']):

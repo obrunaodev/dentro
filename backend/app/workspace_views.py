@@ -144,6 +144,8 @@ def preliminary_workspaces(repo, preferences, after='', limit=30, identity=None,
         if identity is not None and item.get('ingestion_version') == 2:
             from .ingestion_container import unresolved_container_links
             item['unresolved_documents'] = unresolved_container_links(repo, item['id'])
+            from .ingestion_issuer_followup import workspace_issuer_followups
+            item['issuer_followups'] = workspace_issuer_followups(repo, item['id'])
         selected.append(item)
         if len(selected) == limit:
             break

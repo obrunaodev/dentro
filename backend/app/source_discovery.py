@@ -32,6 +32,12 @@ def discover_target(repo, target_id, lease):
             JobQueue(repo).enqueue(kind, key, {'target_id': target_id}, priority=10)
         return {'routed_to': kind, 'target': target_id}
     policy = registry.dataset('discovery_policy.json')
+    if target.get('gazette_lead') is not None:
+        from .ingestion_issuer_links import literal_lead_current
+        if not literal_lead_current(repo, target):
+            result = {'status': 'blocked', 'reason': 'gazette_lead_evidence_unavailable', 'target': target_id}
+            targets.record(target_id, 'blocked', result, int(time.time()) + policy['failure_retry_seconds'], lease)
+            return result
     if target['kind'] == 'directory':
         definition = next(item for item in policy['official_directories'] if item['id'] == target['directory_id'])
         if 'typed_channel' in definition:

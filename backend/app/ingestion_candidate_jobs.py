@@ -18,7 +18,9 @@ def admit_candidate(repo, job):
         if context['definition']['config'].get('authority_directory') is True:
             from .ingestion_directory import discover_directory_record
             return discover_directory_record(repo, job, context)
-        if context['publisher']['kind'] == 'gazette' and context['record']['record_type'] == 'publication':
+        document = context['definition']['config'].get('document', {})
+        isolated_html = document.get('isolated') is True and bool(document.get('html_class') or document.get('html_tag'))
+        if context['publisher']['kind'] == 'gazette' and context['record']['record_type'] == 'publication' and not isolated_html:
             from .ingestion_edition_acquisition import request_edition_acquisition
             return request_edition_acquisition(repo, job, context)
         result = admit_record(repo, job)

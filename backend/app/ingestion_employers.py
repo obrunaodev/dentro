@@ -13,6 +13,11 @@ def issuer_name(value):
     return normalized(re.sub(r'\s*\([A-Z0-9 .-]{2,25}\)\s*$', '', value))
 
 
+def issuer_name_key(value):
+    """Ignore only punctuation that does not distinguish words in official names."""
+    return issuer_name(value).replace(',', '').replace('.', '')
+
+
 def index_employer(db, entry):
     """Maintain a derived name index; a lookup still requires current official authority."""
     if not isinstance(entry, dict) or not isinstance(entry.get('id'), str):
@@ -60,13 +65,24 @@ def resolve_employer(db, publisher, record, notice=None):
     mapped = isinstance(record.get('field_evidence', {}).get('institution'), dict)
     if publisher['kind'] != 'gazette' or not (isolated or mapped):
         return None
+    # A mapped gazette hierarchy identifies its leaf issuer, not the parent ministry.
+    # Only use the exact, retained field; never guess the expansion of an acronym.
+    if mapped and record['field_evidence']['institution'].get('literal') == declared and '/' in declared:
+        parts = [part.strip() for part in declared.split('/')]
+        if any(not part for part in parts):
+            return None
+        declared = parts[-1]
     return _gazette_employer(db, publisher, declared)
 
 
 def _gazette_employer(db, publisher, declared):
+    # A single short label can denote multiple unrelated institutions even when
+    # only one has been indexed so far; wait for an explicit full name.
+    if len(issuer_name(declared).split()) < 2:
+        return None
     rows = db.execute('''SELECT source.payload FROM ingestion_employer_names name JOIN registry_sources source ON source.id=name.registry_id
-        WHERE name.normalized_name=? AND name.active=1 AND source.authority_status='approved'
-        AND source.jurisdiction=? ORDER BY name.registry_id LIMIT 33''', (issuer_name(declared), publisher['jurisdiction'])).fetchall()
+        WHERE REPLACE(REPLACE(name.normalized_name, ',', ''), '.', '')=? AND name.active=1 AND source.authority_status='approved'
+        AND source.jurisdiction=? ORDER BY name.registry_id LIMIT 33''', (issuer_name_key(declared), publisher['jurisdiction'])).fetchall()
     if len(rows) > 32:
         return None
     candidates = {}
@@ -82,7 +98,7 @@ def _gazette_employer(db, publisher, declared):
         except RouteChanged:
             continue
         employer = _indexed_employer(db, entry)
-        if employer is not None and issuer_name(employer['name']) == issuer_name(declared):
+        if employer is not None and issuer_name_key(employer['name']) == issuer_name_key(declared):
             if employer['id'] in candidates and candidates[employer['id']]['scope'] != employer['scope']:
                 return None
             candidates[employer['id']] = _evidenced_employer(db, employer)

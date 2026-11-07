@@ -26,12 +26,12 @@ IDENTITY_SCHEMA = {'type': 'object', 'additionalProperties': False,
 
 
 def directory_candidate(entry):
-    """Identify directory-derived candidates that require deterministic authority evidence."""
+    """Identify candidates that require deterministic independent authority evidence."""
     if not isinstance(entry, dict):
         raise ValueError('Invalid source candidate')
     evidence = entry.get('discovery_evidence')
     return (isinstance(evidence, dict) and (isinstance(evidence.get('official_directory'), dict)
-            or evidence.get('method') == 'typed_official_directory'))
+            or evidence.get('method') in ('typed_official_directory', 'gazette_literal_competition_address')))
 
 
 def assess_source(repo, source_id, lease):

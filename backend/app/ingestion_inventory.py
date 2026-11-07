@@ -29,6 +29,14 @@ def retain_record_inventory(db, repo, context, workspace):
             raise ValueError('Act inventory requires its pinned edition bytes')
         url = json.loads(version['payload'])['url']
         method, evidence = 'isolated_act', {'unit_locator': unit, 'boundary_evidence': record['boundary_evidence']}
+    elif (context['publisher']['kind'] == 'gazette' and record['record_type'] == 'publication'
+          and context['definition']['config'].get('document', {}).get('isolated') is True
+          and any(context['definition']['config']['document'].get(key) for key in ('html_class', 'html_tag'))):
+        url, unit_key = record['url'], 'whole'
+        if not any(link['url'] == url for link in record['observed_links']):
+            raise ValueError('Gazette publication requires its observed record URL')
+        resource = register_resource(repo, context['source_id'], url, connection=db)
+        method, evidence = 'container', {'gazette_publication': True, 'record_locator': record['record_locator']}
     elif record.get('document_url') is not None:
         url, unit_key = record['document_url'], 'whole'
         field = record.get('field_evidence', {}).get('document_url')

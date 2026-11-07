@@ -122,7 +122,7 @@ def dispatch(repo, now=None):
             + dispatch_hierarchy_invalidations(repo)
             + dispatch_native_requalifications(repo)
             + dispatch_fact_refreshes(repo, set(active) & v2_sources)
-            + dispatch_issuer_refreshes(repo, set(active) & v2_sources)
+            + dispatch_issuer_refreshes(repo, set(active) & v2_sources, selected=active)
             + dispatch_organizer_refreshes(repo, set(active) & v2_sources)
             + dispatch_organizer_acquisitions(repo, set(active) & v2_sources)
             + dispatch_workspace_projections(repo, set(active) & v2_sources))

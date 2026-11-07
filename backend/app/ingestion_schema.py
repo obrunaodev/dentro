@@ -30,6 +30,7 @@ INSERT INTO ingestion_schema_versions VALUES (23,'directory discovery dispositio
 INSERT INTO ingestion_schema_versions VALUES (24,'ambiguous registry alias claims') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (25,'versioned fact reference inputs') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (26,'verified gazette issuer identities') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (41,'gazette issuer followup evidence') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (27,'edition-specific organizer relationships') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (28,'verified channel alias ownership') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (29,'scoped organizer acquisition recovery') ON CONFLICT DO NOTHING;
@@ -64,6 +65,14 @@ CREATE TABLE IF NOT EXISTS ingestion_employer_names (
     normalized_name TEXT NOT NULL, active INTEGER NOT NULL CHECK(active IN (0,1))
 );
 CREATE INDEX IF NOT EXISTS ingestion_employer_name ON ingestion_employer_names(normalized_name,registry_id);
+CREATE INDEX IF NOT EXISTS ingestion_employer_name_punctuation
+    ON ingestion_employer_names(REPLACE(REPLACE(normalized_name, ',', ''), '.', ''));
+CREATE TABLE IF NOT EXISTS ingestion_issuer_followups (
+    source_id TEXT NOT NULL, record_key TEXT NOT NULL, record_revision BIGINT NOT NULL,
+    workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id), payload TEXT NOT NULL,
+    updated_at BIGINT NOT NULL, PRIMARY KEY(source_id,record_key)
+);
+CREATE INDEX IF NOT EXISTS ingestion_issuer_followup_workspace ON ingestion_issuer_followups(workspace_id,source_id,record_key);
 CREATE TABLE IF NOT EXISTS ingestion_employer_dependencies (
     workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id), registry_id TEXT NOT NULL REFERENCES registry_sources(id),
     PRIMARY KEY(workspace_id,registry_id)

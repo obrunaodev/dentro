@@ -59,6 +59,13 @@ def _current_grant(db, grant, context):
         if 'lead_pdf' in proof['evidence']:
             if set(proof['evidence']) != {'lead_pdf'}:
                 return False
+        elif proof['evidence'].get('gazette_publication') is True:
+            document = qualified_definition(publisher)['config'].get('document', {})
+            if (publisher['kind'] != 'gazette' or record['record_type'] != 'publication'
+                    or document.get('isolated') is not True or not (document.get('html_class') or document.get('html_tag'))
+                    or record['url'] != proof['url'] or proof['evidence'].get('record_locator') != record['record_locator']
+                    or not any(link['url'] == proof['url'] for link in record['observed_links'])):
+                return False
         elif inspection is None:
             if record.get('document_url') != proof['url']:
                 return False
