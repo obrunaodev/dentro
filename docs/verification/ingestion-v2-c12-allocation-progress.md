@@ -1,115 +1,136 @@
-# C12 authorization allocation: evidence pipeline, not yet a catalog fix
+# C12 authorization allocation: reversible decisions and rechecks
 
-## Status
+## Current status
 
-Continuation: explicit allocation updates are now reversible when the same
-edition's retained proof changes from full to partial. The authorization flag
-and its projection request change in the same existing fenced transaction.
-Other explicitly complete linked editions still keep the authorization allocated.
-This does not yet invalidate removed links, revoked sources or numeric allocation
-decisions, and it does not complete the automatic evidence-change workflow.
-The focused reversal regression passed: `Ran 1 test in 1.333s`, `OK`.
+The requested numeric decision and evidence-removal/source-revocation rechecks
+are implemented in the isolated `codex/coverage-c12` worktree. They are not
+deployed. Production data, services and GPUs were not changed.
 
-The CGU allocation defect is **not fixed**. The existing full catalog replay
-still reports an active authorization. The last replay in this worktree ended:
+A current official institution claim can now exhaust a matching authorization
+when a single owned opening PDF proves an equal immediate-vacancy quantity for
+the same organization, order and role scope. The numerical decision is distinct
+from a literal statement that an edital exhausts its authorization; both may
+suppress the separate authorization entry through normal catalog projection.
+Unknown, partial, excessive, conflicting or ambiguous counts do not exhaust it.
+Multiple document/edition scopes are not summed. A second owned resource,
+including an amendment that has not been downloaded yet, disables numerical
+exhaustion until its relationship can be resolved. This deliberately favors
+retaining an authorization over hiding it without sufficient evidence.
+
+## What changed
+
+- Edition projection replaces its allocation relationships from current verified
+  inputs rather than accumulating permanent links. It refreshes every previously
+  related authorization in the same transaction, even when no current facts or
+  source context remain. The authorization flag and its evidence are cleared
+  when no complete proof survives; the original authorization is retained.
+- Commit checks pin current institution claims, record and source authority,
+  reader revision, resource ownership/generation, extraction policy, physical
+  page dependencies, edition identity and projection generation. Page facts now
+  also carry a fingerprint checked under a database read lock at commit, so
+  removing or changing facts between snapshot and application rejects the old
+  result. A missing identity archive projects unavailable official evidence
+  instead of retrying the stale identity indefinitely. Failed transactions roll back links and authorization state together.
+- Additive schema version 44 adds `authorization_allocation_watches`, indexed by
+  due time. Linked editions and changed authorizations are watched persistently;
+  old links are enrolled in bounded batches. Watches survive relationship removal
+  so later evidence can make the decision valid again.
+- Every normal dispatcher turn considers at most 64 due watches. Each watch is
+  due again after 60 seconds, subject to dispatcher cadence and worker backlog.
+  It queues ordinary CPU projection jobs, without downloads, OCR or an AI call.
+  PostgreSQL dispatchers use `SKIP LOCKED`; existing queue keys coalesce work.
+  This continues when no account currently selects the source. Revoking source
+  authority is different from intentionally pausing a v2 processing route;
+  maintenance continues to respect route pauses.
+- A retracted allocation dirties and watches the authorization too, allowing its
+  published catalog record to return through its own verified source. A revoked
+  authorization source itself cannot publish an entry as official evidence.
+
+Stored evidence remains in `ingestion_page_facts`, `authorization_editions`,
+`ingestion_inspection_evidence` and `authorization_quantity_claims`.
+`numeric_allocation_complete` identifies the numeric proof on a relationship;
+`allocation_complete` and `allocation_evidence` on the authorization workspace
+are derived from its surviving proofs. This is backend behavior; no new browser
+review control was added. Existing catalog publication consumes the result.
+
+Bounded reconciliation was chosen over relying solely on change-event hooks:
+it also catches deleted evidence, revoked authority and older relationships
+without requiring every mutation path to emit an event.
+
+## Validation and remaining C12 limits
+
+Regression coverage includes equal/partial/conflicting quantities, different
+role scopes, repeated runs, distinct document scopes, evidence removal,
+transaction rollback, fact removal before commit, scheduler batching and
+concurrent PostgreSQL dispatchers. Catalog tests also cover authorization
+restoration without any selected sources.
+
+The current-time real-evidence replay processes the archived official CGU
+institution HTML and original opening PDF through CPU inspection, native
+extraction and Docling. Its registry/listing transport and independent
+authorization publisher are explicit fixtures. It verifies the 60/60 decision,
+normal catalog suppression, retraction after publisher revocation or claim
+removal, reappearance of valid claims, and a pending amendment. It does not
+certify nationwide discovery or prove historical observation times.
+
+The older historical CGU canary remains unchanged and is not claimed green.
+Its ministry summary does not contain the authorized quantity, and its fixture
+does not ingest the independent institution claim. A claim observed later must
+not be backdated to make that historical gate pass. The last recorded run was
+`Ran 1 test in 9.061s`, `FAILED (failures=1)`.
+
+Production-copy migration/replay, live source-discovery validation, deployment,
+and an honestly time-qualified historical comparison remain outside this
+continuation. Pre-existing allocation links during workspace identity merges
+are a separate unverified case: the current merge path does not explicitly
+transfer these relationships. That unrelated merge change was not included. Therefore this change does not establish that all C12 acceptance
+gates or nationwide coverage are complete.
+
+## Continuation test receipts
+
+CPU-only containers used explicit `--runtime=runc`, empty CUDA visibility,
+2 CPU cores and 2–4 GiB memory limits. SQLite containers had no network;
+PostgreSQL containers shared only the isolated test database's network namespace.
+No application service, GPU consumer or host configuration was changed.
 
 ```text
-Ran 1 test in 9.061s
-FAILED (failures=1)
+SQLite allocation, fact refresh, catalog, quantities and claim backfill:
+Ran 46 tests in 86.121s
+OK
+
+PostgreSQL allocation, fact refresh and catalog:
+Ran 31 tests in 101.636s
+OK
+
+PostgreSQL concurrent watches and removed-fact commit fencing:
+Ran 6 tests in 13.651s
+OK
+
+Removed identity archive and removed-fact fencing, SQLite:
+Ran 2 tests in 4.245s
+OK
+
+Removed identity archive and removed-fact fencing, PostgreSQL:
+Ran 2 tests in 5.594s
+OK
+
+Real official HTML/PDF allocation, retraction, reinstatement and pending amendment, SQLite:
+Ran 3 tests in 108.199s
+OK
+
+Real official HTML/PDF allocation, retraction, reinstatement and pending amendment, PostgreSQL:
+Ran 3 tests in 111.508s
+OK
 ```
 
-The replay uses the official ministry index summary and original organizer
-PDF with synthetic registry and listing transport. Its authorization summary
-does not itself contain the authorized vacancy count. The separate official
-agency page has not yet been joined into that replay's catalog decision. The
-failure is retained; the historical comparison has not been changed.
+One earlier isolated SQLite layout run failed with
+`CPU turn cannot checkpoint pages: lease_or_database_lost`; the sequential
+CPU replay above passed. This runtime failure was not hidden by retrying inside
+the test or by changing host services. An earlier catalog assertion also used
+raw retained records instead of the active catalog's `visible_catalog` policy;
+the corrected replay now calls that same production visibility policy.
 
-## Implemented and verified in isolation
-
-1. On an accepted owned PDF, a bounded CPU layout request recognizes a
-   supported immediate-vacancy table with a grouped header split across two
-   physical pages. It cites the original document, both pages and the exact
-   count cells. Approval-limit columns, unresolved continuations, conflicting
-   totals, overlaps and incomplete rows are not counted. The mechanism uses
-   document structure and words, not institution names or fixed quantities.
-2. In a separate synthetic-transport replay, the original CGU PDF progressed
-   through native extraction, CPU Docling, fact retention and authorization
-   projection. Its nine immediate-vacancy rows totaled 60, and the cited
-   table was attached to the authorization/edital relationship. The
-   relationship deliberately remains `allocation_complete=false`.
-   When the authorization's own current record states a role and quantity,
-   the relationship now also records a diagnostic comparison against one
-   opening table. Equal, partial and conflicting totals are distinguished;
-   different or ambiguous role scopes remain unresolved. This comparison
-   does not change catalog status or establish that the sources are current.
-   Edition projection can additionally attach a claim from a separate current
-   institution source when its organization and order reference match. The
-   claim is checked again in the edition projection transaction. A newly
-   observed claim does not yet automatically dirty an already-projected edition;
-   the link is a diagnostic snapshot and must not be used as a final decision.
-   An isolated worker replay now processes the archived CGU agency HTML and
-   original PDF together and records an equal 60/60 comparison on the matching
-   relationship. Its registry, listing and authorization workspace are test
-   fixtures, and it deliberately does not assert a final catalog decision.
-3. Institution inspection now retains and indexes explicitly stated
-   authorization quantities by verified organization and order reference.
-   It works for ordinary and hierarchy-based institution pages, including a
-   hierarchy page without an opening PDF. Lookups check the current record,
-   reader, publisher authority, original archive digest and observation time.
-   The lookup is a **snapshot**; a caller must recheck its dependencies in the
-   transaction that changes catalog state. A transaction guard for an individual
-   claim is implemented and tested on SQLite and PostgreSQL, but catalog
-   reconciliation does not call it yet.
-   A bounded archive-only backfill now queues CPU work for selected, already
-   inspected institution pages whose claim results are missing or use an older
-   claim parser policy. It preserves the inspection state, validates the current
-   source and original archive, and does not fetch the page again. Oversized
-   section context and unreadable archives remain unresolved. Claim parser
-   policy 2 preserves explicit specialty qualifiers and rejects an ambiguous
-   comma-separated specialty rather than silently widening the authorized role.
-4. The actual archived CGU institution page was replayed through the scoped
-   CPU inspection path with synthetic listing transport. The resulting claim
-   identified order 5093/2026 and 60 positions. Tests also used a different
-   order, quantity and role. This does not prove the source was observed before
-   the historical comparison clock.
-
-The evidence is stored in `ingestion_page_facts`, `authorization_editions`,
-`ingestion_inspection_evidence` and the new `authorization_quantity_claims`
-table. It is backend-only: no browser control or catalog decision consumes the
-new quantity claim yet. New fact parsing uses parser revision 24; deployment
-would schedule existing accepted pages for bounded fact refresh.
-
-## Work required before calling the defect fixed
-
-1. Reconcile current institution claims with current owned opening-table
-   evidence only for the same verified organization, exact order reference,
-   confirmed edition, role scope and applicable publication dates. Do not sum
-   partial editions unless their scopes and non-overlap are proved. Missing,
-   conflicting, conditional or unsupported evidence must remain unresolved.
-   Verify that discovery actually reaches the relevant agency pages for the
-   selected locations, and validate the backfill against a production copy.
-2. Before changing a catalog decision, pin and recheck every claim, reader,
-   source, archived digest, owned resource generation, extraction policy,
-   predecessor-page token and edition identity in the publication transaction.
-   If any input changes, discard the candidate and recompute it. Wire source
-   changes, revocation, amendments and retraction to schedule recomputation.
-3. Replace the existing permanent `allocation_complete` behavior with a
-   derived, reversible decision, including the old explicit-exhaustion path.
-   A later revision or revocation must be able to restore an authorization.
-4. Add end-to-end tests for complete and partial allocations, multiple editions,
-   repeated runs, source changes during commit, revocations and historical
-   clocks. Extend the CGU replay to ingest both independent official sources
-   with honest provenance; run it before changing the comparison result.
-5. Validate the migration and replay on a production copy before deployment.
-   No live catalog, service, GPU or production database was changed in this
-   task. The new database table and code exist only in the isolated worktree.
-
-Automatically hiding every authorization for an institution once any edital
-appears was rejected because an authorization may cover other roles or later
-editions. A numerical match alone is also insufficient when its sources can
-change or its role scopes do not match.
-
-## Test receipts
+## Earlier test receipts
 
 ```text
 Full owned-PDF evidence replay:

@@ -37,6 +37,21 @@ class AllocationAssertions(IntegratedReleaseAssertions):
     def test_existing_null_order_reference_is_readmitted_without_new_identity(self):
         self.allocation_case(True, legacy=True)
 
+    def test_removed_evidence_republishes_authorization_without_selected_sources(self):
+        self.allocation_case(True)
+        with self.repo.connection() as db:
+            db.execute('DELETE FROM ingestion_page_facts')
+            db.execute('UPDATE authorization_allocation_watches SET next_check_at=0')
+        dispatch_workspace_projections(self.repo, set())
+        while (job := self.queue.claim(['ingestion_project'])) is not None:
+            self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot), 'workspace_projected')
+        dispatch_workspace_projections(self.repo, set())
+        while (job := self.queue.claim(['ingestion_project'])) is not None:
+            self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot), 'workspace_projected')
+        dispatch_catalog(self.repo, self.snapshot, int(time.time()) + 120)
+        self.assertEqual(self.run_job(['catalog_publish']), 'succeeded')
+        self.assertEqual([item['lifecycle']['stage'] for item in self.main.catalog(self.request)['items']], ['authorized'])
+
     def allocation_case(self, complete, legacy=False):
         entry = self.registry.get(self.source)
         entry['definition']['role'] = 'authorization'

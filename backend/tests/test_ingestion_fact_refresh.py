@@ -169,6 +169,57 @@ class FactRefreshAssertions:
                          {'https://cdn.example.net/%7e-edital.pdf', 'https://cdn.example.net/%7E-edital.pdf'})
 
 
+    def test_removed_identity_archive_projects_unknown_instead_of_retrying_forever(self):
+        from pathlib import Path
+        self.extracted()
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        dispatch_workspace_projections(self.repo, {self.source})
+        job = self.queue.claim(['ingestion_project'])
+        with self.repo.connection() as db:
+            payload = json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?',
+                                           (job['payload']['workspace_id'],)).fetchone()[0])
+            identity = payload['identity_evidence']
+            record = json.loads(db.execute('SELECT payload FROM discovery_records WHERE source_id=? AND record_key=?',
+                                           (identity['source_id'], identity['record_key'])).fetchone()[0])
+        Path(os.environ['DENTRO_SOURCE_ARCHIVE'], record['listing_evidence']['archive_key']).unlink()
+        self.assertEqual(project_workspace(self.repo, job).outcome, 'workspace_projected')
+        with self.repo.connection() as db:
+            result = json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?',
+                                           (job['payload']['workspace_id'],)).fetchone()[0])
+        self.assertEqual(result['catalog_decision']['reason'], 'official_identity_evidence_unavailable')
+
+    def test_removed_facts_between_projection_snapshot_and_commit_are_rejected(self):
+        from app.ingestion_lifecycle import currentness
+        from app.ingestion_record_context import evidence_context
+        from app.ingestion_routes import RouteChanged
+        self.extracted()
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        dispatch_workspace_projections(self.repo, {self.source})
+        job = self.queue.claim(['ingestion_project'])
+        workspace = job['payload']['workspace_id']
+        policy = fact_policy(self.repo)
+        with self.repo.connection() as db:
+            previous = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()[0]
+            generation = db.execute('SELECT desired_generation FROM ingestion_projection_requests WHERE workspace_id=?',
+                                    (workspace,)).fetchone()[0]
+        payload = json.loads(previous)
+        identity = payload['identity_evidence']
+        context = evidence_context(self.repo, identity['source_id'], identity['record_key'], identity['record_revision'])
+        facts, inputs, blocked = _workspace_facts(self.repo, workspace, policy['version'])
+        self.assertFalse(blocked)
+        self.assertTrue(inputs[0]['fact_dependencies'])
+        roles, events = _merged_facts(facts)
+        clock = datetime.now().astimezone()
+        decision = currentness(payload, roles, events, now=clock)
+        with self.repo.connection() as db:
+            db.execute('DELETE FROM ingestion_page_facts')
+        with self.assertRaisesRegex(RouteChanged, 'Projection page facts changed'):
+            _apply_projection(self.repo, job, previous, generation, context, inputs, roles, events,
+                              decision, clock, policy, True, [])
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT payload FROM contest_workspaces WHERE id=?',
+                                        (workspace,)).fetchone()[0], previous)
+
     def test_publication_change_between_projection_snapshot_and_commit_rejects_old_facts(self):
         from app.ingestion_lifecycle import currentness
         from app.ingestion_record_context import evidence_context

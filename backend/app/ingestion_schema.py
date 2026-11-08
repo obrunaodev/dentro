@@ -33,6 +33,7 @@ INSERT INTO ingestion_schema_versions VALUES (26,'verified gazette issuer identi
 INSERT INTO ingestion_schema_versions VALUES (41,'gazette issuer followup evidence') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (42,'bounded independent issuer lookup') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (43,'cited institution authorization quantities') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (44,'reversible allocation rechecks') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (27,'edition-specific organizer relationships') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (28,'verified channel alias ownership') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (29,'scoped organizer acquisition recovery') ON CONFLICT DO NOTHING;
@@ -325,6 +326,11 @@ CREATE TABLE IF NOT EXISTS authorization_editions (
     workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id), scope_key TEXT NOT NULL,
     payload TEXT NOT NULL, PRIMARY KEY(authorization_id,workspace_id,scope_key)
 );
+CREATE INDEX IF NOT EXISTS authorization_editions_workspace ON authorization_editions(workspace_id);
+CREATE TABLE IF NOT EXISTS authorization_allocation_watches (
+    workspace_id TEXT PRIMARY KEY REFERENCES contest_workspaces(id), next_check_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS authorization_allocation_due ON authorization_allocation_watches(next_check_at,workspace_id);
 CREATE TABLE IF NOT EXISTS authorization_quantity_claims (
     organization_id TEXT NOT NULL, reference TEXT NOT NULL, source_id TEXT NOT NULL,
     record_key TEXT NOT NULL, record_revision BIGINT NOT NULL, inspection_sha256 TEXT NOT NULL,

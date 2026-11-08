@@ -3,7 +3,8 @@ import json
 from datetime import datetime
 
 from .document_quality import POLICY_VERSION
-from .ingestion_authorizations import _allocation_passages, _document_notice, retain_authorization_links
+from .ingestion_authorizations import _allocation_passages, _document_notice, _refresh_allocation, retain_authorization_links
+from .ingestion_storage import lock_workspace_plan, workspace_plan
 
 
 def authorization_claim_snapshot(repo, workspace, inputs, clock):
@@ -59,12 +60,26 @@ def authorization_claim_snapshot(repo, workspace, inputs, clock):
     return snapshots
 
 
-def reconcile_owned_authorizations(db, workspace, inputs, claims=()):
+def reconcile_owned_authorizations(db, workspace, inputs, claims=(), eligible=True):
     """Allocate only from accepted opening pages behind the projection's current grant fence."""
-    if not isinstance(workspace, dict) or not isinstance(inputs, list) or len(inputs) > 128:
+    if not isinstance(workspace, dict) or not isinstance(inputs, list) or len(inputs) > 128 or type(eligible) is not bool:
         raise ValueError('Invalid bounded authorization projection input')
-    if workspace.get('kind') != 'edition' or workspace.get('identity_state') != 'confirmed':
+    if workspace.get('kind') != 'edition':
         return
+    previous = db.execute('''SELECT DISTINCT a.id,a.workspace_id FROM authorization_editions e
+        JOIN workspace_authorizations a ON a.id=e.authorization_id WHERE e.workspace_id=?''', (workspace['id'],)).fetchall()
+    if previous:
+        lock_workspace_plan(db, workspace_plan(db, [workspace['id'], *{row['workspace_id'] for row in previous}]))
+    db.execute('DELETE FROM authorization_editions WHERE workspace_id=?', (workspace['id'],))
+    if not eligible or workspace.get('identity_state') != 'confirmed':
+        inputs = []
+    resources = db.execute('''SELECT COUNT(DISTINCT resource_key) FROM (
+        SELECT resource_key FROM contest_resources WHERE workspace_id=? UNION
+        SELECT resource_key FROM ingestion_resource_grants WHERE workspace_id=? AND active=1
+        ) owned''', (workspace['id'], workspace['id'])).fetchone()[0]
+    # An additional, even still-pending amendment may change the vacancies.
+    # Do not infer exhaustion from the opening alone in that situation.
+    numeric_claims = claims if resources == 1 else ()
     for association in inputs:
         document = association['fact_document']
         if document['media_type'] != 'application/pdf':
@@ -89,7 +104,9 @@ def reconcile_owned_authorizations(db, workspace, inputs, claims=()):
                     if payload.get('fact_context', {}).get('fingerprint') == association['fact_context']:
                         tables.extend(payload.get('allocation_tables', []))
         if pages and pages[0]['page'] == 1 and association['unit_key'] == 'whole':
-            retain_authorization_links(db, workspace, {**document, 'pages': pages, 'allocation_tables': tables}, claims)
+            retain_authorization_links(db, workspace, {**document, 'pages': pages, 'allocation_tables': tables}, numeric_claims)
+    for row in previous:
+        _refresh_allocation(db, row['id'], row['workspace_id'])
 
 
 def request_authorization_readmission(db, repo, workspace, context):

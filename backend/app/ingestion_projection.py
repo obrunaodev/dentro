@@ -3,6 +3,7 @@ import json
 import time
 from datetime import datetime
 
+from collectors.archive import ArchiveEvidenceUnavailable
 from .catalog_window import BRAZIL
 from .ingestion_continuation_context import continuation_token
 from .ingestion_resources import immutable_input
@@ -15,7 +16,7 @@ from .ingestion_lifecycle import currentness
 from .ingestion_permissions import require_resource_permission
 from .ingestion_record_context import evidence_context, require_record_context
 from .ingestion_routes import RouteChanged, capture_routes, guard_routes
-from .ingestion_storage import canonical_workspace, encode, identifier, lock_admission_pool, transaction
+from .ingestion_storage import canonical_workspace, encode, identifier, identity, lock_admission_pool, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 
 
@@ -24,7 +25,8 @@ def dispatch_workspace_projections(repo, sources):
     if not isinstance(sources, (set, list, tuple)):
         raise ValueError('Invalid workspace projection sources')
     sources = sorted({identifier(source) for source in sources})
-    jobs = _dispatch_required_projections(repo)
+    from .ingestion_allocation_rechecks import dispatch_allocation_rechecks
+    jobs = _dispatch_required_projections(repo) + dispatch_allocation_rechecks(repo)
     if not sources:
         return jobs
     from .ingestion_claim_backfill import dispatch_claim_backfills
@@ -109,7 +111,7 @@ def project_workspace(repo, job, now=None):
         raise RouteChanged('Projection identity uses another source route')
     try:
         context = evidence_context(repo, identity['source_id'], identity['record_key'], identity['record_revision'])
-    except RouteChanged:
+    except (RouteChanged, ArchiveEvidenceUnavailable):
         context = None
     with transaction(repo) as db:
         employer_current = employer_evidence_current(db, payload)
@@ -179,7 +181,7 @@ def _workspace_facts(repo, workspace, policy_version):
                         token = continuation_token(db, repo, row, document, fact['page'], fact['stage'])
                         if parsed.get('continuation_context', 'none') != token:
                             continue
-                        dependencies.append({'page': fact['page'], 'stage': fact['stage'], 'token': token})
+                        dependencies.append({'page': fact['page'], 'stage': fact['stage'], 'token': token, 'fingerprint': identity(parsed)})
                         facts.append(parsed)
                     if len(batch) < 8:
                         break
@@ -237,6 +239,13 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
             if fact_context(db, row, target)['fingerprint'] != row['fact_context']:
                 raise RouteChanged('Publication context changed before catalog application')
             for dependency in row['fact_dependencies']:
+                suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
+                fact = db.execute('''SELECT payload FROM ingestion_page_facts WHERE association_id=? AND generation=?
+                    AND policy_version=? AND page=? AND stage=?''' + suffix,
+                    (row['id'], row['desired_generation'], row['fact_policy_version'],
+                     dependency['page'], dependency['stage'])).fetchone()
+                if fact is None or identity(json.loads(fact['payload'])) != dependency['fingerprint']:
+                    raise RouteChanged('Projection page facts changed before catalog application')
                 if continuation_token(db, repo, row, row['fact_document'], dependency['page'], dependency['stage']) != dependency['token']:
                     raise RouteChanged('Continued table predecessor changed before catalog application')
         if canonical_workspace(db, workspace) != workspace:
@@ -245,7 +254,7 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
             target = json.loads(row['desired_input'])
             current = db.execute('''SELECT c.desired_generation,c.desired_input,r.semantic_generation FROM contest_resources c
                 JOIN ingestion_resource_state r ON r.resource_key=c.resource_key WHERE c.id=?''', (row['id'],)).fetchone()
-            if (current['desired_generation'] != row['desired_generation'] or current['desired_input'] != row['desired_input']
+            if (current is None or current['desired_generation'] != row['desired_generation'] or current['desired_input'] != row['desired_input']
                     or current['semantic_generation'] != target['semantic_generation']):
                 raise RouteChanged('Projection resource evidence changed')
         payload = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()['payload']
@@ -255,9 +264,15 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
             db.execute("UPDATE worker_jobs SET state='queued',attempts=0,available_at=?,lease_token=NULL,lease_until=NULL WHERE id=?", (int(time.time()), job['id']))
             return Acknowledged('projection_continued')
         item = json.loads(payload)
+        from .ingestion_authorization_projection import reconcile_owned_authorizations
+        original = item.get('original_published_at')
+        eligible_allocation = (context is not None and employer_current and original is not None
+            and original[:10] <= clock.date().isoformat()
+            and decision['stage'] not in ('cancelled', 'suspended')
+            and decision['reason'] != 'evidence_processing_limit')
+        reconcile_owned_authorizations(db, item, inputs, [snapshot['claim'] for snapshot in claims], eligible_allocation)
         if context is not None and employer_current:
-            from .ingestion_authorization_projection import reconcile_owned_authorizations, request_authorization_readmission
-            reconcile_owned_authorizations(db, item, inputs, [snapshot['claim'] for snapshot in claims])
+            from .ingestion_authorization_projection import request_authorization_readmission
             request_authorization_readmission(db, repo, item, context)
         item.update(catalog_decision=decision, facts={'roles': roles, 'events': events, 'complete_roles': False},
                     profile_analysis_allowed=decision['profile_analysis_allowed'])

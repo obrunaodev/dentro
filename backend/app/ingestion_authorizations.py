@@ -45,7 +45,8 @@ def retain_authorization_links(db, workspace, document, claims=()):
         matches = [passage for passage in references if passage['reference'] == reference]
         if not matches:
             continue
-        scope = 'official-reference:' + identity({'authorization': row['id'], 'edition': workspace['id']})
+        scope = 'official-reference:' + identity({'authorization': row['id'], 'edition': workspace['id'],
+            'document': document['sha256'] if 'sha256' in document else document['url']})
         proof = {'method': 'explicit_official_authorization_reference', 'citations': matches,
                  'allocation_complete': any(passage['allocation_complete'] for passage in matches),
                  **({'opening_vacancy_tables': tables} if tables else {})}
@@ -58,14 +59,17 @@ def retain_authorization_links(db, workspace, document, claims=()):
             proof['institution_claims'] = matched_claims
         if quantities and tables:
             from .ingestion_allocation_comparison import compare_vacancy_quantities
-            # This diagnostic does not establish currentness or authorize suppression.
+            # The caller fences currentness; comparison also requires identical role scope.
             valid = all(isinstance(value.get('role'), str) and type(value.get('total')) is int for value in quantities)
             scopes = {(value['role'], value['total']) for value in quantities} if valid else set()
             proof['quantity_comparison'] = (compare_vacancy_quantities(quantities[0], tables) if len(scopes) == 1 else
                                              {'state': 'unresolved', 'reason': 'conflicting_authorization_claims'})
+        proof['numeric_allocation_complete'] = (bool(matched_claims)
+            and proof.get('quantity_comparison', {}).get('state') == 'equal')
         db.execute('''INSERT INTO authorization_editions VALUES (?,?,?,?) ON CONFLICT(authorization_id,workspace_id,scope_key)
             DO UPDATE SET payload=excluded.payload''', (row['id'], workspace['id'], scope, encode(proof)))
         _refresh_allocation(db, row['id'], row['workspace_id'])
+        db.execute('INSERT INTO authorization_allocation_watches VALUES (?,0) ON CONFLICT DO NOTHING', (workspace['id'],))
         links.append({'authorization_id': row['id'], 'workspace_id': workspace['id'], **proof})
     return links
 
@@ -121,6 +125,10 @@ def _refresh_allocation(db, authorization_id, workspace_id):
         'SELECT payload FROM authorization_editions WHERE authorization_id=? ORDER BY workspace_id,scope_key',
         (authorization_id,)).fetchall()]
     complete = [proof for proof in proofs if proof.get('allocation_complete') is True]
+    # Numeric allocations cannot be summed or combined across documents/editions
+    # until their non-overlapping scopes are independently established.
+    if not complete and len(proofs) == 1 and proofs[0].get('numeric_allocation_complete') is True:
+        complete = proofs
     if not complete and 'allocation_complete' not in payload:
         return
     evidence = complete[0] if complete else None
@@ -128,5 +136,7 @@ def _refresh_allocation(db, authorization_id, workspace_id):
         return
     payload.update(allocation_complete=bool(complete), allocation_evidence=evidence)
     db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (encode(payload), workspace_id))
+    db.execute('''INSERT INTO authorization_allocation_watches VALUES (?,0)
+        ON CONFLICT(workspace_id) DO UPDATE SET next_check_at=0''', (workspace_id,))
     db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
         ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (workspace_id,))
