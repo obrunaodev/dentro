@@ -435,6 +435,18 @@ class AdmissionAssertions:
         self.assertTrue(json.loads(self.workspace(authorization)['payload'])['allocation_complete'])
         admit_record(self.repo, self.job(authorization))
         self.assertTrue(json.loads(self.workspace(authorization)['payload'])['allocation_complete'])
+        revised = {'url': edition['url'], 'pages': [{'page': 1,
+            'text': base + 'Este edital utiliza parcialmente a autorizacao.', 'validation': {'accepted': True}}]}
+        with transaction(self.repo) as db:
+            before = db.execute('SELECT desired_generation FROM ingestion_projection_requests WHERE workspace_id=?',
+                                (self.workspace(authorization)['id'],)).fetchone()[0]
+            retain_authorization_links(db, workspace, revised)
+        restored = json.loads(self.workspace(authorization)['payload'])
+        self.assertFalse(restored['allocation_complete'])
+        self.assertIsNone(restored['allocation_evidence'])
+        with self.repo.connection() as db:
+            self.assertGreater(db.execute('SELECT desired_generation FROM ingestion_projection_requests WHERE workspace_id=?',
+                (restored['id'],)).fetchone()[0], before)
 
     def test_owned_vacancy_totals_attach_to_order_without_declaring_full_allocation(self):
         self.prepare(role='authorization')

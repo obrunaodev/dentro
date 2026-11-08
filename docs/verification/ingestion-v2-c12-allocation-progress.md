@@ -2,6 +2,14 @@
 
 ## Status
 
+Continuation: explicit allocation updates are now reversible when the same
+edition's retained proof changes from full to partial. The authorization flag
+and its projection request change in the same existing fenced transaction.
+Other explicitly complete linked editions still keep the authorization allocated.
+This does not yet invalidate removed links, revoked sources or numeric allocation
+decisions, and it does not complete the automatic evidence-change workflow.
+The focused reversal regression passed: `Ran 1 test in 1.333s`, `OK`.
+
 The CGU allocation defect is **not fixed**. The existing full catalog replay
 still reports an active authorization. The last replay in this worktree ended:
 

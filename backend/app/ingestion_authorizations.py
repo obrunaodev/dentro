@@ -65,8 +65,7 @@ def retain_authorization_links(db, workspace, document, claims=()):
                                              {'state': 'unresolved', 'reason': 'conflicting_authorization_claims'})
         db.execute('''INSERT INTO authorization_editions VALUES (?,?,?,?) ON CONFLICT(authorization_id,workspace_id,scope_key)
             DO UPDATE SET payload=excluded.payload''', (row['id'], workspace['id'], scope, encode(proof)))
-        if proof['allocation_complete']:
-            _complete_allocation(db, row['workspace_id'], proof)
+        _refresh_allocation(db, row['id'], row['workspace_id'])
         links.append({'authorization_id': row['id'], 'workspace_id': workspace['id'], **proof})
     return links
 
@@ -112,15 +111,22 @@ def _complete_reference(text):
     return re.search(r'\beste edital (?:esgota a autorizacao|utiliza integralmente a autorizacao)\b', text) is not None
 
 
-def _complete_allocation(db, workspace_id, proof):
+def _refresh_allocation(db, authorization_id, workspace_id):
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
     row = db.execute('SELECT payload FROM contest_workspaces WHERE id=?' + suffix, (workspace_id,)).fetchone()
     if row is None:
         raise ValueError('Authorization workspace is missing')
     payload = json.loads(row['payload'])
-    if payload.get('allocation_complete') is True:
+    proofs = [json.loads(item['payload']) for item in db.execute(
+        'SELECT payload FROM authorization_editions WHERE authorization_id=? ORDER BY workspace_id,scope_key',
+        (authorization_id,)).fetchall()]
+    complete = [proof for proof in proofs if proof.get('allocation_complete') is True]
+    if not complete and 'allocation_complete' not in payload:
         return
-    payload.update(allocation_complete=True, allocation_evidence=proof)
+    evidence = complete[0] if complete else None
+    if payload.get('allocation_complete') == bool(complete) and payload.get('allocation_evidence') == evidence:
+        return
+    payload.update(allocation_complete=bool(complete), allocation_evidence=evidence)
     db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (encode(payload), workspace_id))
     db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
         ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (workspace_id,))
