@@ -29,6 +29,11 @@ failure is retained; the historical comparison has not been changed.
    projection. Its nine immediate-vacancy rows totaled 60, and the cited
    table was attached to the authorization/edital relationship. The
    relationship deliberately remains `allocation_complete=false`.
+   When the authorization's own current record states a role and quantity,
+   the relationship now also records a diagnostic comparison against one
+   opening table. Equal, partial and conflicting totals are distinguished;
+   different or ambiguous role scopes remain unresolved. This comparison
+   does not change catalog status or establish that the sources are current.
 3. Institution inspection now retains and indexes explicitly stated
    authorization quantities by verified organization and order reference.
    It works for ordinary and hierarchy-based institution pages, including a
@@ -91,6 +96,10 @@ OK
 
 Focused final regression run:
 Ran 63 tests in 75.597s
+OK
+
+Quantity comparison and owned-link tests:
+Ran 6 tests in 1.268s
 OK
 
 Earlier broad isolated regression run:
