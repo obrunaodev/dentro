@@ -6,7 +6,7 @@ The CGU allocation defect is **not fixed**. The existing full catalog replay
 still reports an active authorization. The last replay in this worktree ended:
 
 ```text
-Ran 1 test in 10.364s
+Ran 1 test in 9.061s
 FAILED (failures=1)
 ```
 
