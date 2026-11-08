@@ -436,6 +436,26 @@ class AdmissionAssertions:
         admit_record(self.repo, self.job(authorization))
         self.assertTrue(json.loads(self.workspace(authorization)['payload'])['allocation_complete'])
 
+    def test_owned_vacancy_totals_attach_to_order_without_declaring_full_allocation(self):
+        self.prepare(role='authorization')
+        authorization, edition = self.retain(
+            self.record('authorization', title='Portaria 9/2026. Fica autorizado concurso público para provimento de cargos.'), self.record())
+        for record in (authorization, edition):
+            admit_record(self.repo, self.job(record))
+        workspace = json.loads(self.workspace(edition)['payload'])
+        table = {'source_url': edition['url'], 'document_sha256': 'a' * 64, 'total': 17}
+        document = {'url': edition['url'], 'sha256': 'a' * 64, 'allocation_tables': [table],
+                    'pages': [{'page': 1, 'text': 'Edital 01/2026. Concurso publico autorizado pela Portaria 9/2026.',
+                               'validation': {'accepted': True}}]}
+        with transaction(self.repo) as db:
+            links = retain_authorization_links(db, workspace, document)
+        self.assertEqual(links[0]['opening_vacancy_tables'], [table])
+        self.assertFalse(links[0]['allocation_complete'])
+        self.assertNotIn('allocation_complete', json.loads(self.workspace(authorization)['payload']))
+        document['allocation_tables'][0]['document_sha256'] = 'b' * 64
+        with transaction(self.repo) as db, self.assertRaises(ValueError):
+            retain_authorization_links(db, workspace, document)
+
 
 class IngestionAdmissionTest(AdmissionAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp

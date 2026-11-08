@@ -181,7 +181,7 @@ def _workspace_facts(repo, workspace, policy_version):
                         break
                     cursor, cursor_stage = batch[-1]['page'], batch[-1]['stage']
                 inputs.append({**dict(row), 'read_fence': read_fence, 'fact_context': context['fingerprint'],
-                    'fact_dependencies': dependencies, 'fact_document': document})
+                    'fact_dependencies': dependencies, 'fact_document': document, 'fact_policy_version': policy_version})
         except RouteChanged:
             continue
     return facts, inputs, False

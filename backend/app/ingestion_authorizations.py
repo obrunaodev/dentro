@@ -19,6 +19,11 @@ def retain_authorization_links(db, workspace, document):
         return []
     if _document_notice(workspace, document) != canonical_notice_id(workspace['notice_id']):
         return []
+    tables = document.get('allocation_tables', [])
+    if (not isinstance(tables, list) or len(tables) > 8 or any(not isinstance(table, dict)
+            or table.get('source_url') != document['url'] or table.get('document_sha256') != document.get('sha256')
+            for table in tables)):
+        raise ValueError('Invalid owned allocation table citations')
     references = _allocation_passages(document)
     rows = db.execute('SELECT * FROM workspace_authorizations WHERE institution_id=? ORDER BY id',
                       (workspace['institution_id'],)).fetchall()
@@ -37,7 +42,8 @@ def retain_authorization_links(db, workspace, document):
             continue
         scope = 'official-reference:' + identity({'authorization': row['id'], 'edition': workspace['id']})
         proof = {'method': 'explicit_official_authorization_reference', 'citations': matches,
-                 'allocation_complete': any(passage['allocation_complete'] for passage in matches)}
+                 'allocation_complete': any(passage['allocation_complete'] for passage in matches),
+                 **({'opening_vacancy_tables': tables} if tables else {})}
         db.execute('''INSERT INTO authorization_editions VALUES (?,?,?,?) ON CONFLICT(authorization_id,workspace_id,scope_key)
             DO UPDATE SET payload=excluded.payload''', (row['id'], workspace['id'], scope, encode(proof)))
         if proof['allocation_complete']:

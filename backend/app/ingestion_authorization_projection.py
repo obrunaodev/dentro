@@ -16,6 +16,7 @@ def reconcile_owned_authorizations(db, workspace, inputs):
         if document['media_type'] != 'application/pdf':
             continue
         pages = []
+        tables = []
         for dependency in sorted(association['fact_dependencies'], key=lambda item: item['page'])[:8]:
             row = db.execute('''SELECT payload,validation FROM document_page_versions
                 WHERE digest=? AND policy_version=? AND page=? AND stage=?''',
@@ -25,8 +26,16 @@ def reconcile_owned_authorizations(db, workspace, inputs):
             validation = json.loads(row['validation'])
             if validation.get('accepted') is True:
                 pages.append({**json.loads(row['payload']), 'validation': validation})
+                fact = db.execute('''SELECT payload FROM ingestion_page_facts WHERE association_id=? AND generation=?
+                    AND policy_version=? AND page=? AND stage=?''',
+                    (association['id'], association['desired_generation'], association['fact_policy_version'],
+                     dependency['page'], dependency['stage'])).fetchone()
+                if fact is not None:
+                    payload = json.loads(fact['payload'])
+                    if payload.get('fact_context', {}).get('fingerprint') == association['fact_context']:
+                        tables.extend(payload.get('allocation_tables', []))
         if pages and pages[0]['page'] == 1 and association['unit_key'] == 'whole':
-            retain_authorization_links(db, workspace, {**document, 'pages': pages})
+            retain_authorization_links(db, workspace, {**document, 'pages': pages, 'allocation_tables': tables})
 
 
 def request_authorization_readmission(db, repo, workspace, context):
