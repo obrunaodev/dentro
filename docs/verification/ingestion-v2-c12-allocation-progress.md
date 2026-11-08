@@ -34,6 +34,11 @@ failure is retained; the historical comparison has not been changed.
    opening table. Equal, partial and conflicting totals are distinguished;
    different or ambiguous role scopes remain unresolved. This comparison
    does not change catalog status or establish that the sources are current.
+   Edition projection can additionally attach a claim from a separate current
+   institution source when its organization and order reference match. The
+   claim is checked again in the edition projection transaction. A newly
+   observed claim does not yet automatically dirty an already-projected edition;
+   the link is a diagnostic snapshot and must not be used as a final decision.
 3. Institution inspection now retains and indexes explicitly stated
    authorization quantities by verified organization and order reference.
    It works for ordinary and hierarchy-based institution pages, including a
