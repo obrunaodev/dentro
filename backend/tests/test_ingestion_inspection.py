@@ -167,6 +167,20 @@ class InspectionAssertions:
         historical = current_authorization_claims(self.repo, organization, '5093/2026', now - timedelta(days=1))
         self.assertEqual(historical['state'], 'unavailable')
         self.assertEqual(current_authorization_claims(self.repo, organization, '5092/2026', now)['state'], 'unavailable')
+        with self.repo.connection() as db:
+            observed = db.execute('SELECT observed_at FROM authorization_quantity_claims').fetchone()[0]
+            second = int(observed) - 10
+            db.execute('UPDATE authorization_quantity_claims SET observed_at=?', (second + .75,))
+        before = datetime.fromtimestamp(second + .25, timezone.utc)
+        after = datetime.fromtimestamp(second + .9, timezone.utc)
+        self.assertEqual(current_authorization_claims(self.repo, organization, '5093/2026', before)['state'], 'unavailable')
+        self.assertEqual(current_authorization_claims(self.repo, organization, '5093/2026', after)['state'], 'available')
+        with self.repo.connection() as db:
+            db.execute('UPDATE authorization_quantity_claims SET observed_at=?', (observed,))
+            db.execute('UPDATE discovery_records SET revision=revision+1 WHERE source_id=?', (self.source,))
+        self.assertEqual(current_authorization_claims(self.repo, organization, '5093/2026', now)['state'], 'unavailable')
+        with self.repo.connection() as db:
+            db.execute('UPDATE discovery_records SET revision=revision-1 WHERE source_id=?', (self.source,))
         archive = Path(os.environ['DENTRO_SOURCE_ARCHIVE'], evidence['archive_key'])
         original = archive.read_bytes()
         archive.write_bytes(b'changed')

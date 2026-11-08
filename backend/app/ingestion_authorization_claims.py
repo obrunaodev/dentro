@@ -25,21 +25,25 @@ def retain_authorization_claims(db, context, inspection):
         db.execute('''INSERT INTO authorization_quantity_claims VALUES (?,?,?,?,?,?,?,?,?)
             ON CONFLICT DO NOTHING''', (employer['id'], claim['reference'], context['source_id'],
             context['record_key'], context['record_revision'], inspection['sha256'], claim['passage_sha256'],
-            encode(claim), int(time.time())))
+            encode(claim), time.time()))
 
 
 def current_authorization_claims(repo, organization, reference, as_of):
-    """Return only bounded claims whose record, inspection and official authority remain current."""
+    """Read a bounded snapshot; callers must recheck its dependencies before changing a catalog."""
     identifier(organization)
     if not isinstance(reference, str) or not reference or not isinstance(as_of, datetime) or as_of.tzinfo is None:
         raise ValueError('Invalid authorization claim lookup')
     with repo.connection() as db:
+        digest = repo._json_field(db, 'inspection.payload', 'sha256')
         rows = db.execute('''SELECT claim.* FROM authorization_quantity_claims claim
             JOIN discovery_records record ON record.source_id=claim.source_id AND record.record_key=claim.record_key
                 AND record.revision=claim.record_revision
-            WHERE claim.organization_id=? AND claim.reference=? AND claim.observed_at<=?
+            JOIN ingestion_inspection_evidence inspection ON inspection.source_id=claim.source_id
+                AND inspection.record_key=claim.record_key AND inspection.record_revision=claim.record_revision
+            WHERE ''' + digest + '''=claim.inspection_sha256 AND inspection.state IN ('verified','incomplete')
+                AND claim.organization_id=? AND claim.reference=? AND claim.observed_at<=?
             ORDER BY claim.source_id,claim.record_key,claim.record_revision,claim.passage_sha256 LIMIT 33''',
-            (organization, reference, int(as_of.timestamp()))).fetchall()
+            (organization, reference, as_of.timestamp())).fetchall()
     if len(rows) > 32:
         return {'state': 'incomplete', 'claims': []}
     result = []

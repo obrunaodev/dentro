@@ -328,7 +328,7 @@ CREATE TABLE IF NOT EXISTS authorization_editions (
 CREATE TABLE IF NOT EXISTS authorization_quantity_claims (
     organization_id TEXT NOT NULL, reference TEXT NOT NULL, source_id TEXT NOT NULL,
     record_key TEXT NOT NULL, record_revision BIGINT NOT NULL, inspection_sha256 TEXT NOT NULL,
-    passage_sha256 TEXT NOT NULL, payload TEXT NOT NULL, observed_at BIGINT NOT NULL,
+    passage_sha256 TEXT NOT NULL, payload TEXT NOT NULL, observed_at DOUBLE PRECISION NOT NULL,
     PRIMARY KEY(organization_id,reference,source_id,record_key,record_revision,inspection_sha256,passage_sha256)
 );
 CREATE INDEX IF NOT EXISTS authorization_quantity_lookup ON authorization_quantity_claims(organization_id,reference,observed_at);
