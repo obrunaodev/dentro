@@ -157,14 +157,16 @@ def authority_current(repo, source_id):
         return bool(_authority_chain(db, source_id))
 
 
-def require_authority(db, source_id):
-    """Lock a verified authority chain before domain rows so revocation fences result commits."""
+def require_authority(db, source_id, lock=True):
+    """Verify an authority chain, locking it for writes unless this is a read-only preview."""
     from .ingestion_routes import RouteChanged
+    if type(lock) is not bool:
+        raise ValueError('Invalid authority lock policy')
     identifier(source_id)
     chain = _authority_chain(db, source_id)
     if not chain:
         raise RouteChanged('Publisher authority is unresolved or revoked')
-    if hasattr(db, 'raw'):
+    if lock and hasattr(db, 'raw'):
         keys = sorted(chain)
         db.execute('SELECT id FROM registry_sources WHERE id IN (' + ','.join('?' for _ in keys)
                    + ') ORDER BY id FOR SHARE', tuple(keys)).fetchall()
@@ -178,7 +180,7 @@ def require_authority(db, source_id):
                 records.add((proof['record_source_id'], proof['record_key']))
         for key in sorted(records):
             db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=? FOR SHARE', key).fetchone()
-    current = _authority_chain(db, source_id, lock_snapshot=hasattr(db, 'raw'))
+    current = _authority_chain(db, source_id, lock_snapshot=lock and hasattr(db, 'raw'))
     if current != chain:
         raise RouteChanged('Publisher authority changed while acquiring its locks')
     row = db.execute('SELECT payload FROM registry_sources WHERE id=?', (source_id,)).fetchone()

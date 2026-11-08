@@ -18,8 +18,10 @@ def record_context(repo, job):
     return evidence_context(repo, job['payload'].get('source_id'), job['payload'].get('record_key'), job['payload'].get('record_revision'))
 
 
-def evidence_context(repo, source, key, revision):
+def evidence_context(repo, source, key, revision, read_only=False):
     """Resolve an existing public evidence reference without inventing a second worker lease."""
+    if type(read_only) is not bool:
+        raise ValueError('Invalid evidence read policy')
     source, key = identifier(source), identifier(key)
     if type(revision) is not int or revision < 1:
         raise ValueError('Invalid pinned record revision')
@@ -29,7 +31,7 @@ def evidence_context(repo, source, key, revision):
             raise RouteChanged('Record reader is not ready')
         channel = db.execute('SELECT payload FROM ingestion_channels WHERE id=?', (reader['channel_id'],)).fetchone()
         registry_id = json.loads(channel['payload'])['registry_source_id']
-        publisher = require_authority(db, registry_id)
+        publisher = require_authority(db, registry_id, lock=not read_only)
         row = db.execute('SELECT * FROM discovery_records WHERE source_id=? AND record_key=?', (source, key)).fetchone()
         if row is None or row['revision'] != revision:
             raise RouteChanged('Record input was superseded')
@@ -40,7 +42,7 @@ def evidence_context(repo, source, key, revision):
                 raise RouteChanged('Directory snapshot is no longer current')
         from .ingestion_hierarchy_context import hierarchy_references, require_hierarchy_pages
         hierarchy_pages = hierarchy_references(record)
-        require_hierarchy_pages(db, source, reader['reader_revision'], hierarchy_pages)
+        require_hierarchy_pages(db, source, reader['reader_revision'], hierarchy_pages, lock=not read_only)
         definition = qualified_definition(publisher)
         inspected = db.execute('''SELECT payload FROM ingestion_inspection_evidence WHERE source_id=?
             AND record_key=? AND record_revision=? AND state='verified' ''', (source, key, revision)).fetchone()

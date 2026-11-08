@@ -29,15 +29,15 @@ def hierarchy_references(record):
     return [*ancestors, receipt]
 
 
-def require_hierarchy_pages(db, source, revision, references):
+def require_hierarchy_pages(db, source, revision, references, lock=True):
     """Reject removed or changed parent edges before fetching or applying descendant work."""
-    if not isinstance(references, list) or len(references) > 4:
+    if type(lock) is not bool or not isinstance(references, list) or len(references) > 4:
         raise ValueError('Invalid institutional hierarchy page references')
     if any(not isinstance(proof, dict) or not {'url', 'sha256', 'archive_key'} <= proof.keys()
            or any(not isinstance(proof[key], str) or not proof[key] for key in ('url', 'sha256', 'archive_key'))
            for proof in references):
         raise ValueError('Invalid institutional hierarchy page proof')
-    suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
+    suffix = ' FOR SHARE' if lock and hasattr(db, 'raw') else ''
     for proof in sorted(references, key=lambda item: item.get('requested_url', item['url'])):
         row = db.execute('''SELECT reader_revision,sha256,archive_key,payload FROM ingestion_hierarchy_pages
             WHERE source_id=? AND page_url=?''' + suffix, (source, proof.get('requested_url', proof['url']))).fetchone()
