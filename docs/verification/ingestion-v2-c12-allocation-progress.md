@@ -89,7 +89,11 @@ Full owned-PDF evidence replay:
 Ran 1 test in 28.887s
 OK
 
-Broad isolated regression run:
+Focused final regression run:
+Ran 63 tests in 75.597s
+OK
+
+Earlier broad isolated regression run:
 Ran 183 tests in 223.450s
 OK (skipped=86)
 
