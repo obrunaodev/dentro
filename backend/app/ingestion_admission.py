@@ -66,6 +66,14 @@ def admission_decision(context):
         return {'action': 'exclude', 'reason': 'scholarship_selection'}
     if re.match(r'^(?:edital (?:de )?)?(?:processo seletivo simplificado|estagio|licitacao|pregao|fomento)\b', title):
         return {'action': 'exclude', 'reason': 'unsupported_selection_kind'}
+    # A numbered edital can put the selection type in its own heading, not its title.
+    selection_text = ' '.join(text.split())
+    temporary_heading = re.search(r'\b(?:edital (?:de )?|torna publico (?:o )?)processo seletivo simplificado para '
+                                  r'(?:a )?selecao de (?:professor|docente) substituto\b', selection_text)
+    prefix = selection_text[max(0, temporary_heading.start() - 50):temporary_heading.start()] if temporary_heading else ''
+    uncertain = re.search(r'\b(?:nao (?:se trata de |e |sera )?|podera (?:ser |haver )?|futuro )$', prefix)
+    if temporary_heading and not uncertain and not re.search(r'\bconcurso publico\b', selection_text):
+        return {'action': 'exclude', 'reason': 'temporary_selection'}
     if definition['config'].get('record_reader', {}).get('mode') in ('institution_hierarchy', 'institution_sections', 'institution_menu'):
         from .ingestion_lead_admission import lead_decision
         return lead_decision(context)

@@ -232,6 +232,42 @@ class AdmissionAssertions:
         base['definition']['role'] = 'institution'
         self.assertNotEqual(admission_decision(base).get('kind'), 'authorization')
 
+    def test_numbered_selection_heading_excludes_temporary_teacher(self):
+        self.prepare()
+        title = 'EDITAL Nº 754, DE 26 DE OUTUBRO DE 2026'
+        excerpt = ('EDITAL DE PROCESSO SELETIVO SIMPLIFICADO PARA SELEÇÃO DE\n PROFESSOR SUBSTITUTO. '
+                   'Inscrições para contratação por tempo determinado.')
+        record, = self.retain(self.record(title=title, excerpt=excerpt))
+        self.assertEqual(admit_record(self.repo, self.job(record)).outcome, 'exclude')
+        with self.repo.connection() as db:
+            row = db.execute('SELECT outcome,workspace_id FROM discovery_records WHERE record_key=?',
+                             (record['record_key'],)).fetchone()
+        self.assertEqual(row['outcome'], 'temporary_selection')
+        self.assertIsNone(row['workspace_id'])
+
+    def test_official_selection_announcement_excludes_with_hierarchy_reader(self):
+        context = {'record': {'title':'Edital 2/2026 – Concurso para Professor Substituto',
+                              'record_type':'contest_candidate',
+                              'excerpt':'A diretora torna público o Processo Seletivo Simplificado para a seleção de professor substituto.'},
+                   'definition': {'config':{'record_reader':{'mode':'institution_hierarchy'}}, 'role':'institution'},
+                   'publisher':{'kind':'institution'}}
+        self.assertEqual(admission_decision(context), {'action':'exclude', 'reason':'temporary_selection'})
+
+    def test_negated_or_future_selection_heading_is_not_excluded(self):
+        context = {'record': {'title':'Edital nº 2/2026', 'record_type':'contest_candidate',
+                              'excerpt':'Não se trata de edital de processo seletivo simplificado para seleção de professor substituto.'},
+                   'definition': {'config':{}, 'role':'institution'}, 'publisher':{'kind':'institution'}}
+        self.assertEqual(admission_decision(context)['action'], 'inspect')
+        context['record']['excerpt'] = 'Poderá haver edital de processo seletivo simplificado para seleção de professor substituto.'
+        self.assertEqual(admission_decision(context)['action'], 'inspect')
+
+    def test_temporary_heading_does_not_exclude_an_actual_concurso(self):
+        self.prepare()
+        text = ('Concurso público de cargos efetivos. Antigo edital de processo seletivo simplificado '
+                'para seleção de professor substituto encerrou-se.')
+        record, = self.retain(self.record(title='Edital nº 1/2026', excerpt=text))
+        self.assertEqual(admit_record(self.repo, self.job(record)).outcome, 'admitted')
+
     def test_authorization_is_separate_event_without_invented_it_roles(self):
         self.prepare(role='authorization')
         record, = self.retain(self.record(title='Fica autorizado concurso público para provimento de cargos', original_published_at=None))
