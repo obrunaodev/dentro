@@ -1,5 +1,7 @@
 # C12 — CEFET-MG edital 754/2026
 
+**Latest outside-entry assessment:** [Receita and CGU evidence](ingestion-v2-c12-outside-assessment.md). The expanded comparison fails on the historical active CGU authorization.
+
 ## Finding
 
 **Excluded from Dentro's IT concurso catalog.** The signed official edital

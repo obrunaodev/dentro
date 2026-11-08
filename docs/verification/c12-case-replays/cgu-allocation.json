@@ -1,0 +1,82 @@
+{
+  "transport_scope": "synthetic_registry_and_listing_original_official_pdf",
+  "source_sha256": "1edab4a121dcdd92a553a27c132f154e86c0dcd4a0b0518af35061f32aa34eaf",
+  "workspaces": [
+    {
+      "id": "discovered-affd9660903ae722a070ae47",
+      "kind": "authorization",
+      "notice_id": null,
+      "authorization_reference": "5093/2026",
+      "allocation_complete": null,
+      "catalog_decision": {
+        "evidence": [],
+        "inclusion": "active",
+        "profile_analysis_allowed": true,
+        "reason": "official_authorization",
+        "role_ids": [],
+        "stage": "authorized",
+        "unknown_fields": [
+          "it_roles",
+          "regime",
+          "workplace"
+        ]
+      }
+    },
+    {
+      "id": "discovered-f25aa6140b17bccdb14e891c",
+      "kind": "edition",
+      "notice_id": "1/2026",
+      "authorization_reference": null,
+      "allocation_complete": null,
+      "catalog_decision": {
+        "evidence": [
+          {
+            "page": 56,
+            "passage": "                                                                        10/10 a 4/11/2026\nPeríodo de solicitação de inscrições                     Das 10 horas do primeiro dia às 18 horas do último\n                                                                 dia (horário oficial de Brasília/DF)",
+            "sha256": "1edab4a121dcdd92a553a27c132f154e86c0dcd4a0b0518af35061f32aa34eaf",
+            "source_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/FDEEFB41D8ACD48AB369A9915EA1A48C67389EC91427E98F6F264E19B1F63FB9.pdf",
+            "text_sha256": "69550ded2e4e05e5bd40e4696b9c82998ad2d239533480b7d0e67095f270f760",
+            "unit_key": "whole"
+          },
+          {
+            "page": 56,
+            "passage": "                                                                        10/10 a 4/11/2026\nPeríodo de solicitação de inscrições                     Das 10 horas do primeiro dia às 18 horas do último\n                                                                 dia (horário oficial de Brasília/DF)",
+            "sha256": "1edab4a121dcdd92a553a27c132f154e86c0dcd4a0b0518af35061f32aa34eaf",
+            "source_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/FDEEFB41D8ACD48AB369A9915EA1A48C67389EC91427E98F6F264E19B1F63FB9.pdf",
+            "text_sha256": "69550ded2e4e05e5bd40e4696b9c82998ad2d239533480b7d0e67095f270f760",
+            "unit_key": "whole"
+          }
+        ],
+        "inclusion": "excluded",
+        "profile_analysis_allowed": false,
+        "reason": "global_registration_closed",
+        "role_ids": [],
+        "stage": "registration_closed",
+        "unknown_fields": []
+      }
+    }
+  ],
+  "authorization_links": [
+    {
+      "allocation_complete": false,
+      "citations": [
+        {
+          "allocation_complete": false,
+          "page": 1,
+          "passage": "            O Secretário-Executivo Adjunto da Controladoria-Geral da União, tendo em vista a autorização\npor meio da Portaria MGI nº 5.093, de 22 de junho de 2026, e o disposto no Decreto-Lei nº 2.346, de 23 de\njulho de 1987, na Lei nº 8.112, de 11 de dezembro de 1990, na Lei nº 9.625, de 7 de abril de 1998, na Lei nº\n11.890, de 24 de dezembro de 2008, na Lei nº 13.327, de 29 de julho de 2016, no Decreto nº 9.739, de 28 de\nmarço de 2019, e na Lei nº 15.141, de 2 de junho de 2025, e suas respectivas alterações, torna pública a\nrealização de concurso público para o provimento de vagas e a formação de cadastro de reserva em cargos\nde Auditor Federal de Finanças e Controle (AFFC), mediante as condições estabelecidas neste edital.\n1 DAS DISPOSIÇÕES PRELIMINARES\n1.1 O concurso público será regido por este edital e executado pelo Centro Brasileiro de Pesquisa em\nAvaliação e Seleção e de Promoção de Eventos (Cebraspe).\n1.1.1 O Cebraspe é o detentor exclusivo do Método Cespe de realização de avaliações, certificações e\nseleções. Esse método está em constante evolução, sendo desenvolvido e aperfeiçoado a partir de pesquisas\nacadêmicas, algoritmos, processos estatísticos e de outras técnicas sofisticadas com o intuito de entregar\nresultados confiáveis, obtidos com inovação e alta qualidade técnica.\n1.2 A seleção para os cargos de que trata este edital compreenderá exame de habilidades e conhecimentos,\nmediante a aplicação de provas objetivas e de prova discursiva, de caráter eliminatório e classificatório, de\nresponsabilidade do Cebraspe.\n1.3 As provas objetivas e a prova discursiva, para todos os candidatos, bem como o procedimento de análise\npresencial para a caracterização da deficiência dos candidatos que solicitarem concorrer às vagas reservadas\nàs pessoas com deficiência e o procedimento de confirmação complementar à autodeclaração dos candidatos\nnegros, serão realizados nas 27 capitais das Unidades da Federação.\n1.3.1 Havendo indisponibilidade de locais suficientes ou adequados nas localidades de realização das provas,\nestas poderão ser realizadas em outras localidades.\n2 DOS CARGOS\n2.1 AUDITOR FEDERAL DE FINANÇAS E CONTROLE (AFFC) – TODAS AS ESPECIALIDADES\nREQUISITOS: diploma, devidamente registrado, de conclusão de curso de graduação de nível superior em\nqualquer área de formação, fornecido por instituição de ensino superior reconhecida pelo Ministério da\nEducação (MEC).\nATRIBUIÇÕES: compete ao ocupante do cargo de Auditor Federal de Finanças e Controle, dentre outras\natribuições, supervisionar e coordenar as atividades de auditoria interna governamental; coordenar as ações\nde supervisão e de orientação dos órgãos e entidades nas atividades de gestão de riscos, auditoria interna\ngovernamental, controles internos, prevenção da corrupção, governança, integridade, transparência e acesso",
+          "reference": "5093/2026",
+          "source_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/FDEEFB41D8ACD48AB369A9915EA1A48C67389EC91427E98F6F264E19B1F63FB9.pdf",
+          "text_sha256": "a5f25d3f5438e181308b45a25ba3c21b23106f438ba45db30c2ec3dc8f17f18a"
+        }
+      ],
+      "method": "explicit_official_authorization_reference"
+    }
+  ],
+  "active_items": [
+    {
+      "id": "discovered-affd9660903ae722a070ae47",
+      "stage": "authorized",
+      "role_status": "unconfirmed"
+    }
+  ]
+}

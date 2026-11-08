@@ -249,6 +249,87 @@
           "source_sha256": "321917e073afebbed0d2ac767a5c5e180a86beff961dd013f335813e5b962373"
         }
       ]
+    },
+    {
+      "id": "auto-35ac2f8091d15629028e43e9",
+      "name": "Receita Federal — Portaria 5505/2026",
+      "disposition": "active",
+      "required": {
+        "stage": "authorized",
+        "role_status": "unconfirmed"
+      },
+      "missing_metadata": [],
+      "evidence": [
+        {
+          "official_urls": [
+            "https://www.gov.br/gestao/pt-br/acesso-a-informacao/institucional/atos-normativos/2026/2026-portarias"
+          ],
+          "artifact": "backend/tests/fixtures/c12-outside-mgi-index.html.gz",
+          "artifact_sha256": "dc9e77b4bac535d8974219c8ac597d1413b29cd33aca234ed65cec8138990865",
+          "source_sha256": "c5c683ab3cd8728bc3297056d7f794c3b0c1c9c9b0c975b2261d660e91255b17",
+          "basis": "Issuing ministry identifies the numbered authorization and institution.",
+          "kind": "retained_official_content"
+        },
+        {
+          "official_urls": [
+            "https://www.gov.br/gestao/pt-br/assuntos/editoria-defeso-eleitoral/publicadas-portarias-que-autorizam-concurso-na-receita-federal-e-no-banco-central"
+          ],
+          "artifact": "backend/tests/fixtures/c12-outside-mgi.html.gz",
+          "artifact_sha256": "63bfa22dc9b122c25118459cff430c761f89162beac75332b148142cf41e7896",
+          "source_sha256": "6c4e03c0417afc1a2dde51ff247be4786760f4166c92140e567c05973f2db1bf",
+          "basis": "Ministry identifies both generic career roles and their authorized totals.",
+          "kind": "retained_official_content"
+        },
+        {
+          "official_urls": [
+            "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/servidores/concurso-publico-2026/comunicados-sobre-o-concurso-publico"
+          ],
+          "artifact": "backend/tests/fixtures/c12-outside-receita-updates.html.gz",
+          "artifact_sha256": "b623d5e28996d5937ef2e53b1c6372d85f70cfd0a5fb151f98be349f48d4d38e",
+          "source_sha256": "f1a89012671962cc497ffb251df89a9a6106d1ff2e7a4d0625a88e841b99bc9d",
+          "basis": "Official updates last modified before the comparison clock concern hiring an organizer; IT specialties are not confirmed.",
+          "kind": "retained_official_content"
+        }
+      ]
+    },
+    {
+      "id": "auto-fad933a23687b5d8310048e9",
+      "name": "CGU — Portaria 5093/2026",
+      "disposition": "excluded",
+      "required": {},
+      "missing_metadata": [],
+      "evidence": [
+        {
+          "official_urls": [
+            "https://www.gov.br/cgu/pt-br/acesso-a-informacao/concursos"
+          ],
+          "artifact": "backend/tests/fixtures/c12-outside-cgu.html.gz",
+          "artifact_sha256": "487672e1de837030192792e88dc1199139ec899985dc2bcb2cfc5131928d0a27",
+          "source_sha256": "82f5074d5c898893b94b68de95efaa8eba74be1d0914b304d6680fc2e18a5984",
+          "basis": "Agency identifies authorization 5093 and 60 vacancies, the subsequent opening and closed registration.",
+          "kind": "retained_official_content"
+        },
+        {
+          "official_urls": [
+            "https://www.gov.br/cgu/pt-br/assuntos/noticias/2026/defeso-eleitoral/cgu-publica-edital-de-concurso-para-60-vagas-de-auditor-federal-de-financas-e-controle/"
+          ],
+          "artifact": "backend/tests/fixtures/c12-outside-cgu-news.html.gz",
+          "artifact_sha256": "c2b4e0b83338d77b362b6f160ffc05ff31b1f9a84e6b2ae4abd63d954c19746e",
+          "source_sha256": "74f685e2bcdb979467bb6870be5da95e1b0e63b664ba86c25ab367a79df1e5d0",
+          "basis": "Agency confirms 60 opening vacancies and identifies the same authorization.",
+          "kind": "retained_official_content"
+        },
+        {
+          "official_urls": [
+            "https://cdn.cebraspe.org.br/concursos/CGU_26_AFFC/arquivos/90B861E07F72AFB1ECB1B3AE8974443779FFF17388907D1F7F5FDB621761295F.html"
+          ],
+          "artifact": "backend/tests/fixtures/c12-outside-cguedital.html.gz",
+          "artifact_sha256": "4f11be4c349be108b1fb0d8740b25d1cf1f9218566a7b95d3dd9dbf961c2b7de",
+          "source_sha256": "e2692740cce9b811a28076adc560bc1f8c2bcdfb3cb3d48552c2130175ebbb0d",
+          "basis": "Official organizer opening cites the same authorization and lists all immediate vacancies by location and role.",
+          "kind": "retained_official_content"
+        }
+      ]
     }
   ],
   "closed_world": false

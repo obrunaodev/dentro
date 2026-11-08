@@ -89,11 +89,11 @@ class CoverageComparisonTest(unittest.TestCase):
 
 
 class OfficialExpectedCasesTest(unittest.TestCase):
-    def test_nine_case_manifest_is_frozen_and_all_artifacts_match(self):
+    def test_eleven_case_manifest_is_frozen_and_all_artifacts_match(self):
         import json
         root = Path(__file__).resolve().parents[2]
         expected = json.loads((root / 'docs/verification/ingestion-v2-c12-expected.json').read_text())
-        self.assertEqual(len(expected['cases']), 9)
+        self.assertEqual(len(expected['cases']), 11)
         self.assertFalse(expected['closed_world'])
         verify_artifacts(expected, root)
         cases = {case['id']: case for case in expected['cases']}

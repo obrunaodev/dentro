@@ -22,7 +22,7 @@ class C12ReplayEvidenceTest(unittest.TestCase):
                 'synthetic_registry_and_listing_retained_official_content',
                 'synthetic_registry_and_listing_excerpt_from_official_pdf'))
             count += 1
-        self.assertEqual(count, 8)
+        self.assertEqual(count, 9)
 
     def test_unknown_absences_cannot_be_credited_as_verified_exclusions(self):
         expected = json.loads((VERIFICATION / 'ingestion-v2-c12-expected.json').read_text())

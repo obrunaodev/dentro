@@ -5504,16 +5504,40 @@
     {
       "id": "auto-35ac2f8091d15629028e43e9",
       "active": true,
-      "stage": "authorized",
+      "api_checked": true,
       "last_successful_stage": "authenticated_api",
-      "classification": "outside_the_nine_case_sample"
+      "transport_scope": "synthetic_registry_and_listing_retained_official_content",
+      "stage": "authorized",
+      "decision": {
+        "evidence": [],
+        "inclusion": "active",
+        "profile_analysis_allowed": true,
+        "reason": "official_authorization",
+        "role_ids": [],
+        "stage": "authorized",
+        "unknown_fields": [
+          "it_roles",
+          "regime",
+          "workplace"
+        ]
+      },
+      "workspace_kind": "authorization",
+      "identity_state": "provisional",
+      "authorization_reference": "5505/2026",
+      "role_status": "unconfirmed",
+      "probe_stopped_after_minimum_roles": false,
+      "scope_roles": [],
+      "roles": [],
+      "events": [],
+      "observation_artifact": "docs/verification/c12-case-replays/auto-35ac2f8091d15629028e43e9.json"
     },
     {
       "id": "auto-fad933a23687b5d8310048e9",
       "active": true,
       "stage": "authorized",
       "last_successful_stage": "authenticated_api",
-      "classification": "outside_the_nine_case_sample"
+      "classification": "historical_catalog_entry_incorrect_at_frozen_clock",
+      "evidence_note": "Original public catalog capture; current deployment not remeasured."
     }
   ],
   "processing_replay_checked_at": "2026-11-08"

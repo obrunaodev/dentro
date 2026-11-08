@@ -109,5 +109,18 @@
     },
     "expected_scoped_finalizations": 11,
     "probe_minimum_scope_roles": 31
+  },
+  {
+    "id": "auto-35ac2f8091d15629028e43e9",
+    "institution": "Secretaria Especial da Receita Federal do Brasil",
+    "kind": "authorization",
+    "jurisdiction": "federal",
+    "branch": "executive",
+    "title": "PORTARIA/MGI Nº 5.505, DE 3 DE JULHO DE 2026",
+    "published_at": "2026-07-03",
+    "excerpt": "Autoriza a realização de concurso público para provimento de cargos do quadro de pessoal da Secretaria Especial da Receita Federal do Brasil.",
+    "expected_active": true,
+    "expected_stage": "authorized",
+    "evidence_basis": "official MGI order inventory summary"
   }
 ]

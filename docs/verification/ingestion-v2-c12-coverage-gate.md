@@ -1,5 +1,7 @@
 # C12: independent expected results and a failing IFMG acceptance check
 
+**Latest outside-entry assessment:** [Receita and CGU evidence](ingestion-v2-c12-outside-assessment.md). The expanded comparison fails on the historical active CGU authorization.
+
 **Latest CEFET result:** [official evidence and exclusion replay](ingestion-v2-c12-cefet-754.md); earlier CEFET status below is historical.
 
 **Latest ALMG result:** [owned-act replay passed](ingestion-v2-c12-almg-final.md); earlier ALMG blocker descriptions below are historical.

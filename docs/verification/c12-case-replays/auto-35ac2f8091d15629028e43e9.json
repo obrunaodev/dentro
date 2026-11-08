@@ -1,0 +1,29 @@
+{
+  "id": "auto-35ac2f8091d15629028e43e9",
+  "active": true,
+  "api_checked": true,
+  "last_successful_stage": "authenticated_api",
+  "transport_scope": "synthetic_registry_and_listing_retained_official_content",
+  "stage": "authorized",
+  "decision": {
+    "evidence": [],
+    "inclusion": "active",
+    "profile_analysis_allowed": true,
+    "reason": "official_authorization",
+    "role_ids": [],
+    "stage": "authorized",
+    "unknown_fields": [
+      "it_roles",
+      "regime",
+      "workplace"
+    ]
+  },
+  "workspace_kind": "authorization",
+  "identity_state": "provisional",
+  "authorization_reference": "5505/2026",
+  "role_status": "unconfirmed",
+  "probe_stopped_after_minimum_roles": false,
+  "scope_roles": [],
+  "roles": [],
+  "events": []
+}
