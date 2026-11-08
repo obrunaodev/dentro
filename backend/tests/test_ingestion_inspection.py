@@ -16,8 +16,8 @@ class InspectionAssertions:
     prepare = AdmissionAssertions.prepare
     record = AdmissionAssertions.record
 
-    def candidate(self, selector=True, url=None):
-        self.prepare()
+    def candidate(self, selector=True, url=None, institution='Instituto de Pesquisa'):
+        self.prepare(institution=institution)
         if selector:
             entry = self.registry.get(self.source)
             entry['definition']['config']['document'] = {'html_tag': 'main'}
@@ -27,7 +27,7 @@ class InspectionAssertions:
                 validate_reader_result(db, self.entry, {'status': 'sample_validated', 'enumeration_verified': True})
         definition = {**self.entry['definition'], 'registry_id': self.entry['id']}
         request_listing(self.repo, self.source, definition)
-        item = self.record(title='Publicação sem identidade completa', excerpt='Detalhes no conteúdo oficial.',
+        item = self.record(title='Publicação sem identidade completa', excerpt='Detalhes no conteúdo oficial.', institution=institution,
                            **({'url': url} if url else {}))
         body = json.dumps({'items': [item], 'end': True}).encode()
         with patch('collectors.sources.fetch', return_value=body):
