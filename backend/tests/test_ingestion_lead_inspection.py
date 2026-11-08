@@ -52,6 +52,26 @@ class LeadInspectionAssertions:
     hierarchy_fixture = hierarchy.InstitutionHierarchyWorkerSqliteTest.hierarchy_fixture
     drain_listing = hierarchy.InstitutionHierarchyWorkerSqliteTest.drain_listing
 
+    def test_hierarchy_page_retains_authorization_without_an_opening_pdf(self):
+        from datetime import datetime, timezone
+        from app.ingestion_authorization_claims import current_authorization_claims
+        pages, fetch, _, _ = self.hierarchy_fixture()
+        self.assertNotIn('retry', self.drain_listing(fetch), self.queue.list())
+        while (job := self.queue.claim(['ingestion_admission'])) is not None:
+            self.assertIn(process_job(self.repo, self.queue, job, self.snapshot), ('listing', 'waiting_inspection'))
+        url = ROOT + 'staff/documents/'
+        pages[url] = page('<p>O concurso foi autorizado pela Portaria 29/2025. '
+                          'Sao 17 vagas para o cargo de Analista de Sistemas.</p>', 'Concursos Servidores')
+        with patch('app.ingestion_lead_inspection.fetch', side_effect=lambda url, **kwargs: pages[url]):
+            self.assertEqual(self.run_job(['ingestion_inspection']), 'awaiting_inspection_cpu')
+        self.assertEqual(self.run_job(['ingestion_inspection_cpu']), 'inspection_incomplete')
+        with self.repo.connection() as db:
+            organization = db.execute('SELECT organization_id FROM ingestion_employer_names WHERE registry_id=?',
+                                      (self.source,)).fetchone()[0]
+        claims = current_authorization_claims(self.repo, organization, '29/2025', datetime.now(timezone.utc))
+        self.assertEqual(claims['state'], 'available')
+        self.assertEqual(claims['claims'][0]['quantity']['total'], 17)
+
     def pending_lead(self, body=None, low_storage=False, header=HEADER, published='11/10/2026'):
         pages, fetch, target, _ = self.hierarchy_fixture()
         outcomes = self.drain_listing(fetch)

@@ -216,15 +216,39 @@ def _finish_section_input(path, receipt):
 
 
 def _retain_html(repo, job, context, previous, output):
-    from .ingestion_inspection import _finish
+    from .ingestion_authorization_quantity import authorization_quantities
+    from .ingestion_lead_links import lead_projection, section_preview_content
     result = json.loads(output['output'])
     _, body = read_public_archive(previous['archive_key'], previous['sha256'], LIMIT)
-    selected = opening_pdf_link(body, previous['url'], previous['selector'], previous['encoding_evidence'], _lead_scope(context, previous))
+    section = _lead_scope(context, previous)
+    selected = opening_pdf_link(body, previous['url'], previous['selector'], previous['encoding_evidence'], section)
+    projection = lead_projection(body, previous['url'], previous['selector'], previous['encoding_evidence'], section)
+    text = section_preview_content(projection)['text'] if section is not None else projection['text']
+    if result.get('content', {}).get('text') != text:
+        raise ValueError('Lead inspection text differs from archived scoped content')
+    quantities = authorization_quantities(text)
     if result['opening'] != selected or selected.get('state') != 'pending':
-        return _finish(repo, job, context, selected.get('reason', 'unique_opening_pdf_link_unconfirmed'))
+        return _finish_lead_html(repo, job, context, previous, quantities,
+            selected.get('reason', 'unique_opening_pdf_link_unconfirmed'))
     payload = {**previous, 'html_content': result['content'], 'lead_stage': 'pdf_pending',
+        'authorization_quantities': quantities,
         'lead_pdf': {'proof_kind': PROOF_KIND, 'policy': POLICY, 'stage': 'pending', 'link': selected['link']}}
     return _checkpoint(repo, job, context, previous, payload, 'ingestion_inspection', 'awaiting_lead_pdf')
+
+
+def _finish_lead_html(repo, job, context, previous, quantities, reason):
+    from .ingestion_authorization_claims import retain_authorization_claims
+    from .ingestion_inspection import _acknowledge
+    payload = {**previous, 'authorization_quantities': quantities, 'reason': reason}
+    with transaction(repo) as db:
+        _require_current(db, job, context, previous)
+        retain_authorization_claims(db, context, payload)
+        db.execute("UPDATE discovery_records SET outcome=CASE WHEN workspace_id IS NULL THEN 'inspection_incomplete' ELSE outcome END WHERE source_id=? AND record_key=? AND revision=?",
+                   (context['source_id'], context['record_key'], context['record_revision']))
+        db.execute("UPDATE ingestion_inspection_evidence SET state='incomplete',payload=?,updated_at=? WHERE source_id=? AND record_key=? AND record_revision=?",
+                   (encode(payload), int(time.time()), context['source_id'], context['record_key'], context['record_revision']))
+        _acknowledge(db, job, reason)
+    return Acknowledged('inspection_incomplete')
 
 
 def _retain_pdf(repo, job, context, previous, output, turn):
@@ -359,6 +383,9 @@ def _checkpoint(repo, job, context, previous, payload, kind, outcome, state='fet
         _require_current(db, job, context, previous)
         if 'native_identity_input' in payload:
             _require_native_input(db, context, payload, payload['native_identity_input'])
+        if 'authorization_quantities' in payload:
+            from .ingestion_authorization_claims import retain_authorization_claims
+            retain_authorization_claims(db, context, payload)
         db.execute('''INSERT INTO ingestion_inspection_evidence VALUES (?,?,?,?,?,?)
             ON CONFLICT(source_id,record_key,record_revision) DO UPDATE SET state=excluded.state,payload=excluded.payload,updated_at=excluded.updated_at''',
             (context['source_id'], context['record_key'], context['record_revision'], state, encode(payload), int(time.time())))
