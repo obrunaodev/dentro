@@ -14,7 +14,8 @@ def additional_publication_lists(descriptor, raw, anchors, headings):
     event = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique_object, parse_constant=_reject_nonfinite_constant)
     if not isinstance(event, dict) or len(event) > 128:
         raise ValueError('Captured event exceeds the bounded publication discovery scope')
-    configured = descriptor.get('publication_pointers', [descriptor['publications_pointer']])
+    configured = ([] if descriptor.get('pending_publication_schema') is True
+                  else descriptor.get('publication_pointers', [descriptor['publications_pointer']]))
     found = []
     for key, rows in sorted(event.items()):
         if not isinstance(rows, list) or not rows:

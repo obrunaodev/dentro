@@ -39,6 +39,13 @@ def infer_event_mapping(page_url, dom, report):
             candidate = _publication_mapping(rows, anchors.rows, parsed.headings)
             if candidate is not None:
                 matches.append((key, candidate))
+    if not matches and any(isinstance(value, list) for value in event.values()) and all(
+            not value for value in event.values() if isinstance(value, list)):
+        event_key = event[keys[0]]
+        return {'route_key': route, 'event_key': event_key,
+            'event_key_comparison': 'exact' if event_key == route else 'ascii_casefold',
+            'event_key_pointer': _pointer(keys[0]), 'title_pointer': _pointer(title_key),
+            'publications_pointer': None, 'publication_fields': None, 'pending_publication_schema': True}
     if not 1 <= len(matches) <= 4 or any(fields != matches[0][1] for _, fields in matches):
         raise ValueError('Event publication fields are missing or ambiguous')
     if sum(len(event[key]) for key, _ in matches) > 128:

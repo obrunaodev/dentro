@@ -12,9 +12,13 @@ field replay with their original interpretation.
 The existing bounds remain: four configured and discovered lists combined,
 64 rows per list, and 128 total documents. A candidate document list without
 unambiguous rendered evidence fails collection instead of granting its links.
-This applies to an already established C09 heading-bound event reader; it does
-not create a reader for an event whose initial document lists are all empty or
-add support for arbitrary nested lists or other organizer protocols.
+Initial reader discovery also supports an event whose top-level lists are all
+empty: it retains the verified route and displayed title with
+`pending_publication_schema=true` and null document pointers/fields. No file
+permission is inferred from an empty list. Later captures discover populated
+lists using the same rendered evidence requirements. Nonempty unqualified lists
+still prevent initial automatic configuration. Arbitrary nested lists and other
+organizer protocols remain outside this contract.
 
 In an isolated CPU-only container with disposable SQLite and PostgreSQL test
 databases, the focused and adjacent organizer suites reported:
@@ -34,3 +38,21 @@ initial reader configuration. This is a replay, not a new live source sweep.
 Changing the persistent source recipe was considered, but rejected because it
 would revise the reader and unnecessarily invalidate existing reader bindings.
 This change has not been deployed.
+
+## Initial-empty follow-up verification
+
+The isolated CPU-only SQLite/capture suite reported:
+
+```text
+Ran 23 tests in 7.937s
+
+OK (skipped=5)
+```
+
+The five PostgreSQL variants were skipped because this follow-up run had no
+PostgreSQL test database. The new capture regression exercises the pending
+descriptor first with empty lists and then with populated official capture
+content, verifying that the same descriptor gains evidence-backed links.
+Inventing provider field names for empty lists was rejected because the empty
+response contains no evidence for them. This follow-up is committed only; no
+production deployment or shared service changes were performed.

@@ -35,7 +35,7 @@ def validate_descriptor(value):
     required = {'version', 'canonical_page_url', 'endpoint_url', 'event_key', 'event_key_pointer',
                 'title_pointer', 'publications_pointer', 'publication_fields', 'page_sha256', 'script', 'parent',
                 'route_key', 'event_key_comparison'}
-    if (not isinstance(value, dict) or not required <= set(value) <= required | {'title_binding', 'publication_pointers'}
+    if (not isinstance(value, dict) or not required <= set(value) <= required | {'title_binding', 'publication_pointers', 'pending_publication_schema'}
             or type(value['version']) is not int or value['version'] != 1
             or 'title_binding' in value and value['title_binding'] != 'displayed_heading'):
         raise ValueError('Invalid auxiliary event descriptor')
@@ -45,20 +45,26 @@ def validate_descriptor(value):
         raise ValueError('Invalid explicit event discriminator')
     if not isinstance(value['page_sha256'], str) or re.fullmatch('[a-f0-9]{64}', value['page_sha256']) is None:
         raise ValueError('Invalid original event-page digest')
-    for name in ('event_key_pointer', 'title_pointer', 'publications_pointer'):
+    pending = value.get('pending_publication_schema') is True
+    if 'pending_publication_schema' in value and (not pending or value.get('title_binding') != 'displayed_heading'
+            or value['publications_pointer'] is not None or value['publication_fields'] is not None
+            or 'publication_pointers' in value):
+        raise ValueError('Invalid pending publication schema')
+    for name in ('event_key_pointer', 'title_pointer') if pending else ('event_key_pointer', 'title_pointer', 'publications_pointer'):
         pointer_parts(value[name])
-    pointers = value.get('publication_pointers', [value['publications_pointer']])
-    if (not isinstance(pointers, list) or not 1 <= len(pointers) <= 4
-            or any(not isinstance(pointer, str) for pointer in pointers)
-            or len(set(pointers)) != len(pointers) or pointers[0] != value['publications_pointer']):
-        raise ValueError('Invalid bounded publication lists')
-    for pointer in pointers:
-        pointer_parts(pointer)
-    fields = value['publication_fields']
-    if not isinstance(fields, dict) or set(fields) != {'title', 'file_literal', 'date_literal'}:
-        raise ValueError('Publication fields must be explicit literal mappings')
-    for pointer in fields.values():
-        pointer_parts(pointer)
+    if not pending:
+        pointers = value.get('publication_pointers', [value['publications_pointer']])
+        if (not isinstance(pointers, list) or not 1 <= len(pointers) <= 4
+                or any(not isinstance(pointer, str) for pointer in pointers)
+                or len(set(pointers)) != len(pointers) or pointers[0] != value['publications_pointer']):
+            raise ValueError('Invalid bounded publication lists')
+        for pointer in pointers:
+            pointer_parts(pointer)
+        fields = value['publication_fields']
+        if not isinstance(fields, dict) or set(fields) != {'title', 'file_literal', 'date_literal'}:
+            raise ValueError('Publication fields must be explicit literal mappings')
+        for pointer in fields.values():
+            pointer_parts(pointer)
     script = value['script']
     if not isinstance(script, dict) or set(script) != {'url', 'sha256', 'endpoint_literal'}:
         raise ValueError('Invalid observed application-script proof')

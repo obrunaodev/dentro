@@ -82,7 +82,8 @@ def _variants(descriptor, raw, allow_nonmember, additional=()):
     if not isinstance(title, str) or not title.strip() or len(title) > 2000:
         raise ValueError('Invalid bounded captured event')
     variants = []
-    configured = descriptor.get('publication_pointers', [descriptor['publications_pointer']])
+    configured = ([] if descriptor.get('pending_publication_schema') is True
+                  else descriptor.get('publication_pointers', [descriptor['publications_pointer']]))
     paths = [(path, descriptor['publication_fields']) for path in configured]
     paths.extend((item['pointer'], item['fields']) for item in additional)
     for path, fields in paths:
