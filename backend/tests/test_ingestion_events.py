@@ -179,3 +179,18 @@ class IngestionEventsTest(unittest.TestCase):
         self.assertEqual(set(event['subjects']), {'architect', 'systems'})
         self.assertEqual(self.events(text.replace('homologou os resultados finais', 'não homologou os resultados finais'), roles), [])
         self.assertEqual(self.events(text.replace('homologou os resultados finais', 'homologará os resultados finais'), roles), [])
+
+    def test_role_codes_resolve_only_unique_explicit_specialty_codes(self):
+        roles = [{'id': 'a', 'title': 'Analista de Informática 204'},
+                 {'id': 'b', 'title': 'Analista de Informática 205'},
+                 {'id': 'c', 'title': 'Arquiteto 206'}]
+        text = ('O concurso público homologou os resultados finais dos certames para os cargos '
+                'nas especialidades de Analista de Informática – Cód. 204 e Analista de Informática – Cód. 205.')
+        event, = self.events(text, roles)
+        self.assertEqual(event['scope'], 'roles')
+        self.assertEqual(event['subjects'], ['a', 'b'])
+        duplicate = roles + [{'id': 'd', 'title': 'Outro cargo 204'}]
+        event, = self.events(text, duplicate)
+        self.assertEqual(event['scope'], 'unresolved')
+        event, = self.events(text.replace('Cód. 204', 'nº 204').replace('Cód. 205', 'nº 205'), roles)
+        self.assertEqual(event['scope'], 'unresolved')

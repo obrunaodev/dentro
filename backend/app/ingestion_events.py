@@ -156,6 +156,10 @@ def _event_scope(text, roles):
         title = role.get('title')
         if isinstance(title, str) and re.search(r'\b' + re.escape(normalized(title)) + r'\b', text):
             matches.append(role['id'])
+    from .ingestion_coded_roles import coded_roles
+    coded = coded_roles(text, roles)
+    if re.search(r'\bcod(?:igo)?\.?\s*\d{2,6}\b', text):
+        return ('roles', [role['id'] for role in coded]) if coded else ('unresolved', [])
     if matches:
         return 'roles', matches
     return 'unresolved', []

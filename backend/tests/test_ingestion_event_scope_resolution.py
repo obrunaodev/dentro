@@ -43,3 +43,26 @@ class EventScopeResolutionTest(unittest.TestCase):
         roles.append({**roles[0], 'id': 'other-identity'})
         event = self.event('Homologo apenas para o cargo de Tecnico administrativo.')
         self.assertEqual(resolve_role_scopes([event], roles), [event])
+
+    def test_coded_list_requires_all_unique_owned_roles(self):
+        roles = [{'id': 'a', 'title': 'Analista de Sistemas / Área I 204', 'evidence': [{'page': 3}]},
+                 {'id': 'b', 'title': 'Analista de Sistemas / Área II 205', 'evidence': [{'page': 3}]}]
+        event = self.event('Homologou os cargos nas especialidades de Analista de Sistemas – Cód. 204 e Analista de Sistemas – Cód. 205.')
+        result, = resolve_role_scopes([event], roles)
+        self.assertEqual(result['subjects'], ['a', 'b'])
+        self.assertEqual(result['scope'], 'roles')
+        self.assertEqual(len(result['scope_evidence']), 2)
+        self.assertEqual(resolve_role_scopes([event], roles[:1]), [event])
+        self.assertEqual(resolve_role_scopes([event], roles + [{**roles[0], 'id': 'duplicate'}]), [event])
+        local = self.event(event['evidence'][0]['passage'] + ' Somente no município da sede.')
+        self.assertEqual(resolve_role_scopes([local], roles), [local])
+        excluded = self.event(event['evidence'][0]['passage'] + ' Exceto o código 205.')
+        self.assertEqual(resolve_role_scopes([excluded], roles), [excluded])
+
+    def test_coded_heading_does_not_contaminate_operative_list(self):
+        roles = [{'id': 'a', 'title': 'Analista de Sistemas / Área I 204', 'evidence': [{'page': 3}]},
+                 {'id': 'b', 'title': 'Analista de Sistemas / Área II 205', 'evidence': [{'page': 3}]}]
+        event = self.event('Cód. 205 – Analista de Sistemas. A comissão homologou os resultados finais dos certames '
+                           'de Analista de Sistemas – Cód. 204 e Analista de Sistemas – Cód. 205.')
+        result, = resolve_role_scopes([event], roles)
+        self.assertEqual(result['subjects'], ['a', 'b'])

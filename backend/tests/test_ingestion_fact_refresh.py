@@ -27,6 +27,19 @@ class FactRefreshAssertions:
             reference['role_terms'] = terms
             db.execute("UPDATE reference_datasets SET payload=? WHERE name='it_research.json'", (json.dumps(reference),))
 
+    def test_scope_only_facts_are_available_to_projection(self):
+        self.extracted(lines=['Quadro de cargos e vagas', 'Cargo: Arquiteto',
+                              'Regime estatutario.', 'Local de trabalho: AA.'])
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        policy = fact_policy(self.repo)
+        with self.repo.connection() as db:
+            row = db.execute('SELECT workspace_id FROM contest_resources').fetchone()
+        facts, _, blocked = _workspace_facts(self.repo, row['workspace_id'], policy['version'])
+        self.assertFalse(blocked)
+        self.assertEqual(len(facts), 1)
+        self.assertEqual(facts[0]['roles'], [])
+        self.assertTrue(any(role['title'] == 'Arquiteto' for role in facts[0]['scope_roles']))
+
     def test_changed_vocabulary_reuses_pages_and_reversion_reuses_prior_facts(self):
         self.extracted(9)
         while (job := self.queue.claim(['ingestion_facts'])) is not None:

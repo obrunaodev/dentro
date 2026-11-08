@@ -18,6 +18,13 @@ def resolve_role_scopes(events, roles):
         matches = []
         if event.get('scope') == 'unresolved' and event['evidence']:
             matches = [role for role in roles if all(_names_only_role(proof, role['title']) for proof in event['evidence'])]
+        if event.get('scope') == 'unresolved' and event['evidence'] and len(event['evidence']) == 1:
+            from .ingestion_coded_roles import coded_roles
+            coded = coded_roles(event['evidence'][0]['passage'], roles)
+            if coded:
+                proofs = [proof for role in coded for proof in role['evidence']]
+                result.append({**event, 'scope': 'roles', 'subjects': [role['id'] for role in coded], 'scope_evidence': proofs})
+                continue
         if len(matches) == 1:
             role = matches[0]
             result.append({**event, 'scope': 'roles', 'subjects': [role['id']], 'scope_evidence': role['evidence']})
