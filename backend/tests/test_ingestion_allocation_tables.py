@@ -25,7 +25,7 @@ class AllocationTableTest(unittest.TestCase):
 
     def test_unknown_or_contradictory_table_never_reports_a_total(self):
         for change in ('not_adjacent', 'shifted_table', 'header_changed', 'two_totals_changed',
-                       'row_mismatch', 'missing_cell', 'no_zero_legend', 'unfinished_table', 'overlapping_cell', 'explicit_continuation'):
+                       'row_mismatch', 'missing_cell', 'no_zero_legend', 'unfinished_table', 'overlapping_cell', 'explicit_continuation', 'oversized_role'):
             previous, page = deepcopy(self.previous), deepcopy(self.page)
             cells = page['layout']['tables'][0]['data']['table_cells']
             if change == 'not_adjacent':
@@ -46,6 +46,8 @@ class AllocationTableTest(unittest.TestCase):
                 page['text'] = page['text'].split('## 5 DAS RESERVAS DE VAGAS')[0]
             elif change == 'explicit_continuation':
                 page['text'] = page['text'].replace('## 5 DAS RESERVAS DE VAGAS', 'Continua na próxima página.\n## 5 DAS RESERVAS DE VAGAS')
+            elif change == 'oversized_role':
+                next(cell for cell in cells if cell['start_row_offset_idx'] == 1 and cell['start_col_offset_idx'] == 0)['text'] = 'A' * 501
             else:
                 cells.append(deepcopy(next(cell for cell in cells if cell['start_row_offset_idx'] == 1 and cell['start_col_offset_idx'] == 7)))
             with self.subTest(change=change):

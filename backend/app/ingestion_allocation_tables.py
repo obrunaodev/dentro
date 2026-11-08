@@ -62,7 +62,7 @@ def _grouped_header(previous, page):
         grid, locator = _docling_grid(page['layout']['tables'][0], 0, page['page'])
     except ValueError:
         return None
-    if locator['invalid_rows']:
+    if locator['invalid_rows'] or len(grid) > 129:
         return None
     leaves = grid[0]
     totals = [index for index, cell in enumerate(leaves) if cell is not None
@@ -133,7 +133,7 @@ def _counts(grid, first, total, text, text_rows):
     zero_mark = re.search(r'(?im)^\s*\*\s*nao ha provimento de vagas imediatas\b', normalized(text)) is not None
     result = []
     for index, row in enumerate(grid[1:], 1):
-        if row[0] is None or not row[0]['text'].strip():
+        if row[0] is None or not row[0]['text'].strip() or len(row[0]['text']) > 500:
             return None
         cells = row[first:total + 1]
         if any(cell is None or cell['row'] != index or cell['end_row'] != index + 1
