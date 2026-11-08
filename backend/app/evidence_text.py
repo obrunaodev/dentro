@@ -99,9 +99,12 @@ def workplace_locations(passages, states=(), municipality_index=None):
                 if named or abbreviation:
                     locations.append(code)
             value = re.sub(r'^[^:–-]+[:–-]\s*', '', clause).strip().casefold()
-            matches = municipality_index.get(value, ()) if municipality_index is not None else ()
-            if len(matches) == 1:
-                locations.extend(matches)
+            if municipality_index is not None:
+                cities = [value] if value in municipality_index else re.split(r'\s*,\s*|\s+e\s+', value)
+                for city in cities:
+                    matches = municipality_index.get(city, ())
+                    if len(matches) == 1:
+                        locations.extend(matches)
     return list(dict.fromkeys(locations))
 
 
@@ -125,7 +128,7 @@ def opening_document(document, normalize):
     pages = document.get('pages', [])
     if not pages:
         return document.get('kind') in ('edital', 'notice')
-    header = normalize('\n'.join(page['text'] for page in pages[:2]))[:7000]
+    header = ' '.join(normalize('\n'.join(page['text'] for page in pages[:2])).split())[:7000]
     portaria = re.search(r'\bportaria\b', header[:400])
     edital = re.search(r'\bedital\b', header[:400])
     if portaria and (edital is None or portaria.start() < edital.start()) and re.search(

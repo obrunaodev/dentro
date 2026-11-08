@@ -16,6 +16,7 @@ from .ingestion_work import (begin_association, complete_association, continue_a
                              execution_context, fail_association, lock_association)
 from .job_queue import Acknowledged, JobQueue, verify_lease
 from .pdf_text import ExtractionError
+from .ingestion_semantic_layout import semantic_pages
 
 STAGE_KINDS = {'preview': 'ingestion_reconcile', 'native': 'ingestion_reconcile',
                'layout': 'ingestion_layout', 'ocr': 'ingestion_ocr'}
@@ -92,7 +93,7 @@ def _snapshot(repo, job):
         target = json.loads(row['desired_input'])
         require_resource_permission(db, target)
         target = {**target, **immutable_input(db, row['resource_key'], target['semantic_generation'])}
-        plan = page_plan(db, target['document']['sha256'])
+        plan = page_plan(db, target['document']['sha256'], semantic_pages(target['context']))
         if plan['stage'] in STAGE_KINDS:
             policy = processing_policy(db)
             limit = policy['preview_pages'] if plan['stage'] == 'preview' else policy['native_pages'] if plan['stage'] == 'native' else policy['layout_pages']
@@ -169,7 +170,7 @@ def _checkpoint(repo, job, execution, plan, batch):
     with transaction(repo) as db:
         execution_context(db, job, execution['id'])
         retain_page_batch(db, digest, plan['stage'], batch)
-        following = page_plan(db, digest)
+        following = page_plan(db, digest, semantic_pages(execution['input']['context']))
         if following['stage'] == 'complete':
             result = complete_association(repo, job, execution['id'],
                 {'digest': digest, 'validation_policy': POLICY_VERSION, 'validation': following}, connection=db)
@@ -185,7 +186,7 @@ def _cached_completion(repo, job, document, plan):
         execution = begin_association(repo, job, connection=db)
         if execution['input']['document'] != document:
             raise InputAdvanced('Cached PDF input advanced before completion')
-        plan = page_plan(db, document['sha256'])
+        plan = page_plan(db, document['sha256'], semantic_pages(execution['input']['context']))
         if plan['stage'] == 'complete':
             return complete_association(repo, job, execution['id'],
                 {'digest': document['sha256'], 'validation_policy': POLICY_VERSION, 'validation': plan}, connection=db)

@@ -36,7 +36,7 @@ def compare(expected, observed):
                 or type(case.get('active')) is not bool or case.get('last_successful_stage') not in STAGES):
             raise ValueError('Invalid or duplicated observed coverage case')
         observations[case['id']] = case
-    missing, unexpected, mismatches, verified, unresolved, untested = [], [], [], [], [], []
+    missing, unexpected, mismatches, verified, unresolved, untested, missing_fields = [], [], [], [], [], [], []
     for key, case in index.items():
         actual = observations.get(key)
         if case['disposition'] == 'unresolved':
@@ -49,17 +49,24 @@ def compare(expected, observed):
             missing.append(key)
         elif actual is not None and actual['active'] and not should_be_active:
             unexpected.append(key)
-        elif actual is not None and any(actual.get(field) != value for field, value in case.get('required', {}).items()):
-            mismatches.append(key)
-        elif key not in untested:
-            verified.append(key)
+        elif actual is not None:
+            required = case.get('required', {})
+            absent = [field for field in required if field not in actual]
+            if any(actual[field] != value for field, value in required.items() if field in actual):
+                mismatches.append(key)
+            elif absent:
+                missing_fields.append({'id': key, 'fields': absent})
+                if key not in untested:
+                    untested.append(key)
+            elif key not in untested:
+                verified.append(key)
     outside = [key for key, case in observations.items() if key not in index and case['active']]
     if expected['closed_world']:
         unexpected.extend(outside)
         outside = []
     failed = bool(missing or unexpected or mismatches)
     return {'as_of': expected['as_of'], 'gate': 'failed' if failed else 'incomplete' if unresolved or untested or outside else 'passed',
-        'missing_expected': missing, 'unexpected_active': unexpected, 'field_mismatches': mismatches,
+        'missing_expected': missing, 'unexpected_active': unexpected, 'field_mismatches': mismatches, 'missing_observation_fields': missing_fields,
         'outside_benchmark_scope': outside, 'verified_cases': verified, 'unresolved_cases': unresolved, 'not_verified_end_to_end': untested,
         'observations': results}
 

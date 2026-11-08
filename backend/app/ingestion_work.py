@@ -28,14 +28,21 @@ def request_association(repo, workspace_id, resource_key, unit_key, context, pro
         resource = locked_row(db, 'ingestion_resource_state', 'resource_key', resource_key)
         pinned = immutable_input(db, resource_key, resource['semantic_generation'])
         association_id = identity({'workspace': canonical, 'resource': resource_key, 'unit': unit_key})
-        effective = {'semantic_generation': resource['semantic_generation'], 'context': context}
-        target = {**effective, 'raw_revision': pinned['raw_revision'], 'source_id': source_id, '_ingestion_fence': fence}
         now = int(time.time())
         db.execute('''INSERT INTO contest_resources
             (id,workspace_id,resource_key,unit_key,desired_input,input_fingerprint,state,updated_at)
             VALUES (?,?,?,?,?,?,'idle',?) ON CONFLICT DO NOTHING''',
             (association_id, canonical, resource_key, unit_key, '{}', '', now))
         current = locked_row(db, 'contest_resources', 'id', association_id)
+        previous = json.loads(current['desired_input'])
+        prior_context = previous.get('context', {})
+        if (previous.get('semantic_generation') == resource['semantic_generation']
+                and 'semantic_layout' in prior_context and 'semantic_layout' not in context
+                and {key: value for key, value in prior_context.items() if key != 'semantic_layout'} == context):
+            context = {**context, 'semantic_layout': prior_context['semantic_layout']}
+        effective = {'semantic_generation': resource['semantic_generation'], 'context': context}
+        target = {**effective, 'raw_revision': pinned['raw_revision'], 'source_id': source_id, '_ingestion_fence': fence}
+
         db.executemany('INSERT INTO resource_provenance VALUES (?,?,?) ON CONFLICT DO NOTHING',
                        [(association_id, edge_key, proof) for edge_key, proof in proofs])
         if current['input_fingerprint'] != identity(effective):

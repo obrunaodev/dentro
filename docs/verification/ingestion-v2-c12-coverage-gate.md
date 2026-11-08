@@ -1,6 +1,10 @@
 # C12: independent expected results and a failing IFMG acceptance check
 
-Status: the comparison tooling and nine-case evidence manifest are implemented.
+Historical baseline at cce3669: the comparison tooling and nine-case evidence manifest were implemented.
+The IFMG processing failure below is now resolved by the semantic-layout continuation;
+see ingestion-v2-c12-semantic-layout.md for the current result.
+
+Status of that initial run: the comparison tooling and nine-case evidence manifest are implemented.
 C12 acceptance is **not complete**. The original IFMG PDF still does not produce
 an active catalog entry, and the other audited cases have not all been replayed
 through their complete production-equivalent chains. No deployment was performed.

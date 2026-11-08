@@ -38,7 +38,9 @@ def extract_employment_frameworks(document):
                 'passage': section.strip(), 'text_sha256': hashlib.sha256(page['text'].encode()).hexdigest(),
                 'scope': 'all_document_vacancies', 'unit_key': document.get('unit_key', 'whole')}
             framework = employment_passages(document, [citation], normalized)
-            statutory = bool(governing_regime(framework, normalized)) or bool(framework) and re.search(
+            statutory_order = re.search(r'\b(?:considerando o disposto|nos termos)\s+(?:n[ao]s?|d[ao]s?)\s+leis?\s*'
+                r'(?:n[.oº°]*\s*)?8[.]?112\b', normalized(section)) is not None
+            statutory = statutory_order or bool(governing_regime(framework, normalized)) or bool(framework) and re.search(
                 r'\bregime juridico (?:unico )?estatutario\b', normalized(section)) is not None
             clt = bool(framework) and re.search(r'\b(?:regime (?:celetista|(?:da )?clt)|'
                 r'(?:regime (?:da )?|regid[oa]s? pela )consolidacao das leis do trabalho|regid[oa]s? pela clt)\b', normalized(section)) is not None
@@ -49,13 +51,13 @@ def extract_employment_frameworks(document):
 
 
 def _whole_vacancy_clause(section):
-    text = normalized(section)
+    text = ' '.join(normalized(section).split())
     if re.search(r'\b(?:conteudo programatico|programa de provas|bibliografia|conhecimentos (?:basicos|especificos)|'
                  r'questao|exemplo|poderao?|poderiam?|podem|caso|nao|exceto|apenas|somente|exclusivamente|para o cargo|cargo de|emprego de|especialidade de|bloco\s+\w+)\b', text):
         return False
     whole = re.search(r'\b(?:todos os (?:cargos|empregos)|os candidatos (?:aprovados|admitidos)|'
                       r'os empregados (?:admitidos|contratados)|os servidores (?:admitidos|nomeados))\b', text)
-    opening = re.search(r'\bconcurso publico\b.{0,600}\b(?:admissao de candidatos|provimento de cargos|'
+    opening = re.search(r'\bconcurso publico\b.{0,600}\b(?:admissao de candidatos|provimento (?:de|dos) cargos|'
                         r'preenchimento de vagas|quadro de empregos)\b', text)
     return whole is not None or opening is not None
 

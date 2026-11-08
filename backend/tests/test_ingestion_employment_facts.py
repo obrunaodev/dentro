@@ -33,6 +33,14 @@ class EmploymentFrameworkTest(unittest.TestCase):
         return {'id': 'it', 'regime': regime, 'evidence': {'title': [proof], 'is_it': [proof],
                 'regime': [] if regime is None else [proof], 'workplaces': []}}
 
+    def test_operative_opening_order_can_govern_by_the_federal_servant_statute(self):
+        proposals = extract_employment_frameworks(self.document(
+            'CONSIDERANDO o disposto nas Leis nº 8.112, de 11 de dezembro de 1990; torna pública '
+            'a abertura de concurso público destinado ao provimento dos cargos permanentes.'))
+        self.assertEqual([proposal['regime'] for proposal in proposals], ['statutory'])
+        self.assertEqual(extract_employment_frameworks(self.document(
+            'Bibliografia: Lei nº 8.112, de 11 de dezembro de 1990.')), [])
+
     def test_general_opening_clause_supplies_its_later_table_regime_with_a_citation(self):
         fact = self.fact('Todos os empregos publicos deste concurso serao regidos pela CLT.')
         role, = apply_document_frameworks([self.role()], [fact])

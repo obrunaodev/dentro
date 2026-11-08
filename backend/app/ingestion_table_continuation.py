@@ -19,7 +19,7 @@ def continuation_rows(page, previous):
     if previous['page'] + 1 != page['page']:
         return []
     marker = re.match(r'^\s*(?:quadro de (?:cargos(?: e vagas)?|vagas)|cargos e vagas)\s*[-–—:(]*\s*continua(?:cao|c[aã]o)?\b', normalized(page['text']))
-    if marker is None:
+    if marker is None and not _physical_continuation(page, previous):
         return []
     if re.search(r'\b(?:conteudo programatico|programa de provas|bibliografia|novo edital)\b', normalized(page['text'][:1000])):
         return []
@@ -53,10 +53,10 @@ def _continued_rows(page, previous, grid, header_locator, data, locator):
         return []
     # The preceding section must itself be a positively recognized vacancy table.
     # Matching column widths alone would also accept a syllabus or requirements table.
-    if not _vacancy_rows(grid, header_locator, previous['text'], 0):
+    if not _vacancy_rows(grid, header_locator, previous['text'], 0, []):
         return []
     header_text = '\n'.join(' | '.join(cell['text'] if cell else '' for cell in row) for row in grid[:count])
-    rows = _vacancy_rows([*grid[:count], *data], locator, header_text + '\n' + page['text'], 0)
+    rows = _vacancy_rows([*grid[:count], *data], locator, header_text + '\n' + page['text'], 0, [])
     for row in rows:
         row['locator']['row_index'] -= count
         row['passage'] = ' | '.join(cell['text'] if cell is not None else '' for cell in data[row['locator']['row_index']])
@@ -66,3 +66,41 @@ def _continued_rows(page, previous, grid, header_locator, data, locator):
             'text_sha256': hashlib.sha256(previous['text'].encode()).hexdigest(),
             'table_locator': row['locator']['continued_header']}
     return rows
+
+
+def _physical_continuation(page, previous):
+    # Identical column counts alone are insufficient: require a table cut across
+    # adjacent page edges, aligned horizontal extents and no intervening heading.
+    import math
+    boxes = []
+    for value, last in ((previous, True), (page, False)):
+        layout = value.get('layout')
+        if not isinstance(layout, dict) or not isinstance(layout.get('tables'), list) or not layout['tables']:
+            return False
+        size = layout.get('page', {}).get('size', {})
+        width, height = size.get('width'), size.get('height')
+        if any(type(number) not in (int, float) or not math.isfinite(number) or number <= 0 for number in (width, height)):
+            return False
+        table = layout['tables'][-1 if last else 0]
+        proof = table.get('prov')
+        if not isinstance(proof, list) or len(proof) != 1 or proof[0].get('page_no') != value['page']:
+            return False
+        box = proof[0].get('bbox', {})
+        if box.get('coord_origin') != 'BOTTOMLEFT' or any(type(box.get(key)) not in (int, float)
+                or not math.isfinite(box[key]) for key in ('l','r','t','b')):
+            return False
+        if not (0 <= box['l'] < box['r'] <= width and 0 <= box['b'] < box['t'] <= height):
+            return False
+        edge_gap = box['b'] if last else height - box['t']
+        if edge_gap > height * .1:
+            return False
+        if not last:
+            for block in layout.get('blocks', []):
+                if block.get('label') in ('page_header', 'page_footer'):
+                    continue
+                if any(item.get('page_no') == value['page'] and item.get('bbox', {}).get('b', -1) >= box['t']
+                       for item in block.get('prov', [])):
+                    return False
+        boxes.append((box, width))
+    return all(abs(boxes[0][0][key] - boxes[1][0][key]) <= min(boxes[0][1], boxes[1][1]) * .01
+               for key in ('l', 'r'))

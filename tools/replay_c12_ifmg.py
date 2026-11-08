@@ -1,5 +1,6 @@
 """Replay the independently captured IFMG PDF through CPU facts and the authenticated catalog."""
 import gzip
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -39,6 +40,10 @@ class IfmgReplayTest(IntegratedReleaseAssertions, unittest.TestCase):
         entry['authority_review'].update(verified_institution=institution, verified_scope=publisher_scope(entry))
         self.registry.revise(entry, entry['revision'], 'isolated IFMG PDF replay authority')
         with transaction(self.repo) as db:
+            municipalities = json.loads((root / 'backend/reference_data/official_sources.json').read_text())['municipalities']
+            db.executemany('INSERT INTO registry_territories VALUES (?,?,?,?) ON CONFLICT(id) DO NOTHING',
+                [(str(city['id']), 'municipal', city['state'], json.dumps(city))
+                 for city in municipalities if city['state'] == 'MG'])
             db.execute('UPDATE registry_territories SET state=?,payload=? WHERE kind=?',
                        ('MG', json.dumps({'id': 31, 'sigla': 'MG', 'nome': 'Minas Gerais'}), 'state'))
             validate_reader_result(db, self.registry.get(self.source),
@@ -51,6 +56,20 @@ class IfmgReplayTest(IntegratedReleaseAssertions, unittest.TestCase):
             self.enumerate(source, [self.record('ifmg-1077', '1077/2026', institution=institution,
                 published_at='2026-10-07', original_published_at='2026-10-07', document_url=receipt['url'])])
             self.process_pdfs({receipt['url']: pdf})
+            for _ in range(64):
+                job = self.queue.claim(['ingestion_reconcile', 'ingestion_layout', 'ingestion_facts'])
+                if job is None:
+                    break
+                outcome = process_job(self.repo, self.queue, job, self.snapshot)
+                self.assertNotIn(outcome, ('retry','dead','failed'), self.queue.get(job['job_key'])['last_error'])
+                if outcome == 'facts_complete':
+                    with self.repo.connection() as db:
+                        retained = db.execute('SELECT fact.payload FROM ingestion_page_facts fact JOIN contest_resources owned '
+                            'ON owned.id=fact.association_id AND owned.desired_generation=fact.generation').fetchall()
+                    if any(json.loads(row['payload'])['roles'] for row in retained):
+                        break
+            else:
+                self.fail('Semantic fallback exceeded its bounded worker turns')
             dispatch_workspace_projections(self.repo, {source['id']})
             while (job := self.queue.claim(['ingestion_project'])) is not None:
                 self.assertEqual(process_job(self.repo, self.queue, job, self.snapshot), 'workspace_projected')
@@ -62,7 +81,10 @@ class IfmgReplayTest(IntegratedReleaseAssertions, unittest.TestCase):
                     'decision': payload['catalog_decision'],
                     'roles': [{k: role.get(k) for k in ('title','is_it','regime','workplaces')} for role in payload['facts']['roles']],
                     'events': [{k: event.get(k) for k in ('type','value','scope')} for event in payload['facts']['events']],
-                    'accepted_pages': db.execute('SELECT COUNT(*) FROM document_page_versions').fetchone()[0]}
+                    'native_pages': db.execute("SELECT COUNT(*) FROM document_page_versions WHERE stage='native'").fetchone()[0],
+                    'accepted_pages': len({row['page'] for row in db.execute('SELECT page,validation FROM document_page_versions').fetchall()
+                                           if json.loads(row['validation'])['accepted']}),
+                    'layout_pages': [row['page'] for row in db.execute("SELECT page FROM document_page_versions WHERE stage='layout' ORDER BY page").fetchall()]}
             Path('/tmp/c12-ifmg-stage.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
             dispatch_catalog(self.repo, self.snapshot, int(time.time())+60)
             if (job := self.queue.claim(['catalog_publish'])) is not None:
@@ -80,6 +102,18 @@ class IfmgReplayTest(IntegratedReleaseAssertions, unittest.TestCase):
 
 
 if __name__ == '__main__':
-    suite = unittest.TestSuite([IfmgReplayTest()])
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--postgres', action='store_true')
+    args = parser.parse_args()
+    if args.postgres:
+        if not os.environ.get('DENTRO_TEST_DATABASE_URL'):
+            parser.error('--postgres requires an isolated DENTRO_TEST_DATABASE_URL')
+        class PostgresIfmgReplayTest(IfmgReplayTest):
+            repository = contracts.IngestionPostgresTest.repository
+        case = PostgresIfmgReplayTest()
+    else:
+        case = IfmgReplayTest()
+    suite = unittest.TestSuite([case])
     result = unittest.TextTestRunner(verbosity=1).run(suite)
     raise SystemExit(0 if result.wasSuccessful() else 1)

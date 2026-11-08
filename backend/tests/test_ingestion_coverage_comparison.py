@@ -52,7 +52,16 @@ class CoverageComparisonTest(unittest.TestCase):
 
     def test_label_mismatch_does_not_pass(self):
         self.expected['cases'][0]['required']['role_status'] = 'unconfirmed'
+        self.observed['cases'][0]['role_status'] = 'confirmed_it'
         self.assertEqual(compare(self.expected, self.observed)['field_mismatches'], ['open'])
+
+    def test_missing_capture_field_is_unverified_rather_than_a_wrong_live_label(self):
+        self.expected['cases'][0]['required']['role_status'] = 'unconfirmed'
+        result = compare(self.expected, self.observed)
+        self.assertEqual(result['field_mismatches'], [])
+        self.assertEqual(result['missing_observation_fields'], [{'id':'open','fields':['role_status']}])
+        self.assertNotIn('open', result['verified_cases'])
+        self.assertEqual(result['gate'], 'incomplete')
 
     def test_clock_mismatch_and_duplicate_observations_are_rejected(self):
         changed = deepcopy(self.observed)

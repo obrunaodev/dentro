@@ -1,0 +1,14 @@
+{
+  "source_document_sha256": "4d731798abbe4dcbc25520921a3487f4bf41f33780225ac43ec3e108e77876ef",
+  "layout_artifact": "backend/tests/fixtures/ifmg-1077-layout-8-9.json.gz",
+  "layout_artifact_sha256": "e9da535c545ed54e81025224e2abab248ecaefc1862305dd68059fc6b93bb592",
+  "physical_pages": [
+    8,
+    9
+  ],
+  "cpu_only": true,
+  "cpu_limit": 2,
+  "memory_limit_gib": 4,
+  "standalone_elapsed_seconds": 21.14,
+  "native_cross_validation": "both layout pages passed page_quality against their original native text"
+}

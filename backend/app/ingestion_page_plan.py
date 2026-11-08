@@ -6,9 +6,11 @@ from .document_quality import POLICY_VERSION
 from .pdf_text import ExtractionError
 
 
-def page_plan(db, digest):
+def page_plan(db, digest, semantic_pages=()):
     """Prefer unseen native pages, then repair only rejected pages with layout and OCR."""
-    if not isinstance(digest, str) or len(digest) != 64:
+    if not isinstance(digest, str) or len(digest) != 64 or not isinstance(semantic_pages, (list, tuple)) or len(semantic_pages) > 8:
+        raise ValueError('Invalid PDF page-plan input')
+    if any(type(page) is not int or page < 1 for page in semantic_pages):
         raise ValueError('Invalid PDF page-plan digest')
     meta = db.execute('SELECT total_pages FROM ingestion_pdf_metadata WHERE digest=? AND policy_version=?',
                       (digest, POLICY_VERSION)).fetchone()
@@ -26,7 +28,9 @@ def page_plan(db, digest):
         pages.setdefault(row['page'], {})[row['stage']] = check['accepted']
     for stage, limit in (('native', 8), ('layout', 2), ('ocr', 2)):
         needed = [number for number in range(1, total + 1) if stage not in pages.get(number, {})
-                  and (stage == 'native' or not any(pages.get(number, {}).values()))]
+                  and (stage == 'native' or stage == 'layout' and number in semantic_pages or not any(pages.get(number, {}).values()))]
+        if stage == 'layout' and any(number in semantic_pages for number in needed):
+            needed = [number for number in needed if number in semantic_pages]
         if needed:
             first = needed[0]
             count = next((offset for offset in range(1, limit) if first + offset not in needed), limit)

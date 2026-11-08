@@ -70,6 +70,8 @@ def _commit_page_facts(repo, job, association, document, policy, context, pages,
             db.execute('''INSERT INTO ingestion_page_facts VALUES (?,?,?,?,?,?) ON CONFLICT(association_id,generation,page,stage,policy_version)
                 DO UPDATE SET payload=excluded.payload''',
                 (association['id'], association['desired_generation'], page['page'], page['_stage'], policy['version'], encode(result)))
+        from .ingestion_semantic_layout import request_vacancy_layout
+        request_vacancy_layout(db, repo, current, document, pages, facts)
         db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
             ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (current['workspace_id'],))
         pending = _pending_pages(db, repo, current, document, policy['version'], context['fingerprint'])
@@ -107,7 +109,7 @@ def _pending_pages(db, repo, association, document, policy_version, context_key)
         return []
     accepted = repo._json_field(db, 'page.validation', 'accepted') + " IN ('1','true')"
     better = repo._json_field(db, 'better.validation', 'accepted') + " IN ('1','true')"
-    order = "CASE {}.stage WHEN 'native' THEN 0 WHEN 'layout' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END"
+    order = "CASE {}.stage WHEN 'layout' THEN 0 WHEN 'native' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END"
     unit = '' if association['unit_key'] == 'whole' else ''' AND page.stage=? AND EXISTS (
         SELECT 1 FROM ingestion_unit_page_refs ref WHERE ref.association_id=? AND ref.generation=? AND ref.page=page.page)'''
     parameters = (association['id'], association['desired_generation'], policy_version, context_key, document['sha256'], POLICY_VERSION)

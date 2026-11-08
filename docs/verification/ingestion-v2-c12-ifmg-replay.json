@@ -1,9 +1,9 @@
 {
   "id": "ifmg-1077-2026",
   "as_of": "2026-11-06T12:00:00-03:00",
-  "last_successful_stage": "documents",
+  "last_successful_stage": "authenticated_api",
   "last_completed_stage": "cpu_facts",
-  "blocked_at": "cpu_facts",
+  "blocked_at": null,
   "transport_scope": "synthetic_registry_and_listing_original_official_pdf",
   "decision": {
     "evidence": [
@@ -16,42 +16,83 @@
         "unit_key": "whole"
       },
       {
+        "page": 35,
+        "passage": "Realização de Inscrição (até as 18h do último dia)                                              13/10/2026 13/11/2026\nSolicitações de condições especiais para realização da Prova Objetiva (PCD, Lactantes,\n                                                                                       13/10/2026 13/11/2026\nOutros)\nSolicitações de isenção da taxa de inscrição                                                     13/10/2026 14/10/2026",
+        "sha256": "4d731798abbe4dcbc25520921a3487f4bf41f33780225ac43ec3e108e77876ef",
+        "source_url": "https://concursos.ifmg.edu.br/arquivo.php?file=edital%2F1%2F168%2Ff65de44d22c3714d38b44ab17d8aa3c2.pdf",
+        "text_sha256": "1ed3550dd51c3a2134b852ae59bbee9766485f4eec344f936373989c1056c479",
+        "unit_key": "whole"
+      },
+      {
         "page": 2,
         "passage": "2.1.      As inscrições serão realizadas exclusivamente via Internet, no período previsto de 13/10/2026 até\n13/11/2026, até às 18h00, no horário de Brasília, conforme Cronograma - Anexo I. Após esse período, o sistema\nautomaticamente não aceitará novas inscrições.",
         "sha256": "4d731798abbe4dcbc25520921a3487f4bf41f33780225ac43ec3e108e77876ef",
         "source_url": "https://concursos.ifmg.edu.br/arquivo.php?file=edital%2F1%2F168%2Ff65de44d22c3714d38b44ab17d8aa3c2.pdf",
         "text_sha256": "c1a675f78bf6e19789d79408df5b22cbd3924ca842fb32286fa8e9a734665ba4",
         "unit_key": "whole"
+      },
+      {
+        "page": 35,
+        "passage": "Realização de Inscrição (até as 18h do último dia)                                              13/10/2026 13/11/2026\nSolicitações de condições especiais para realização da Prova Objetiva (PCD, Lactantes,\n                                                                                       13/10/2026 13/11/2026\nOutros)\nSolicitações de isenção da taxa de inscrição                                                     13/10/2026 14/10/2026",
+        "sha256": "4d731798abbe4dcbc25520921a3487f4bf41f33780225ac43ec3e108e77876ef",
+        "source_url": "https://concursos.ifmg.edu.br/arquivo.php?file=edital%2F1%2F168%2Ff65de44d22c3714d38b44ab17d8aa3c2.pdf",
+        "text_sha256": "1ed3550dd51c3a2134b852ae59bbee9766485f4eec344f936373989c1056c479",
+        "unit_key": "whole"
       }
     ],
-    "inclusion": "preliminary",
-    "profile_analysis_allowed": false,
-    "reason": "conflicting_official_events",
-    "role_ids": [],
-    "stage": "unknown",
+    "inclusion": "active",
+    "profile_analysis_allowed": true,
+    "reason": "eligible_current_it_role",
+    "role_ids": [
+      "role-e72b4d5c944152cdf3204611957387f485054df05953a80dcaf4f52c529d12a7"
+    ],
+    "stage": "registration_open",
     "unknown_fields": []
   },
-  "roles": [],
+  "roles": [
+    {
+      "title": "Informática / Ciência da Computação / Engenharia de Computação",
+      "is_it": true,
+      "regime": "statutory",
+      "workplaces": [
+        {
+          "basis": "explicit_role_workplace",
+          "state": "MG"
+        }
+      ]
+    }
+  ],
   "events": [
     {
       "type": "registration_opening",
       "value": "2026-10-13T00:00:00-03:00",
-      "scope": "unresolved"
+      "scope": "all"
     },
     {
       "type": "registration_deadline",
-      "value": "2026-11-13T23:59:59-03:00",
-      "scope": "unresolved"
+      "value": "2026-11-13T18:00:00-03:00",
+      "scope": "all"
+    },
+    {
+      "type": "registration_opening",
+      "value": "2026-10-13T00:00:00-03:00",
+      "scope": "all"
     },
     {
       "type": "registration_deadline",
-      "value": "2026-10-13T18:00:00-03:00",
+      "value": "2026-11-13T18:00:00-03:00",
       "scope": "all"
     }
   ],
-  "accepted_pages": 116,
-  "active": false,
+  "native_pages": 116,
+  "accepted_pages": 93,
+  "layout_pages": [
+    5,
+    8,
+    9
+  ],
+  "active": true,
   "api_checked": true,
-  "stage": null,
-  "registration_closes_at": null
+  "stage": "registration_open",
+  "registration_closes_at": "2026-11-13T18:00:00-03:00"
 }
