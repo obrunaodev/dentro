@@ -97,11 +97,22 @@ class OfficialExpectedCasesTest(unittest.TestCase):
         self.assertFalse(expected['closed_world'])
         verify_artifacts(expected, root)
         cases = {case['id']: case for case in expected['cases']}
-        self.assertEqual(cases['cefet-754-2026']['disposition'], 'unresolved')
+        self.assertEqual(cases['cefet-754-2026']['disposition'], 'excluded')
+        self.assertEqual(cases['cefet-754-2026']['required'], {'admission_reason': 'temporary_selection'})
         self.assertEqual(cases['tce-mg-1-2025']['disposition'], 'excluded')
         for key in ('bcb-authorization-2026', 'anpd-authorization-2026'):
             self.assertEqual(cases[key]['required'], {'stage': 'authorized', 'role_status': 'unconfirmed'})
         self.assertEqual(cases['ifmg-1077-2026']['required']['stage'], 'registration_open')
+
+    def test_cefet_exclusion_has_official_pdf_link_chain(self):
+        import gzip
+        root = Path(__file__).resolve().parents[2]
+        article = gzip.decompress((root / 'backend/tests/fixtures/cefet-754-2026-official.html.gz').read_bytes()).decode()
+        index = gzip.decompress((root / 'backend/tests/fixtures/cefet-754-2026-segep.html.gz').read_bytes()).decode()
+        attachment = gzip.decompress((root / 'backend/tests/fixtures/cefet-754-2026-attachment.html.gz').read_bytes()).decode()
+        self.assertIn('Processo Seletivo Simplificado para a seleção de professor substituto', article)
+        self.assertIn('edital-754-2026_assinado/', index)
+        self.assertIn('Edital-754-2026_Assinado.pdf', attachment)
 
     def test_almg_operative_excerpt_identifies_computing_specialties_and_opening(self):
         import json

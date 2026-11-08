@@ -1,5 +1,7 @@
 # C12 ALMG owned-act replay
 
+**Latest CEFET result:** [official evidence and exclusion replay](ingestion-v2-c12-cefet-754.md); earlier CEFET status below is historical.
+
 The ALMG case passed an isolated CPU processing replay at the frozen
 6 November 2026 clock: `Ran 1 test in 55.794s` / `OK`.
 The official consolidated opening PDF was hash-verified, extracted and processed

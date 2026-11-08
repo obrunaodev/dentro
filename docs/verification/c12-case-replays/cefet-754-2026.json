@@ -1,0 +1,13 @@
+{
+  "id": "cefet-754-2026",
+  "active": false,
+  "api_checked": true,
+  "last_successful_stage": "authenticated_api",
+  "admission_reason": "temporary_selection",
+  "workspace_created": false,
+  "workspace_count": 0,
+  "source_sha256": "6c1005c323e6ff5a48e9ccf494151f93b65d65ed79cd6fe8dbf5b313ed16a74f",
+  "source_page": 1,
+  "transport_scope": "synthetic_registry_and_listing_excerpt_from_official_pdf",
+  "note": "Synthetic listing contains text independently extracted from the official PDF; live source-to-PDF discovery is not tested."
+}

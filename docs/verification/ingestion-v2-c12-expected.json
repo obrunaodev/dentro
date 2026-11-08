@@ -172,14 +172,11 @@
     {
       "id": "cefet-754-2026",
       "name": "CEFET-MG — DOU Edital 754/2026",
-      "disposition": "unresolved",
-      "required": {},
-      "missing_metadata": [
-        "selection_type",
-        "roles",
-        "regime",
-        "registration_dates"
-      ],
+      "disposition": "excluded",
+      "required": {
+        "admission_reason": "temporary_selection"
+      },
+      "missing_metadata": [],
       "evidence": [
         {
           "official_urls": [
@@ -189,6 +186,46 @@
           "artifact_sha256": "4a1c2ca456e6455660a77e96a42cd18dfd15a4d50bd83f1de5fee02a99d72492",
           "basis": "Persisted DOU metadata only. Do not add an active item before checking selection type, roles and dates. Historical 02/2024 final-act handling was tested in phase two, not live-certified here.",
           "kind": "audit_summary"
+        },
+        {
+          "official_urls": [
+            "https://www.segep.cefetmg.br/wp-content/uploads/sites/177/2026/10/Edital-754-2026_Assinado.pdf"
+          ],
+          "artifact": "backend/tests/fixtures/cefet-754-2026.pdf.gz",
+          "artifact_sha256": "25a1412f894e5ea347c781e8391bd54ff3ae03ebecad03aace101450db099b13",
+          "source_sha256": "6c1005c323e6ff5a48e9ccf494151f93b65d65ed79cd6fe8dbf5b313ed16a74f",
+          "basis": "Signed opening edital, first page confirms temporary simplified substitute-professor selection.",
+          "kind": "retained_official_content"
+        },
+        {
+          "official_urls": [
+            "https://www.dcsa.cefetmg.br/2026/11/03/edital-754-2026-concurso-para-professor-substituto/"
+          ],
+          "artifact": "backend/tests/fixtures/cefet-754-2026-official.html.gz",
+          "artifact_sha256": "0fbaf75bed4881580b8fa20f7d4be2f2440a55b6a2c5d4edfab1c1e33b956bec",
+          "source_sha256": "d3289a045662273f463a230e1028abac817315ccfbe2014a656555349486652b",
+          "basis": "Department identifies selection and dates its article 3 November 2026.",
+          "kind": "retained_official_content"
+        },
+        {
+          "official_urls": [
+            "https://www.segep.cefetmg.br/selecao-de-professor-substituto/"
+          ],
+          "artifact": "backend/tests/fixtures/cefet-754-2026-segep.html.gz",
+          "artifact_sha256": "e19de602e628c48cf4d448f0cbc7b3cb97fc920575f575bb84ebe088fe0dfa3b",
+          "source_sha256": "d0bbc8b0096af356fd9245d4ad5aa476baa380a5fc8ee8073ac8a8b575503995",
+          "basis": "The official personnel office index links the numbered selection to its attachment page.",
+          "kind": "retained_official_content"
+        },
+        {
+          "official_urls": [
+            "https://www.segep.cefetmg.br/edital-754-2026_assinado/"
+          ],
+          "artifact": "backend/tests/fixtures/cefet-754-2026-attachment.html.gz",
+          "artifact_sha256": "aa08d8026ca75a1af03d0931be666999604d704ee00d63e2bc10b4ab4753ec9c",
+          "source_sha256": "84b40bd056ddcb55d9f3a9ef0e5ff3094dfa1ed3453f7841307412ac692980ba",
+          "basis": "The official attachment page links to the signed PDF.",
+          "kind": "retained_official_content"
         }
       ]
     },

@@ -18,10 +18,11 @@ class C12ReplayEvidenceTest(unittest.TestCase):
                 continue
             receipt = json.loads((ROOT / case['observation_artifact']).read_text())
             self.assertEqual({k: v for k, v in case.items() if k != 'observation_artifact'}, receipt)
-            self.assertEqual(receipt['transport_scope'],
-                             'synthetic_registry_and_listing_retained_official_content')
+            self.assertIn(receipt['transport_scope'], (
+                'synthetic_registry_and_listing_retained_official_content',
+                'synthetic_registry_and_listing_excerpt_from_official_pdf'))
             count += 1
-        self.assertEqual(count, 7)
+        self.assertEqual(count, 8)
 
     def test_unknown_absences_cannot_be_credited_as_verified_exclusions(self):
         expected = json.loads((VERIFICATION / 'ingestion-v2-c12-expected.json').read_text())

@@ -17,11 +17,10 @@
     "almg-1-2022",
     "trf6-1-2024",
     "emater-1-2026",
+    "cefet-754-2026",
     "tce-mg-1-2025"
   ],
-  "unresolved_cases": [
-    "cefet-754-2026"
-  ],
+  "unresolved_cases": [],
   "not_verified_end_to_end": [],
   "observations": [
     {
@@ -5471,10 +5470,16 @@
     {
       "id": "cefet-754-2026",
       "active": false,
-      "last_successful_stage": "discovery",
       "api_checked": true,
-      "captured_api_ids": [],
-      "missing_metadata": []
+      "last_successful_stage": "authenticated_api",
+      "admission_reason": "temporary_selection",
+      "workspace_created": false,
+      "workspace_count": 0,
+      "source_sha256": "6c1005c323e6ff5a48e9ccf494151f93b65d65ed79cd6fe8dbf5b313ed16a74f",
+      "source_page": 1,
+      "transport_scope": "synthetic_registry_and_listing_excerpt_from_official_pdf",
+      "note": "Synthetic listing contains text independently extracted from the official PDF; live source-to-PDF discovery is not tested.",
+      "observation_artifact": "docs/verification/c12-case-replays/cefet-754-2026.json"
     },
     {
       "id": "tce-mg-1-2025",

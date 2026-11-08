@@ -1,0 +1,13 @@
+[
+  {
+    "id": "cefet-754-2026",
+    "institution": "Centro Federal de Educação Tecnológica de Minas Gerais",
+    "notice_id": "754/2026",
+    "title": "EDITAL Nº 754, DE 26 DE OUTUBRO DE 2026",
+    "published_at": "2026-10-29",
+    "fixture": "backend/tests/fixtures/cefet-754-2026.pdf.gz",
+    "source_sha256": "6c1005c323e6ff5a48e9ccf494151f93b65d65ed79cd6fe8dbf5b313ed16a74f",
+    "expected_heading": "EDITAL DE PROCESSO SELETIVO SIMPLIFICADO PARA SELEÇÃO DE",
+    "admission_reason": "temporary_selection"
+  }
+]
