@@ -280,6 +280,19 @@ class AdmissionAssertions:
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM workspace_authorizations').fetchone()[0], 1)
 
+    def test_authorization_quantity_is_retained_with_its_record_revision(self):
+        self.prepare(role='authorization')
+        record, = self.retain(self.record(title='Portaria 29/2025. Fica autorizado concurso público.',
+            excerpt='O concurso foi autorizado pela Portaria 29/2025. São 17 vagas para o cargo de Analista de Sistemas.',
+            original_published_at=None))
+        self.assertEqual(admit_record(self.repo, self.job(record)).outcome, 'admitted')
+        workspace = json.loads(self.workspace(record)['payload'])
+        self.assertEqual(workspace['authorization_quantity']['total'], 17)
+        with self.repo.connection() as db:
+            retained = json.loads(db.execute('SELECT payload FROM workspace_authorizations').fetchone()[0])
+        self.assertEqual(retained['quantity'], workspace['authorization_quantity'])
+        self.assertEqual(retained['identity_evidence']['record_revision'], 1)
+
     def test_rejected_authority_cannot_admit_previously_archived_record(self):
         self.prepare()
         record, = self.retain(self.record())

@@ -227,11 +227,17 @@ def _workspace_payload(context, decision, employer, workspace, key):
     if decision['original_published_at'] is None:
         missing.append('original_publication_date')
     inspection = context.get('inspection')
+    quantity = None
+    if decision['kind'] == 'authorization' and decision['authorization_reference'] is not None:
+        from .ingestion_authorization_quantity import authorization_quantity
+        text = record['title'] + '\n' + (record.get('excerpt') or '')
+        quantity = authorization_quantity(text, decision['authorization_reference'])
     return {'id': workspace, 'identity_key': key, 'identity_state': 'confirmed' if confirmed else 'provisional',
         'kind': decision['kind'], 'title': record['title'], 'institution': employer['name'] if employer is not None else record.get('institution'),
         'institution_id': employer['id'] if employer is not None else None, 'institution_unconfirmed': employer is None,
         'notice_id': decision['notice_id'],
         'authorization_reference': decision['authorization_reference'], 'scope_verified': employer is not None,
+        **({'authorization_quantity': quantity} if quantity is not None else {}),
         'source_url': record['url'], 'published_at': record.get('published_at'),
         'original_published_at': decision['original_published_at'], 'status': 'authorized' if decision['kind'] == 'authorization' else 'unknown',
         'details': {'geography': employer['scope']['geography'] if employer is not None else publisher['geography'],
@@ -279,7 +285,8 @@ def _persist_workspace(db, payload):
         db.execute('''INSERT INTO workspace_authorizations VALUES (?,?,?,?) ON CONFLICT(id)
             DO UPDATE SET institution_id=excluded.institution_id,payload=excluded.payload''',
             ('authorization:' + payload['id'], payload['id'], payload['institution_id'], encode({
-                'reference': payload['authorization_reference'], 'identity_evidence': payload['identity_evidence']})))
+                'reference': payload['authorization_reference'], 'identity_evidence': payload['identity_evidence'],
+                **({'quantity': payload['authorization_quantity']} if 'authorization_quantity' in payload else {})})))
     return True
 
 
