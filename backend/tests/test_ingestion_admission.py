@@ -449,6 +449,7 @@ class AdmissionAssertions:
                                'validation': {'accepted': True}}]}
         with transaction(self.repo) as db:
             links = retain_authorization_links(db, workspace, document)
+            self.assertEqual(retain_authorization_links(db, {**workspace, 'institution_id': 'another-organization'}, document), [])
         self.assertEqual(links[0]['opening_vacancy_tables'], [table])
         self.assertFalse(links[0]['allocation_complete'])
         self.assertNotIn('allocation_complete', json.loads(self.workspace(authorization)['payload']))

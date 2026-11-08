@@ -184,6 +184,7 @@ class InspectionAssertions:
         historical = current_authorization_claims(self.repo, organization, '5093/2026', now - timedelta(days=1))
         self.assertEqual(historical['state'], 'unavailable')
         self.assertEqual(current_authorization_claims(self.repo, organization, '5092/2026', now)['state'], 'unavailable')
+        self.assertEqual(current_authorization_claims(self.repo, 'another-organization', '5093/2026', now)['state'], 'unavailable')
         with self.repo.connection() as db:
             observed = db.execute('SELECT observed_at FROM authorization_quantity_claims').fetchone()[0]
             second = int(observed) - 10
