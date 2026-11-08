@@ -79,6 +79,41 @@ def _current_claim(repo, row, organization):
         validate_encoding_evidence(body, payload['encoding_evidence'])
         return {'quantity': claim, 'source_id': row['source_id'], 'record_key': row['record_key'],
                 'record_revision': row['record_revision'], 'source_url': payload['url'],
-                'inspection_sha256': row['inspection_sha256'], 'observed_at': row['observed_at']}
+                'organization_id': organization, 'inspection_sha256': row['inspection_sha256'],
+                'inspection_fingerprint': identity(payload), 'observed_at': row['observed_at']}
     except (ArchiveEvidenceUnavailable, OSError, RouteChanged, ValueError, KeyError):
         return None
+
+
+def require_authorization_claim_current(db, context, claim, as_of):
+    """Fence a previously read claim inside the transaction that consumes its evidence."""
+    if (not isinstance(context, dict) or not isinstance(claim, dict) or not isinstance(as_of, datetime)
+            or as_of.tzinfo is None or not isinstance(claim.get('quantity'), dict)):
+        raise ValueError('Invalid authorization claim dependency')
+    required = ('source_id', 'record_key', 'record_revision', 'organization_id', 'inspection_sha256',
+                'inspection_fingerprint', 'source_url', 'observed_at')
+    if (any(key not in claim for key in required) or not {'reference', 'passage_sha256'} <= claim['quantity'].keys()
+            or type(claim['record_revision']) is not int or type(claim['observed_at']) not in (int, float)):
+        raise ValueError('Invalid authorization claim dependency')
+    if any(context.get(key) != claim.get(key) for key in ('source_id', 'record_key', 'record_revision')):
+        raise RouteChanged('Authorization claim record changed')
+    require_record_context(db, context)
+    employer = _indexed_employer(db, context['publisher'])
+    if context['publisher']['kind'] != 'institution' or employer is None or employer['id'] != claim['organization_id']:
+        raise RouteChanged('Authorization claim institution changed')
+    suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
+    row = db.execute('''SELECT inspection.state,inspection.payload,claim.payload AS quantity,claim.observed_at
+        FROM authorization_quantity_claims claim JOIN ingestion_inspection_evidence inspection
+          ON inspection.source_id=claim.source_id AND inspection.record_key=claim.record_key
+          AND inspection.record_revision=claim.record_revision
+        WHERE claim.organization_id=? AND claim.reference=? AND claim.source_id=? AND claim.record_key=?
+          AND claim.record_revision=? AND claim.inspection_sha256=? AND claim.passage_sha256=?''' + suffix,
+        (claim['organization_id'], claim['quantity']['reference'], claim['source_id'], claim['record_key'],
+         claim['record_revision'], claim['inspection_sha256'], claim['quantity']['passage_sha256'])).fetchone()
+    if row is None or row['state'] not in ('verified', 'incomplete') or row['observed_at'] > as_of.timestamp():
+        raise RouteChanged('Authorization claim is no longer current')
+    payload = json.loads(row['payload'])
+    if (identity(payload) != claim['inspection_fingerprint'] or json.loads(row['quantity']) != claim['quantity']
+            or payload.get('sha256') != claim['inspection_sha256'] or payload.get('url') != claim['source_url']
+            or row['observed_at'] != claim['observed_at'] or claim['quantity'] not in payload.get('authorization_quantities', [])):
+        raise RouteChanged('Authorization claim inspection changed')

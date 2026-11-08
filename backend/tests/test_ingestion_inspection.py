@@ -144,7 +144,9 @@ class InspectionAssertions:
         from datetime import datetime, timedelta, timezone
         import gzip
         import hashlib
-        from app.ingestion_authorization_claims import current_authorization_claims
+        from app.ingestion_authorization_claims import current_authorization_claims, require_authorization_claim_current
+        from app.ingestion_record_context import evidence_context
+        from app.ingestion_routes import RouteChanged
         self.candidate()
         class HttpBody(bytes):
             pass
@@ -164,6 +166,10 @@ class InspectionAssertions:
         claims = current_authorization_claims(self.repo, organization, '5093/2026', now)
         self.assertEqual(claims['state'], 'available')
         self.assertEqual(claims['claims'][0]['quantity']['total'], 60)
+        claim = claims['claims'][0]
+        context = evidence_context(self.repo, claim['source_id'], claim['record_key'], claim['record_revision'], read_only=True)
+        with transaction(self.repo) as db:
+            require_authorization_claim_current(db, context, claim, now)
         historical = current_authorization_claims(self.repo, organization, '5093/2026', now - timedelta(days=1))
         self.assertEqual(historical['state'], 'unavailable')
         self.assertEqual(current_authorization_claims(self.repo, organization, '5092/2026', now)['state'], 'unavailable')
@@ -179,6 +185,8 @@ class InspectionAssertions:
             db.execute('UPDATE authorization_quantity_claims SET observed_at=?', (observed,))
             db.execute('UPDATE discovery_records SET revision=revision+1 WHERE source_id=?', (self.source,))
         self.assertEqual(current_authorization_claims(self.repo, organization, '5093/2026', now)['state'], 'unavailable')
+        with transaction(self.repo) as db, self.assertRaises(RouteChanged):
+            require_authorization_claim_current(db, context, claim, now)
         with self.repo.connection() as db:
             db.execute('UPDATE discovery_records SET revision=revision-1 WHERE source_id=?', (self.source,))
         archive = Path(os.environ['DENTRO_SOURCE_ARCHIVE'], evidence['archive_key'])
@@ -191,6 +199,8 @@ class InspectionAssertions:
         entry['authority_status'] = 'rejected'
         self.registry.revise(entry, entry['revision'], 'isolated authority revocation')
         self.assertEqual(current_authorization_claims(self.repo, organization, '5093/2026', now)['state'], 'unavailable')
+        with transaction(self.repo) as db, self.assertRaises(RouteChanged):
+            require_authorization_claim_current(db, context, claim, now)
 
     def test_changed_archived_inspection_bytes_cannot_authorize_admission(self):
         self.candidate()

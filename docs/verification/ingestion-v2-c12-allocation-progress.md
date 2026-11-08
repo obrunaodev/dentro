@@ -35,7 +35,9 @@ failure is retained; the historical comparison has not been changed.
    hierarchy page without an opening PDF. Lookups check the current record,
    reader, publisher authority, original archive digest and observation time.
    The lookup is a **snapshot**; a caller must recheck its dependencies in the
-   transaction that changes catalog state.
+   transaction that changes catalog state. A transaction guard for an individual
+   claim is implemented and tested on SQLite and PostgreSQL, but catalog
+   reconciliation does not call it yet.
 4. The actual archived CGU institution page was replayed through the scoped
    CPU inspection path with synthetic listing transport. The resulting claim
    identified order 5093/2026 and 60 positions. Tests also used a different
