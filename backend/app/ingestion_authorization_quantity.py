@@ -25,7 +25,9 @@ def authorization_quantity(text, reference):
         if len(quantity) != 1:
             continue
         count, role = int(quantity[0][1]), quantity[0][2].strip()
-        if count < 1 or re.search(r'\b(?:ou|e cargos?|outras? vagas?)\b', role):
+        tail = clean[quantity[0].end():]
+        if (count < 1 or re.search(r'\b(?:ou|e cargos?|outras? vagas?)\b', role)
+                or re.match(r'\s*[,;]\s*(?:especialidade|area(?: de atuacao)?|enfase|perfil)\b', tail)):
             continue
         matches.append({'reference': reference, 'total': count, 'role': role,
                         'passage': paragraph.strip(), 'passage_sha256': hashlib.sha256(paragraph.strip().encode()).hexdigest()})

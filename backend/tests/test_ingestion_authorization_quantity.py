@@ -52,6 +52,7 @@ class AuthorizationQuantityTest(unittest.TestCase):
             ('Concurso não autorizado pela Portaria 29/2025. São 17 vagas para o cargo de Analista de Sistemas.', '29/2025'),
             ('Concurso autorizado pela Portaria 29/2025. São 17 vagas para o cargo de Analista de Sistemas. '
              'São 3 vagas para o cargo de Técnico de Sistemas.', '29/2025'),
+            ('Concurso autorizado pela Portaria 29/2025. São 17 vagas para o cargo de Analista de Sistemas, especialidade: Redes.', '29/2025'),
         ]:
             with self.subTest(text=text[:80]):
                 self.assertIsNone(authorization_quantity(text, reference))
