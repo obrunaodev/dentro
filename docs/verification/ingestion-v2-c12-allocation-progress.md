@@ -1,0 +1,100 @@
+# C12 authorization allocation: evidence pipeline, not yet a catalog fix
+
+## Status
+
+The CGU allocation defect is **not fixed**. The existing full catalog replay
+still reports an active authorization. The last replay in this worktree ended:
+
+```text
+Ran 1 test in 8.014s
+FAILED (failures=1)
+```
+
+The replay uses the official ministry index summary and original organizer
+PDF with synthetic registry and listing transport. Its authorization summary
+does not itself contain the authorized vacancy count. The separate official
+agency page has not yet been joined into that replay's catalog decision. The
+failure is retained; the historical comparison has not been changed.
+
+## Implemented and verified in isolation
+
+1. On an accepted owned PDF, a bounded CPU layout request recognizes a
+   supported immediate-vacancy table with a grouped header split across two
+   physical pages. It cites the original document, both pages and the exact
+   count cells. Approval-limit columns, unresolved continuations, conflicting
+   totals, overlaps and incomplete rows are not counted. The mechanism uses
+   document structure and words, not institution names or fixed quantities.
+2. In a separate synthetic-transport replay, the original CGU PDF progressed
+   through native extraction, CPU Docling, fact retention and authorization
+   projection. Its nine immediate-vacancy rows totaled 60, and the cited
+   table was attached to the authorization/edital relationship. The
+   relationship deliberately remains `allocation_complete=false`.
+3. Institution inspection now retains and indexes explicitly stated
+   authorization quantities by verified organization and order reference.
+   It works for ordinary and hierarchy-based institution pages, including a
+   hierarchy page without an opening PDF. Lookups check the current record,
+   reader, publisher authority, original archive digest and observation time.
+   The lookup is a **snapshot**; a caller must recheck its dependencies in the
+   transaction that changes catalog state.
+4. The actual archived CGU institution page was replayed through the scoped
+   CPU inspection path with synthetic listing transport. The resulting claim
+   identified order 5093/2026 and 60 positions. Tests also used a different
+   order, quantity and role. This does not prove the source was observed before
+   the historical comparison clock.
+
+The evidence is stored in `ingestion_page_facts`, `authorization_editions`,
+`ingestion_inspection_evidence` and the new `authorization_quantity_claims`
+table. It is backend-only: no browser control or catalog decision consumes the
+new quantity claim yet. New fact parsing uses parser revision 24; deployment
+would schedule existing accepted pages for bounded fact refresh.
+
+## Work required before calling the defect fixed
+
+1. Reconcile current institution claims with current owned opening-table
+   evidence only for the same verified organization, exact order reference,
+   confirmed edition, role scope and applicable publication dates. Do not sum
+   partial editions unless their scopes and non-overlap are proved. Missing,
+   conflicting, conditional or unsupported evidence must remain unresolved.
+2. Before changing a catalog decision, pin and recheck every claim, reader,
+   source, archived digest, owned resource generation, extraction policy,
+   predecessor-page token and edition identity in the publication transaction.
+   If any input changes, discard the candidate and recompute it. Wire source
+   changes, revocation, amendments and retraction to schedule recomputation.
+3. Replace the existing permanent `allocation_complete` behavior with a
+   derived, reversible decision, including the old explicit-exhaustion path.
+   A later revision or revocation must be able to restore an authorization.
+4. Add end-to-end tests for complete and partial allocations, multiple editions,
+   repeated runs, source changes during commit, revocations and historical
+   clocks. Extend the CGU replay to ingest both independent official sources
+   with honest provenance; run it before changing the comparison result.
+5. Validate the migration and replay on a production copy before deployment.
+   No live catalog, service, GPU or production database was changed in this
+   task. The new database table and code exist only in the isolated worktree.
+
+Automatically hiding every authorization for an institution once any edital
+appears was rejected because an authorization may cover other roles or later
+editions. A numerical match alone is also insufficient when its sources can
+change or its role scopes do not match.
+
+## Test receipts
+
+```text
+Full owned-PDF evidence replay:
+Ran 1 test in 36.215s
+OK
+
+Broad isolated regression run:
+Ran 183 tests in 223.450s
+OK (skipped=86)
+
+Selected PostgreSQL integration tests:
+Ran 4 tests in 9.343s
+OK
+
+Historical claim timing and PostgreSQL source revalidation:
+Ran 1 test in 1.878s
+OK
+```
+
+All processing tests used isolated containers with CPU limits and no network;
+the source PDF and official pages were previously captured fixtures.
