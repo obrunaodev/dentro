@@ -154,23 +154,38 @@
       "id": "cgu-2026",
       "active": false,
       "api_checked": true,
-      "last_successful_stage": "documents",
+      "last_successful_stage": "authenticated_api",
       "transport_scope": "synthetic_registry_and_listing_retained_official_content",
-      "stage": "unknown",
+      "stage": "registration_closed",
       "decision": {
-        "evidence": [],
-        "inclusion": "preliminary",
+        "evidence": [
+          {
+            "page": 56,
+            "passage": "                                                                        10/10 a 4/11/2026\nPeríodo de solicitação de inscrições                     Das 10 horas do primeiro dia às 18 horas do último\n                                                                 dia (horário oficial de Brasília/DF)",
+            "sha256": "1edab4a121dcdd92a553a27c132f154e86c0dcd4a0b0518af35061f32aa34eaf",
+            "source_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/FDEEFB41D8ACD48AB369A9915EA1A48C67389EC91427E98F6F264E19B1F63FB9.pdf",
+            "text_sha256": "69550ded2e4e05e5bd40e4696b9c82998ad2d239533480b7d0e67095f270f760",
+            "unit_key": "whole"
+          },
+          {
+            "page": 56,
+            "passage": "                                                                        10/10 a 4/11/2026\nPeríodo de solicitação de inscrições                     Das 10 horas do primeiro dia às 18 horas do último\n                                                                 dia (horário oficial de Brasília/DF)",
+            "sha256": "1edab4a121dcdd92a553a27c132f154e86c0dcd4a0b0518af35061f32aa34eaf",
+            "source_url": "https://cdn.cebraspe.org.br/concursos/cgu_26_affc/arquivos/FDEEFB41D8ACD48AB369A9915EA1A48C67389EC91427E98F6F264E19B1F63FB9.pdf",
+            "text_sha256": "69550ded2e4e05e5bd40e4696b9c82998ad2d239533480b7d0e67095f270f760",
+            "unit_key": "whole"
+          }
+        ],
+        "inclusion": "excluded",
         "profile_analysis_allowed": false,
-        "reason": "eligibility_or_schedule_unconfirmed",
+        "reason": "global_registration_closed",
         "role_ids": [],
-        "stage": "unknown",
-        "unknown_fields": [
-          "original_publication_date",
-          "it_roles",
-          "regime",
-          "workplace"
-        ]
+        "stage": "registration_closed",
+        "unknown_fields": []
       },
+      "workspace_kind": "edition",
+      "identity_state": "confirmed",
+      "authorization_reference": null,
       "role_status": null,
       "observation_artifact": "docs/verification/c12-case-replays/cgu-2026.json"
     },

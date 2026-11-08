@@ -119,3 +119,24 @@ class IngestionEventsTest(unittest.TestCase):
                 'Para o cargo de Analista de Sistemas, as inscricoes serao realizadas no periodo de 02/11/2026 a 20/11/2026.')
         events = self.events(text, [{'id': 'systems', 'title': 'Analista de Sistemas'}])
         self.assertTrue(all(event['scope'] == 'roles' and event['subjects'] == ['systems'] for event in events))
+
+    def test_schedule_table_keeps_registration_separate_from_exemption(self):
+        text = ('                     Atividade                                            Datas previstas\n'
+                '                                                                         10 a 16/10/2026\n'
+                'Período de solicitação de inscrições com isenção de\n'
+                '                                                         Das 10 horas do primeiro dia às 18 horas do último\n'
+                'taxa de inscrição                                                dia (horário oficial de Brasília/DF)\n'
+                '                                                                        10/10 a 4/11/2026\n'
+                'Período de solicitação de inscrições                     Das 10 horas do primeiro dia às 18 horas do último\n'
+                '                                                                 dia (horário oficial de Brasília/DF)\n'
+                'Data final para o pagamento da taxa de inscrição                             6/11/2026')
+        events = self.events(text)
+        self.assertEqual([(event['type'], event['value']) for event in events], [
+            ('registration_opening', '2026-10-10T10:00:00-03:00'),
+            ('registration_deadline', '2026-11-04T18:00:00-03:00')])
+        self.assertNotIn('isenção', events[0]['evidence'][0]['passage'])
+        for altered in (text.replace('10/10 a 4/11/2026', '30/10 a 4/10/2026'),
+                        text.replace('Atividade', 'Descrição'),
+                        text.replace('Período de solicitação de inscrições                     Das',
+                                     'Período de solicitação de inscrições com isenção        Das')):
+            self.assertEqual(self.events(altered), [])

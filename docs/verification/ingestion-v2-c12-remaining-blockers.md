@@ -1,5 +1,7 @@
 # C12 continuation: four CPU processing canaries
 
+**CGU update:** The isolated replay now reads the registration row on page 56 and reaches `registration_closed`. The description of the prior failure below is historical. TCE and other C12 cases remain unresolved.
+
 **Update:** ANPD issuer-summary admission now passes the isolated CPU replay. The results below describe the earlier failed run; CGU and TCE remain unresolved. C12 remains incomplete.
 
 Checked 8 November 2026 against the frozen decision time of 6 November 2026,

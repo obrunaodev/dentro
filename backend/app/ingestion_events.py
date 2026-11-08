@@ -44,6 +44,15 @@ def extract_official_events(document, roles, published_at=None):
                     event_scope, event_subjects = 'all', []
                 events.append({'type': name, 'value': value, 'scope': event_scope, 'subjects': event_subjects,
                                'published_at': published_at, 'effective_at': None, 'evidence': [citation]})
+        from .ingestion_schedule_table import schedule_registration_rows
+        for passage, start, end in schedule_registration_rows(page['text']):
+            citation = {'source_url': document['url'], 'page': page['page'], 'passage': passage,
+                'sha256': document['sha256'], 'text_sha256': hashlib.sha256(page['text'].encode()).hexdigest()}
+            if 'unit_key' in document:
+                citation['unit_key'] = document['unit_key']
+            for name, value in (('registration_opening', start), ('registration_deadline', end)):
+                events.append({'type': name, 'value': value, 'scope': 'unresolved' if restricted else 'all',
+                               'subjects': [], 'published_at': published_at, 'effective_at': None, 'evidence': [citation]})
     return events
 
 
