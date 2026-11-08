@@ -170,6 +170,8 @@ class InspectionAssertions:
         context = evidence_context(self.repo, claim['source_id'], claim['record_key'], claim['record_revision'], read_only=True)
         with transaction(self.repo) as db:
             require_authorization_claim_current(db, context, claim, now)
+        with transaction(self.repo) as db, self.assertRaises(RouteChanged):
+            require_authorization_claim_current(db, context, claim, now - timedelta(days=1))
         changed_inspection = {**evidence, 'reason': 'changed after claim lookup'}
         with self.repo.connection() as db:
             db.execute('UPDATE ingestion_inspection_evidence SET payload=? WHERE source_id=?',
