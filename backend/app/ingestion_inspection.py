@@ -120,6 +120,9 @@ def _inspection_bytes(context, permission, cached, requalification=None):
 
 def inspect_candidate_cpu(repo, job):
     """Read one acquired page in a fair, finite CPU turn and retain its decision evidence."""
+    if 'authorization_claim_backfill' in job.get('payload', {}):
+        from .ingestion_claim_backfill import backfill_claims
+        return backfill_claims(repo, job)
     try:
         return _inspect_candidate_cpu(repo, job)
     except ArchiveEvidenceUnavailable:
@@ -233,8 +236,9 @@ def _retain_result(repo, job, context, payload, result):
         if current is None or current['state'] != 'fetched' or json.loads(current['payload']) != {key: value for key, value in payload.items() if key not in ('text', 'headings', 'links', 'reason')}:
             raise RouteChanged('Inspection page changed before its result committed')
         if context['publisher']['kind'] == 'institution':
-            from .ingestion_authorization_quantity import authorization_quantities
+            from .ingestion_authorization_quantity import CLAIM_POLICY, authorization_quantities
             payload['authorization_quantities'] = authorization_quantities(result['text'])
+            payload['authorization_claim_policy'] = CLAIM_POLICY
             from .ingestion_authorization_claims import retain_authorization_claims
             retain_authorization_claims(db, context, payload)
         if not confirmed:

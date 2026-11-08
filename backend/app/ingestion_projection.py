@@ -20,13 +20,15 @@ from .job_queue import Acknowledged, JobQueue, verify_lease
 
 
 def dispatch_workspace_projections(repo, sources):
-    """Recover selected dirty or day-expired workspaces without fetching documents in the scheduler."""
+    """Recover dirty projections and bounded archive-only authorization claim work."""
     if not isinstance(sources, (set, list, tuple)):
         raise ValueError('Invalid workspace projection sources')
     sources = sorted({identifier(source) for source in sources})
     jobs = _dispatch_required_projections(repo)
     if not sources:
         return jobs
+    from .ingestion_claim_backfill import dispatch_claim_backfills
+    jobs.extend(dispatch_claim_backfills(repo, sources))
     policy = fact_policy(repo)
     day = datetime.now(BRAZIL).date().isoformat()
     for offset in range(0, len(sources), 500):

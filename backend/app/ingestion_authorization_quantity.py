@@ -5,6 +5,8 @@ import re
 from collectors.banks import normalized
 from .ingestion_authorization_reference import authorization_order_reference
 
+CLAIM_POLICY = 1
+
 
 def authorization_quantity(text, reference):
     """Return one cited quantity only when the passage identifies the same order and role."""

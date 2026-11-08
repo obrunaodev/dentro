@@ -216,7 +216,7 @@ def _finish_section_input(path, receipt):
 
 
 def _retain_html(repo, job, context, previous, output):
-    from .ingestion_authorization_quantity import authorization_quantities
+    from .ingestion_authorization_quantity import CLAIM_POLICY, authorization_quantities
     from .ingestion_lead_links import lead_projection, section_preview_content
     result = json.loads(output['output'])
     _, body = read_public_archive(previous['archive_key'], previous['sha256'], LIMIT)
@@ -231,15 +231,16 @@ def _retain_html(repo, job, context, previous, output):
         return _finish_lead_html(repo, job, context, previous, quantities,
             selected.get('reason', 'unique_opening_pdf_link_unconfirmed'))
     payload = {**previous, 'html_content': result['content'], 'lead_stage': 'pdf_pending',
-        'authorization_quantities': quantities,
+        'authorization_quantities': quantities, 'authorization_claim_policy': CLAIM_POLICY,
         'lead_pdf': {'proof_kind': PROOF_KIND, 'policy': POLICY, 'stage': 'pending', 'link': selected['link']}}
     return _checkpoint(repo, job, context, previous, payload, 'ingestion_inspection', 'awaiting_lead_pdf')
 
 
 def _finish_lead_html(repo, job, context, previous, quantities, reason):
     from .ingestion_authorization_claims import retain_authorization_claims
+    from .ingestion_authorization_quantity import CLAIM_POLICY
     from .ingestion_inspection import _acknowledge
-    payload = {**previous, 'authorization_quantities': quantities, 'reason': reason}
+    payload = {**previous, 'authorization_quantities': quantities, 'authorization_claim_policy': CLAIM_POLICY, 'reason': reason}
     with transaction(repo) as db:
         _require_current(db, job, context, previous)
         retain_authorization_claims(db, context, payload)

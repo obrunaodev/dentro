@@ -52,6 +52,11 @@ failure is retained; the historical comparison has not been changed.
    transaction that changes catalog state. A transaction guard for an individual
    claim is implemented and tested on SQLite and PostgreSQL, but catalog
    reconciliation does not call it yet.
+   A bounded archive-only backfill now queues CPU work for selected, already
+   inspected institution pages whose claim results are missing or use an older
+   claim parser policy. It preserves the inspection state, validates the current
+   source and original archive, and does not fetch the page again. Oversized
+   section context and unreadable archives remain unresolved.
 4. The actual archived CGU institution page was replayed through the scoped
    CPU inspection path with synthetic listing transport. The resulting claim
    identified order 5093/2026 and 60 positions. Tests also used a different
@@ -71,10 +76,8 @@ would schedule existing accepted pages for bounded fact refresh.
    confirmed edition, role scope and applicable publication dates. Do not sum
    partial editions unless their scopes and non-overlap are proved. Missing,
    conflicting, conditional or unsupported evidence must remain unresolved.
-   Add a bounded archive-only backfill for institution pages inspected before
-   the quantity parser existed; new inspections alone will not populate those
-   earlier claims. Verify that discovery actually reaches the relevant agency
-   pages for the selected locations.
+   Verify that discovery actually reaches the relevant agency pages for the
+   selected locations, and validate the backfill against a production copy.
 2. Before changing a catalog decision, pin and recheck every claim, reader,
    source, archived digest, owned resource generation, extraction policy,
    predecessor-page token and edition identity in the publication transaction.
@@ -113,6 +116,14 @@ OK
 
 Agency-page and original-PDF worker replay:
 Ran 1 test in 39.876s
+OK
+
+Archive-only claim backfill, SQLite:
+Ran 10 tests in 16.642s
+OK
+
+Archive-only claim backfill, isolated PostgreSQL:
+Ran 10 tests in 23.192s
 OK
 
 Earlier broad isolated regression run:

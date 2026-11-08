@@ -9,6 +9,7 @@ from .ingestion_employers import _indexed_employer
 from .ingestion_record_context import evidence_context, require_record_context
 from .ingestion_routes import RouteChanged
 from .ingestion_storage import encode, identifier, identity, transaction
+from .ingestion_authorization_quantity import CLAIM_POLICY
 
 
 def retain_authorization_claims(db, context, inspection):
@@ -19,11 +20,13 @@ def retain_authorization_claims(db, context, inspection):
     if employer is None:
         return
     claims = inspection.get('authorization_quantities', [])
-    if not isinstance(claims, list) or len(claims) > 32:
+    if not isinstance(claims, list) or len(claims) > 32 or inspection.get('authorization_claim_policy') != CLAIM_POLICY:
         raise ValueError('Invalid bounded authorization quantity claims')
     for claim in claims:
         db.execute('''INSERT INTO authorization_quantity_claims VALUES (?,?,?,?,?,?,?,?,?)
-            ON CONFLICT DO NOTHING''', (employer['id'], claim['reference'], context['source_id'],
+            ON CONFLICT(organization_id,reference,source_id,record_key,record_revision,inspection_sha256,passage_sha256)
+            DO UPDATE SET payload=excluded.payload,observed_at=excluded.observed_at
+            WHERE authorization_quantity_claims.payload<>excluded.payload''', (employer['id'], claim['reference'], context['source_id'],
             context['record_key'], context['record_revision'], inspection['sha256'], claim['passage_sha256'],
             encode(claim), time.time()))
 
@@ -72,6 +75,7 @@ def _current_claim(repo, row, organization):
                     or payload.get('reader_revision') != context['reader_revision']
                     or payload.get('definition_hash') != identity(context['definition'])
                     or payload.get('url') != context['record']['url'] or not current_inspection(payload)
+                    or payload.get('authorization_claim_policy') != CLAIM_POLICY
                     or claim not in payload.get('authorization_quantities', [])):
                 return None
         _, body = read_public_archive(payload['archive_key'], payload['sha256'], LIMIT)
@@ -115,5 +119,6 @@ def require_authorization_claim_current(db, context, claim, as_of):
     payload = json.loads(row['payload'])
     if (identity(payload) != claim['inspection_fingerprint'] or json.loads(row['quantity']) != claim['quantity']
             or payload.get('sha256') != claim['inspection_sha256'] or payload.get('url') != claim['source_url']
+            or payload.get('authorization_claim_policy') != CLAIM_POLICY
             or row['observed_at'] != claim['observed_at'] or claim['quantity'] not in payload.get('authorization_quantities', [])):
         raise RouteChanged('Authorization claim inspection changed')
