@@ -1,0 +1,152 @@
+{
+  "as_of": "2026-11-06T12:00:00-03:00",
+  "mode": "frozen_historical_api_capture_plus_isolated_ifmg_replay",
+  "api_capture_at": "2026-11-06T15:59:24.581063+00:00",
+  "api_capture_sha256": "48a27a9b31517e8a7501a4e4661b6e8f99b1c4de0ef3bf74c25010400c4b725d",
+  "cases": [
+    {
+      "id": "ifmg-1077-2026",
+      "last_successful_stage": "documents",
+      "last_completed_stage": "cpu_facts",
+      "blocked_at": "cpu_facts",
+      "transport_scope": "synthetic_registry_and_listing_original_official_pdf",
+      "decision": {
+        "evidence": [
+          {
+            "page": 2,
+            "passage": "2.1.      As inscrições serão realizadas exclusivamente via Internet, no período previsto de 13/10/2026 até\n13/11/2026, até às 18h00, no horário de Brasília, conforme Cronograma - Anexo I. Após esse período, o sistema\nautomaticamente não aceitará novas inscrições.",
+            "sha256": "4d731798abbe4dcbc25520921a3487f4bf41f33780225ac43ec3e108e77876ef",
+            "source_url": "https://concursos.ifmg.edu.br/arquivo.php?file=edital%2F1%2F168%2Ff65de44d22c3714d38b44ab17d8aa3c2.pdf",
+            "text_sha256": "c1a675f78bf6e19789d79408df5b22cbd3924ca842fb32286fa8e9a734665ba4",
+            "unit_key": "whole"
+          },
+          {
+            "page": 2,
+            "passage": "2.1.      As inscrições serão realizadas exclusivamente via Internet, no período previsto de 13/10/2026 até\n13/11/2026, até às 18h00, no horário de Brasília, conforme Cronograma - Anexo I. Após esse período, o sistema\nautomaticamente não aceitará novas inscrições.",
+            "sha256": "4d731798abbe4dcbc25520921a3487f4bf41f33780225ac43ec3e108e77876ef",
+            "source_url": "https://concursos.ifmg.edu.br/arquivo.php?file=edital%2F1%2F168%2Ff65de44d22c3714d38b44ab17d8aa3c2.pdf",
+            "text_sha256": "c1a675f78bf6e19789d79408df5b22cbd3924ca842fb32286fa8e9a734665ba4",
+            "unit_key": "whole"
+          }
+        ],
+        "inclusion": "preliminary",
+        "profile_analysis_allowed": false,
+        "reason": "conflicting_official_events",
+        "role_ids": [],
+        "stage": "unknown",
+        "unknown_fields": []
+      },
+      "roles": [],
+      "events": [
+        {
+          "type": "registration_opening",
+          "value": "2026-10-13T00:00:00-03:00",
+          "scope": "unresolved"
+        },
+        {
+          "type": "registration_deadline",
+          "value": "2026-11-13T23:59:59-03:00",
+          "scope": "unresolved"
+        },
+        {
+          "type": "registration_deadline",
+          "value": "2026-10-13T18:00:00-03:00",
+          "scope": "all"
+        }
+      ],
+      "accepted_pages": 116,
+      "active": false,
+      "api_checked": true,
+      "stage": null,
+      "registration_closes_at": null
+    },
+    {
+      "id": "bcb-authorization-2026",
+      "active": true,
+      "last_successful_stage": "authenticated_api",
+      "api_checked": true,
+      "captured_api_ids": [
+        "auto-5e21a6ba4161250552b828d4"
+      ],
+      "missing_metadata": [
+        "role_status_not_captured_by_the_earlier_api_audit"
+      ],
+      "stage": "authorized"
+    },
+    {
+      "id": "anpd-authorization-2026",
+      "active": true,
+      "last_successful_stage": "authenticated_api",
+      "api_checked": true,
+      "captured_api_ids": [
+        "auto-d7549747e2690595113fef5f"
+      ],
+      "missing_metadata": [
+        "role_status_not_captured_by_the_earlier_api_audit"
+      ],
+      "stage": "authorized"
+    },
+    {
+      "id": "cgu-2026",
+      "active": false,
+      "last_successful_stage": "discovery",
+      "api_checked": true,
+      "captured_api_ids": [],
+      "missing_metadata": []
+    },
+    {
+      "id": "almg-1-2022",
+      "active": false,
+      "last_successful_stage": "source",
+      "api_checked": true,
+      "captured_api_ids": [],
+      "missing_metadata": []
+    },
+    {
+      "id": "trf6-1-2024",
+      "active": false,
+      "last_successful_stage": "source",
+      "api_checked": true,
+      "captured_api_ids": [],
+      "missing_metadata": []
+    },
+    {
+      "id": "emater-1-2026",
+      "active": false,
+      "last_successful_stage": "source",
+      "api_checked": true,
+      "captured_api_ids": [],
+      "missing_metadata": []
+    },
+    {
+      "id": "cefet-754-2026",
+      "active": false,
+      "last_successful_stage": "discovery",
+      "api_checked": true,
+      "captured_api_ids": [],
+      "missing_metadata": []
+    },
+    {
+      "id": "tce-mg-1-2025",
+      "active": false,
+      "last_successful_stage": "source",
+      "api_checked": true,
+      "captured_api_ids": [],
+      "missing_metadata": []
+    },
+    {
+      "id": "auto-35ac2f8091d15629028e43e9",
+      "active": true,
+      "stage": "authorized",
+      "last_successful_stage": "authenticated_api",
+      "classification": "outside_the_nine_case_sample"
+    },
+    {
+      "id": "auto-fad933a23687b5d8310048e9",
+      "active": true,
+      "stage": "authorized",
+      "last_successful_stage": "authenticated_api",
+      "classification": "outside_the_nine_case_sample"
+    }
+  ]
+}

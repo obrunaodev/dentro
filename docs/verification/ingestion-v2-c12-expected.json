@@ -1,0 +1,218 @@
+{
+  "as_of": "2026-11-06T12:00:00-03:00",
+  "scope": "Selected federal/MG/Belo Horizonte sources; independent bounded official sample, not nationwide census",
+  "cases": [
+    {
+      "id": "ifmg-1077-2026",
+      "name": "IFMG — Edital 1077/2026",
+      "disposition": "active",
+      "required": {
+        "stage": "registration_open",
+        "registration_closes_at": "2026-11-13T18:00:00-03:00"
+      },
+      "missing_metadata": [],
+      "evidence": [
+        {
+          "official_urls": [
+            "https://portal.concursos.ifmg.edu.br/edital/ver/168",
+            "https://www.in.gov.br/web/dou/-/edital-n-1.077-de-6-de-outubro-de-2026-737184646"
+          ],
+          "artifact": "docs/verification/ingestion-v2-phase-four-ifmg-pdf.json",
+          "artifact_sha256": "3add8ca20741832ada0de6e28bcfd067dafdb6016dfb268697f7b97b5a69a120",
+          "basis": "Official current portal: registration 13 October through 13 November 2026; computing teaching specialties at MG campuses. Opening PDF first page cites the statutory framework; five-page inspection is a preview, not a complete reading.",
+          "kind": "retained_capture"
+        },
+        {
+          "official_urls": [
+            "https://concursos.ifmg.edu.br/arquivo.php?file=edital%2F1%2F168%2Ff65de44d22c3714d38b44ab17d8aa3c2.pdf"
+          ],
+          "artifact": "backend/tests/fixtures/ifmg-1077-2026.pdf.gz",
+          "artifact_sha256": "f0c5ec9878c5af7c52d6152d37a73e624f76c28b0cf5047b89dc950da441f493",
+          "source_sha256": "4d731798abbe4dcbc25520921a3487f4bf41f33780225ac43ec3e108e77876ef",
+          "kind": "original_official_pdf",
+          "basis": "Original edital: registration 13 October–13 November 2026, closing at 18:00 Brasília time; page 9 explicitly lists computing specialties and MG campuses.",
+          "page_references": {
+            "identity": 1,
+            "statutory_framework": 1,
+            "registration": 2,
+            "it_vacancy_rows": 9
+          }
+        }
+      ]
+    },
+    {
+      "id": "bcb-authorization-2026",
+      "name": "Banco Central — Portaria MGI 5508/2026",
+      "disposition": "active",
+      "required": {
+        "stage": "authorized",
+        "role_status": "unconfirmed"
+      },
+      "missing_metadata": [
+        "confirmed_it_roles",
+        "employment_regime",
+        "work_locations"
+      ],
+      "evidence": [
+        {
+          "official_urls": [
+            "https://www.gov.br/gestao/pt-br/assuntos/editoria-defeso-eleitoral/publicadas-portarias-que-autorizam-concurso-na-receita-federal-e-no-banco-central"
+          ],
+          "artifact": "backend/tests/fixtures/lifecycle_bacen_authorization.json",
+          "artifact_sha256": "6769c2724389823f72f2732aba047847992ba7d74a064f127b151387bd0ff5bc",
+          "basis": "MGI confirms July 2026 authorization; this audit does not infer IT specialties or work locations.",
+          "kind": "retained_capture"
+        }
+      ]
+    },
+    {
+      "id": "anpd-authorization-2026",
+      "name": "ANPD — Portaria MGI 5092/2026",
+      "disposition": "active",
+      "required": {
+        "stage": "authorized",
+        "role_status": "unconfirmed"
+      },
+      "missing_metadata": [
+        "confirmed_it_roles",
+        "employment_regime",
+        "work_locations"
+      ],
+      "evidence": [
+        {
+          "official_urls": [
+            "https://www.gov.br/anpd/pt-br/assuntos/noticias/primeiro-concurso-publico-para-carreira-propria-da-anpd-e-autorizado"
+          ],
+          "artifact": "backend/tests/fixtures/anpd-authorization-2026.html.gz",
+          "artifact_sha256": "afceb9efee639c4884c09e67ce0708969aa42b24b3531d88fdb287cecba2bdbb",
+          "source_sha256": "03968641653fec467a4543deff5b1076d208b6d07ef4954253b48e3f03b014e7",
+          "kind": "retained_official_article",
+          "basis": "Official ANPD article published and modified 24 June 2026; it cites Portaria MGI 5.092/2026 and does not confirm IT specialties.",
+          "captured_at": "2026-11-08",
+          "publication_date": "2026-06-24"
+        }
+      ]
+    },
+    {
+      "id": "cgu-2026",
+      "name": "CGU — Edital 1/2026",
+      "disposition": "excluded",
+      "required": {},
+      "missing_metadata": [],
+      "evidence": [
+        {
+          "official_urls": [
+            "https://www.gov.br/cgu/pt-br/acesso-a-informacao/concursos",
+            "https://www.cebraspe.org.br/cgu-divulga-edital-para-cargos-de-auditor-federal-de-financas-e-controle/"
+          ],
+          "artifact": "docs/verification/ingestion-v2-cgu-opening-canary.json",
+          "artifact_sha256": "aeec07c7a48b114637977ce72a04d16357786b2f9aa5e64064c3129d5b0cc451",
+          "basis": "Both institution and organizer state registration ends 4 November 2026. A later explicit reopening would need separate evidence.",
+          "kind": "retained_capture"
+        }
+      ]
+    },
+    {
+      "id": "almg-1-2022",
+      "name": "ALMG — Edital 1/2022",
+      "disposition": "excluded",
+      "required": {},
+      "missing_metadata": [],
+      "evidence": [
+        {
+          "official_urls": [
+            "https://diariolegislativo.almg.gov.br/2024/L20240604.pdf"
+          ],
+          "artifact": "docs/verification/ingestion-v2-c12-almg-homologation.json",
+          "artifact_sha256": "1b8905417e31f5e669366e804ce2feb1d06b8c0de38bbbbe1623dea5ddea91a7",
+          "source_sha256": "0a4a42c665fcc5e1f780859c94a298aacdd5fd784697155d2d9326c5cdf1dc88",
+          "kind": "official_operative_excerpt",
+          "basis": "Page 6: explicit homologation of the computing specialties, codes 204 and 205, governed by Edital 1/2022."
+        }
+      ]
+    },
+    {
+      "id": "trf6-1-2024",
+      "name": "TRF6 — first staff concurso",
+      "disposition": "excluded",
+      "required": {},
+      "missing_metadata": [],
+      "evidence": [
+        {
+          "official_urls": [
+            "https://portal.trf6.jus.br/concursos-2/concursos-servidores/",
+            "https://portal.trf6.jus.br/concursos-2/concursos-servidores/editaisedocumentos/"
+          ],
+          "artifact": "docs/verification/ingestion-v2-trf6-canary.json",
+          "artifact_sha256": "ea62c79f7b6efaaf82825246e51101cf78e4f97e2ba3247dc4f4b39b72d68578",
+          "basis": "Official document inventory lists Edital 14, dated 30 July 2025, as homologation. Later locality choices and appointments are not new openings.",
+          "kind": "retained_capture"
+        }
+      ]
+    },
+    {
+      "id": "emater-1-2026",
+      "name": "EMATER-MG — Edital 1/2026",
+      "disposition": "excluded",
+      "required": {},
+      "missing_metadata": [],
+      "evidence": [
+        {
+          "official_urls": [
+            "https://fundep.selecao.net.br/informacoes/71",
+            "https://www.mg.gov.br/agricultura/noticias/emater-mg-esta-com-inscricoes-abertas-para-concurso-com-120-vagas"
+          ],
+          "artifact": "backend/tests/fixtures/lifecycle_emater_registration.json",
+          "artifact_sha256": "6ca5aab740158e34adef92fbec4fdb0aaf44f980ba0587d1c49e558ae55fef43",
+          "basis": "Institution and organizer give 30 October 2026 as registration closing date. Organizer Em andamento does not mean registration remains open.",
+          "kind": "retained_capture"
+        }
+      ]
+    },
+    {
+      "id": "cefet-754-2026",
+      "name": "CEFET-MG — DOU Edital 754/2026",
+      "disposition": "unresolved",
+      "required": {},
+      "missing_metadata": [
+        "selection_type",
+        "roles",
+        "regime",
+        "registration_dates"
+      ],
+      "evidence": [
+        {
+          "official_urls": [
+            "https://www.in.gov.br/web/dou/-/edital-n-754-de-26-de-outubro-de-2026-740981816"
+          ],
+          "artifact": "docs/verification/ingestion-v2-phase-four-comparison.json",
+          "artifact_sha256": "4a1c2ca456e6455660a77e96a42cd18dfd15a4d50bd83f1de5fee02a99d72492",
+          "basis": "Persisted DOU metadata only. Do not add an active item before checking selection type, roles and dates. Historical 02/2024 final-act handling was tested in phase two, not live-certified here.",
+          "kind": "audit_summary"
+        }
+      ]
+    },
+    {
+      "id": "tce-mg-1-2025",
+      "name": "TCE-MG — Edital 1/2025",
+      "disposition": "excluded",
+      "required": {},
+      "missing_metadata": [],
+      "evidence": [
+        {
+          "official_urls": [
+            "https://www.cebraspe.org.br/concursos/tce_mg_25",
+            "https://doc.tce.mg.gov.br/Home/ViewDiario/2025_09_09_Diario.pdf",
+            "https://cdn.cebraspe.org.br/concursos/tce_mg_25/arquivos/D66F2734C9E669CAEB797BCE1463C0A6EC6947F4901DF680CFA361C4CE991174.pdf"
+          ],
+          "artifact": "docs/verification/ingestion-v2-c09-tce-homologation.json",
+          "artifact_sha256": "7c052959b8eb21da733f21e92d9ce9e4b75753522330a78b714535ad379c17a4",
+          "basis": "Retained official homologation order for this edition; verified by the C09 replay.",
+          "kind": "retained_capture",
+          "source_sha256": "321917e073afebbed0d2ac767a5c5e180a86beff961dd013f335813e5b962373"
+        }
+      ]
+    }
+  ],
+  "closed_world": false
+}

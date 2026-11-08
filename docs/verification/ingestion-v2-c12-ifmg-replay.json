@@ -1,0 +1,57 @@
+{
+  "id": "ifmg-1077-2026",
+  "as_of": "2026-11-06T12:00:00-03:00",
+  "last_successful_stage": "documents",
+  "last_completed_stage": "cpu_facts",
+  "blocked_at": "cpu_facts",
+  "transport_scope": "synthetic_registry_and_listing_original_official_pdf",
+  "decision": {
+    "evidence": [
+      {
+        "page": 2,
+        "passage": "2.1.      As inscrições serão realizadas exclusivamente via Internet, no período previsto de 13/10/2026 até\n13/11/2026, até às 18h00, no horário de Brasília, conforme Cronograma - Anexo I. Após esse período, o sistema\nautomaticamente não aceitará novas inscrições.",
+        "sha256": "4d731798abbe4dcbc25520921a3487f4bf41f33780225ac43ec3e108e77876ef",
+        "source_url": "https://concursos.ifmg.edu.br/arquivo.php?file=edital%2F1%2F168%2Ff65de44d22c3714d38b44ab17d8aa3c2.pdf",
+        "text_sha256": "c1a675f78bf6e19789d79408df5b22cbd3924ca842fb32286fa8e9a734665ba4",
+        "unit_key": "whole"
+      },
+      {
+        "page": 2,
+        "passage": "2.1.      As inscrições serão realizadas exclusivamente via Internet, no período previsto de 13/10/2026 até\n13/11/2026, até às 18h00, no horário de Brasília, conforme Cronograma - Anexo I. Após esse período, o sistema\nautomaticamente não aceitará novas inscrições.",
+        "sha256": "4d731798abbe4dcbc25520921a3487f4bf41f33780225ac43ec3e108e77876ef",
+        "source_url": "https://concursos.ifmg.edu.br/arquivo.php?file=edital%2F1%2F168%2Ff65de44d22c3714d38b44ab17d8aa3c2.pdf",
+        "text_sha256": "c1a675f78bf6e19789d79408df5b22cbd3924ca842fb32286fa8e9a734665ba4",
+        "unit_key": "whole"
+      }
+    ],
+    "inclusion": "preliminary",
+    "profile_analysis_allowed": false,
+    "reason": "conflicting_official_events",
+    "role_ids": [],
+    "stage": "unknown",
+    "unknown_fields": []
+  },
+  "roles": [],
+  "events": [
+    {
+      "type": "registration_opening",
+      "value": "2026-10-13T00:00:00-03:00",
+      "scope": "unresolved"
+    },
+    {
+      "type": "registration_deadline",
+      "value": "2026-11-13T23:59:59-03:00",
+      "scope": "unresolved"
+    },
+    {
+      "type": "registration_deadline",
+      "value": "2026-10-13T18:00:00-03:00",
+      "scope": "all"
+    }
+  ],
+  "accepted_pages": 116,
+  "active": false,
+  "api_checked": true,
+  "stage": null,
+  "registration_closes_at": null
+}

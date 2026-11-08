@@ -1,0 +1,10 @@
+{
+  "url": "https://diariolegislativo.almg.gov.br/2024/L20240604.pdf",
+  "source_sha256": "0a4a42c665fcc5e1f780859c94a298aacdd5fd784697155d2d9326c5cdf1dc88",
+  "source_bytes": 379125,
+  "page": 6,
+  "passage": "Assembleia Legislativa do Estado de Minas Gerais comunica que a Mesa Diretora, em reunião realizada em 3/6/2024, homologou os\nresultados finais, publicados no Diário do Legislativo de 15/5/2024, dos certames para provimento nos cargos efetivos vagos de\nAnalista Legislativo, nas especialidades de Analista de Sistemas – Área de Seleção I – Desenvolvimento de Sistemas – Cód. 204,\nAnalista de Sistemas – Área de Seleção II – Administração de Rede e Suporte Técnico – Cód. 205, Arquiteto – Cód. 206, Arquivista –\nCód. 207, Bibliotecário – Cód. 209, Consultor Administrativo – Cód. 210, Engenheiro de Telecomunicações – Cód. 222, Engenheiro\nEletricista – Cód. 223, Engenheiro Mecânico – Cód. 224, Jornalista – Área de Seleção I – Assessoria de Imprensa e Produção de\nMultimídia – Cód. 225 e Relações Públicas – Cód. 232, realizados nos termos do Edital nº 1/2022.",
+  "passage_sha256": "e1a2c2d1bf19594d16f826295a8f41f7a7b09b652d4edb0ecb57169ffe91d1ec",
+  "method": "pdftotext -layout -f 6 -l 6",
+  "captured_at": "2026-11-08"
+}
