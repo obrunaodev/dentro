@@ -456,6 +456,17 @@ class AdmissionAssertions:
         self.assertEqual(links[0]['quantity_comparison'], {'state': 'equal', 'authorized': 17, 'allocated': 17})
         self.assertFalse(links[0]['allocation_complete'])
         self.assertNotIn('allocation_complete', json.loads(self.workspace(authorization)['payload']))
+        claim = {'organization_id': workspace['institution_id'],
+                 'quantity': {'reference': '9/2026', 'total': 17, 'role': 'analista de sistemas'}}
+        with transaction(self.repo) as db:
+            matched = retain_authorization_links(db, workspace, document, [claim])
+        self.assertEqual(matched[0]['institution_claims'], [claim])
+        self.assertEqual(matched[0]['quantity_comparison']['state'], 'equal')
+        conflicting = {**claim, 'quantity': {**claim['quantity'], 'total': 18}}
+        with transaction(self.repo) as db:
+            matched = retain_authorization_links(db, workspace, document, [claim, conflicting])
+        self.assertEqual(matched[0]['quantity_comparison']['reason'], 'conflicting_authorization_claims')
+        self.assertFalse(matched[0]['allocation_complete'])
         document['allocation_tables'][0]['document_sha256'] = 'b' * 64
         with transaction(self.repo) as db, self.assertRaises(ValueError):
             retain_authorization_links(db, workspace, document)

@@ -170,6 +170,36 @@ class InspectionAssertions:
         context = evidence_context(self.repo, claim['source_id'], claim['record_key'], claim['record_revision'], read_only=True)
         with transaction(self.repo) as db:
             require_authorization_claim_current(db, context, claim, now)
+        from app.document_quality import POLICY_VERSION
+        from app.ingestion_authorization_projection import authorization_claim_snapshot
+        from app.ingestion_storage import encode
+        workspace = {'id': 'allocation-edition', 'kind': 'edition', 'identity_state': 'confirmed',
+                     'institution_id': organization, 'notice_id': '1/2026'}
+        document = {'url': 'https://publisher.example.org/official.pdf', 'sha256': 'a' * 64, 'media_type': 'application/pdf'}
+        page = {'page': 1, 'text': 'Edital 1/2026. Concurso publico autorizado pela Portaria 5093/2026.'}
+        with transaction(self.repo) as db:
+            db.execute('INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES (?,?,?,?)',
+                       ('allocation-auth', 'authorization:fixture', '{}', 0))
+            db.execute('INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES (?,?,?,?)',
+                       (workspace['id'], 'edition:fixture', encode(workspace), 0))
+            db.execute('INSERT INTO workspace_authorizations VALUES (?,?,?,?)',
+                       ('authorization:fixture', 'allocation-auth', organization, encode({'reference': '5093/2026'})))
+            db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
+                       ('a' * 64, 1, 'native', POLICY_VERSION, encode(page), encode({'accepted': True}), 0))
+        inputs = [{'fact_document': document, 'unit_key': 'whole', 'fact_dependencies': [{'page': 1, 'stage': 'native'}]}]
+        snapshots = authorization_claim_snapshot(self.repo, workspace, inputs, now)
+        self.assertEqual(len(snapshots), 1)
+        self.assertEqual(snapshots[0]['claim']['quantity']['total'], 60)
+        with transaction(self.repo) as db:
+            require_authorization_claim_current(db, snapshots[0]['context'], snapshots[0]['claim'], now)
+            from app.ingestion_authorizations import retain_authorization_links
+            table = {'source_url': document['url'], 'document_sha256': document['sha256'], 'total': 60,
+                     'rows': [{'row': 1, 'role': 'Cargo 1: Auditor Federal de Finanças e Controle (AFFC)', 'count': 60}]}
+            links = retain_authorization_links(db, workspace,
+                {**document, 'pages': [{**page, 'validation': {'accepted': True}}], 'allocation_tables': [table]},
+                [snapshot['claim'] for snapshot in snapshots])
+            self.assertEqual(links[0]['quantity_comparison'], {'state': 'equal', 'authorized': 60, 'allocated': 60})
+            self.assertFalse(links[0]['allocation_complete'])
         with transaction(self.repo) as db, self.assertRaises(RouteChanged):
             require_authorization_claim_current(db, context, claim, now - timedelta(days=1))
         changed_inspection = {**evidence, 'reason': 'changed after claim lookup'}

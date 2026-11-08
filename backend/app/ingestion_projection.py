@@ -114,6 +114,8 @@ def project_workspace(repo, job, now=None):
     policy = fact_policy(repo)
     facts, inputs, blocked = _workspace_facts(repo, workspace, policy['version'])
     roles, events = _merged_facts(facts)
+    from .ingestion_authorization_projection import authorization_claim_snapshot
+    claims = authorization_claim_snapshot(repo, payload, inputs, clock)
     decision = currentness(payload, roles, events, complete_roles=False, now=clock)
     previous_terminal = payload.get('catalog_decision', {}).get('stage') in ('registration_closed', 'finalized', 'cancelled', 'suspended')
     reopening = any(event['type'] == 'reopening' for event in events)
@@ -128,7 +130,7 @@ def project_workspace(repo, job, now=None):
     elif not employer_current:
         decision = {'inclusion': 'preliminary', 'stage': 'unknown', 'reason': 'employing_institution_evidence_unavailable',
             'unknown_fields': ['verified_employing_institution'], 'role_ids': [], 'evidence': [], 'profile_analysis_allowed': False}
-    return _apply_projection(repo, job, row['payload'], request['desired_generation'], context, inputs, roles, events, decision, clock, policy, employer_current)
+    return _apply_projection(repo, job, row['payload'], request['desired_generation'], context, inputs, roles, events, decision, clock, policy, employer_current, claims)
 
 
 def _workspace_facts(repo, workspace, policy_version):
@@ -211,7 +213,7 @@ def _merged_facts(facts):
     return apply_document_frameworks(merged, facts), resolve_role_scopes(list(events.values()), list(scope_roles.values()))
 
 
-def _apply_projection(repo, job, previous, generation, context, inputs, roles, events, decision, clock, policy, employer_current):
+def _apply_projection(repo, job, previous, generation, context, inputs, roles, events, decision, clock, policy, employer_current, claims):
     workspace = job['payload']['workspace_id']
     # Keep evidence fencing, suppression, publication readiness and acknowledgement in one transaction.
     with transaction(repo) as db:
@@ -220,6 +222,10 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
         lock_admission_pool(db)
         if context is not None:
             require_record_context(db, context)
+        from .ingestion_authorization_claims import require_authorization_claim_current
+        for snapshot in claims:
+            guard_routes(db, 'ingestion_project', {'source_id': snapshot['claim']['source_id'], '_ingestion_fence': snapshot['fence']})
+            require_authorization_claim_current(db, snapshot['context'], snapshot['claim'], clock)
         if employer_evidence_current(db, json.loads(previous)) != employer_current:
             raise RouteChanged('Employing institution authority changed before catalog application')
         for row in inputs:
@@ -249,7 +255,7 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
         item = json.loads(payload)
         if context is not None and employer_current:
             from .ingestion_authorization_projection import reconcile_owned_authorizations, request_authorization_readmission
-            reconcile_owned_authorizations(db, item, inputs)
+            reconcile_owned_authorizations(db, item, inputs, [snapshot['claim'] for snapshot in claims])
             request_authorization_readmission(db, repo, item, context)
         item.update(catalog_decision=decision, facts={'roles': roles, 'events': events, 'complete_roles': False},
                     profile_analysis_allowed=decision['profile_analysis_allowed'])

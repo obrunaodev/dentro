@@ -195,7 +195,7 @@ class FactRefreshAssertions:
             metadata['units']['whole']['published_at'] = None
             db.execute('UPDATE workspace_documents SET metadata=?', (json.dumps(metadata),))
         with self.assertRaisesRegex(RouteChanged, 'Publication context changed'):
-            _apply_projection(self.repo, job, previous, generation, context, inputs, roles, events, decision, clock, policy, True)
+            _apply_projection(self.repo, job, previous, generation, context, inputs, roles, events, decision, clock, policy, True, [])
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()[0], previous)
         self.assertEqual(len(dispatch_fact_refreshes(self.repo, {self.source})), 1)

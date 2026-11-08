@@ -9,12 +9,16 @@ from .ingestion_authorization_reference import authorization_order_reference
 from .notice_details import canonical_notice_id, notice_identifier
 
 
-def retain_authorization_links(db, workspace, document):
-    """Reconcile cited allocations before domain locks in an already permission-fenced transaction."""
+def retain_authorization_links(db, workspace, document, claims=()):
+    """Retain links after the caller has fenced the owned document and every supplied claim."""
     if (not isinstance(workspace, dict) or not isinstance(document, dict) or workspace.get('kind') != 'edition'
             or not public_url(document.get('url')) or not isinstance(document.get('pages'), list)
-            or not 1 <= len(document['pages']) <= 8):
+            or not 1 <= len(document['pages']) <= 8 or not isinstance(claims, (list, tuple)) or len(claims) > 8):
         raise ValueError('Invalid bounded authorization allocation evidence')
+    if any(not isinstance(claim, dict) or not isinstance(claim.get('quantity'), dict)
+           or not isinstance(claim['quantity'].get('reference'), str) or not isinstance(claim.get('organization_id'), str)
+           for claim in claims):
+        raise ValueError('Invalid institution authorization claims')
     if workspace.get('identity_state') != 'confirmed' or workspace.get('institution_id') is None:
         return []
     if _document_notice(workspace, document) != canonical_notice_id(workspace['notice_id']):
@@ -45,10 +49,20 @@ def retain_authorization_links(db, workspace, document):
         proof = {'method': 'explicit_official_authorization_reference', 'citations': matches,
                  'allocation_complete': any(passage['allocation_complete'] for passage in matches),
                  **({'opening_vacancy_tables': tables} if tables else {})}
-        if isinstance(authorization.get('quantity'), dict) and tables:
+        matched_claims = [claim for claim in claims if claim['quantity']['reference'] == reference
+                          and claim['organization_id'] == workspace['institution_id']]
+        quantities = [claim['quantity'] for claim in matched_claims]
+        if isinstance(authorization.get('quantity'), dict):
+            quantities.append(authorization['quantity'])
+        if matched_claims:
+            proof['institution_claims'] = matched_claims
+        if quantities and tables:
             from .ingestion_allocation_comparison import compare_vacancy_quantities
             # This diagnostic does not establish currentness or authorize suppression.
-            proof['quantity_comparison'] = compare_vacancy_quantities(authorization['quantity'], tables)
+            valid = all(isinstance(value.get('role'), str) and type(value.get('total')) is int for value in quantities)
+            scopes = {(value['role'], value['total']) for value in quantities} if valid else set()
+            proof['quantity_comparison'] = (compare_vacancy_quantities(quantities[0], tables) if len(scopes) == 1 else
+                                             {'state': 'unresolved', 'reason': 'conflicting_authorization_claims'})
         db.execute('''INSERT INTO authorization_editions VALUES (?,?,?,?) ON CONFLICT(authorization_id,workspace_id,scope_key)
             DO UPDATE SET payload=excluded.payload''', (row['id'], workspace['id'], scope, encode(proof)))
         if proof['allocation_complete']:
