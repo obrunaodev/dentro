@@ -247,6 +247,10 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
             db.execute("UPDATE worker_jobs SET state='queued',attempts=0,available_at=?,lease_token=NULL,lease_until=NULL WHERE id=?", (int(time.time()), job['id']))
             return Acknowledged('projection_continued')
         item = json.loads(payload)
+        if context is not None and employer_current:
+            from .ingestion_authorization_projection import reconcile_owned_authorizations, request_authorization_readmission
+            reconcile_owned_authorizations(db, item, inputs)
+            request_authorization_readmission(db, repo, item, context)
         item.update(catalog_decision=decision, facts={'roles': roles, 'events': events, 'complete_roles': False},
                     profile_analysis_allowed=decision['profile_analysis_allowed'])
         item['eligibility'] = {'status': decision['inclusion'], 'reason': decision['reason'], 'unknown_fields': decision['unknown_fields']}

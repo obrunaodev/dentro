@@ -138,6 +138,16 @@ class IngestionLifecycleTest(unittest.TestCase):
             result = currentness(self.workspace, [self.role], [closed, extra], complete_roles=False, now=self.clock)
             self.assertEqual(result['inclusion'], 'excluded')
 
+    def test_scoped_reopening_restores_only_its_role(self):
+        other = {**self.role, 'id': 'other-it'}
+        closed = self.event('registration_deadline', '2026-10-15', published_at='2026-10-10')
+        reopened = self.event('reopening', scope='roles', subjects=['role-it'], published_at='2026-11-01')
+        schedule = [{**event, 'published_at': '2026-11-01'}
+                    for event in self.schedule(scope='roles', subjects=['role-it'])]
+        result = self.decide([closed, reopened, *schedule], roles=[self.role, other])
+        self.assertEqual(result['inclusion'], 'active')
+        self.assertEqual(result['role_ids'], ['role-it'])
+
     def test_malformed_events_cannot_become_confirmed_facts(self):
         for event in (self.event('finalized', evidence=[]), self.event('registration_deadline'),
                       self.event('registration_deadline', 'not-a-date'), self.event('registration_deadline', '2026-11-04T12:00:00')):

@@ -102,9 +102,8 @@ def admission_decision(context):
 
 
 def _authorization_reference(text):
-    references = {f'{int(number)}/{year}' for number, year in re.findall(
-        r'\bportaria\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', text)}
-    return next(iter(references)) if len(references) == 1 else None
+    from .ingestion_authorization_reference import authorization_order_reference
+    return authorization_order_reference(text)
 
 
 def admit_record(repo, job):

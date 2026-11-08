@@ -5,6 +5,7 @@ import re
 
 from collectors.banks import normalized, public_url
 from .ingestion_storage import encode, identity, lock_admission_pool, lock_workspace_plan, workspace_plan
+from .ingestion_authorization_reference import authorization_order_reference
 from .notice_details import canonical_notice_id, notice_identifier
 
 
@@ -16,7 +17,7 @@ def retain_authorization_links(db, workspace, document):
         raise ValueError('Invalid bounded authorization allocation evidence')
     if workspace.get('identity_state') != 'confirmed' or workspace.get('institution_id') is None:
         return []
-    if canonical_notice_id(notice_identifier(document)) != canonical_notice_id(workspace['notice_id']):
+    if _document_notice(workspace, document) != canonical_notice_id(workspace['notice_id']):
         return []
     references = _allocation_passages(document)
     rows = db.execute('SELECT * FROM workspace_authorizations WHERE institution_id=? ORDER BY id',
@@ -45,6 +46,22 @@ def retain_authorization_links(db, workspace, document):
     return links
 
 
+def _document_notice(workspace, document):
+    notice = canonical_notice_id(notice_identifier(document))
+    if notice is not None:
+        return notice
+    # Dashed agency-specific headers require the existing operative-issuer proof.
+    issuer = workspace.get('institution')
+    if not isinstance(issuer, str) or not issuer.strip():
+        return None
+    from .ingestion_opening_header import opening_preview_identity
+    first = document['pages'][:1]
+    if not first or first[0].get('page') != 1:
+        return None
+    parsed = opening_preview_identity(first, issuer)
+    return canonical_notice_id(parsed['notice_id']) if parsed['state'] == 'verified' else None
+
+
 def _allocation_passages(document):
     passages = []
     for page in document['pages']:
@@ -52,10 +69,13 @@ def _allocation_passages(document):
                 or page['page'] < 1 or page.get('validation', {}).get('accepted') is not True):
             raise ValueError('Authorization references require accepted page evidence')
         for paragraph in re.split(r'\n\s*\n', page['text']):
-            text = normalized(paragraph)
-            for match in re.finditer(r'\bautorizad[oa]\b.{0,100}\bportaria\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', text):
+            text = ' '.join(normalized(paragraph).split())
+            for match in re.finditer(r'\b(?:autorizad[oa]|autorizacao)\b.{0,100}?\bportaria\s+', text):
+                reference = authorization_order_reference(text[match.start():])
+                if reference is None:
+                    continue
                 # A bare mention or statutory citation cannot allocate the authorization.
-                passages.append({'reference': f'{int(match[1])}/{match[2]}', 'source_url': document['url'],
+                passages.append({'reference': reference, 'source_url': document['url'],
                     'page': page['page'], 'passage': paragraph, 'text_sha256': hashlib.sha256(page['text'].encode()).hexdigest(),
                     'allocation_complete': _complete_reference(text)})
     return passages
