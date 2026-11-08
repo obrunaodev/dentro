@@ -142,7 +142,7 @@ def _page_facts(document, page, reference, states, published, unit, municipaliti
         events = extract_html_events({**document, 'unit_key': unit}, page['text'], page['_html_locator'],
                                      published, page['_html_limited_scope'], page['_html_foreign_act'])
         return {'digest': document['sha256'], 'unit_key': unit, 'roles': [], 'events': events,
-                'table_issues': [], 'opening_notice': False, 'employment_frameworks': [], 'content_kind': 'html'}
+                'table_issues': [], 'allocation_tables': [], 'opening_notice': False, 'employment_frameworks': [], 'content_kind': 'html'}
     owned = {**document, 'pages': [page], 'unit_key': unit}
     inventory = extract_role_facts(owned, reference, states, municipalities, previous_page=page.get('_predecessor'), include_unconfirmed=True)
     roles = [role for role in inventory if role['is_it'] is True]
@@ -158,8 +158,16 @@ def _page_facts(document, page, reference, states, published, unit, municipaliti
         for framework in frameworks:
             framework['evidence'] = [{**proof, **location} for proof in framework['evidence']]
     _, table_issues = vacancy_rows(page)
+    allocation_tables = []
+    previous = page.get('_predecessor')
+    if (unit == 'whole' and page['_stage'] == 'layout' and isinstance(previous, dict)
+            and isinstance(previous.get('layout'), dict) and isinstance(page.get('layout'), dict)):
+        from .ingestion_allocation_tables import continued_immediate_vacancies
+        table = continued_immediate_vacancies(previous, page)
+        if table is not None:
+            allocation_tables.append({**table, 'source_url': document['url'], 'document_sha256': document['sha256']})
     scope_roles = [{'id': role['id'], 'title': role['title'], 'evidence': role['evidence']['title']} for role in inventory]
-    return {'digest': document['sha256'], 'unit_key': unit, 'roles': roles, 'scope_roles': scope_roles, 'events': events, 'table_issues': table_issues,
+    return {'digest': document['sha256'], 'unit_key': unit, 'roles': roles, 'scope_roles': scope_roles, 'events': events, 'table_issues': table_issues, 'allocation_tables': allocation_tables,
         'opening_notice': page['page'] == document.get('owned_first_page', 1) and opening_document(owned, normalized),
         'employment_frameworks': frameworks}
 

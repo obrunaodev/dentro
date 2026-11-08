@@ -112,6 +112,22 @@ class SemanticContextRetentionTest(unittest.TestCase):
             current = db.execute('SELECT desired_input FROM contest_resources WHERE id=?', (association,)).fetchone()
         self.assertEqual(json.loads(current['desired_input'])['context']['semantic_layout']['pages'], [3, 4])
 
+    def test_grouped_immediate_vacancy_header_requests_adjacent_layout_despite_role_facts(self):
+        from app.ingestion_work import request_association
+        from app.ingestion_semantic_layout import request_vacancy_layout
+        from app.ingestion_storage import transaction
+        association = request_association(self.repo, 'workspace', self.resource, 'whole',
+            self.context, {'method': 'fixture'}, 'source')
+        with transaction(self.repo) as db:
+            db.execute('INSERT INTO ingestion_pdf_metadata VALUES (?,?,?)',
+                       (self.document['sha256'], POLICY_VERSION, 10))
+            row = dict(db.execute('SELECT * FROM contest_resources WHERE id=?', (association,)).fetchone())
+            page = {'page': 2, '_stage': 'native', 'text': 'Cargo/especialidade     Lotação     Vagas imediatas\n'
+                'Limite de aprovados no concurso'}
+            request_vacancy_layout(db, self.repo, row, self.document, [page], [{'roles': [{'id': 'known'}]}])
+            current = db.execute('SELECT desired_input FROM contest_resources WHERE id=?', (association,)).fetchone()
+        self.assertEqual(json.loads(current['desired_input'])['context']['semantic_layout']['pages'], [2, 3])
+
     def test_same_producer_refresh_keeps_the_existing_layout_request(self):
         from app.ingestion_work import request_association
         requested={**self.context,'semantic_layout':{'policy':1,'pages':[8,9]}}

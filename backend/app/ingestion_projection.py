@@ -136,7 +136,7 @@ def _workspace_facts(repo, workspace, policy_version):
         # Extraction progress and empty supplementary pages cannot invalidate
         # already proved eligibility. Only domain facts consume this read budget.
         contributes = '(' + ' OR '.join(repo._json_field(db, 'fact.payload', field) + "<>'[]'"
-            for field in ('roles', 'scope_roles', 'events', 'employment_frameworks')) + ' OR ' \
+            for field in ('roles', 'scope_roles', 'events', 'employment_frameworks', 'allocation_tables')) + ' OR ' \
             + repo._json_field(db, 'fact.payload', 'opening_notice') + " IN ('1','true'))"
         rows = db.execute('''SELECT c.*,r.semantic_generation AS latest FROM contest_resources c
             JOIN ingestion_resource_state r ON r.resource_key=c.resource_key

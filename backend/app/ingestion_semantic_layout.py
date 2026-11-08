@@ -45,9 +45,14 @@ def request_vacancy_layout(db, repo, association, document, pages, facts):
             and re.search(r'\bqualificacao(?: exigida)?\b', ' '.join(lines[index:index+4]))
             and re.search(r'\bvagas\b', ' '.join(lines[index:index+4]))
             for index, line in enumerate(lines))
+        # Split grouped headers need their next page even when other role facts
+        # were already extracted from the same page.
+        grouped = (re.search(r'\bcargo\s*/\s*especialidade\b', text) is not None
+                   and re.search(r'\bvagas imediatas\b', text) is not None
+                   and re.search(r'\blimite de aprovados\b', text) is not None)
         attempted = db.execute("SELECT 1 FROM document_page_versions WHERE digest=? AND page=? AND stage='layout' AND policy_version=?",
                                (document['sha256'], page['page'], POLICY_VERSION)).fetchone()
-        if page['_stage'] == 'native' and header and not fact['roles'] and attempted is None:
+        if page['_stage'] == 'native' and (grouped or (header and not fact['roles'])) and attempted is None:
             selected.update(range(page['page'], min(total, page['page'] + 1) + 1))
     if not selected or selected == set(semantic_pages(target['context'])) or len(selected) > 8:
         return
