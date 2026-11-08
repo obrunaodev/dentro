@@ -12,6 +12,24 @@ class IngestionEventsTest(unittest.TestCase):
     def events(self, text, roles=None):
         return extract_official_events(self.document(text), [] if roles is None else roles, '2026-11-01')
 
+    def test_registration_range_and_final_day_hour_do_not_use_the_opening_as_deadline(self):
+        paragraphs = [
+            'As inscrições serão realizadas exclusivamente via Internet, no período previsto de 13/10/2026 até 13/11/2026, até às 18h00, no horário de Brasília.',
+            'Realização de Inscrição (até as 18h do último dia)              13/10/2026 13/11/2026']
+        for text in paragraphs:
+            with self.subTest(text=text):
+                events = self.events(text)
+                self.assertEqual([(event['type'], event['value']) for event in events], [
+                    ('registration_opening', '2026-10-13T00:00:00-03:00'),
+                    ('registration_deadline', '2026-11-13T18:00:00-03:00')])
+
+    def test_administrative_cargo_choice_does_not_limit_a_registration_period(self):
+        text = ('2.1. As inscrições serão realizadas no período de 13/10/2026 até 13/11/2026, até às 18h00.\n\n'
+                '2.5. No ato da inscrição, a pessoa candidata deverá optar por qual cargo deseja concorrer.')
+        self.assertEqual([event['scope'] for event in self.events(text)], ['all', 'all'])
+        limited = 'Cargo: Analista de Sistemas\n\nAs inscrições serão realizadas de 13/10/2026 a 13/11/2026.'
+        self.assertTrue(all(event['scope'] != 'all' for event in self.events(limited)))
+
     def test_only_operative_whole_contest_homologation_finalizes(self):
         finalized = self.events('Homologo o resultado final do concurso publico regido pelo Edital 01/2026.')
         self.assertEqual([event['type'] for event in finalized], ['finalized'])

@@ -55,8 +55,13 @@ def _dated_instant(text, matches, index, closing):
     after_end = matches[index + 1][1] if index + 1 < len(matches) else len(text)
     after = text[end:min(after_end, end + 55)]
     preceding = list(HOUR_PATTERN.finditer(before))
-    following = HOUR_PATTERN.search(after) if re.match(r'^\s*,?\s*(?:as|a partir das|das)\b', after) else None
-    hour = preceding[-1] if preceding else following
+    following = HOUR_PATTERN.search(after) if re.match(r'^\s*,?\s*(?:ate\s+)?(?:as|a partir das|das)\b', after) else None
+    final_day_hours = list(HOUR_PATTERN.finditer(text[:matches[0][1]])) if re.search(
+        r'ultimo dia', text[:matches[0][1]]) else []
+    if final_day_hours:
+        hour = final_day_hours[-1] if closing else None
+    else:
+        hour = preceding[-1] if preceding else following
     if hour and int(hour[1]) < 24 and int(hour[2] or '0') < 60:
         at = time(int(hour[1]), int(hour[2] or '0'))
         precision = 'minute'
@@ -80,7 +85,7 @@ def _registration_events(passage):
                  r'devolucao|laudo|resultado|imprimir|homologacao|requerimento|tempo adicional|'
                  r'atendimento especial|minhas inscricoes)\b|posterior ao encerramento', prefix):
         return []
-    range_word = re.search(r'\b(?:periodo|das|entre|realizarao|efetuadas|abertas|inscrever)\b', prefix)
+    range_word = re.search(r'\b(?:periodo|das|entre|realizarao|realizacao|efetuadas|abertas|inscrever)\b', prefix)
     connector = re.search(r'\b(?:a|as|ate|e)\b', text[dates[0][2]:dates[1][1]]) if len(dates) >= 2 else None
     if len(dates) >= 2 and (range_word or connector) and dates[0][0] <= dates[1][0]:
         return [('registration_opening', *_dated_instant(text, dates, 0, False)),

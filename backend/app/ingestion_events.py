@@ -23,10 +23,14 @@ def extract_official_events(document, roles, published_at=None):
             raise ValueError('Lifecycle events require accepted physical page evidence')
         sections = [section.strip() for section in re.split(r'\n\s*\n|(?m:^\s*(?=\d+\.\d+\.))', page['text']) if section.strip()]
         scopes = [_event_scope(section, roles) for section in sections]
-        for section, scope in zip(sections, scopes, strict=True):
-            candidates = _section_events(document, section, page['page'])
+        proposals = [_section_events(document, section, page['page']) for section in sections]
+        restricted = any(scope[0] in ('roles', 'blocks') or scope[0] != 'all' and
+            (proposal or re.match(r'(?i)^\s*(?:\d+(?:\.\d+)*[.)]?\s+)?'
+                                 r'(?:cargo|especialidade|bloco)\s*[:–—-]', section))
+            for section, scope, proposal in zip(sections, scopes, proposals, strict=True))
+        for section, scope, candidates in zip(sections, scopes, proposals, strict=True):
             kind, subjects = scope
-            if kind == 'all' and any(other[0] != 'all' for other in scopes) and not _explicit_global(section):
+            if kind == 'all' and restricted and not _explicit_global(section):
                 kind, subjects = 'unresolved', []
             if len(candidates) > 1 and len(subjects) > 1:
                 kind, subjects = 'unresolved', []

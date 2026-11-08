@@ -1,0 +1,48 @@
+{
+  "id": "ifmg-1077-2026",
+  "as_of": "2026-11-06T12:00:00-03:00",
+  "last_successful_stage": "documents",
+  "last_completed_stage": "cpu_facts",
+  "blocked_at": "cpu_facts",
+  "transport_scope": "synthetic_registry_and_listing_original_official_pdf",
+  "decision": {
+    "evidence": [],
+    "inclusion": "preliminary",
+    "profile_analysis_allowed": false,
+    "reason": "eligibility_or_schedule_unconfirmed",
+    "role_ids": [],
+    "stage": "unknown",
+    "unknown_fields": [
+      "it_roles",
+      "regime",
+      "workplace"
+    ]
+  },
+  "roles": [],
+  "events": [
+    {
+      "type": "registration_opening",
+      "value": "2026-10-13T00:00:00-03:00",
+      "scope": "all"
+    },
+    {
+      "type": "registration_deadline",
+      "value": "2026-11-13T18:00:00-03:00",
+      "scope": "all"
+    },
+    {
+      "type": "registration_opening",
+      "value": "2026-10-13T00:00:00-03:00",
+      "scope": "all"
+    },
+    {
+      "type": "registration_deadline",
+      "value": "2026-11-13T18:00:00-03:00",
+      "scope": "all"
+    }
+  ],
+  "accepted_pages": 116,
+  "active": false,
+  "api_checked": true,
+  "stage": null
+}
