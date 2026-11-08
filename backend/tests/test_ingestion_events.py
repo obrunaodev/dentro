@@ -140,3 +140,18 @@ class IngestionEventsTest(unittest.TestCase):
                         text.replace('Período de solicitação de inscrições                     Das',
                                      'Período de solicitação de inscrições com isenção        Das')):
             self.assertEqual(self.events(altered), [])
+
+    def test_numbered_operative_homologation_requires_unrestricted_act(self):
+        text = ('Homologa o resultado do Concurso Público de Provas para o Provimento de vagas '
+                'em cargos de nível superior do Tribunal, conforme Edital nº 01/2025.\n\n'
+                'Art. 1º Homologar o resultado definitivo do Concurso Público de Provas para '
+                'Provimento de cargos de nível superior do Tribunal.')
+        events = self.events(text)
+        self.assertTrue(events)
+        self.assertTrue(all(event['scope'] == 'all' for event in events))
+        for addition in (' exclusivamente para o cargo de Analista.', ' apenas para o bloco 2.',
+                         ' homologação parcial.', ' exceto a especialidade de informática.',
+                         ' referente ao Edital nº 02/2025.'):
+            with self.subTest(addition=addition):
+                self.assertTrue(all(event['scope'] != 'all' for event in self.events(text + addition)))
+        self.assertFalse(any(event['scope'] == 'all' for event in self.events(text.replace('Homologar', 'Será homologar'))))

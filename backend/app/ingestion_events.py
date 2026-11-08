@@ -28,6 +28,7 @@ def extract_official_events(document, roles, published_at=None):
             (proposal or re.match(r'(?i)^\s*(?:\d+(?:\.\d+)*[.)]?\s+)?'
                                  r'(?:cargo|especialidade|bloco)\s*[:–—-]', section))
             for section, scope, proposal in zip(sections, scopes, proposals, strict=True))
+        whole_act = _whole_result_act(page['text'])
         for section, scope, candidates in zip(sections, scopes, proposals, strict=True):
             kind, subjects = scope
             if kind == 'all' and restricted and not _explicit_global(section):
@@ -40,7 +41,7 @@ def extract_official_events(document, roles, published_at=None):
                 citation['unit_key'] = document['unit_key']
             for name, value in candidates:
                 event_scope, event_subjects = kind, subjects
-                if name == 'finalized' and _whole_contest_homologation(section):
+                if name == 'finalized' and (_whole_contest_homologation(section) or whole_act):
                     event_scope, event_subjects = 'all', []
                 events.append({'type': name, 'value': value, 'scope': event_scope, 'subjects': event_subjects,
                                'published_at': published_at, 'effective_at': None, 'evidence': [citation]})
@@ -95,6 +96,21 @@ def _section_events(document, text, page):
     if _operative_reopening(text):
         events.append(('reopening', None))
     return events
+
+
+def _whole_result_act(text):
+    text = ' '.join(normalized(text).split())
+    notices = set(re.findall(r'\bedital\s*(?:n[.oº° ]*)?(\d+)\s*/\s*((?:19|20)\d{2})\b', text))
+    if len(notices) != 1:
+        return False
+    if re.search(r'\b(?:apenas|somente|exclusivamente|parcial(?:mente)?|exceto|ressalvad[oa]s?|'
+                 r'restrit[oa]s?|especialidades?|blocos?)\b|'
+                 r'\b(?:para|referente ao|relativo ao)\s+cargo\b', text):
+        return False
+    return (re.search(r'\bhomologa o resultado do concurso publico de provas para o provimento de vagas '
+                      r'em cargos de nivel superior\b', text) is not None
+            and re.search(r'\bart\.?\s*1[.oº° ]+\s*homologar o resultado definitivo do concurso publico '
+                          r'de provas para provimento de cargos de nivel superior\b', text) is not None)
 
 
 def _whole_contest_homologation(text):

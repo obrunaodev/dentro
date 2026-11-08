@@ -2,9 +2,9 @@
   "id": "tce-mg-1-2025",
   "active": false,
   "api_checked": true,
-  "last_successful_stage": "documents",
+  "last_successful_stage": "authenticated_api",
   "transport_scope": "synthetic_registry_and_listing_retained_official_content",
-  "stage": "unknown",
+  "stage": "finalized",
   "decision": {
     "evidence": [
       {
@@ -24,12 +24,15 @@
         "unit_key": "whole"
       }
     ],
-    "inclusion": "preliminary",
+    "inclusion": "excluded",
     "profile_analysis_allowed": false,
-    "reason": "conflicting_official_events",
+    "reason": "finalized",
     "role_ids": [],
-    "stage": "unknown",
+    "stage": "finalized",
     "unknown_fields": []
   },
+  "workspace_kind": "edition",
+  "identity_state": "confirmed",
+  "authorization_reference": null,
   "role_status": null
 }

@@ -1,5 +1,7 @@
 # C12: independent expected results and a failing IFMG acceptance check
 
+**TCE update:** The retained official homologation PDF now reaches `finalized` in the isolated replay. Earlier descriptions of the TCE failure below are historical. C12 remains incomplete.
+
 **CGU update:** The isolated replay now reads the registration row on page 56 and reaches `registration_closed`. The description of the prior failure below is historical. TCE and other C12 cases remain unresolved.
 
 **Update:** ANPD issuer-summary admission now passes the isolated CPU replay. The results below describe the earlier failed run; CGU and TCE remain unresolved. C12 remains incomplete.
