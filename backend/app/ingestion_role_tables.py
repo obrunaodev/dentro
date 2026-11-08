@@ -4,9 +4,9 @@ import re
 from collectors.banks import normalized
 
 HEADERS = {
-    'title': r'(?:cargo|cargos|emprego(?: publico)?|denominacao (?:do cargo|do emprego)|area de conhecimento\s*/\s*especialidade|cargo\s*/\s*(?:area|especialidade))',
+    'title': r'(?:cargo|cargos|emprego(?: publico)?|denominacao (?:do cargo|do emprego)|area de conhecimento\s*/\s*especialidade|especialidade\s*/\s*area de selecao(?: codigo)?|cargo\s*/\s*(?:area|especialidade))',
     'specialty': r'(?:especialidade|area(?: de (?:atuacao|especialidade))?)',
-    'vacancies': r'(?:(?:n[oº°.]? de )?vagas?(?: (?:ofertadas|imediatas|totais|ac|pcd|ppp|ampla concorrencia))?|cadastro (?:de )?reserva|cr|ac|pcd|ppp)',
+    'vacancies': r'(?:total vagas|(?:n[oº°.]? de )?vagas?(?: (?:ofertadas|imediatas|totais|ac|pcd|ppp|ampla concorrencia))?|cadastro (?:de )?reserva|cr|ac|pcd|ppp)',
     'regime': r'(?:regime(?: juridico| de contratacao)?|vinculo)',
     'workplace': r'(?:lotacao|local(?: de trabalho| de exercicio| da vaga)?|localidade|municipio(?: de lotacao)?|localidade campus/unidade)',
 }

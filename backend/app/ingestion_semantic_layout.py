@@ -40,6 +40,11 @@ def request_vacancy_layout(db, repo, association, document, pages, facts):
             and re.search(r'\s{2,}(?:escolaridade|requisitos|habilitacao)\b', line)
             and re.search(r'\bvagas\b', ' '.join(lines[index:index+3]))
             for index, line in enumerate(lines))
+        # Some vacancy grids use a specialty/code column under a shared cargo.
+        header = header or any(re.match(r'^\s*especialidade\s*/\s*area de', line)
+            and re.search(r'\bqualificacao(?: exigida)?\b', ' '.join(lines[index:index+4]))
+            and re.search(r'\bvagas\b', ' '.join(lines[index:index+4]))
+            for index, line in enumerate(lines))
         attempted = db.execute("SELECT 1 FROM document_page_versions WHERE digest=? AND page=? AND stage='layout' AND policy_version=?",
                                (document['sha256'], page['page'], POLICY_VERSION)).fetchone()
         if page['_stage'] == 'native' and header and not fact['roles'] and attempted is None:

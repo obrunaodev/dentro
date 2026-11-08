@@ -49,6 +49,15 @@ class VacancyTablesTest(unittest.TestCase):
                     'sha256': hashlib.sha256(page['text'].encode()).hexdigest(), 'pages': [page]}
         return extract_role_facts(document, REFERENCE, STATES)
 
+    def test_specialty_code_column_with_total_vacancies(self):
+        headers = ['Especialidade / Área de Seleção Código', 'Qualificação exigida', 'Total vagas']
+        rows = [['Analista de Informática 204', 'Superior em computação', '7'],
+                ['Arquiteto 205', 'Superior com informática básica', '2']]
+        table = docling_table(headers, rows)
+        role, = self.roles(self.page('Quadro de cargos e vagas\n' + markdown(headers, rows), table))
+        self.assertEqual(role['title'], 'Analista de Informática 204')
+        self.assertEqual(role['evidence']['title'][0]['table_locator']['row_index'], 1)
+
     def test_markdown_columns_confirm_the_specialty_but_not_a_requirement(self):
         role, = self.roles(self.page())
         self.assertEqual(role['title'], 'Analista — Informática')
