@@ -200,18 +200,72 @@
     {
       "id": "trf6-1-2024",
       "active": false,
-      "last_successful_stage": "source",
       "api_checked": true,
-      "captured_api_ids": [],
-      "missing_metadata": []
+      "last_successful_stage": "authenticated_api",
+      "transport_scope": "synthetic_registry_and_listing_retained_official_content",
+      "stage": "finalized",
+      "decision": {
+        "evidence": [
+          {
+            "page": 1,
+            "passage": "O PRESIDENTE DO TRIBUNAL REGIONAL FEDERAL DA 6º REGIÃO torna público que o resultado final no concurso público para a formação de cadastro de reserva nos cargos de Analista Judiciário e de Técnico Judiciário dos quadros de pessoal da Justiça Federal de 1º e 2º Graus da 6º Região fica devidamente homologado nesta data pelo Presidente do TRF da 6º Região.",
+            "sha256": "c626905c2ba390c3727c0d9fbf51ec73848156ed8da901ce8adb8858e8106834",
+            "source_url": "https://portal.trf6.jus.br/wp-content/uploads/2025/08/EDITAL-No-14-31_07_2025-TRF-DA-6o-REGIAO-DE-30-DE-JULHO-DE-2025-HOMOLOGACAO.pdf",
+            "text_sha256": "b27ebbafb8a432cbc636612be9b7a531762ba6e9f00107947fd22d15be2991cb",
+            "unit_key": "whole"
+          }
+        ],
+        "inclusion": "excluded",
+        "profile_analysis_allowed": false,
+        "reason": "finalized",
+        "role_ids": [],
+        "stage": "finalized",
+        "unknown_fields": []
+      },
+      "workspace_kind": "edition",
+      "identity_state": "confirmed",
+      "authorization_reference": null,
+      "role_status": null,
+      "observation_artifact": "docs/verification/c12-case-replays/trf6-1-2024.json"
     },
     {
       "id": "emater-1-2026",
       "active": false,
-      "last_successful_stage": "source",
       "api_checked": true,
-      "captured_api_ids": [],
-      "missing_metadata": []
+      "last_successful_stage": "authenticated_api",
+      "transport_scope": "synthetic_registry_and_listing_retained_official_content",
+      "stage": "registration_closed",
+      "decision": {
+        "evidence": [
+          {
+            "page": 8,
+            "passage": "5.2.2. Para se inscrever, o candidato deverá acessar o endereço eletrônico www.gestaodeconcursos.com.br das 9 (nove)\n         horas do dia 30 de setembro de 2026 às 17 (dezessete) horas do dia 30 de outubro de 2026, por meio do link correspondente\n         às inscrições do Concurso Público da EMATER-MG – Edital nº 01/2026, e efetuar sua inscrição conforme os procedimentos\n         estabelecidos a seguir:\n            a) ler atentamente o edital disponível no endereço eletrônico www.gestaodeconcursos.com.br;\n            b) preencher o Formulário Eletrônico de Inscrição, indicando a opção do emprego público/área de conhecimento para\n               o qual concorrerá e a cidade de realização das provas, e, quando possível, escolher o local de trabalho e indicar a\n               modalidade da reserva de vagas, de acordo com o Quadro II do item 2.1 deste edital, confirmar os dados cadastrados\n               e transmiti-los pela internet;\n            c) gerar e imprimir o DAE para pagamento do valor de inscrição correspondente;\n            d) efetuar o pagamento da importância referente à inscrição expressa no item 5.2.1 deste edital até o dia 30 de outubro\n               de 2026, observando o horário de expediente bancário.",
+            "sha256": "c9780f72c31b4ee1d4cd2ecfca65fb0bc24326eacdd3801b69946cb5d70ae193",
+            "source_url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/7f2b78b6-e84c-406f-bbee-2d4962e9c979.pdf",
+            "text_sha256": "4c6d8800fe2790feb4deb904a8df1eec39808491deda317fca1ac4b14aca7d6b",
+            "unit_key": "whole"
+          },
+          {
+            "page": 8,
+            "passage": "5.2.2. Para se inscrever, o candidato deverá acessar o endereço eletrônico www.gestaodeconcursos.com.br das 9 (nove)\n         horas do dia 30 de setembro de 2026 às 17 (dezessete) horas do dia 30 de outubro de 2026, por meio do link correspondente\n         às inscrições do Concurso Público da EMATER-MG – Edital nº 01/2026, e efetuar sua inscrição conforme os procedimentos\n         estabelecidos a seguir:\n            a) ler atentamente o edital disponível no endereço eletrônico www.gestaodeconcursos.com.br;\n            b) preencher o Formulário Eletrônico de Inscrição, indicando a opção do emprego público/área de conhecimento para\n               o qual concorrerá e a cidade de realização das provas, e, quando possível, escolher o local de trabalho e indicar a\n               modalidade da reserva de vagas, de acordo com o Quadro II do item 2.1 deste edital, confirmar os dados cadastrados\n               e transmiti-los pela internet;\n            c) gerar e imprimir o DAE para pagamento do valor de inscrição correspondente;\n            d) efetuar o pagamento da importância referente à inscrição expressa no item 5.2.1 deste edital até o dia 30 de outubro\n               de 2026, observando o horário de expediente bancário.",
+            "sha256": "c9780f72c31b4ee1d4cd2ecfca65fb0bc24326eacdd3801b69946cb5d70ae193",
+            "source_url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/7f2b78b6-e84c-406f-bbee-2d4962e9c979.pdf",
+            "text_sha256": "4c6d8800fe2790feb4deb904a8df1eec39808491deda317fca1ac4b14aca7d6b",
+            "unit_key": "whole"
+          }
+        ],
+        "inclusion": "excluded",
+        "profile_analysis_allowed": false,
+        "reason": "global_registration_closed",
+        "role_ids": [],
+        "stage": "registration_closed",
+        "unknown_fields": []
+      },
+      "workspace_kind": "edition",
+      "identity_state": "confirmed",
+      "authorization_reference": null,
+      "role_status": null,
+      "observation_artifact": "docs/verification/c12-case-replays/emater-1-2026.json"
     },
     {
       "id": "cefet-754-2026",

@@ -70,6 +70,15 @@ class OfficialCaseReplay(IntegratedReleaseAssertions, unittest.TestCase):
             self.enumerate(source,[record])
             if documents:
                 self.process_pdfs(documents)
+            if documents:
+                for _ in range(64):
+                    job = self.queue.claim(['ingestion_reconcile', 'ingestion_layout', 'ingestion_ocr', 'ingestion_facts'])
+                    if job is None:
+                        break
+                    outcome = process_job(self.repo, self.queue, job, self.snapshot)
+                    self.assertNotIn(outcome, ('retry', 'dead', 'failed'), self.queue.get(job['job_key'])['last_error'])
+                else:
+                    self.fail('PDF processing exceeded 64 bounded worker turns')
             dispatch_workspace_projections(self.repo,{source['id']})
             while (job:=self.queue.claim(['ingestion_project'])) is not None:
                 self.assertEqual(process_job(self.repo,self.queue,job,self.snapshot),'workspace_projected')
@@ -79,6 +88,11 @@ class OfficialCaseReplay(IntegratedReleaseAssertions, unittest.TestCase):
             items=self.main.catalog(self.request)['items']
             with self.repo.connection() as db:
                 workspace=json.loads(db.execute('SELECT payload FROM contest_workspaces').fetchone()[0])
+            with self.repo.connection() as db:
+                pages = [{'page':row['page'], 'stage':row['stage'], 'validation':json.loads(row['validation']),
+                          'text':json.loads(row['payload']).get('text', '')}
+                         for row in db.execute('SELECT page,stage,payload,validation FROM document_page_versions')]
+            Path('/out/'+case['id']+'-pages.json').write_text(json.dumps(pages, ensure_ascii=False, indent=2))
             observation={'id':case['id'],'active':bool(items),'api_checked':True,
                 'last_successful_stage':'authenticated_api','transport_scope':'synthetic_registry_and_listing_retained_official_content',
                 'stage':workspace['catalog_decision']['stage'],'decision':workspace['catalog_decision'],

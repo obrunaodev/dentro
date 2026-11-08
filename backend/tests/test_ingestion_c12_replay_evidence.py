@@ -21,7 +21,7 @@ class C12ReplayEvidenceTest(unittest.TestCase):
             self.assertEqual(receipt['transport_scope'],
                              'synthetic_registry_and_listing_retained_official_content')
             count += 1
-        self.assertEqual(count, 4)
+        self.assertEqual(count, 6)
 
     def test_unknown_absences_cannot_be_credited_as_verified_exclusions(self):
         expected = json.loads((VERIFICATION / 'ingestion-v2-c12-expected.json').read_text())
