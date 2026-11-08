@@ -170,6 +170,15 @@ class InspectionAssertions:
         context = evidence_context(self.repo, claim['source_id'], claim['record_key'], claim['record_revision'], read_only=True)
         with transaction(self.repo) as db:
             require_authorization_claim_current(db, context, claim, now)
+        changed_inspection = {**evidence, 'reason': 'changed after claim lookup'}
+        with self.repo.connection() as db:
+            db.execute('UPDATE ingestion_inspection_evidence SET payload=? WHERE source_id=?',
+                       (json.dumps(changed_inspection), self.source))
+        with transaction(self.repo) as db, self.assertRaises(RouteChanged):
+            require_authorization_claim_current(db, context, claim, now)
+        with self.repo.connection() as db:
+            db.execute('UPDATE ingestion_inspection_evidence SET payload=? WHERE source_id=?',
+                       (json.dumps(evidence), self.source))
         historical = current_authorization_claims(self.repo, organization, '5093/2026', now - timedelta(days=1))
         self.assertEqual(historical['state'], 'unavailable')
         self.assertEqual(current_authorization_claims(self.repo, organization, '5092/2026', now)['state'], 'unavailable')
