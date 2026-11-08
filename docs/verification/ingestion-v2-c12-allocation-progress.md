@@ -57,6 +57,10 @@ would schedule existing accepted pages for bounded fact refresh.
    confirmed edition, role scope and applicable publication dates. Do not sum
    partial editions unless their scopes and non-overlap are proved. Missing,
    conflicting, conditional or unsupported evidence must remain unresolved.
+   Add a bounded archive-only backfill for institution pages inspected before
+   the quantity parser existed; new inspections alone will not populate those
+   earlier claims. Verify that discovery actually reaches the relevant agency
+   pages for the selected locations.
 2. Before changing a catalog decision, pin and recheck every claim, reader,
    source, archived digest, owned resource generation, extraction policy,
    predecessor-page token and edition identity in the publication transaction.
@@ -82,7 +86,7 @@ change or its role scopes do not match.
 
 ```text
 Full owned-PDF evidence replay:
-Ran 1 test in 36.215s
+Ran 1 test in 28.887s
 OK
 
 Broad isolated regression run:
