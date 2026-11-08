@@ -1,0 +1,5188 @@
+{
+  "id": "almg-1-2022",
+  "active": false,
+  "api_checked": true,
+  "last_successful_stage": "authenticated_api",
+  "transport_scope": "synthetic_registry_and_listing_retained_official_content",
+  "stage": "registration_closed",
+  "decision": {
+    "evidence": [
+      {
+        "page": 6,
+        "passage": "5.8 – Para processar a inscrição, o candidato deverá, durante o período de inscrições, das 9 horas do dia\n12 de setembro até as 23h59min do dia 30 de outubro de 2022, acessar o sítio eletrônico <www.fumarc.com.br>,\nselecionar a opção correspondente ao concurso público da ALMG e seguir os seguintes procedimentos:",
+        "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+        "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+        "text_sha256": "b771f1bf114c72ac3f25e5841f3505c68177cc817f34dfd84eb8b7433db36577",
+        "unit_key": "whole"
+      }
+    ],
+    "inclusion": "excluded",
+    "profile_analysis_allowed": false,
+    "reason": "global_registration_closed",
+    "role_ids": [],
+    "stage": "registration_closed",
+    "unknown_fields": []
+  },
+  "workspace_kind": "edition",
+  "identity_state": "confirmed",
+  "authorization_reference": null,
+  "role_status": null,
+  "probe_stopped_after_minimum_roles": true,
+  "scope_roles": [
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nAnalista de Projetos Educacionais 202 | Graduação em curso de nível superior de escolaridade reconhecido pelo MEC ou por órgão estadual competente. | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 3,
+                "row": 2
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 3,
+                "row": 2
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 3,
+                "row": 2
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 3,
+                "row": 2
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 3,
+                "row": 2
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 2,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-ec8881d134417511a297daed932e1a83a5b042044bba745a5beb197a47d71660",
+      "title": "Analista de Projetos Educacionais 202"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nAnalista de Recursos Humanos 203 | Graduação em curso de nível superior de escolaridade reconhecido pelo MEC ou por órgão estadual competente. | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 4,
+                "row": 3
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 4,
+                "row": 3
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 4,
+                "row": 3
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 4,
+                "row": 3
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 4,
+                "row": 3
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 3,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-cd3c59743701e84cded9865a6efa7b50dc31a0b257bd7a179062dc17d6b4c4db",
+      "title": "Analista de Recursos Humanos 203"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nAnalista de Sistemas / Área de Seleção I - Desenvolvimento de Sistemas 204 | Graduação em curso superior da área de computação reconhecido pelo MEC ou por órgão estadual competente ou graduação em qualquer curso superior reconhecido pelo MEC ou por órgão estadual competente, acrescida de curso de especialização na área de computação (mínimo de 360 horas) em instituição legalmente reconhecida. | 7 | 6 | 1",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 5,
+                "row": 4
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 4,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-80559c72afb39be924e13a1d892e3bdab737f9d3bd66f567b319e133b8b64c83",
+      "title": "Analista de Sistemas / Área de Seleção I - Desenvolvimento de Sistemas 204"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nAnalista de Sistemas / Área de Seleção II - Administração de Rede e Suporte Técnico 205 | Graduação em curso superior da área de computação reconhecido pelo MEC ou por órgão estadual competente ou graduação em qualquer curso superior reconhecido pelo MEC ou por órgão estadual competente, acrescida de curso de especialização na área de computação (mínimo de 360 horas) em instituição legalmente reconhecida. | 4 | 4 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 6,
+                "row": 5
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 5,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-d7922ecd1ec4c022864da751ba7bef5455de3c37091adbdbedb261c7b03d4663",
+      "title": "Analista de Sistemas / Área de Seleção II - Administração de Rede e Suporte Técnico 205"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nArquiteto 206 | Graduação em curso superior de Arquitetura reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 7,
+                "row": 6
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 6,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-901c028790de548160c5394b18e0285c082767d2b605622b6a37982c7813a8ba",
+      "title": "Arquiteto 206"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nArquivista 207 | Graduação em curso superior de Arquivologia reconhecido pelo MEC ou por órgão estadual competente. | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 8,
+                "row": 7
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 7,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-28f8c44daa4205834b8f9d9179c26744abbf217007bf83d193f9198f3ff33bb9",
+      "title": "Arquivista 207"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nAssistente Social 208 | Graduação em curso superior de Serviço Social reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 9,
+                "row": 8
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 9,
+                "row": 8
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 9,
+                "row": 8
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 9,
+                "row": 8
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 9,
+                "row": 8
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 8,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-ed3cbecc9d1a8cdf4972e0c3b342c88e97d5bb34236097813f52536e68cd5f73",
+      "title": "Assistente Social 208"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nBibliotecário 209 | Graduação em curso superior de Biblioteconomia reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 4 | 4 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 10,
+                "row": 9
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 10,
+                "row": 9
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 10,
+                "row": 9
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 10,
+                "row": 9
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 10,
+                "row": 9
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 9,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-d7338f8b3cae5c63d4d7c9f09121d94f46b516e6ef23f389f825dc5841637377",
+      "title": "Bibliotecário 209"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nConsultor Administrativo 210 | Graduação em curso superior de Administração de Empresas ou Administração Pública reconhecidos pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 6 | 5 | 1",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 11,
+                "row": 10
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 11,
+                "row": 10
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 11,
+                "row": 10
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 11,
+                "row": 10
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 11,
+                "row": 10
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 10,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-33ba025a3f32846e6904b6368cb08b192cd580704624d7733a8292bb97f7a336",
+      "title": "Consultor Administrativo 210"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nConsultor Legislativo / Área de Seleção I - Desenvolvimento Econômico e Regional 211 | Graduação em curso de nível superior de escolaridade reconhecido pelo MEC ou por órgão estadual competente. | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 12,
+                "row": 11
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 12,
+                "row": 11
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 12,
+                "row": 11
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 12,
+                "row": 11
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 12,
+                "row": 11
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 11,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-f918dde857ad8c985a89fec9e8f0c57356e08b280ad18403fceeff8883efc91f",
+      "title": "Consultor Legislativo / Área de Seleção I - Desenvolvimento Econômico e Regional 211"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nConsultor Legislativo / Área de Seleção II - Meio Ambiente e Desenvolvimento Agrário 212 | Graduação em curso de nível superior de escolaridade reconhecido pelo MEC ou por órgão estadual competente. | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 13,
+                "row": 12
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 13,
+                "row": 12
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 13,
+                "row": 12
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 13,
+                "row": 12
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 13,
+                "row": 12
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 12,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-0eaaf8e2285baaf9b7fa66bb1b8e1b5813f9dbd226feae44adb5fccf8458616d",
+      "title": "Consultor Legislativo / Área de Seleção II - Meio Ambiente e Desenvolvimento Agrário 212"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nConsultor Legislativo / Área de Seleção III - Educação, Cultura, Esporte, Ciência e Tecnologia e Inovação 213 | Graduação em curso de nível superior de escolaridade reconhecido pelo MEC ou por órgão estadual competente. | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 14,
+                "row": 13
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 14,
+                "row": 13
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 14,
+                "row": 13
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 14,
+                "row": 13
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 14,
+                "row": 13
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 13,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-88e55b3692def1d35313c15a8b17e80dd3be600fa80b856e25746003218fe29d",
+      "title": "Consultor Legislativo / Área de Seleção III - Educação, Cultura, Esporte, Ciência e Tecnologia e Inovação 213"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nConsultor Legislativo / Área de Seleção IV - Saúde, Assistência Social e Trabalho 214 | Graduação em curso de nível superior de escolaridade reconhecido pelo MEC ou por órgão estadual competente. | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 15,
+                "row": 14
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 15,
+                "row": 14
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 15,
+                "row": 14
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 15,
+                "row": 14
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 15,
+                "row": 14
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 14,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-9ad8c4728af6a1cf4467c02a23fff2964bac1f526a4a1ac05eb18f1f636edbc4",
+      "title": "Consultor Legislativo / Área de Seleção IV - Saúde, Assistência Social e Trabalho 214"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nConsultor Legislativo / Área de Seleção V - Direitos Humanos e Segurança Pública 215 | Graduação em curso de nível superior de escolaridade reconhecido pelo MEC ou por órgão estadual competente. | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 16,
+                "row": 15
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 16,
+                "row": 15
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 16,
+                "row": 15
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 16,
+                "row": 15
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 16,
+                "row": 15
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 15,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-a9f2e32d1e464ef1125b1dc82fa88182bbb4d3629101de6051c3c26165c5148b",
+      "title": "Consultor Legislativo / Área de Seleção V - Direitos Humanos e Segurança Pública 215"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nConsultor Legislativo / Área de Seleção VI - Finanças Públicas 216 | Graduação em curso de nível superior de escolaridade reconhecido pelo MEC ou por órgão estadual competente. | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 17,
+                "row": 16
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 17,
+                "row": 16
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 17,
+                "row": 16
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 17,
+                "row": 16
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 17,
+                "row": 16
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 16,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-d84b1dfcc092d66c2dd349170c52fc2d5e13cc38df0e1779455cb09b7244bfc8",
+      "title": "Consultor Legislativo / Área de Seleção VI - Finanças Públicas 216"
+    },
+    {
+      "evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nConsultor Legislativo / Área de Seleção VII - Administração Pública 217 | Graduação em curso de nível superior de escolaridade reconhecido pelo MEC ou por órgão estadual competente. | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 18,
+                "row": 17
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 18,
+                "row": 17
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 18,
+                "row": 17
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 18,
+                "row": 17
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 18,
+                "row": 17
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 17,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-deed0767e29bd7cb5ede51d4d807a44216755aa6a664f5d58fd356a92deaf53d",
+      "title": "Consultor Legislativo / Área de Seleção VII - Administração Pública 217"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Consultor do Processo Legislativo 218 | Graduação em curso de nível superior de escolaridade reconhecido pelo MEC ou por órgão estadual competente. | 5 | 4 | 1",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 1,
+                "row": 0
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 1,
+                "row": 0
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 1,
+                "row": 0
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 1,
+                "row": 0
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 1,
+                "row": 0
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 0,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-c30464b6bfc98b21be61cde7f4dd464d3ee8e3c4ab9e529f5d62371e67078c44",
+      "title": "Consultor do Processo Legislativo 218"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Contador 219 | Graduação em curso superior de Ciências Contábeis reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 2,
+                "row": 1
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 2,
+                "row": 1
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 2,
+                "row": 1
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 2,
+                "row": 1
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 2,
+                "row": 1
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 1,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-e3a25bc7bff113581cac891e672a2e06c8f807b490590f537fcdf9d63a49ff1c",
+      "title": "Contador 219"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Dentista 220 | Graduação em curso superior de Odontologia reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 3,
+                "row": 2
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 3,
+                "row": 2
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 3,
+                "row": 2
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 3,
+                "row": 2
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 3,
+                "row": 2
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 2,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-b4273b85a0d14f01622339a0f0b274c01ef1af9408f838cb8cb25a128ab0e4ed",
+      "title": "Dentista 220"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Enfermeiro 221 | Graduação em curso superior de Enfermagem reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 4,
+                "row": 3
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 4,
+                "row": 3
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 4,
+                "row": 3
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 4,
+                "row": 3
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 4,
+                "row": 3
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 3,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-aff1162f1c38d0c36dc21b0188bcb646f2b096dc7bf7e38cd51b7f6e5a58b6fb",
+      "title": "Enfermeiro 221"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Engenheiro de Telecomunicações 222 | Graduação em curso superior de Engenharia de Telecomunicações ou de Engenharia Eletrônica ou Elétrica, com habilitação em Telecomunicações, reconhecidos pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 5,
+                "row": 4
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 4,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-d1f98025cc58964167f8d67aa94318d6cd15a1ebefb9f57d0a0d1cae647210b5",
+      "title": "Engenheiro de Telecomunicações 222"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Engenheiro Eletricista 223 | Graduação em curso superior de Engenharia Elétrica reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 6,
+                "row": 5
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 5,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-cabfa6d9000bc4f0bf2f4f979503d4daa15b37c7f24427ced3e66b4edf6413f1",
+      "title": "Engenheiro Eletricista 223"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Engenheiro Mecânico 224 | Graduação em curso superior de Engenharia Mecânica reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 7,
+                "row": 6
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 6,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-a06ab919876a8fdd26cff6177ff3215c02970d8bcdcaaff2d1a4e1495cf17749",
+      "title": "Engenheiro Mecânico 224"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Jornalista / Área de Seleção I - Assessoria de Imprensa e Produção de Multimídia 225 | Graduação em curso superior de Comunicação Social, com habilitação em Jornalismo, reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 3 | 3 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 8,
+                "row": 7
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 7,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-953b317c796fe6cd53be12af4b26539f13d7fdfc3f9d8408d8e54da52ee32207",
+      "title": "Jornalista / Área de Seleção I - Assessoria de Imprensa e Produção de Multimídia 225"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Jornalista / Área de Seleção II - Rádio e Televisão 226 | Graduação em curso superior de Comunicação Social, com habilitação em Jornalismo, reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 5 | 4 | 1",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 9,
+                "row": 8
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 9,
+                "row": 8
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 9,
+                "row": 8
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 9,
+                "row": 8
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 9,
+                "row": 8
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 8,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-b96f0bdaa282074834ffd1e894ba94718af8d57744861d7234255ad8c248951a",
+      "title": "Jornalista / Área de Seleção II - Rádio e Televisão 226"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Médico do Trabalho 227 | Graduação em curso superior de Medicina reconhecido pelo MEC ou por órgão estadual competente, título de especialista em Medicina do Trabalho e registros no(s) órgão(s) competente(s). | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 10,
+                "row": 9
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 10,
+                "row": 9
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 10,
+                "row": 9
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 10,
+                "row": 9
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 10,
+                "row": 9
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 9,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-ff851555abc82a1207dadc7a674129d864ba0b73840409cf13695f5901367511",
+      "title": "Médico do Trabalho 227"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Programador Visual / Área de Seleção I - Designer de Produtos Digitais 228 | Graduação em curso superior de Design Gráfico ou de Comunicação Social, com habilitação em Publicidade e Propaganda, reconhecidos pelo MEC ou por órgão estadual competente, ou graduação em curso superior nas áreas de artes visuais, artes gráficas ou produção editorial reconhecido pelo MEC ou por órgão estadual competente. | 3 | 3 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 11,
+                "row": 10
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 11,
+                "row": 10
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 11,
+                "row": 10
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 11,
+                "row": 10
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 11,
+                "row": 10
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 10,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-8a755801979381eeb5be6adcfd9b781c463625818015f0ef8560c5a387778b06",
+      "title": "Programador Visual / Área de Seleção I - Designer de Produtos Digitais 228"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Programador Visual / Área de Seleção II - Designer Gráfico 229 | Graduação em curso superior de Design Gráfico ou de Comunicação Social, com habilitação em Publicidade e Propaganda, reconhecidos pelo MEC ou por órgão estadual competente, ou graduação em curso superior nas áreas de artes visuais, artes gráficas ou produção editorial reconhecido pelo MEC ou por órgão estadual competente. | 4 | 4 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 12,
+                "row": 11
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 12,
+                "row": 11
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 12,
+                "row": 11
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 12,
+                "row": 11
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 12,
+                "row": 11
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 11,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-ea9cd3b09bc974a4563579ee084338bdd91e1858030750a416f80073c293d835",
+      "title": "Programador Visual / Área de Seleção II - Designer Gráfico 229"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Psicólogo 230 | Graduação em curso superior de Psicologia reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 13,
+                "row": 12
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 13,
+                "row": 12
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 13,
+                "row": 12
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 13,
+                "row": 12
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 13,
+                "row": 12
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 12,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-73516485164f9084c58bf4317e58e1ccb77c40f761d76dcdb2df0029b0ef6a00",
+      "title": "Psicólogo 230"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Redator-Revisor 231 | Graduação em curso superior de escolaridade reconhecido pelo MEC ou por órgão estadual competente. | 11 | 10 | 1",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 14,
+                "row": 13
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 14,
+                "row": 13
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 14,
+                "row": 13
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 14,
+                "row": 13
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 14,
+                "row": 13
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 13,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-8d4c400d8c134a6388120b701ed3bc08db5451c6073c1053811c22369a62523a",
+      "title": "Redator-Revisor 231"
+    },
+    {
+      "evidence": [
+        {
+          "page": 4,
+          "passage": "Relações Públicas 232 | Graduação em curso superior de Comunicação Social, com habilitação em Relações Públicas reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 15,
+                "row": 14
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 15,
+                "row": 14
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 15,
+                "row": 14
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 15,
+                "row": 14
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 15,
+                "row": 14
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 14,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "id": "role-da858dc6a2b285a6da1f4dd10297095455dc2415b386548a1e8fea231f3d4729",
+      "title": "Relações Públicas 232"
+    }
+  ],
+  "roles": [
+    {
+      "block_id": null,
+      "evidence": {
+        "is_it": [
+          {
+            "page": 3,
+            "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nAnalista de Sistemas / Área de Seleção I - Desenvolvimento de Sistemas 204 | Graduação em curso superior da área de computação reconhecido pelo MEC ou por órgão estadual competente ou graduação em qualquer curso superior reconhecido pelo MEC ou por órgão estadual competente, acrescida de curso de especialização na área de computação (mínimo de 360 horas) em instituição legalmente reconhecida. | 7 | 6 | 1",
+            "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+            "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+            "table_locator": {
+              "cells": [
+                {
+                  "column": 0,
+                  "end_column": 1,
+                  "end_row": 5,
+                  "row": 4
+                },
+                {
+                  "column": 1,
+                  "end_column": 2,
+                  "end_row": 5,
+                  "row": 4
+                },
+                {
+                  "column": 2,
+                  "end_column": 3,
+                  "end_row": 5,
+                  "row": 4
+                },
+                {
+                  "column": 3,
+                  "end_column": 4,
+                  "end_row": 5,
+                  "row": 4
+                },
+                {
+                  "column": 4,
+                  "end_column": 5,
+                  "end_row": 5,
+                  "row": 4
+                }
+              ],
+              "columns": {
+                "regime": [],
+                "specialty": [],
+                "title": [
+                  0
+                ],
+                "vacancies": [
+                  2,
+                  3,
+                  4
+                ],
+                "workplace": []
+              },
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "row_index": 4,
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+            "unit_key": "whole"
+          }
+        ],
+        "regime": [
+          {
+            "page": 1,
+            "passage": "O Diretor-Geral da Secretaria da Assembleia Legislativa do Estado de Minas Gerais – ALMG –, no uso de\nsuas atribuições legais, em conformidade com o art. 63, inciso II, da Resolução nº 3.800, de 30 de novembro de 1985, e\ncom a Decisão da Mesa da ALMG de 27 de junho de 2022, torna público que estarão abertas, no período de 12 de\nsetembro a 30 de outubro de 2022, as inscrições para concurso público destinado ao provimento de cargos efetivos\nvagos do quadro de pessoal da Secretaria da ALMG, em regime estatutário, nos termos deste edital.",
+            "scope": "all_document_vacancies",
+            "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+            "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+            "text_sha256": "e72b6240e6f9b77ce08c17970602c5eaa22bf3898e07a0f6035a8460638b7a5e",
+            "unit_key": "whole"
+          }
+        ],
+        "title": [
+          {
+            "page": 3,
+            "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nAnalista de Sistemas / Área de Seleção I - Desenvolvimento de Sistemas 204 | Graduação em curso superior da área de computação reconhecido pelo MEC ou por órgão estadual competente ou graduação em qualquer curso superior reconhecido pelo MEC ou por órgão estadual competente, acrescida de curso de especialização na área de computação (mínimo de 360 horas) em instituição legalmente reconhecida. | 7 | 6 | 1",
+            "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+            "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+            "table_locator": {
+              "cells": [
+                {
+                  "column": 0,
+                  "end_column": 1,
+                  "end_row": 5,
+                  "row": 4
+                },
+                {
+                  "column": 1,
+                  "end_column": 2,
+                  "end_row": 5,
+                  "row": 4
+                },
+                {
+                  "column": 2,
+                  "end_column": 3,
+                  "end_row": 5,
+                  "row": 4
+                },
+                {
+                  "column": 3,
+                  "end_column": 4,
+                  "end_row": 5,
+                  "row": 4
+                },
+                {
+                  "column": 4,
+                  "end_column": 5,
+                  "end_row": 5,
+                  "row": 4
+                }
+              ],
+              "columns": {
+                "regime": [],
+                "specialty": [],
+                "title": [
+                  0
+                ],
+                "vacancies": [
+                  2,
+                  3,
+                  4
+                ],
+                "workplace": []
+              },
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "row_index": 4,
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+            "unit_key": "whole"
+          }
+        ],
+        "workplaces": []
+      },
+      "id": "role-80559c72afb39be924e13a1d892e3bdab737f9d3bd66f567b319e133b8b64c83",
+      "is_it": true,
+      "regime": "statutory",
+      "title": "Analista de Sistemas / Área de Seleção I - Desenvolvimento de Sistemas 204",
+      "workplaces": []
+    },
+    {
+      "block_id": null,
+      "evidence": {
+        "is_it": [
+          {
+            "page": 3,
+            "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nAnalista de Sistemas / Área de Seleção II - Administração de Rede e Suporte Técnico 205 | Graduação em curso superior da área de computação reconhecido pelo MEC ou por órgão estadual competente ou graduação em qualquer curso superior reconhecido pelo MEC ou por órgão estadual competente, acrescida de curso de especialização na área de computação (mínimo de 360 horas) em instituição legalmente reconhecida. | 4 | 4 | -",
+            "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+            "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+            "table_locator": {
+              "cells": [
+                {
+                  "column": 0,
+                  "end_column": 1,
+                  "end_row": 6,
+                  "row": 5
+                },
+                {
+                  "column": 1,
+                  "end_column": 2,
+                  "end_row": 6,
+                  "row": 5
+                },
+                {
+                  "column": 2,
+                  "end_column": 3,
+                  "end_row": 6,
+                  "row": 5
+                },
+                {
+                  "column": 3,
+                  "end_column": 4,
+                  "end_row": 6,
+                  "row": 5
+                },
+                {
+                  "column": 4,
+                  "end_column": 5,
+                  "end_row": 6,
+                  "row": 5
+                }
+              ],
+              "columns": {
+                "regime": [],
+                "specialty": [],
+                "title": [
+                  0
+                ],
+                "vacancies": [
+                  2,
+                  3,
+                  4
+                ],
+                "workplace": []
+              },
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "row_index": 5,
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+            "unit_key": "whole"
+          }
+        ],
+        "regime": [
+          {
+            "page": 1,
+            "passage": "O Diretor-Geral da Secretaria da Assembleia Legislativa do Estado de Minas Gerais – ALMG –, no uso de\nsuas atribuições legais, em conformidade com o art. 63, inciso II, da Resolução nº 3.800, de 30 de novembro de 1985, e\ncom a Decisão da Mesa da ALMG de 27 de junho de 2022, torna público que estarão abertas, no período de 12 de\nsetembro a 30 de outubro de 2022, as inscrições para concurso público destinado ao provimento de cargos efetivos\nvagos do quadro de pessoal da Secretaria da ALMG, em regime estatutário, nos termos deste edital.",
+            "scope": "all_document_vacancies",
+            "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+            "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+            "text_sha256": "e72b6240e6f9b77ce08c17970602c5eaa22bf3898e07a0f6035a8460638b7a5e",
+            "unit_key": "whole"
+          }
+        ],
+        "title": [
+          {
+            "page": 3,
+            "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nAnalista de Sistemas / Área de Seleção II - Administração de Rede e Suporte Técnico 205 | Graduação em curso superior da área de computação reconhecido pelo MEC ou por órgão estadual competente ou graduação em qualquer curso superior reconhecido pelo MEC ou por órgão estadual competente, acrescida de curso de especialização na área de computação (mínimo de 360 horas) em instituição legalmente reconhecida. | 4 | 4 | -",
+            "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+            "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+            "table_locator": {
+              "cells": [
+                {
+                  "column": 0,
+                  "end_column": 1,
+                  "end_row": 6,
+                  "row": 5
+                },
+                {
+                  "column": 1,
+                  "end_column": 2,
+                  "end_row": 6,
+                  "row": 5
+                },
+                {
+                  "column": 2,
+                  "end_column": 3,
+                  "end_row": 6,
+                  "row": 5
+                },
+                {
+                  "column": 3,
+                  "end_column": 4,
+                  "end_row": 6,
+                  "row": 5
+                },
+                {
+                  "column": 4,
+                  "end_column": 5,
+                  "end_row": 6,
+                  "row": 5
+                }
+              ],
+              "columns": {
+                "regime": [],
+                "specialty": [],
+                "title": [
+                  0
+                ],
+                "vacancies": [
+                  2,
+                  3,
+                  4
+                ],
+                "workplace": []
+              },
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "row_index": 5,
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+            "unit_key": "whole"
+          }
+        ],
+        "workplaces": []
+      },
+      "id": "role-d7922ecd1ec4c022864da751ba7bef5455de3c37091adbdbedb261c7b03d4663",
+      "is_it": true,
+      "regime": "statutory",
+      "title": "Analista de Sistemas / Área de Seleção II - Administração de Rede e Suporte Técnico 205",
+      "workplaces": []
+    }
+  ],
+  "events": [
+    {
+      "effective_at": null,
+      "evidence": [
+        {
+          "first_line": 8,
+          "last_line": 41,
+          "page": 6,
+          "passage": "Cód. 232 – Relações Públicas\n          A Comissão de Coordenação e Supervisão do Concurso Público para provimento de cargos do Quadro de Pessoal da\nAssembleia Legislativa do Estado de Minas Gerais comunica que a Mesa Diretora, em reunião realizada em 3/6/2024, homologou os\nresultados finais, publicados no Diário do Legislativo de 15/5/2024, dos certames para provimento nos cargos efetivos vagos de\nAnalista Legislativo, nas especialidades de Analista de Sistemas – Área de Seleção I – Desenvolvimento de Sistemas – Cód. 204,\nAnalista de Sistemas – Área de Seleção II – Administração de Rede e Suporte Técnico – Cód. 205, Arquiteto – Cód. 206, Arquivista –\nCód. 207, Bibliotecário – Cód. 209, Consultor Administrativo – Cód. 210, Engenheiro de Telecomunicações – Cód. 222, Engenheiro\nEletricista – Cód. 223, Engenheiro Mecânico – Cód. 224, Jornalista – Área de Seleção I – Assessoria de Imprensa e Produção de\nMultimídia – Cód. 225 e Relações Públicas – Cód. 232, realizados nos termos do Edital nº 1/2022.",
+          "sha256": "0a4a42c665fcc5e1f780859c94a298aacdd5fd784697155d2d9326c5cdf1dc88",
+          "source_url": "https://diariolegislativo.almg.gov.br/2024/L20240604.pdf",
+          "text_sha256": "b6c31316e9295200a652f25889533ab5e4a1237fc70bdf98ddeacfef7a92caab",
+          "unit_key": "act:e0f5188ed87661054c811ed6761c7af295df4dc32cebc8de754877a9b2c1845c",
+          "unit_text_sha256": "021f36c5c8b6ba33b2a47db180e25e3883fdb117d401d06e12c49e55a63c4791"
+        }
+      ],
+      "published_at": "2024-06-04",
+      "scope": "roles",
+      "scope_evidence": [
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nAnalista de Sistemas / Área de Seleção I - Desenvolvimento de Sistemas 204 | Graduação em curso superior da área de computação reconhecido pelo MEC ou por órgão estadual competente ou graduação em qualquer curso superior reconhecido pelo MEC ou por órgão estadual competente, acrescida de curso de especialização na área de computação (mínimo de 360 horas) em instituição legalmente reconhecida. | 7 | 6 | 1",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 5,
+                "row": 4
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 4,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nAnalista de Sistemas / Área de Seleção II - Administração de Rede e Suporte Técnico 205 | Graduação em curso superior da área de computação reconhecido pelo MEC ou por órgão estadual competente ou graduação em qualquer curso superior reconhecido pelo MEC ou por órgão estadual competente, acrescida de curso de especialização na área de computação (mínimo de 360 horas) em instituição legalmente reconhecida. | 4 | 4 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 6,
+                "row": 5
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 5,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nArquiteto 206 | Graduação em curso superior de Arquitetura reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 7,
+                "row": 6
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 6,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nArquivista 207 | Graduação em curso superior de Arquivologia reconhecido pelo MEC ou por órgão estadual competente. | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 8,
+                "row": 7
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 7,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nBibliotecário 209 | Graduação em curso superior de Biblioteconomia reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 4 | 4 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 10,
+                "row": 9
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 10,
+                "row": 9
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 10,
+                "row": 9
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 10,
+                "row": 9
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 10,
+                "row": 9
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 9,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD\nConsultor Administrativo 210 | Graduação em curso superior de Administração de Empresas ou Administração Pública reconhecidos pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 6 | 5 | 1",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 11,
+                "row": 10
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 11,
+                "row": 10
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 11,
+                "row": 10
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 11,
+                "row": 10
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 11,
+                "row": 10
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "row_index": 10,
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        },
+        {
+          "page": 4,
+          "passage": "Engenheiro de Telecomunicações 222 | Graduação em curso superior de Engenharia de Telecomunicações ou de Engenharia Eletrônica ou Elétrica, com habilitação em Telecomunicações, reconhecidos pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 5,
+                "row": 4
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 5,
+                "row": 4
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 4,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        },
+        {
+          "page": 4,
+          "passage": "Engenheiro Eletricista 223 | Graduação em curso superior de Engenharia Elétrica reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 6,
+                "row": 5
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 6,
+                "row": 5
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 5,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        },
+        {
+          "page": 4,
+          "passage": "Engenheiro Mecânico 224 | Graduação em curso superior de Engenharia Mecânica reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 1 | 1 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 7,
+                "row": 6
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 7,
+                "row": 6
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 6,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        },
+        {
+          "page": 4,
+          "passage": "Jornalista / Área de Seleção I - Assessoria de Imprensa e Produção de Multimídia 225 | Graduação em curso superior de Comunicação Social, com habilitação em Jornalismo, reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 3 | 3 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 8,
+                "row": 7
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 8,
+                "row": 7
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 7,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        },
+        {
+          "page": 4,
+          "passage": "Relações Públicas 232 | Graduação em curso superior de Comunicação Social, com habilitação em Relações Públicas reconhecido pelo MEC ou por órgão estadual competente e registro no(s) órgão(s) competente(s). | 2 | 2 | -",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "cells": [
+              {
+                "column": 0,
+                "end_column": 1,
+                "end_row": 15,
+                "row": 14
+              },
+              {
+                "column": 1,
+                "end_column": 2,
+                "end_row": 15,
+                "row": 14
+              },
+              {
+                "column": 2,
+                "end_column": 3,
+                "end_row": 15,
+                "row": 14
+              },
+              {
+                "column": 3,
+                "end_column": 4,
+                "end_row": 15,
+                "row": 14
+              },
+              {
+                "column": 4,
+                "end_column": 5,
+                "end_row": 15,
+                "row": 14
+              }
+            ],
+            "columns": {
+              "regime": [],
+              "specialty": [],
+              "title": [
+                0
+              ],
+              "vacancies": [
+                2,
+                3,
+                4
+              ],
+              "workplace": []
+            },
+            "continued_header": {
+              "format": "docling",
+              "header_rows": [
+                0,
+                1
+              ],
+              "invalid_rows": [],
+              "page": 3,
+              "provenance": [
+                {
+                  "bbox": {
+                    "b": 58.265991313676864,
+                    "coord_origin": "BOTTOMLEFT",
+                    "l": 55.44547732778113,
+                    "r": 539.5142500278807,
+                    "t": 758.0998547159634
+                  },
+                  "charspan": [
+                    0,
+                    0
+                  ],
+                  "page_no": 3
+                }
+              ],
+              "table_index": 0,
+              "table_ref": "#/tables/2"
+            },
+            "format": "docling",
+            "header_rows": [],
+            "invalid_rows": [],
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 195.28985862482944,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.632419236684164,
+                  "r": 539.2602745294432,
+                  "t": 786.3145631722422
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 4
+              }
+            ],
+            "row_index": 14,
+            "table_index": 0,
+            "table_ref": "#/tables/0"
+          },
+          "text_sha256": "f7c15f50041a8578ac58b548351f347a37da57eb5034b61e3a899cb9acb8a40f",
+          "unit_key": "whole"
+        },
+        {
+          "page": 3,
+          "passage": "TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44 | TABELA III CARGO: ANALISTA LEGISLATIVO - NÍVEL SUPERIOR DE ESCOLARIDADE PADRÃO DE VENCIMENTO: VL-44\nESPECIALIDADE / ÁREA DE SELEÇÃO CÓDIGO | QUALIFICAÇÃO EXIGIDA | TOTAL VAGAS | VAGAS AMPLA CONCORRÊNCIA | VAGAS PCD",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "table_locator": {
+            "format": "docling",
+            "header_rows": [
+              0,
+              1
+            ],
+            "invalid_rows": [],
+            "page": 3,
+            "provenance": [
+              {
+                "bbox": {
+                  "b": 58.265991313676864,
+                  "coord_origin": "BOTTOMLEFT",
+                  "l": 55.44547732778113,
+                  "r": 539.5142500278807,
+                  "t": 758.0998547159634
+                },
+                "charspan": [
+                  0,
+                  0
+                ],
+                "page_no": 3
+              }
+            ],
+            "table_index": 0,
+            "table_ref": "#/tables/2"
+          },
+          "text_sha256": "ec8c021ce53178d7ff01eb720e2d900d3e83b4aa1fd93e6367aa2077c7f9fff3",
+          "unit_key": "whole"
+        }
+      ],
+      "subjects": [
+        "role-80559c72afb39be924e13a1d892e3bdab737f9d3bd66f567b319e133b8b64c83",
+        "role-d7922ecd1ec4c022864da751ba7bef5455de3c37091adbdbedb261c7b03d4663",
+        "role-901c028790de548160c5394b18e0285c082767d2b605622b6a37982c7813a8ba",
+        "role-28f8c44daa4205834b8f9d9179c26744abbf217007bf83d193f9198f3ff33bb9",
+        "role-d7338f8b3cae5c63d4d7c9f09121d94f46b516e6ef23f389f825dc5841637377",
+        "role-33ba025a3f32846e6904b6368cb08b192cd580704624d7733a8292bb97f7a336",
+        "role-d1f98025cc58964167f8d67aa94318d6cd15a1ebefb9f57d0a0d1cae647210b5",
+        "role-cabfa6d9000bc4f0bf2f4f979503d4daa15b37c7f24427ced3e66b4edf6413f1",
+        "role-a06ab919876a8fdd26cff6177ff3215c02970d8bcdcaaff2d1a4e1495cf17749",
+        "role-953b317c796fe6cd53be12af4b26539f13d7fdfc3f9d8408d8e54da52ee32207",
+        "role-da858dc6a2b285a6da1f4dd10297095455dc2415b386548a1e8fea231f3d4729"
+      ],
+      "type": "finalized",
+      "value": null
+    },
+    {
+      "effective_at": null,
+      "evidence": [
+        {
+          "page": 6,
+          "passage": "5.8 – Para processar a inscrição, o candidato deverá, durante o período de inscrições, das 9 horas do dia\n12 de setembro até as 23h59min do dia 30 de outubro de 2022, acessar o sítio eletrônico <www.fumarc.com.br>,\nselecionar a opção correspondente ao concurso público da ALMG e seguir os seguintes procedimentos:",
+          "sha256": "23e4a458d44f1c053f0ef2185965382f9f97b6b03ad50a07716192e38987d107",
+          "source_url": "https://mediaserver.almg.gov.br/acervo/728/543/1728543.pdf",
+          "text_sha256": "b771f1bf114c72ac3f25e5841f3505c68177cc817f34dfd84eb8b7433db36577",
+          "unit_key": "whole"
+        }
+      ],
+      "published_at": "2022-12-20",
+      "scope": "all",
+      "subjects": [],
+      "type": "registration_deadline",
+      "value": "2022-10-30T23:59:00-03:00"
+    }
+  ]
+}

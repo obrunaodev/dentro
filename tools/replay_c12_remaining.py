@@ -77,9 +77,21 @@ class OfficialCaseReplay(IntegratedReleaseAssertions, unittest.TestCase):
                         break
                     outcome = process_job(self.repo, self.queue, job, self.snapshot)
                     self.assertNotIn(outcome, ('retry', 'dead', 'failed'), self.queue.get(job['job_key'])['last_error'])
+                    if case.get('probe_minimum_it_roles'):
+                        with self.repo.connection() as db:
+                            facts = [json.loads(row['payload']) for row in db.execute('SELECT f.payload FROM ingestion_page_facts f JOIN contest_resources c ON c.id=f.association_id AND c.desired_generation=f.generation')]
+                        roles = {role['id'] for fact in facts for role in fact['roles'] if role.get('is_it') is True}
+                        scope = {role['id'] for fact in facts for role in fact.get('scope_roles', [])}
+                        if (len(roles) >= case['probe_minimum_it_roles']
+                                and len(scope) >= case.get('probe_minimum_scope_roles', 0)):
+                            break
                 else:
                     self.fail('PDF processing exceeded 64 bounded worker turns')
-            dispatch_workspace_projections(self.repo,{source['id']})
+            sources = {source['id']}
+            if 'gazette' in case:
+                from replay_c12_gazette import attach_gazette
+                sources.add(attach_gazette(self, case, ROOT))
+            dispatch_workspace_projections(self.repo,sources)
             while (job:=self.queue.claim(['ingestion_project'])) is not None:
                 self.assertEqual(process_job(self.repo,self.queue,job,self.snapshot),'workspace_projected')
             dispatch_catalog(self.repo,self.snapshot,int(time.time())+60)
@@ -93,17 +105,31 @@ class OfficialCaseReplay(IntegratedReleaseAssertions, unittest.TestCase):
                           'text':json.loads(row['payload']).get('text', '')}
                          for row in db.execute('SELECT page,stage,payload,validation FROM document_page_versions')]
             Path('/out/'+case['id']+'-pages.json').write_text(json.dumps(pages, ensure_ascii=False, indent=2))
+            with self.repo.connection() as db:
+                scope_roles = [role for row in db.execute('SELECT payload FROM ingestion_page_facts')
+                               for role in json.loads(row['payload']).get('scope_roles', [])]
             observation={'id':case['id'],'active':bool(items),'api_checked':True,
                 'last_successful_stage':'authenticated_api','transport_scope':'synthetic_registry_and_listing_retained_official_content',
                 'stage':workspace['catalog_decision']['stage'],'decision':workspace['catalog_decision'],
                 'workspace_kind':workspace['kind'],'identity_state':workspace['identity_state'],
                 'authorization_reference':workspace.get('authorization_reference'),
-                'role_status':items[0]['role_status'] if items else None}
+                'role_status':items[0]['role_status'] if items else None,
+                'probe_stopped_after_minimum_roles':bool(case.get('probe_minimum_it_roles')),
+                'scope_roles':scope_roles,
+                'roles':workspace.get('facts', {}).get('roles', []),
+                'events':workspace.get('facts', {}).get('events', [])}
             if workspace['catalog_decision']['inclusion']=='preliminary':
                 observation['last_successful_stage']='documents' if documents else 'discovery'
             Path('/out/'+case['id']+'.json').write_text(json.dumps(observation,ensure_ascii=False,indent=2))
             self.assertEqual(observation['active'],case['expected_active'])
             self.assertEqual(observation['stage'],case['expected_stage'])
+            if case.get('expected_scoped_finalizations'):
+                final, = [event for event in observation['events'] if event['type'] == 'finalized']
+                self.assertEqual(final['scope'], 'roles')
+                self.assertEqual(len(final['subjects']), case['expected_scoped_finalizations'])
+                self.assertTrue({role['id'] for role in observation['roles'] if role.get('is_it') is True}
+                                <= set(final['subjects']))
+                self.assertTrue(final.get('scope_evidence'))
             if case['kind']=='authorization':
                 self.assertEqual(observation['role_status'],'unconfirmed')
 

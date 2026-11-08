@@ -84,5 +84,30 @@
     "pdf_capture": "docs/verification/ingestion-v2-c12-trf6-pdf.json",
     "expected_active": false,
     "expected_stage": "finalized"
+  },
+  {
+    "id": "almg-1-2022",
+    "institution": "Assembleia Legislativa do Estado de Minas Gerais",
+    "kind": "edition",
+    "jurisdiction": "state",
+    "branch": "legislative",
+    "notice_id": "1/2022",
+    "title": "Concurso público — Edital 1/2022",
+    "excerpt": "Concurso público para provimento de cargos.",
+    "published_at": "2022-12-20",
+    "original_published_at": null,
+    "pdf_capture": "docs/verification/ingestion-v2-c12-almg-opening-pdf.json",
+    "expected_active": false,
+    "expected_stage": "registration_closed",
+    "probe_minimum_it_roles": 2,
+    "gazette": {
+      "pdf_capture": "docs/verification/ingestion-v2-c12-almg-gazette-pdf.json",
+      "date": "2024-06-04",
+      "start_pattern": "^\\s*EDITAL Nº (?P<id>\\d+/\\d{4}) – HOMOLOGAÇÃO\\s*$",
+      "end_pattern": "ATAS",
+      "issuer_pattern": "^(?P<issuer>Assembleia Legislativa do Estado de [A-Za-z ]{2,100}) comunica"
+    },
+    "expected_scoped_finalizations": 11,
+    "probe_minimum_scope_roles": 31
   }
 ]

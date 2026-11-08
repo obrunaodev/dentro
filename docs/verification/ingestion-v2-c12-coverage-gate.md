@@ -1,5 +1,7 @@
 # C12: independent expected results and a failing IFMG acceptance check
 
+**Latest ALMG result:** [owned-act replay passed](ingestion-v2-c12-almg-final.md); earlier ALMG blocker descriptions below are historical.
+
 **Latest:** See [three-case replay](ingestion-v2-c12-three-case-replay.md): EMATER and TRF6 passed isolated processing; ALMG remains incomplete. Earlier status text is historical.
 
 **TCE update:** The retained official homologation PDF now reaches `finalized` in the isolated replay. Earlier descriptions of the TCE failure below are historical. C12 remains incomplete.

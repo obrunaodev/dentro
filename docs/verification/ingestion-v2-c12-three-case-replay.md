@@ -1,5 +1,7 @@
 # C12: ALMG, TRF6 and EMATER processing checks
 
+**Latest ALMG result:** [owned-act replay passed](ingestion-v2-c12-almg-final.md); earlier ALMG blocker descriptions below are historical.
+
 The comparison is **incomplete**. These are isolated processing checks at the
 frozen 6 November 2026 clock, not a live discovery or production coverage audit.
 Source registry, selected-account setup and listing transport are simulated.
