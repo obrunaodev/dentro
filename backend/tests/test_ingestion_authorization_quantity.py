@@ -4,7 +4,7 @@ from pathlib import Path
 import unittest
 
 from collectors.document_html import DocumentHTML
-from app.ingestion_authorization_quantity import authorization_quantity
+from app.ingestion_authorization_quantity import authorization_quantity, authorization_quantities
 
 
 class AuthorizationQuantityTest(unittest.TestCase):
@@ -20,6 +20,18 @@ class AuthorizationQuantityTest(unittest.TestCase):
         self.assertIn('auditor federal de financas e controle', result['role'])
         self.assertIn('Portaria MGI', result['passage'])
         self.assertEqual(len(result['passage_sha256']), 64)
+
+    def test_real_scoped_institution_page_exposes_claim_to_inspection(self):
+        import hashlib
+        from app.ingestion_inspection_cpu import inspect_page
+        class HttpBody(bytes):
+            pass
+        fixture = Path(__file__).parent / 'fixtures/c12-outside-cgu.html.gz'
+        body = HttpBody(gzip.decompress(fixture.read_bytes()))
+        body.http_evidence = {'content_type': 'text/html; charset=utf-8', 'sha256': hashlib.sha256(body).hexdigest()}
+        result = inspect_page(body, 'https://official.example.org/concursos', {'html_tag': 'main'})
+        quantity, = authorization_quantities(result['text'])
+        self.assertEqual((quantity['reference'], quantity['total']), ('5093/2026', 60))
 
     def test_different_number_and_role_are_read_dynamically(self):
         text = ('O concurso foi autorizado pela Portaria 29/2025. '

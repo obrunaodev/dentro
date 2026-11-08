@@ -11,7 +11,7 @@ def authorization_quantity(text, reference):
     if not isinstance(text, str) or len(text) > 100000 or not isinstance(reference, str):
         raise ValueError('Invalid bounded authorization statement')
     matches = []
-    for paragraph in re.split(r'\n\s*\n', text):
+    for paragraph in text.splitlines():
         if len(paragraph) > 6000:
             continue
         clean = ' '.join(normalized(paragraph).split())
@@ -35,7 +35,7 @@ def authorization_quantities(text):
     if not isinstance(text, str) or len(text) > 100000:
         raise ValueError('Invalid bounded authorization page')
     result = []
-    for paragraph in re.split(r'\n\s*\n', text):
+    for paragraph in text.splitlines():
         if len(paragraph) > 6000:
             continue
         reference = authorization_order_reference(normalized(paragraph))
