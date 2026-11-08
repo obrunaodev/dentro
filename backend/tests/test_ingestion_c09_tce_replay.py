@@ -60,6 +60,12 @@ class TceEventReplayTest(unittest.TestCase):
         self.assertEqual(len(record['observed_links']), 74)
         self.assertEqual(len({item['url'] for item in record['observed_links']}), 74)
         self.assertIsNone(record['contest_metadata']['notice_id'])
+        # Simulate the event being originally configured before its second list was populated.
+        earlier = {key: value for key, value in descriptor.items() if key != 'publication_pointers'}
+        refreshed, _ = captured_event_record(earlier, shell, script, dom, report,
+                                              artifact['request']['permission'], capture, archives)
+        self.assertEqual(len(refreshed['observed_links']), 74)
+        self.assertEqual(refreshed['listing_evidence']['auxiliary_proof']['discovered_publication_lists'][0]['pointer'], '/arquivosGabarito')
 
     def test_original_official_order_homologates_this_edition(self):
         artifact = json.loads((ROOT / 'ingestion-v2-c09-tce-homologation.json').read_text())

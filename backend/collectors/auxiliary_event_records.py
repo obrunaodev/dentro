@@ -69,7 +69,7 @@ class _Anchors(HTMLParser):
             raise ValueError('Event DOM exceeds its bounded anchor inventory')
 
 
-def _variants(descriptor, raw, allow_nonmember):
+def _variants(descriptor, raw, allow_nonmember, additional=()):
     event = json.loads(raw.decode('utf-8'), object_pairs_hook=_unique_object, parse_constant=_reject_nonfinite_constant)
     if not isinstance(event, dict):
         raise ValueError('Captured response must be one explicit event object')
@@ -82,12 +82,15 @@ def _variants(descriptor, raw, allow_nonmember):
     if not isinstance(title, str) or not title.strip() or len(title) > 2000:
         raise ValueError('Invalid bounded captured event')
     variants = []
-    for path in descriptor.get('publication_pointers', [descriptor['publications_pointer']]):
+    configured = descriptor.get('publication_pointers', [descriptor['publications_pointer']])
+    paths = [(path, descriptor['publication_fields']) for path in configured]
+    paths.extend((item['pointer'], item['fields']) for item in additional)
+    for path, fields in paths:
         rows = at_pointer(event, path)
         if not isinstance(rows, list) or len(rows) > 64 or len(variants) + len(rows) > 128:
             raise ValueError('Invalid bounded captured event')
         for index, row in enumerate(rows):
-            mapped = {name: at_pointer(row, pointer) for name, pointer in descriptor['publication_fields'].items()}
+            mapped = {name: at_pointer(row, pointer) for name, pointer in fields.items()}
             if (any(not isinstance(value, str) or len(value) > 8192 for value in mapped.values())
                     or not mapped['title'].strip() or not mapped['file_literal'].strip()
                     or '/' in mapped['file_literal'] or '\\' in mapped['file_literal']):
@@ -98,11 +101,11 @@ def _variants(descriptor, raw, allow_nonmember):
     return title, variants
 
 
-def captured_event_record(descriptor, original_page, script, dom, report, permission, capture, archives, allow_nonmember=False):
+def captured_event_record(descriptor, original_page, script, dom, report, permission, capture, archives, allow_nonmember=False, discover_additional=True):
     """Return one provisional record referencing separately archived DOM and exact raw API bytes."""
     validate_descriptor(descriptor)
     qualify_script(descriptor, original_page, script)
-    if (type(allow_nonmember) is not bool or not isinstance(capture, dict) or not isinstance(report, dict) or not isinstance(dom, bytes) or not 1 <= len(dom) <= 5 * 1024 * 1024
+    if (type(allow_nonmember) is not bool or type(discover_additional) is not bool or not isinstance(capture, dict) or not isinstance(report, dict) or not isinstance(dom, bytes) or not 1 <= len(dom) <= 5 * 1024 * 1024
             or not isinstance(archives, dict) or set(archives) != {'dom', 'api', 'shell', 'script'}
             or capture.get('event_url') != descriptor['endpoint_url']
             or capture.get('script_url') != descriptor['script']['url']
@@ -121,6 +124,7 @@ def captured_event_record(descriptor, original_page, script, dom, report, permis
     validate_archive_key(archives['dom'], dom_sha)
     validate_archive_key(archives['api'], proof['event']['sha256'])
     title, variants = _variants(descriptor, raw, allow_nonmember)
+    headings = None
     if title is not None and descriptor.get('title_binding') == 'displayed_heading':
         from .document_html import DocumentHTML
         headings = DocumentHTML()
@@ -131,6 +135,12 @@ def captured_event_record(descriptor, original_page, script, dom, report, permis
     parser.feed(strict_html(dom))
     if parser.current is not None:
         raise ValueError('Unclosed event anchor is ambiguous')
+    additional = []
+    if headings is not None and discover_additional:
+        from .auxiliary_dynamic_lists import additional_publication_lists
+        additional = additional_publication_lists(descriptor, raw, parser.rows, headings.headings)
+        if additional:
+            title, variants = _variants(descriptor, raw, allow_nonmember, additional)
     links = []
     for variant in variants:
         matches = [row for row in parser.rows if row['href'] is not None
@@ -150,7 +160,8 @@ def captured_event_record(descriptor, original_page, script, dom, report, permis
         'api': {**{name: value for name, value in proof['event'].items() if name != 'body_base64'}, 'archive_key': archives['api']},
         'script': proof['script'], 'capture_request': {'permission': permission, 'capture': capture},
         'shell': {'archive_key': archives['shell'], 'http_evidence': original_page.http_evidence},
-        'original_script': {'archive_key': archives['script'], 'http_evidence': script.http_evidence}}
+        'original_script': {'archive_key': archives['script'], 'http_evidence': script.http_evidence},
+        **({'discovered_publication_lists': additional} if additional else {})}
     receipt = {'url': descriptor['canonical_page_url'], 'requested_url': descriptor['canonical_page_url'],
         'sha256': dom_sha, 'archive_key': archives['dom'], 'encoding_evidence': encoding_evidence(dom),
         'auxiliary_proof': auxiliary}
@@ -208,9 +219,11 @@ def replay_auxiliary_record(record):
         'sha256': receipt['sha256'], 'capture': report})
     archives = {'dom': receipt['archive_key'], 'api': proof['api']['archive_key'],
         'shell': proof['shell']['archive_key'], 'script': proof['original_script']['archive_key']}
+    # Older receipts intentionally omitted unconfigured lists; replay their original interpretation.
     actual, page = captured_event_record(descriptor, _ResponseBody(shell_raw, proof['shell']['http_evidence']),
         _ResponseBody(script_raw, proof['original_script']['http_evidence']), dom, report,
-        proof['capture_request']['permission'], proof['capture_request']['capture'], archives)
+        proof['capture_request']['permission'], proof['capture_request']['capture'], archives,
+        discover_additional='discovered_publication_lists' in proof)
     context_fields = {'source_definition', 'research_context', 'geography', 'jurisdiction_hint', 'retain_documents'}
     if actual != {key: value for key, value in record.items() if key not in context_fields}:
         raise ValueError('Auxiliary record differs from its immutable original DOM/API evidence')
