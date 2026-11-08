@@ -58,6 +58,15 @@ class AllocationComparisonTest(unittest.TestCase):
         table = {'total': 1, 'rows': [{'row': 1, 'role': 'Cargo 1: Engenheiro (químico)', 'count': 1}]}
         self.assertEqual(compare_vacancy_quantities(quantity, [table])['state'], 'unresolved')
 
+    def test_authorized_specialty_cannot_be_replaced_by_another_specialty(self):
+        quantity = {'role': 'Analista de Sistemas - Especialidade: Redes', 'total': 1}
+        table = {'total': 1, 'rows': [{'row': 1, 'role': 'Cargo 1: Analista de Sistemas - Especialidade: Dados', 'count': 1}]}
+        self.assertEqual(compare_vacancy_quantities(quantity, [table])['state'], 'unresolved')
+        table['rows'][0]['role'] = 'Cargo 1: Analista de Sistemas'
+        self.assertEqual(compare_vacancy_quantities(quantity, [table])['state'], 'unresolved')
+        table['rows'][0]['role'] = 'Cargo 1: Analista de Sistemas - Especialidade: Redes'
+        self.assertEqual(compare_vacancy_quantities(quantity, [table])['state'], 'equal')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from app.ingestion_projection import dispatch_workspace_projections
+from app.ingestion_authorization_quantity import CLAIM_POLICY
 from app.source_registry import SourceRegistry
 from app.worker import process_job
 from test_ingestion_inspection import InspectionAssertions
@@ -106,6 +107,8 @@ class ClaimBackfillAssertions:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM authorization_quantity_claims').fetchone()[0], 0)
 
     def test_old_claim_policy_is_reparsed_even_when_a_result_exists(self):
+        from datetime import datetime, timezone
+        from app.ingestion_authorization_claims import current_authorization_claims
         previous, _ = self.legacy_page()
         previous.update(authorization_quantities=[], authorization_claim_policy=0)
         with self.repo.connection() as db:
@@ -116,13 +119,16 @@ class ClaimBackfillAssertions:
         with self.repo.connection() as db:
             retained = json.loads(db.execute('SELECT payload FROM ingestion_inspection_evidence').fetchone()[0])
             claim = json.loads(db.execute('SELECT payload FROM authorization_quantity_claims').fetchone()[0])
-        self.assertEqual(retained['authorization_claim_policy'], 1)
+        self.assertEqual(retained['authorization_claim_policy'], CLAIM_POLICY)
         self.assertEqual((claim['reference'], claim['total']), ('5093/2026', 60))
         retained['authorization_claim_policy'] = 0
         old_claim = {**claim, 'total': 1}
         with self.repo.connection() as db:
             db.execute('UPDATE ingestion_inspection_evidence SET payload=?', (json.dumps(retained),))
             db.execute('UPDATE authorization_quantity_claims SET payload=?,observed_at=?', (json.dumps(old_claim), 1))
+            organization = db.execute('SELECT organization_id FROM ingestion_employer_names WHERE registry_id=?',
+                                      (self.source,)).fetchone()[0]
+        self.assertEqual(current_authorization_claims(self.repo, organization, '5093/2026', datetime.now(timezone.utc))['state'], 'unavailable')
         self.assertEqual(len(dispatch_workspace_projections(self.repo, {self.source})), 1)
         job = self.queue.claim(['ingestion_inspection_cpu'])
         self.assertEqual(process_job(self.repo, self.queue, job, '/unused/catalog.json'), 'claims_backfilled')

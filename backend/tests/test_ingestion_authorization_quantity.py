@@ -39,6 +39,12 @@ class AuthorizationQuantityTest(unittest.TestCase):
         result = authorization_quantity(text, '29/2025')
         self.assertEqual((result['total'], result['role']), (17, 'analista de sistemas'))
 
+    def test_authorization_keeps_explicit_specialty_scope(self):
+        text = ('O concurso foi autorizado pela Portaria 29/2025. '
+                'São 1 vaga para o cargo de Analista de Sistemas - Especialidade: Redes.')
+        result = authorization_quantity(text, '29/2025')
+        self.assertEqual(result['role'], 'analista de sistemas - especialidade: redes')
+
     def test_missing_or_ambiguous_support_is_not_guessed(self):
         for text, reference in [
             (self.text, '5092/2026'),

@@ -5,7 +5,7 @@ import re
 from collectors.banks import normalized
 from .ingestion_authorization_reference import authorization_order_reference
 
-CLAIM_POLICY = 1
+CLAIM_POLICY = 2
 
 
 def authorization_quantity(text, reference):
@@ -21,7 +21,7 @@ def authorization_quantity(text, reference):
                 or re.search(r'\b(?:nao|podera|poderao|hipotese|eventual|solicitad[oa]s?|previst[oa]s?)\b', clean)
                 or authorization_order_reference(clean) != reference):
             continue
-        quantity = list(re.finditer(r'\bsao\s+(\d{1,6})\s+vagas?\s+para\s+o\s+cargo\s+de\s+([^,;:.]{5,160})', clean))
+        quantity = list(re.finditer(r'\bsao\s+(\d{1,6})\s+vagas?\s+para\s+o\s+cargo\s+de\s+([^,;.]{5,160})', clean))
         if len(quantity) != 1:
             continue
         count, role = int(quantity[0][1]), quantity[0][2].strip()

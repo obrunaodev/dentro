@@ -26,16 +26,21 @@ def compare_vacancy_quantities(quantity, tables):
     allocated = sum(row['count'] for row in rows)
     if type(table.get('total')) is not int or table['total'] != allocated:
         return {'state': 'unresolved', 'reason': 'opening_total_conflicts_with_rows'}
-    expected = _role_identity(role)
-    if expected is None or any(_role_identity(row['role']) != expected for row in rows):
+    expected = _role_scope(role)
+    scopes = [_role_scope(row['role']) for row in rows]
+    if (expected is None or any(scope is None or scope[0] != expected[0]
+            or expected[1] is not None and scope[1] != expected[1] for scope in scopes)):
         return {'state': 'unresolved', 'reason': 'role_scope_not_identical'}
     return {'state': 'equal' if allocated == total else 'partial' if allocated < total else 'conflict',
             'authorized': total, 'allocated': allocated}
 
 
-def _role_identity(value):
+def _role_scope(value):
     text = normalized(value)
     text = re.sub(r'^\s*cargo\s+\d+\s*:\s*', '', text)
-    text = re.split(r'\s+[-–—]\s+especialidade\s*:', text, maxsplit=1)[0]
-    text = ' '.join(text.split()).strip(' .')
-    return text if 3 <= len(text) <= 300 else None
+    parts = re.split(r'\s+[-–—]\s+especialidade\s*:', text, maxsplit=1)
+    base = ' '.join(parts[0].split()).strip(' .')
+    specialty = ' '.join(parts[1].split()).strip(' .') if len(parts) == 2 else None
+    if not 3 <= len(base) <= 300 or specialty is not None and not 1 <= len(specialty) <= 300:
+        return None
+    return base, specialty
