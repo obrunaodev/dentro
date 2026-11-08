@@ -44,6 +44,13 @@ def _grouped_header(previous, page):
     if (parent.get('num_rows') != 1 or not isinstance(cells, list) or len(cells) > 32
             or any(not isinstance(cell, dict) or not isinstance(cell.get('text'), str) for cell in cells)):
         return None
+    width = parent.get('num_cols')
+    if type(width) is not int or not 2 <= width <= 32 or len(cells) != width:
+        return None
+    if any(cell.get('start_row_offset_idx') != 0 or cell.get('end_row_offset_idx') != 1
+           or cell.get('start_col_offset_idx') != index or cell.get('end_col_offset_idx') != index + 1
+           for index, cell in enumerate(cells)):
+        return None
     headers = [cell for cell in cells if isinstance(cell, dict) and cell.get('column_header') is True]
     if not any(re.fullmatch(r'cargos?\s*/\s*especialidades?', normalized(cell['text']).strip()) for cell in headers):
         return None
