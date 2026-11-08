@@ -25,6 +25,14 @@ class AuthorizationReferenceTest(unittest.TestCase):
         self.assertEqual({item['reference'] for item in passages}, {'5093/2026'})
         self.assertTrue(all(not item['allocation_complete'] for item in passages))
 
+    def test_slash_agency_authorization_references_keep_the_number(self):
+        self.assertEqual(_authorization_reference('PORTARIA/MGI Nº 5.505, DE 3 DE JULHO DE 2026'), '5505/2026')
+        paragraph = 'Edital 1/2026. Concurso autorizado pela Portaria/MGI nº 5.505, de 3 de julho de 2026.'
+        passages = _allocation_passages({'url':'https://publisher.example.org/act.pdf', 'pages':[
+            {'page':1, 'text':paragraph, 'validation':{'accepted':True}}]})
+        self.assertEqual([p['reference'] for p in passages], ['5505/2026'])
+        self.assertIsNone(_authorization_reference('Portaria/MGI 9/2026 e Portaria/MGI 10/2026'))
+
     def test_unknown_or_ambiguous_references_stay_unknown(self):
         for text in ('Portaria 5.09/2026', 'Portaria sem numero. Edital 9/2026',
                      'Portaria 9/2026 e Portaria 10/2026', 'Portaria 5093'):

@@ -370,7 +370,7 @@ class IntegratedReleaseAssertions:
             self.assertEqual(len(workspaces), 5)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_resources').fetchone()[0], 5)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_page_facts').fetchone()[0], 5)
-            self.assertEqual(db.execute("SELECT outcome FROM discovery_records WHERE payload LIKE ?", ('%Processo seletivo%',)).fetchone()[0], 'unsupported_selection_kind')
+            self.assertEqual(db.execute("SELECT outcome FROM discovery_records WHERE payload LIKE ?", ('%Processo seletivo%',)).fetchone()[0], 'temporary_selection')
         self.assertEqual(workspaces['1/2026']['catalog_decision']['stage'], 'registration_open')
         self.assertEqual(workspaces['2/2026']['catalog_decision']['inclusion'], 'active')
         self.assertEqual(workspaces['3/2026']['catalog_decision']['stage'], 'registration_closed', workspaces['3/2026'])

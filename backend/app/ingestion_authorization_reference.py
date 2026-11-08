@@ -9,7 +9,7 @@ def authorization_order_reference(text):
     if not isinstance(text, str):
         raise ValueError('Invalid authorization reference text')
     references = set()
-    for match in re.finditer(r'\bportaria\s+', text, re.I):
+    for match in re.finditer(r'\bportaria(?:\s+|/\s*(?=[a-z]))', text, re.I):
         # Reuse the strict Brazilian number/date grammar; never infer a year from another act.
         tail = re.split(r'\b(?:edital|portaria)\b', text[match.end():match.end() + 200], flags=re.I)[0]
         identifier = notice_identifier({'pages': [{'text': 'edital ' + tail}]})

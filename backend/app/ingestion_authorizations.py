@@ -70,7 +70,7 @@ def _allocation_passages(document):
             raise ValueError('Authorization references require accepted page evidence')
         for paragraph in re.split(r'\n\s*\n', page['text']):
             text = ' '.join(normalized(paragraph).split())
-            for match in re.finditer(r'\b(?:autorizad[oa]|autorizacao)\b.{0,100}?\bportaria\s+', text):
+            for match in re.finditer(r'\b(?:autorizad[oa]|autorizacao)\b.{0,100}?\bportaria(?:\s+|/\s*(?=[a-z]))', text):
                 reference = authorization_order_reference(text[match.start():])
                 if reference is None:
                     continue
