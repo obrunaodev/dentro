@@ -115,7 +115,7 @@ def project_workspace(repo, job, now=None):
     facts, inputs, blocked = _workspace_facts(repo, workspace, policy['version'])
     roles, events = _merged_facts(facts)
     from .ingestion_authorization_projection import authorization_claim_snapshot
-    claims = authorization_claim_snapshot(repo, payload, inputs, clock)
+    claims = authorization_claim_snapshot(repo, payload, inputs, clock) if context is not None and employer_current and not blocked else []
     decision = currentness(payload, roles, events, complete_roles=False, now=clock)
     previous_terminal = payload.get('catalog_decision', {}).get('stage') in ('registration_closed', 'finalized', 'cancelled', 'suspended')
     reopening = any(event['type'] == 'reopening' for event in events)
