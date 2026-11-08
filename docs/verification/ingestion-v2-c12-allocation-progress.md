@@ -39,6 +39,10 @@ failure is retained; the historical comparison has not been changed.
    claim is checked again in the edition projection transaction. A newly
    observed claim does not yet automatically dirty an already-projected edition;
    the link is a diagnostic snapshot and must not be used as a final decision.
+   An isolated worker replay now processes the archived CGU agency HTML and
+   original PDF together and records an equal 60/60 comparison on the matching
+   relationship. Its registry, listing and authorization workspace are test
+   fixtures, and it deliberately does not assert a final catalog decision.
 3. Institution inspection now retains and indexes explicitly stated
    authorization quantities by verified organization and order reference.
    It works for ordinary and hierarchy-based institution pages, including a
@@ -105,6 +109,10 @@ OK
 
 Quantity comparison and owned-link tests:
 Ran 6 tests in 1.268s
+OK
+
+Agency-page and original-PDF worker replay:
+Ran 1 test in 39.876s
 OK
 
 Earlier broad isolated regression run:
