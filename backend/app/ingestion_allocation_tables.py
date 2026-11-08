@@ -45,6 +45,8 @@ def _grouped_header(previous, page):
             or any(not isinstance(cell, dict) or not isinstance(cell.get('text'), str) for cell in cells)):
         return None
     headers = [cell for cell in cells if isinstance(cell, dict) and cell.get('column_header') is True]
+    if not any(re.fullmatch(r'cargos?\s*/\s*especialidades?', normalized(cell['text']).strip()) for cell in headers):
+        return None
     immediate = [cell for cell in headers if normalized(cell.get('text', '')).strip() == 'vagas imediatas']
     if len(immediate) != 1 or len(headers) < 3:
         return None
@@ -121,6 +123,8 @@ def _text_rows(page):
     tail = '\n'.join(lines[index:])
     ending = re.search(r'(?m)^\s*#{1,6}\s+\d+(?:\.\d+)*\s+\S', tail)
     if ending is None or re.search(r'(?m)^\s*\|', tail[:ending.start()]):
+        return None
+    if re.search(r'\b(?:continua|continuacao|prossegue)\b', normalized(tail[:ending.start()])):
         return None
     return rows
 
