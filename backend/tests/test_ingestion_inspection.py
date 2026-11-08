@@ -141,8 +141,10 @@ class InspectionAssertions:
         self.assertEqual((evidence['state'], record['revision'], record['workspace_id']), ('incomplete', 1, None))
 
     def test_retained_official_institution_page_yields_authorization_claim(self):
+        from datetime import datetime, timedelta, timezone
         import gzip
         import hashlib
+        from app.ingestion_authorization_claims import current_authorization_claims
         self.candidate()
         class HttpBody(bytes):
             pass
@@ -154,8 +156,27 @@ class InspectionAssertions:
                                      '/unused/catalog.json'), 'inspection_incomplete')
         with self.repo.connection() as db:
             evidence = json.loads(db.execute('SELECT payload FROM ingestion_inspection_evidence').fetchone()[0])
+            organization = db.execute('SELECT organization_id FROM ingestion_employer_names WHERE registry_id=?',
+                                      (self.source,)).fetchone()[0]
         quantity, = evidence['authorization_quantities']
         self.assertEqual((quantity['reference'], quantity['total']), ('5093/2026', 60))
+        now = datetime.now(timezone.utc) + timedelta(seconds=2)
+        claims = current_authorization_claims(self.repo, organization, '5093/2026', now)
+        self.assertEqual(claims['state'], 'available')
+        self.assertEqual(claims['claims'][0]['quantity']['total'], 60)
+        historical = current_authorization_claims(self.repo, organization, '5093/2026', now - timedelta(days=1))
+        self.assertEqual(historical['state'], 'unavailable')
+        self.assertEqual(current_authorization_claims(self.repo, organization, '5092/2026', now)['state'], 'unavailable')
+        archive = Path(os.environ['DENTRO_SOURCE_ARCHIVE'], evidence['archive_key'])
+        original = archive.read_bytes()
+        archive.write_bytes(b'changed')
+        self.assertEqual(current_authorization_claims(self.repo, organization, '5093/2026', now)['state'], 'unavailable')
+        archive.write_bytes(original)
+        self.assertEqual(current_authorization_claims(self.repo, organization, '5093/2026', now)['state'], 'available')
+        entry = self.registry.get(self.source)
+        entry['authority_status'] = 'rejected'
+        self.registry.revise(entry, entry['revision'], 'isolated authority revocation')
+        self.assertEqual(current_authorization_claims(self.repo, organization, '5093/2026', now)['state'], 'unavailable')
 
     def test_changed_archived_inspection_bytes_cannot_authorize_admission(self):
         self.candidate()

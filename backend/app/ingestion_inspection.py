@@ -235,6 +235,8 @@ def _retain_result(repo, job, context, payload, result):
         if context['publisher']['kind'] == 'institution':
             from .ingestion_authorization_quantity import authorization_quantities
             payload['authorization_quantities'] = authorization_quantities(result['text'])
+            from .ingestion_authorization_claims import retain_authorization_claims
+            retain_authorization_claims(db, context, payload)
         if not confirmed:
             from .ingestion_organizer_gazette import inspection_gazette_reference
             reference = inspection_gazette_reference(db, context, result['links'])
