@@ -6,7 +6,7 @@ The CGU allocation defect is **not fixed**. The existing full catalog replay
 still reports an active authorization. The last replay in this worktree ended:
 
 ```text
-Ran 1 test in 8.014s
+Ran 1 test in 10.364s
 FAILED (failures=1)
 ```
 
@@ -56,7 +56,9 @@ failure is retained; the historical comparison has not been changed.
    inspected institution pages whose claim results are missing or use an older
    claim parser policy. It preserves the inspection state, validates the current
    source and original archive, and does not fetch the page again. Oversized
-   section context and unreadable archives remain unresolved.
+   section context and unreadable archives remain unresolved. Claim parser
+   policy 2 preserves explicit specialty qualifiers and rejects an ambiguous
+   comma-separated specialty rather than silently widening the authorized role.
 4. The actual archived CGU institution page was replayed through the scoped
    CPU inspection path with synthetic listing transport. The resulting claim
    identified order 5093/2026 and 60 positions. Tests also used a different
@@ -115,7 +117,7 @@ Ran 6 tests in 1.268s
 OK
 
 Agency-page and original-PDF worker replay:
-Ran 1 test in 39.876s
+Ran 1 test in 32.798s
 OK
 
 Archive-only claim backfill, SQLite:
@@ -123,7 +125,7 @@ Ran 10 tests in 16.642s
 OK
 
 Archive-only claim backfill, isolated PostgreSQL:
-Ran 10 tests in 23.192s
+Ran 10 tests in 25.837s
 OK
 
 Earlier broad isolated regression run:
