@@ -1,5 +1,7 @@
 # C12 continuation: four CPU processing canaries
 
+**Update:** ANPD issuer-summary admission now passes the isolated CPU replay. The results below describe the earlier failed run; CGU and TCE remain unresolved. C12 remains incomplete.
+
 Checked 8 November 2026 against the frozen decision time of 6 November 2026,
 12:00 Brasília. C12 is **not complete**. The refreshed comparison is **failed**:
 IFMG and Bacen are verified processing cases; ANPD is missing; CGU and TCE

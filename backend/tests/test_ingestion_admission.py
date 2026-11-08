@@ -204,6 +204,34 @@ class AdmissionAssertions:
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM workspace_record_links').fetchone()[0], 0)
 
+    def test_numbered_authorization_channel_accepts_issuer_summary(self):
+        self.prepare(role='authorization')
+        record, = self.retain(self.record(title='PORTARIA MGI Nº 5.092, DE 22 DE JUNHO DE 2026',
+            excerpt='Autoriza a realização de concurso público para provimento de cargos do quadro de pessoal da Agência Nacional de Proteção de Dados.',
+            original_published_at=None))
+        admit_record(self.repo, self.job(record))
+        payload = json.loads(self.workspace(record)['payload'])
+        self.assertEqual(payload['kind'], 'authorization')
+        self.assertEqual(payload['authorization_reference'], '5092/2026')
+
+    def test_summary_requires_numbered_order_and_authorization_channel(self):
+        title = 'PORTARIA MGI Nº 5.092, DE 22 DE JUNHO DE 2026'
+        summary = 'Autoriza a realização de concurso público para provimento de cargos do quadro de pessoal da Agência Nacional de Proteção de Dados.'
+        base = {'record': {'title': title, 'excerpt': summary, 'record_type': 'contest_candidate'},
+                'definition': {'role': 'authorization', 'config': {}}, 'publisher': {'kind': 'institution'}}
+        self.assertEqual(admission_decision(base)['kind'], 'authorization')
+        for text in ('Não autoriza a realização de concurso público.',
+                     'Poderá autorizar a realização de concurso público.',
+                     summary + ' A autorização depende de aprovação.'):
+            base['record']['excerpt'] = text
+            self.assertNotEqual(admission_decision(base).get('kind'), 'authorization')
+        base['record']['excerpt'] = summary
+        base['record']['title'] = 'Aviso de concurso público'
+        self.assertNotEqual(admission_decision(base).get('kind'), 'authorization')
+        base['record']['title'] = title
+        base['definition']['role'] = 'institution'
+        self.assertNotEqual(admission_decision(base).get('kind'), 'authorization')
+
     def test_authorization_is_separate_event_without_invented_it_roles(self):
         self.prepare(role='authorization')
         record, = self.retain(self.record(title='Fica autorizado concurso público para provimento de cargos', original_published_at=None))

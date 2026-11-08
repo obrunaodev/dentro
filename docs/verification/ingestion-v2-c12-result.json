@@ -1,9 +1,7 @@
 {
   "as_of": "2026-11-06T12:00:00-03:00",
-  "gate": "failed",
-  "missing_expected": [
-    "anpd-authorization-2026"
-  ],
+  "gate": "incomplete",
+  "missing_expected": [],
   "unexpected_active": [],
   "field_mismatches": [],
   "missing_observation_fields": [],
@@ -13,13 +11,13 @@
   ],
   "verified_cases": [
     "ifmg-1077-2026",
-    "bcb-authorization-2026"
+    "bcb-authorization-2026",
+    "anpd-authorization-2026"
   ],
   "unresolved_cases": [
     "cefet-754-2026"
   ],
   "not_verified_end_to_end": [
-    "anpd-authorization-2026",
     "cgu-2026",
     "almg-1-2022",
     "trf6-1-2024",
@@ -149,30 +147,28 @@
     },
     {
       "id": "anpd-authorization-2026",
-      "active": false,
+      "active": true,
       "api_checked": true,
-      "last_successful_stage": "discovery",
+      "last_successful_stage": "authenticated_api",
       "transport_scope": "synthetic_registry_and_listing_retained_official_content",
-      "stage": "unknown",
+      "stage": "authorized",
       "decision": {
         "evidence": [],
-        "inclusion": "preliminary",
-        "profile_analysis_allowed": false,
-        "reason": "eligibility_or_schedule_unconfirmed",
+        "inclusion": "active",
+        "profile_analysis_allowed": true,
+        "reason": "official_authorization",
         "role_ids": [],
-        "stage": "unknown",
+        "stage": "authorized",
         "unknown_fields": [
-          "confirmed_edition_identity",
-          "original_publication_date",
           "it_roles",
           "regime",
           "workplace"
         ]
       },
-      "workspace_kind": "edition",
+      "workspace_kind": "authorization",
       "identity_state": "provisional",
-      "authorization_reference": null,
-      "role_status": null,
+      "authorization_reference": "5092/2026",
+      "role_status": "unconfirmed",
       "observation_artifact": "docs/verification/c12-case-replays/anpd-authorization-2026.json"
     },
     {

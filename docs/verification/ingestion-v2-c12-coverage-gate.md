@@ -1,5 +1,7 @@
 # C12: independent expected results and a failing IFMG acceptance check
 
+**Update:** ANPD issuer-summary admission now passes the isolated CPU replay. The results below describe the earlier failed run; CGU and TCE remain unresolved. C12 remains incomplete.
+
 Current continuation: see [remaining blockers](ingestion-v2-c12-remaining-blockers.md).
 The refreshed frozen gate fails: IFMG and Bacen pass processing validation;
 ANPD admission, CGU schedule extraction and TCE homologation scope remain blocked.

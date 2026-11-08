@@ -84,7 +84,15 @@ def admission_decision(context):
         if _card_notice(record['title']) == portal['match']['notice_id']:
             notice = portal['match']['notice_id']
     operative = re.search(r'\b(?:fica[m]? autorizad[oa]s?|autorizo|autorizar)\b.{0,160}\bconcurso publico\b', text) is not None
-    authorization = operative and (definition['role'] == 'authorization' or record.get('boundary_evidence', {}).get('confirmed') is True)
+    # Only an authorization channel with a numbered order may use an issuer's
+    # short affirmative summary in place of operative text.
+    summary = normalized(excerpt).strip()
+    issuer_summary = (definition['role'] == 'authorization' and _authorization_reference(normalized(record['title'])) is not None
+                      and re.fullmatch(r'autoriza a realizacao de concurso publico para provimento de cargos '
+                                       r'do quadro de pessoal (?:d[ao] |da |do )[^.;:]{3,200}[.]?', summary) is not None)
+    if re.search(r'\b(?:nao autoriza|podera autorizar|depende de aprovacao)\b', text):
+        return {'action': 'inspect', 'reason': 'authorization_requires_operative_confirmation'}
+    authorization = (operative and (definition['role'] == 'authorization' or record.get('boundary_evidence', {}).get('confirmed') is True)) or issuer_summary
     original = record.get('original_published_at') if not authorization else record.get('published_at')
     original_evidence = None
     if original is None and not authorization and record.get('unit_locator') is not None and record.get('boundary_evidence', {}).get('confirmed') is True:
