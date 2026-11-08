@@ -140,6 +140,23 @@ class InspectionAssertions:
         self.assertEqual((quantity['reference'], quantity['total'], quantity['role']), ('29/2025', 17, 'analista de sistemas'))
         self.assertEqual((evidence['state'], record['revision'], record['workspace_id']), ('incomplete', 1, None))
 
+    def test_retained_official_institution_page_yields_authorization_claim(self):
+        import gzip
+        import hashlib
+        self.candidate()
+        class HttpBody(bytes):
+            pass
+        path = Path(__file__).parent / 'fixtures/c12-outside-cgu.html.gz'
+        page = HttpBody(gzip.decompress(path.read_bytes()))
+        page.http_evidence = {'content_type': 'text/html; charset=utf-8', 'sha256': hashlib.sha256(page).hexdigest()}
+        self.assertEqual(self.run_inspection_fetch(page), ('awaiting_inspection_cpu', 1))
+        self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_inspection_cpu']),
+                                     '/unused/catalog.json'), 'inspection_incomplete')
+        with self.repo.connection() as db:
+            evidence = json.loads(db.execute('SELECT payload FROM ingestion_inspection_evidence').fetchone()[0])
+        quantity, = evidence['authorization_quantities']
+        self.assertEqual((quantity['reference'], quantity['total']), ('5093/2026', 60))
+
     def test_changed_archived_inspection_bytes_cannot_authorize_admission(self):
         self.candidate()
         page = b'<html><main><h1>Concurso publico - Edital 01/2026</h1></main></html>'
