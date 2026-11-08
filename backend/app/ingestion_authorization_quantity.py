@@ -28,3 +28,22 @@ def authorization_quantity(text, reference):
         matches.append({'reference': reference, 'total': count, 'role': role,
                         'passage': paragraph.strip(), 'passage_sha256': hashlib.sha256(paragraph.strip().encode()).hexdigest()})
     return matches[0] if len(matches) == 1 else None
+
+
+def authorization_quantities(text):
+    """Find bounded, independently cited quantities in an institution's official page."""
+    if not isinstance(text, str) or len(text) > 100000:
+        raise ValueError('Invalid bounded authorization page')
+    result = []
+    for paragraph in re.split(r'\n\s*\n', text):
+        if len(paragraph) > 6000:
+            continue
+        reference = authorization_order_reference(normalized(paragraph))
+        if reference is None:
+            continue
+        quantity = authorization_quantity(paragraph, reference)
+        if quantity is not None:
+            result.append(quantity)
+            if len(result) > 32:
+                return []
+    return result

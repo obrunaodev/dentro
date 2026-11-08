@@ -232,6 +232,9 @@ def _retain_result(repo, job, context, payload, result):
             (context['source_id'], context['record_key'], context['record_revision'])).fetchone()
         if current is None or current['state'] != 'fetched' or json.loads(current['payload']) != {key: value for key, value in payload.items() if key not in ('text', 'headings', 'links', 'reason')}:
             raise RouteChanged('Inspection page changed before its result committed')
+        if context['publisher']['kind'] == 'institution':
+            from .ingestion_authorization_quantity import authorization_quantities
+            payload['authorization_quantities'] = authorization_quantities(result['text'])
         if not confirmed:
             from .ingestion_organizer_gazette import inspection_gazette_reference
             reference = inspection_gazette_reference(db, context, result['links'])

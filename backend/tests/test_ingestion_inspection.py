@@ -126,6 +126,20 @@ class InspectionAssertions:
         with self.repo.connection() as db:
             self.assertIsNone(db.execute('SELECT workspace_id FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()[0])
 
+    def test_institution_page_retains_authorization_quantity_without_inventing_an_edital(self):
+        self.candidate()
+        page = (b'<html><main><h1>Concurso publico</h1><p>O concurso foi autorizado pela Portaria 29/2025. '
+                b'Sao 17 vagas para o cargo de Analista de Sistemas, conforme o ato.</p></main></html>')
+        self.assertEqual(self.run_inspection_fetch(page), ('awaiting_inspection_cpu', 1))
+        self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_inspection_cpu']),
+                                     '/unused/catalog.json'), 'inspection_incomplete')
+        with self.repo.connection() as db:
+            evidence = db.execute('SELECT state,payload FROM ingestion_inspection_evidence').fetchone()
+            record = db.execute('SELECT revision,workspace_id FROM discovery_records WHERE source_id=?', (self.source,)).fetchone()
+        quantity, = json.loads(evidence['payload'])['authorization_quantities']
+        self.assertEqual((quantity['reference'], quantity['total'], quantity['role']), ('29/2025', 17, 'analista de sistemas'))
+        self.assertEqual((evidence['state'], record['revision'], record['workspace_id']), ('incomplete', 1, None))
+
     def test_changed_archived_inspection_bytes_cannot_authorize_admission(self):
         self.candidate()
         page = b'<html><main><h1>Concurso publico - Edital 01/2026</h1></main></html>'
