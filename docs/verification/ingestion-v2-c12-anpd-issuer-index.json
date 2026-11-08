@@ -1,0 +1,24 @@
+{
+  "url": "https://www.gov.br/gestao/pt-br/acesso-a-informacao/institucional/atos-normativos/2026/2026-portarias",
+  "sha256": "31c5ba28aff846b50684418e337dd234fed2fc67bb2d412e9b9069335dfcdc85",
+  "bytes": 608355,
+  "records": [
+    {
+      "url": "https://www.in.gov.br/web/dou/-/portaria-mgi-n-5.092-de-22-de-junho-de-2026-*-714443716",
+      "title": "PORTARIA MGI Nº 5.092, DE 22 DE JUNHO DE 2026 (*)",
+      "summary": "Autoriza a realização de concurso público para provimento de cargos do quadro de pessoal da Agência Nacional de Proteção de Dados."
+    },
+    {
+      "url": "https://www.in.gov.br/web/dou/-/portaria-mgi-n-5.092-de-22-de-junho-de-2026-714430536",
+      "title": "PORTARIA MGI Nº 5.092, DE 22 DE JUNHO DE 2026",
+      "summary": "Autoriza a realização de concurso público para provimento de cargos do quadro de pessoal da Agência Nacional de Proteção de Dados."
+    }
+  ],
+  "direct_order_http_statuses": [
+    403,
+    403,
+    403
+  ],
+  "anonymous_browser_http_status": 502,
+  "baremetal_order_http_status": 403
+}

@@ -1,0 +1,58 @@
+[
+  {
+    "id": "bcb-authorization-2026",
+    "institution": "Banco Central do Brasil",
+    "kind": "authorization",
+    "jurisdiction": "federal",
+    "branch": "executive",
+    "title": "PORTARIA MGI Nº 5.508, DE 3 DE JULHO DE 2026",
+    "published_at": "2026-07-03",
+    "excerpt": "\n\n \n \n  \nPORTARIA MGI Nº 5.508, DE 3 DE JULHO DE 2026\n\n  \nAutoriza a realização de concurso público para provimento de cargos do quadro de pessoal do Banco Central do Brasil.\n\n  \nA MINISTRA DE ESTADO DA GESTÃO E DA INOVAÇÃO EM SERVIÇOS PÚBLICOS, no uso das atribuições que lhe confere o art. 87, parágrafo único, inciso IV, da Constituição, e tendo em vista o disposto no art. 27, caput, inciso I, do Decreto nº 9.739, de 28 de março de 2019, e as informações do Processo nº 18600.058600/2025-20, resolve:\n\n  \nArt. 1º Fica autorizada a realização de concurso público para o provimento de cento e setenta cargos no quadro de pessoal do Banco Central do Brasil, conforme especificado no Anexo a esta Portaria.\n\n  \nArt. 2º O provimento dos cargos de que trata o art. 1º dependerá de autorização do Ministério da Gestão e da Inovação em Serviços Públicos, e está condicionado:\n\n  \nI - à homologação do resultado final do concurso; e\n\n  \nII - à declaração do ordenador de despesa responsável, quando do provimento dos cargos, sobre a adequação orçamentária e financeira da nova despesa à Lei Orçamentária Anual e sua compatibilidade com a Lei de Diretrizes Orçamentárias, demonstrando a origem dos recursos a serem utilizados.\n\n  \nArt. 3º A responsabilidade pela realização do concurso público será do Banco Central do Brasil, a quem caberá:\n\n  \nI - editar as respectivas normas, mediante a publicação de editais, portarias ou outros atos administrativos necessários à realização do concurso público, de acordo com as disposições do Decreto nº 9.739, de 28 de março de 2019;\n\n  \nII - observar as leis e os regulamentos que tratem sobre políticas de reserva de vagas em concursos públicos e assegurar que as ações e os procedimentos previstos durante toda a validade do concurso público estejam alinhados ao alcance da efetividade de tais políticas; e\n\n  \nIII - zelar pela conformidade legal dos procedimentos relacionados ao planejamento e à execução do concurso público.\n\n  \nArt. 4º O prazo para a publicação do edital de abertura do concurso público será de até seis meses, contados a partir da publicação desta Portaria.\n\n  \nParágrafo único. A não publicação do edital de abertura do concurso público no prazo estabelecido no caput implicará:\n\n  \nI - a perda dos efeitos desta Portaria; e\n\n  \nII - o cancelamento do atesto de disponibilidade orçamentária para a realização do concurso público.\n\n  \nArt. 5º O prazo de antecedência mínima entre a publicação do edital de que trata o art. 4º, caput, e a realização da primeira prova do certame será de dois meses.\n\n  \nArt. 6º Esta Portaria entra em vigor na data de sua publicação.\n\n  \nESTHER DWECK\n\n  \nANEXO\n\n  \n\n\n  \n\n\n  \n   \n    \n\n\n    \n\n     \nCargo\n\n     \nEscolaridade\n\n     \nVagas para Ampla Concorrência\n\n     \nVagas reservadas para pessoas negras\n\n     \nVagas reservadas para pessoas com deficiência\n\n     \nVagas reservadas para indígenas\n\n     \nVagas reservadas para quilombolas\n\n     \nTotal de Vagas\n\n    \n\n    \n\n     \nAuditor do Banco Central do Brasil\n\n     \nNS\n\n     \n65\n\n     \n25\n\n     \n5\n\n     \n3\n\n     \n2\n\n     \n100\n\n    \n\n    \n\n     \nTécnico do Banco Central do Brasil\n\n     \nNI\n\n     \n31\n\n     \n13\n\n     \n3\n\n     \n2\n\n     \n1\n\n     \n50\n\n    \n\n    \n\n     \nProcurador do Banco Central do Brasil\n\n     \nNS\n\n     \n13\n\n     \n5\n\n     \n1\n\n     \n1\n\n     \n0\n\n     \n20\n\n    \n\n    \n\n     \nTOTAL\n\n     \n109\n\n     \n43\n\n     \n9\n\n     \n6\n\n     \n3\n\n     \n170\n\n    \n\n   \n  \n \n\n",
+    "expected_active": true,
+    "expected_stage": "authorized"
+  },
+  {
+    "id": "cgu-2026",
+    "institution": "Controladoria-Geral da União",
+    "kind": "edition",
+    "jurisdiction": "federal",
+    "branch": "executive",
+    "notice_id": "1/2026",
+    "title": "Concurso público — Edital 1/2026",
+    "published_at": "2026-10-14",
+    "excerpt": "Concurso público para provimento de cargos de Auditor Federal de Finanças e Controle.",
+    "pdf_capture": "docs/verification/ingestion-v2-cgu-opening-canary.json",
+    "expected_active": false,
+    "expected_stage": "registration_closed",
+    "original_published_at": null
+  },
+  {
+    "id": "tce-mg-1-2025",
+    "institution": "Tribunal de Contas do Estado de Minas Gerais",
+    "kind": "edition",
+    "jurisdiction": "state",
+    "branch": "independent",
+    "notice_id": "1/2025",
+    "title": "Concurso público — Edital 1/2025",
+    "published_at": "2026-05-05",
+    "excerpt": "Concurso público para provimento de cargos do quadro permanente.",
+    "pdf_capture": "docs/verification/ingestion-v2-c09-tce-homologation.json",
+    "expected_active": false,
+    "expected_stage": "finalized",
+    "original_published_at": null
+  },
+  {
+    "id": "anpd-authorization-2026",
+    "institution": "Agência Nacional de Proteção de Dados",
+    "kind": "authorization",
+    "jurisdiction": "federal",
+    "branch": "executive",
+    "title": "PORTARIA MGI Nº 5.092, DE 22 DE JUNHO DE 2026 (*)",
+    "published_at": "2026-06-24",
+    "excerpt": "Autoriza a realização de concurso público para provimento de cargos do quadro de pessoal da Agência Nacional de Proteção de Dados.",
+    "expected_active": true,
+    "expected_stage": "authorized",
+    "evidence_basis": "official issuer inventory plus agency publication timestamp",
+    "order_date": "2026-06-22"
+  }
+]

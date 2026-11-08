@@ -1,0 +1,22 @@
+{
+  "id": "bcb-authorization-2026",
+  "active": true,
+  "api_checked": true,
+  "last_successful_stage": "authenticated_api",
+  "transport_scope": "synthetic_registry_and_listing_retained_official_content",
+  "stage": "authorized",
+  "decision": {
+    "evidence": [],
+    "inclusion": "active",
+    "profile_analysis_allowed": true,
+    "reason": "official_authorization",
+    "role_ids": [],
+    "stage": "authorized",
+    "unknown_fields": [
+      "it_roles",
+      "regime",
+      "workplace"
+    ]
+  },
+  "role_status": "unconfirmed"
+}

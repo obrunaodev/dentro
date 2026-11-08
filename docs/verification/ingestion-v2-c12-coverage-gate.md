@@ -1,5 +1,10 @@
 # C12: independent expected results and a failing IFMG acceptance check
 
+Current continuation: see [remaining blockers](ingestion-v2-c12-remaining-blockers.md).
+The refreshed frozen gate fails: IFMG and Bacen pass processing validation;
+ANPD admission, CGU schedule extraction and TCE homologation scope remain blocked.
+The sections below retain the initial historical run, not the current result.
+
 Historical baseline at cce3669: the comparison tooling and nine-case evidence manifest were implemented.
 The IFMG processing failure below is now resolved by the semantic-layout continuation;
 see ingestion-v2-c12-semantic-layout.md for the current result.

@@ -1,0 +1,35 @@
+{
+  "id": "tce-mg-1-2025",
+  "active": false,
+  "api_checked": true,
+  "last_successful_stage": "documents",
+  "transport_scope": "synthetic_registry_and_listing_retained_official_content",
+  "stage": "unknown",
+  "decision": {
+    "evidence": [
+      {
+        "page": 1,
+        "passage": "Homologa o resultado do Concurso Público de\n                                          Provas para o Provimento de vagas em cargos\n                                          de nível superior do Tribunal de Contas do\n                                          Estado de Minas Gerais, conforme Edital\n                                          nº 01/2025.",
+        "sha256": "321917e073afebbed0d2ac767a5c5e180a86beff961dd013f335813e5b962373",
+        "source_url": "https://cdn.cebraspe.org.br/concursos/tce_mg_25/arquivos/D66F2734C9E669CAEB797BCE1463C0A6EC6947F4901DF680CFA361C4CE991174.pdf",
+        "text_sha256": "3ddb9361a07cdedeba8b664f55d3930932cb9312913d8b8d971ca7519f49e15a",
+        "unit_key": "whole"
+      },
+      {
+        "page": 1,
+        "passage": "Art. 1º Homologar o resultado definitivo do Concurso Público de Provas para Provimento\nde cargos de nível superior do Tribunal de Contas, publicado no Diário Oficial de Contas\n– DOC de 05/05/2026 – edição extraordinária.",
+        "sha256": "321917e073afebbed0d2ac767a5c5e180a86beff961dd013f335813e5b962373",
+        "source_url": "https://cdn.cebraspe.org.br/concursos/tce_mg_25/arquivos/D66F2734C9E669CAEB797BCE1463C0A6EC6947F4901DF680CFA361C4CE991174.pdf",
+        "text_sha256": "3ddb9361a07cdedeba8b664f55d3930932cb9312913d8b8d971ca7519f49e15a",
+        "unit_key": "whole"
+      }
+    ],
+    "inclusion": "preliminary",
+    "profile_analysis_allowed": false,
+    "reason": "conflicting_official_events",
+    "role_ids": [],
+    "stage": "unknown",
+    "unknown_fields": []
+  },
+  "role_status": null
+}

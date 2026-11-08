@@ -1,0 +1,23 @@
+{
+  "id": "cgu-2026",
+  "active": false,
+  "api_checked": true,
+  "last_successful_stage": "documents",
+  "transport_scope": "synthetic_registry_and_listing_retained_official_content",
+  "stage": "unknown",
+  "decision": {
+    "evidence": [],
+    "inclusion": "preliminary",
+    "profile_analysis_allowed": false,
+    "reason": "eligibility_or_schedule_unconfirmed",
+    "role_ids": [],
+    "stage": "unknown",
+    "unknown_fields": [
+      "original_publication_date",
+      "it_roles",
+      "regime",
+      "workplace"
+    ]
+  },
+  "role_status": null
+}
