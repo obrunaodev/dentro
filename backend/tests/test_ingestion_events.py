@@ -155,3 +155,27 @@ class IngestionEventsTest(unittest.TestCase):
             with self.subTest(addition=addition):
                 self.assertTrue(all(event['scope'] != 'all' for event in self.events(text + addition)))
         self.assertFalse(any(event['scope'] == 'all' for event in self.events(text.replace('Homologar', 'Será homologar'))))
+
+    def test_passive_final_homologation_and_partial_guards(self):
+        text = ('Torna público que o resultado final no concurso público para cadastro de reserva '
+                'nos cargos de Analista Judiciário e de Técnico Judiciário fica devidamente homologado nesta data.')
+        event, = self.events(text)
+        self.assertEqual((event['type'], event['scope']), ('finalized', 'all'))
+        for suffix in (' apenas para o cargo de Analista.', ' exclusivamente no bloco 2.',
+                       ' parcialmente.', ' exceto a especialidade de sistemas.'):
+            event, = self.events(text + suffix)
+            self.assertNotEqual(event['scope'], 'all')
+        self.assertEqual(self.events(text.replace('fica devidamente homologado', 'será homologado')), [])
+        self.assertEqual(self.events(text.replace('fica devidamente homologado', 'não fica homologado')), [])
+
+    def test_past_homologation_of_several_specialties_keeps_role_scope(self):
+        text = ('A comissão do concurso público comunica que a diretoria homologou os resultados finais '
+                'dos certames para provimento dos cargos nas especialidades de Analista de Sistemas e Arquiteto.')
+        roles = [{'id': 'systems', 'title': 'Analista de Sistemas'}, {'id': 'architect', 'title': 'Arquiteto'},
+                 {'id': 'other', 'title': 'Bibliotecário'}]
+        event, = self.events(text, roles)
+        self.assertEqual(event['type'], 'finalized')
+        self.assertEqual(event['scope'], 'roles')
+        self.assertEqual(set(event['subjects']), {'architect', 'systems'})
+        self.assertEqual(self.events(text.replace('homologou os resultados finais', 'não homologou os resultados finais'), roles), [])
+        self.assertEqual(self.events(text.replace('homologou os resultados finais', 'homologará os resultados finais'), roles), [])

@@ -115,6 +115,11 @@ def _whole_result_act(text):
 
 def _whole_contest_homologation(text):
     text = ' '.join(normalized(text).split())
+    passive = re.search(r'\bresultado final no concurso publico\b[^.;]{0,450}\bfica\s+(?:devidamente\s+)?homologado\b', text)
+    if passive:
+        return re.search(r'\b(?:apenas|somente|exclusivamente|parcial(?:mente)?|exceto|ressalvad[oa]s?|'
+                         r'restrit[oa]s?|especialidades?|blocos?)\b|'
+                         r'\b(?:para|referente ao|relativo ao)\s+cargo\b', text) is None
     match = re.search(r'\bhomologar o concurso publico de provas destinado ao provimento de vagas '
                       r'do quadro de pessoal permanente\b(?P<qualifier>[^:]{0,500}):', text)
     if match is None:

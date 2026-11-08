@@ -152,16 +152,19 @@ def _completed_milestones(document, sections):
     header = _normalized('\n'.join(p['passage'] for p in sections[:2]))[:5000]
     if re.search(r'\b(?:sem efeito|anula|anulado|revoga|revogado|cancelamento|cancelad[oa]|suspens[oa])\b', header):
         return {'finalization': [], 'exam_completion': []}
-    if re.search(r'\bnao\s+(?:(?:foi|foram|sera|fica)\s+)?(?:homologa|homologo|torna public|divulga|realiza)', header):
+    if re.search(r'\bnao\s+(?:(?:foi|foram|sera|fica)\s+)?(?:homologa|homologo|homologou|torna public|divulga|realiza)', header):
         return {'finalization': [], 'exam_completion': []}
     # An opening edital describes future homologation; only an operative later act establishes completion.
-    result_act = bool(re.search(r'\b(?:homologa|homologo|homologar|homologado|torna public[oa]|divulga)\b', header))
+    result_act = bool(re.search(r'\b(?:homologa|homologo|homologou|homologar|homologado|torna public[oa]|divulga)\b', header))
     future = bool(re.search(r'\b(?:sera|serao|prevista|previsto|a ser)\b.{0,100}\b(?:homologa|resultado final)', header))
     final = result_act and not future and bool(re.search(
         r'\b(?:homolog(?:a(?:r|do|cao)?|o)\b.{0,140}\bresultado final\b.{0,100}\bconcurso(?: publico)?\b|'
         r'homologa(?:r|do)?\b.{0,100}\bconcurso publico\b|'
         r'(?:torna public[oa]|divulga)\b.{0,90}\bhomologacao (?:do|deste) concurso publico\b|'
         r'resultado final e homologacao (?:do|deste) concurso)\b', header))
+    passive = re.search(r'\bresultado final no concurso publico\b[^.;]{0,450}\bfica\s+(?:devidamente\s+)?homologado\b', header)
+    past = re.search(r'\bhomologou\s+(?:os?\s+)?resultados?\s+fina(?:l|is)\b[^.;]{0,250}\b(?:concurso|certames?)\b', header)
+    final = final or bool(result_act and not future and (passive or past))
     substage = bool(re.search(r'\b(?:homologacao|resultado final)\s+(?:das?|dos?)\s+(?:inscricoes|isencoes|'
                              r'provas?|avaliac(?:ao|oes)|heteroidentificacao|pericia|titulos)\b', header))
     exam = result_act and bool(re.search(r'\b(?:resultado (?:final|definitivo|preliminar) (?:das?|nas?) provas? '
