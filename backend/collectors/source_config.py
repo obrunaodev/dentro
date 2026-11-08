@@ -61,10 +61,12 @@ def _safe_boundary_pattern(pattern):
 
 def _document_mapping(config):
     boundary = config.get('act_boundary', {})
-    if set(boundary) - {'start_pattern', 'end_pattern', 'ignore_pattern'}:
+    if set(boundary) - {'start_pattern', 'end_pattern', 'ignore_pattern', 'issuer_pattern'}:
         raise ValueError('Invalid act boundary configuration')
     for pattern in boundary.values():
         _safe_boundary_pattern(pattern)
+    if 'issuer_pattern' in boundary and 'issuer' not in re.compile(boundary['issuer_pattern']).groupindex:
+        raise ValueError('Issuer pattern requires a named issuer group')
     document = config.get('document', {})
     if set(document) - {'html_class', 'html_tag', 'text_path', 'title_path', 'institution_path', 'isolated', 'kind', 'container', 'page_field', 'base64_path', 'edition_date_pattern'}:
         raise ValueError('Invalid document mapping')

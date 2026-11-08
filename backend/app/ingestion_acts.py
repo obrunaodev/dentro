@@ -16,6 +16,9 @@ def advance_acts(cursor, pages, boundary, at_end=False):
     start = re.compile(boundary['start_pattern']) if 'start_pattern' in boundary else None
     end = re.compile(boundary['end_pattern']) if 'end_pattern' in boundary else None
     ignored = re.compile(boundary['ignore_pattern']) if 'ignore_pattern' in boundary else None
+    issuer = re.compile(boundary['issuer_pattern']) if 'issuer_pattern' in boundary else None
+    if issuer is not None and 'issuer' not in issuer.groupindex:
+        raise ValueError('Issuer pattern requires a named issuer group')
     for page in pages:
         if (not isinstance(page, dict) or type(page.get('page')) is not int or page['page'] < 1
                 or not isinstance(page.get('text'), str) or not isinstance(page.get('validation'), dict)):
@@ -29,13 +32,13 @@ def advance_acts(cursor, pages, boundary, at_end=False):
             if ignored is not None and ignored.search(line):
                 continue
             locator = {'page': page['page'], 'line': number, 'text_sha256': page_hash}
-            _consume_line(state, completed, gaps, line, locator, start, end)
+            _consume_line(state, completed, gaps, line, locator, start, end, issuer)
     if at_end:
         _close_act(state, completed, end is None, 'edition_end' if end is None else 'missing_end_marker')
     return {'cursor': state, 'acts': completed, 'gaps': gaps}
 
 
-def _consume_line(state, completed, gaps, line, locator, start, end):
+def _consume_line(state, completed, gaps, line, locator, start, end, issuer):
     if len(line) > 20000:
         _close_act(state, completed, False, 'unbounded_text_line')
         gaps.append({**locator, 'reason': 'unbounded_text_line'})
@@ -46,6 +49,18 @@ def _consume_line(state, completed, gaps, line, locator, start, end):
         _close_act(state, completed, end is None, 'next_act' if end is None else 'missing_end_marker')
         state['open'] = _start_act(begins, line, locator)
     if state['open'] is not None:
+        if issuer is not None:
+            match = issuer.search(line)
+            if match is not None:
+                found = match.group('issuer')
+                if not isinstance(found, str) or not found.strip() or len(found.strip()) > 500:
+                    raise ValueError('Invalid captured act issuer')
+                found = found.strip()
+                current = state['open'].get('issuer')
+                if current is not None and normalized(current) != normalized(found):
+                    state['open']['issuer_conflict'] = True
+                elif not state['open'].get('issuer_conflict'):
+                    state['open']['issuer'] = found
         _append_line(state['open'], line, locator)
     elif re.search(r'\b(?:concurso(?:s)?|edital)\b', normalized(line)):
         completed.append({'native_id': None, 'issuer': None, 'title': line[:180], 'start': locator, 'end': locator,
@@ -78,7 +93,11 @@ def _close_act(state, completed, confirmed, reason):
     if act is None:
         return
     act.pop('tail')
-    act.update(boundary_confirmed=confirmed and bool(act['issuer']) and bool(act['native_id']), reason=reason)
+    conflict = act.pop('issuer_conflict', False)
+    if conflict:
+        act['issuer'] = None
+        reason = 'conflicting_issuer'
+    act.update(boundary_confirmed=confirmed and not conflict and bool(act['issuer']) and bool(act['native_id']), reason=reason)
     act['unit_key'] = 'act:' + identity({'issuer': act['issuer'], 'native_id': act['native_id']}) if act['issuer'] and act['native_id'] else None
     completed.append(act)
     state['open'] = None
