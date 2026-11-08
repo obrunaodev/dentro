@@ -36,7 +36,8 @@ def retain_authorization_links(db, workspace, document):
     lock_workspace_plan(db, workspace_plan(db, [workspace['id'], *{row['workspace_id'] for row in rows}]))
     links = []
     for row in rows:
-        reference = json.loads(row['payload']).get('reference')
+        authorization = json.loads(row['payload'])
+        reference = authorization.get('reference')
         matches = [passage for passage in references if passage['reference'] == reference]
         if not matches:
             continue
@@ -44,6 +45,10 @@ def retain_authorization_links(db, workspace, document):
         proof = {'method': 'explicit_official_authorization_reference', 'citations': matches,
                  'allocation_complete': any(passage['allocation_complete'] for passage in matches),
                  **({'opening_vacancy_tables': tables} if tables else {})}
+        if isinstance(authorization.get('quantity'), dict) and tables:
+            from .ingestion_allocation_comparison import compare_vacancy_quantities
+            # This diagnostic does not establish currentness or authorize suppression.
+            proof['quantity_comparison'] = compare_vacancy_quantities(authorization['quantity'], tables)
         db.execute('''INSERT INTO authorization_editions VALUES (?,?,?,?) ON CONFLICT(authorization_id,workspace_id,scope_key)
             DO UPDATE SET payload=excluded.payload''', (row['id'], workspace['id'], scope, encode(proof)))
         if proof['allocation_complete']:
