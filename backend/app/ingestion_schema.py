@@ -34,6 +34,7 @@ INSERT INTO ingestion_schema_versions VALUES (41,'gazette issuer followup eviden
 INSERT INTO ingestion_schema_versions VALUES (42,'bounded independent issuer lookup') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (43,'cited institution authorization quantities') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (44,'reversible allocation rechecks') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (45,'fenced gazette recovery replay') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (27,'edition-specific organizer relationships') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (28,'verified channel alias ownership') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (29,'scoped organizer acquisition recovery') ON CONFLICT DO NOTHING;
@@ -438,6 +439,19 @@ CREATE TABLE IF NOT EXISTS gazette_indexing (
     payload TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('ready','running','partial','complete','blocked')),
     UNIQUE(resource_key,raw_revision,policy_version,partition_key)
 );
+CREATE TABLE IF NOT EXISTS gazette_replay_events (
+    index_id TEXT PRIMARY KEY REFERENCES gazette_indexing(id), source_id TEXT NOT NULL,
+    generation BIGINT NOT NULL, publication_epoch BIGINT NOT NULL, owner_fence TEXT NOT NULL,
+    round BIGINT NOT NULL CHECK(round>0), replay_allowed INTEGER NOT NULL CHECK(replay_allowed IN (0,1)), cursor TEXT NOT NULL DEFAULT '',
+    state TEXT NOT NULL CHECK(state IN ('scanning','waiting','complete')),
+    required_published_revision BIGINT, updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS gazette_replay_projection_targets (
+    index_id TEXT NOT NULL REFERENCES gazette_replay_events(index_id),
+    workspace_id TEXT NOT NULL REFERENCES contest_workspaces(id), target_generation BIGINT NOT NULL,
+    round BIGINT NOT NULL CHECK(round>0), PRIMARY KEY(index_id,workspace_id)
+);
+CREATE INDEX IF NOT EXISTS gazette_replay_pending ON gazette_replay_events(state,source_id,index_id);
 CREATE TABLE IF NOT EXISTS ingestion_pdf_metadata (
     digest TEXT NOT NULL, policy_version INTEGER NOT NULL, total_pages INTEGER NOT NULL CHECK(total_pages>0),
     PRIMARY KEY(digest,policy_version)

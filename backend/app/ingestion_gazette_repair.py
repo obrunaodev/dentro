@@ -77,13 +77,11 @@ def schedule_vision_repair(db, repo, index, edition):
     return JobQueue(repo).enqueue('ingestion_gazette_vision', prefix + str(number), payload, transaction=db)
 
 
-def replay_empty_edition(db, repo, index, edition):
-    """Replay a finished, fully recovered edition only when it created no prior acts."""
+def recovered_edition(db, repo, index, edition):
+    """Check that every page in a completed partial edition has a validated cache."""
     from .catalog_window import catalog_window
     if (index['state'] != 'partial' or edition['cursor'] is not None or edition.get('edition_date') is None
             or edition['edition_date'] < catalog_window()['from_date'] or type(edition.get('total_pages')) is not int):
-        return False
-    if db.execute('SELECT 1 FROM gazette_index_acts WHERE index_id=? LIMIT 1', (index['id'],)).fetchone():
         return False
     pages = db.execute('SELECT COUNT(*) AS total, SUM(CASE WHEN accepted=0 THEN 1 ELSE 0 END) AS rejected FROM gazette_index_pages WHERE index_id=?',
                        (index['id'],)).fetchone()
@@ -94,7 +92,14 @@ def replay_empty_edition(db, repo, index, edition):
         AND NOT EXISTS (SELECT 1 FROM document_page_versions v WHERE v.digest=? AND v.policy_version=?
             AND v.page=p.page AND """ + accepted + """ IN ('true','1')) LIMIT 1""",
         (index['id'], edition['document']['sha256'], edition['native_policy_version'])).fetchone()
-    if missing is not None:
+    return missing is None
+
+
+def replay_empty_edition(db, repo, index, edition):
+    """Replay only if no prior act evidence can need retraction."""
+    if not recovered_edition(db, repo, index, edition):
+        return False
+    if db.execute('SELECT 1 FROM gazette_index_acts WHERE index_id=? LIMIT 1', (index['id'],)).fetchone():
         return False
     from .ingestion_storage import encode
     db.execute('INSERT INTO gazette_index_contexts VALUES (?,?,?) ON CONFLICT DO NOTHING',

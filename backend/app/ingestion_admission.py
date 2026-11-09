@@ -315,6 +315,12 @@ def _bind_workspace_record(db, context, payload, changed):
     if changed:
         db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
             ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (payload['id'],))
+    elif ('unit_locator' in context['record'] and payload.get('catalog_decision', {}).get('reason')
+          == 'official_identity_evidence_unavailable'):
+        # A replay can revalidate the same literal act without changing its record revision.
+        db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation) VALUES (?,1)
+            ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1
+            WHERE ingestion_projection_requests.desired_generation=ingestion_projection_requests.applied_generation''', (payload['id'],))
 
 
 def _record_disposition(db, context, decision):

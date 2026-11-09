@@ -14,6 +14,8 @@ def dispatch_gazette_repairs(repo, sources, limit=20):
     """Schedule at most one page per retained current partial edition in a bounded sweep."""
     if not isinstance(sources, set) or type(limit) is not int or not 1 <= limit <= 100:
         raise ValueError('Invalid gazette repair sweep')
+    from .ingestion_gazette_replay import advance_pending_replays
+    advance_pending_replays(repo, limit)
     sources = sorted(identifier(source) for source in sources)
     if not sources:
         return []
@@ -42,6 +44,10 @@ def dispatch_gazette_repairs(repo, sources, limit=20):
     for row in rows:
         try:
             scheduled = _dispatch_one(repo, row['id'])
+            from .ingestion_gazette_replay import advance_replay, start_eligible_replay
+            start_eligible_replay(repo, row['id'])
+            if advance_replay(repo, row['id']):
+                scheduled = 'replay'
             if scheduled == 'replay':
                 from .ingestion_gazette import schedule_edition
                 job = schedule_edition(repo, row['id'])
