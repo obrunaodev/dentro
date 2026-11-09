@@ -79,6 +79,19 @@ class NativeChatAssertions:
             result = self.main.chat(self.main.ChatRequest(question='Qual é o edital?', workspace_id=workspace['id']), self.request)
         self.assertIn('em verificação', result['context_notice'])
 
+    def test_catalog_fact_change_during_model_request_discards_cached_response(self):
+        workspace = self.admitted()
+        item = self.cached_catalog(workspace)
+        def answer(question, selected, **options):
+            changed = {**item, 'salary': 'UPDATED_SALARY'}
+            with self.repo.connection() as db:
+                db.execute('UPDATE catalog_records SET payload=? WHERE opportunity_id=?', (encode(changed), item['id']))
+            return {'answer': 'Stale answer must not be returned.', 'citations': []}
+        with patch.dict('os.environ', {'DENTRO_AGENT_ENABLED': '1', 'DENTRO_INCREMENTAL_CATALOG': '1'}), patch.object(self.main, 'answer_question', side_effect=answer):
+            with self.assertRaises(HTTPException) as failure:
+                self.main.chat(self.main.ChatRequest(question='Qual salário?', opportunity_id=workspace['id']), self.request)
+        self.assertEqual(failure.exception.status_code, 409)
+
     def test_changed_issuer_during_model_request_discards_cached_response(self):
         workspace = self.admitted()
         self.cached_catalog(workspace)
