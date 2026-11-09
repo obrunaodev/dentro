@@ -142,6 +142,65 @@ class ExtractionAssertions:
         self.assertEqual(self.row('contest_resources', 'id', association)['attempts'], 0)
         self.assertEqual(self.row('worker_jobs', 'id', job['id'])['attempts'], 0)
 
+    def test_checkpoint_survives_repository_reopen_without_repeating_preview(self):
+        association, digest = self.pending_pdf(3)
+        self.assertEqual(reconcile_pdf(self.repo, self.claim_stage()), Acknowledged('checkpointed'))
+        from app.job_queue import JobQueue
+        locator = self.repo.database_url if hasattr(self.repo, 'database_url') else self.repo.path
+        self.repo = type(self.repo)(locator)
+        self.queue = JobQueue(self.repo)
+        with self.repo.connection() as db:
+            self.assertEqual(page_plan(db, digest)['first'], 2)
+        self.assertEqual(reconcile_pdf(self.repo, self.claim_stage()), Acknowledged('succeeded'))
+        self.assertEqual(self.row('contest_resources', 'id', association)['state'], 'idle')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM document_page_versions WHERE digest=?', (digest,)).fetchone()[0], 3)
+
+    def test_first_page_without_it_does_not_skip_later_role(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        env = patch.dict(os.environ, {'DENTRO_SOURCE_ARCHIVE': folder.name + '/archive', 'DENTRO_DATA_DIR': folder.name})
+        env.start()
+        self.addCleanup(env.stop)
+        body = edition_pdf([['Concurso publico para cargos administrativos e disposicoes gerais.'],
+                            ['Cargo de tecnologia da informacao com remuneracao e requisitos 12345.']])
+        digest = hashlib.sha256(body).hexdigest()
+        archive = archive_response('later_role', body, digest)
+        record_version(self.repo, self.resource, {'sha256': digest, 'archive_key': archive,
+            'media_type': 'application/pdf', 'url': 'https://publisher.example.org/edital.pdf'})
+        association = self.associate()
+        self.assertEqual(reconcile_pdf(self.repo, self.claim_stage()), Acknowledged('checkpointed'))
+        self.assertEqual(self.row('contest_resources', 'id', association)['applied_generation'], 0)
+        with self.repo.connection() as db:
+            self.assertEqual(page_plan(db, digest)['first'], 2)
+        self.assertEqual(reconcile_pdf(self.repo, self.claim_stage()), Acknowledged('succeeded'))
+        with self.repo.connection() as db:
+            page = db.execute("SELECT payload FROM document_page_versions WHERE digest=? AND page=2 AND stage='native'", (digest,)).fetchone()
+        self.assertIn('tecnologia da informacao', json.loads(page['payload'])['text'].lower())
+
+    def test_waiting_for_agent_does_not_block_independent_pdf(self):
+        waiting, digest = self.pending_pdf(1)
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO ingestion_pdf_metadata VALUES (?,?,1)', (digest, POLICY_VERSION))
+            for stage in ('native', 'layout', 'ocr'):
+                db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,0)',
+                    (digest, 1, stage, POLICY_VERSION, json.dumps({'page': 1, 'text': ''}), json.dumps({'accepted': False})))
+        self.assertEqual(reconcile_pdf(self.repo, self.claim_stage()), Acknowledged('waiting'))
+        self.assertEqual(self.row('contest_resources', 'id', waiting)['reason'], 'waiting_agent_verification')
+        from app.ingestion_resources import register_resource
+        with self.repo.connection() as db:
+            db.execute("INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES ('other','edition:two','{}',0)")
+        resource = register_resource(self.repo, 'source', 'https://publisher.example.org/other.pdf')
+        body = edition_pdf([['Concurso publico tecnologia da informacao, requisitos especificos e remuneracao 4000.']])
+        other_digest = hashlib.sha256(body).hexdigest()
+        archive = archive_response('other_fixture', body, other_digest)
+        record_version(self.repo, resource, {'sha256': other_digest, 'archive_key': archive,
+            'media_type': 'application/pdf', 'url': 'https://publisher.example.org/other.pdf'})
+        other = request_association(self.repo, 'other', resource, 'whole', self.context, {'proof': 'fixture'}, 'source')
+        self.assertEqual(reconcile_pdf(self.repo, self.claim_stage()), Acknowledged('succeeded'))
+        self.assertEqual(self.row('contest_resources', 'id', other)['state'], 'idle')
+        self.assertEqual(self.row('contest_resources', 'id', waiting)['state'], 'waiting')
+
     def test_parent_does_not_accept_child_claimed_validation_or_dropped_numbers(self):
         _, digest = self.pending_pdf(1)
         with self.repo.connection() as db:
