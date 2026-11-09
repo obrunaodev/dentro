@@ -34,6 +34,28 @@ class PaginationEvidenceTest(unittest.TestCase):
             'pagination': {'parameter': 'page', 'page_size': 5, 'total_path': 'total'}}}
         self.cursor = {'source': 'test', 'start_date': '2021-01-01', 'end_date': '2026-11-07', 'page': 1}
 
+    def test_html_error_page_cannot_look_like_a_verified_empty_listing(self):
+        source = {'allowed_hosts': ['example.org'], 'path_prefix': '/', 'config': {
+            'listing_tag': 'main', 'record_reader': {'record': {'tag': 'article'},
+                'link': {'tag': 'a'}, 'fields': {'title': {'tag': 'h2'}},
+                'id_attribute': 'data-id', 'kind': 'contest_candidate', 'empty': {'class': 'empty'}}}}
+        page = b'<html><head><title>Access denied</title></head><body><main><p class="empty">No records</p></main></body></html>'
+        with self.assertRaisesRegex(ValueError, 'error page'):
+            parse_record_listing(page, source, 'https://example.org/list')
+        legitimate = b'<html><head><title>Concursos</title></head><body><main><p class="empty">No records</p></main></body></html>'
+        records, evidence = parse_record_listing(legitimate, source, 'https://example.org/list')
+        self.assertEqual(records, [])
+        self.assertEqual(evidence['exhaustion'], 'explicit_end')
+
+    def test_pagination_evidence_limit_reports_gap(self):
+        digests = [format(number, '064x') for number in range(1000)]
+        prior = {'rows': 1000, 'digests': digests, 'urls': digests,
+                 'total': None, 'bounds': None, 'partition': None}
+        cursor = {**self.cursor, 'page': 1001, 'pagination_evidence': prior}
+        _, reason = advance_evidence(self.source, cursor, {'count': 1, 'total': None},
+                                     format(1001, '064x'), 'https://example.org/?p=1001', [])
+        self.assertEqual(reason, 'pagination_evidence_budget_exhausted')
+
     def test_total_uses_actual_rows_and_preserves_dates_across_pages(self):
         first = {'count': 2, 'total': 4, 'exhaustion': 'unknown'}
         progress, reason = advance_evidence(self.source, self.cursor, first, 'a' * 64, 'https://example.org/?p=1',

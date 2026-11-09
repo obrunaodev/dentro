@@ -222,6 +222,9 @@ def parse_record_listing(body, source, url):
     from .protocols import permitted_listing, permitted_record_target
     if not isinstance(body, bytes) or not isinstance(source, dict) or not isinstance(url, str):
         raise ValueError('Invalid typed HTML listing input')
+    from .html_error import is_error_page
+    if is_error_page(body):
+        raise ValueError('Publisher returned an error page')
     config = source['config']['record_reader']
     if config.get('mode') == 'institution_sections':
         from .institution_sections import parse_sections_listing

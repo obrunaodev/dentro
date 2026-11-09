@@ -131,6 +131,31 @@ class ListingAssertions:
         self.assertEqual(current['payload']['record_revision'], 2)
         self.assertEqual(process_job(self.repo, self.queue, current, '/unused/catalog.json'), 'admitted')
 
+    def test_pagination_checkpoint_survives_repository_restart(self):
+        self.prepare()
+        definition = self.registry.get(self.source)
+        definition['definition']['config']['pagination'] = {'parameter': 'page', 'page_size': 1}
+        self.registry.revise(definition, definition['revision'], 'paginated listing restart fixture')
+        self.entry = self.registry.get(self.source)
+        from app.ingestion_registry import validate_reader_result
+        from app.ingestion_storage import transaction
+        from app.job_queue import JobQueue
+        with transaction(self.repo) as db:
+            validate_reader_result(db, self.entry, {'status': 'sample_validated', 'enumeration_verified': True})
+        self.request()
+        first = json.dumps({'items': [self.record('one')], 'end': False}).encode()
+        last = json.dumps({'items': [self.record('two', notice='02/2026')], 'end': True}).encode()
+        with patch('collectors.sources.fetch', return_value=first):
+            self.assertEqual(enumerate_listing(self.repo, self.claim()).outcome, 'ready')
+        old_repo = self.repo
+        self.repo = type(old_repo)(getattr(old_repo, 'database_url', None) or old_repo.path)
+        self.queue = JobQueue(self.repo)
+        with patch('collectors.sources.fetch', return_value=last) as fetch:
+            self.assertEqual(enumerate_listing(self.repo, self.claim()).outcome, 'idle')
+        self.assertIn('page=2', fetch.call_args.args[0])
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_records').fetchone()[0], 2)
+
     def test_force_keeps_unfinished_pagination_and_runs_a_separate_fresh_cycle(self):
         self.prepare()
         entry = self.registry.get(self.source)
