@@ -183,13 +183,17 @@ def repair_gazette_page(repo, job):
         # A watchdog failure is not evidence that the physical child has exited.
         dependency_failure = str(error).startswith(('CPU stage failed: cpu_dependency_unavailable:',
                                                     'CPU stage failed: cpu_file_or_model_unavailable:'))
-        if (receipt is None or receipt.get('confirmed_exit') is not True
-                or receipt.get('reason') != 'finished' or not dependency_failure):
+        if receipt is None or receipt.get('confirmed_exit') is not True:
             raise
         with transaction(repo) as db:
             current_index, current_edition, _ = _repair_context(db, job)
             if current_edition['document'] != edition['document'] or current_index['raw_revision'] != index['raw_revision']:
                 raise ExtractionError('Gazette repair evidence changed')
+            attempts = db.execute('SELECT attempts,max_attempts FROM worker_jobs WHERE id=?', (job['id'],)).fetchone()
+            if not dependency_failure and attempts['attempts'] < attempts['max_attempts']:
+                raise
+            if receipt.get('reason') not in ('finished', 'deadline'):
+                raise
             now = int(time.time())
             from .ingestion_page_plan import retain_page_batch
             metadata = db.execute('SELECT total_pages FROM ingestion_pdf_metadata WHERE digest=? AND policy_version=?',
@@ -197,7 +201,9 @@ def repair_gazette_page(repo, job):
             if metadata is None:
                 raise ExtractionError('CPU failure has no verified physical page count') from error
             failed = {'page': page, 'text': '', 'validation': {'accepted': False, 'stage': stage,
-                      'reason': 'cpu_extraction_failed'}}
+                      'reason': 'cpu_extraction_failed' if dependency_failure else 'cpu_retry_budget_exhausted',
+                      'error': str(error)[:400], 'attempts': attempts['attempts'],
+                      'exit_reason': receipt['reason']}}
             retain_page_batch(db, document['sha256'], stage, {'total_pages': metadata['total_pages'], 'pages': [failed]})
             cached_ocr = db.execute("SELECT validation FROM document_page_versions WHERE digest=? AND page=? AND stage='ocr' AND policy_version=?",
                                     (document['sha256'], page, edition['native_policy_version'])).fetchone() if stage == 'layout' else None
@@ -208,9 +214,11 @@ def repair_gazette_page(repo, job):
             if cache_accepted:
                 kind, state, reason = job['kind'], 'succeeded', 'repair_ready_for_safe_reindex'
             elif stage == 'layout' and cached_ocr is None:
-                kind, state, reason = 'ingestion_ocr', 'queued', 'layout_unavailable_try_ocr'
+                kind, state, reason = 'ingestion_ocr', 'queued', ('layout_unavailable_try_ocr' if dependency_failure
+                                                   else 'layout_retry_budget_exhausted_try_ocr')
             else:
-                kind, state, reason = job['kind'], 'succeeded', 'ocr_unavailable_try_vision'
+                kind, state, reason = job['kind'], 'succeeded', ('ocr_unavailable_try_vision' if dependency_failure
+                                                     else 'cpu_retry_budget_exhausted_try_vision')
             db.execute("""UPDATE worker_jobs SET kind=?,state=?,attempts=0,available_at=?,updated_at=?,last_error=?,
                 lease_token=NULL,lease_until=NULL WHERE id=?""", (kind, state, now, now, reason, job['id']))
             if state == 'succeeded':

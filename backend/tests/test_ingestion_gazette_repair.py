@@ -417,6 +417,75 @@ class GazetteRepairAssertions:
             self.assertEqual((current['kind'], current['state'], current['attempts']), ('ingestion_layout', 'queued', 1))
             self.assertEqual(db.execute("SELECT COUNT(*) FROM document_page_versions WHERE stage='ocr'").fetchone()[0], 0)
 
+    def test_exhausted_layout_and_ocr_advance_after_confirmed_exit(self):
+        from app.worker import process_job
+        self.prepare([[]])
+        self.run_turn()
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET attempts=max_attempts-1 WHERE kind='ingestion_layout' AND state='queued'")
+        job = self.queue.claim(['ingestion_layout'], lease_seconds=150)
+        def malformed(repo, current_job, turn, command):
+            return run_controlled_process(repo, current_job, turn, [sys.executable, '-c', 'print("not-json")'])
+        with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'DENTRO_DATA_DIR': data}), \
+                patch('app.ingestion_gazette_repair.run_controlled_process', side_effect=malformed):
+            self.assertEqual(process_job(self.repo, self.queue, job, '/unused'), 'layout_retry_budget_exhausted_try_ocr')
+        with self.repo.connection() as db:
+            row = db.execute("SELECT validation FROM document_page_versions WHERE stage='layout'").fetchone()
+            check = json.loads(row['validation'])
+            self.assertEqual((check['reason'], check['attempts'], check['accepted']),
+                             ('cpu_retry_budget_exhausted', job['max_attempts'], False))
+            db.execute("UPDATE worker_jobs SET attempts=max_attempts-1 WHERE id=?", (job['id'],))
+        ocr = self.queue.claim(['ingestion_ocr'], lease_seconds=150)
+        with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'DENTRO_DATA_DIR': data}), \
+                patch('app.ingestion_gazette_repair.run_controlled_process', side_effect=malformed):
+            self.assertEqual(process_job(self.repo, self.queue, ocr, '/unused'), 'cpu_retry_budget_exhausted_try_vision')
+        with self.repo.connection() as db:
+            check = json.loads(db.execute("SELECT validation FROM document_page_versions WHERE stage='ocr'").fetchone()[0])
+            self.assertEqual((check['reason'], check['attempts'], check['accepted']),
+                             ('cpu_retry_budget_exhausted', ocr['max_attempts'], False))
+        self.assertIsNotNone(self.queue.claim(['ingestion_gazette_vision'], lease_seconds=150))
+
+    def test_exhausted_timeout_advances_only_after_confirmed_exit(self):
+        from app.worker import process_job
+        self.prepare([[]])
+        self.run_turn()
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET attempts=max_attempts-1 WHERE kind='ingestion_layout' AND state='queued'")
+        job = self.queue.claim(['ingestion_layout'], lease_seconds=150)
+        def timeout(repo, current_job, turn, command):
+            receipt = {'turn_id': turn['id'], 'lease_token': turn['lease_token'], 'confirmed_exit': True,
+                       'reason': 'deadline'}
+            with repo.connection() as db:
+                db.execute('UPDATE processing_turns SET process_receipt=? WHERE id=?', (json.dumps(receipt), turn['id']))
+            return {'receipt': receipt, 'output': json.dumps({'total_pages': 1, 'first_page': 1}) + '\n', 'complete': False}
+        with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'DENTRO_DATA_DIR': data}), \
+                patch('app.ingestion_gazette_repair.run_controlled_process', side_effect=timeout):
+            self.assertEqual(process_job(self.repo, self.queue, job, '/unused'), 'layout_retry_budget_exhausted_try_ocr')
+        with self.repo.connection() as db:
+            check = json.loads(db.execute("SELECT validation FROM document_page_versions WHERE stage='layout'").fetchone()[0])
+            self.assertEqual(check['exit_reason'], 'deadline')
+        self.assertIsNotNone(self.queue.claim(['ingestion_ocr'], lease_seconds=150))
+
+    def test_exhausted_unconfirmed_supervisor_never_advances(self):
+        from app.pdf_text import ExtractionError
+        from app.ingestion_supervisor import _claim_launch
+        self.prepare([[]])
+        self.run_turn()
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET attempts=max_attempts-1 WHERE kind='ingestion_layout' AND state='queued'")
+        job = self.queue.claim(['ingestion_layout'], lease_seconds=150)
+        def interrupted(repo, current_job, turn, command):
+            _claim_launch(repo, current_job, turn)
+            raise ExtractionError('controlled supervisor lost')
+        with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'DENTRO_DATA_DIR': data}), \
+                patch('app.ingestion_gazette_repair.run_controlled_process', side_effect=interrupted):
+            with self.assertRaises(ExtractionError):
+                reconcile_pdf(self.repo, job)
+        with self.repo.connection() as db:
+            current = db.execute('SELECT kind,state FROM worker_jobs WHERE id=?', (job['id'],)).fetchone()
+            self.assertEqual((current['kind'], current['state']), ('ingestion_layout', 'running'))
+            self.assertIsNone(db.execute("SELECT 1 FROM document_page_versions WHERE stage IN ('layout','ocr')").fetchone())
+
     def test_unconfirmed_physical_exit_cannot_advance_stage(self):
         from app.pdf_text import ExtractionError
         from app.ingestion_supervisor import _claim_launch
