@@ -12,9 +12,9 @@ import time
 import uuid
 from contextlib import contextmanager
 
-from .ingestion_routes import guard_routes
+from .ingestion_routes import guard_routes, verify_job_routes
 from .ingestion_storage import encode, identifier
-from .job_queue import verify_lease
+from .job_queue import LeaseLost, verify_lease
 
 
 class ExecutionRepository:
@@ -124,7 +124,13 @@ def _check_ownership(repo, job, turn):
         if (row is None or row['state'] != 'running' or row['job_id'] != job['id']
                 or row['lease_token'] != turn['lease_token'] or row['lease_until'] <= time.time() or row['deadline'] <= time.time()):
             raise ValueError('CPU turn no longer owns its physical execution lease')
-        verify_lease(db, job)
+        # Watchdogs observe ownership; result commits still take the exclusive lease check.
+        # A row/write lock here can falsely stop a healthy turn during heartbeat renewal.
+        verify_job_routes(db, job['id'])
+        owned = db.execute('''SELECT id FROM worker_jobs WHERE id=? AND lease_token=?
+            AND state='running' AND lease_until>?''', (job['id'], job['lease_token'], time.time())).fetchone()
+        if owned is None:
+            raise LeaseLost('Worker no longer owns this job')
 
 
 def _observe(repo, job, turn, process, liveness_fd, seconds):
