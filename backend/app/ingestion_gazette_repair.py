@@ -181,7 +181,10 @@ def repair_gazette_page(repo, job):
         return Acknowledged(reason)
     except ExtractionError as error:
         # A watchdog failure is not evidence that the physical child has exited.
-        if receipt is None or receipt.get('confirmed_exit') is not True or receipt.get('reason') == 'deadline':
+        dependency_failure = str(error).startswith(('CPU stage failed: cpu_dependency_unavailable:',
+                                                    'CPU stage failed: cpu_file_or_model_unavailable:'))
+        if (receipt is None or receipt.get('confirmed_exit') is not True
+                or receipt.get('reason') != 'finished' or not dependency_failure):
             raise
         with transaction(repo) as db:
             current_index, current_edition, _ = _repair_context(db, job)

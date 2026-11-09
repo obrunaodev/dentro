@@ -383,6 +383,21 @@ class GazetteRepairAssertions:
         self.assertEqual(len(dispatch_gazette_repairs(self.repo, {self.source})), 1)
         self.assertIsNotNone(self.queue.claim(['ingestion_ocr'], lease_seconds=150))
 
+    def test_malformed_success_output_retries_same_stage(self):
+        from app.worker import process_job
+        self.prepare([[]])
+        self.run_turn()
+        job = self.queue.claim(['ingestion_layout'], lease_seconds=150)
+        def malformed(repo, current_job, turn, command):
+            return run_controlled_process(repo, current_job, turn, [sys.executable, '-c', 'print("not-json")'])
+        with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'DENTRO_DATA_DIR': data}), \
+                patch('app.ingestion_gazette_repair.run_controlled_process', side_effect=malformed):
+            self.assertEqual(process_job(self.repo, self.queue, job, '/unused'), 'retry')
+        with self.repo.connection() as db:
+            current = db.execute('SELECT kind,state,attempts FROM worker_jobs WHERE id=?', (job['id'],)).fetchone()
+            self.assertEqual((current['kind'], current['state'], current['attempts']), ('ingestion_layout', 'queued', 1))
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM document_page_versions WHERE stage='ocr'").fetchone()[0], 0)
+
     def test_zero_progress_timeout_spends_retry_without_skipping_stage(self):
         from app.worker import process_job
         self.prepare([[]])
