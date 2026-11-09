@@ -268,6 +268,37 @@ class GazetteAssertions:
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT accepted FROM gazette_index_pages WHERE index_id=? AND page=1', (self.index,)).fetchone()[0], 0)
 
+    def test_superseded_index_generation_cannot_authorize_old_act(self):
+        from app.ingestion_permissions import require_resource_permission
+        from app.ingestion_record_context import evidence_context
+        self.prepare([self.act()])
+        self.run_turn()
+        with self.repo.connection() as db:
+            act = db.execute("SELECT record_key,revision FROM discovery_records WHERE kind='contest_candidate'").fetchone()
+        evidence_context(self.repo, self.source, act['record_key'], act['revision'])
+        self.assertEqual(admit_record(self.repo, self.queue.claim(['ingestion_admission'])).outcome, 'admitted')
+        with transaction(self.repo) as db:
+            target = json.loads(db.execute('SELECT desired_input FROM contest_resources').fetchone()[0])
+            require_resource_permission(db, target)
+        source = validate_source(self.entry['definition'])
+        body = json.dumps({'items': [{'id': 'edition-native-1', 'title': 'Edicao oficial corrigida',
+            'url': self.record['url'], 'date': '2026-11-04'}], 'end': True}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        archive = archive_response('gazette_listing', body, digest)
+        rows, _ = parse_json(body, source, source['url'])
+        record = {**rows[0], 'listing_evidence': {'url': source['url'], 'sha256': digest, 'archive_key': archive}}
+        with transaction(self.repo) as db:
+            retain_record(db, self.source, record)
+        register_edition(self.repo, self.source, record['record_key'], self.resource, 1, 'history:fixture')
+        with self.assertRaises(RouteChanged):
+            evidence_context(self.repo, self.source, act['record_key'], act['revision'])
+        with transaction(self.repo) as db, self.assertRaises(RouteChanged):
+            require_resource_permission(db, target)
+        self.assertEqual(self.run_turn()[1], 'complete')
+        with self.repo.connection() as db:
+            new_act = db.execute("SELECT record_key,revision FROM discovery_records WHERE kind='contest_candidate'").fetchone()
+        evidence_context(self.repo, self.source, new_act['record_key'], new_act['revision'])
+
     def test_same_public_bytes_reuse_page_cache_in_another_partition(self):
         self.prepare([self.act()])
         self.run_turn()
