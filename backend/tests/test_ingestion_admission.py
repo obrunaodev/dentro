@@ -23,6 +23,14 @@ import test_ingestion_contracts as contracts
 
 
 class AdmissionAssertions:
+    def test_social_document_field_creates_no_owned_resource(self):
+        self.prepare()
+        with self.assertRaisesRegex(ValueError, 'Unsafe configured document URL'):
+            self.retain(self.record(document_url='https://www.youtube.com/edital.pdf'))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_resource_grants').fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_fetch'").fetchone()[0], 0)
+
     def prepare(self, institution='Instituto de Pesquisa', role='institution'):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

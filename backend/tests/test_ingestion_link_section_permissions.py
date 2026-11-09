@@ -56,9 +56,12 @@ class SectionPermissionAssertions:
     def test_queued_obsolete_faq_cannot_make_network_request(self):
         context = self.completed_container(1)
         self.obsolete_faq(context)
-        with patch('app.ingestion_downloads.fetch', side_effect=AssertionError('Obsolete FAQ must not be downloaded')):
-            with self.assertRaises(RouteChanged):
-                download_owned_resource(self.repo, self.queue.claim(['ingestion_fetch']))
+        job = self.queue.claim(['ingestion_fetch'])
+        with patch('app.ingestion_downloads.fetch') as fetch:
+            self.assertEqual(download_owned_resource(self.repo, job).outcome, 'superseded')
+            fetch.assert_not_called()
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT state FROM worker_jobs WHERE id=?', (job['id'],)).fetchone()[0], 'cancelled')
 
     def test_policy_change_during_network_fetch_cannot_commit_download(self):
         context = self.completed_container(1)

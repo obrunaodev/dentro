@@ -37,6 +37,13 @@ class ContainerAssertions:
         self.assertIsNotNone(job)
         return process_job(self.repo, self.queue, job, '/unused/catalog.json')
 
+    def test_social_document_link_does_not_create_grant_or_fetch(self):
+        self.inspected('<a href="https://www.youtube.com/edital.pdf">Edital 01/2026</a>')
+        self.assertEqual(self.scan(), 'container_complete')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_resource_grants').fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='ingestion_fetch'").fetchone()[0], 0)
+
     def test_literal_files_are_incremental_scoped_and_not_dated_from_the_listing(self):
         self.inspected(''.join(f'<a href="https://storage.example.org/file-{index}.pdf">Anexo {index}</a>' for index in range(17)))
         self.assertEqual(self.scan(), 'container_continued')
@@ -108,9 +115,11 @@ class ContainerAssertions:
         job = self.queue.claim(['ingestion_fetch'])
         with self.repo.connection() as db:
             db.execute("UPDATE ingestion_inspection_evidence SET state='incomplete'")
-        with patch('app.ingestion_downloads.fetch', side_effect=AssertionError('Revoked link must not be fetched')):
-            with self.assertRaises(RouteChanged):
-                download_owned_resource(self.repo, job)
+        with patch('app.ingestion_downloads.fetch') as fetch:
+            self.assertEqual(download_owned_resource(self.repo, job).outcome, 'superseded')
+            fetch.assert_not_called()
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT state FROM worker_jobs WHERE id=?', (job['id'],)).fetchone()[0], 'cancelled')
         issues = account_ingestion_issues(self.repo, [{'id': self.source, 'label': 'Official institution'}])
         self.assertEqual(issues['inspections']['total'], 1)
 
@@ -187,6 +196,11 @@ class ContainerPostgresTest(ContainerAssertions, unittest.TestCase):
 
 
 class LinkRelationshipTest(unittest.TestCase):
+    def test_social_platform_pdf_is_not_an_owned_document(self):
+        link = {'url': 'https://www.youtube.com/edital.pdf', 'literal': 'https://www.youtube.com/edital.pdf',
+            'title': 'Edital 01/2026', 'headings': []}
+        self.assertEqual(link_relationship(link, '1/2026'), ('ignored', 'non_public_link'))
+
     def test_foreign_edition_is_unresolved_even_for_a_pdf(self):
         link = {'url': 'https://storage.example.org/edital.pdf', 'literal': '/edital.pdf',
             'title': 'Edital 02/2026', 'headings': ['Concurso publico - Edital 01/2026']}

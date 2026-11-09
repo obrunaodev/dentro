@@ -4,6 +4,7 @@ import re
 import time
 from urllib.parse import urlsplit
 
+from collectors.authority import source_host
 from collectors.banks import normalized, public_url
 from .ingestion_inventory import TERMINAL, _document_priority, _retain_grant, _retain_inventory_item, _schedule_owned_work
 from .ingestion_record_context import record_context, require_record_context
@@ -201,7 +202,7 @@ def link_relationship(link, notice):
         raise ValueError('Invalid inspected container link')
     from .ingestion_attachment_dates import validate_publication_metadata
     validate_publication_metadata(link)
-    if not public_url(link['url']):
+    if not public_url(link['url']) or source_host(link['url']) is None:
         return 'ignored', 'non_public_link'
     parsed = urlsplit(link['url'])
     if not parsed.path.casefold().endswith('.pdf') and link.get('type') != 'application/pdf':
