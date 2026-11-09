@@ -15,3 +15,13 @@ OK
 ```
 
 The regression checks non-final retries, final malformed output through both stages, a final confirmed deadline, and an unconfirmed supervisor on the final attempt. No live services or user data were touched. Alternative: advance on any timeout even without a confirmed physical exit; rejected because that can run two stages concurrently while the earlier process still owns a CPU slot.
+
+## Checkpoint boundary follow-up
+
+A final-attempt error while writing page evidence must not be treated as an extractor failure. The recovery handler now advances only for errors during the controlled stage or batch decoding, before checkpointing begins; later evidence or database errors remain failures. Regression forces an `ExtractionError` at the page checkpoint on the final attempt and verifies that no OCR or synthetic stage evidence is created. The full focused suite was rerun on SQLite and isolated PostgreSQL:
+
+```text
+Ran 62 tests in 47.722s
+
+OK
+```
