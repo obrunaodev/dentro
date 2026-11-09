@@ -95,6 +95,7 @@ def _sources(db, selected, ids):
             listings.setdefault(value.pop('source_id'), []).append(value)
         reader_rows = _reader_rows(db, batch)
         pending_editions = _pending_edition_counts(db, batch)
+        unreadable_pages = _unaccepted_page_counts(db, batch)
         for source_id in batch:
             if reader_rows[source_id]['route_mode'] not in ('v2', 'shadow', 'paused'):
                 continue
@@ -106,7 +107,7 @@ def _sources(db, selected, ids):
                 'current': result.pop('current_revision')}
             result['last_successful_listing_check'] = max((item['checked_at'] for item in result['listing'] if item['checked_at'] is not None), default=None)
             result['coverage'] = _coverage(db, selected[source_id], result)
-            result['gazette_indexing'] = _gazette(db, source_id, result['reader'], pending_editions)
+            result['gazette_indexing'] = _gazette(db, source_id, result['reader'], pending_editions, unreadable_pages)
             results.append(result)
     return results
 
@@ -151,9 +152,22 @@ def _pending_edition_counts(db, sources):
     return {(row['source_id'], row['reader_revision']): row['count'] for row in rows}
 
 
-def _gazette(db, source, reader, pending_editions):
+def _unaccepted_page_counts(db, sources):
+    revision = "CAST(CAST(indexing.payload AS JSONB)->>'reader_revision' AS INTEGER)" if hasattr(db, 'raw') else "json_extract(indexing.payload,'$.reader_revision')"
+    scope, params = _selected('lane.source_id', sources)
+    rows = db.execute('''SELECT source_id,reader_revision,COUNT(*) AS count FROM (
+        SELECT DISTINCT lane.source_id,''' + revision + ''' AS reader_revision,indexing.resource_key,page.page
+        FROM gazette_index_lanes lane JOIN gazette_indexing indexing ON indexing.id=lane.index_id
+        JOIN ingestion_resource_state resource ON resource.resource_key=indexing.resource_key AND resource.raw_revision=indexing.raw_revision
+        JOIN gazette_index_pages page ON page.index_id=indexing.id WHERE page.accepted=0 AND ''' + scope + '''
+        ) unaccepted GROUP BY source_id,reader_revision''', params)
+    return {(row['source_id'], row['reader_revision']): row['count'] for row in rows}
+
+
+def _gazette(db, source, reader, pending_editions, unreadable_pages):
     states = {}
     awaiting = None
+    unaccepted = None
     if reader['current']:
         revision = "CAST(CAST(indexing.payload AS JSONB)->>'reader_revision' AS INTEGER)" if hasattr(db, 'raw') else "json_extract(indexing.payload,'$.reader_revision')"
         rows = db.execute('''SELECT indexing.state,COUNT(*) AS count FROM gazette_index_lanes lane
@@ -162,5 +176,6 @@ def _gazette(db, source, reader, pending_editions):
             WHERE lane.source_id=? AND ''' + revision + '=? GROUP BY indexing.state', (source, reader['revision']))
         states = {row['state']: row['count'] for row in rows}
         awaiting = pending_editions.get((source, reader['revision']), 0)
-    return {'by_state': states, 'awaiting_index': awaiting,
+        unaccepted = unreadable_pages.get((source, reader['revision']), 0)
+    return {'by_state': states, 'awaiting_index': awaiting, 'unaccepted_pages': unaccepted,
             'basis': 'current reader and resource revision only; listing enumeration is separate'}

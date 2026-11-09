@@ -133,9 +133,11 @@ class AccountCoverageAssertions:
                 db.execute("INSERT INTO gazette_indexing VALUES (?,?,1,1,?,?,'ready')",
                     (index, key, index, json.dumps({'reader_revision': reader})))
                 db.execute("INSERT INTO gazette_index_lanes VALUES (?,?,?,'current','2026-11-04')", (index, source['id'], index))
+                db.execute('INSERT INTO gazette_index_pages VALUES (?,1,0)', (index,))
         result = account_ingestion_coverage(self.repo, [source])
         self.assertEqual(result['workspaces']['total'], 1)
         self.assertEqual(result['gazette_indexing'], {'total': 2, 'by_state': {'ready': 2}})
+        self.assertEqual(result['sources'][0]['gazette_indexing']['unaccepted_pages'], 1)
 
     def test_unindexed_edition_requests_remain_visible_per_selected_source(self):
         source = self.populated()
@@ -150,6 +152,9 @@ class AccountCoverageAssertions:
             db.execute('''INSERT INTO ingestion_edition_requests VALUES
                 (?,?,?,?,?,?,?, ?,0)''', ('stale', key, source['id'], record['record_key'], record['revision'],
                 'partition', 'current', json.dumps({'reader_revision': revision + 1})))
+            db.execute('''INSERT INTO ingestion_edition_requests VALUES
+                (?,?,?,?,?,?,?, ?,0)''', ('old-record', key, source['id'], record['record_key'], record['revision'] + 1,
+                'partition', 'current', json.dumps({'reader_revision': revision})))
         result = account_ingestion_coverage(self.repo, [source])['sources'][0]['gazette_indexing']
         self.assertEqual(result['awaiting_index'], 1)
         with self.repo.connection() as db:

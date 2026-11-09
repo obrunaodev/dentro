@@ -34,7 +34,8 @@ test('rejects malformed counters, receipts and unsupported completeness claims',
     v => v.national_coverage_verified = true, v => v.sources[0].reader.current = true,
     v => v.sources[0].coverage = [null], v => v.sources[0].listing[0].checked_at = 'today',
     v => v.catalog_publication.last_published_at = 'invalid', v => v.discovery_records.by_kind.contest = 1.5,
-    v => v.sources[0].gazette_indexing.by_state = [], v => v.sources[0].gazette_indexing.awaiting_index = -1]) {
+    v => v.sources[0].gazette_indexing.by_state = [], v => v.sources[0].gazette_indexing.awaiting_index = -1,
+    v => v.sources[0].gazette_indexing.unaccepted_pages = -1]) {
     const value = fixture(); change(value);
     await assert.rejects(coverage({ ingestion_v2: value }), /Resumo da ingestão inválido/);
   }
@@ -54,9 +55,11 @@ test('shows actual scoped counts and missing receipts without claiming completen
 test('shows editions still awaiting acquisition or indexing', () => {
   const value = fixture();
   value.sources[0].gazette_indexing.awaiting_index = 1;
+  value.sources[0].gazette_indexing.unaccepted_pages = 2;
   const { IngestionCoverage } = load('ingestion-coverage.tsx');
   const html = renderToStaticMarkup(React.createElement(IngestionCoverage, { coverage: value }));
   assert.match(html, /Edições encontradas aguardando download ou início da indexação: 1/);
+  assert.match(html, /Páginas dos diários ainda não validadas: 2/);
 });
 test('separates old metrics in a closed disclosure when current sources exist', () => {
   const source = fs.readFileSync(path.join(__dirname, '../src/collection-coverage.tsx'), 'utf8');
