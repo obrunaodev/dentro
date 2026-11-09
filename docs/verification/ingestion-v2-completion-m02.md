@@ -22,3 +22,24 @@ OK
 Tests use synthetic but real admission, issuer, source, document, association and database paths. They cover repeated read-only assessment, independently linked origins, retained work after one grant is revoked, one association/reconciliation for two origins, wrong institution/edition, missing or revoked grants, paused/stale route, exhausted work, changed representative, applied generation, and real frozen manifest input. They do not prove live migration or automatic extraction across all cases. An initial host-Python attempt failed because `pypdf` is missing; rerunning in the prepared image resolved that environment problem. An intermediate test incorrectly nested database connections during a write and was stopped/corrected; the recorded final suite passed. Temporary PostgreSQL was stopped; no live database, GPU, services or other drafts changed.
 
 Strongest alternative: treat a matching existing file URL or publisher as enough to retire a duplicate. Rejected because neither establishes the correct edition, current authorization or a runnable surviving task.
+
+## Continuation — active v2 mapping
+
+Continuation started at 18:45:59 and finished at 18:57:01, before the original 19:14:19 deadline. The earlier `incomplete` status describes the preview at that point; the remaining M02 active-v2 mapping behavior is now implemented. This is not M03 retirement, a production migration or deployment.
+
+`ingestion_migration_materialize.retain_destination` runs only when the affected source and shared-resource routes are currently owned by v2. It checks both unchanged legacy rows, exact origin, current source record, grant, canonical confirmed institution/edition, issuer authority and immutable resource version. It creates a missing `contest_resources` association through the existing `request_association` path, or reuses a valid queued/applied association, and records the legacy origin as a deterministic `resource_provenance` edge in the same PostgreSQL transaction. It locks and rechecks the legacy pair and origin after registration; a changed pair rolls back the new association, job and provenance. It never cancels either legacy row or authorizes retirement. Results on paused/stale routes, changed/ambiguous evidence, exhausted or unowned work, or absent immutable bytes defer. A paused destination proposal still needs later ownership rebinding; this is not done automatically. Existing suppressed, waiting, failed and stale associations are not revived.
+
+Actual M01 frozen-manifest input was tested through legacy-to-paused shared ownership and subsequent v2 activation: mapping deferred while paused, created one v2 association after activation, stored one origin edge and left the old queue row queued. Two equivalent origins map to one task; revoking one grant does not erase the independently current grant. Actual source authority revocation prevents its own mapping. PostgreSQL concurrent same-origin submissions coalesce to one destination/edge; a contender seeing changed state can defer and succeeds on reassessment. A database trigger changed the legacy candidate after provenance insertion to prove the full transaction rolls back. Actual CPU extraction reuse is tested separately in B02; M02 does not run extraction or a live crawl.
+
+The final prepared-runtime command used the same isolated test database and image, with:
+
+```text
+python -m unittest test_ingestion_migration_destination test_ingestion_migration_assessment test_ingestion_queue_manifest -q
+Ran 66 tests in 35.936s
+
+OK
+```
+
+The isolated PostgreSQL container was stopped. No real queues, application services, GPU services or unrelated drafts changed. A stale route retry/concurrency check and authority revocation test passed on PostgreSQL; exhaustive global lock-order safety and performance at production cardinality still require C14. The two-source behavior tested here uses two independently granted records from one publisher; a real two-publisher revocation integration case is not established by this suite. Missing raw bytes or an already-stale canonical destination are safely deferred rather than fabricated or automatically rebound. The preview and materializer do not authenticate the caller-supplied M01 assessment against the frozen SQLite manifest: M03 must reread that manifest and revalidate under cutover locks before retiring any job.
+
+Strongest alternative: create/update a destination while shared processing is paused. Rejected because existing v2 scheduling requires a current owner epoch; writing a job with the old receipt would create work that cannot safely execute.
