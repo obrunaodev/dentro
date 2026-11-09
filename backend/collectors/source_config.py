@@ -30,7 +30,7 @@ def _public_request(config):
                                   or any(not 32 <= ord(char) <= 126 for char in request['user_agent'])):
         raise ValueError('Invalid public request User-Agent')
     pagination = config.get('pagination', {})
-    if set(pagination) - {'parameter', 'start', 'step', 'page_size_parameter', 'page_size', 'total_path', 'next_path', 'cursor_fields', 'previous_page_parameter'}:
+    if set(pagination) - {'parameter', 'start', 'step', 'page_size_parameter', 'page_size', 'total_path', 'next_path', 'cursor_fields', 'previous_page_parameter', 'result_cap'}:
         raise ValueError('Invalid pagination configuration')
     for key in ('parameter', 'page_size_parameter', 'total_path', 'next_path', 'previous_page_parameter'):
         if key in pagination and (not isinstance(pagination[key], str) or not pagination[key] or len(pagination[key]) > 500):
@@ -38,6 +38,8 @@ def _public_request(config):
     for key in ('start', 'step', 'page_size'):
         if key in pagination and (type(pagination[key]) is not int or not 0 <= pagination[key] <= 10000 or key != 'start' and pagination[key] == 0):
             raise ValueError('Invalid pagination number')
+    if 'result_cap' in pagination and (type(pagination['result_cap']) is not int or not 1 <= pagination['result_cap'] <= 1000000):
+        raise ValueError('Invalid publisher result cap')
     if 'page_size_parameter' in pagination and 'page_size' not in pagination:
         raise ValueError('Pagination page size is required')
     cursor_fields = pagination.get('cursor_fields', {})

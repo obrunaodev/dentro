@@ -471,7 +471,7 @@ def _listing(source, result, cursor, page_limit):
     if any(name in source['config'] for name in ('record_reader', 'record_mapping')):
         dates = sorted(item['published_at'] for item in observations if item['published_at'] is not None)
         bounds = pages[-1].get('pagination_evidence', {}).get('bounds') if pages else None
-        result['search_batch'].update(blocked=failure if failure in ('pagination_unproven', 'pagination_history_missing', 'publisher_date_filter_mismatch', 'publisher_pagination_cycle', 'publisher_total_changed', 'publisher_total_mismatch', 'pagination_evidence_budget_exhausted') else None,
+        result['search_batch'].update(blocked=failure if failure in ('pagination_unproven', 'pagination_history_missing', 'publisher_date_filter_mismatch', 'publisher_pagination_cycle', 'publisher_total_changed', 'publisher_total_mismatch', 'pagination_evidence_budget_exhausted', 'publisher_result_cap_reached') else None,
             requested_window={'from_date': cursor['start_date'], 'to_date': cursor['end_date']},
             observed_date_bounds=bounds or ({'from_date': dates[0], 'to_date': dates[-1]} if dates else None),
             historical_coverage_verified=False)

@@ -47,6 +47,22 @@ class PaginationEvidenceTest(unittest.TestCase):
         self.assertEqual(records, [])
         self.assertEqual(evidence['exhaustion'], 'explicit_end')
 
+    def test_configured_publisher_cap_cannot_claim_complete_coverage(self):
+        self.source['config']['pagination']['result_cap'] = 2
+        _, reason = advance_evidence(self.source, self.cursor, {'count': 2, 'total': 2},
+                                     'a' * 64, 'https://example.org/?p=1', [])
+        self.assertEqual(reason, 'publisher_result_cap_reached')
+        _, below_cap = advance_evidence(self.source, self.cursor, {'count': 1, 'total': 1},
+                                        'b' * 64, 'https://example.org/?p=1', [])
+        self.assertIsNone(below_cap)
+
+    def test_publisher_result_cap_configuration_is_validated(self):
+        from collectors.source_config import _public_request
+        for value in (0, -1, 1000001, True, '2'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                _public_request({'pagination': {'result_cap': value}})
+        _public_request({'pagination': {'result_cap': 2}})
+
     def test_pagination_evidence_limit_reports_gap(self):
         digests = [format(number, '064x') for number in range(1000)]
         prior = {'rows': 1000, 'digests': digests, 'urls': digests,
@@ -218,6 +234,28 @@ class QueuePaginationAssertions(ListingRedirectAssertions):
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_records').fetchone()[0], 1)
             self.assertEqual(db.execute("SELECT state FROM ingestion_coverage WHERE stage='listing_enumeration'").fetchone()[0], 'bounded_complete')
+
+    def test_known_result_cap_blocks_completion_and_keeps_candidates(self):
+        self.prepare()
+        entry = self.registry.get(self.source)
+        entry['definition']['config']['pagination'] = {'parameter': 'page', 'page_size': 5,
+                                                        'total_path': 'total', 'result_cap': 2}
+        self.registry.revise(entry, entry['revision'], 'known publisher result cap fixture')
+        self.entry = self.registry.get(self.source)
+        with transaction(self.repo) as db:
+            validate_reader_result(db, self.entry, {'status': 'sample_validated', 'enumeration_verified': True})
+        request_listing(self.repo, self.source, {**self.entry['definition'], 'registry_id': self.entry['id']})
+        body = json.dumps({'items': [self.record('one'), self.record('two', notice='02/2026')],
+                           'end': True, 'total': 2}).encode()
+        with patch('collectors.sources.fetch', return_value=body):
+            self.assertEqual(enumerate_listing(self.repo, self.claim()).outcome, 'blocked')
+        with self.repo.connection() as db:
+            row = db.execute('SELECT state,reason,applied_generation FROM ingestion_listing_requests').fetchone()
+            self.assertEqual((row['state'], row['reason'], row['applied_generation']),
+                             ('blocked', 'publisher_result_cap_reached', 0))
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_records').fetchone()[0], 2)
+            coverage = db.execute("SELECT state FROM ingestion_coverage WHERE stage='listing_enumeration'").fetchone()[0]
+            self.assertNotEqual(coverage, 'bounded_complete')
 
     def test_repeated_record_on_different_pages_cannot_satisfy_total(self):
         self.prepare()
