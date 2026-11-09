@@ -255,6 +255,116 @@ class OfficialPermissionMergeTest(unittest.TestCase):
 class OfficialPermissionMergePostgresTest(OfficialPermissionMergeTest):
     repository = contracts.IngestionPostgresTest.repository
 
+    def test_authority_revision_locks_workspace_before_projection(self):
+        self.prepare()
+        record, _ = self.downloaded_record()
+        workspace = self.workspace(record)['id']
+        entry = self.registry.get(self.source)
+        entry['authority_status'] = 'rejected'
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with self.repo.connection() as holder:
+                holder.execute('SELECT id FROM contest_workspaces WHERE id=? FOR UPDATE', (workspace,)).fetchone()
+                pid = holder.execute('SELECT pg_backend_pid()').fetchone()[0]
+                future = pool.submit(self.registry.revise, entry, entry['revision'], 'lock-order fixture')
+                deadline = time.monotonic() + 8
+                while not holder.execute('SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted AND ?=ANY(pg_blocking_pids(pid)))', (pid,)).fetchone()[0]:
+                    if time.monotonic() >= deadline:
+                        self.fail('Authority revision did not reach the workspace lock')
+                    time.sleep(0.01)
+                holder.execute("SET LOCAL lock_timeout='2s'")
+                request = holder.execute('SELECT workspace_id FROM ingestion_projection_requests WHERE workspace_id=? FOR UPDATE', (workspace,)).fetchone()
+                self.assertIsNotNone(request)
+            future.result(timeout=10)
+        self.assertEqual(self.registry.get(self.source)['authority_status'], 'rejected')
+
+    def test_five_way_revocation_race_never_applies_stale_work(self):
+        from app.ingestion_fetch import request_fetch
+        self.prepare()
+        record, resource = self.downloaded_record()
+        original = self.workspace(record)
+        second, = self.retain(self.record('second', document_url='https://publisher.example.org/journal/second.pdf'))
+        from app.ingestion_admission import admit_record
+        from app.ingestion_resources import record_version
+        admit_record(self.repo, self.job(second))
+        with self.repo.connection() as db:
+            db.execute('INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES (?,?,?,?)',
+                       ('canonical', 'edition:five-way', original['payload'], 0))
+            row = db.execute('SELECT desired_input FROM contest_resources WHERE workspace_id=? AND resource_key=?',
+                             (original['id'], resource)).fetchone()
+            next_resource = db.execute('SELECT resource_key FROM ingestion_resource_grants WHERE record_key=?',
+                                       (second['record_key'],)).fetchone()['resource_key']
+            document = json.loads(db.execute('SELECT payload FROM resource_versions WHERE resource_key=?', (resource,)).fetchone()['payload'])
+            self.assertIsNone(db.execute('SELECT id FROM contest_resources WHERE resource_key=?', (next_resource,)).fetchone())
+        record_version(self.repo, next_resource, {**document, 'url': second['document_url']})
+        context = json.loads(row['desired_input'])['context']
+        context['permission'] = {**context['permission'], 'resource_key': next_resource}
+        job = self.queue.claim(['ingestion_reconcile'])
+        execution = begin_association(self.repo, job)
+        entry = self.registry.get(self.source)
+        entry['authority_status'] = 'rejected'
+        proof = {'method': 'confirmed institution and notice', 'citations': [{'source_url': record['url']}]}
+        start, revoked = Barrier(5), Event()
+
+        def register():
+            start.wait(timeout=10)
+            try:
+                return request_association(self.repo, original['id'], next_resource, 'whole', context,
+                                           {'record': 'five-way'}, self.source)
+            except RouteChanged:
+                return 'route-changed'
+            except ValueError as error:
+                if str(error) not in ('Workspace alias changed; retry transaction',
+                                      'Permission belongs to another concurso/resource unit'):
+                    raise
+                return 'alias-changed'
+
+        def apply():
+            start.wait(timeout=10)
+            if not revoked.wait(15):
+                raise TimeoutError('authority revocation did not finish')
+            try:
+                return complete_association(self.repo, job, execution['id'], {'stale': True})
+            except (RouteChanged, LeaseLost):
+                return 'fenced'
+
+        def refresh():
+            start.wait(timeout=10)
+            try:
+                return request_fetch(self.repo, resource, self.source, int(time.time()), force=True)
+            except RouteChanged:
+                return 'route-changed'
+
+        def revoke():
+            start.wait(timeout=10)
+            try:
+                return self.registry.revise(entry, entry['revision'], 'five-way fixture revocation')
+            finally:
+                revoked.set()
+
+        def merge():
+            start.wait(timeout=10)
+            try:
+                return merge_workspaces(self.repo, original['id'], 'canonical', proof)
+            except RouteChanged:
+                return 'route-changed'
+            except ValueError as error:
+                if str(error) not in ('Association inputs changed; retry identity merge',
+                                      'Workspace records changed; retry identity merge'):
+                    raise
+                return 'retry'
+
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            futures = [pool.submit(fn) for fn in (register, apply, refresh, revoke, merge)]
+            results = [future.result(timeout=25) for future in futures]
+        self.assertEqual(results[1], 'fenced')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_applications').fetchone()[0], 0)
+            active = db.execute("SELECT payload FROM worker_jobs WHERE kind IN ('ingestion_reconcile','ingestion_layout','ingestion_ocr') AND state IN ('queued','running')").fetchall()
+            self.assertLessEqual(len(active), 2)
+            identifiers = [json.loads(row['payload'])['association_id'] for row in active]
+            self.assertEqual(len(identifiers), len(set(identifiers)))
+            self.assertEqual(self.registry.get(self.source)['authority_status'], 'rejected')
+
     def test_merge_observes_record_before_workspace_lock_order(self):
         self.prepare()
         record, _ = self.downloaded_record()
