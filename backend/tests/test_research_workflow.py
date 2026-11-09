@@ -106,6 +106,18 @@ class ResearchWorkflowTest(unittest.TestCase):
         self.assertIsNotNone(self.queue.claim(['source_assessment']))
         self.assertEqual(len(self.repo.get_collection_sources(self.owner)), 1)
 
+    def test_research_for_another_account_preserves_existing_selection(self):
+        request_research(self.repo, self.owner)
+        self.assertEqual(select_research_sources(self.repo, self.queue.claim(['research']))['source_count'], 1)
+        previous = self.repo.get_collection_sources(self.owner)
+        settings = self.repo.get_region_preferences(self.owner)
+        other = self.repo.create_user('isolated-owner', 'testing')
+        self.repo.set_region_preferences(other, {**settings, 'branches': ['legislative']})
+        request_research(self.repo, other)
+        self.assertEqual(select_research_sources(self.repo, self.queue.claim(['research']))['source_count'], 0)
+        self.assertEqual(self.repo.get_collection_sources(self.owner), previous)
+        self.assertEqual(self.repo.get_collection_sources(other), [])
+
     def test_other_accounts_scope_does_not_select_this_publisher(self):
         settings = self.repo.get_region_preferences(self.owner)
         other = self.repo.create_user('other-owner', 'testing')

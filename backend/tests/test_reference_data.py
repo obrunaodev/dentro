@@ -36,6 +36,34 @@ class ReferenceDataTest(unittest.TestCase):
         self.assertEqual(court['geography']['state'], 'DF')
         self.assertEqual(len(collection_targets([{**selected, 'sources': [court['definition']]}])), 1)
 
+    def test_federal_publisher_is_discovered_outside_selected_workplace(self):
+        from reference_data import _read
+        dataset = _read('official_sources.json')
+        original = next(item for item in dataset['sources'] if item['jurisdiction'] == 'federal')
+        dataset['sources'] = [{**original, 'workplace_states': ['SP']}]
+        selected = {**preferences(), 'scopes': ['federal'], 'branches': [original['branch']]}
+        self.assertEqual([item['url'] for item in source_directory(selected, dataset)['items']], [original['url']])
+
+    def test_workplace_state_filter_remains_for_nonfederal_sources(self):
+        from reference_data import _read
+        dataset = _read('official_sources.json')
+        original = next(item for item in dataset['sources'] if item['jurisdiction'] == 'federal')
+        dataset['sources'] = [{**original, 'jurisdiction': 'state', 'definition': None,
+                               'geography': {'state': 'MG', 'municipality_id': None}, 'workplace_states': ['SP']}]
+        selected = {**preferences(), 'scopes': ['state'], 'branches': [original['branch']]}
+        self.assertEqual(source_directory(selected, dataset)['items'], [])
+
+    def test_mixed_scope_keeps_valid_pairs_and_never_invents_municipal_judiciary(self):
+        selected = {**preferences(), 'scopes': ['federal', 'municipal'],
+                    'branches': ['executive', 'judiciary']}
+        result = source_directory(selected)
+        pairs = {(item['jurisdiction'], item['branch']): item['status'] for item in result['coverage']}
+        self.assertNotEqual(pairs['federal', 'judiciary'], 'not_applicable')
+        self.assertNotEqual(pairs['municipal', 'executive'], 'not_applicable')
+        self.assertEqual(pairs['municipal', 'judiciary'], 'not_applicable')
+        self.assertFalse(any(item['jurisdiction'] == 'municipal' and item['branch'] == 'judiciary'
+                             for item in result['items']))
+
     def test_seeded_terms_fit_persistence_and_remain_independent_copies(self):
         value = preferences()
         self.assertEqual(validate_preferences(value, require_research=True), value)
