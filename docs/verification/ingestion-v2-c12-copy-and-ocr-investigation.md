@@ -32,16 +32,14 @@ remain in its private environment. A regression checks the supervisor's locator
 contract. This diagnostic replay bypassed already-created test route epochs and
 is not an acceptance run.
 
-At the phase checkpoint, a new pre-migration backup completed successfully in
+At the previous phase checkpoint, a new pre-migration backup completed in
 container `dentro-c12-final-backup`, at
-`/tmp/dentro-c12-production-20261108/physical-final` on the bare metal. It has
-not yet passed `pg_verifybackup` or `pg_checksums` and must not be marked
-verified. To resume, verify its manifest, recover and cleanly stop an isolated
-PostgreSQL copy, verify all page checksums offline, create a private marker
-recording both checks, then run the committed validator on that copy. The
+`/tmp/dentro-c12-production-20261108/physical-final` on the bare metal. The
 candidate files are at `/tmp/dentro-c12-final-20261108`; the private connection
 environment remains in `/tmp/dentro-c12-production-20261108/physical.env`.
 The prior diagnostic copy and original failed copy are stopped and retained.
+The new copy has since passed the checks and canary documented in
+`ingestion-v2-c12-production-copy-passed.md`.
 
 ## Dense Diário page
 
