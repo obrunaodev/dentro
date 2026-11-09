@@ -94,12 +94,18 @@ def _enqueue_projection(repo, workspace, source):
         return None
 
 
-def project_workspace(repo, job, now=None):
+def project_workspace(repo, job, now=None, evidence_as_of=None):
     """Apply an evidence snapshot only if its identity, owned inputs and request generation stay current."""
     workspace = identifier(job['payload'].get('workspace_id'))
     clock = datetime.now(BRAZIL) if now is None else now
     if not isinstance(clock, datetime) or clock.tzinfo is None:
         raise ValueError('Workspace projection requires an aware clock')
+    knowledge = clock if evidence_as_of is None else evidence_as_of
+    if not isinstance(knowledge, datetime) or knowledge.tzinfo is None or knowledge < clock:
+        raise ValueError('Evidence clock must be aware and no earlier than decision time')
+    # Retrospective replay may use later knowledge without changing observation timestamps.
+    # Workers omit this argument, preserving their single current-time boundary.
+
     with repo.connection() as db:
         row = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()
         request = db.execute('SELECT desired_generation FROM ingestion_projection_requests WHERE workspace_id=?', (workspace,)).fetchone()
@@ -119,7 +125,7 @@ def project_workspace(repo, job, now=None):
     facts, inputs, blocked = _workspace_facts(repo, workspace, policy['version'])
     roles, events = _merged_facts(facts)
     from .ingestion_authorization_projection import authorization_claim_snapshot
-    claims = authorization_claim_snapshot(repo, payload, inputs, clock) if context is not None and employer_current and not blocked else []
+    claims = authorization_claim_snapshot(repo, payload, inputs, knowledge) if context is not None and employer_current and not blocked else []
     decision = currentness(payload, roles, events, complete_roles=False, now=clock)
     previous_terminal = payload.get('catalog_decision', {}).get('stage') in ('registration_closed', 'finalized', 'cancelled', 'suspended')
     reopening = any(event['type'] == 'reopening' for event in events)
@@ -134,7 +140,7 @@ def project_workspace(repo, job, now=None):
     elif not employer_current:
         decision = {'inclusion': 'preliminary', 'stage': 'unknown', 'reason': 'employing_institution_evidence_unavailable',
             'unknown_fields': ['verified_employing_institution'], 'role_ids': [], 'evidence': [], 'profile_analysis_allowed': False}
-    return _apply_projection(repo, job, row['payload'], request['desired_generation'], context, inputs, roles, events, decision, clock, policy, employer_current, claims)
+    return _apply_projection(repo, job, row['payload'], request['desired_generation'], context, inputs, roles, events, decision, clock, policy, employer_current, claims, knowledge)
 
 
 def _workspace_facts(repo, workspace, policy_version):
@@ -217,7 +223,7 @@ def _merged_facts(facts):
     return apply_document_frameworks(merged, facts), resolve_role_scopes(list(events.values()), list(scope_roles.values()))
 
 
-def _apply_projection(repo, job, previous, generation, context, inputs, roles, events, decision, clock, policy, employer_current, claims):
+def _apply_projection(repo, job, previous, generation, context, inputs, roles, events, decision, clock, policy, employer_current, claims, evidence_as_of=None):
     workspace = job['payload']['workspace_id']
     # Keep evidence fencing, suppression, publication readiness and acknowledgement in one transaction.
     with transaction(repo) as db:
@@ -229,7 +235,7 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
         from .ingestion_authorization_claims import require_authorization_claim_current
         for snapshot in claims:
             guard_routes(db, 'ingestion_project', {'source_id': snapshot['claim']['source_id'], '_ingestion_fence': snapshot['fence']})
-            require_authorization_claim_current(db, snapshot['context'], snapshot['claim'], clock)
+            require_authorization_claim_current(db, snapshot['context'], snapshot['claim'], clock if evidence_as_of is None else evidence_as_of)
         if employer_evidence_current(db, json.loads(previous)) != employer_current:
             raise RouteChanged('Employing institution authority changed before catalog application')
         for row in inputs:

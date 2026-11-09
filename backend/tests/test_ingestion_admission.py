@@ -53,7 +53,7 @@ class AdmissionAssertions:
             'institution': 'Instituto de Pesquisa', 'published_at': '2026-11-04',
             'original_published_at': '2026-10-01', **changes}
 
-    def retain(self, *rows):
+    def retain(self, *rows, checked_at=None):
         body = json.dumps({'items': rows, 'end': True}).encode()
         digest = hashlib.sha256(body).hexdigest()
         archive = archive_response('admission_fixture', body, digest)
@@ -61,7 +61,7 @@ class AdmissionAssertions:
         records = [{**record, 'listing_evidence': {'url': self.entry['definition']['url'],
                     'sha256': digest, 'archive_key': archive}} for record in records]
         with patch.dict('os.environ', {'DENTRO_PROGRESSIVE_EXTRACTION': '0'}):
-            self.repo.record_source_run(self.source, {'status': 'partial', 'checked_at': '2026-11-04T12:00:00Z',
+            self.repo.record_source_run(self.source, {'status': 'partial', 'checked_at': '2026-11-04T12:00:00Z' if checked_at is None else checked_at,
                                                      'metadata_only': True, 'observations': records})
         return records
 

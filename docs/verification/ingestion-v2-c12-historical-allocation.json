@@ -1,0 +1,30 @@
+{
+  "decision_as_of": "2026-11-06T12:00:00-03:00",
+  "knowledge_as_of": "2026-11-08T23:02:14.918675+00:00",
+  "transport_scope": "synthetic_registry_and_listing_original_official_ministry_agency_and_pdf",
+  "strict_knowledge_cutoff": {
+    "active_items": [
+      {
+        "id": "discovered-f629a583869722259413b740",
+        "stage": "authorized",
+        "role_status": "unconfirmed"
+      }
+    ],
+    "quantity_available_at_cutoff": false
+  },
+  "retrospective_later_knowledge": {
+    "active_items": [],
+    "interpretation": "Historical effective-date reconstruction, not proof of pre-cutoff capture"
+  },
+  "observations_unchanged": true,
+  "claim_observations": [
+    {
+      "source_id": "publisher_fixture",
+      "record_key": "aca83da59f805ef2cab2c752176a14c7ea01cafd4c5e6f3d072cf34a1e2897d3",
+      "observed_at": 1794178903.520426
+    }
+  ],
+  "ministry_artifact_sha256": "dc9e77b4bac535d8974219c8ac597d1413b29cd33aca234ed65cec8138990865",
+  "authorization_id": "discovered-f629a583869722259413b740",
+  "authenticated_api_checked": true
+}

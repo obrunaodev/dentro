@@ -2,6 +2,15 @@
 
 ## Current status
 
+Latest continuation: the eleven-case retrospective historical replay passed.
+See `ingestion-v2-c12-historical-result.json` and
+`ingestion-v2-c12-historical-validation.md`. A full physical production database
+copy passed `pg_verifybackup`, but the migration/account-preservation/canary
+validation on that copy did NOT run. C12 production acceptance is incomplete.
+The 45-minute work limit was exceeded; this continuation stopped without a
+production deployment. The stopped private copy is retained for resumption.
+
+
 The requested numeric decision and evidence-removal/source-revocation rechecks
 are implemented in the isolated `codex/coverage-c12` worktree. They are not
 deployed. Production data, services and GPUs were not changed.

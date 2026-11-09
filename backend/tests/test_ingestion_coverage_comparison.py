@@ -73,6 +73,17 @@ class CoverageComparisonTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare(self.expected, changed)
 
+    def test_retrospective_knowledge_is_explicit_and_cannot_masquerade_as_snapshot(self):
+        self.observed.update(replay_mode='retrospective_effective_date',
+            knowledge_as_of='2026-11-08T12:00:00-03:00', observations_backdated=False)
+        result = compare(self.expected, self.observed)
+        self.assertEqual(result['replay_mode'], 'retrospective_effective_date')
+        self.assertEqual(result['knowledge_as_of'], self.observed['knowledge_as_of'])
+        for change in ({'replay_mode': 'historical_snapshot'}, {'observations_backdated': True},
+                       {'knowledge_as_of': '2026-11-05T12:00:00-03:00'}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                compare(self.expected, {**self.observed, **change})
+
     def test_changed_artifact_and_path_escape_are_rejected(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'evidence'

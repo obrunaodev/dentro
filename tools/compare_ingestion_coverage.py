@@ -20,6 +20,18 @@ def compare(expected, observed):
         raise ValueError('Expected and observed results must share an aware frozen clock')
     if type(expected.get('closed_world')) is not bool:
         raise ValueError('Coverage scope must declare whether its case inventory is complete')
+    temporal = {}
+    if 'replay_mode' in observed:
+        mode = observed['replay_mode']
+        if mode not in ('historical_snapshot', 'retrospective_effective_date'):
+            raise ValueError('Unknown coverage replay mode')
+        if not isinstance(observed.get('knowledge_as_of'), str):
+            raise ValueError('Coverage replay requires an aware knowledge time')
+        knowledge = datetime.fromisoformat(observed['knowledge_as_of'])
+        if (knowledge.tzinfo is None or knowledge < clock or mode == 'historical_snapshot' and knowledge != clock
+                or observed.get('observations_backdated') is not False):
+            raise ValueError('Coverage replay clocks or observation provenance are invalid')
+        temporal = {'replay_mode': mode, 'knowledge_as_of': observed['knowledge_as_of'], 'observations_backdated': False}
     cases, results = expected['cases'], observed['cases']
     if not isinstance(cases, list) or not isinstance(results, list):
         raise ValueError('Coverage cases must be lists')
@@ -65,7 +77,7 @@ def compare(expected, observed):
         unexpected.extend(outside)
         outside = []
     failed = bool(missing or unexpected or mismatches)
-    return {'as_of': expected['as_of'], 'gate': 'failed' if failed else 'incomplete' if unresolved or untested or outside else 'passed',
+    return {'as_of': expected['as_of'], **temporal, 'gate': 'failed' if failed else 'incomplete' if unresolved or untested or outside else 'passed',
         'missing_expected': missing, 'unexpected_active': unexpected, 'field_mismatches': mismatches, 'missing_observation_fields': missing_fields,
         'outside_benchmark_scope': outside, 'verified_cases': verified, 'unresolved_cases': unresolved, 'not_verified_end_to_end': untested,
         'observations': results}

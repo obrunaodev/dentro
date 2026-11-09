@@ -31,14 +31,21 @@ class CrossSourceAllocationTest(InspectionAssertions, unittest.TestCase):
     job = AdmissionAssertions.job
     process_pdfs = IntegratedReleaseAssertions.process_pdfs
 
-    def _prepare_official_allocation(self):
+    def _prepare_official_allocation(self, prepared=False, authorization_record=None):
         institution = 'Controladoria-Geral da União'
-        self.prepare(institution=institution)
+        if not prepared:
+            self.prepare(institution=institution)
         environment = patch.dict('os.environ', {'DENTRO_INCREMENTAL_CATALOG': '1'})
         environment.start()
         self.addCleanup(environment.stop)
-        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'isolated allocation publication'})
+        with self.repo.connection() as db:
+            route = db.execute("SELECT mode FROM ingestion_routes WHERE id='catalog-publication'").fetchone()
+        if route is None:
+            set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'isolated allocation publication'})
+        else:
+            self.assertEqual(route['mode'], 'v2')
         entry = self.registry.get(self.source)
+        entry['authority_review']['verified_institution'] = institution
         entry['definition']['config']['document'] = {'html_tag': 'main'}
         self.registry.revise(entry, entry['revision'], 'isolated agency page reader')
         self.entry = self.registry.get(self.source)
@@ -55,7 +62,7 @@ class CrossSourceAllocationTest(InspectionAssertions, unittest.TestCase):
         self.assertEqual(self.run_inspection_fetch(agency), ('awaiting_inspection_cpu', 1))
         self.assertEqual(process_job(self.repo, self.queue, self.queue.claim(['ingestion_inspection_cpu']),
                                      '/unused/catalog.json'), 'inspection_incomplete')
-        self._admit_authorization(institution)
+        self._admit_authorization(institution, authorization_record)
         capture = json.loads((root / 'docs/verification/ingestion-v2-cgu-opening-canary.json').read_text())['requests'][0]
         pdf = gzip.decompress(base64.b64decode(capture['body']))
         self.assertEqual(hashlib.sha256(pdf).hexdigest(), capture['sha256'])
@@ -63,7 +70,8 @@ class CrossSourceAllocationTest(InspectionAssertions, unittest.TestCase):
             title='Concurso público — Edital 1/2026', document_url=capture['url'],
             published_at='2026-10-14', original_published_at='2026-10-09'))
         self.assertEqual(admit_record(self.repo, self.job(record)).outcome, 'admitted')
-        self.snapshot = '/unused/catalog.json'
+        if not hasattr(self, 'snapshot'):
+            self.snapshot = '/unused/catalog.json'
         with patch.dict('os.environ', {'DENTRO_AGENT_ENABLED': '0', 'DENTRO_PROGRESSIVE_EXTRACTION': '0'}):
             self.process_pdfs({capture['url']: pdf})
             self._drain_layout()
@@ -82,7 +90,7 @@ class CrossSourceAllocationTest(InspectionAssertions, unittest.TestCase):
         self.assertTrue(links[0]['numeric_allocation_complete'])
         return links[0]
 
-    def _admit_authorization(self, institution):
+    def _admit_authorization(self, institution, supplied_record=None):
         primary, primary_entry = self.source, self.entry
         with self.repo.connection() as db:
             organization = db.execute('SELECT organization_id FROM ingestion_employer_names WHERE registry_id=?',
@@ -97,10 +105,12 @@ class CrossSourceAllocationTest(InspectionAssertions, unittest.TestCase):
         set_route(self.repo, 'source:' + self.source, 'v2', 0, {'reason': 'isolated authorization source'})
         with transaction(self.repo) as db:
             validate_reader_result(db, self.entry, {'status': 'sample_validated', 'enumeration_verified': True})
-        authorization, = self.retain(self.record('authorization',
-            url=entry['url'] + '/authorization',
-            title='Portaria 5093/2026. Fica autorizado concurso publico para provimento de cargos.',
-            institution=institution, published_at='2026-06-22', original_published_at=None))
+        metadata = {'url': entry['url'] + '/authorization',
+            'title': 'Portaria 5093/2026. Fica autorizado concurso publico para provimento de cargos.',
+            'institution': institution, 'published_at': '2026-06-22', 'original_published_at': None}
+        if supplied_record is not None:
+            metadata.update(supplied_record)
+        authorization, = self.retain(self.record('authorization', **metadata))
         self.assertEqual(admit_record(self.repo, self.job(authorization)).outcome, 'admitted')
         with self.repo.connection() as db:
             self.authorization_id = db.execute('SELECT workspace_id FROM workspace_authorizations').fetchone()[0]
