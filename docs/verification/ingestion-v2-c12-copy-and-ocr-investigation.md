@@ -32,6 +32,17 @@ remain in its private environment. A regression checks the supervisor's locator
 contract. This diagnostic replay bypassed already-created test route epochs and
 is not an acceptance run.
 
+At the phase checkpoint, a new pre-migration backup completed successfully in
+container `dentro-c12-final-backup`, at
+`/tmp/dentro-c12-production-20261108/physical-final` on the bare metal. It has
+not yet passed `pg_verifybackup` or `pg_checksums` and must not be marked
+verified. To resume, verify its manifest, recover and cleanly stop an isolated
+PostgreSQL copy, verify all page checksums offline, create a private marker
+recording both checks, then run the committed validator on that copy. The
+candidate files are at `/tmp/dentro-c12-final-20261108`; the private connection
+environment remains in `/tmp/dentro-c12-production-20261108/physical.env`.
+The prior diagnostic copy and original failed copy are stopped and retained.
+
 ## Dense Diário page
 
 On one real Diário page, a manually split GLM-OCR experiment plus a Qwen
