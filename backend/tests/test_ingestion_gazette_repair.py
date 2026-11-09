@@ -211,6 +211,20 @@ class GazetteRepairAssertions:
             result = db.execute("SELECT validation FROM document_page_versions WHERE stage='layout'").fetchone()
         self.assertTrue(json.loads(result[0])['accepted'])
 
+    def test_accepted_cpu_result_unblocks_even_when_vision_disabled(self):
+        from app.ingestion_gazette_repair import vision_gazette_page
+        self.prepare([[]])
+        self.run_turn()
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150), 'x')
+        self.process_page(self.queue.claim(['ingestion_ocr'], lease_seconds=150), 'x')
+        job = self.queue.claim(['ingestion_gazette_vision'], lease_seconds=150)
+        with self.repo.connection() as db:
+            db.execute("UPDATE document_page_versions SET payload=?,validation=? WHERE stage='ocr'",
+                       (json.dumps({'page': 1, 'text': 'A now readable official page.'}), json.dumps({'stage': 'ocr', 'accepted': True})))
+        with patch.dict(os.environ, {'DENTRO_AGENT_ENABLED': '0'}), patch('app.document_stages.vision_stage') as model:
+            self.assertEqual(vision_gazette_page(self.repo, job), Acknowledged('repair_ready_for_safe_reindex'))
+            model.assert_not_called()
+
     def test_later_accepted_cpu_evidence_skips_a_retried_model(self):
         from app.ingestion_gazette_repair import vision_gazette_page
         self.prepare([[]])
@@ -230,6 +244,27 @@ class GazetteRepairAssertions:
             with patch('app.document_stages.vision_stage') as model:
                 self.assertEqual(vision_gazette_page(self.repo, job), Acknowledged('repair_ready_for_safe_reindex'))
                 model.assert_not_called()
+
+    def test_changed_cpu_evidence_cannot_commit_stale_vision(self):
+        from app.ingestion_gazette_repair import vision_gazette_page
+        from app.pdf_text import ExtractionError
+        self.prepare([[]])
+        self.run_turn()
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150), 'x')
+        self.process_page(self.queue.claim(['ingestion_ocr'], lease_seconds=150), 'x')
+        job = self.queue.claim(['ingestion_gazette_vision'], lease_seconds=150)
+        def changed(path, number, parts=1):
+            with self.repo.connection() as db:
+                db.execute("UPDATE document_page_versions SET validation=? WHERE stage='layout'",
+                           (json.dumps({'stage': 'layout', 'accepted': True}),))
+            return {'page': 1, 'text': 'A valid transcription with enough readable text for this official page.',
+                    'independent_verification': True}
+        with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://fixture', 'DENTRO_AGENT_ENABLED': '1'}), \
+                patch('app.document_stages.vision_stage', side_effect=changed):
+            with self.assertRaisesRegex(ExtractionError, 'CPU evidence changed'):
+                vision_gazette_page(self.repo, job)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM document_page_versions WHERE stage='vision'").fetchone()[0], 0)
 
     def test_unverified_vision_is_visible_and_explicit_retry_preserves_evidence(self):
         from app.ingestion_gazette_repair import vision_gazette_page
