@@ -137,6 +137,26 @@ class AccountCoverageAssertions:
         self.assertEqual(result['workspaces']['total'], 1)
         self.assertEqual(result['gazette_indexing'], {'total': 2, 'by_state': {'ready': 2}})
 
+    def test_unindexed_edition_requests_remain_visible_per_selected_source(self):
+        source = self.populated()
+        detail = account_ingestion_coverage(self.repo, [source])['sources'][0]
+        revision = detail['reader']['revision']
+        with self.repo.connection() as db:
+            key = db.execute('SELECT resource_key FROM contest_resources').fetchone()[0]
+            record = db.execute('SELECT record_key,revision FROM discovery_records WHERE source_id=? LIMIT 1', (source['id'],)).fetchone()
+            db.execute('''INSERT INTO ingestion_edition_requests VALUES
+                (?,?,?,?,?,?,?, ?,0)''', ('supplement', key, source['id'], record['record_key'], record['revision'],
+                'partition', 'current', json.dumps({'reader_revision': revision})))
+            db.execute('''INSERT INTO ingestion_edition_requests VALUES
+                (?,?,?,?,?,?,?, ?,0)''', ('stale', key, source['id'], record['record_key'], record['revision'],
+                'partition', 'current', json.dumps({'reader_revision': revision + 1})))
+        result = account_ingestion_coverage(self.repo, [source])['sources'][0]['gazette_indexing']
+        self.assertEqual(result['awaiting_index'], 1)
+        with self.repo.connection() as db:
+            db.execute('UPDATE ingestion_edition_requests SET applied_raw=1 WHERE id=?', ('supplement',))
+        result = account_ingestion_coverage(self.repo, [source])['sources'][0]['gazette_indexing']
+        self.assertEqual(result['awaiting_index'], 0)
+
     def test_501_legacy_sources_skip_detail_queries_and_cannot_claim_v2_counts(self):
         sources = [{'id': 'legacy-' + str(index), 'label': 'Legacy'} for index in range(501)]
         result = account_ingestion_coverage(self.repo, sources)

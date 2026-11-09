@@ -19,7 +19,7 @@ from app.ingestion_registry import validate_reader_result
 from app.ingestion_resources import register_resource, record_version
 from app.ingestion_routes import set_route, RouteChanged, capture_routes
 from app.ingestion_storage import transaction
-from app.job_queue import Acknowledged
+from app.job_queue import Acknowledged, JobQueue
 from app.ingestion_authority import publisher_scope
 from app.source_registry import SourceRegistry
 from collectors.protocols import parse_json
@@ -134,6 +134,17 @@ class GazetteAssertions:
         with self.repo.connection() as db:
             rows = db.execute("SELECT payload FROM discovery_records WHERE kind='contest_candidate'").fetchall()
         self.assertEqual({json.loads(row['payload'])['institution'] for row in rows}, {'Instituto Um', 'Tribunal Dois'})
+
+    def test_new_repository_process_resumes_page_cursor(self):
+        self.prepare([self.act('A' + str(index)) for index in range(9)])
+        self.assertEqual(self.run_turn()[2]['cursor'], 9)
+        self.repo = type(self.repo)(getattr(self.repo, 'database_url', None) or self.repo.path)
+        self.queue = JobQueue(self.repo)
+        _, state, payload = self.run_turn()
+        self.assertEqual(state, 'complete')
+        self.assertIsNone(payload['cursor'])
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_index_pages').fetchone()[0], 9)
 
     def test_two_acts_share_bytes_but_create_separate_owned_units_and_workspaces(self):
         self.prepare([self.act('A1', 'Instituto Um') + self.act('A2', 'Tribunal Dois')])
