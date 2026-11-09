@@ -110,11 +110,21 @@ def _pending_pages(db, repo, association, document, policy_version, context_key)
     accepted = repo._json_field(db, 'page.validation', 'accepted') + " IN ('1','true')"
     better = repo._json_field(db, 'better.validation', 'accepted') + " IN ('1','true')"
     order = "CASE {}.stage WHEN 'layout' THEN 0 WHEN 'native' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END"
-    unit = '' if association['unit_key'] == 'whole' else ''' AND page.stage=? AND EXISTS (
-        SELECT 1 FROM ingestion_unit_page_refs ref WHERE ref.association_id=? AND ref.generation=? AND ref.page=page.page)'''
+    unit = ''
+    if association['unit_key'] != 'whole':
+        target = json.loads(association['desired_input'])
+        locator = target['context']['unit_locator']
+        if 'page_evidence' in locator:
+            from .ingestion_units import _unit_locator, unit_stage_expression
+            stage = unit_stage_expression(_unit_locator({**target, 'document': document}), 'page')
+        else:
+            from .ingestion_units import unit_stage_expression
+            stage = unit_stage_expression(locator, 'page')
+        unit = ' AND page.stage=' + stage + ''' AND EXISTS (
+            SELECT 1 FROM ingestion_unit_page_refs ref WHERE ref.association_id=? AND ref.generation=? AND ref.page=page.page)'''
     parameters = (association['id'], association['desired_generation'], policy_version, context_key, document['sha256'], POLICY_VERSION)
     if unit:
-        parameters += (json.loads(association['desired_input'])['context']['unit_locator'].get('page_stage', 'native'), association['id'], association['desired_generation'])
+        parameters += (association['id'], association['desired_generation'])
     continuation, continuation_parameters = continuation_expression(db, repo, association, document)
     parameters = (*continuation_parameters, *parameters[:4], *continuation_parameters, *parameters[4:])
     rows = db.execute('''SELECT page.page,page.stage,page.payload,page.validation,''' + continuation + ''' AS continuation_context FROM document_page_versions page

@@ -1,6 +1,7 @@
 import json
 import os
 import unittest
+import time
 
 from app.document_quality import POLICY_VERSION
 from app.ingestion_extraction import reconcile_pdf
@@ -19,6 +20,56 @@ class UnitAssertions:
         from app.ingestion_candidate_jobs import admit_candidate
         while job := self.queue.claim(['ingestion_admission']):
             self.assertEqual(admit_candidate(self.repo, job), Acknowledged('admitted'))
+
+    def test_mixed_stage_act_uses_exact_owned_page_evidence(self):
+        from app.ingestion_facts import extract_page_facts
+        texts = [
+            'BEGIN A1 Instituto Um\nConcurso publico para provimento de cargos de Analista.\nEdital 01/2026.',
+            'Cargo de Analista de informatica. Regime estatutario. Local de trabalho AA. Quadro continua.',
+            'Continua. As inscricoes serao realizadas no periodo de 02/11/2026 a 20/11/2026.',
+            'As demais regras estao descritas nesta publicacao oficial.\nEND A1',
+        ]
+        self.prepare([['placeholder']] * 4)
+        with self.repo.connection() as db:
+            document = json.loads(db.execute('SELECT payload FROM resource_versions WHERE resource_key=? AND revision=1', (self.resource,)).fetchone()[0])
+            digest = document['sha256']
+            db.execute('INSERT INTO ingestion_pdf_metadata VALUES (?,?,?)', (digest, POLICY_VERSION, 4))
+            for number, (stage, text) in enumerate(zip(('native', 'layout', 'ocr', 'vision'), texts), 1):
+                db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
+                    (digest, number, stage, POLICY_VERSION, json.dumps({'page': number, 'text': text}),
+                     json.dumps({'accepted': True, 'stage': stage}), int(time.time())))
+            for number in (2, 3, 4):
+                db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
+                    (digest, number, 'native', POLICY_VERSION, json.dumps({'page': number, 'text': 'Rejeitado'}),
+                     json.dumps({'accepted': False, 'stage': 'native'}), int(time.time())))
+        self.assertEqual(self.run_turn()[1], 'complete')
+        from app.ingestion_record_context import evidence_context, require_record_context
+        from app.ingestion_routes import RouteChanged
+        from app.ingestion_storage import transaction
+        with self.repo.connection() as db:
+            record = db.execute("SELECT record_key,revision FROM discovery_records WHERE kind='contest_candidate'").fetchone()
+        context = evidence_context(self.repo, self.source, record['record_key'], record['revision'])
+        altered = json.loads(json.dumps(context))
+        altered['record']['unit_locator']['page_evidence']['2']['stage'] = 'ocr'
+        with transaction(self.repo) as db, self.assertRaises(RouteChanged):
+            require_record_context(db, altered)
+        self.admit_all()
+        self.assertEqual(reconcile_pdf(self.repo, self.queue.claim(['ingestion_reconcile'])), Acknowledged('succeeded'))
+        with self.repo.connection() as db:
+            association = db.execute('SELECT * FROM contest_resources').fetchone()
+            owned = isolated_act_pages(db, association['id'], association['applied_generation'], digest)
+        self.assertEqual([page['text'] for page in owned], texts)
+        while job := self.queue.claim(['ingestion_facts']):
+            extract_page_facts(self.repo, job)
+        with self.repo.connection() as db:
+            facts = db.execute('SELECT page,stage,payload FROM ingestion_page_facts ORDER BY page').fetchall()
+        self.assertEqual([(row['page'], row['stage']) for row in facts], [(1, 'native'), (2, 'layout'), (3, 'ocr'), (4, 'vision')])
+        self.assertFalse(json.loads(facts[2]['payload'])['continuation_context'].endswith(':missing'))
+        with self.repo.connection() as db:
+            db.execute("UPDATE document_page_versions SET payload=? WHERE digest=? AND page=2 AND stage='layout'",
+                       (json.dumps({'page': 2, 'text': 'Conteudo diferente'}), digest))
+            with self.assertRaisesRegex(ValueError, 'requalification'):
+                isolated_act_pages(db, association['id'], association['applied_generation'], digest)
 
     def test_facts_from_a_shared_gazette_do_not_cross_act_boundaries(self):
         from app.ingestion_facts import extract_page_facts

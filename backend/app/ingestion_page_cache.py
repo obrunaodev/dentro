@@ -51,7 +51,7 @@ def _cached_pages(rows):
             raise ExtractionError('Invalid shared page cache')
         previous = pages.get(row['page'])
         if previous is None or not previous['validation']['accepted'] and check['accepted']:
-            pages[row['page']] = {**page, 'validation': check}
+            pages[row['page']] = {**page, 'validation': check, '_page_stage': row['stage']}
     return pages
 
 
