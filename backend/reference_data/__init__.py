@@ -112,7 +112,8 @@ def source_directory(preferences, dataset=None):
             continue
         if entry['jurisdiction'] == 'municipal' and geo['municipality_id'] not in cities:
             continue
-        if entry.get('workplace_states') and not states.intersection(entry['workplace_states']):
+        # Federal publishers can list vacancies outside their headquarters or known workplaces.
+        if entry['jurisdiction'] != 'federal' and entry.get('workplace_states') and not states.intersection(entry['workplace_states']):
             continue
         item = copy.deepcopy(entry)
         if item['definition'] is not None:
