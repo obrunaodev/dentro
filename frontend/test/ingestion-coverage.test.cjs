@@ -125,6 +125,7 @@ test('shows the retained publication when new catalog verification is pending', 
   assert.match(html, /role="status"/);
   assert.match(html, /Atualização do catálogo pendente/);
   assert.match(html, /vendo a última publicação/);
+  assert.match(html, /temporariamente ocultos durante a revalidação/);
   assert.doesNotMatch(html, /coleta concluída|está processando|em poucos minutos/);
   for (const pending of [false, undefined]) {
     assert.equal(renderToStaticMarkup(React.createElement(CatalogPublicationStatus, { pending })), '');

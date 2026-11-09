@@ -103,5 +103,5 @@ export function catalogRevisionChanged(previous: string | null | undefined, curr
 /** Identify a retained publication while newer evidence is still awaiting verification. */
 export function CatalogPublicationStatus({ pending }: { pending?: boolean }) {
   if (pending !== true) return null;
-  return <p className="notice" role="status">Atualização do catálogo pendente. Você está vendo a última publicação; os concursos podem mudar após a verificação das fontes.</p>;
+  return <p className="notice" role="status">Atualização do catálogo pendente. Você está vendo a última publicação; os concursos podem mudar após a verificação das fontes. Alguns podem ficar temporariamente ocultos durante a revalidação.</p>;
 }

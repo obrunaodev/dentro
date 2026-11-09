@@ -37,6 +37,7 @@ from .job_queue import JobQueue
 from .discovery_registry import DiscoveryRegistry
 from .source_review import review_page, decide_source, ReviewConflict
 from .research_workflow import request_research, research_status
+from .ingestion_replay_guard import pending_replay_workspaces
 
 
 DATA_DIR = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
@@ -192,8 +193,10 @@ def catalog(request: Request = None, view: str = 'active'):
                 retained.extend(catalog_items(REPO, identity))
             snapshot['items'] = retained
         snapshot['items'] = visible_catalog(snapshot['items'], REPO.saved(user['id']) if user else (), view)
+        pending_ids = pending_replay_workspaces(REPO, [item['id'] for item in snapshot['items']])
+        snapshot['items'] = [item for item in snapshot['items'] if item['id'] not in pending_ids]
         snapshot['view'] = view
-        snapshot['catalog_pending'] = catalog_publication_pending(REPO)
+        snapshot['catalog_pending'] = bool(pending_ids) or catalog_publication_pending(REPO)
         phases = [(item['id'], item['lifecycle']['stage']) for item in snapshot['items']]
         snapshot['catalog_revision'] = hashlib.sha256(json.dumps(
             [snapshot['last_published_at'], snapshot['catalog_window'], phases, snapshot['catalog_pending']], sort_keys=True).encode()).hexdigest()
@@ -209,7 +212,10 @@ def discoveries(request: Request, after: str = '', limit: int = 30):
     user = current_user(request)
     if len(after) > 100 or not 1 <= limit <= 100:
         raise HTTPException(422, 'Paginação inválida.')
-    return preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), after, limit)
+    result = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), after, limit)
+    pending = pending_replay_workspaces(REPO, [item['id'] for item in result['items']])
+    result['items'] = [item for item in result['items'] if item['id'] not in pending]
+    return result
 
 
 @app.get('/api/discoveries/{identity}')
@@ -218,11 +224,14 @@ def discovery_details(identity: str, request: Request):
     from .workspace_views import preliminary_workspaces, workspace_timeline
     user = current_user(request)
     identity = REPO.canonical_opportunity_id(identity)
+    require_replay_current(identity)
     result = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), identity=identity,
                                     retained=identity in REPO.saved(user['id']))
     if not result['items']:
         raise HTTPException(404, 'Concurso em verificação não encontrado.')
-    return {**result['items'][0], 'timeline': workspace_timeline(REPO, identity)}
+    timeline = workspace_timeline(REPO, identity)
+    require_replay_current(identity)
+    return {**result['items'][0], 'timeline': timeline}
 
 
 @app.get('/api/runtime')
@@ -322,12 +331,14 @@ def missing_source_coverage(preferences, definitions):
 @app.get('/api/catalog/{opportunity_id}')
 def catalog_item(opportunity_id: str):
     opportunity_id = REPO.canonical_opportunity_id(opportunity_id)
+    require_replay_current(opportunity_id)
     item = next(iter(catalog_items(REPO, opportunity_id)), None)
     if item is None:
         raise HTTPException(status_code=404, detail='Concurso não encontrado.')
     item['lifecycle'] = refresh_lifecycle(item)
     item['catalog_eligibility'] = catalog_eligibility(item)
     item['profile_analysis_allowed'] = item['catalog_eligibility']['eligible']
+    require_replay_current(opportunity_id)
     return item
 
 
@@ -337,9 +348,12 @@ def catalog_documents(opportunity_id: str):
     if (opportunity.get('details') or {}).get('ingestion_version') == 2:
         from .ingestion_workspace_text import workspace_chat_documents
         context = workspace_chat_documents(REPO, opportunity['details']['workspace_id'])
+        require_replay_current(opportunity_id)
         return {'items': document_metadata(context['documents']), 'partial': context['partial']}
     documents = official_documents(REPO.opportunity_observations(opportunity_id), focus=opportunity)
-    return {'items': document_metadata([refresh_pdf_text(document, repo=REPO) for document in documents])}
+    items = document_metadata([refresh_pdf_text(document, repo=REPO) for document in documents])
+    require_replay_current(opportunity_id)
+    return {'items': items}
 
 
 @app.post('/api/auth/login')
@@ -468,8 +482,14 @@ def save(body: SaveTarget, request: Request):
     return {'ok': True}
 
 
+def require_replay_current(identity):
+    if identity in pending_replay_workspaces(REPO, [identity]):
+        raise HTTPException(409, 'As publicações deste concurso estão sendo revalidadas. Tente novamente após a atualização.')
+
+
 def require_profile_opportunity(opportunity_id):
     canonical_id = REPO.canonical_opportunity_id(opportunity_id)
+    require_replay_current(canonical_id)
     item = next((record for record in catalog_items(REPO, canonical_id) if record['id'] == canonical_id), None)
     if item is None:
         raise HTTPException(status_code=404, detail='Concurso não encontrado.')
@@ -549,6 +569,8 @@ def chat(body: ChatRequest, request: Request):
         raise HTTPException(503, 'Assistente pausado. O sistema está processando documentos somente com CPU.')
     if body.opportunity_id and body.workspace_id:
         raise HTTPException(422, 'Selecione apenas um concurso para a conversa.')
+    if body.opportunity_id or body.workspace_id:
+        require_replay_current(body.opportunity_id or body.workspace_id)
     published_workspace = None
     if body.opportunity_id:
         canonical = REPO.canonical_opportunity_id(body.opportunity_id)
@@ -660,6 +682,8 @@ def chat(body: ChatRequest, request: Request):
             if citation['document_id'] in official_sources:
                 citation['source_url'] = official_sources[citation['document_id']]
         result['context_notice'] = context_notice
+        if body.opportunity_id or body.workspace_id:
+            require_replay_current(body.opportunity_id or body.workspace_id)
         return result
     except AssistantError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
