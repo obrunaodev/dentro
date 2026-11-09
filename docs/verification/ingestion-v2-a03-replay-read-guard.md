@@ -35,3 +35,11 @@ OK
 ```
 
 An initial repeat was attempted after the disposable PostgreSQL container had already been stopped and failed with seven hostname-resolution errors; recreating the isolated container produced the passing result above. Chat does not hold the catalog read lock throughout model inference: it rechecks replay status and workspace evidence before returning. Full browser/CDN and large-catalog lock-duration validation remain required before deployment.
+
+During long-running chat inference, the captured published catalog facts are now compared with the current catalog record under the replay read lock before returning; a changed record produces HTTP 409. The actual chat regression changes the stored salary during the model call and verifies rejection, on both SQLite and isolated PostgreSQL:
+
+```text
+Ran 2 tests in 8.050s
+
+OK
+```

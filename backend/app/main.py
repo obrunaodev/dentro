@@ -693,7 +693,12 @@ def chat(body: ChatRequest, request: Request):
                 citation['source_url'] = official_sources[citation['document_id']]
         result['context_notice'] = context_notice
         if body.opportunity_id or body.workspace_id:
-            require_replay_current(body.opportunity_id or body.workspace_id)
+            with replay_read_lock(REPO) as db:
+                require_replay_current(body.opportunity_id or body.workspace_id, db)
+                if published_workspace is not None:
+                    current_catalog = next(iter(catalog_items(REPO, published_workspace['id'])), None)
+                    if current_catalog != published_workspace:
+                        raise HTTPException(409, 'Os dados do concurso mudaram durante a resposta. Tente novamente.')
         return result
     except AssistantError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
