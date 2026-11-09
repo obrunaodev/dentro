@@ -14,6 +14,8 @@ def hierarchy_publication_pending(db):
     from .ingestion_hierarchy_grants import grant_backfill_pending
     if grant_backfill_pending(db):
         return True
+    if db.execute("SELECT 1 FROM gazette_replay_events WHERE state<>'complete' LIMIT 1").fetchone() is not None:
+        return True
     return db.execute('''SELECT 1 FROM ingestion_hierarchy_invalidations WHERE state='pending'
         UNION ALL SELECT 1 FROM ingestion_hierarchy_projection_fences fence
         JOIN ingestion_projection_requests request ON request.workspace_id=fence.workspace_id

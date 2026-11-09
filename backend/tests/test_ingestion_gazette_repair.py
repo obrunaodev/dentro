@@ -60,15 +60,21 @@ class GazetteRepairAssertions:
         self.assertIsNotNone(job)
         self.assertEqual(advance_edition(self.repo, job), Acknowledged('complete'))
 
-    def test_recovery_does_not_replay_when_an_act_was_already_recorded(self):
+    def test_recovery_fences_act_generation_before_replay(self):
         self.prepare([self.act(), []])
+        from app.ingestion_routes import set_route
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'fixture publisher'})
         self.assertEqual(self.run_turn()[1], 'partial')
         job = self.queue.claim(['ingestion_layout'], lease_seconds=150)
         self.assertEqual(self.process_page(job, 'This official page contains enough readable text for validation.'),
                          Acknowledged('repair_ready_for_safe_reindex'))
+        from app.ingestion_gazette_repair_dispatch import dispatch_gazette_repairs
+        with patch.dict(os.environ, {'DENTRO_INCREMENTAL_CATALOG': '1'}):
+            dispatch_gazette_repairs(self.repo, {self.source})
         with self.repo.connection() as db:
             row = db.execute('SELECT state,payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()
-            self.assertEqual((row['state'], json.loads(row['payload'])['generation']), ('partial', 1))
+            self.assertEqual((row['state'], json.loads(row['payload'])['generation']), ('partial', 2))
+            self.assertIn(db.execute('SELECT state FROM gazette_replay_events').fetchone()[0], ('scanning', 'waiting'))
             self.assertGreater(db.execute('SELECT COUNT(*) FROM gazette_index_acts').fetchone()[0], 0)
 
     def test_recovery_waits_for_all_rejected_pages_before_empty_replay(self):

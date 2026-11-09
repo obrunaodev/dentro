@@ -72,7 +72,7 @@ def _verify_act(db, source, record, reader, definition):
     unit = record['unit_locator']
     if not isinstance(unit, dict) or not {'resource_key', 'raw_revision', 'unit_key', 'start', 'end'} <= unit.keys():
         raise ValueError('Invalid act locator')
-    rows = db.execute('''SELECT a.payload AS act,i.payload AS edition FROM gazette_index_acts a
+    rows = db.execute('''SELECT a.payload AS act,i.payload AS edition,i.id AS index_id FROM gazette_index_acts a
         JOIN gazette_indexing i ON i.id=a.index_id JOIN ingestion_resource_state r ON r.resource_key=i.resource_key
         WHERE i.resource_key=? AND i.raw_revision=? AND r.raw_revision=i.raw_revision
         AND a.unit_key=? ''', (unit['resource_key'], unit['raw_revision'], unit['unit_key'])).fetchall()
@@ -86,6 +86,12 @@ def _verify_act(db, source, record, reader, definition):
                      else all(page['stage'] == 'native' for page in act.get('page_evidence', {}).values()))
                 and act['boundary_confirmed'] == record.get('boundary_evidence', {}).get('confirmed')
                 and edition['edition_date'] == record['published_at']):
+            # A replay changes the index generation; pin the matching edition until
+            # the caller commits its record/grant decision, then recheck after waiting.
+            if hasattr(db, 'raw'):
+                current = db.execute('SELECT payload FROM gazette_indexing WHERE id=? FOR SHARE', (row['index_id'],)).fetchone()
+                if current is None or current['payload'] != row['edition']:
+                    raise RouteChanged('Act index changed while acquiring evidence lock')
             return
     raise RouteChanged('Act boundaries or source context require revalidation')
 

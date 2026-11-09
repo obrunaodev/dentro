@@ -103,8 +103,11 @@ def _refresh_index_context(db, key, desired):
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
     row = db.execute('SELECT payload FROM gazette_indexing WHERE id=?' + suffix, (key,)).fetchone()
     old = json.loads(row['payload'])
-    if all(old[name] == desired[name] for name in ('record_revision', 'processing_policy_revision')):
+    if (all(old[name] == desired[name] for name in ('record_revision', 'processing_policy_revision'))
+            and old.get('waiting_reason') != 'gazette_replay_input_changed'):
         return
+    if db.execute("SELECT 1 FROM gazette_replay_events WHERE index_id=? AND state<>'complete'", (key,)).fetchone():
+        raise RouteChanged('Prior gazette replay requires retraction before changing context')
     db.execute('INSERT INTO gazette_index_contexts VALUES (?,?,?) ON CONFLICT DO NOTHING', (key, old['generation'], row['payload']))
     desired['generation'] = old['generation'] + 1
     db.execute("UPDATE gazette_indexing SET payload=?,state='ready' WHERE id=?", (encode(desired), key))
@@ -238,7 +241,8 @@ def _checkpoint_edition(repo, job, payload, batch, acts):
                 if record is not None:
                     request_record_admission(db, repo, current['source_id'], record['record_key'], record['revision'],
                                      current['_ingestion_fence'], current.get('lane', 'current'))
-        unresolved = db.execute("SELECT COUNT(*) FROM gazette_index_acts WHERE index_id=? AND state='unresolved'", (row['id'],)).fetchone()[0]
+        generation = repo._json_field(db, 'payload', 'index_generation')
+        unresolved = db.execute("SELECT COUNT(*) FROM gazette_index_acts WHERE index_id=? AND state='unresolved' AND CAST(" + generation + " AS TEXT)=?", (row['id'], str(current['generation']))).fetchone()[0]
         indexed = db.execute('SELECT COUNT(*) FROM gazette_index_pages WHERE index_id=? AND accepted=1', (row['id'],)).fetchone()[0]
         complete = (not outside and current['cursor'] is None and current['edition_date'] is not None
                     and current['gaps'] == 0 and unresolved == 0 and indexed == current['total_pages'])
@@ -341,4 +345,9 @@ def _retain_act(db, index, edition, act, run_id):
         'unit_locator': locator, 'boundary_evidence': {'confirmed': act['boundary_confirmed'], 'reason': act['reason'],
             'archive_key': document['archive_key'], 'sha256': document['sha256']}}
     revision = retain_derived_record(db, edition['source_id'], run_id, record)
+    if previous is not None and previous.get('index_generation') != act['index_generation']:
+        # An unchanged act can regain authority after its earlier generation was fenced.
+        db.execute("""UPDATE discovery_records SET outcome='enumerated' WHERE source_id=?
+            AND record_key=? AND revision=? AND outcome='admitted'""",
+            (edition['source_id'], record['record_key'], revision))
     return {'record_key': record['record_key'], 'revision': revision}
