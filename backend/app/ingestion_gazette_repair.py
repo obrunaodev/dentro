@@ -26,9 +26,12 @@ def schedule_page_repair(db, repo, index, edition):
         AND NOT EXISTS (SELECT 1 FROM worker_jobs j WHERE j.job_key=? || CAST(p.page AS TEXT))
         AND NOT EXISTS (SELECT 1 FROM document_page_versions v WHERE v.digest=? AND v.policy_version=?
             AND v.page=p.page AND """ + accepted + """ IN ('true','1'))
-        AND NOT EXISTS (SELECT 1 FROM document_page_versions ocr WHERE ocr.digest=? AND ocr.policy_version=?
-            AND ocr.page=p.page AND ocr.stage='ocr') ORDER BY p.page LIMIT 1""",
+        AND NOT (EXISTS (SELECT 1 FROM document_page_versions layout WHERE layout.digest=? AND layout.policy_version=?
+            AND layout.page=p.page AND layout.stage='layout') AND EXISTS
+            (SELECT 1 FROM document_page_versions ocr WHERE ocr.digest=? AND ocr.policy_version=?
+            AND ocr.page=p.page AND ocr.stage='ocr')) ORDER BY p.page LIMIT 1""",
         (index['id'], prefix, edition['document']['sha256'], edition['native_policy_version'],
+         edition['document']['sha256'], edition['native_policy_version'],
          edition['document']['sha256'], edition['native_policy_version'])).fetchone()
     if row is None:
         return
@@ -53,9 +56,13 @@ def schedule_vision_repair(db, repo, index, edition):
         return
     accepted = repo._json_field(db, 'accepted_page.validation', 'accepted')
     ocr_accepted = repo._json_field(db, 'v.validation', 'accepted')
+    layout_accepted = repo._json_field(db, 'layout.validation', 'accepted')
     row = db.execute("""SELECT p.page FROM gazette_index_pages p JOIN document_page_versions v
         ON v.digest=? AND v.policy_version=? AND v.page=p.page AND v.stage='ocr'
-        WHERE p.index_id=? AND p.accepted=0 AND """ + ocr_accepted + """ IN ('false','0') AND NOT EXISTS
+        JOIN document_page_versions layout ON layout.digest=v.digest AND layout.policy_version=v.policy_version
+        AND layout.page=p.page AND layout.stage='layout'
+        WHERE p.index_id=? AND p.accepted=0 AND """ + ocr_accepted + """ IN ('false','0') AND """
+        + layout_accepted + """ IN ('false','0') AND NOT EXISTS
           (SELECT 1 FROM worker_jobs j WHERE j.job_key=? || CAST(p.page AS TEXT)) AND NOT EXISTS
           (SELECT 1 FROM document_page_versions accepted_page WHERE accepted_page.digest=v.digest
            AND accepted_page.policy_version=v.policy_version AND accepted_page.page=p.page AND """ + accepted + """ IN ('true','1'))
@@ -150,8 +157,13 @@ def repair_gazette_page(repo, job):
             stored = db.execute('SELECT validation FROM document_page_versions WHERE digest=? AND page=? AND stage=? AND policy_version=?',
                                 (document['sha256'], page, stage, edition['native_policy_version'])).fetchone()
             accepted = json.loads(stored['validation'])['accepted'] is True
-            if not accepted and stage == 'layout':
+            cached_ocr = db.execute("SELECT validation FROM document_page_versions WHERE digest=? AND page=? AND stage='ocr' AND policy_version=?",
+                                    (document['sha256'], page, edition['native_policy_version'])).fetchone() if stage == 'layout' else None
+            if not accepted and stage == 'layout' and cached_ocr is None:
                 state, kind, reason = 'queued', 'ingestion_ocr', 'layout_rejected_try_ocr'
+            elif not accepted and stage == 'layout' and json.loads(cached_ocr['validation'])['accepted'] is True:
+                accepted = True
+                state, kind, reason = 'succeeded', job['kind'], 'repair_ready_for_safe_reindex'
             elif not accepted:
                 state, kind, reason = 'succeeded', job['kind'], 'waiting_verified_vision_fallback'
             else:
@@ -169,30 +181,41 @@ def repair_gazette_page(repo, job):
         return Acknowledged(reason)
     except ExtractionError as error:
         # A watchdog failure is not evidence that the physical child has exited.
-        if receipt is None or receipt.get('confirmed_exit') is not True:
+        if receipt is None or receipt.get('confirmed_exit') is not True or receipt.get('reason') == 'deadline':
             raise
         with transaction(repo) as db:
             current_index, current_edition, _ = _repair_context(db, job)
             if current_edition['document'] != edition['document'] or current_index['raw_revision'] != index['raw_revision']:
                 raise ExtractionError('Gazette repair evidence changed')
             now = int(time.time())
-            if stage == 'layout':
+            from .ingestion_page_plan import retain_page_batch
+            metadata = db.execute('SELECT total_pages FROM ingestion_pdf_metadata WHERE digest=? AND policy_version=?',
+                                  (document['sha256'], edition['native_policy_version'])).fetchone()
+            if metadata is None:
+                raise ExtractionError('CPU failure has no verified physical page count') from error
+            failed = {'page': page, 'text': '', 'validation': {'accepted': False, 'stage': stage,
+                      'reason': 'cpu_extraction_failed'}}
+            retain_page_batch(db, document['sha256'], stage, {'total_pages': metadata['total_pages'], 'pages': [failed]})
+            cached_ocr = db.execute("SELECT validation FROM document_page_versions WHERE digest=? AND page=? AND stage='ocr' AND policy_version=?",
+                                    (document['sha256'], page, edition['native_policy_version'])).fetchone() if stage == 'layout' else None
+            stored = db.execute('SELECT validation FROM document_page_versions WHERE digest=? AND page=? AND stage=? AND policy_version=?',
+                                (document['sha256'], page, stage, edition['native_policy_version'])).fetchone()
+            cache_accepted = json.loads(stored['validation'])['accepted'] is True or (cached_ocr is not None
+                and json.loads(cached_ocr['validation'])['accepted'] is True)
+            if cache_accepted:
+                kind, state, reason = job['kind'], 'succeeded', 'repair_ready_for_safe_reindex'
+            elif stage == 'layout' and cached_ocr is None:
                 kind, state, reason = 'ingestion_ocr', 'queued', 'layout_unavailable_try_ocr'
             else:
-                from .ingestion_page_plan import retain_page_batch
-                metadata = db.execute('SELECT total_pages FROM ingestion_pdf_metadata WHERE digest=? AND policy_version=?',
-                                      (document['sha256'], edition['native_policy_version'])).fetchone()
-                if metadata is None:
-                    raise ExtractionError('OCR failure has no verified physical page count') from error
-                failed = {'page': page, 'text': '', 'validation': {'accepted': False, 'stage': 'ocr',
-                          'reason': 'cpu_extraction_failed'}}
-                retain_page_batch(db, document['sha256'], 'ocr', {'total_pages': metadata['total_pages'], 'pages': [failed]})
                 kind, state, reason = job['kind'], 'succeeded', 'ocr_unavailable_try_vision'
             db.execute("""UPDATE worker_jobs SET kind=?,state=?,attempts=0,available_at=?,updated_at=?,last_error=?,
                 lease_token=NULL,lease_until=NULL WHERE id=?""", (kind, state, now, now, reason, job['id']))
-            if stage == 'ocr':
+            if state == 'succeeded':
                 schedule_page_repair(db, repo, current_index, current_edition)
-                schedule_vision_repair(db, repo, current_index, current_edition)
+                if cache_accepted:
+                    replay_empty_edition(db, repo, current_index, current_edition)
+                else:
+                    schedule_vision_repair(db, repo, current_index, current_edition)
         disposition = 'finished'
         return Acknowledged(reason)
     finally:
@@ -207,17 +230,25 @@ def vision_gazette_page(repo, job):
     from .document_stages import vision_stage
     from .document_quality import POLICY_VERSION, page_quality
     from .ingestion_page_plan import native_originals
-    if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1' or not os.environ.get('DENTRO_VISION_URL'):
-        reason = 'vision_disabled' if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1' else 'vision_url_missing'
-        JobQueue(repo).defer(job, reason, delay=120)
-        return Acknowledged('waiting_vision_dependency')
     with transaction(repo) as db:
         index, edition, number = _repair_context(db, job)
+        if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1' or not os.environ.get('DENTRO_VISION_URL'):
+            reason = 'vision_disabled' if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1' else 'vision_url_missing'
+            now = int(time.time())
+            db.execute("""UPDATE worker_jobs SET state='queued',available_at=?,updated_at=?,attempts=attempts-1,
+                lease_token=NULL,lease_until=NULL,last_error=? WHERE id=?""", (now + 120, now, reason, job['id']))
+            return Acknowledged('waiting_vision_dependency')
         rows = db.execute("""SELECT stage,validation FROM document_page_versions WHERE digest=?
             AND policy_version=? AND page=? AND stage IN ('native','layout','ocr')""",
             (edition['document']['sha256'], POLICY_VERSION, number)).fetchall()
         stages = {row['stage']: json.loads(row['validation'])['accepted'] for row in rows}
-        if 'native' not in stages or 'ocr' not in stages or any(stages.values()):
+        if any(stages.values()):
+            db.execute("UPDATE worker_jobs SET state='succeeded',last_error='repair_ready_for_safe_reindex',"
+                       "lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?", (int(time.time()), job['id']))
+            schedule_vision_repair(db, repo, index, edition)
+            replay_empty_edition(db, repo, index, edition)
+            return Acknowledged('repair_ready_for_safe_reindex')
+        if not {'native', 'layout', 'ocr'}.issubset(stages):
             raise ExtractionError('Vision requires rejected CPU page evidence')
         originals = native_originals(db, edition['document']['sha256'], number, 1)
     parts = job['payload'].get('vision_parts', {}).get(str(number), 1)

@@ -132,6 +132,26 @@ class GazetteRepairAssertions:
                 reconcile_pdf(self.repo, job)
         model.assert_not_called()
 
+    def test_revoked_source_is_rejected_before_disabled_vision_deferral(self):
+        from app.ingestion_gazette_repair import vision_gazette_page
+        from app.ingestion_routes import RouteChanged
+        from app.source_registry import SourceRegistry
+        self.prepare([[]])
+        self.run_turn()
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150), 'x')
+        self.process_page(self.queue.claim(['ingestion_ocr'], lease_seconds=150), 'x')
+        job = self.queue.claim(['ingestion_gazette_vision'], lease_seconds=150)
+        registry = SourceRegistry(self.repo)
+        entry = registry.get(self.source)
+        entry['authority_status'] = 'rejected'
+        registry.revise(entry, entry['revision'], 'fixture revoked')
+        with patch.dict(os.environ, {'DENTRO_AGENT_ENABLED': '0'}):
+            with self.assertRaises(RouteChanged):
+                vision_gazette_page(self.repo, job)
+        with self.repo.connection() as db:
+            row = db.execute('SELECT state FROM worker_jobs WHERE id=?', (job['id'],)).fetchone()
+        self.assertEqual(row['state'], 'running')
+
     def test_disabled_vision_requeues_without_model_call(self):
         from app.ingestion_gazette_repair import vision_gazette_page
         self.prepare([[]])
@@ -190,6 +210,26 @@ class GazetteRepairAssertions:
         with self.repo.connection() as db:
             result = db.execute("SELECT validation FROM document_page_versions WHERE stage='layout'").fetchone()
         self.assertTrue(json.loads(result[0])['accepted'])
+
+    def test_later_accepted_cpu_evidence_skips_a_retried_model(self):
+        from app.ingestion_gazette_repair import vision_gazette_page
+        self.prepare([[]])
+        self.run_turn()
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150), 'x')
+        self.process_page(self.queue.claim(['ingestion_ocr'], lease_seconds=150), 'x')
+        job = self.queue.claim(['ingestion_gazette_vision'], lease_seconds=150)
+        text = 'This official document includes more than ten readable characters.'
+        with patch.dict(os.environ, {'DENTRO_VISION_URL': 'http://fixture', 'DENTRO_AGENT_ENABLED': '1'}):
+            with patch('app.document_stages.vision_stage', return_value={'page': 1, 'text': text, 'independent_verification': False}):
+                self.assertEqual(vision_gazette_page(self.repo, job), Acknowledged('vision_unverified'))
+            with self.repo.connection() as db:
+                db.execute("UPDATE document_page_versions SET payload=?,validation=? WHERE stage='ocr'",
+                           (json.dumps({'page': 1, 'text': text}), json.dumps({'stage': 'ocr', 'accepted': True})))
+            self.assertTrue(self.queue.retry(job['id']))
+            job = self.queue.claim(['ingestion_gazette_vision'], lease_seconds=150)
+            with patch('app.document_stages.vision_stage') as model:
+                self.assertEqual(vision_gazette_page(self.repo, job), Acknowledged('repair_ready_for_safe_reindex'))
+                model.assert_not_called()
 
     def test_unverified_vision_is_visible_and_explicit_retry_preserves_evidence(self):
         from app.ingestion_gazette_repair import vision_gazette_page
@@ -275,6 +315,25 @@ class GazetteRepairAssertions:
                          Acknowledged('layout_rejected_try_ocr'))
         self.assertIsNotNone(self.queue.claim(['ingestion_ocr'], lease_seconds=150))
 
+    def test_ocr_cache_before_layout_still_runs_layout_before_vision(self):
+        from app.document_quality import POLICY_VERSION
+        from app.ingestion_gazette_repair_dispatch import dispatch_gazette_repairs
+        self.prepare([[]])
+        with patch('app.ingestion_gazette_repair.schedule_page_repair'):
+            self.run_turn()
+        with self.repo.connection() as db:
+            digest = db.execute('SELECT digest FROM ingestion_pdf_metadata').fetchone()[0]
+            db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
+                       (digest, 1, 'ocr', POLICY_VERSION, json.dumps({'page': 1, 'text': 'x'}),
+                        json.dumps({'stage': 'ocr', 'accepted': False, 'reason': 'low_ocr_confidence'}), 0))
+        self.assertEqual(len(dispatch_gazette_repairs(self.repo, {self.source})), 1)
+        self.assertIsNone(self.queue.claim(['ingestion_gazette_vision']))
+        job = self.queue.claim(['ingestion_layout'], lease_seconds=150)
+        self.assertIsNotNone(job)
+        self.assertEqual(self.process_page(job, 'x'), Acknowledged('waiting_verified_vision_fallback'))
+        self.assertIsNone(self.queue.claim(['ingestion_ocr']))
+        self.assertIsNotNone(self.queue.claim(['ingestion_gazette_vision']))
+
     def test_cached_layout_rejection_resumes_at_ocr(self):
         from app.document_quality import POLICY_VERSION
         from app.ingestion_gazette_repair_dispatch import dispatch_gazette_repairs
@@ -288,6 +347,25 @@ class GazetteRepairAssertions:
                         json.dumps({'stage': 'layout', 'accepted': False, 'reason': 'sparse_or_damaged_text'}), 0))
         self.assertEqual(len(dispatch_gazette_repairs(self.repo, {self.source})), 1)
         self.assertIsNotNone(self.queue.claim(['ingestion_ocr'], lease_seconds=150))
+
+    def test_zero_progress_timeout_spends_retry_without_skipping_stage(self):
+        from app.worker import process_job
+        self.prepare([[]])
+        self.run_turn()
+        job = self.queue.claim(['ingestion_layout'], lease_seconds=150)
+        def timeout(repo, current_job, turn, command):
+            receipt = {'turn_id': turn['id'], 'lease_token': turn['lease_token'], 'confirmed_exit': True,
+                       'reason': 'deadline'}
+            with repo.connection() as db:
+                db.execute('UPDATE processing_turns SET process_receipt=? WHERE id=?', (json.dumps(receipt), turn['id']))
+            return {'receipt': receipt, 'output': json.dumps({'total_pages': 1, 'first_page': 1}) + '\n', 'complete': False}
+        with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'DENTRO_DATA_DIR': data}), \
+                patch('app.ingestion_gazette_repair.run_controlled_process', side_effect=timeout):
+            self.assertEqual(process_job(self.repo, self.queue, job, '/unused'), 'retry')
+        with self.repo.connection() as db:
+            current = db.execute('SELECT kind,state,attempts FROM worker_jobs WHERE id=?', (job['id'],)).fetchone()
+            self.assertEqual((current['kind'], current['state'], current['attempts']), ('ingestion_layout', 'queued', 1))
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM document_page_versions WHERE stage='ocr'").fetchone()[0], 0)
 
     def test_unconfirmed_physical_exit_cannot_advance_stage(self):
         from app.pdf_text import ExtractionError
