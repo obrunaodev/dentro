@@ -211,7 +211,8 @@ def _checkpoint_edition(repo, job, payload, batch, acts):
             raise RouteChanged('Edition batch was superseded')
         retain_native_batch(db, payload['document']['sha256'], batch)
         for page in batch['pages']:
-            db.execute('INSERT INTO gazette_index_pages VALUES (?,?,?) ON CONFLICT DO NOTHING',
+            db.execute('''INSERT INTO gazette_index_pages VALUES (?,?,?)
+                ON CONFLICT(index_id,page) DO UPDATE SET accepted=excluded.accepted''',
                        (row['id'], page['page'], int(page['validation']['accepted'])))
         current.update(cursor=batch['next_page'], act_cursor=acts['cursor'], total_pages=batch['total_pages'],
                        gaps=current['gaps'] + len(acts['gaps']))

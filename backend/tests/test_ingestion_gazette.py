@@ -231,6 +231,43 @@ class GazetteAssertions:
             act = db.execute("SELECT payload FROM discovery_records WHERE kind='contest_candidate'").fetchone()
         self.assertEqual(json.loads(act['payload'])['published_at'], '2026-11-03')
 
+    def test_reindex_updates_previously_rejected_page_after_validated_layout(self):
+        self.prepare([[], self.act()])
+        self.assertEqual(self.run_turn()[1], 'partial')
+        with self.repo.connection() as db:
+            native = db.execute("SELECT digest,policy_version FROM document_page_versions WHERE page=1 AND stage='native'").fetchone()
+            db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
+                (native['digest'], 1, 'layout', native['policy_version'],
+                 json.dumps({'page': 1, 'text': 'Publicacao administrativa de interesse geral destinada aos leitores.'}),
+                 json.dumps({'accepted': True, 'stage': 'layout'}), int(time.time())))
+        source = validate_source(self.entry['definition'])
+        body = json.dumps({'items': [{'id': 'edition-native-1', 'title': 'Edicao oficial',
+            'url': self.record['url'], 'date': '2026-11-03'}], 'end': True}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        archive = archive_response('gazette_listing', body, digest)
+        rows, _ = parse_json(body, source, source['url'])
+        record = {**rows[0], 'listing_evidence': {'url': source['url'], 'sha256': digest, 'archive_key': archive}}
+        with transaction(self.repo) as db:
+            retain_record(db, self.source, record)
+        self.assertEqual(register_edition(self.repo, self.source, record['record_key'], self.resource, 1, 'history:fixture'), self.index)
+        self.assertEqual(self.run_turn()[1], 'complete')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT accepted FROM gazette_index_pages WHERE index_id=? AND page=1', (self.index,)).fetchone()[0], 1)
+            db.execute("UPDATE document_page_versions SET validation=? WHERE digest=? AND page=1 AND stage='layout'",
+                       (json.dumps({'accepted': False, 'stage': 'layout'}), native['digest']))
+        body = json.dumps({'items': [{'id': 'edition-native-1', 'title': 'Edicao oficial',
+            'url': self.record['url'], 'date': '2026-11-02'}], 'end': True}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        archive = archive_response('gazette_listing', body, digest)
+        rows, _ = parse_json(body, source, source['url'])
+        record = {**rows[0], 'listing_evidence': {'url': source['url'], 'sha256': digest, 'archive_key': archive}}
+        with transaction(self.repo) as db:
+            retain_record(db, self.source, record)
+        register_edition(self.repo, self.source, record['record_key'], self.resource, 1, 'history:fixture')
+        self.assertEqual(self.run_turn()[1], 'partial')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT accepted FROM gazette_index_pages WHERE index_id=? AND page=1', (self.index,)).fetchone()[0], 0)
+
     def test_same_public_bytes_reuse_page_cache_in_another_partition(self):
         self.prepare([self.act()])
         self.run_turn()
