@@ -181,6 +181,7 @@ class DestinationAssertions:
         with self.repo.connection() as db:
             db.execute('UPDATE contest_resources SET attempts=max_attempts WHERE resource_key=?', (resource,))
         self.assertEqual(assess_destination(self.repo, assessment)['reason'], 'destination_missing_or_ambiguous')
+        self.assertEqual(retain_destination(self.repo, assessment)['reason'], 'existing_destination_not_runnable')
 
     def test_retaining_origin_for_applied_work_does_not_restart_extraction(self):
         record, resource, assessment = self.setup_destination()
