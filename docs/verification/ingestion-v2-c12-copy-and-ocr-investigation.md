@@ -14,10 +14,23 @@ checks do not establish the integrity of the entire live database or identify
 why the copied page was invalid. The migration ran only on the copy. Do not use
 the first copy as a successful C12 acceptance or deploy from this result.
 
-A separately named replacement physical backup was started, without modifying
-the first copy. It must pass both manifest verification and an offline page
-checksum check before it is used for an isolated migration audit. C12 production
+A separately named replacement backup passed `pg_verifybackup`. After recovery
+and a clean shutdown of its isolated PostgreSQL container, `pg_checksums` found
+zero bad checksums in 4,160,363 blocks. Its isolated additive migration reached
+the canary, which failed before the actual workflow: the synthetic fixture
+assumed the registry was empty and did not insert its test source. The fixture
+now explicitly merges its source without replacing existing records; its
+regression and migration tests passed. A fresh copy is required to repeat the
+whole validation from the original pre-migration state. C12 production
 acceptance remains open until the actual validator and canary succeed.
+
+A diagnostic replay on the already-mutated isolated copy uncovered a second
+canary setup error: the validator constructed its PostgreSQL repository with an
+empty connection string, which the independent CPU supervisor rejects. The
+validator now supplies a nonempty loopback connection string, while credentials
+remain in its private environment. A regression checks the supervisor's locator
+contract. This diagnostic replay bypassed already-created test route epochs and
+is not an acceptance run.
 
 ## Dense Diário page
 
