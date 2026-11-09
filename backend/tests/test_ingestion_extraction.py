@@ -60,6 +60,39 @@ class ExtractionAssertions:
             turns = db.execute('SELECT payload FROM processing_turns ORDER BY deadline').fetchall()
         self.assertEqual(sorted(json.loads(turn['payload'])['input']['count'] for turn in turns), [1, 8])
 
+    def test_two_selected_accounts_share_one_pdf_extraction(self):
+        from app.collection import configured_targets
+        from app.ingestion_routes import set_route
+        from platform_fixtures import seed_registry, configure_owner
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        definition = seed_registry(self.repo, folder.name)['definition']
+        first = configure_owner(self.repo, definition)
+        second = self.repo.create_user('other-fixture-owner', 'fixture-password')
+        self.repo.set_region_preferences(second, self.repo.get_region_preferences(first))
+        self.repo.set_collection_sources(second, [definition])
+        first_targets = configured_targets(self.repo, first)
+        second_targets = configured_targets(self.repo, second)
+        self.assertEqual([target['id'] for target in first_targets], [target['id'] for target in second_targets])
+        selected, = first_targets
+        set_route(self.repo, 'source:' + selected['id'], 'v2', 0, {'reason': 'account fixture'})
+        association, digest = self.pending_pdf(1)
+        for owner in (first, second):
+            edges = [{'owner_id': owner, 'selected_source': selected['id'], 'path': str(index)}
+                     for index in range(5000)]
+            result = request_association(self.repo, 'workspace', self.resource, 'whole', self.context,
+                                         edges, selected['id'])
+            self.assertEqual(result, association)
+        from app.ingestion_extraction import run_controlled_process
+        with patch('app.ingestion_extraction.run_controlled_process', wraps=run_controlled_process) as execute:
+            self.assertEqual(reconcile_pdf(self.repo, self.claim_stage()), Acknowledged('succeeded'))
+            self.assertEqual(execute.call_count, 1)
+        self.assertIsNone(self.claim_stage())
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_resources').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM resource_provenance').fetchone()[0], 10001)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM document_page_versions WHERE digest=?', (digest,)).fetchone()[0], 1)
+
     def test_second_association_reuses_pages_without_launching_another_process(self):
         self.pending_pdf(1)
         reconcile_pdf(self.repo, self.claim_stage())
