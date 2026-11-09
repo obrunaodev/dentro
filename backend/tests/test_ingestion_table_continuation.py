@@ -185,11 +185,12 @@ class ContinuedTablePipelineAssertions:
         extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
         self.assertEqual(len(self.saved(2)['roles']), 1)
 
-    def test_a_new_preferred_native_page_replaces_the_layout_continuation(self):
+    def test_invalidated_layout_is_replaced_by_accepted_native_page(self):
         self.retained_pages(2)
         extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
         self.assertEqual(len(self.saved(2)['roles']), 1)
         with self.repo.connection() as db:
+            db.execute("UPDATE document_page_versions SET validation=? WHERE digest=? AND page=2 AND stage='layout'", (json.dumps({'accepted': False}), self.digest))
             db.execute("UPDATE document_page_versions SET validation=? WHERE digest=? AND page=2 AND stage='native'", (json.dumps({'accepted': True}), self.digest))
             workspace = db.execute('SELECT workspace_id FROM contest_resources').fetchone()[0]
         facts, _, _ = _workspace_facts(self.repo, workspace, fact_policy(self.repo)['version'])
@@ -200,11 +201,23 @@ class ContinuedTablePipelineAssertions:
         page_roles = [role['title'] for fact in facts for role in fact['roles'] if any(proof['page'] == 2 for proof in role['evidence']['title'])]
         self.assertEqual(page_roles, ['Analista de informatica'])
 
+    def test_accepted_layout_keeps_priority_when_native_becomes_valid(self):
+        self.retained_pages(2)
+        extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
+        with self.repo.connection() as db:
+            db.execute("UPDATE document_page_versions SET validation=? WHERE digest=? AND page=2 AND stage='native'", (json.dumps({'accepted': True}), self.digest))
+            workspace = db.execute('SELECT workspace_id FROM contest_resources').fetchone()[0]
+        facts, _, _ = _workspace_facts(self.repo, workspace, fact_policy(self.repo)['version'])
+        titles = [role['title'] for fact in facts for role in fact['roles'] if any(proof['page'] == 2 for proof in role['evidence']['title'])]
+        self.assertEqual(titles, ['Técnico de Informática'])
+        self.assertEqual(dispatch_fact_refreshes(self.repo, [self.source]), [])
+
     def test_projection_stage_cursor_preserves_a_replacement_at_eight_row_boundary(self):
         self.retained_pages(9)
         extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
         extract_page_facts(self.repo, self.queue.claim(['ingestion_facts']))
         with self.repo.connection() as db:
+            db.execute("UPDATE document_page_versions SET validation=? WHERE digest=? AND page=8 AND stage='layout'", (json.dumps({'accepted': False}), self.digest))
             db.execute("UPDATE document_page_versions SET validation=? WHERE digest=? AND page=8 AND stage='native'", (json.dumps({'accepted': True}), self.digest))
             workspace = db.execute('SELECT workspace_id FROM contest_resources').fetchone()[0]
         dispatch_fact_refreshes(self.repo, [self.source])
