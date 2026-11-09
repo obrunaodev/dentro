@@ -37,7 +37,7 @@ from .job_queue import JobQueue
 from .discovery_registry import DiscoveryRegistry
 from .source_review import review_page, decide_source, ReviewConflict
 from .research_workflow import request_research, research_status
-from .ingestion_replay_guard import pending_replay_workspaces
+from .ingestion_replay_guard import pending_replay_workspaces, replay_read_lock
 
 
 DATA_DIR = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
@@ -169,6 +169,11 @@ def health():
 
 @app.get('/api/catalog')
 def catalog(request: Request = None, view: str = 'active'):
+    with replay_read_lock(REPO) as db:
+        return _catalog_guarded(request, view, db)
+
+
+def _catalog_guarded(request, view, db):
     if view not in ('active', 'followed', 'history'):
         raise HTTPException(status_code=422, detail='Visão de catálogo inválida.')
     try:
@@ -193,7 +198,7 @@ def catalog(request: Request = None, view: str = 'active'):
                 retained.extend(catalog_items(REPO, identity))
             snapshot['items'] = retained
         snapshot['items'] = visible_catalog(snapshot['items'], REPO.saved(user['id']) if user else (), view)
-        pending_ids = pending_replay_workspaces(REPO, [item['id'] for item in snapshot['items']])
+        pending_ids = pending_replay_workspaces(REPO, [item['id'] for item in snapshot['items']], connection=db)
         snapshot['items'] = [item for item in snapshot['items'] if item['id'] not in pending_ids]
         snapshot['view'] = view
         snapshot['catalog_pending'] = bool(pending_ids) or catalog_publication_pending(REPO)
@@ -330,15 +335,20 @@ def missing_source_coverage(preferences, definitions):
 
 @app.get('/api/catalog/{opportunity_id}')
 def catalog_item(opportunity_id: str):
+    with replay_read_lock(REPO) as db:
+        return _catalog_item_guarded(opportunity_id, db)
+
+
+def _catalog_item_guarded(opportunity_id, db):
     opportunity_id = REPO.canonical_opportunity_id(opportunity_id)
-    require_replay_current(opportunity_id)
+    require_replay_current(opportunity_id, db)
     item = next(iter(catalog_items(REPO, opportunity_id)), None)
     if item is None:
         raise HTTPException(status_code=404, detail='Concurso não encontrado.')
     item['lifecycle'] = refresh_lifecycle(item)
     item['catalog_eligibility'] = catalog_eligibility(item)
     item['profile_analysis_allowed'] = item['catalog_eligibility']['eligible']
-    require_replay_current(opportunity_id)
+    require_replay_current(opportunity_id, db)
     return item
 
 
@@ -482,8 +492,8 @@ def save(body: SaveTarget, request: Request):
     return {'ok': True}
 
 
-def require_replay_current(identity):
-    if identity in pending_replay_workspaces(REPO, [identity]):
+def require_replay_current(identity, connection=None):
+    if identity in pending_replay_workspaces(REPO, [identity], connection=connection):
         raise HTTPException(409, 'As publicações deste concurso estão sendo revalidadas. Tente novamente após a atualização.')
 
 

@@ -25,3 +25,13 @@ Frontend command `NODE_PATH=/Users/bruno/projects/dentro/frontend/node_modules n
 ```
 
 TypeScript `tsc --noEmit` exited 0 using the existing local dependencies. Strongest alternative: block every catalog request while any replay runs. Rejected because it would unnecessarily deny unrelated concursos; this guard limits suppression to records with actual source/resource evidence dependencies.
+
+Follow-up: catalog list and individual detail now hold a guarded read interval across snapshot/catalog record loading and replay checks, rather than checking after reading an old file on a separate connection. Deterministic PostgreSQL publisher-race test locks the snapshot interval and confirms a publisher cannot advance `published_revision` until the old view has been filtered. The updated SQLite/PostgreSQL combined command returned:
+
+```text
+Ran 17 tests in 25.291s
+
+OK
+```
+
+An initial repeat was attempted after the disposable PostgreSQL container had already been stopped and failed with seven hostname-resolution errors; recreating the isolated container produced the passing result above. Chat does not hold the catalog read lock throughout model inference: it rechecks replay status and workspace evidence before returning. Full browser/CDN and large-catalog lock-duration validation remain required before deployment.

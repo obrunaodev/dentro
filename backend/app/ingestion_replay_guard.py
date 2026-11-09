@@ -1,22 +1,28 @@
 """Hide catalog claims while affected gazette evidence is being reconciled."""
+from contextlib import contextmanager, nullcontext
 
 
-def pending_replay_workspaces(repo, identities):
+@contextmanager
+def replay_read_lock(repo):
+    """Keep snapshot reads and replay evidence checks in one guarded read interval."""
+    with repo.connection() as db:
+        if hasattr(db, 'raw'):
+            db.execute('SELECT pg_advisory_xact_lock_shared(74201946)')
+            db.execute('SELECT id FROM catalog_state WHERE id=1 FOR SHARE').fetchone()
+        else:
+            db.execute('BEGIN')
+            db.execute('SELECT id FROM catalog_state WHERE id=1').fetchone()
+        yield db
+
+
+def pending_replay_workspaces(repo, identities, connection=None):
     """Return requested workspace IDs affected by pending gazette replays."""
     if not isinstance(identities, (list, tuple, set)) or any(not isinstance(item, str) or not item for item in identities):
         raise ValueError('Invalid workspace identities')
     if not identities:
         return set()
     affected = set()
-    with repo.connection() as db:
-        # Alias merges take the same pool exclusively; acquire it before the
-        # catalog row to preserve the writer lock order while resolving aliases.
-        if hasattr(db, 'raw'):
-            db.execute('SELECT pg_advisory_xact_lock_shared(74201946)')
-        else:
-            db.execute('BEGIN')
-        suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
-        db.execute('SELECT id FROM catalog_state WHERE id=1' + suffix).fetchone()
+    with replay_read_lock(repo) if connection is None else nullcontext(connection) as db:
         if db.execute("SELECT 1 FROM gazette_replay_events event JOIN catalog_state catalog ON catalog.id=1 WHERE event.state<>'complete' OR event.required_published_revision IS NULL OR catalog.published_revision<event.required_published_revision LIMIT 1").fetchone() is None:
             return affected
         roots = _resolve_roots(db, identities)
