@@ -103,6 +103,7 @@ def dispatch(repo, now=None):
             queue.enqueue('workspace_backfill', 'workspace_backfill', {}, priority=50)
     from .ingestion_history_frontier import dispatch_history_frontiers
     from .ingestion_resource_refresh import repair_source_refreshes
+    from .ingestion_gazette_repair_dispatch import dispatch_gazette_repairs
     from .ingestion_work import repair_association_jobs
     from .ingestion_projection import dispatch_workspace_projections
     from .ingestion_fact_refresh import dispatch_fact_refreshes
@@ -119,6 +120,7 @@ def dispatch(repo, now=None):
     return (enqueued + dispatch_discovery(repo, queue, int(now.timestamp()))
             + dispatch_research(repo, queue, int(now.timestamp())) + dispatch_history_frontiers(repo)
             + repair_source_refreshes(repo, set(active) & v2_sources)
+            + dispatch_gazette_repairs(repo, set(active) & v2_sources)
             + dispatch_container_refreshes(repo, set(active) & v2_sources)
             + dispatch_html_refreshes(repo, set(active) & v2_sources)
             + dispatch_hierarchy_invalidations(repo)
