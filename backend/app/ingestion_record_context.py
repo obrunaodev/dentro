@@ -78,7 +78,8 @@ def _verify_act(db, source, record, reader, definition):
         AND a.unit_key=? ''', (unit['resource_key'], unit['raw_revision'], unit['unit_key'])).fetchall()
     for row in rows:
         act, edition = json.loads(row['act']), json.loads(row['edition'])
-        if (edition['source_id'] == source and edition['reader_revision'] == reader['reader_revision']
+        if (act.get('index_generation') == edition['generation']
+                and edition['source_id'] == source and edition['reader_revision'] == reader['reader_revision']
                 and edition['definition'] == definition and act['start'] == unit['start'] and act['end'] == unit['end']
                 and act['issuer'] == record['institution'] and act['excerpt'] == record['excerpt']
                 and act['boundary_confirmed'] == record.get('boundary_evidence', {}).get('confirmed')

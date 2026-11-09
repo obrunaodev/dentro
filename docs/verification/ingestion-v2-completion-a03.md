@@ -49,3 +49,27 @@ Frontend `NODE_PATH=/Users/bruno/projects/dentro/frontend/node_modules node --te
 Existing TypeScript `tsc --noEmit` exited 0. A focused reindex regression failed on SQLite and PostgreSQL before the page-acceptance fix, then passed on both databases after it. Browser end-to-end validation was not run; no deployment occurred. The temporary test database was stopped.
 
 Strongest alternative: classify dense native pages as readable and accept their text despite failed number/layout verification. Rejected because mixed columns or conflicting numeric evidence can attach an act to the wrong concurso or produce incorrect facts.
+
+## Subsequent generation fence
+
+The old act verifier compared publisher, revision, date, issuer and boundaries but did not compare the act's `index_generation` with the current edition generation. On a new listing revision with the same edition date, `evidence_context` incorrectly continued authorizing an act from the superseded index. The new check rejects such old evidence until the new indexing generation reproduces it. It also causes an existing resource grant to fail its normal permission recheck during that interval; it does **not** by itself retract already-published catalog facts.
+
+The targeted `test_superseded_index_generation_cannot_authorize_old_act` failed on both SQLite and PostgreSQL before the fix (`RouteChanged not raised`). After the fix, with both context and resource-permission assertions:
+
+```text
+Ran 2 tests in 2.357s
+
+OK
+```
+
+Any future automatic layout/OCR repair still requires provenance beyond this fence: the native page cache can choose accepted layout/OCR per page, but act locators currently omit per-page extraction stage, and isolated-unit processing assumes one native/layout stage for the entire act. Mixed-stage or OCR acts therefore need explicit per-page stage/line/hash provenance before they can be safely attributed. Moreover, current indexing can publish accepted acts before an unreadable page is repaired: replay must fence and reconcile obsolete acts, grants and projected facts. A blocking pre-pass is not an adequate substitute, since an unavailable layout worker would prevent later readable native candidates from progressing. Keep A03 incomplete until these behaviors are implemented and independently tested.
+
+The broader gazette, CPU, history, account-coverage, admission, container and linked-permission suites then returned:
+
+```text
+Ran 164 tests in 124.372s
+
+OK
+```
+
+This broad run began before the targeted test gained its additional grant-permission assertion; that updated targeted test was run separately on both databases and passed as recorded above. The edition-generation fence has not been deployed.
