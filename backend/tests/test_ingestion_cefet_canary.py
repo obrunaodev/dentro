@@ -137,8 +137,11 @@ class CefetCanarySqliteTest(unittest.TestCase):
         target = {**definition, 'id': self.source, 'registry_id': self.source}
         request_listing(self.repo, self.source, target)
         with patch('collectors.sources.fetch', return_value=pages[root]):
-            self.assertEqual(self.run_job(['ingestion_listing']), 'ready')
+            # Retain candidates, but never claim an unpaginated menu exhausts the source.
+            self.assertEqual(self.run_job(['ingestion_listing']), 'blocked')
         with self.repo.connection() as db:
+            listing = db.execute("SELECT state,reason FROM ingestion_listing_requests WHERE source_id=? AND lane='current'", (self.source,)).fetchone()
+            self.assertEqual((listing['state'], listing['reason']), ('blocked', 'pagination_unproven'))
             observed = [json.loads(row['payload']) for row in db.execute('SELECT payload FROM discovery_records WHERE source_id=?', (self.source,))]
         self.assertEqual({row['record_locator']['native_id'] for row in observed if row['record_type'] == 'contest_candidate'},
                          {row['record_locator']['native_id'] for row in candidates})
