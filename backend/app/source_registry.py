@@ -40,6 +40,19 @@ def validate_entry(value):
     return copy.deepcopy(value)
 
 
+def _lock_registry_dependents(db, repo, registry_id):
+    # A merge locks workspaces before projection requests; lock affected
+    # workspaces first to avoid reversing that order on the upsert.
+    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    db.execute('''SELECT id FROM contest_workspaces WHERE id IN (
+        SELECT workspace_id FROM ingestion_employer_dependencies WHERE registry_id=?
+        UNION SELECT link.workspace_id FROM workspace_record_links link
+        JOIN ingestion_channel_aliases alias ON alias.source_id=link.source_id
+        JOIN ingestion_channels channel ON channel.id=alias.channel_id WHERE '''
+        + repo._json_field(db, 'channel.payload', 'registry_source_id') + '=?) ORDER BY id' + suffix,
+        (registry_id, registry_id)).fetchall()
+
+
 class SourceRegistry:
     """Read and revise shared publisher metadata while preserving its evidence history."""
     def __init__(self, repo):
@@ -106,6 +119,7 @@ class SourceRegistry:
                        (entry['id'], row['revision'], encoded, reason, timestamp))
             from .ingestion_employers import index_employer
             index_employer(db, stored)
+            _lock_registry_dependents(db, self.repo, entry['id'])
             db.execute('''INSERT INTO ingestion_projection_requests(workspace_id,desired_generation)
                 SELECT workspace_id,1 FROM ingestion_employer_dependencies WHERE registry_id=?
                 ON CONFLICT(workspace_id) DO UPDATE SET desired_generation=ingestion_projection_requests.desired_generation+1''', (entry['id'],))
