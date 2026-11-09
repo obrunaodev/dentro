@@ -12,6 +12,19 @@ from tools.replay_projection_clocks import replay_projection_clocks
 
 
 class HistoricalClockBoundaryTest(unittest.TestCase):
+    def test_fixture_source_can_be_added_to_initialized_registry(self):
+        from app.repository import LocalRepository
+        from app.source_registry import SourceRegistry
+        from platform_fixtures import seed_registry
+        with tempfile.TemporaryDirectory() as folder:
+            repo = LocalRepository(str(Path(folder) / 'test.db'))
+            with repo.connection() as db:
+                db.execute("INSERT INTO registry_imports VALUES ('existing-import', '2026-01-01', '{}')")
+            entry = seed_registry(repo, folder)
+            self.assertEqual(SourceRegistry(repo).get(entry['id'])['id'], entry['id'])
+            with repo.connection() as db:
+                self.assertIsNotNone(db.execute("SELECT 1 FROM registry_imports WHERE digest='existing-import'").fetchone())
+
     def test_production_validation_requires_an_isolated_network_marker(self):
         from tools.validate_c12_production_copy import main
         with patch.dict('os.environ', {'DENTRO_C12_ISOLATED_COPY': '0', 'PGHOST': '127.0.0.1'}):

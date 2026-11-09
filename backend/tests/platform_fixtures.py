@@ -24,7 +24,7 @@ def seed_registry(repo, directory):
                                       'verify_after_seconds': 86400, 'failure_after_seconds': 21600, 'max_discovered_links': 10}}
     for name, value in values.items():
         (directory / name).write_text(json.dumps(value))
-    import_registry(repo, directory)
+    import_registry(repo, directory, merge=True)
     return entry
 
 
