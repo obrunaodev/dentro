@@ -214,6 +214,8 @@ def _checkpoint_edition(repo, job, payload, batch, acts):
             db.execute('''INSERT INTO gazette_index_pages VALUES (?,?,?)
                 ON CONFLICT(index_id,page) DO UPDATE SET accepted=excluded.accepted''',
                        (row['id'], page['page'], int(page['validation']['accepted'])))
+        from .ingestion_gazette_repair import schedule_page_repair
+        schedule_page_repair(db, repo, row, current)
         current.update(cursor=batch['next_page'], act_cursor=acts['cursor'], total_pages=batch['total_pages'],
                        gaps=current['gaps'] + len(acts['gaps']))
         if current['edition_date'] is None:

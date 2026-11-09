@@ -42,6 +42,7 @@ from .ingestion_downloads import download_owned_resource
 from .ingestion_resource_handoffs import materialize_resource
 from .ingestion_extraction import reconcile_pdf
 from .ingestion_gazette_cpu import index_edition_cpu
+from .ingestion_gazette_repair import vision_gazette_page
 from .ingestion_listing import enumerate_listing
 from .ingestion_directory_jobs import run_issuer_directory
 from .ingestion_candidate_jobs import admit_candidate, merge_candidate_workspaces
@@ -72,7 +73,7 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
     handlers = {'processing_recovery': recover_processing, 'catalog_project': project_catalog, 'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
                 'ingestion_fetch': download_owned_resource, 'ingestion_materialize': materialize_resource,
                 'ingestion_reconcile': reconcile_pdf, 'ingestion_layout': reconcile_pdf, 'ingestion_ocr': reconcile_pdf,
-                'ingestion_gazette': index_edition_cpu,
+                'ingestion_gazette': index_edition_cpu, 'ingestion_gazette_vision': vision_gazette_page,
                 'ingestion_listing': enumerate_listing, 'ingestion_admission': admit_candidate,
                 'ingestion_issuer_directory': run_issuer_directory,
                 'ingestion_inspection': inspect_candidate, 'ingestion_inspection_cpu': inspect_candidate_cpu,
@@ -235,7 +236,7 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
             return 'lease_lost'
     except VisionRegionRequired as error:
         try:
-            if job['kind'] == 'document_vision' and error.page is not None:
+            if job['kind'] in ('document_vision', 'ingestion_gazette_vision') and error.page is not None:
                 parts = job['payload'].get('vision_parts', {})
                 if parts.get(str(error.page), 1) < 4 and job['attempts'] < job['max_attempts']:
                     parts = {**parts, str(error.page): parts.get(str(error.page), 1) * 2}
@@ -359,7 +360,7 @@ def main():
              'extraction': ['document_resume', 'catalog_extraction', 'extraction', 'extraction_scan'],
              'layout': ['document_layout'], 'stage-validation': ['layout_validation', 'processing_recovery'], 'ocr': ['document_ocr'], 'index': ['semantic_index'],
              'publication': ['publication_reassessment', 'document_classification', 'document_facts_seed'],
-             'catalog': ['catalog_project'], 'catalog-publisher': ['catalog_publish'], 'vision': ['document_vision'],
+             'catalog': ['catalog_project'], 'catalog-publisher': ['catalog_publish'], 'vision': ['document_vision', 'ingestion_gazette_vision'],
              'metrics': ['catalog_metrics']}[args.kind]
     stopping, running = threading.Event(), set()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
