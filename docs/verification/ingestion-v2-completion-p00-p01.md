@@ -33,6 +33,6 @@ Read-only SSH reported `/home/iaia/dentro-current` at `/home/iaia/dentro-release
 
 A01, A02, A03 and B01–B04 are **verification-only**, not confirmed defects. Existing C12/C13 receipts provide targeted evidence, not proof of current production behavior. The exact runtime test matrix, extraction/facts callers and full scope-to-dispatch chain remain to be traced before marking P01 complete.
 
-Tests run during P00/P01: none. Read-only source inspection and SSH only. One exploratory `rg` included nonexistent `backend/tests/test_ingestion_work.py` and reported `No such file or directory`; locate actual tests before running a suite. No claims of passing new tests.
+Focused local command `PYTHONPATH=backend:backend/tests python3 -m unittest test_ingestion_queue_manifest test_ingestion_listing -q` returned `Ran 43 tests in 3.333s` and `FAILED (errors=6, skipped=22)`. The errors shown include `ModuleNotFoundError: No module named 'pypdf'`; local environment is incomplete and PostgreSQL cases were not established. Re-run in the existing prepared runtime before drawing behavioral conclusions. Source inspection and SSH were read-only. One exploratory `rg` included nonexistent `backend/tests/test_ingestion_work.py` and reported `No such file or directory`; locate actual tests before running a suite. No claims of passing new tests.
 
 Strongest alternative: use the dirty main tree as the integration baseline. Rejected because unfinished drafts could be accidentally tested or shipped.
