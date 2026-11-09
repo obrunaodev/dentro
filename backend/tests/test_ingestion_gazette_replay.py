@@ -127,6 +127,62 @@ class GazetteReplayAssertions:
             self.assertIsNotNone(target)
             self.assertTrue(hierarchy_publication_pending(db))
 
+    def test_multiple_indexes_do_not_start_uncoordinated_replay(self):
+        from app.ingestion_gazette import register_edition
+        from app.ingestion_gazette_replay import start_eligible_replay
+        from app.ingestion_routes import set_route
+        self.prepare([self.act(), []])
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'fixture publisher'})
+        self.run_turn()
+        admit_record(self.repo, self.queue.claim(['ingestion_admission']))
+        other = register_edition(self.repo, self.source, self.record['record_key'], self.resource, 1, 'other:partition')
+        self.assertNotEqual(other, self.index)
+        self.run_turn(other)
+        job = self.queue.claim(['ingestion_layout'], lease_seconds=150)
+        self.process_page(job, 'This recovered official page has enough readable text for validation.')
+        self.assertFalse(start_eligible_replay(self.repo, self.index))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_replay_events').fetchone()[0], 0)
+            payload = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()[0])
+            self.assertEqual(payload['generation'], 1)
+            self.assertEqual(payload['waiting_reason'], 'gazette_replay_multiple_indexes')
+
+    def test_changed_listing_waits_for_retraction_before_reindexing_new_input(self):
+        import hashlib
+        from app.ingestion_discovery import retain_record
+        from app.ingestion_gazette import register_edition
+        from app.ingestion_routes import set_route
+        from app.ingestion_storage import transaction
+        from collectors.protocols import parse_json
+        from collectors.registry import validate_source
+        from collectors.sources import archive_response
+        self.prepare([self.act(), []])
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'fixture publisher'})
+        self.run_turn()
+        admit_record(self.repo, self.queue.claim(['ingestion_admission']))
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150),
+                          'This recovered official page has enough readable text for validation.')
+        dispatch_gazette_repairs(self.repo, {self.source})
+        body = json.dumps({'items': [{'id': 'edition-native-1', 'title': 'Edicao alterada',
+            'url': self.record['url'], 'date': '2026-11-03'}], 'end': True}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        archive = archive_response('gazette_listing', body, digest)
+        rows, _ = parse_json(body, validate_source(self.entry['definition']), self.entry['definition']['url'])
+        record = {**rows[0], 'listing_evidence': {'url': self.entry['definition']['url'], 'sha256': digest, 'archive_key': archive}}
+        with transaction(self.repo) as db:
+            retain_record(db, self.source, record)
+        with self.assertRaisesRegex(RouteChanged, 'reconcil'):
+            register_edition(self.repo, self.source, record['record_key'], self.resource, 1, 'history:fixture')
+        dispatch_gazette_repairs(self.repo, set())
+        dispatch_workspace_projections(self.repo, set())
+        self.assertEqual(project_workspace(self.repo, self.queue.claim(['ingestion_project'])), Acknowledged('workspace_projected'))
+        dispatch_gazette_repairs(self.repo, set())
+        self.assertEqual(register_edition(self.repo, self.source, record['record_key'], self.resource, 1, 'history:fixture'), self.index)
+        with self.repo.connection() as db:
+            row = db.execute('SELECT state,payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()
+            self.assertEqual((row['state'], json.loads(row['payload'])['generation']), ('ready', 3))
+            self.assertEqual(json.loads(row['payload'])['edition_date'], '2026-11-03')
+
     def test_missing_publication_owner_does_not_start_generation(self):
         self.prepare([self.act(), []])
         self.run_turn()
@@ -259,6 +315,54 @@ class GazetteReplaySqliteTest(GazetteReplayAssertions, unittest.TestCase):
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
 class GazetteReplayPostgresTest(GazetteReplaySqliteTest):
     repository = contracts.IngestionPostgresTest.repository
+
+    def test_second_index_registration_cannot_race_replay_start(self):
+        import hashlib
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from app.ingestion_discovery import retain_record
+        from app.ingestion_gazette import register_edition
+        from app.ingestion_gazette_replay import begin_replay, start_eligible_replay
+        from app.ingestion_routes import set_route
+        from app.ingestion_storage import transaction
+        from collectors.protocols import parse_json
+        from collectors.registry import validate_source
+        from collectors.sources import archive_response
+        self.prepare([self.act(), []])
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'fixture publisher'})
+        self.run_turn()
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150),
+                          'This recovered official page has enough readable text for validation.')
+        body = json.dumps({'items': [{'id': 'another-native-id', 'title': 'Outra listagem',
+            'url': self.record['url'], 'date': '2026-11-04'}], 'end': True}).encode()
+        digest = hashlib.sha256(body).hexdigest()
+        archive = archive_response('gazette_listing', body, digest)
+        rows, _ = parse_json(body, validate_source(self.entry['definition']), self.entry['definition']['url'])
+        other = {**rows[0], 'listing_evidence': {'url': self.entry['definition']['url'], 'sha256': digest, 'archive_key': archive}}
+        with transaction(self.repo) as db:
+            retain_record(db, self.source, other)
+        entered, release, finished = Event(), Event(), Event()
+        def pause(*args):
+            entered.set()
+            if not release.wait(8):
+                raise AssertionError('Timed out waiting for concurrent registration')
+            return begin_replay(*args)
+        def register():
+            entered.wait(8)
+            try:
+                return register_edition(self.repo, self.source, other['record_key'], self.resource, 1, 'other:partition')
+            finally:
+                finished.set()
+        with patch('app.ingestion_gazette_replay.begin_replay', side_effect=pause), ThreadPoolExecutor(max_workers=2) as pool:
+            starter, concurrent = pool.submit(start_eligible_replay, self.repo, self.index), pool.submit(register)
+            self.assertTrue(entered.wait(8))
+            try:
+                self.assertFalse(finished.wait(1), 'Registration bypassed the resource lock')
+            finally:
+                release.set()
+            self.assertTrue(starter.result(timeout=8))
+            with self.assertRaises(RouteChanged):
+                concurrent.result(timeout=8)
 
     def test_inflight_act_admission_fences_generation_change(self):
         from concurrent.futures import ThreadPoolExecutor

@@ -19,6 +19,8 @@ def begin_replay(db, index, edition, publication):
     target = {**edition, 'generation': edition['generation'] + 1, 'cursor': 1,
               'act_cursor': {'open': None}, 'total_pages': None, 'gaps': 0,
               'repair_replay_pending': True}
+    if target.get('waiting_reason') == 'gazette_replay_multiple_indexes':
+        target.pop('waiting_reason')
     round_number = existing['round'] + 1 if existing is not None else 1
     db.execute('''INSERT INTO gazette_replay_events VALUES (?,?,?,?,?,?,1,'','scanning',NULL,?)
         ON CONFLICT(index_id) DO UPDATE SET source_id=excluded.source_id,generation=excluded.generation,
@@ -77,6 +79,17 @@ def start_eligible_replay(repo, index_id):
                 or resource['raw_revision'] != before['raw_revision']):
             raise RouteChanged('Gazette listing or edition changed before replay')
         if not recovered_edition(db, repo, current, edition):
+            return False
+        # An old act locator does not identify its partition; another index could
+        # otherwise continue authorizing the same stale boundary after this fence.
+        duplicate = db.execute('''SELECT 1 FROM gazette_indexing candidate
+            JOIN gazette_index_lanes lane ON lane.index_id=candidate.id
+            WHERE candidate.resource_key=? AND candidate.raw_revision=? AND lane.source_id=? AND candidate.id<>? LIMIT 1''',
+            (before['resource_key'], before['raw_revision'], edition['source_id'], index_id)).fetchone()
+        if duplicate is not None:
+            if edition.get('waiting_reason') != 'gazette_replay_multiple_indexes':
+                edition['waiting_reason'] = 'gazette_replay_multiple_indexes'
+                db.execute('UPDATE gazette_indexing SET payload=? WHERE id=?', (encode(edition), index_id))
             return False
         if not db.execute('SELECT 1 FROM gazette_index_acts WHERE index_id=? LIMIT 1', (index_id,)).fetchone():
             return False

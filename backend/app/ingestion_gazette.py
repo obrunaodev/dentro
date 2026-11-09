@@ -53,6 +53,18 @@ def register_edition(repo, source_id, record_key, resource_key, raw_revision, pa
                         'native_policy_version': POLICY_VERSION, 'boundary_policy_version': 1}
         policy_id = _index_policy(db, index_policy)
         key = identity({'resource': resource_key, 'raw_revision': raw_revision, 'policy': index_policy, 'partition': partition})
+        # Serialize index registration with resource-wide replay eligibility checks.
+        lock = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        resource = db.execute('SELECT raw_revision FROM ingestion_resource_state WHERE resource_key=?' + lock,
+                              (resource_key,)).fetchone()
+        if resource is None or resource['raw_revision'] != raw_revision:
+            raise RouteChanged('Gazette edition bytes changed before index registration')
+        pending = db.execute("""SELECT 1 FROM gazette_replay_events event JOIN gazette_indexing index_row
+            ON index_row.id=event.index_id WHERE index_row.resource_key=? AND index_row.raw_revision=?
+            AND event.source_id=? AND (event.state<>'complete' OR (index_row.id<>? AND index_row.state<>'complete')) LIMIT 1""",
+            (resource_key, raw_revision, source_id, key)).fetchone()
+        if pending is not None:
+            raise RouteChanged('Another edition index is reconciling this gazette resource')
         policy = db.execute('SELECT revision,payload FROM ingestion_processing_policy WHERE id=1').fetchone()
         payload = {'source_id': source_id, 'registry_id': registry_id, 'record_key': record_key, 'record_revision': record['revision'],
             'reader_revision': reader['reader_revision'], 'document': document, 'definition': definition,
