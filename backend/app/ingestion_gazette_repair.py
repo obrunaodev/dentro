@@ -232,15 +232,10 @@ def vision_gazette_page(repo, job):
     from .ingestion_page_plan import native_originals
     with transaction(repo) as db:
         index, edition, number = _repair_context(db, job)
-        if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1' or not os.environ.get('DENTRO_VISION_URL'):
-            reason = 'vision_disabled' if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1' else 'vision_url_missing'
-            now = int(time.time())
-            db.execute("""UPDATE worker_jobs SET state='queued',available_at=?,updated_at=?,attempts=attempts-1,
-                lease_token=NULL,lease_until=NULL,last_error=? WHERE id=?""", (now + 120, now, reason, job['id']))
-            return Acknowledged('waiting_vision_dependency')
-        rows = db.execute("""SELECT stage,validation FROM document_page_versions WHERE digest=?
-            AND policy_version=? AND page=? AND stage IN ('native','layout','ocr')""",
+        rows = db.execute("""SELECT stage,payload,validation FROM document_page_versions WHERE digest=?
+            AND policy_version=? AND page=? AND stage IN ('native','layout','ocr') ORDER BY stage""",
             (edition['document']['sha256'], POLICY_VERSION, number)).fetchall()
+        pinned_cpu = [dict(row) for row in rows]
         stages = {row['stage']: json.loads(row['validation'])['accepted'] for row in rows}
         if any(stages.values()):
             db.execute("UPDATE worker_jobs SET state='succeeded',last_error='repair_ready_for_safe_reindex',"
@@ -250,6 +245,12 @@ def vision_gazette_page(repo, job):
             return Acknowledged('repair_ready_for_safe_reindex')
         if not {'native', 'layout', 'ocr'}.issubset(stages):
             raise ExtractionError('Vision requires rejected CPU page evidence')
+        if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1' or not os.environ.get('DENTRO_VISION_URL'):
+            reason = 'vision_disabled' if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1' else 'vision_url_missing'
+            now = int(time.time())
+            db.execute("""UPDATE worker_jobs SET state='queued',available_at=?,updated_at=?,attempts=attempts-1,
+                lease_token=NULL,lease_until=NULL,last_error=? WHERE id=?""", (now + 120, now, reason, job['id']))
+            return Acknowledged('waiting_vision_dependency')
         originals = native_originals(db, edition['document']['sha256'], number, 1)
     parts = job['payload'].get('vision_parts', {}).get(str(number), 1)
     page = vision_stage(archived_pdf_path(edition['document']), number, parts=parts)
@@ -258,6 +259,12 @@ def vision_gazette_page(repo, job):
         current_index, current_edition, _ = _repair_context(db, job)
         if current_edition['document'] != edition['document'] or current_index['raw_revision'] != index['raw_revision']:
             raise ExtractionError('Gazette vision evidence changed')
+        cpu_lock = ' FOR SHARE' if hasattr(db, 'raw') else ''
+        current_cpu = db.execute("""SELECT stage,payload,validation FROM document_page_versions WHERE digest=?
+            AND policy_version=? AND page=? AND stage IN ('native','layout','ocr') ORDER BY stage""" + cpu_lock,
+            (edition['document']['sha256'], POLICY_VERSION, number)).fetchall()
+        if [dict(row) for row in current_cpu] != pinned_cpu:
+            raise ExtractionError('CPU evidence changed during gazette vision')
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         previous = db.execute("""SELECT payload,validation FROM document_page_versions WHERE digest=? AND page=?
             AND stage='vision' AND policy_version=?""" + suffix, (edition['document']['sha256'], number, POLICY_VERSION)).fetchone()
