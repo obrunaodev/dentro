@@ -23,9 +23,9 @@ def reconcile_isolated_act(repo, job):
             raise ValueError('Isolated act checkpoint is not contiguous')
         end = min(unit['end']['page'], first + 7)
         digest = execution['input']['document']['sha256']
-        pages = db.execute('''SELECT page,payload,validation FROM document_page_versions
-            WHERE digest=? AND policy_version=? AND stage=? AND page>=? AND page<=? ORDER BY page''',
-            (digest, POLICY_VERSION, unit.get('page_stage', 'native'), first, end)).fetchall()
+        pages = db.execute('''SELECT page,stage,payload,validation FROM document_page_versions page
+            WHERE digest=? AND policy_version=? AND stage=''' + unit_stage_expression(unit, 'page') + '''
+            AND page>=? AND page<=? ORDER BY page''', (digest, POLICY_VERSION, first, end)).fetchall()
         refs = _references(pages, unit, first, end)
         execution_context(db, job, execution['id'])
         if refs is None:
@@ -49,7 +49,7 @@ def _unit_locator(target):
     if (context.get('ownership') != 'isolated_act' or target['document']['media_type'] != 'application/pdf'
             or not isinstance(unit, dict) or unit.get('raw_revision') != target['raw_revision']):
         raise ValueError('Unit requires its positively owned immutable gazette version')
-    if unit.get('page_stage', 'native') not in ('native', 'layout'):
+    if unit.get('page_stage', 'native') not in ('native', 'layout', 'ocr', 'vision'):
         raise ValueError('Unsupported isolated act page stage')
     for name in ('start', 'end'):
         point = unit.get(name)
@@ -59,7 +59,36 @@ def _unit_locator(target):
             raise ValueError('Invalid isolated act page/line boundary')
     if (unit['start']['page'], unit['start']['line']) > (unit['end']['page'], unit['end']['line']):
         raise ValueError('Isolated act boundaries are reversed')
+    if 'page_evidence' in unit:
+        pages = unit['page_evidence']
+        first, last = unit['start']['page'], unit['end']['page']
+        if (not isinstance(pages, dict) or len(pages) != last - first + 1 or len(pages) > 10000
+                or any(str(number) not in pages for number in range(first, last + 1))):
+            raise ValueError('Isolated act requires evidence for each physical page')
+        for page in pages.values():
+            if (not isinstance(page, dict) or page.get('stage') not in ('native', 'layout', 'ocr', 'vision')
+                    or not isinstance(page.get('text_sha256'), str) or len(page['text_sha256']) != 64):
+                raise ValueError('Invalid isolated act page evidence')
     return unit
+
+
+def unit_stage_expression(unit, alias):
+    """Select the evidenced extraction stage without interpolating unvalidated values."""
+    if alias not in ('page', 'prior', 'p'):
+        raise ValueError('Invalid unit page alias')
+    pages = unit.get('page_evidence')
+    if pages is None:
+        stage = unit.get('page_stage', 'native')
+        if stage not in ('native', 'layout', 'ocr', 'vision'):
+            raise ValueError('Invalid unit page stage')
+        return "'" + stage + "'"
+    cases = []
+    for key, value in pages.items():
+        if (not isinstance(key, str) or not key.isdecimal() or str(int(key)) != key
+                or not isinstance(value, dict) or value.get('stage') not in ('native', 'layout', 'ocr', 'vision')):
+            raise ValueError('Invalid unit page stage mapping')
+        cases.append('WHEN ' + key + " THEN '" + value['stage'] + "'")
+    return '(CASE ' + alias + '.page ' + ' '.join(cases) + ' ELSE NULL END)'
 
 
 def _references(rows, unit, first, end):
@@ -72,6 +101,9 @@ def _references(rows, unit, first, end):
             return None
         text = page['text']
         digest = hashlib.sha256(text.encode()).hexdigest()
+        expected = unit.get('page_evidence', {}).get(str(row['page']))
+        if expected is not None and (expected['stage'] != row['stage'] or expected['text_sha256'] != digest):
+            return None
         lines = text.splitlines()
         starts, ends = row['page'] == unit['start']['page'], row['page'] == unit['end']['page']
         if starts and unit['start']['text_sha256'] != digest or ends and unit['end']['text_sha256'] != digest:
@@ -96,12 +128,14 @@ def isolated_act_pages(db, association_id, generation, digest, first_page=1, lim
         raise ValueError('Act evidence belongs to another reconciliation generation')
     target = json.loads(association['desired_input'])
     require_resource_permission(db, target)
-    if immutable_input(db, association['resource_key'], target['semantic_generation'])['document']['sha256'] != digest:
+    pinned = immutable_input(db, association['resource_key'], target['semantic_generation'])
+    if pinned['document']['sha256'] != digest:
         raise ValueError('Act evidence digest belongs to another resource')
+    unit = _unit_locator({**target, 'document': pinned['document']})
     rows = db.execute('''SELECT r.*,p.payload,p.validation FROM ingestion_unit_page_refs r JOIN document_page_versions p
-        ON p.digest=? AND p.page=r.page AND p.stage=? AND p.policy_version=?
+        ON p.digest=? AND p.page=r.page AND p.stage=''' + unit_stage_expression(unit, 'p') + ''' AND p.policy_version=?
         WHERE r.association_id=? AND r.generation=? AND r.page>=? ORDER BY r.page LIMIT ?''',
-        (digest, target['context']['unit_locator'].get('page_stage', 'native'), POLICY_VERSION, association_id, generation, first_page, limit)).fetchall()
+        (digest, POLICY_VERSION, association_id, generation, first_page, limit)).fetchall()
     pages = []
     for row in rows:
         page = json.loads(row['payload'])

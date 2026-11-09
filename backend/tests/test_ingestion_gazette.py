@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 from pypdf import PdfWriter
 from pypdf.generic import DictionaryObject, NameObject, DecodedStreamObject
+from app.document_quality import POLICY_VERSION
 from app.ingestion_discovery import retain_record
 from app.ingestion_admission import admit_record
 from app.ingestion_gazette import advance_edition, register_edition, schedule_edition
@@ -308,6 +309,22 @@ class GazetteAssertions:
         self.assertEqual(state, 'complete')
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM document_page_versions').fetchone()[0], 1)
+
+    def test_verified_vision_cache_keeps_its_exact_stage_in_gazette_evidence(self):
+        self.prepare([self.act()])
+        with self.repo.connection() as db:
+            document = json.loads(db.execute('SELECT payload FROM resource_versions WHERE resource_key=? AND revision=1',
+                                             (self.resource,)).fetchone()[0])
+            digest = document['sha256']
+            db.execute('INSERT INTO ingestion_pdf_metadata VALUES (?,?,?)', (digest, POLICY_VERSION, 1))
+            db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
+                (digest, 1, 'vision', POLICY_VERSION, json.dumps({'page': 1, 'text': '\n'.join(self.act('A2', 'Instituto Dois'))}),
+                 json.dumps({'accepted': True, 'stage': 'vision'}), int(time.time())))
+        self.assertEqual(self.run_turn()[1], 'complete')
+        with self.repo.connection() as db:
+            rows = db.execute("SELECT payload FROM discovery_records WHERE kind='contest_candidate'").fetchall()
+        self.assertEqual([json.loads(row['payload'])['institution'] for row in rows], ['Instituto Dois'])
+        self.assertEqual(json.loads(rows[0]['payload'])['unit_locator']['page_evidence']['1']['stage'], 'vision')
 
     def test_legacy_cached_pages_without_a_physical_count_remain_bounded(self):
         self.prepare([self.act()])

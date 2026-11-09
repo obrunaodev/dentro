@@ -28,17 +28,23 @@ def advance_acts(cursor, pages, boundary, at_end=False):
             gaps.append({'page': page['page'], 'reason': 'unreadable_page'})
             continue
         page_hash = hashlib.sha256(page['text'].encode()).hexdigest()
+        stage = page.get('_page_stage', 'native')
+        if stage not in ('native', 'layout', 'ocr', 'vision'):
+            raise ValueError('Invalid gazette page stage')
+        evidence = {'stage': stage, 'text_sha256': page_hash}
+        if state['open'] is not None:
+            state['open'].setdefault('page_evidence', {})[str(page['page'])] = evidence
         for number, line in enumerate(page['text'].splitlines(), 1):
             if ignored is not None and ignored.search(line):
                 continue
             locator = {'page': page['page'], 'line': number, 'text_sha256': page_hash}
-            _consume_line(state, completed, gaps, line, locator, start, end, issuer)
+            _consume_line(state, completed, gaps, line, locator, start, end, issuer, evidence)
     if at_end:
         _close_act(state, completed, end is None, 'edition_end' if end is None else 'missing_end_marker')
     return {'cursor': state, 'acts': completed, 'gaps': gaps}
 
 
-def _consume_line(state, completed, gaps, line, locator, start, end, issuer):
+def _consume_line(state, completed, gaps, line, locator, start, end, issuer, evidence):
     if len(line) > 20000:
         _close_act(state, completed, False, 'unbounded_text_line')
         gaps.append({**locator, 'reason': 'unbounded_text_line'})
@@ -48,6 +54,7 @@ def _consume_line(state, completed, gaps, line, locator, start, end, issuer):
     if begins is not None:
         _close_act(state, completed, end is None, 'next_act' if end is None else 'missing_end_marker')
         state['open'] = _start_act(begins, line, locator)
+        state['open']['page_evidence'] = {str(locator['page']): evidence}
     if state['open'] is not None:
         if issuer is not None:
             match = issuer.search(line)
@@ -92,6 +99,9 @@ def _close_act(state, completed, confirmed, reason):
     act = state['open']
     if act is None:
         return
+    if 'page_evidence' in act:
+        first, last = act['start']['page'], act['end']['page']
+        act['page_evidence'] = {key: value for key, value in act['page_evidence'].items() if first <= int(key) <= last}
     act.pop('tail')
     conflict = act.pop('issuer_conflict', False)
     if conflict:

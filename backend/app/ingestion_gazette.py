@@ -325,6 +325,9 @@ def _retain_act(db, index, edition, act, run_id):
     document = edition['document']
     locator = {'resource_key': index['resource_key'], 'raw_revision': index['raw_revision'], 'unit_key': unit,
                'start': act['start'], 'end': act['end']}
+    pages = act.get('page_evidence', {})
+    if any(page['stage'] != 'native' for page in pages.values()):
+        locator['page_evidence'] = pages
     record = {'record_key': identity({'resource': index['resource_key'], 'unit': unit}),
         'record_type': 'contest_candidate' if act['boundary_confirmed'] and act['has_concurso'] else 'unresolved',
         'record_locator': {'act_key': unit}, 'title': act['title'], 'institution': act['issuer'],

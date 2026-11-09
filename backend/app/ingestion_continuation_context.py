@@ -17,7 +17,13 @@ def continuation_expression(db, repo, association, document, page_alias='page', 
     parameters = ['%continua%']
     owned = ''
     if association['unit_key'] != 'whole':
-        owned = ''' AND prior.stage='native' AND EXISTS (SELECT 1 FROM ingestion_unit_page_refs owned
+        unit = json.loads(association['desired_input'])['context'].get('unit_locator', {})
+        stage = "'native'"
+        if 'page_evidence' in unit:
+            from .ingestion_units import _unit_locator, unit_stage_expression
+            unit = _unit_locator({**json.loads(association['desired_input']), 'document': document})
+            stage = unit_stage_expression(unit, 'prior')
+        owned = ' AND prior.stage=' + stage + ''' AND EXISTS (SELECT 1 FROM ingestion_unit_page_refs owned
             WHERE owned.association_id=? AND owned.generation=? AND owned.page=prior.page)'''
         parameters.extend([association['id'], association['desired_generation']])
     lock_sql = ' FOR SHARE' if lock and hasattr(db, 'raw') else ''
@@ -39,10 +45,18 @@ def continuation_token(db, repo, association, document, page, stage):
     accepted = repo._json_field(db, 'page.validation', 'accepted') + " IN ('1','true')"
     better = repo._json_field(db, 'better.validation', 'accepted') + " IN ('1','true')"
     order = "CASE {}.stage WHEN 'layout' THEN 0 WHEN 'native' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END"
-    row = db.execute('SELECT ' + expression + ''' AS token FROM document_page_versions page
-        WHERE page.digest=? AND page.policy_version=? AND page.page=? AND page.stage=? AND ''' + accepted + ''' AND NOT EXISTS (
+    unit = json.loads(association['desired_input'])['context'].get('unit_locator', {}) if association['unit_key'] != 'whole' else {}
+    mapped_unit = 'page_evidence' in unit
+    better_guard = ''' AND NOT EXISTS (
         SELECT 1 FROM document_page_versions better WHERE better.digest=page.digest AND better.page=page.page
-        AND better.policy_version=page.policy_version AND ''' + better + ' AND ' + order.format('better') + '<' + order.format('page') + ')' + suffix,
+        AND better.policy_version=page.policy_version AND ''' + better + ' AND ' + order.format('better') + '<' + order.format('page') + ')' if not mapped_unit else ''
+    owned_stage = ''
+    if mapped_unit:
+        from .ingestion_units import _unit_locator, unit_stage_expression
+        locator = _unit_locator({**json.loads(association['desired_input']), 'document': document})
+        owned_stage = ' AND page.stage=' + unit_stage_expression(locator, 'page')
+    row = db.execute('SELECT ' + expression + ''' AS token FROM document_page_versions page
+        WHERE page.digest=? AND page.policy_version=? AND page.page=? AND page.stage=? AND ''' + accepted + owned_stage + better_guard + suffix,
         (*parameters, document['sha256'], POLICY_VERSION, page, stage)).fetchone()
     return row['token'] if row is not None else None
 
@@ -52,8 +66,15 @@ def predecessor_page(db, repo, association, document, page):
     if page['page'] == 1 or page['_continuation_context'] == 'none' or page['_continuation_context'].endswith(':missing'):
         return None
     accepted = repo._json_field(db, 'validation', 'accepted') + " IN ('1','true')"
-    unit = " AND stage='native'" if association['unit_key'] != 'whole' else ''
-    row = db.execute('''SELECT stage,payload,validation FROM document_page_versions
+    unit = ''
+    if association['unit_key'] != 'whole':
+        locator = json.loads(association['desired_input'])['context'].get('unit_locator', {})
+        unit = " AND stage='native'"
+        if 'page_evidence' in locator:
+            from .ingestion_units import _unit_locator, unit_stage_expression
+            locator = _unit_locator({**json.loads(association['desired_input']), 'document': document})
+            unit = ' AND stage=' + unit_stage_expression(locator, 'page')
+    row = db.execute('''SELECT stage,payload,validation FROM document_page_versions page
         WHERE digest=? AND policy_version=? AND page=? AND ''' + accepted + unit + '''
         ORDER BY CASE stage WHEN 'layout' THEN 0 WHEN 'native' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END LIMIT 1''',
         (document['sha256'], POLICY_VERSION, page['page'] - 1)).fetchone()

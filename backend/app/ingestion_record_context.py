@@ -82,6 +82,8 @@ def _verify_act(db, source, record, reader, definition):
                 and edition['source_id'] == source and edition['reader_revision'] == reader['reader_revision']
                 and edition['definition'] == definition and act['start'] == unit['start'] and act['end'] == unit['end']
                 and act['issuer'] == record['institution'] and act['excerpt'] == record['excerpt']
+                and (unit.get('page_evidence') == act.get('page_evidence') if 'page_evidence' in unit
+                     else all(page['stage'] == 'native' for page in act.get('page_evidence', {}).values()))
                 and act['boundary_confirmed'] == record.get('boundary_evidence', {}).get('confirmed')
                 and edition['edition_date'] == record['published_at']):
             return
