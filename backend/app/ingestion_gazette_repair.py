@@ -25,8 +25,11 @@ def schedule_page_repair(db, repo, index, edition):
     row = db.execute("""SELECT p.page FROM gazette_index_pages p WHERE p.index_id=? AND p.accepted=0
         AND NOT EXISTS (SELECT 1 FROM worker_jobs j WHERE j.job_key=? || CAST(p.page AS TEXT))
         AND NOT EXISTS (SELECT 1 FROM document_page_versions v WHERE v.digest=? AND v.policy_version=?
-            AND v.page=p.page AND """ + accepted + """ IN ('true','1')) ORDER BY p.page LIMIT 1""",
-        (index['id'], prefix, edition['document']['sha256'], edition['native_policy_version'])).fetchone()
+            AND v.page=p.page AND """ + accepted + """ IN ('true','1'))
+        AND NOT EXISTS (SELECT 1 FROM document_page_versions ocr WHERE ocr.digest=? AND ocr.policy_version=?
+            AND ocr.page=p.page AND ocr.stage='ocr') ORDER BY p.page LIMIT 1""",
+        (index['id'], prefix, edition['document']['sha256'], edition['native_policy_version'],
+         edition['document']['sha256'], edition['native_policy_version'])).fetchone()
     if row is None:
         return
     number = row['page']
@@ -34,7 +37,10 @@ def schedule_page_repair(db, repo, index, edition):
                'index_id': index['id'], 'source_id': edition['source_id'], 'record_key': edition['record_key'],
                'record_revision': edition['record_revision'], 'generation': edition['generation'],
                '_ingestion_fence': edition['_ingestion_fence']}
-    return JobQueue(repo).enqueue('ingestion_layout', prefix + str(number), payload, transaction=db)
+    layout = db.execute("SELECT 1 FROM document_page_versions WHERE digest=? AND policy_version=? AND page=? AND stage='layout'",
+                        (edition['document']['sha256'], edition['native_policy_version'], number)).fetchone()
+    kind = 'ingestion_ocr' if layout is not None else 'ingestion_layout'
+    return JobQueue(repo).enqueue(kind, prefix + str(number), payload, transaction=db)
 
 
 
@@ -46,22 +52,22 @@ def schedule_vision_repair(db, repo, index, edition):
     if active is not None:
         return
     accepted = repo._json_field(db, 'accepted_page.validation', 'accepted')
-    rows = db.execute("""SELECT p.page,v.validation FROM gazette_index_pages p JOIN document_page_versions v
+    ocr_accepted = repo._json_field(db, 'v.validation', 'accepted')
+    row = db.execute("""SELECT p.page FROM gazette_index_pages p JOIN document_page_versions v
         ON v.digest=? AND v.policy_version=? AND v.page=p.page AND v.stage='ocr'
-        WHERE p.index_id=? AND p.accepted=0 AND NOT EXISTS
+        WHERE p.index_id=? AND p.accepted=0 AND """ + ocr_accepted + """ IN ('false','0') AND NOT EXISTS
           (SELECT 1 FROM worker_jobs j WHERE j.job_key=? || CAST(p.page AS TEXT)) AND NOT EXISTS
           (SELECT 1 FROM document_page_versions accepted_page WHERE accepted_page.digest=v.digest
            AND accepted_page.policy_version=v.policy_version AND accepted_page.page=p.page AND """ + accepted + """ IN ('true','1'))
-        ORDER BY p.page""", (edition['document']['sha256'], edition['native_policy_version'], index['id'], prefix)).fetchall()
-    for row in rows:
-        if json.loads(row['validation']).get('accepted') is not False:
-            continue
-        number = row['page']
-        payload = {'gazette_repair': {'index_id': index['id'], 'page': number}, 'index_id': index['id'],
-                   'source_id': edition['source_id'], 'record_key': edition['record_key'],
-                   'record_revision': edition['record_revision'], 'generation': edition['generation'],
-                   '_ingestion_fence': edition['_ingestion_fence']}
-        return JobQueue(repo).enqueue('ingestion_gazette_vision', prefix + str(number), payload, transaction=db)
+        ORDER BY p.page LIMIT 1""", (edition['document']['sha256'], edition['native_policy_version'], index['id'], prefix)).fetchone()
+    if row is None:
+        return
+    number = row['page']
+    payload = {'gazette_repair': {'index_id': index['id'], 'page': number}, 'index_id': index['id'],
+               'source_id': edition['source_id'], 'record_key': edition['record_key'],
+               'record_revision': edition['record_revision'], 'generation': edition['generation'],
+               '_ingestion_fence': edition['_ingestion_fence']}
+    return JobQueue(repo).enqueue('ingestion_gazette_vision', prefix + str(number), payload, transaction=db)
 
 
 def replay_empty_edition(db, repo, index, edition):
@@ -137,11 +143,13 @@ def repair_gazette_page(repo, job):
             raise ExtractionError('Gazette repair made no page progress')
         with transaction(repo) as db:
             current_index, current_edition, _ = _repair_context(db, job)
-            if current_edition != edition or current_index['raw_revision'] != index['raw_revision']:
+            if current_edition['document'] != edition['document'] or current_index['raw_revision'] != index['raw_revision']:
                 raise ExtractionError('Gazette repair evidence changed')
             from .ingestion_page_plan import retain_page_batch
             retain_page_batch(db, document['sha256'], stage, batch)
-            accepted = batch['pages'][0]['validation']['accepted']
+            stored = db.execute('SELECT validation FROM document_page_versions WHERE digest=? AND page=? AND stage=? AND policy_version=?',
+                                (document['sha256'], page, stage, edition['native_policy_version'])).fetchone()
+            accepted = json.loads(stored['validation'])['accepted'] is True
             if not accepted and stage == 'layout':
                 state, kind, reason = 'queued', 'ingestion_ocr', 'layout_rejected_try_ocr'
             elif not accepted:
@@ -160,9 +168,12 @@ def repair_gazette_page(repo, job):
         disposition = 'finished'
         return Acknowledged(reason)
     except ExtractionError as error:
+        # A watchdog failure is not evidence that the physical child has exited.
+        if receipt is None or receipt.get('confirmed_exit') is not True:
+            raise
         with transaction(repo) as db:
             current_index, current_edition, _ = _repair_context(db, job)
-            if current_edition != edition or current_index['raw_revision'] != index['raw_revision']:
+            if current_edition['document'] != edition['document'] or current_index['raw_revision'] != index['raw_revision']:
                 raise ExtractionError('Gazette repair evidence changed')
             now = int(time.time())
             if stage == 'layout':
@@ -196,8 +207,9 @@ def vision_gazette_page(repo, job):
     from .document_stages import vision_stage
     from .document_quality import POLICY_VERSION, page_quality
     from .ingestion_page_plan import native_originals
-    if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1':
-        JobQueue(repo).defer(job, 'vision_disabled', delay=120)
+    if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1' or not os.environ.get('DENTRO_VISION_URL'):
+        reason = 'vision_disabled' if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1' else 'vision_url_missing'
+        JobQueue(repo).defer(job, reason, delay=120)
         return Acknowledged('waiting_vision_dependency')
     with transaction(repo) as db:
         index, edition, number = _repair_context(db, job)
@@ -213,15 +225,29 @@ def vision_gazette_page(repo, job):
     check = page_quality(page, 'vision', originals.get(number))
     with transaction(repo) as db:
         current_index, current_edition, _ = _repair_context(db, job)
-        if current_edition != edition or current_index['raw_revision'] != index['raw_revision']:
+        if current_edition['document'] != edition['document'] or current_index['raw_revision'] != index['raw_revision']:
             raise ExtractionError('Gazette vision evidence changed')
-        db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING',
-            (edition['document']['sha256'], number, 'vision', POLICY_VERSION,
+        suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        previous = db.execute("""SELECT payload,validation FROM document_page_versions WHERE digest=? AND page=?
+            AND stage='vision' AND policy_version=?""" + suffix, (edition['document']['sha256'], number, POLICY_VERSION)).fetchone()
+        if previous is not None and json.loads(previous['validation'])['accepted'] is False:
+            old_page = json.loads(previous['payload'])
+            history = old_page.pop('repair_history', [])
+            if not isinstance(history, list):
+                raise ValueError('Invalid vision repair history')
+            page = {**page, 'repair_history': [*history, {'payload': old_page, 'validation': json.loads(previous['validation'])}]}
+        accepted = repo._json_field(db, 'document_page_versions.validation', 'accepted')
+        db.execute("""INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?) ON CONFLICT(digest,page,stage,policy_version)
+            DO UPDATE SET payload=excluded.payload,validation=excluded.validation,created_at=excluded.created_at WHERE """
+            + accepted + " IN ('false','0')", (edition['document']['sha256'], number, 'vision', POLICY_VERSION,
              json.dumps(page, ensure_ascii=False), json.dumps(check), int(time.time())))
-        reason = 'repair_ready_for_safe_reindex' if check['accepted'] else 'vision_unverified'
-        db.execute("UPDATE worker_jobs SET state='succeeded',last_error=?,lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?",
-                   (reason, int(time.time()), job['id']))
+        stored = db.execute("SELECT validation FROM document_page_versions WHERE digest=? AND page=? AND stage='vision' AND policy_version=?",
+                            (edition['document']['sha256'], number, POLICY_VERSION)).fetchone()
+        accepted_now = json.loads(stored['validation'])['accepted'] is True
+        reason = 'repair_ready_for_safe_reindex' if accepted_now else 'vision_unverified'
+        db.execute("UPDATE worker_jobs SET state=?,last_error=?,lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?",
+                   ('succeeded' if accepted_now else 'dead', reason, int(time.time()), job['id']))
         schedule_vision_repair(db, repo, current_index, current_edition)
-        if check['accepted']:
+        if accepted_now:
             replay_empty_edition(db, repo, current_index, current_edition)
     return Acknowledged(reason)
