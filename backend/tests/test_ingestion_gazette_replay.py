@@ -146,6 +146,8 @@ class GazetteReplayAssertions:
             payload = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()[0])
             self.assertEqual(payload['generation'], 1)
             self.assertEqual(payload['waiting_reason'], 'gazette_replay_multiple_indexes')
+            record = db.execute("SELECT record_key,revision FROM discovery_records WHERE kind='contest_candidate'").fetchone()
+        self.assertIsNotNone(evidence_context(self.repo, self.source, record['record_key'], record['revision']))
 
     def test_changed_listing_waits_for_retraction_before_reindexing_new_input(self):
         import hashlib
