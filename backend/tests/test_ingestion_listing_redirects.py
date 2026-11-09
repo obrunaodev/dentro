@@ -56,6 +56,18 @@ class ListingRedirectAssertions:
             self.assertEqual(admit_record(self.repo, job).outcome, 'admitted')
         self.assertIsNone(self.queue.claim(['ingestion_admission']))
 
+    def test_error_response_cannot_advance_or_create_candidates(self):
+        self.configure('html')
+        page = b'<html><head><title>Access denied</title></head><body><main><article data-id="one"><h2>Concurso publico - Edital 01/2026</h2><a href="concurso/one">Edital</a></article><p class="end">Fim</p></main></body></html>'
+        with patch('collectors.sources.fetch', return_value=page):
+            self.assertEqual(enumerate_listing(self.repo, self.claim()).outcome, 'ready')
+        with self.repo.connection() as db:
+            row = db.execute('SELECT state,applied_generation,cursor FROM ingestion_listing_requests').fetchone()
+            self.assertEqual(row['applied_generation'], 0)
+            self.assertEqual(row['state'], 'ready')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM discovery_records').fetchone()[0], 0)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM ingestion_coverage WHERE state='bounded_complete'").fetchone()[0], 0)
+
     def test_json_redirect_relative_records_and_next_cursor_use_observed_base(self):
         self.configure()
         first_url = 'https://publisher.example.org/journal/list/?page=1'
