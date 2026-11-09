@@ -3,6 +3,7 @@ import os
 import unittest
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 import time
 import tempfile
 from unittest.mock import patch
@@ -112,6 +113,36 @@ class ReplayGuardSQLite(ReplayGuardAssertions, unittest.TestCase):
 class ReplayGuardPostgres(ReplayGuardAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp
     repository = contracts.IngestionPostgresTest.repository
+
+    def test_old_snapshot_cannot_escape_while_publisher_advances_revision(self):
+        self.setup_event()
+        from app.domain import Opportunity
+        from app import main
+        self.repo.put_reviewed_opportunity(Opportunity(self.workspace, 'Concurso TI', 'Instituto Um', 'federal',
+            'authorized', 'unconfirmed', 'MG', 'statutory', 'concurso',
+            'https://publisher.example.org/opening', details={'notice_id': '1/2026'}))
+        with self.repo.connection() as db:
+            db.execute("UPDATE gazette_replay_events SET state='complete',required_published_revision=10")
+            db.execute('UPDATE catalog_state SET published_revision=9 WHERE id=1')
+        started, release = Event(), Event()
+        snapshot = {'items': self.repo.public_records(), 'last_published_at': '2026-11-01T12:00:00Z'}
+        def read(_):
+            started.set()
+            self.assertTrue(release.wait(5))
+            return snapshot
+        def publish():
+            with self.repo.connection() as db:
+                db.execute('UPDATE catalog_state SET published_revision=10 WHERE id=1')
+        with patch.object(main, 'REPO', self.repo), patch.object(main, 'read_snapshot', side_effect=read), \
+                patch.object(main, 'optional_user', return_value=None), ThreadPoolExecutor(max_workers=2) as pool:
+            reader = pool.submit(main.catalog)
+            self.assertTrue(started.wait(5))
+            writer = pool.submit(publish)
+            time.sleep(0.15)
+            self.assertFalse(writer.done())
+            release.set()
+            self.assertEqual(reader.result(timeout=5)['items'], [])
+            writer.result(timeout=5)
 
     def test_alias_merge_and_guard_are_serialized_before_resolving_affected_identity(self):
         self.setup_event()
