@@ -50,7 +50,7 @@ export function IngestionCoverage({ coverage }: { coverage: Coverage }) {
         {!source.listing.length && <p>Nenhum período de consulta solicitado.</p>}
         {source.listing.map(item => <p key={item.lane}>{laneLabel(item.lane)} · {item.window ? `${item.window.from_date} a ${item.window.to_date}` : 'Período não informado'} · {stateLabel(item.state)} · consulta: {timestamp(item.checked_at)}{item.reason ? ` · motivo registrado: ${item.reason}` : ''}.</p>)}
         {!source.coverage.length ? <p>Conclusão da enumeração ainda não comprovada para o leitor e os períodos atuais.</p> : source.coverage.map((item, index) => <p key={`${item.stage}:${item.window_key}:${index}`}>{stageLabel(item.stage)}: {stateLabel(item.state)} · registrada em {timestamp(item.updated_at)}. Esse resultado não comprova extração integral dos documentos.</p>)}
-        <p>Indexação dos diários desta fonte: {counts(source.gazette_indexing.by_state)}.</p>
+        <p>Indexação dos diários desta fonte: {counts(source.gazette_indexing.by_state)}. {source.gazette_indexing.awaiting_index != null && `Edições encontradas aguardando download ou início da indexação: ${source.gazette_indexing.awaiting_index}.`}</p>
       </div>)}
     </details>
   </section>;
