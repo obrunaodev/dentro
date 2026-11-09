@@ -76,6 +76,19 @@ class IngestionContractsTest(unittest.TestCase):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_resources').fetchone()[0], 1)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM worker_jobs').fetchone()[0], 1)
 
+    def test_shared_bytes_keep_distinct_concurso_associations(self):
+        self.version('A')
+        with self.repo.connection() as db:
+            db.execute("INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES ('other','edition:other','{}',0)")
+        first = self.associate()
+        second = request_association(self.repo, 'other', self.resource, 'whole', self.context,
+            {'parent_url': 'second-edition', 'source_id': 'source'}, 'source')
+        self.assertNotEqual(first, second)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_resources').fetchone()[0], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM worker_jobs WHERE kind=?', ('ingestion_reconcile',)).fetchone()[0], 2)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM resource_versions').fetchone()[0], 1)
+
     def test_content_reversion_preserves_chronology(self):
         for number, label in enumerate(('A', 'B', 'A'), 1):
             self.assertEqual(self.version(label)['raw_revision'], number)
@@ -329,6 +342,21 @@ class IngestionPostgresTest(IngestionContractsTest):
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM worker_jobs').fetchone()[0], 1)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM resource_provenance').fetchone()[0], 24)
+
+    def test_concurrent_ten_thousand_provenance_edges_coalesce(self):
+        self.version('A')
+        def submit(batch):
+            edges = [{'parent_url': f'https://publisher.example.org/{number}', 'origin_group': number % 2}
+                     for number in range(batch * 1000, (batch + 1) * 1000)]
+            return request_association(self.repo, 'workspace', self.resource, 'whole', self.context, edges, 'source')
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            associations = list(pool.map(submit, range(10)))
+        self.assertEqual(len(set(associations)), 1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM resource_provenance').fetchone()[0], 10000)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_resources').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM worker_jobs').fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM resource_versions').fetchone()[0], 1)
 
     def test_concurrent_resource_registration_reuses_legacy_url_identity(self):
         url = 'https://publisher.example.org/another.pdf'
