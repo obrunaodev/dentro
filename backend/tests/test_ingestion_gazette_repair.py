@@ -445,6 +445,28 @@ class GazetteRepairAssertions:
                              ('cpu_retry_budget_exhausted', ocr['max_attempts'], False))
         self.assertIsNotNone(self.queue.claim(['ingestion_gazette_vision'], lease_seconds=150))
 
+    def test_exhausted_evidence_checkpoint_failure_does_not_advance(self):
+        from app.pdf_text import ExtractionError
+        self.prepare([[]])
+        self.run_turn()
+        with self.repo.connection() as db:
+            db.execute("UPDATE worker_jobs SET attempts=max_attempts-1 WHERE kind='ingestion_layout' AND state='queued'")
+        job = self.queue.claim(['ingestion_layout'], lease_seconds=150)
+        number = job['payload']['gazette_repair']['page']
+        packets = [{'total_pages': 1, 'first_page': number}, {'page': number, 'text': 'sufficient text for the checkpoint'}]
+        program = ''.join('print(' + repr(json.dumps(packet)) + ', flush=True)\n' for packet in packets)
+        def execute(repo, current_job, turn, command):
+            return run_controlled_process(repo, current_job, turn, [sys.executable, '-c', program])
+        with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'DENTRO_DATA_DIR': data}), \
+                patch('app.ingestion_gazette_repair.run_controlled_process', side_effect=execute), \
+                patch('app.ingestion_page_plan.retain_page_batch', side_effect=ExtractionError('physical metadata mismatch')):
+            with self.assertRaises(ExtractionError):
+                reconcile_pdf(self.repo, job)
+        with self.repo.connection() as db:
+            current = db.execute('SELECT kind,state FROM worker_jobs WHERE id=?', (job['id'],)).fetchone()
+            self.assertEqual((current['kind'], current['state']), ('ingestion_layout', 'running'))
+            self.assertIsNone(db.execute("SELECT 1 FROM document_page_versions WHERE stage IN ('layout','ocr')").fetchone())
+
     def test_exhausted_timeout_advances_only_after_confirmed_exit(self):
         from app.worker import process_job
         self.prepare([[]])

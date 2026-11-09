@@ -137,7 +137,7 @@ def repair_gazette_page(repo, job):
         raise
     if not turn['admitted']:
         return Acknowledged('deferred')
-    receipt, disposition = None, 'waiting'
+    receipt, disposition, stage_failure = None, 'waiting', True
     try:
         output = run_controlled_process(repo, job, turn,
             [sys.executable, '-m', 'app.ingestion_cpu', path, stage, str(page), '1'])
@@ -148,6 +148,8 @@ def repair_gazette_page(repo, job):
         batch = _decode_batch(repo, document['sha256'], {'stage': stage, 'first': page, 'count': 1}, output)
         if not batch['pages']:
             raise ExtractionError('Gazette repair made no page progress')
+        # Database and evidence failures must never masquerade as failed extraction.
+        stage_failure = False
         with transaction(repo) as db:
             current_index, current_edition, _ = _repair_context(db, job)
             if current_edition['document'] != edition['document'] or current_index['raw_revision'] != index['raw_revision']:
@@ -183,7 +185,7 @@ def repair_gazette_page(repo, job):
         # A watchdog failure is not evidence that the physical child has exited.
         dependency_failure = str(error).startswith(('CPU stage failed: cpu_dependency_unavailable:',
                                                     'CPU stage failed: cpu_file_or_model_unavailable:'))
-        if receipt is None or receipt.get('confirmed_exit') is not True:
+        if not stage_failure or receipt is None or receipt.get('confirmed_exit') is not True:
             raise
         with transaction(repo) as db:
             current_index, current_edition, _ = _repair_context(db, job)
