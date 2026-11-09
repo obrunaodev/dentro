@@ -18,7 +18,8 @@ DETAIL = re.compile(r'^(?:mais detalhes|detalhes|ver detalhes|ver edital|ver con
 
 def acquire_card_listing(entry, body, policy, result, fetch, deadline, listing_url=None):
     """Propose a generic recipe only when repeated cards and detail scope are evidenced."""
-    url = _origin(body, entry['url'] if listing_url is None else listing_url, entry['url'])
+    requested = entry['url'] if listing_url is None else listing_url
+    url = _origin(body, requested, entry['url'])
     tree = _tree(body)
     walked = list(_walk(tree.root))
     if not any(node.tag in ('h1', 'h2', 'h3', 'h4') and PURPOSE.match(normalized(_text(node))) for node, _ in walked):
@@ -54,7 +55,7 @@ def acquire_card_listing(entry, body, policy, result, fetch, deadline, listing_u
             continue
         if policy['max_pages'] < 2:
             raise ValueError('institution_card_sample_budget_exhausted')
-        result['pages'][-1].update(_transport(body), requested_url=url, url=url)
+        result['pages'][-1].update(_transport(body), requested_url=requested, url=url)
         detail = _fetch_page(regular['url'], entry['url'], policy, result, fetch, deadline)
         selector = _document_scope(walked, cards, detail, regular, entry)
         if selector is None:
@@ -62,7 +63,7 @@ def acquire_card_listing(entry, body, policy, result, fetch, deadline, listing_u
         definition['config']['document'] = {'html_tag': selector['tag'], 'html_class': selector['class']}
         sample = {**result['pages'][-1], 'content_scope': selector,
                   'opening_date_observations': _opening_dates(detail, selector)}
-        return definition, _receipt(url, body, rows, metadata, entry['url']), sample
+        return definition, _receipt(url, body, rows, metadata, requested), sample
     return None
 
 

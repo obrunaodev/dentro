@@ -97,6 +97,29 @@ class InstitutionalCardReaderTest(unittest.TestCase):
         self.assertIsNone(rows[1]['published_at'])
         self.assertEqual(admission_decision({'record': rows[1], 'definition': entry['proposed_definition']})['reason'], 'internship_selection')
 
+    def test_redirected_navigation_retains_requested_and_final_urls(self):
+        root = 'https://example.org/portal'
+        requested = root + '/concursos'
+        final = requested + '/'
+        entry = {**self.entry, 'url': root, 'label': 'Fundação Aurora'}
+        initial = b'<html><main><h1>Instituicao</h1><a href="/portal/concursos">Concursos</a></main></html>'
+        listing = b'''<html><div class="shared-shell"><h1>Concursos publicos</h1><section class="area">
+          <div class="card"><h2 class="case-title">Concurso Publico - Edital 09/2026</h2>
+          <p class="agency-label">Fundacao Aurora</p><a class="aux-file" href="/portal/file.pdf">Anexo</a><a class="open-entry" href="/portal/contest/9">Ver detalhes</a></div>
+          <div class="card"><h2 class="case-title">Processo seletivo Estagio - 08/2026</h2>
+          <p class="agency-label">Fundacao Aurora</p><a class="aux-file" href="/portal/other.pdf">Anexo</a><a class="open-entry" href="/portal/contest/10">Mais detalhes</a></div>
+          </section></div></html>'''
+        redirected = _ResponseBody(listing, {'url': requested, 'final_url': final, 'status': 200})
+        detail = b'<html><div class="shared-shell"><h1>Concurso Publico - Edital 09/2026</h1><p>Fundacao Aurora</p><a href="/portal/opening.pdf">Edital</a></div></html>'
+        result = {'pages': [{'url': root}]}
+        def fetch(url, **kwargs):
+            return {requested: redirected, root + '/contest/9': detail}[url]
+        self.assertTrue(acquire_institution_listing(entry, initial, self.policy, result, fetch), result)
+        receipt = result['listing_receipt']['pages'][0]
+        self.assertEqual(receipt['requested_url'], requested)
+        self.assertEqual(receipt['url'], final)
+        self.assertEqual(receipt['http_evidence']['url'], requested)
+
     def test_archived_listing_preserves_http_charset_evidence(self):
         root = 'https://example.org/portal'
         entry = {**self.entry, 'url': root, 'label': 'Fundação Aurora'}

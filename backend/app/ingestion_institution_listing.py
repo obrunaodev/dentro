@@ -37,7 +37,7 @@ def acquire_institution_listing(entry, body, policy, result, fetch):
             return completed
         url, body, requested = _listing_entry(entry, body, policy, result, fetch, deadline)
         if url != entry['url']:
-            card_reader = acquire_card_listing(entry, body, policy, result, fetch, deadline, listing_url=url)
+            card_reader = acquire_card_listing(entry, body, policy, result, fetch, deadline, listing_url=requested)
             if card_reader is not None:
                 definition, receipt, detail_sample = card_reader
                 completed = _complete(entry, definition, [receipt], result, False, 'institution_card_sample_incomplete')
