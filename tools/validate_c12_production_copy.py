@@ -14,6 +14,7 @@ from tools.replay_c12_cgu_allocation import AllocationReplay
 
 
 TABLES = ('contest_workspaces', 'opportunities', 'registry_sources', 'source_observations', 'worker_jobs')
+COPY_CONNINFO = 'host=127.0.0.1'
 
 
 def _private_snapshot(connection, original_users, expected=None):
@@ -53,13 +54,13 @@ def main():
     if marker.get('page_checksums_verified') is not True:
         raise ValueError('The offline database copy has not passed pg_checksums')
     started = time.monotonic()
-    with psycopg.connect('') as db:
+    with psycopg.connect(COPY_CONNINFO) as db:
         db.execute('SET TRANSACTION READ ONLY')
         original_users, counts, private = _baseline(db)
         before_version = db.execute('SELECT MAX(version) FROM ingestion_schema_versions').fetchone()[0]
-    repo = PostgresRepository('')
-    PostgresRepository('')
-    with psycopg.connect('') as db:
+    repo = PostgresRepository(COPY_CONNINFO)
+    PostgresRepository(COPY_CONNINFO)
+    with psycopg.connect(COPY_CONNINFO) as db:
         db.execute('SET TRANSACTION READ ONLY')
         after_users, after_counts, _ = _baseline(db)
         after_private = _private_snapshot(db, original_users, private)
@@ -80,7 +81,7 @@ def main():
     outcome = unittest.TextTestRunner().run(unittest.TestSuite([AllocationReplay()]))
     if not outcome.wasSuccessful():
         raise ValueError('Production-copy C12 canary failed')
-    with psycopg.connect('') as db:
+    with psycopg.connect(COPY_CONNINFO) as db:
         db.execute('SET TRANSACTION READ ONLY')
         preserved = _private_snapshot(db, original_users, private) == private
         selected = db.execute('SELECT COUNT(*) FROM authorization_allocation_watches').fetchone()[0]

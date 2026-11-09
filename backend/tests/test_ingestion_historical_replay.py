@@ -12,6 +12,12 @@ from tools.replay_projection_clocks import replay_projection_clocks
 
 
 class HistoricalClockBoundaryTest(unittest.TestCase):
+    def test_copy_connection_locator_is_usable_by_cpu_supervisor(self):
+        from app.ingestion_supervisor import ExecutionRepository
+        from tools.validate_c12_production_copy import COPY_CONNINFO
+        locator = {'database_url': COPY_CONNINFO}
+        self.assertEqual(ExecutionRepository(locator).locator, locator)
+
     def test_fixture_source_can_be_added_to_initialized_registry(self):
         from app.repository import LocalRepository
         from app.source_registry import SourceRegistry
