@@ -39,6 +39,10 @@ def advance_evidence(source, cursor, metadata, digest, requested, observations):
     total = metadata.get('total')
     if prior['total'] is not None and total != prior['total']:
         reason = 'publisher_total_changed'
+    # At the publisher's cap, a matching total can still hide truncated results.
+    cap = source['config'].get('pagination', {}).get('result_cap')
+    if cap is not None and rows is not None and rows + metadata['count'] >= cap:
+        reason = reason or 'publisher_result_cap_reached'
     metadata['preceding_rows'] = rows
     dates = [item['published_at'] for item in observations if item.get('published_at') is not None]
     bounds = prior['bounds']
