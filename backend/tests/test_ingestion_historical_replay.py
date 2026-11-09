@@ -18,6 +18,13 @@ class HistoricalClockBoundaryTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'explicit isolated-copy'):
                 main()
 
+    def test_production_validation_requires_page_checksums_as_well_as_manifest(self):
+        from tools.validate_c12_production_copy import main
+        with patch.dict('os.environ', {'DENTRO_C12_ISOLATED_COPY': '1', 'PGHOST': '127.0.0.1'}), \
+             patch.object(Path, 'read_text', return_value='{"physical_backup_verified": true}'):
+            with self.assertRaisesRegex(ValueError, 'has not passed pg_checksums'):
+                main()
+
     def test_knowledge_cannot_precede_the_decision_or_be_naive(self):
         legal = datetime(2026, 11, 6, tzinfo=timezone.utc)
         for knowledge in (datetime(2026, 11, 5, tzinfo=timezone.utc), datetime(2026, 11, 8)):

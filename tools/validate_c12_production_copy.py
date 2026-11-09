@@ -50,6 +50,8 @@ def main():
     marker = json.loads(Path('/validation/verified-copy.json').read_text())
     if marker.get('physical_backup_verified') is not True:
         raise ValueError('The physical database copy has not passed pg_verifybackup')
+    if marker.get('page_checksums_verified') is not True:
+        raise ValueError('The offline database copy has not passed pg_checksums')
     started = time.monotonic()
     with psycopg.connect('') as db:
         db.execute('SET TRANSACTION READ ONLY')
@@ -85,7 +87,8 @@ def main():
     if not preserved:
         raise ValueError('The canary changed original private account data')
     receipt = {'validated_at': datetime.now(timezone.utc).isoformat(), 'database_copy': 'full_physical_snapshot',
-        'physical_backup_verified': True, 'schema_before': before_version, 'schema_after': version,
+        'physical_backup_verified': True, 'page_checksums_verified': True,
+        'schema_before': before_version, 'schema_after': version,
         'migration_idempotent': True, 'baseline_counts': counts, 'original_accounts_preserved': preserved,
         'private_checksums': private, 'copy_only_quarantined_jobs': quarantined,
         'allocation_watches_after_canary': selected, 'canary_passed': True,
