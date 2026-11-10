@@ -217,8 +217,13 @@ def _index_context(db, job, lock_execution=True):
 
 def advance_edition(repo, job, native_reader=None):
     """Checkpoint at most eight native pages and separately bounded acts in one leased turn."""
+    from .page_validation_ingress import prepare_cpu_validation, require_cpu_policy
+    validation_runtime=prepare_cpu_validation()
     with transaction(repo) as db:
         row, payload = _index_context(db, job)
+        if validation_runtime is not None:
+            policy_id=require_cpu_policy(db,payload['document']['sha256'],validation_runtime)
+            validation_runtime={**validation_runtime,'expected_policy':policy_id}
         if row['state'] == 'complete' or payload['cursor'] is None:
             raise ValueError('Edition has no runnable native indexing work')
         policy = payload['processing_policy']
@@ -238,10 +243,10 @@ def advance_edition(repo, job, native_reader=None):
         return _fail_edition(repo, job, type(error).__name__)
     acts = advance_acts(payload['act_cursor'], batch['pages'], payload['definition']['config'].get('act_boundary', {}),
                         at_end=batch['next_page'] is None)
-    return _checkpoint_edition(repo, job, payload, batch, acts)
+    return _checkpoint_edition(repo, job, payload, batch, acts, validation_runtime)
 
 
-def _checkpoint_edition(repo, job, payload, batch, acts):
+def _checkpoint_edition(repo, job, payload, batch, acts, validation_runtime=None):
     with transaction(repo) as db:
         planned, _ = _index_context(db, job, lock_execution=False)
         _lock_act_records(db, planned, payload, acts['acts'])
@@ -252,6 +257,10 @@ def _checkpoint_edition(repo, job, payload, batch, acts):
         if payload['act_cursor']['open'] is not None:
             require_act_pages(db,payload['document']['sha256'],payload['act_cursor']['open'].get('page_evidence',{}))
         retain_native_batch(db, payload['document']['sha256'], batch)
+        if validation_runtime is not None and batch['pages']:
+            from .page_validation_ingress import handoff_cpu_pages
+            handoff_cpu_pages(db,repo,payload['document'],payload,
+                [{'stage':page.get('_page_stage','native'),'page':page} for page in batch['pages']],validation_runtime)
         for page in batch['pages']:
             db.execute('''INSERT INTO gazette_index_pages VALUES (?,?,?)
                 ON CONFLICT(index_id,page) DO UPDATE SET accepted=excluded.accepted''',

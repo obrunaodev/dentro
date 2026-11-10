@@ -17,7 +17,7 @@ def association_repair_batch(repo, sources, limit):
         source = repo._json_field(db, 'c.desired_input', 'source_id')
         sql = '''SELECT c.id,c.desired_input,j.state AS job_state FROM contest_resources c
             LEFT JOIN worker_jobs j ON j.job_key='contest_resource:' || c.id
-            WHERE c.id>? AND c.state IN ('ready','running') AND c.desired_generation>c.applied_generation
+            WHERE c.id>? AND (c.state IN ('ready','running') OR c.state='waiting' AND c.reason='waiting_page_validation') AND c.desired_generation>c.applied_generation
             AND (j.state IS NULL OR j.state IN ('succeeded','cancelled','dead')) AND ''' + source + ' IN (' + ','.join('?' for _ in sources) + ') ORDER BY c.id LIMIT ?'
         rows = db.execute(sql, (cursor, *sources, limit)).fetchall()
         if not rows and cursor:

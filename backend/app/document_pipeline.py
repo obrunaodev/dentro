@@ -49,7 +49,8 @@ def _page_versions(repo, digest, with_policy=False):
     for row in rows:
         check = json.loads(row['validation'])
         if decisions is not None:
-            if decisions.get(row['page'],{'state':'missing'})['state'] in ('missing','unresolved'):
+            if (decisions.get(row['page'],{'state':'missing'})['state']=='missing'
+                    or decisions[row['page']]['state']=='unresolved' and decisions[row['page']]['reason']!='independent_ocr_not_verified'):
                 check = PendingValidation(accepted=False,reason='validation_decision_missing')
             else:
                 check = {**check,'accepted':False}

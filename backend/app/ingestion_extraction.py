@@ -43,6 +43,17 @@ def reconcile_pdf(repo, job):
     if target['document']['media_type'] != 'application/pdf':
         from .ingestion_html import reconcile_html
         return reconcile_html(repo, job)
+    from .page_validation_ingress import prepare_cpu_validation
+    validation_runtime=prepare_cpu_validation()
+    if validation_runtime is not None:
+        from .page_validation_ingress import pin_cpu_policy
+        with repo.connection() as db:
+            validation_runtime=pin_cpu_policy(db,target['document']['sha256'],validation_runtime)
+        from .page_validation_ingress import bootstrap_cpu_validation
+        if bootstrap_cpu_validation(repo,job,target,validation_runtime):
+            return Acknowledged('waiting')
+        with repo.connection() as db:
+            plan=page_plan(db,target['document']['sha256'],semantic_pages(target['context']))
     if plan['stage'] in ('complete', 'waiting'):
         return _cached_completion(repo, job, target['document'], plan)
     if job['kind'] != STAGE_KINDS[plan['stage']]:
@@ -70,10 +81,10 @@ def reconcile_pdf(repo, job):
         batch = _decode_batch(repo, execution['input']['document']['sha256'], plan, output)
         if not batch['pages']:
             raise ExtractionError('CPU turn made no complete page progress: ' + output['receipt']['reason'])
-        result, following = _checkpoint(repo, job, execution, plan, batch)
+        result, following = _checkpoint(repo, job, execution, plan, batch, validation_runtime)
         disposition = ('finished' if following['stage'] == 'complete' else 'waiting'
                        if following['stage'] in ('waiting', 'layout') else 'ready')
-        reason = 'waiting_agent_verification' if following['stage'] == 'waiting' else 'waiting_layout_worker' if following['stage'] == 'layout' else None
+        reason = following.get('reason','waiting_agent_verification') if following['stage'] == 'waiting' else 'waiting_layout_worker' if following['stage'] == 'layout' else None
         return result
     except ExtractionError as error:
         result = fail_association(repo, job, execution['id'], str(error)[:1000])
@@ -168,11 +179,16 @@ def _decode_batch(repo, digest, plan, output):
     return {'total_pages': total, 'pages': validated}
 
 
-def _checkpoint(repo, job, execution, plan, batch):
+def _checkpoint(repo, job, execution, plan, batch, validation_runtime=None):
     digest = execution['input']['document']['sha256']
     with transaction(repo) as db:
         execution_context(db, job, execution['id'])
         retain_page_batch(db, digest, plan['stage'], batch)
+        if validation_runtime is not None:
+            from .page_validation_ingress import association_validation_context, handoff_cpu_pages
+            context=association_validation_context(db,execution['input'])
+            handoff_cpu_pages(db,repo,execution['input']['document'],context,
+                [{'stage':'native' if plan['stage']=='preview' else plan['stage'],'page':page} for page in batch['pages']],validation_runtime)
         following = page_plan(db, digest, semantic_pages(execution['input']['context']))
         if following['stage'] == 'complete':
             result = complete_association(repo, job, execution['id'],

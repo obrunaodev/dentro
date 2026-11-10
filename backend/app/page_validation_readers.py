@@ -13,14 +13,17 @@ class PendingValidation(dict):
     """Mark an extracted candidate that is waiting for its required policy decision."""
 
 
-def lock_document_validation(db, digest, exclusive=False):
+def lock_document_validation(db, digest, exclusive=False, blocking=True):
     """Serialize policy/selection changes against a document reader snapshot."""
     _hash(digest)
-    if type(exclusive) is not bool:
+    if type(exclusive) is not bool or type(blocking) is not bool:
         raise ValueError('Invalid document lock mode')
     if hasattr(db,'raw'):
         key=int.from_bytes(hashlib.sha256(('page-validation-document:'+digest).encode()).digest()[:8],'big',signed=True)
-        if exclusive:
+        if exclusive and not blocking:
+            if not db.execute('SELECT pg_try_advisory_xact_lock(?)',(key,)).fetchone()[0]:
+                raise IngestionContention('Page validation is being updated')
+        elif exclusive:
             db.execute('SELECT pg_advisory_xact_lock(?)',(key,))
         # Source readers may already own evidence rows; waiting would invert the validator's lock order.
         elif not db.execute('SELECT pg_try_advisory_xact_lock_shared(?)',(key,)).fetchone()[0]:

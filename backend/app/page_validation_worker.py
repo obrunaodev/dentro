@@ -102,7 +102,9 @@ def _run_admitted_validation(repo, job, turn, archive_path, expected, snapshot, 
         if not exited or output['receipt']['reason'] != 'finished' or output.get('complete') is not True:
             raise ExtractionError('Validation child did not finish')
         proposal = _decode_proposal(output['output'],stage)
-        if proposal['outcome'] == 'unresolved':
+        # Completed OCR disagreement is page evidence; unavailable OCR remains a dependency wait.
+        if (proposal['outcome']=='unresolved' and proposal['reason']=='independent_ocr_not_verified'
+                and not isinstance(proposal.get('independent_ocr'),dict)):
             with transaction(repo) as db:
                 verify_lease(db, job)
                 db.execute("UPDATE worker_jobs SET state='queued',available_at=?,attempts=attempts-1,lease_token=NULL,lease_until=NULL WHERE id=?", (int(time.time()) + 120, job['id']))

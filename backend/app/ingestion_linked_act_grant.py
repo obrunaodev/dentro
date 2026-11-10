@@ -25,6 +25,13 @@ def _verification(db, context, workspace, document, relation):
     rows = db.execute("""SELECT payload,validation FROM document_page_versions WHERE digest=? AND policy_version=?
         AND stage='layout' ORDER BY page""", (document['sha256'], POLICY_VERSION)).fetchall()
     pages = [{**json.loads(row['payload']), 'validation': json.loads(row['validation'])} for row in rows]
+    from .page_validation_readers import required_policy,selected_pages,resolved_page
+    policy=required_policy(db,document['sha256'])
+    if policy is not None:
+        decisions=selected_pages(db,document['sha256'],policy,1,meta['total_pages'])
+        if len(decisions)!=meta['total_pages'] or any(p['state']!='accepted' or p['stage']!='layout' for p in decisions.values()):
+            return None
+        pages=[resolved_page(decisions[number]) for number in range(1,meta['total_pages']+1)]
     from .ingestion_lead_proof import native_preview_pages
     opening = '\n'.join(page['text'] for page in native_preview_pages(db, lead, context))
     return verify_linked_final_act(document, pages, meta['total_pages'], workspace['notice_id'], names, opening)

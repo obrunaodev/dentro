@@ -139,3 +139,11 @@ CREATE TABLE IF NOT EXISTS page_validation_job_migrations (
  REFERENCES page_validation_requests(id), reason TEXT NOT NULL
 );
 '''
+
+SCHEMA += """
+INSERT INTO ingestion_schema_versions VALUES (54,'public CPU validation ingress') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS page_validation_ingress_gaps (
+ document_sha256 TEXT NOT NULL, page INTEGER NOT NULL, reason TEXT NOT NULL,
+ candidate_id TEXT NOT NULL REFERENCES page_validation_candidates(id), PRIMARY KEY(document_sha256,page)
+);
+"""

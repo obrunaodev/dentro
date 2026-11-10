@@ -176,6 +176,8 @@ def inspect_linked_act_cpu(repo, job):
     from .ingestion_pdf import _page_result, archived_pdf_path
     from .ingestion_page_packets import decode_page_packets
 
+    from .page_validation_ingress import prepare_cpu_validation, handoff_cpu_pages
+    validation_runtime=prepare_cpu_validation()
     context = record_context(repo, job)
     preview = job['payload']['linked_act']
     if preview.get('phase') != 'native':
@@ -194,7 +196,17 @@ def inspect_linked_act_cpu(repo, job):
             cached = 1 <= metadata['total_pages'] <= 8 and [row['page'] for row in pages] == list(range(1, metadata['total_pages'] + 1))
         else:
             cached = False
+    from .page_validation_ingress import pin_cpu_policy
+    with repo.connection() as db:
+        validation_runtime=pin_cpu_policy(db,document['sha256'],validation_runtime)
     if cached:
+        if validation_runtime is not None:
+            with transaction(repo) as db:
+                _require_preview(db,job,context)
+                rows=db.execute("SELECT payload FROM document_page_versions WHERE digest=? AND policy_version=? AND stage='native' ORDER BY page LIMIT 8",
+                    (document['sha256'],POLICY_VERSION)).fetchall()
+                handoff_cpu_pages(db,repo,document,{**context,'_ingestion_fence':job['payload']['_ingestion_fence']},
+                    [{'stage':'native','page':json.loads(row['payload'])} for row in rows],validation_runtime)
         return _handoff_layout(repo, job, context)
     subject_payload = {'source_id': context['source_id'], 'record_key': context['record_key'],
         'revision': context['record_revision'], 'linked_act': identity(preview['proof']), 'sha256': document['sha256']}
@@ -223,6 +235,9 @@ def inspect_linked_act_cpu(repo, job):
         with transaction(repo) as db:
             _require_preview(db, job, context)
             retain_page_batch(db, document['sha256'], 'native', result)
+            if validation_runtime is not None:
+                handoff_cpu_pages(db,repo,document,{**context,'_ingestion_fence':job['payload']['_ingestion_fence']},
+                    [{'stage':'native','page':p} for p in result['pages']],validation_runtime)
         disposition = 'waiting'
         return _handoff_layout(repo, job, context)
     finally:

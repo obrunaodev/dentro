@@ -19,6 +19,10 @@ from app.repository import LocalRepository
 
 class IngestionContractsTest(unittest.TestCase):
     def setUp(self):
+        # Existing contract fixtures exercise the explicit legacy transition independently of ingress tests.
+        legacy=patch.dict(os.environ,{'DENTRO_PAGE_VALIDATION_MODE':'legacy'})
+        legacy.start()
+        self.addCleanup(legacy.stop)
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.repo = self.repository(Path(directory.name) / 'test.sqlite')

@@ -1,4 +1,5 @@
 """Execute leased PostgreSQL jobs in independently restartable worker containers."""
+from .page_validation_ingress import ValidationDependencyUnavailable
 import argparse
 import json
 import os
@@ -203,6 +204,12 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
                  'Extraction made no readable-page progress' if job['kind'] == 'extraction' else 'Collection failed') if failed else None
         queue.finish(job, error)
         return 'retry' if failed else 'succeeded'
+    except ValidationDependencyUnavailable as error:
+        try:
+            queue.defer(job,str(error),delay=120)
+            return 'waiting_validation_dependency'
+        except LeaseLost:
+            return 'lease_lost'
     except IngestionContention as error:
         try:
             queue.defer(job, str(error), delay=1)

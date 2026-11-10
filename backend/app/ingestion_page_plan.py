@@ -41,10 +41,18 @@ def page_plan(db, digest, semantic_pages=()):
                 if 'document_bounds' in decision and decision['document_bounds']['total_pages'] != total:
                     raise ExtractionError('Physical page count conflicts with validated document')
                 pages.setdefault(number,{})[decision['stage']] = True
-                validated.add(number)
-        pending = {number for number in pages if decisions.get(number,{'state':'missing'})['state'] in ('missing','unresolved')}
+                if number not in semantic_pages or decision['stage']!='native':
+                    validated.add(number)
+        # A finished independent check can fail corroboration; another extraction stage may repair it.
+        pending = {number for number in pages if decisions.get(number,{'state':'missing'})['state']=='missing'
+                   or decisions[number]['state']=='unresolved' and decisions[number]['reason']!='independent_ocr_not_verified'}
+        from .page_validation_ingress import pending_page_candidates
+        pending.update(pending_page_candidates(db,digest,policy)-validated)
+        validated.difference_update(pending)
+        for number in pending:
+            pages[number]={stage:False for stage in pages.get(number,{})}
     for stage, limit in (('native', 8), ('layout', 2), ('ocr', 2)):
-        needed = [number for number in range(1, total + 1) if number not in validated and number not in pending and stage not in pages.get(number, {})
+        needed = [number for number in range(1, total + 1) if number not in validated and (number not in pending or stage=='native' and 'native' not in pages.get(number,{})) and stage not in pages.get(number, {})
                   and (stage == 'native' or stage == 'layout' and number in semantic_pages or not any(pages.get(number, {}).values()))]
         if stage == 'layout' and any(number in semantic_pages for number in needed):
             needed = [number for number in needed if number in semantic_pages]

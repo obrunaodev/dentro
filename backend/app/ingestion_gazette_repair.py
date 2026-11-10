@@ -18,6 +18,18 @@ from .pdf_text import ExtractionError
 def schedule_page_repair(db, repo, index, edition):
     """Keep at most one outstanding page repair per edition generation."""
     prefix = 'gazette_repair:' + index['id'] + ':' + str(edition['generation']) + ':'
+    from .page_validation_readers import required_policy
+    if required_policy(db,edition['document']['sha256']) is not None:
+        from .ingestion_page_plan import page_plan
+        plan=page_plan(db,edition['document']['sha256'])
+        if plan['stage'] not in ('layout','ocr'):
+            return
+        payload={'gazette_repair':{'index_id':index['id'],'page':plan['first']},'index_id':index['id'],
+            'source_id':edition['source_id'],'record_key':edition['record_key'],'record_revision':edition['record_revision'],
+            'generation':edition['generation'],'_ingestion_fence':edition['_ingestion_fence']}
+        if db.execute("SELECT 1 FROM worker_jobs WHERE job_key LIKE ? AND state IN ('queued','running') LIMIT 1",(prefix+'%',)).fetchone():
+            return
+        return JobQueue(repo).enqueue('ingestion_'+plan['stage'],prefix+str(plan['first']),payload,transaction=db)
     active = db.execute("SELECT 1 FROM worker_jobs WHERE job_key LIKE ? AND state IN ('queued','running') LIMIT 1",
                         (prefix + '%',)).fetchone()
     if active is not None:
@@ -50,6 +62,12 @@ def schedule_page_repair(db, repo, index, edition):
 
 def schedule_vision_repair(db, repo, index, edition):
     """Bound pending model work separately so CPU repair does not wait for the GPU."""
+    from .page_validation_readers import required_policy
+    if required_policy(db,edition['document']['sha256']) is not None:
+        from .ingestion_page_plan import page_plan
+        plan=page_plan(db,edition['document']['sha256'])
+        if plan['stage']!='waiting' or plan.get('reason')=='waiting_page_validation':
+            return
     prefix = 'gazette_vision:' + index['id'] + ':' + str(edition['generation']) + ':'
     active = db.execute("SELECT 1 FROM worker_jobs WHERE job_key LIKE ? AND state IN ('queued','running') LIMIT 1",
                         (prefix + '%',)).fetchone()
@@ -234,8 +252,12 @@ def _repair_context(db, job):
 
 def repair_gazette_page(repo, job):
     """Run one independently supervised layout or OCR page turn."""
+    from .page_validation_ingress import prepare_cpu_validation, handoff_cpu_pages
+    validation_runtime=prepare_cpu_validation()
     with transaction(repo) as db:
         index, edition, page = _repair_context(db, job)
+        from .page_validation_ingress import pin_cpu_policy
+        validation_runtime=pin_cpu_policy(db,edition['document']['sha256'],validation_runtime)
     stage = 'layout' if job['kind'] == 'ingestion_layout' else 'ocr'
     document = edition['document']
     path = archived_pdf_path(document)
@@ -266,6 +288,11 @@ def repair_gazette_page(repo, job):
                 raise ExtractionError('Gazette repair evidence changed')
             from .ingestion_page_plan import retain_page_batch
             retain_page_batch(db, document['sha256'], stage, batch)
+            if validation_runtime is not None:
+                handoff_cpu_pages(db,repo,document,current_edition,[{'stage':stage,'page':p} for p in batch['pages']],validation_runtime)
+                db.execute("UPDATE worker_jobs SET state='succeeded',last_error='waiting_page_validation',lease_token=NULL,lease_until=NULL WHERE id=?",(job['id'],))
+                disposition='finished'
+                return Acknowledged('waiting_page_validation')
             stored = db.execute('SELECT validation FROM document_page_versions WHERE digest=? AND page=? AND stage=? AND policy_version=?',
                                 (document['sha256'], page, stage, edition['native_policy_version'])).fetchone()
             accepted = json.loads(stored['validation'])['accepted'] is True
@@ -311,6 +338,11 @@ def repair_gazette_page(repo, job):
             failed = {'page': page, 'text': '', 'validation': {'accepted': False, 'stage': stage,
                       'reason': 'cpu_extraction_failed'}}
             retain_page_batch(db, document['sha256'], stage, {'total_pages': metadata['total_pages'], 'pages': [failed]})
+            if validation_runtime is not None:
+                handoff_cpu_pages(db,repo,document,current_edition,[{'stage':stage,'page':failed}],validation_runtime)
+                db.execute("UPDATE worker_jobs SET state='succeeded',last_error='waiting_page_validation',lease_token=NULL,lease_until=NULL WHERE id=?",(job['id'],))
+                disposition='finished'
+                return Acknowledged('waiting_page_validation')
             cached_ocr = db.execute("SELECT validation FROM document_page_versions WHERE digest=? AND page=? AND stage='ocr' AND policy_version=?",
                                     (document['sha256'], page, edition['native_policy_version'])).fetchone() if stage == 'layout' else None
             stored = db.execute('SELECT validation FROM document_page_versions WHERE digest=? AND page=? AND stage=? AND policy_version=?',

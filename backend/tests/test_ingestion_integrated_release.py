@@ -45,7 +45,7 @@ class IntegratedReleaseAssertions:
         self.snapshot = str(Path(self.folder.name) / 'catalog.json')
         environment = patch.dict('os.environ', {'DENTRO_DATA_DIR': self.folder.name,
             'DENTRO_AGENT_ENABLED': '0', 'DENTRO_PROGRESSIVE_EXTRACTION': '0',
-            'DENTRO_INCREMENTAL_CATALOG': '1'})
+            'DENTRO_INCREMENTAL_CATALOG': '1','DENTRO_PAGE_VALIDATION_MODE':'legacy'})
         environment.start()
         self.addCleanup(environment.stop)
         clock = patch('app.ingestion_projection.datetime', FrozenClock)
