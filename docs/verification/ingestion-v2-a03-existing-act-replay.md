@@ -15,3 +15,13 @@ Verification in `dentro-ingestion-v2:test` with isolated PostgreSQL 16 and SQLit
 - The broad prepared-runtime run at `59c9743` returned `Ran 196 tests in 159.581s` / `OK`. A final broad run at `3843bc9` is recorded separately by the coordinator when complete.
 
 Strongest alternative: reset every completed edition's cursor and immediately reindex. Rejected because old grants, snapshots, act identities and concurrent workers could continue to publish stale or misattributed facts.
+
+## Compatible multi-index grouping and independent evidence
+
+The prior prototype refused every second index of the same source/PDF. This change atomically fences a bounded group of at most 32 finished, compatible indexes that share the same source, listing record/revision, reader, immutable document, authority fence and edition date. One resource-wide replay event scans dependent workspaces before all members can restart. Peers with different or unready contexts and larger groups remain deferred; this is not general multi-index support. The empty-index shortcut also checks peer acts and cannot bypass their retraction. A revoked source leaves every group member partial and marks each for requalification.
+
+A real synthetic institution + gazette fixture admits both official sources into one workspace, extracts an independent institution PDF with an IT role, then replays the gazette. The institution identity and IT role remain active after the affected workspace projects. SQLite and PostgreSQL: `Ran 2 tests in 3.638s` / `OK`. This does not prove automatic identity substitution if the stored identity points only at the obsolete gazette act.
+
+The two-index grouped replay and incompatible-peer tests passed on SQLite and PostgreSQL: `Ran 4 tests in 3.521s` / `OK`. The group test subsequently exercised both completed reindexes and passed on both databases (`Ran 2 tests in 2.558s` / `OK`). The empty-index/peer-act bypass regression passed (`Ran 2 tests in 2.422s` / `OK`), as did grouped revocation/reapproval (`Ran 2 tests in 2.556s` / `OK`). A broad initial run of the grouping implementation returned `Ran 122 tests in 118.227s` / `OK`. After the peer-act shortcut change, the replay and repair suite returned `Ran 80 tests in 80.402s` / `OK`; the additional revocation test was run separately as above. All tests used prepared image and isolated PostgreSQL plus SQLite; no live/GPU changes.
+
+A paused source may still hold global snapshot publication pending; do not deploy until a properly scoped snapshot and API guard can protect affected items while allowing unrelated ones through. The grouped replay still needs integration with that guard, an independent concurrency/security review, and actual official-source replay before completion.

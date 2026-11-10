@@ -49,7 +49,10 @@ def start_eligible_replay(repo, index_id):
         from .ingestion_gazette_repair import recovered_edition
         if not recovered_edition(db, repo, before, edition):
             return False
-        if db.execute('SELECT 1 FROM gazette_index_acts WHERE index_id=? LIMIT 1', (index_id,)).fetchone() is None:
+        if db.execute('''SELECT 1 FROM gazette_index_acts act JOIN gazette_indexing peer ON peer.id=act.index_id
+            JOIN gazette_index_lanes lane ON lane.index_id=peer.id
+            WHERE peer.resource_key=? AND peer.raw_revision=? AND lane.source_id=? LIMIT 1''',
+            (before['resource_key'], before['raw_revision'], edition['source_id'])).fetchone() is None:
             return False
     with transaction(repo) as db:
         try:
@@ -80,20 +83,53 @@ def start_eligible_replay(repo, index_id):
             raise RouteChanged('Gazette listing or edition changed before replay')
         if not recovered_edition(db, repo, current, edition):
             return False
-        # An old act locator does not identify its partition; another index could
-        # otherwise continue authorizing the same stale boundary after this fence.
-        duplicate = db.execute('''SELECT 1 FROM gazette_indexing candidate
+        # Old act locators lack a partition ID. Fence all compatible indexes
+        # together, otherwise a peer could still authorize a superseded act.
+        peers = db.execute('''SELECT candidate.* FROM gazette_indexing candidate
             JOIN gazette_index_lanes lane ON lane.index_id=candidate.id
-            WHERE candidate.resource_key=? AND candidate.raw_revision=? AND lane.source_id=? AND candidate.id<>? LIMIT 1''',
-            (before['resource_key'], before['raw_revision'], edition['source_id'], index_id)).fetchone()
-        if duplicate is not None:
+            WHERE candidate.resource_key=? AND candidate.raw_revision=? AND lane.source_id=?
+            ORDER BY candidate.id LIMIT 33''' + (' FOR UPDATE OF candidate' if hasattr(db, 'raw') else ''),
+            (before['resource_key'], before['raw_revision'], edition['source_id'])).fetchall()
+        compatible = len(peers) <= 32 and all(_compatible_peer(repo, db, dict(peer), edition) for peer in peers)
+        if not compatible:
             if edition.get('waiting_reason') != 'gazette_replay_multiple_indexes':
                 edition['waiting_reason'] = 'gazette_replay_multiple_indexes'
                 db.execute('UPDATE gazette_indexing SET payload=? WHERE id=?', (encode(edition), index_id))
             return False
-        if not db.execute('SELECT 1 FROM gazette_index_acts WHERE index_id=? LIMIT 1', (index_id,)).fetchone():
+        if not db.execute('''SELECT 1 FROM gazette_index_acts act JOIN gazette_indexing peer ON peer.id=act.index_id
+            JOIN gazette_index_lanes lane ON lane.index_id=peer.id
+            WHERE peer.resource_key=? AND peer.raw_revision=? AND lane.source_id=? LIMIT 1''',
+            (before['resource_key'], before['raw_revision'], edition['source_id'])).fetchone():
             return False
-        return begin_replay(db, current, edition, fence)
+        members = []
+        for peer in peers:
+            if peer['id'] == index_id:
+                continue
+            old = json.loads(peer['payload'])
+            db.execute('INSERT INTO gazette_index_contexts VALUES (?,?,?) ON CONFLICT DO NOTHING',
+                       (peer['id'], old['generation'], peer['payload']))
+            target = {**old, 'generation': old['generation'] + 1, 'cursor': 1,
+                      'act_cursor': {'open': None}, 'total_pages': None, 'gaps': 0,
+                      'repair_replay_pending': True, 'repair_group_owner': index_id}
+            db.execute("UPDATE gazette_indexing SET payload=?,state='partial' WHERE id=?",
+                       (encode(target), peer['id']))
+            members.append({'id': peer['id'], 'generation': target['generation']})
+        return begin_replay(db, current, {**edition, 'repair_group': members}, fence)
+
+
+def _compatible_peer(repo, db, peer, original):
+    """Require a finished index of the same evidenced listing and edition."""
+    payload = json.loads(peer['payload'])
+    fields = ('source_id', 'registry_id', 'record_key', 'record_revision', 'reader_revision',
+              'document', 'definition', 'edition_date', 'native_policy_version', '_ingestion_fence')
+    if any(payload.get(field) != original.get(field) for field in fields):
+        return False
+    if peer['state'] == 'complete':
+        return payload.get('cursor') is None
+    if peer['state'] != 'partial':
+        return False
+    from .ingestion_gazette_repair import recovered_edition
+    return recovered_edition(db, repo, peer, payload)
 
 def advance_replay(repo, index_id, limit=32):
     """Reproject at most 32 workspaces before making a recovered edition runnable."""
@@ -207,6 +243,17 @@ def _finish(db, index, edition, event, limit):
         LIMIT 1''', (index['id'], event['round'])).fetchone()
     if pending is not None:
         return False
+    # All peer generations were fenced atomically at replay start. Their
+    # previous acts cannot authorize evidence before this shared barrier.
+    peers = edition.get('repair_group', [])
+    if not isinstance(peers, list) or len(peers) > 31:
+        raise ValueError('Invalid gazette replay group')
+    for peer in sorted(peers, key=lambda item: item['id']):
+        row = db.execute('SELECT payload,state FROM gazette_indexing WHERE id=?', (identifier(peer['id']),)).fetchone()
+        payload = json.loads(row['payload']) if row is not None else {}
+        if (row is None or row['state'] != 'partial' or payload.get('repair_group_owner') != index['id']
+                or payload.get('generation') != peer['generation']):
+            raise RouteChanged('Gazette replay group changed during retraction')
     revision = db.execute('SELECT revision FROM catalog_state WHERE id=1').fetchone()[0]
     db.execute("UPDATE gazette_replay_events SET state='complete',required_published_revision=?,updated_at=? WHERE index_id=?",
                (revision, int(time.time()), index['id']))
@@ -214,7 +261,14 @@ def _finish(db, index, edition, event, limit):
         # Retraction is complete, but the old edition must not resume under changed evidence.
         edition['waiting_reason'] = 'gazette_replay_input_changed'
         db.execute("UPDATE gazette_indexing SET payload=?,state='partial' WHERE id=?", (encode(edition), index['id']))
+        for peer in peers:
+            row = db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (peer['id'],)).fetchone()
+            payload = json.loads(row['payload'])
+            payload['waiting_reason'] = 'gazette_replay_input_changed'
+            db.execute("UPDATE gazette_indexing SET payload=? WHERE id=?", (encode(payload), peer['id']))
         return False
+    for peer in peers:
+        db.execute("UPDATE gazette_indexing SET state='ready' WHERE id=?", (peer['id'],))
     db.execute("UPDATE gazette_indexing SET state='ready' WHERE id=? AND payload=?", (index['id'], index['payload']))
     return True
 
