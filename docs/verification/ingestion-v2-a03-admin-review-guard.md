@@ -11,3 +11,15 @@ Prepared runtime with isolated PostgreSQL and SQLite: `python -m unittest test_i
 The snapshot and review suites previously failed at setup because the reference registry was missing. Seeding the existing fixture removes that setup failure; the full 26-test pair then returned `FAILED (failures=1, errors=2)` due three history/profile cases expecting access while registration is not confirmed future/open. Running the exact seeded fixtures against unchanged `0bed821` produced the identical three failures; they remain unresolved and are not asserted to pass. No production registry, GPU, queue or other drafts were changed.
 
 Strongest alternative: guard only existing opportunity IDs. Rejected because administrator reviews can create a new record directly from an affected observation without an existing workspace ID.
+
+## Review fixture follow-up
+
+The three history failures were caused by test data that left registration unconfirmed while requesting an eligible profile analysis. The history-progress, subscription and Unicode-summary cases now use an authorized opportunity; an additional test verifies that a saved opportunity with unconfirmed registration is rejected with HTTP 409. No production eligibility rule changed. The exact prepared-runtime command `PYTHONPATH=backend:backend/tests DENTRO_DOWNLOAD_RESERVE_BYTES=0 python -m unittest test_snapshot test_review_api -q` returned:
+
+```text
+Ran 27 tests in 11.574s
+
+OK
+```
+
+This check ran on SQLite. It tests API functions in a prepared container; it is not a browser or deployment test.
