@@ -37,3 +37,13 @@ OK (skipped=1)
 ```
 
 The skipped case requires the optional dedicated Docling image and models. Broad replay/permission paths, scheduler integration with a new proof-scope lock, starvation under sustained pressure, production lock duration and live deployment remain unverified. The strongest alternative was acquiring the pool before validating records. It was rejected because other source and hierarchy paths must acquire evidence locks before the pool; changing that global order without a full caller migration could introduce different deadlocks.
+
+A subsequent deterministic PostgreSQL two-connection test acquired the actual discovery-record lock first in one transaction and the admission-pool lock first in another, then made each attempt the other's lock in the former deadlock order. The record-first transaction deferred, releasing the record; the pool-first transaction completed:
+
+```text
+Ran 1 test in 1.138s
+
+OK
+```
+
+This reproduces the relevant lock order with actual `require_record_context`, not the full projection and worker pipeline. It complements, rather than replaces, the separate real admission-worker deferral/retry test above.
