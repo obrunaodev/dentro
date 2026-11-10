@@ -27,3 +27,16 @@ CREATE TABLE IF NOT EXISTS page_validation_selections (
         REFERENCES page_validation_decisions(id,candidate_id,document_sha256,page,policy_id)
 );
 '''
+
+SCHEMA += '''
+CREATE TABLE IF NOT EXISTS page_validation_requests (
+ id TEXT PRIMARY KEY, candidate_id TEXT NOT NULL REFERENCES page_validation_candidates(id),
+ policy_id TEXT NOT NULL REFERENCES page_validation_policies(id), snapshot TEXT NOT NULL,
+ generation INTEGER NOT NULL CHECK(generation>0)
+);
+CREATE TABLE IF NOT EXISTS page_validation_outbox (
+ id TEXT PRIMARY KEY, request_id TEXT NOT NULL REFERENCES page_validation_requests(id),
+ generation INTEGER NOT NULL, decision_id TEXT NOT NULL REFERENCES page_validation_decisions(id),
+ UNIQUE(request_id,generation)
+);
+'''
