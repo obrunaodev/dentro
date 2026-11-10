@@ -1,5 +1,6 @@
 """Shared persistent registry and job contracts for PostgreSQL and local test storage."""
 from .ingestion_schema import SCHEMA as INGESTION_SCHEMA
+from .page_validation_schema import UNIT_SCHEMA as PAGE_VALIDATION_UNIT_SCHEMA
 
 SCHEMA = '''
 CREATE TABLE IF NOT EXISTS contest_workspaces (
@@ -165,4 +166,4 @@ CREATE TABLE IF NOT EXISTS discovery_provider_cache (
 );
 '''
 
-SCHEMA += INGESTION_SCHEMA
+SCHEMA += INGESTION_SCHEMA + PAGE_VALIDATION_UNIT_SCHEMA

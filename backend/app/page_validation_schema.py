@@ -58,3 +58,17 @@ CREATE TABLE IF NOT EXISTS page_validation_requirements (
  document_sha256 TEXT PRIMARY KEY, policy_id TEXT NOT NULL REFERENCES page_validation_policies(id)
 );
 '''
+
+# Act bindings depend on ingestion tables; the standalone validation store stays independent.
+UNIT_SCHEMA = '''
+INSERT INTO ingestion_schema_versions VALUES (50,'decision-bound isolated act references') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_unit_validation_refs (
+ association_id TEXT NOT NULL, generation BIGINT NOT NULL, page INTEGER NOT NULL,
+ document_sha256 TEXT NOT NULL, policy_id TEXT NOT NULL, candidate_id TEXT NOT NULL,
+ decision_id TEXT NOT NULL, selection_generation BIGINT NOT NULL,
+ PRIMARY KEY(association_id,generation,page),
+ FOREIGN KEY(association_id,generation,page) REFERENCES ingestion_unit_page_refs(association_id,generation,page),
+ FOREIGN KEY(decision_id,candidate_id,document_sha256,page,policy_id)
+  REFERENCES page_validation_decisions(id,candidate_id,document_sha256,page,policy_id)
+);
+'''

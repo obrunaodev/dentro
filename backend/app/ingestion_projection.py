@@ -177,26 +177,31 @@ def _workspace_facts(repo, workspace, policy_version):
                 context = fact_context(db, dict(row), target)
                 document = immutable_input(db, row['resource_key'], target['semantic_generation'])['document']
                 dependencies = []
+                association_facts = []
                 cursor, cursor_stage = 0, ''
                 while True:
                     batch = db.execute('''SELECT page,stage,payload FROM ingestion_page_facts fact WHERE association_id=? AND generation=?
                         AND policy_version=? AND ''' + contributes + ' AND ' + repo._json_field(db, 'fact.payload', 'fact_context', 'fingerprint') + '''=?
                         AND (page>? OR (page=? AND stage>?)) ORDER BY page,stage LIMIT 8''',
                         (row['id'], row['desired_generation'], policy_version, context['fingerprint'], cursor, cursor, cursor_stage)).fetchall()
+                    from .ingestion_validated_facts import validated_tokens
+                    tokens=validated_tokens(db,repo,row,document,[fact['page'] for fact in batch]) if batch and document['media_type']=='application/pdf' else None
                     for fact in batch:
                         # Stale facts still consume database work and the shared read budget.
                         size += len(fact['payload'].encode())
                         if size > 250000:
                             return [], [], True
                         parsed = json.loads(fact['payload'])
-                        token = continuation_token(db, repo, row, document, fact['page'], fact['stage'])
+                        token = (tokens.get(fact['page'],(None,None))[1] if tokens is not None else
+                                 continuation_token(db, repo, row, document, fact['page'], fact['stage']))
                         if parsed.get('continuation_context', 'none') != token:
                             continue
                         dependencies.append({'page': fact['page'], 'stage': fact['stage'], 'token': token, 'fingerprint': identity(parsed)})
-                        facts.append(parsed)
+                        association_facts.append(parsed)
                     if len(batch) < 8:
                         break
                     cursor, cursor_stage = batch[-1]['page'], batch[-1]['stage']
+                facts.extend(association_facts)
                 inputs.append({**dict(row), 'read_fence': read_fence, 'fact_context': context['fingerprint'],
                     'fact_dependencies': dependencies, 'fact_document': document, 'fact_policy_version': policy_version})
         except RouteChanged:
@@ -249,7 +254,16 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
             require_resource_permission(db, json.loads(row['desired_input']))
             if fact_context(db, row, target)['fingerprint'] != row['fact_context']:
                 raise RouteChanged('Publication context changed before catalog application')
-            for dependency in row['fact_dependencies']:
+            from .ingestion_validated_facts import validated_tokens
+            current_tokens={}
+            validation_mode=False
+            dependencies=row['fact_dependencies']
+            for start in range(0,len(dependencies),8):
+                batch=validated_tokens(db,repo,row,row['fact_document'],[item['page'] for item in dependencies[start:start+8]]) if row['fact_document']['media_type']=='application/pdf' else None
+                if batch is not None:
+                    validation_mode=True
+                    current_tokens.update(batch)
+            for dependency in dependencies:
                 suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
                 fact = db.execute('''SELECT payload FROM ingestion_page_facts WHERE association_id=? AND generation=?
                     AND policy_version=? AND page=? AND stage=?''' + suffix,
@@ -257,7 +271,9 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
                      dependency['page'], dependency['stage'])).fetchone()
                 if fact is None or identity(json.loads(fact['payload'])) != dependency['fingerprint']:
                     raise RouteChanged('Projection page facts changed before catalog application')
-                if continuation_token(db, repo, row, row['fact_document'], dependency['page'], dependency['stage']) != dependency['token']:
+                token=(current_tokens.get(dependency['page'],(None,None))[1] if validation_mode else
+                       continuation_token(db,repo,row,row['fact_document'],dependency['page'],dependency['stage']))
+                if token != dependency['token']:
                     raise RouteChanged('Continued table predecessor changed before catalog application')
         if canonical_workspace(db, workspace) != workspace:
             raise RouteChanged('Projection workspace identity changed')

@@ -3,6 +3,8 @@ import hashlib
 import json
 
 from .document_quality import POLICY_VERSION
+from .page_validation_readers import required_policy, selected_pages, resolved_page
+from .ingestion_unit_validation import unit_validation_rows, validation_refs
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
 from .ingestion_storage import transaction
@@ -23,9 +25,32 @@ def reconcile_isolated_act(repo, job):
             raise ValueError('Isolated act checkpoint is not contiguous')
         end = min(unit['end']['page'], first + 7)
         digest = execution['input']['document']['sha256']
+        validation_policy = required_policy(db,digest)
+        if validation_policy is not None:
+            stale=db.execute('''SELECT 1 FROM ingestion_unit_page_refs r LEFT JOIN ingestion_unit_validation_refs v
+                ON v.association_id=r.association_id AND v.generation=r.generation AND v.page=r.page
+                LEFT JOIN page_validation_selections current ON current.document_sha256=? AND current.page=r.page
+                AND current.policy_id=? WHERE r.association_id=? AND r.generation=? AND
+                (v.decision_id IS NULL OR v.policy_id<>? OR current.decision_id IS NULL OR current.decision_id<>v.decision_id) LIMIT 1''',
+                (digest,validation_policy,job['payload']['association_id'],execution['generation'],validation_policy)).fetchone()
+            if stale is not None:
+                raise ValueError('Stored act validation requires requalification')
         pages = db.execute('''SELECT page,stage,payload,validation FROM document_page_versions page
             WHERE digest=? AND policy_version=? AND stage=''' + unit_stage_expression(unit, 'page') + '''
             AND page>=? AND page<=? ORDER BY page''', (digest, POLICY_VERSION, first, end)).fetchall()
+        if validation_policy is not None:
+            decisions=selected_pages(db,digest,validation_policy,first,end-first+1) if first <= end else {}
+            pages=[]
+            for number,decision in decisions.items():
+                if decision['state'] != 'accepted':
+                    continue
+                page=resolved_page(decision)
+                expected=unit.get('page_evidence',{}).get(str(number))
+                expected_stage=expected['stage'] if expected is not None else unit.get('page_stage','native')
+                if decision['stage'] != expected_stage:
+                    continue
+                pages.append({'page':number,'stage':decision['stage'],'payload':json.dumps(page),
+                    'validation':json.dumps(page['validation']),'decision':decision})
         refs = _references(pages, unit, first, end)
         execution_context(db, job, execution['id'])
         if refs is None:
@@ -35,6 +60,11 @@ def reconcile_isolated_act(repo, job):
             db.execute('INSERT INTO ingestion_unit_page_refs VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING',
                 (job['payload']['association_id'], execution['generation'], ref['page'],
                  ref['first_line'], ref['last_line'], ref['text_sha256']))
+            if 'decision' in ref:
+                decision=ref['decision']
+                db.execute('INSERT INTO ingestion_unit_validation_refs VALUES (?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING',
+                    (job['payload']['association_id'],execution['generation'],ref['page'],digest,decision['policy_id'],
+                     decision['candidate_id'],decision['decision_id'],decision['selection_generation']))
         if end < unit['end']['page']:
             return continue_association(repo, job, execution['id'], 'ingestion_reconcile', connection=db)
         count = unit['end']['page'] - unit['start']['page'] + 1
@@ -111,7 +141,10 @@ def _references(rows, unit, first, end):
         begin, finish = unit['start']['line'] if starts else 1, unit['end']['line'] if ends else len(lines)
         if not 1 <= begin <= finish <= len(lines):
             return None
-        refs.append({'page': row['page'], 'first_line': begin, 'last_line': finish, 'text_sha256': digest})
+        ref={'page': row['page'], 'first_line': begin, 'last_line': finish, 'text_sha256': digest}
+        if isinstance(row,dict) and 'decision' in row:
+            ref['decision']=row['decision']
+        refs.append(ref)
     return refs
 
 
@@ -132,6 +165,15 @@ def isolated_act_pages(db, association_id, generation, digest, first_page=1, lim
     if pinned['document']['sha256'] != digest:
         raise ValueError('Act evidence digest belongs to another resource')
     unit = _unit_locator({**target, 'document': pinned['document']})
+    validation_policy=required_policy(db,digest)
+    if validation_policy is not None:
+        first=max(first_page,unit['start']['page'])
+        numbers=list(range(first,min(first+limit,unit['end']['page']+1)))
+        if not numbers:
+            return []
+        rows=validation_refs(db,association_id,generation,numbers)
+        decisions=selected_pages(db,digest,validation_policy,first,len(numbers))
+        return unit_validation_rows(association_id,generation,digest,rows,decisions)
     rows = db.execute('''SELECT r.*,p.payload,p.validation FROM ingestion_unit_page_refs r JOIN document_page_versions p
         ON p.digest=? AND p.page=r.page AND p.stage=''' + unit_stage_expression(unit, 'p') + ''' AND p.policy_version=?
         WHERE r.association_id=? AND r.generation=? AND r.page>=? ORDER BY r.page LIMIT ?''',

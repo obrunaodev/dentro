@@ -88,7 +88,10 @@ def _refresh_association(repo, association_id, policy_version):
                 or item.get('stage') not in ('native', 'layout', 'ocr', 'vision', 'html')
                 or 'token' not in item or not isinstance(item['token'], (str, type(None))) for item in watched):
             raise ValueError('Invalid retained fact dependency inputs')
-        refreshed = [{**item, 'token': continuation_token(db, repo, current, document, item['page'], item['stage'])} for item in watched]
+        from .ingestion_validated_facts import validated_tokens
+        tokens=validated_tokens(db,repo,current,document,[item['page'] for item in watched]) if watched and document['media_type']=='application/pdf' else None
+        refreshed = [{**item, 'token': (tokens.get(item['page'],(None,None))[1] if tokens is not None else
+                       continuation_token(db,repo,current,document,item['page'],item['stage']))} for item in watched]
         payload['fact_dependencies'] = refreshed if watched else _fact_dependencies(pending)
         job = JobQueue(repo).enqueue('ingestion_facts', key, payload, transaction=db)
         changed = (previous_input.get('fact_policy') != policy_version

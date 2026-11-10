@@ -3,6 +3,8 @@ import hashlib
 import json
 
 from .document_quality import POLICY_VERSION
+from .page_validation_readers import required_policy
+from .ingestion_validated_facts import validated_tokens,validated_pages
 from .ingestion_units import isolated_act_pages
 
 
@@ -40,6 +42,10 @@ def continuation_token(db, repo, association, document, page, stage):
     if stage == 'html':
         from .ingestion_html_facts import html_fact_ranges
         return next((unit['_continuation_context'] for unit in html_fact_ranges(db, association) if unit['page'] == page), None)
+    if required_policy(db,document['sha256']) is not None:
+        tokens=validated_tokens(db,repo,association,document,[page])
+        selected=tokens.get(page)
+        return selected[1] if selected is not None and selected[0]==stage else None
     expression, parameters = continuation_expression(db, repo, association, document, lock=True)
     suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
     accepted = repo._json_field(db, 'page.validation', 'accepted') + " IN ('1','true')"
@@ -63,6 +69,13 @@ def continuation_token(db, repo, association, document, page, stage):
 
 def predecessor_page(db, repo, association, document, page):
     """Read at most one accepted physical predecessor inside this association's owned unit."""
+    if required_policy(db,document['sha256']) is not None:
+        current=validated_tokens(db,repo,association,document,[page['page']]).get(page['page'])
+        if current is None or current != (page['_stage'],page['_continuation_context']):
+            return None
+        rows=[{'page':page['page'],'stage':page['_stage'],'token':page['_continuation_context']}]
+        current=validated_pages(db,repo,association,document,rows)
+        return current[0]['_predecessor'] if current else None
     if page['page'] == 1 or page['_continuation_context'] == 'none' or page['_continuation_context'].endswith(':missing'):
         return None
     accepted = repo._json_field(db, 'validation', 'accepted') + " IN ('1','true')"

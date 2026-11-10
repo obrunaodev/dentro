@@ -5,6 +5,8 @@ import time
 from collectors.banks import normalized
 
 from .document_quality import POLICY_VERSION
+from .page_validation_readers import required_policy
+from .ingestion_validated_facts import pending_validated_pages, validated_tokens
 from .ingestion_events import extract_official_events, extract_html_events
 from .ingestion_continuation_context import continuation_expression, continuation_token, predecessor_page
 from .evidence_text import opening_document
@@ -43,10 +45,11 @@ def extract_page_facts(repo, job):
                     if association['unit_key'] != 'whole' else 1}
         context = fact_context(db, dict(association), target)
         pages = _pending_pages(db, repo, association, document, policy['version'], context['fingerprint'])
-        if association['unit_key'] != 'whole':
+        if association['unit_key'] != 'whole' and required_policy(db,document['sha256']) is None:
             pages = _owned_act_pages(db, association, document, pages)
         for page in pages:
-            page['_predecessor'] = None if page['_stage'] == 'html' else predecessor_page(db, repo, association, document, page)
+            if '_predecessor' not in page:
+                page['_predecessor'] = None if page['_stage'] == 'html' else predecessor_page(db, repo, association, document, page)
         published = context['published_at']
         job['payload'] = {**job['payload'], 'fact_policy': policy['version'], 'fact_context': context['fingerprint'],
                           'fact_dependencies': _fact_dependencies(pages)}
@@ -60,13 +63,16 @@ def _commit_page_facts(repo, job, association, document, policy, context, pages,
     with transaction(repo) as db:
         current, _ = _context(db, job, association['id'])
         latest = fact_context(db, dict(current), json.loads(current['desired_input']))
-        dependencies_changed = any(continuation_token(db, repo, current, document, page['page'], page['_stage'])
+        tokens=validated_tokens(db,repo,current,document,[page['page'] for page in pages]) if pages and document['media_type']=='application/pdf' else None
+        dependencies_changed = any((tokens.get(page['page']) != (page['_stage'],page['_continuation_context'])) for page in pages) if tokens is not None else any(continuation_token(db, repo, current, document, page['page'], page['_stage'])
                                    != page['_continuation_context'] for page in pages)
         if (dependencies_changed or latest != context or current['desired_generation'] != association['desired_generation'] or current['desired_input'] != association['desired_input']
                 or not fact_policy_is_current(db, policy['fingerprint'])):
             return _acknowledge(db, job, current, True, policy['version'])
         for page, result in zip(pages, facts, strict=True):
             result.update(fact_context=context, continuation_context=page['_continuation_context'])
+            if 'decision_id' in page.get('validation',{}):
+                result['page_validation']={key:page['validation'][key] for key in ('candidate_id','decision_id','policy_id')}
             db.execute('''INSERT INTO ingestion_page_facts VALUES (?,?,?,?,?,?) ON CONFLICT(association_id,generation,page,stage,policy_version)
                 DO UPDATE SET payload=excluded.payload''',
                 (association['id'], association['desired_generation'], page['page'], page['_stage'], policy['version'], encode(result)))
@@ -107,6 +113,8 @@ def _pending_pages(db, repo, association, document, policy_version, context_key)
         return pending_html_facts(db, repo, association, policy_version, context_key)
     if document['media_type'] != 'application/pdf':
         return []
+    if required_policy(db,document['sha256']) is not None:
+        return pending_validated_pages(db,repo,association,document,policy_version,context_key)
     accepted = repo._json_field(db, 'page.validation', 'accepted') + " IN ('1','true')"
     better = repo._json_field(db, 'better.validation', 'accepted') + " IN ('1','true')"
     order = "CASE {}.stage WHEN 'layout' THEN 0 WHEN 'native' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END"
@@ -176,6 +184,15 @@ def _page_facts(document, page, reference, states, published, unit, municipaliti
         table = continued_immediate_vacancies(previous, page)
         if table is not None:
             allocation_tables.append({**table, 'source_url': document['url'], 'document_sha256': document['sha256']})
+    if 'decision_id' in page.get('validation',{}):
+        citations={value['page']:value['validation'] for value in [page,*([previous] if previous else [])]}
+        for proofs in [*(items for role in inventory for items in role['evidence'].values()),
+                       *(event['evidence'] for event in events),*(framework['evidence'] for framework in frameworks),
+                       *([table['header'],table['table']] for table in allocation_tables)]:
+            for proof in proofs:
+                validation=citations.get(proof.get('page'))
+                if validation is not None:
+                    proof.update({key:validation[key] for key in ('candidate_id','decision_id','policy_id')})
     scope_roles = [{'id': role['id'], 'title': role['title'], 'evidence': role['evidence']['title']} for role in inventory]
     return {'digest': document['sha256'], 'unit_key': unit, 'roles': roles, 'scope_roles': scope_roles, 'events': events, 'table_issues': table_issues, 'allocation_tables': allocation_tables,
         'opening_notice': page['page'] == document.get('owned_first_page', 1) and opening_document(owned, normalized),

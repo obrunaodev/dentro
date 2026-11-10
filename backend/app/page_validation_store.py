@@ -163,12 +163,7 @@ def _resolved_selection(row):
     return resolved
 
 
-def resolve_pages(db, document_sha256, policy_id, first=1, count=128):
-    """Resolve one bounded page range under the exact requested policy, without extraction."""
-    _hash(document_sha256)
-    _hash(policy_id)
-    if type(first) is not int or first < 1 or type(count) is not int or not 1 <= count <= 128:
-        raise ValueError('Invalid validation page range')
+def _resolve_selected(db, document_sha256, policy_id, predicate, parameters):
     rows = db.execute('''SELECT s.*,d.outcome,d.reason,d.evaluation_key,d.dependencies,d.result,
         c.payload AS candidate_payload,c.stage,c.extractor_revision,c.extractor_config_sha256,
         p.payload AS policy_payload FROM page_validation_selections s
@@ -176,11 +171,30 @@ def resolve_pages(db, document_sha256, policy_id, first=1, count=128):
             AND d.document_sha256=s.document_sha256 AND d.page=s.page AND d.policy_id=s.policy_id
         JOIN page_validation_candidates c ON c.id=s.candidate_id AND c.document_sha256=s.document_sha256 AND c.page=s.page
         JOIN page_validation_policies p ON p.id=s.policy_id
-        WHERE s.document_sha256=? AND s.policy_id=? AND s.page>=? AND s.page<? ORDER BY s.page''',
-        (document_sha256,policy_id,first,first+count)).fetchall()
+        WHERE s.document_sha256=? AND s.policy_id=?''' + predicate + ' ORDER BY s.page',
+        (document_sha256,policy_id,*parameters)).fetchall()
     return {row['page']:_resolved_selection(row) for row in rows}
+
+
+def resolve_pages(db, document_sha256, policy_id, first=1, count=128):
+    """Resolve one bounded page range under the exact requested policy, without extraction."""
+    _hash(document_sha256)
+    _hash(policy_id)
+    if type(first) is not int or first < 1 or type(count) is not int or not 1 <= count <= 128:
+        raise ValueError('Invalid validation page range')
+    return _resolve_selected(db,document_sha256,policy_id,' AND s.page>=? AND s.page<?',(first,first+count))
 
 
 def resolve_page(db, document_sha256, page, policy_id):
     """Resolve an exact current selection without recomputing extraction or validation."""
     return resolve_pages(db,document_sha256,policy_id,page,1).get(page,{'state':'missing'})
+
+
+def resolve_page_set(db, document_sha256, policy_id, pages):
+    """Resolve at most sixteen sparse pages in one identity-checked database query."""
+    _hash(document_sha256)
+    _hash(policy_id)
+    if (not isinstance(pages,(list,tuple)) or not 1 <= len(pages) <= 16
+            or any(type(page) is not int or not 1 <= page <= 10000 for page in pages)):
+        raise ValueError('Invalid sparse page selection')
+    return _resolve_selected(db,document_sha256,policy_id,' AND s.page IN ('+','.join('?' for _ in pages)+')',pages)
