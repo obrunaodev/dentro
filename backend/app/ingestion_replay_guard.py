@@ -15,6 +15,13 @@ def replay_read_lock(repo):
         yield db
 
 
+def replay_review_allowed(db):
+    """Prevent manual review while any replay has unpublished evidence changes."""
+    return db.execute('''SELECT 1 FROM gazette_replay_events event JOIN catalog_state catalog ON catalog.id=1
+        WHERE event.state<>'complete' OR event.required_published_revision IS NULL
+           OR catalog.published_revision<event.required_published_revision LIMIT 1''').fetchone() is None
+
+
 def pending_replay_workspaces(repo, identities, connection=None, paused_only=False):
     """Return requested workspace IDs affected by pending gazette replays."""
     if (not isinstance(identities, (list, tuple, set)) or any(not isinstance(item, str) or not item for item in identities)

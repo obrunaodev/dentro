@@ -28,6 +28,40 @@ class ReplayGuardAssertions:
             self.workspace = row['workspace_id']
             db.execute("INSERT INTO gazette_replay_events VALUES (?,?,1,1,'{}',1,1,'','scanning',NULL,0)", (self.index, self.source))
 
+    def test_manual_review_rejects_pending_replay_before_reading_observation(self):
+        self.setup_event()
+        from app import main
+        from fastapi import Response
+        request = main.ReviewRequest(observation_id=999999, title='Analista de TI', institution='Instituto',
+            jurisdiction='federal', status='authorized', role_status='unconfirmed', regime='unknown',
+            selection_kind='concurso')
+        with patch.object(main, 'REPO', self.repo), patch.object(main, 'admin_user', return_value={'id': 1}):
+            with self.assertRaises(main.HTTPException) as caught:
+                main.review(request, None, Response())
+        self.assertEqual(caught.exception.status_code, 409)
+
+    def test_manual_review_write_rejects_changed_replay_revision(self):
+        from app.domain import Opportunity
+        self.setup_event()
+        with self.repo.connection() as db:
+            db.execute("UPDATE gazette_replay_events SET state='complete',required_published_revision=0")
+            before = db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
+            db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
+        item = Opportunity('unrelated-review', 'Analista TI', 'Instituto', 'federal', 'authorized',
+                           'unconfirmed', 'MG', 'statutory', 'concurso', 'https://publisher.example.org/edital')
+        self.assertFalse(self.repo.put_reviewed_opportunity(item, review_replay_revision=before))
+        self.assertIsNone(self.repo.opportunity(item.id))
+
+    def test_manual_review_write_rejects_current_pending_event(self):
+        from app.domain import Opportunity
+        self.setup_event()
+        with self.repo.connection() as db:
+            revision = db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
+        item = Opportunity('unrelated-review', 'Analista TI', 'Instituto', 'federal', 'authorized',
+                           'unconfirmed', 'MG', 'statutory', 'concurso', 'https://publisher.example.org/edital')
+        self.assertFalse(self.repo.put_reviewed_opportunity(item, review_replay_revision=revision))
+        self.assertIsNone(self.repo.opportunity(item.id))
+
     def test_paused_source_publishes_only_unaffected_raw_snapshot(self):
         from app.domain import Opportunity
         from app.ingestion_hierarchy_invalidation import hierarchy_publication_pending
@@ -243,6 +277,32 @@ class ReplayGuardSQLite(ReplayGuardAssertions, unittest.TestCase):
 class ReplayGuardPostgres(ReplayGuardAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp
     repository = contracts.IngestionPostgresTest.repository
+
+    def test_manual_review_waits_for_replay_start_then_rejects_stale_token(self):
+        from app.domain import Opportunity
+        self.setup_event()
+        with self.repo.connection() as db:
+            db.execute("UPDATE gazette_replay_events SET state='complete',required_published_revision=0")
+            revision = db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
+        item = Opportunity('concurrent-review', 'Analista TI', 'Instituto', 'federal', 'authorized',
+                           'unconfirmed', 'MG', 'statutory', 'concurso', 'https://publisher.example.org/edital')
+        started = Event()
+
+        def submit_review():
+            started.set()
+            return self.repo.put_reviewed_opportunity(item, review_replay_revision=revision)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with self.repo.connection() as db:
+                db.execute('SELECT id FROM catalog_state WHERE id=1 FOR UPDATE').fetchone()
+                future = pool.submit(submit_review)
+                self.assertTrue(started.wait(5))
+                time.sleep(0.15)
+                self.assertFalse(future.done())
+                db.execute("UPDATE gazette_replay_events SET state='scanning',required_published_revision=NULL")
+                db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
+            self.assertFalse(future.result(timeout=5))
+        self.assertIsNone(self.repo.opportunity(item.id))
 
     def test_merge_waits_for_snapshot_and_forces_remasking(self):
         from app.domain import Opportunity
