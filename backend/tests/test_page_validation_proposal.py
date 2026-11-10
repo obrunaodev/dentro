@@ -1,0 +1,95 @@
+import hashlib
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from app.document_stages import _verified_vision_page
+from app.pdf_text import native_pdf_page
+from app.page_validation_proposal import propose_vision_validation
+from test_positional_url_evidence import PREFIX, SUFFIX, sample_pdf
+
+
+class VisionProposalTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.path = str(Path(self.folder.name) / 'sample.pdf')
+        sample_pdf(self.path)
+        self.digest = hashlib.sha256(Path(self.path).read_bytes()).hexdigest()
+        self.native = native_pdf_page(self.path, 1)
+        text = self.native['text'].replace(PREFIX + '\n' + SUFFIX, PREFIX + SUFFIX)
+        self.candidate = {'page': 1, 'text': text, 'model': 'fixture', 'uncertain': False,
+                          'independent_verification': True, 'verification': {'accepted': True}}
+
+    def propose(self, candidate=None, native=None, digest=None, ocr=None):
+        text = self.candidate['text'] if ocr is None else ocr
+        with patch('app.document_stages.recognize_page', return_value={'text': text, 'confidence': 98}):
+            return propose_vision_validation(self.path, digest or self.digest, candidate or self.candidate, native or self.native)
+
+    def test_url_proof_is_proposal_after_independent_ocr(self):
+        result = self.propose()
+        self.assertEqual((result['outcome'], result['reason']), ('accepted', 'url_continuation_verified'))
+        self.assertEqual(result['url_continuation_proof']['digest'], self.digest)
+        self.assertEqual(result['url_continuation_proof']['page'], 1)
+
+    def test_claimed_independence_without_ocr_fails(self):
+        with patch('app.document_stages.recognize_page', return_value=None):
+            result = propose_vision_validation(self.path, self.digest, self.candidate, self.native)
+        self.assertEqual(result['outcome'], 'unresolved')
+        self.assertEqual(result['reason'], 'independent_ocr_not_verified')
+
+    def test_no_exception_for_changed_numbers_or_native(self):
+        for text in (self.candidate['text'].replace('5000.00', '5000.01'),
+                     self.candidate['text'].replace('10/11/2026', ''),
+                     self.candidate['text'].replace(SUFFIX, '25.1.123_2.pdf')):
+            with self.subTest(text=text):
+                self.assertNotEqual(self.propose(candidate={**self.candidate, 'text': text})['outcome'], 'accepted')
+        self.assertEqual(self.propose(native={**self.native, 'text': 'tampered native'})['reason'], 'native_evidence_changed')
+        with self.assertRaises(ValueError):
+            self.propose(digest='0' * 64)
+
+    def test_normal_success_is_not_labelled_positional(self):
+        candidate = {**self.candidate, 'text': self.native['text']}
+        result = self.propose(candidate=candidate, ocr=candidate['text'])
+        self.assertEqual(result['outcome'], 'accepted')
+        self.assertEqual(result['reason'], 'automatic_quality_checks_passed')
+        self.assertNotIn('url_continuation_proof', result)
+
+    def test_missing_duplicate_occurrence_is_not_accepted(self):
+        sample_pdf(self.path, extra='Other separate value 2025')
+        self.digest = hashlib.sha256(Path(self.path).read_bytes()).hexdigest()
+        self.native = native_pdf_page(self.path, 1)
+        text = self.native['text'].replace('Other separate value 2025', 'Other separate value')
+        result = self.propose(candidate={**self.candidate, 'text': text}, ocr=text)
+        self.assertEqual(result['outcome'], 'rejected')
+        self.assertEqual(result['reason'], 'numeric_occurrence_missing')
+
+    def test_input_proof_does_not_authorize(self):
+        candidate = {**self.candidate, 'text': self.candidate['text'].replace('5000.00', ''),
+                     'url_continuation_proof': {'digest': self.digest, 'page': 1}}
+        self.assertNotEqual(self.propose(candidate=candidate)['outcome'], 'accepted')
+
+
+@unittest.skipUnless(os.environ.get('DENTRO_OFFICIAL_PAGE65_PDF') and os.environ.get('DENTRO_OFFICIAL_PAGE65_RESPONSE'),
+                     'Private official page 65 evidence not supplied')
+class OfficialVisionProposalTest(unittest.TestCase):
+    def test_original_page_with_fresh_ocr(self):
+        path = os.environ['DENTRO_OFFICIAL_PAGE65_PDF']
+        digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        self.assertEqual(digest, '69b8aa8bf22702137bc85f9451b8b0422a1a757f06618d2726dcbbdb01a56936')
+        with open(os.environ['DENTRO_OFFICIAL_PAGE65_RESPONSE'], encoding='utf-8') as source:
+            candidate = json.load(source)['page']
+        self.assertEqual(candidate['page'], 65)
+        self.assertEqual(hashlib.sha256(candidate['text'].encode()).hexdigest(),
+                         'd579106d4090aee3d8eb53a42a75d7d1f89a93d7882c36271119f2728843a86e')
+        result = propose_vision_validation(path, digest, candidate, native_pdf_page(path, 65))
+        self.assertEqual((result['outcome'], result['reason']), ('accepted', 'url_continuation_verified'))
+        self.assertEqual((result['url_continuation_proof']['digest'], result['url_continuation_proof']['page']),
+                         (digest, 65))
+
+
+if __name__ == '__main__':
+    unittest.main()
