@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS page_validation_selections (
 '''
 
 SCHEMA += '''
+INSERT INTO ingestion_schema_versions VALUES (48,'fenced queued page validation') ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS page_validation_requests (
  id TEXT PRIMARY KEY, candidate_id TEXT NOT NULL REFERENCES page_validation_candidates(id),
  policy_id TEXT NOT NULL REFERENCES page_validation_policies(id), snapshot TEXT NOT NULL,
@@ -38,5 +39,15 @@ CREATE TABLE IF NOT EXISTS page_validation_outbox (
  id TEXT PRIMARY KEY, request_id TEXT NOT NULL REFERENCES page_validation_requests(id),
  generation INTEGER NOT NULL, decision_id TEXT NOT NULL REFERENCES page_validation_decisions(id),
  UNIQUE(request_id,generation)
+);
+'''
+
+SCHEMA += '''
+CREATE TABLE IF NOT EXISTS page_validation_targets (
+ slot TEXT PRIMARY KEY, request_id TEXT NOT NULL REFERENCES page_validation_requests(id), generation BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS page_validation_evidence (
+ id TEXT PRIMARY KEY, document_sha256 TEXT NOT NULL, page INTEGER NOT NULL, kind TEXT NOT NULL,
+ payload TEXT NOT NULL
 );
 '''

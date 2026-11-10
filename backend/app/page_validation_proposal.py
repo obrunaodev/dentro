@@ -21,7 +21,7 @@ def collect_vision_evidence(path, digest, candidate, native):
         if native_pdf_page(pinned, candidate['page'])['text'] != native['text']:
             return {'native_matches': False}
         content = {'text': candidate['text'], 'uncertain': candidate['uncertain']}
-        checked = _verified_vision_page(pinned, candidate['page'], content, candidate['model'])
+        checked = _verified_vision_page(pinned, candidate['page'], content, candidate['model'], retain_evidence=True)
         evidence = {'native_matches': True, 'checked': checked, 'native': native}
         if checked['independent_verification'] and page_quality(checked, 'vision', native)['reason'] == 'numeric_evidence_missing':
             checked, proof_check = quality_with_url_proof(pinned, digest, checked, native)
@@ -56,4 +56,8 @@ def assess_vision_evidence(evidence):
 
 def propose_vision_validation(path, digest, candidate, native):
     """Collect and assess evidence; the result is a proposal and does not grant acceptance."""
-    return assess_vision_evidence(collect_vision_evidence(path, digest, candidate, native))
+    evidence = collect_vision_evidence(path, digest, candidate, native)
+    proposal = assess_vision_evidence(evidence)
+    if 'checked' in evidence:
+        proposal['independent_ocr'] = evidence['checked']['independent_ocr']
+    return proposal

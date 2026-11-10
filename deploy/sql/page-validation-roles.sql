@@ -1,10 +1,24 @@
--- Run as the migration owner; runtime login membership is assigned separately.
-DO $$ BEGIN
+-- Execute as the migration owner in the application schema.
+DO $$
+DECLARE target_schema TEXT := current_schema();
+BEGIN
  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='dentro_page_validator') THEN
   CREATE ROLE dentro_page_validator NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
  END IF;
+ IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='dentro_application') THEN
+  CREATE ROLE dentro_application NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+ END IF;
+ EXECUTE format('GRANT USAGE ON SCHEMA %I TO dentro_page_validator,dentro_application',target_schema);
+ EXECUTE format('GRANT USAGE,SELECT ON ALL SEQUENCES IN SCHEMA %I TO dentro_application',target_schema);
+ EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO dentro_page_validator,dentro_application',target_schema);
+ EXECUTE format('GRANT INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA %I TO dentro_application',target_schema);
 END $$;
-REVOKE ALL ON page_validation_decisions, page_validation_selections FROM PUBLIC;
-GRANT SELECT, INSERT ON page_validation_decisions TO dentro_page_validator;
-GRANT SELECT, INSERT, UPDATE ON page_validation_selections TO dentro_page_validator;
--- Runtime API logins must not own these tables or inherit the migration-owner role.
+REVOKE ALL ON page_validation_decisions,page_validation_selections,page_validation_evidence,page_validation_outbox FROM PUBLIC;
+REVOKE INSERT,UPDATE,DELETE,TRUNCATE ON page_validation_decisions,page_validation_selections,
+ page_validation_evidence,page_validation_outbox FROM dentro_application;
+REVOKE UPDATE,DELETE,TRUNCATE ON page_validation_candidates,page_validation_policies FROM dentro_application;
+GRANT SELECT,INSERT ON page_validation_decisions,page_validation_evidence,page_validation_outbox TO dentro_page_validator;
+GRANT SELECT,INSERT,UPDATE ON page_validation_selections TO dentro_page_validator;
+GRANT INSERT,UPDATE ON worker_jobs,ingestion_subjects,processing_turns,ingestion_turn_inputs TO dentro_page_validator;
+GRANT UPDATE ON ingestion_dispatch_state,page_validation_requests,page_validation_targets TO dentro_page_validator;
+GRANT UPDATE(updated_at) ON discovery_records TO dentro_page_validator;

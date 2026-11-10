@@ -168,7 +168,7 @@ def _vision_payload(path, number, part=0, parts=1):
              'images': [base64.b64encode(body).decode('ascii')]}]}
 
 
-def _verified_vision_page(path, number, content, model):
+def _verified_vision_page(path, number, content, model, *, retain_evidence=False):
     independent = recognize_page(path, number, _bounded_output)
     verification = {'accepted': False, 'reason': 'independent_ocr_unavailable'}
     if not content['uncertain'] and independent is not None:
@@ -176,9 +176,12 @@ def _verified_vision_page(path, number, content, model):
         if verification['sufficient_words'] and verification['missing_numbers']:
             proof = confirm_numeric_regions(path, number, verification['missing_numbers'], _bounded_output)
             verification = {**vision_verification(content['text'], independent, proof['confirmed']), 'numeric_regions': proof}
-    return {'page': number, 'text': content['text'], 'extraction_method': 'vision',
+    page = {'page': number, 'text': content['text'], 'extraction_method': 'vision',
             'model': model, 'uncertain': content['uncertain'], 'verification_version': VERIFICATION_VERSION,
             'independent_verification': verification['accepted'], 'verification': verification}
+    if retain_evidence:
+        page['independent_ocr'] = None if independent is None else {key: independent[key] for key in ('text', 'confidence')}
+    return page
 
 
 def vision_stage(path, number, parts=1):
