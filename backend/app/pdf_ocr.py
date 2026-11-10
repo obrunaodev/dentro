@@ -146,15 +146,16 @@ def _focused_words(output, focus):
     try:
         rows = csv.DictReader(io.StringIO(output.decode('utf-8')), delimiter='\t', quoting=csv.QUOTE_NONE)
         for row in rows:
-            if row.get('level') != '5' or not row.get('text', '').strip():
+            text = row.get('text')
+            if row.get('level') != '5' or not isinstance(text, str) or not text.strip():
                 continue
             left, top, w, h = (int(row[key]) for key in ('left', 'top', 'width', 'height'))
             confidence = float(row['conf'])
-            if w <= 0 or h <= 0 or not math.isfinite(confidence) or not 0 <= confidence <= 100:
+            if min(left, top) < 0 or w <= 0 or h <= 0 or not math.isfinite(confidence) or not 0 <= confidence <= 100:
                 continue
             overlap = max(0, min(x + width, left + w) - max(x, left)) * max(0, min(y + height, top + h) - max(y, top))
             if overlap / (w * h) >= .75:
-                words.append({'text': row['text'].strip(), 'confidence': round(confidence, 2)})
+                words.append({'text': text.strip(), 'confidence': round(confidence, 2)})
     except (csv.Error, UnicodeError, ValueError, TypeError, KeyError) as error:
         raise ValueError('Malformed contextual OCR word data') from error
     return words
