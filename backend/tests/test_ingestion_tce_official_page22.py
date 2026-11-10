@@ -10,6 +10,7 @@ import unittest
 
 from app.document_quality import page_quality
 from app.ingestion_acts import advance_acts
+from app.ingestion_admission import admission_decision
 from app.ingestion_events import extract_official_events
 from app.notice_details import notice_identifier
 
@@ -52,6 +53,11 @@ class OfficialTcePageTest(unittest.TestCase):
         self.assertNotIn('Além Paraíba', opening['excerpt'])
         self.assertEqual(opening['page_evidence']['22']['stage'], 'ocr')
         self.assertTrue(all(not act['boundary_confirmed'] for act in result['acts']))
+        provisional = {'record_type': 'contest_candidate', 'title': opening['title'], 'excerpt': opening['excerpt'],
+                       'unit_locator': {'start': opening['start']}, 'boundary_evidence': {'confirmed': False}}
+        decision = admission_decision({'record': provisional, 'definition': {'config': {}},
+                                       'publisher': {'kind': 'gazette', 'authority_evidence': {}}})
+        self.assertEqual(decision, {'action': 'inspect', 'reason': 'act_boundary_unconfirmed'})
         # One page alone cannot establish the end of a 40-page act or complete edition coverage.
         self.assertIsNotNone(result['cursor']['open'])
 
