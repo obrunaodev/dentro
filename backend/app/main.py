@@ -579,8 +579,11 @@ def chat(body: ChatRequest, request: Request):
         raise HTTPException(503, 'Assistente pausado. O sistema está processando documentos somente com CPU.')
     if body.opportunity_id and body.workspace_id:
         raise HTTPException(422, 'Selecione apenas um concurso para a conversa.')
+    replay_revision = None
     if body.opportunity_id or body.workspace_id:
-        require_replay_current(body.opportunity_id or body.workspace_id)
+        with replay_read_lock(REPO) as db:
+            require_replay_current(body.opportunity_id or body.workspace_id, db)
+            replay_revision = db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
     published_workspace = None
     if body.opportunity_id:
         canonical = REPO.canonical_opportunity_id(body.opportunity_id)
@@ -695,6 +698,9 @@ def chat(body: ChatRequest, request: Request):
         if body.opportunity_id or body.workspace_id:
             with replay_read_lock(REPO) as db:
                 require_replay_current(body.opportunity_id or body.workspace_id, db)
+                current_revision = db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
+                if current_revision != replay_revision:
+                    raise HTTPException(409, 'As evidências mudaram durante a resposta. Tente novamente.')
                 if published_workspace is not None:
                     current_catalog = next(iter(catalog_items(REPO, published_workspace['id'])), None)
                     if current_catalog != published_workspace:
