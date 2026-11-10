@@ -47,3 +47,11 @@ OK
 ```
 
 This reproduces the relevant lock order with actual `require_record_context`, not the full projection and worker pipeline. It complements, rather than replaces, the separate real admission-worker deferral/retry test above.
+
+An additional PostgreSQL worker integration check held the pool while an actual queued `ingestion_merge` job executed. The worker deferred without spending an attempt, then successfully merged the same work after the holder released the pool:
+
+```text
+Ran 1 test in 1.212s
+
+OK
+```
