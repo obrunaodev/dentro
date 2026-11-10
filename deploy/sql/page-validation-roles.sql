@@ -28,3 +28,6 @@ GRANT INSERT ON ingestion_pdf_metadata TO dentro_page_validator;
 GRANT UPDATE ON catalog_state,ingestion_hierarchy_publication_state TO dentro_page_validator;
 
 GRANT INSERT ON page_validation_deliveries TO dentro_page_validator;
+
+-- Legacy evidence remains audit history and cannot authorize current selections.
+REVOKE UPDATE,DELETE,TRUNCATE ON page_validation_legacy_pages,page_validation_job_migrations FROM dentro_application;

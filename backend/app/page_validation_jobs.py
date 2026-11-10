@@ -16,27 +16,35 @@ def enqueue_validation(repo, candidate_id, policy_id, snapshot, fence, source_id
     if not isinstance(snapshot, dict) or not isinstance(fence, dict) or not isinstance(source_id, str):
         raise ValueError('Invalid validation request')
     validate_request_snapshot(snapshot)
-    key = identity({'candidate': candidate_id, 'policy': policy_id, 'snapshot': snapshot, 'source': source_id, 'fence': fence})
     with transaction(repo) as db:
-        payload = {'request_id': key, 'source_id': source_id, '_ingestion_fence': fence}
-        guard_routes(db, 'ingestion_validation', payload)
-        lock_document_validation(db,snapshot['document']['sha256'],exclusive=True)
-        if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', ('page-validation:' + key,)).fetchone() is not None:
-            return key
-        pinned = validation_inputs(db, candidate_id, policy_id, snapshot, source_id)
-        encoded = json.dumps({'input': snapshot, 'pinned': pinned}, sort_keys=True, allow_nan=False)
-        db.execute('INSERT INTO page_validation_requests VALUES (?,?,?,?,1) ON CONFLICT DO NOTHING',
-                   (key, candidate_id, policy_id, encoded))
-        db.execute('''INSERT INTO page_validation_requirements VALUES (?,?) ON CONFLICT(document_sha256)
-            DO UPDATE SET policy_id=excluded.policy_id''', (snapshot['document']['sha256'],policy_id))
-        slot = identity({'digest': pinned['candidates'][0]['document_sha256'], 'page': pinned['candidates'][0]['page'], 'source': source_id})
-        db.execute('''INSERT INTO page_validation_targets VALUES (?,?,1) ON CONFLICT(slot) DO UPDATE
-            SET request_id=excluded.request_id,generation=page_validation_targets.generation+1
-            WHERE page_validation_targets.request_id<>excluded.request_id''', (slot, key))
-        db.execute('UPDATE catalog_state SET revision=revision+1 WHERE id=1')
-        db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
-        if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', ('page-validation:' + key,)).fetchone() is None:
-            JobQueue(repo).enqueue('ingestion_validation', 'page-validation:' + key, payload, transaction=db)
+        return enqueue_validation_in_transaction(db, repo, candidate_id, policy_id, snapshot, fence, source_id)
+
+
+def enqueue_validation_in_transaction(db, repo, candidate_id, policy_id, snapshot, fence, source_id):
+    """Queue a validated request inside the caller's atomic migration transaction."""
+    if not isinstance(snapshot, dict) or not isinstance(fence, dict) or not isinstance(source_id, str):
+        raise ValueError('Invalid validation request')
+    validate_request_snapshot(snapshot)
+    key = identity({'candidate': candidate_id, 'policy': policy_id, 'snapshot': snapshot, 'source': source_id, 'fence': fence})
+    payload = {'request_id': key, 'source_id': source_id, '_ingestion_fence': fence}
+    guard_routes(db, 'ingestion_validation', payload)
+    lock_document_validation(db,snapshot['document']['sha256'],exclusive=True)
+    if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', ('page-validation:' + key,)).fetchone() is not None:
+        return key
+    pinned = validation_inputs(db, candidate_id, policy_id, snapshot, source_id)
+    encoded = json.dumps({'input': snapshot, 'pinned': pinned}, sort_keys=True, allow_nan=False)
+    db.execute('INSERT INTO page_validation_requests VALUES (?,?,?,?,1) ON CONFLICT DO NOTHING',
+               (key, candidate_id, policy_id, encoded))
+    db.execute('''INSERT INTO page_validation_requirements VALUES (?,?) ON CONFLICT(document_sha256)
+        DO UPDATE SET policy_id=excluded.policy_id''', (snapshot['document']['sha256'],policy_id))
+    slot = identity({'digest': pinned['candidates'][0]['document_sha256'], 'page': pinned['candidates'][0]['page'], 'source': source_id})
+    db.execute('''INSERT INTO page_validation_targets VALUES (?,?,1) ON CONFLICT(slot) DO UPDATE
+        SET request_id=excluded.request_id,generation=page_validation_targets.generation+1
+        WHERE page_validation_targets.request_id<>excluded.request_id''', (slot, key))
+    db.execute('UPDATE catalog_state SET revision=revision+1 WHERE id=1')
+    db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
+    if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', ('page-validation:' + key,)).fetchone() is None:
+        JobQueue(repo).enqueue('ingestion_validation', 'page-validation:' + key, payload, transaction=db)
     return key
 
 

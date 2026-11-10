@@ -146,6 +146,13 @@ class ValidationPostgresCommitTest(ValidationCommitTest):
                 with self.subTest(table=table), self.assertRaises(psycopg.errors.InsufficientPrivilege):
                     db.execute('INSERT INTO '+table+' SELECT * FROM '+table)
 
+    def test_application_cannot_rewrite_legacy_migration_history(self):
+        import psycopg
+        with psycopg.connect(self.application_url,autocommit=True) as db:
+            for table in ('page_validation_legacy_pages','page_validation_job_migrations'):
+                with self.subTest(table=table), self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                    db.execute('DELETE FROM '+table+' WHERE 1=0')
+
     def test_policy_tampering_prevents_commit(self):
         import psycopg
         with psycopg.connect(self.owner_url, autocommit=True) as db:

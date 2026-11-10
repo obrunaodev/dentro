@@ -59,6 +59,16 @@ CREATE TABLE IF NOT EXISTS page_validation_requirements (
 );
 '''
 
+SCHEMA += '''
+INSERT INTO ingestion_schema_versions VALUES (53,'retained legacy validation migration') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS page_validation_legacy_pages (
+ id TEXT PRIMARY KEY, document_sha256 TEXT NOT NULL, page INTEGER NOT NULL, stage TEXT NOT NULL,
+ extraction_policy INTEGER NOT NULL, legacy_policy_id TEXT NOT NULL REFERENCES page_validation_policies(id),
+ payload TEXT NOT NULL, validation TEXT NOT NULL, reason TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS page_validation_legacy_document ON page_validation_legacy_pages(document_sha256,page);
+'''
+
 # Act bindings depend on ingestion tables; the standalone validation store stays independent.
 UNIT_SCHEMA = '''
 INSERT INTO ingestion_schema_versions VALUES (50,'decision-bound isolated act references') ON CONFLICT DO NOTHING;
@@ -122,3 +132,10 @@ CREATE INDEX IF NOT EXISTS page_validation_delivery_due ON page_validation_deliv
 CREATE INDEX IF NOT EXISTS page_validation_target_workspace ON page_validation_projection_targets(workspace_id,target_generation,required_published_revision);
 CREATE INDEX IF NOT EXISTS page_validation_fact_due ON page_validation_fact_targets(retry_after,updated_at,association_id);
 """
+
+UNIT_SCHEMA += '''
+CREATE TABLE IF NOT EXISTS page_validation_job_migrations (
+ old_job_id TEXT PRIMARY KEY REFERENCES worker_jobs(id), replacement_request_id TEXT NOT NULL
+ REFERENCES page_validation_requests(id), reason TEXT NOT NULL
+);
+'''
