@@ -51,7 +51,7 @@ Provide the original public PDF as a read-only bind mount and use the existing i
 
 ```sh
 docker run --rm --cpus=2 --memory=4g \
-  -v /private/tmp/dentro-a03-full-edition:/work:ro \
+  -v "$(pwd)":/work:ro \
   -v /tmp/dentro-tce-20250909.pdf:/sample.pdf:ro \
   -v dentro-ingestion-v2-models:/models:ro -w /work \
   -e PYTHONPATH=backend:backend/tests -e DOCLING_ARTIFACTS_PATH=/models \
