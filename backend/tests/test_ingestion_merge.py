@@ -255,6 +255,47 @@ class OfficialPermissionMergeTest(unittest.TestCase):
 class OfficialPermissionMergePostgresTest(OfficialPermissionMergeTest):
     repository = contracts.IngestionPostgresTest.repository
 
+    def test_busy_merge_worker_defers_and_retries_without_losing_work(self):
+        from concurrent.futures import TimeoutError
+        from app.ingestion_routes import capture_routes
+        from app.ingestion_storage import transaction
+        from app.worker import process_job
+
+        self.prepare()
+        record, _ = self.downloaded_record()
+        original = self.workspace(record)
+        with transaction(self.repo) as db:
+            db.execute('INSERT INTO contest_workspaces(id,identity_key,payload,updated_at) VALUES (?,?,?,?)',
+                       ('canonical', 'edition:merge-worker-fixture', original['payload'], 0))
+            fence = capture_routes(db, ['shared-resources', 'source:' + self.source], 'v2')
+            payload = {'source_id': self.source, 'alias_id': original['id'], 'canonical_id': 'canonical',
+                       'proof': {'method': 'confirmed institution and notice', 'citations': [{'source_url': record['url']}]},
+                       '_ingestion_fence': fence}
+            self.queue.enqueue('ingestion_merge', 'merge:contention-fixture', payload, transaction=db)
+        job = self.queue.claim(['ingestion_merge'])
+        timed_out = False
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with transaction(self.repo) as db:
+                lock_admission_pool(db)
+                running = pool.submit(process_job, self.repo, self.queue, job, '/unused/catalog.json')
+                try:
+                    outcome = running.result(timeout=3)
+                except TimeoutError:
+                    timed_out = True
+            if timed_out:
+                running.result(timeout=10)
+        self.assertFalse(timed_out, 'Merge waited on the pool while holding source locks')
+        self.assertEqual(outcome, 'deferred')
+        queued = self.queue.get('merge:contention-fixture')
+        self.assertEqual((queued['state'], queued['attempts']), ('queued', 0))
+        with self.repo.connection() as db:
+            db.execute('UPDATE worker_jobs SET available_at=0 WHERE id=?', (job['id'],))
+        retried = self.queue.claim(['ingestion_merge'])
+        self.assertEqual(process_job(self.repo, self.queue, retried, '/unused/catalog.json'), 'merged')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT canonical_id FROM contest_workspaces WHERE id=?',
+                                        (original['id'],)).fetchone()[0], 'canonical')
+
     def test_authority_revision_locks_workspace_before_projection(self):
         self.prepare()
         record, _ = self.downloaded_record()
