@@ -246,7 +246,42 @@ class GazetteReplayAssertions:
             root = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()[0])
             peer = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (other,)).fetchone()[0])
             self.assertEqual((root['generation'], peer['generation']), (1, 1))
-            self.assertEqual(root['waiting_reason'], 'gazette_replay_multiple_indexes')
+            self.assertEqual(root['waiting_reason'], 'gazette_replay_peer_not_ready')
+        self.run_turn(other)
+        self.assertTrue(start_eligible_replay(self.repo, self.index))
+        with self.repo.connection() as db:
+            root = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()[0])
+            self.assertNotIn('waiting_reason', root)
+
+    def test_group_over_transaction_limit_defers_without_invalidating_prior_evidence(self):
+        from app.ingestion_gazette import register_edition
+        from app.ingestion_gazette_replay import start_eligible_replay
+        from app.ingestion_routes import set_route
+        self.prepare([self.act(), []])
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'fixture publisher'})
+        self.run_turn()
+        admit_record(self.repo, self.queue.claim(['ingestion_admission']))
+        with self.repo.connection() as db:
+            record = dict(db.execute("SELECT record_key,revision FROM discovery_records WHERE kind='contest_candidate'").fetchone())
+        for number in range(32):
+            peer = register_edition(self.repo, self.source, self.record['record_key'], self.resource, 1,
+                                    'fixture:partition:' + str(number))
+            with self.repo.connection() as db:
+                row = db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (peer,)).fetchone()
+                payload = json.loads(row['payload'])
+                payload['cursor'] = None
+                db.execute("UPDATE gazette_indexing SET state='complete',payload=? WHERE id=?", (json.dumps(payload), peer))
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150),
+                          'This recovered official page has enough readable text for validation.')
+        self.assertFalse(start_eligible_replay(self.repo, self.index))
+        self.assertIsNotNone(evidence_context(self.repo, self.source, record['record_key'], record['revision']))
+        with self.repo.connection() as db:
+            rows = db.execute('SELECT payload FROM gazette_indexing ORDER BY id').fetchall()
+            self.assertEqual(len(rows), 33)
+            self.assertTrue(all(json.loads(row['payload'])['generation'] == 1 for row in rows))
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_replay_events').fetchone()[0], 0)
+            owner = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()[0])
+            self.assertEqual(owner['waiting_reason'], 'gazette_replay_group_over_limit')
 
     def test_empty_index_cannot_replay_around_peer_with_existing_act(self):
         from app.ingestion_gazette import register_edition

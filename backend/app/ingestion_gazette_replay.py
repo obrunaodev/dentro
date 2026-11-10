@@ -19,7 +19,8 @@ def begin_replay(db, index, edition, publication):
     target = {**edition, 'generation': edition['generation'] + 1, 'cursor': 1,
               'act_cursor': {'open': None}, 'total_pages': None, 'gaps': 0,
               'repair_replay_pending': True}
-    if target.get('waiting_reason') == 'gazette_replay_multiple_indexes':
+    if target.get('waiting_reason') in ('gazette_replay_multiple_indexes', 'gazette_replay_group_over_limit',
+                                       'gazette_replay_peer_not_ready'):
         target.pop('waiting_reason')
     round_number = existing['round'] + 1 if existing is not None else 1
     db.execute('''INSERT INTO gazette_replay_events VALUES (?,?,?,?,?,?,1,'','scanning',NULL,?)
@@ -93,10 +94,11 @@ def start_eligible_replay(repo, index_id):
             WHERE candidate.resource_key=? AND candidate.raw_revision=? AND lane.source_id=?
             ORDER BY candidate.id LIMIT 33''' + (' FOR UPDATE OF candidate' if hasattr(db, 'raw') else ''),
             (before['resource_key'], before['raw_revision'], edition['source_id'])).fetchall()
-        compatible = len(peers) <= 32 and all(_compatible_peer(repo, db, dict(peer), edition) for peer in peers)
-        if not compatible:
-            if edition.get('waiting_reason') != 'gazette_replay_multiple_indexes':
-                edition['waiting_reason'] = 'gazette_replay_multiple_indexes'
+        reason = ('gazette_replay_group_over_limit' if len(peers) > 32 else
+                  'gazette_replay_peer_not_ready' if not all(_compatible_peer(repo, db, dict(peer), edition) for peer in peers) else None)
+        if reason is not None:
+            if edition.get('waiting_reason') != reason:
+                edition['waiting_reason'] = reason
                 db.execute('UPDATE gazette_indexing SET payload=? WHERE id=?', (encode(edition), index_id))
             return False
         if len(peers) == 1 and not db.execute('''SELECT 1 FROM gazette_index_acts act JOIN gazette_indexing peer ON peer.id=act.index_id

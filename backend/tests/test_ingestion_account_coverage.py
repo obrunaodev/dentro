@@ -139,6 +139,26 @@ class AccountCoverageAssertions:
         self.assertEqual(result['gazette_indexing'], {'total': 2, 'by_state': {'ready': 2}})
         self.assertEqual(result['sources'][0]['gazette_indexing']['unaccepted_pages'], 1)
 
+    def test_grouped_replay_block_reports_distinct_current_editions(self):
+        source = self.populated()
+        reader = account_ingestion_coverage(self.repo, [source])['sources'][0]['reader']['revision']
+        with self.repo.connection() as db:
+            resource = db.execute('SELECT resource_key FROM contest_resources').fetchone()[0]
+            for index, revision, state, reason in (
+                ('one', reader, 'partial', 'gazette_replay_group_over_limit'),
+                ('same-resource', reader, 'partial', 'gazette_replay_group_over_limit'),
+                ('legacy-reason', reader, 'partial', 'gazette_replay_multiple_indexes'),
+                ('obsolete', reader + 1, 'partial', 'gazette_replay_peer_not_ready'),
+                ('finished', reader, 'complete', 'gazette_replay_peer_not_ready'),
+            ):
+                payload = {'reader_revision': revision, 'waiting_reason': reason}
+                db.execute('INSERT INTO gazette_indexing VALUES (?,?,1,1,?,?,?)',
+                           (index, resource, index, json.dumps(payload), state))
+                db.execute("INSERT INTO gazette_index_lanes VALUES (?,?,?,'current','2026-11-04')",
+                           (index, source['id'], index))
+        info = account_ingestion_coverage(self.repo, [source])['sources'][0]['gazette_indexing']
+        self.assertEqual(info['replay_blocked'], {'gazette_replay_group_over_limit': 1})
+
     def test_unindexed_edition_requests_remain_visible_per_selected_source(self):
         source = self.populated()
         detail = account_ingestion_coverage(self.repo, [source])['sources'][0]
