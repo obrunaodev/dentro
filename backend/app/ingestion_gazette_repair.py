@@ -102,6 +102,8 @@ def schedule_vision_repair(db, repo, index, edition):
         return JobQueue(repo).enqueue('ingestion_gazette_vision', prefix + str(number) + suffix, payload, priority=-1, transaction=db)
     ocr_accepted = repo._json_field(db, 'v.validation', 'accepted')
     layout_accepted = repo._json_field(db, 'layout.validation', 'accepted')
+    # The cached result is shared across indexes, while jobs belong to one index.
+    reverified = repo._json_field(db, 'cached_vision.payload', 'cached_reverified')
     row = db.execute("""SELECT p.page FROM gazette_index_pages p JOIN document_page_versions v
         ON v.digest=? AND v.policy_version=? AND v.page=p.page AND v.stage='ocr'
         JOIN document_page_versions layout ON layout.digest=v.digest AND layout.policy_version=v.policy_version
@@ -109,6 +111,9 @@ def schedule_vision_repair(db, repo, index, edition):
         WHERE p.index_id=? AND p.accepted=0 AND """ + ocr_accepted + """ IN ('false','0') AND """
         + layout_accepted + """ IN ('false','0') AND NOT EXISTS
           (SELECT 1 FROM worker_jobs j WHERE j.job_key=? || CAST(p.page AS TEXT)) AND NOT EXISTS
+          (SELECT 1 FROM document_page_versions cached_vision WHERE cached_vision.digest=v.digest
+           AND cached_vision.policy_version=v.policy_version AND cached_vision.page=p.page
+           AND cached_vision.stage='vision' AND """ + reverified + """ IN ('true','1')) AND NOT EXISTS
           (SELECT 1 FROM document_page_versions accepted_page WHERE accepted_page.digest=v.digest
            AND accepted_page.policy_version=v.policy_version AND accepted_page.page=p.page AND """ + accepted + """ IN ('true','1'))
         ORDER BY p.page LIMIT 1""", (edition['document']['sha256'], edition['native_policy_version'], index['id'], prefix)).fetchone()
@@ -436,6 +441,7 @@ def reverify_cached_vision(repo, job):
             history = prior.pop('repair_history', [])
             if not isinstance(history, list):
                 raise ValueError('Invalid cached vision history')
+            page['cached_reverified'] = True
             page['repair_history'] = [*history, {'payload': prior, 'validation': prior_check}]
             db.execute("""UPDATE document_page_versions SET payload=?,validation=?,created_at=? WHERE digest=?
                 AND page=? AND stage='vision' AND policy_version=?""", (json.dumps(page, ensure_ascii=False),

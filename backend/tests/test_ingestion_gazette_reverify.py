@@ -15,6 +15,52 @@ import test_ingestion_contracts as contracts
 
 
 class CachedReverificationAssertions(GazetteRepairAssertions):
+    def test_shared_unverified_cache_does_not_start_a_new_model_call(self):
+        from app.vision_evidence import VERIFICATION_VERSION
+        self.prepare([[]])
+        self.run_turn()
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150), 'x')
+        self.process_page(self.queue.claim(['ingestion_ocr'], lease_seconds=150), 'x')
+        old = {'page': 1, 'text': 'A retained transcription', 'model': 'fixture',
+               'uncertain': False, 'verification_version': VERIFICATION_VERSION - 1}
+        with transaction(self.repo) as db:
+            index = dict(db.execute('SELECT * FROM gazette_indexing WHERE id=?', (self.index,)).fetchone())
+            edition = json.loads(index['payload'])
+            # Model evidence came from a peer index rather than this generation.
+            db.execute("UPDATE worker_jobs SET state='dead',job_key=? WHERE kind='ingestion_gazette_vision'",
+                       ('gazette_vision:peer:1:1',))
+            db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
+                (edition['document']['sha256'], 1, 'vision', edition['native_policy_version'], json.dumps(old),
+                 json.dumps({'accepted': False, 'reason': 'vision_not_independently_verified'}), 1))
+            db.execute('INSERT INTO gazette_index_pages VALUES (?,2,0)', (self.index,))
+            for stage in ('layout', 'ocr'):
+                db.execute('''INSERT INTO document_page_versions
+                    SELECT digest,2,stage,policy_version,payload,validation,created_at FROM document_page_versions
+                    WHERE digest=? AND page=1 AND stage=? AND policy_version=?''',
+                    (edition['document']['sha256'], stage, edition['native_policy_version']))
+            schedule_vision_repair(db, self.repo, index, edition)
+        job = self.queue.claim(['ingestion_gazette_vision'], lease_seconds=150)
+        page = {**old, 'verification_version': VERIFICATION_VERSION, 'independent_verification': False}
+        output = {'page': page, 'validation': {'accepted': False, 'reason': 'vision_not_independently_verified'}}
+        program = 'print(' + repr(json.dumps(output)) + ', flush=True)'
+        def execute(repo, claimed, turn, command):
+            return run_controlled_process(repo, claimed, turn, [sys.executable, '-c', program])
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {'DENTRO_DATA_DIR': folder}), \
+                patch('app.ingestion_gazette_repair.run_controlled_process', side_effect=execute):
+            self.assertEqual(vision_gazette_page(self.repo, job), Acknowledged('cached_vision_unverified'))
+        next_job = self.queue.claim(['ingestion_gazette_vision'])
+        self.assertEqual(next_job['payload']['gazette_repair']['page'], 2)
+        with self.repo.connection() as db:
+            key = 'gazette_vision:' + self.index + ':' + str(edition['generation']) + ':1'
+            self.assertIsNone(db.execute('SELECT id FROM worker_jobs WHERE job_key=?', (key,)).fetchone())
+        with transaction(self.repo) as db:
+            db.execute('''INSERT INTO gazette_indexing
+                SELECT 'peer-index',resource_key,raw_revision,policy_version,'peer-partition',payload,state
+                FROM gazette_indexing WHERE id=?''', (self.index,))
+            db.execute("INSERT INTO gazette_index_pages VALUES ('peer-index',1,0)")
+            peer = dict(db.execute("SELECT * FROM gazette_indexing WHERE id='peer-index'").fetchone())
+            self.assertIsNone(schedule_vision_repair(db, self.repo, peer, edition))
+
     def test_new_verifier_reuses_rejected_text_without_model(self):
         from app.vision_evidence import VERIFICATION_VERSION
         self.prepare([[]])
