@@ -72,6 +72,13 @@ class NumericEvidenceTest(unittest.TestCase):
             page, _ = self.verify()
         self.assertFalse(page['independent_verification'])
 
+    def test_missing_context_ocr_dependency_keeps_number_unverified(self):
+        tight = {'text': '', 'confidence': 0, 'candidates': []}
+        with patch('app.vision_evidence.recognize_region', side_effect=[tight, None]):
+            page, _ = self.verify()
+        self.assertFalse(page['independent_verification'])
+        self.assertEqual(page['verification']['missing_numbers'], ['2247751'])
+
     def test_context_cannot_borrow_neighbor_number(self):
         header = b'level\tleft\ttop\twidth\theight\tconf\ttext\n'
         rows = header + b'5\t10\t10\t20\t20\t95\t7\n5\t90\t90\t10\t10\t99\t8\n'
