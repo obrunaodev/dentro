@@ -96,6 +96,7 @@ def _sources(db, selected, ids):
         reader_rows = _reader_rows(db, batch)
         pending_editions = _pending_edition_counts(db, batch)
         unreadable_pages = _unaccepted_page_counts(db, batch)
+        blocked_replays = _blocked_replay_counts(db, batch)
         for source_id in batch:
             if reader_rows[source_id]['route_mode'] not in ('v2', 'shadow', 'paused'):
                 continue
@@ -107,7 +108,7 @@ def _sources(db, selected, ids):
                 'current': result.pop('current_revision')}
             result['last_successful_listing_check'] = max((item['checked_at'] for item in result['listing'] if item['checked_at'] is not None), default=None)
             result['coverage'] = _coverage(db, selected[source_id], result)
-            result['gazette_indexing'] = _gazette(db, source_id, result['reader'], pending_editions, unreadable_pages)
+            result['gazette_indexing'] = _gazette(db, source_id, result['reader'], pending_editions, unreadable_pages, blocked_replays)
             results.append(result)
     return results
 
@@ -164,10 +165,34 @@ def _unaccepted_page_counts(db, sources):
     return {(row['source_id'], row['reader_revision']): row['count'] for row in rows}
 
 
-def _gazette(db, source, reader, pending_editions, unreadable_pages):
+def _blocked_replay_counts(db, sources):
+    revision = "CAST(CAST(indexing.payload AS JSONB)->>'reader_revision' AS INTEGER)" if hasattr(db, 'raw') else "json_extract(indexing.payload,'$.reader_revision')"
+    reason = "CAST(indexing.payload AS JSONB)->>'waiting_reason'" if hasattr(db, 'raw') else "json_extract(indexing.payload,'$.waiting_reason')"
+    scope, params = _selected('lane.source_id', sources)
+    rows = db.execute('''SELECT source_id,reader_revision,reason,COUNT(*) AS count FROM (
+        SELECT lane.source_id,''' + revision + ''' AS reader_revision,indexing.resource_key,
+        CASE WHEN MAX(CASE WHEN ''' + reason + '''='gazette_replay_group_over_limit' THEN 1 ELSE 0 END)=1
+            THEN 'gazette_replay_group_over_limit'
+            WHEN MAX(CASE WHEN ''' + reason + '''='gazette_replay_peer_not_ready' THEN 1 ELSE 0 END)=1
+            THEN 'gazette_replay_peer_not_ready' ELSE 'gazette_replay_multiple_indexes' END AS reason
+        FROM gazette_index_lanes lane
+        JOIN gazette_indexing indexing ON indexing.id=lane.index_id
+        JOIN ingestion_resource_state resource ON resource.resource_key=indexing.resource_key AND resource.raw_revision=indexing.raw_revision
+        WHERE ''' + scope + ''' AND indexing.state='partial' AND ''' + reason + ''' IN
+        ('gazette_replay_multiple_indexes','gazette_replay_group_over_limit','gazette_replay_peer_not_ready')
+        GROUP BY lane.source_id,''' + revision + ''',indexing.resource_key) blocked
+        GROUP BY source_id,reader_revision,reason''', params)
+    result = {}
+    for row in rows:
+        result.setdefault((row['source_id'], row['reader_revision']), {})[row['reason']] = row['count']
+    return result
+
+
+def _gazette(db, source, reader, pending_editions, unreadable_pages, blocked_replays):
     states = {}
     awaiting = None
     unaccepted = None
+    replay_blocked = None
     if reader['current']:
         revision = "CAST(CAST(indexing.payload AS JSONB)->>'reader_revision' AS INTEGER)" if hasattr(db, 'raw') else "json_extract(indexing.payload,'$.reader_revision')"
         rows = db.execute('''SELECT indexing.state,COUNT(*) AS count FROM gazette_index_lanes lane
@@ -177,5 +202,7 @@ def _gazette(db, source, reader, pending_editions, unreadable_pages):
         states = {row['state']: row['count'] for row in rows}
         awaiting = pending_editions.get((source, reader['revision']), 0)
         unaccepted = unreadable_pages.get((source, reader['revision']), 0)
+        replay_blocked = blocked_replays.get((source, reader['revision']), {})
     return {'by_state': states, 'awaiting_index': awaiting, 'unaccepted_pages': unaccepted,
+            'replay_blocked': replay_blocked,
             'basis': 'current reader and resource revision only; listing enumeration is separate'}

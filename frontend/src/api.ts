@@ -98,7 +98,7 @@ export interface IngestionCoverage {
     listing: { lane: string; state: string; desired_generation: number; applied_generation: number;
       checked_at: string | null; reason: string | null; window: { from_date: string; to_date: string } | null }[];
     coverage: { stage: string; state: string; reader_revision: number; scope_hash: string; window_key: string; updated_at: number }[];
-    gazette_indexing: { by_state: Record<string, number>; basis: string; awaiting_index?: number | null; unaccepted_pages?: number | null } }[];
+    gazette_indexing: { by_state: Record<string, number>; basis: string; awaiting_index?: number | null; unaccepted_pages?: number | null; replay_blocked?: Record<string, number> | null } }[];
   gazette_indexing: { total: number; by_state: Record<string, number> };
   discovery_records: { total: number; by_kind: Record<string, number>; by_outcome: Record<string, number> };
   workspaces: { total: number; by_decision?: Record<string, number> };
@@ -280,7 +280,8 @@ function validIngestionSource(value: unknown): boolean {
     || !coverageDate(value.last_successful_listing_check) || !coverageObject(value.gazette_indexing)
     || !coverageCounts(value.gazette_indexing.by_state) || typeof value.gazette_indexing.basis !== 'string'
     || (value.gazette_indexing.awaiting_index != null && !coverageCount(value.gazette_indexing.awaiting_index))
-    || (value.gazette_indexing.unaccepted_pages != null && !coverageCount(value.gazette_indexing.unaccepted_pages))) return false;
+    || (value.gazette_indexing.unaccepted_pages != null && !coverageCount(value.gazette_indexing.unaccepted_pages))
+    || (value.gazette_indexing.replay_blocked != null && !coverageCounts(value.gazette_indexing.replay_blocked))) return false;
   return Array.isArray(value.listing) && value.listing.every(item => coverageObject(item)
     && typeof item.lane === 'string' && typeof item.state === 'string' && coverageCount(item.desired_generation)
     && coverageCount(item.applied_generation) && coverageDate(item.checked_at) && (item.reason === null || typeof item.reason === 'string')

@@ -52,6 +52,9 @@ export function IngestionCoverage({ coverage }: { coverage: Coverage }) {
         {!source.coverage.length ? <p>Conclusão da enumeração ainda não comprovada para o leitor e os períodos atuais.</p> : source.coverage.map((item, index) => <p key={`${item.stage}:${item.window_key}:${index}`}>{stageLabel(item.stage)}: {stateLabel(item.state)} · registrada em {timestamp(item.updated_at)}. Esse resultado não comprova extração integral dos documentos.</p>)}
         <p>Indexação dos diários desta fonte: {counts(source.gazette_indexing.by_state)}. {source.gazette_indexing.awaiting_index != null && `Edições encontradas aguardando download ou início da indexação: ${source.gazette_indexing.awaiting_index}.`}</p>
         {source.gazette_indexing.unaccepted_pages != null && source.gazette_indexing.unaccepted_pages > 0 && <p>Páginas dos diários ainda não validadas: {source.gazette_indexing.unaccepted_pages}. Essas páginas precisam de processamento adicional de layout ou OCR.</p>}
+        {!!source.gazette_indexing.replay_blocked?.gazette_replay_group_over_limit && <p>Edições que não podem ser reprocessadas por causa da quantidade de índices relacionados: {source.gazette_indexing.replay_blocked.gazette_replay_group_over_limit}. A equipe técnica precisa ampliar o suporte; a edição continua parcial.</p>}
+        {!!source.gazette_indexing.replay_blocked?.gazette_replay_peer_not_ready && <p>Edições aguardando a validação dos índices relacionados: {source.gazette_indexing.replay_blocked.gazette_replay_peer_not_ready}. O sistema tentará novamente quando eles estiverem prontos; contextos incompatíveis exigem investigação técnica.</p>}
+        {!!source.gazette_indexing.replay_blocked?.gazette_replay_multiple_indexes && <p>Edições aguardando verificação dos índices relacionados: {source.gazette_indexing.replay_blocked.gazette_replay_multiple_indexes}. A causa será atualizada na próxima tentativa.</p>}
       </div>)}
     </details>
   </section>;
