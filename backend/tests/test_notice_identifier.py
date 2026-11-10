@@ -13,6 +13,17 @@ class NoticeIdentifierTest(unittest.TestCase):
     def test_agency_prefix_in_a_dated_header(self):
         self.assertEqual(self.read('EDITAL XYZ Nº 1, DE 8 DE OUTUBRO DE 2026'), '1/2026')
 
+    def test_agency_after_number_in_dated_header(self):
+        self.assertEqual(self.read('EDITAL Nº1- ABC/DE, DE 8 DE SETEMBRO DE 2025'), '1/2025')
+        self.assertEqual(self.read('EDITAL Nº 12 – XYZ, DE 2 DE MARÇO DE 2024'), '12/2024')
+
+    def test_agency_suffix_without_full_date_stays_unknown(self):
+        for text in ('EDITAL Nº 1 - ABC/DE, DE SETEMBRO DE 2025',
+                     'EDITAL Nº 1 - ABC/DE, DE 8 DE SETEMBRO',
+                     'EDITAL Nº 1 - ABC/DE. PUBLICADO EM 8 DE SETEMBRO DE 2025'):
+            with self.subTest(text=text):
+                self.assertIsNone(self.read(text))
+
     def test_grouped_slash_header_joins_the_ungrouped_identity(self):
         grouped = self.read('EDITAL XYZ Nº 12.345/2026')
         plain = self.read('EDITAL XYZ Nº 12345/2026')
