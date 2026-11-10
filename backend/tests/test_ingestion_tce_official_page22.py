@@ -11,6 +11,7 @@ import unittest
 from app.document_quality import page_quality
 from app.ingestion_acts import advance_acts
 from app.ingestion_events import extract_official_events
+from app.notice_details import notice_identifier
 
 
 SAMPLE_SHA256 = '69b8aa8bf22702137bc85f9451b8b0422a1a757f06618d2726dcbbdb01a56936'
@@ -38,6 +39,7 @@ class OfficialTcePageTest(unittest.TestCase):
         ocr = self.stage(path, 'ocr')
         ocr_check = page_quality(ocr, 'ocr', native)
         self.assertTrue(ocr_check['accepted'], ocr_check)
+        self.assertEqual(notice_identifier({'pages': [ocr]}), '1/2025')
         page = {**ocr, 'validation': ocr_check, '_page_stage': 'ocr'}
         # The recipe is a fixture for this archived evidence, not a publisher-wide completeness claim.
         boundary = {'start_pattern': r'^EDITAL\s+N[º°]\s*(?P<id>\d+)\s*[-–]\s*(?P<issuer>TCE/MG)'}
