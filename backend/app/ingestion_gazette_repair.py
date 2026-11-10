@@ -313,6 +313,23 @@ def vision_gazette_page(repo, job):
             schedule_vision_repair(db, repo, index, edition)
             replay_empty_edition(db, repo, index, edition)
             return Acknowledged('repair_ready_for_safe_reindex')
+        cached = db.execute("""SELECT payload,validation FROM document_page_versions WHERE digest=?
+            AND policy_version=? AND page=? AND stage='vision'""",
+            (edition['document']['sha256'], POLICY_VERSION, number)).fetchone()
+        cached_payload = json.loads(cached['payload']) if cached is not None else None
+        if isinstance(cached_payload, dict) and cached_payload.get('cached_reverified') is True:
+            cached_check = json.loads(cached['validation'])
+            if not isinstance(cached_check, dict) or type(cached_check.get('accepted')) is not bool:
+                raise ExtractionError('Cached vision verification result is invalid')
+            accepted = cached_check['accepted']
+            if accepted or not job['payload'].get('explicit_vision_retry'):
+                reason = 'repair_ready_for_safe_reindex' if accepted else 'cached_vision_unverified'
+                db.execute("UPDATE worker_jobs SET state=?,last_error=?,lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?",
+                           ('succeeded' if accepted else 'dead', reason, int(time.time()), job['id']))
+                schedule_vision_repair(db, repo, index, edition)
+                if accepted:
+                    replay_empty_edition(db, repo, index, edition)
+                return Acknowledged(reason)
         if not {'native', 'layout', 'ocr'}.issubset(stages):
             raise ExtractionError('Vision requires rejected CPU page evidence')
         if os.environ.get('DENTRO_AGENT_ENABLED', '1') != '1' or not os.environ.get('DENTRO_VISION_URL'):
@@ -382,6 +399,14 @@ def reverify_cached_vision(repo, job):
             return Acknowledged('repair_ready_for_safe_reindex')
         previous = json.loads(versions['vision']['payload'])
         prior_check = json.loads(versions['vision']['validation'])
+        if (isinstance(previous, dict) and isinstance(prior_check, dict)
+                and previous.get('cached_reverified') is True
+                and previous.get('verification_version') == VERIFICATION_VERSION
+                and prior_check.get('accepted') is False):
+            db.execute("UPDATE worker_jobs SET state='dead',last_error='cached_vision_unverified',"
+                       "lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?", (int(time.time()), job['id']))
+            schedule_vision_repair(db, repo, index, edition)
+            return Acknowledged('cached_vision_unverified')
         if (not isinstance(previous, dict) or not isinstance(prior_check, dict)
                 or type(previous.get('page')) is not int or previous['page'] != number
                 or not isinstance(previous.get('text'), str) or not previous['text'] or len(previous['text'].encode()) > 512 * 1024
