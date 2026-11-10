@@ -5,6 +5,7 @@ import re
 from datetime import datetime, timezone
 from contextlib import nullcontext
 
+from collectors.archive import ArchiveEvidenceUnavailable
 from collectors.protocols import permitted_record_target
 from .document_quality import POLICY_VERSION
 from .ingestion_acts import advance_acts
@@ -104,7 +105,12 @@ def _verified_edition_listing(repo, source_id, record_key, connection=None):
         registry_id = json.loads(channel['payload'])['registry_source_id']
         entry = require_authority(db, registry_id)
     definition = qualified_definition(entry)
-    observed, _ = _archived_record(json.loads(record['payload']), definition)
+    try:
+        observed, _ = _archived_record(json.loads(record['payload']), definition)
+    except ArchiveEvidenceUnavailable:
+        raise
+    except ValueError as error:
+        raise GazetteListingUnavailable('Gazette listing evidence cannot be revalidated') from error
     if entry['kind'] != 'gazette' or observed['record_type'] not in ('publication', 'unresolved'):
         raise GazetteListingUnavailable('Only a gazette edition listing can admit edition indexing')
     return reader, record, registry_id, definition, observed
