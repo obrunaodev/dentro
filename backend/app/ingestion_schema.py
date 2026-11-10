@@ -563,3 +563,6 @@ CREATE TABLE IF NOT EXISTS ingestion_catalog_checkpoint_items (
 
 from .ingestion_recovery_schema import SCHEMA as RECOVERY_SCHEMA
 SCHEMA += RECOVERY_SCHEMA
+
+from .page_validation_schema import SCHEMA as PAGE_VALIDATION_SCHEMA
+SCHEMA += PAGE_VALIDATION_SCHEMA

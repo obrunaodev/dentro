@@ -1,0 +1,29 @@
+"""Additive storage for immutable page candidates and validation decisions."""
+
+SCHEMA = '''
+INSERT INTO ingestion_schema_versions VALUES (47,'immutable page validation records') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS page_validation_candidates (
+    id TEXT PRIMARY KEY, document_sha256 TEXT NOT NULL, page INTEGER NOT NULL CHECK(page>0),
+    stage TEXT NOT NULL CHECK(stage IN ('native','layout','ocr','vision')),
+    payload TEXT NOT NULL, extractor_revision TEXT NOT NULL, extractor_config_sha256 TEXT NOT NULL,
+    UNIQUE(id,document_sha256,page)
+);
+CREATE TABLE IF NOT EXISTS page_validation_policies (
+    id TEXT PRIMARY KEY, payload TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS page_validation_decisions (
+    id TEXT PRIMARY KEY, evaluation_key TEXT UNIQUE NOT NULL, candidate_id TEXT NOT NULL,
+    document_sha256 TEXT NOT NULL, page INTEGER NOT NULL, policy_id TEXT NOT NULL REFERENCES page_validation_policies(id),
+    dependencies TEXT NOT NULL, outcome TEXT NOT NULL CHECK(outcome IN ('accepted','rejected','unresolved')),
+    reason TEXT NOT NULL, result TEXT NOT NULL,
+    FOREIGN KEY(candidate_id,document_sha256,page) REFERENCES page_validation_candidates(id,document_sha256,page),
+    UNIQUE(id,candidate_id,document_sha256,page,policy_id)
+);
+CREATE TABLE IF NOT EXISTS page_validation_selections (
+    document_sha256 TEXT NOT NULL, page INTEGER NOT NULL, policy_id TEXT NOT NULL,
+    generation INTEGER NOT NULL CHECK(generation>0), candidate_id TEXT NOT NULL, decision_id TEXT NOT NULL,
+    PRIMARY KEY(document_sha256,page,policy_id),
+    FOREIGN KEY(decision_id,candidate_id,document_sha256,page,policy_id)
+        REFERENCES page_validation_decisions(id,candidate_id,document_sha256,page,policy_id)
+);
+'''
