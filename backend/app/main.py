@@ -38,6 +38,7 @@ from .discovery_registry import DiscoveryRegistry
 from .source_review import review_page, decide_source, ReviewConflict
 from .research_workflow import request_research, research_status
 from .ingestion_replay_guard import pending_replay_workspaces, replay_read_lock
+from .ingestion_routes import RouteChanged
 
 
 DATA_DIR = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
@@ -61,8 +62,11 @@ app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credenti
 async def reject_untrusted_origins(request: Request, call_next):
     origin = request.headers.get('origin')
     if request.method in ('POST', 'PUT', 'DELETE') and origin and origin not in ALLOWED_ORIGINS:
-        return Response(status_code=403)
-    return await call_next(request)
+        return Response(status_code=403, headers={'Cache-Control': 'no-store'})
+    response = await call_next(request)
+    if request.url.path.startswith('/api/'):
+        response.headers['Cache-Control'] = 'no-store'
+    return response
 
 
 class Login(BaseModel):
@@ -1034,6 +1038,11 @@ def fetch_exam_history(body: HistoryRequest, request: Request):
 @app.post('/api/admin/review', status_code=201)
 def review(body: ReviewRequest, request: Request, response: Response):
     admin_user(request)
+    from .ingestion_replay_guard import replay_review_allowed
+    with replay_read_lock(REPO) as db:
+        if not replay_review_allowed(db):
+            raise HTTPException(409, 'Revisões estão indisponíveis enquanto publicações são revalidadas.')
+        replay_revision = db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
     observation = REPO.observation(body.observation_id)
     if observation is None:
         raise HTTPException(status_code=404, detail='Observação não encontrada.')
@@ -1070,12 +1079,18 @@ def review(body: ReviewRequest, request: Request, response: Response):
                        details=details)
     if publication_category(item) not in ('confirmed', 'unconfirmed'):
         raise HTTPException(status_code=422, detail='Dados insuficientes ou fora do escopo para publicação.')
-    if not REPO.put_reviewed_opportunity(item, expected_revision=body.expected_revision):
+    if not REPO.put_reviewed_opportunity(item, expected_revision=body.expected_revision,
+                                         review_replay_revision=replay_revision):
         raise HTTPException(status_code=409, detail='A observação já foi publicada ou o concurso foi atualizado; recarregue e revise novamente.')
     try:
         published = request_snapshot(REPO, SNAPSHOT_PATH)
+    except RouteChanged as exc:
+        raise HTTPException(status_code=409, detail='Revisão salva; aguarde a revalidação das publicações antes de atualizar o catálogo.') from exc
     except OSError as exc:
         raise HTTPException(status_code=503, detail='Revisão salva, mas snapshot indisponível; tente gerá-lo novamente.') from exc
     if body.opportunity_id:
         response.status_code = 200
-    return {**REPO.opportunity(item.id), 'catalog_pending': published.get('catalog_pending', False), 'catalog_included': any(record['id'] == item.id for record in published['items'])}
+    with replay_read_lock(REPO) as db:
+        if not replay_review_allowed(db) or db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0] != replay_revision:
+            raise HTTPException(409, 'Revisão salva, mas as evidências mudaram; recarregue antes de continuar.')
+        return {**REPO.opportunity(item.id), 'catalog_pending': published.get('catalog_pending', False), 'catalog_included': any(record['id'] == item.id for record in published['items'])}

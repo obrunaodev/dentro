@@ -309,10 +309,22 @@ class LocalRepository:
                 (completed_at, source_id, through))
 
     def put_reviewed_opportunity(self, item: Opportunity, expected_revision: int | None = None,
-                                 automatic: bool = False, job_lease: dict | None = None) -> bool:
+                                 automatic: bool = False, job_lease: dict | None = None,
+                                 review_replay_revision: int | None = None) -> bool:
         with self.connection() as db:
             # Serialize the check and write to avoid duplicate publication.
             db.execute('BEGIN IMMEDIATE')
+            if review_replay_revision is not None:
+                if type(review_replay_revision) is not int or review_replay_revision < 0:
+                    raise ValueError('Invalid manual review replay revision')
+                # Lock in the same pool-before-catalog order as replay and projection.
+                if hasattr(db, 'raw'):
+                    db.execute('SELECT pg_advisory_xact_lock_shared(74201946)')
+                    db.execute('SELECT id FROM catalog_state WHERE id=1 FOR UPDATE').fetchone()
+                from .ingestion_replay_guard import replay_review_allowed
+                revision = db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
+                if revision != review_replay_revision or not replay_review_allowed(db):
+                    return False
             if job_lease is not None:
                 from .job_queue import verify_lease
                 verify_lease(db, job_lease)
