@@ -184,13 +184,19 @@ class JobQueue:
             current = db.execute('SELECT kind,payload FROM worker_jobs WHERE id=?', (job_id,)).fetchone()
             if current is None:
                 return False
+            payload = json.loads(current['payload'])
             try:
-                guard_routes(db, current['kind'], json.loads(current['payload']))
+                guard_routes(db, current['kind'], payload)
             except RouteChanged:
                 return False
+            encoded = current['payload']
+            # Preserve the operator's request when a peer has already rechecked the shared cache.
+            if current['kind'] == 'ingestion_gazette_vision' and 'cached_reverify' not in payload:
+                payload['explicit_vision_retry'] = True
+                encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False)
             row = db.execute('''UPDATE worker_jobs SET state='queued',attempts=0,available_at=?,updated_at=?,
-                last_error=NULL WHERE id=? AND state='dead' AND kind=? AND payload=? RETURNING id''',
-                (int(self.clock()), int(self.clock()), job_id, current['kind'], current['payload'])).fetchone()
+                payload=?,last_error=NULL WHERE id=? AND state='dead' AND kind=? AND payload=? RETURNING id''',
+                (int(self.clock()), int(self.clock()), encoded, job_id, current['kind'], current['payload'])).fetchone()
         return row is not None
 
     def summary(self):
