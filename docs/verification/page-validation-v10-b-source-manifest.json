@@ -1,0 +1,188 @@
+{
+  "version": 1,
+  "phase": "V10-B",
+  "captured_at": "2026-11-10T23:21:16Z",
+  "status": "evidence_captured_reader_blocked",
+  "counts_as_covered": false,
+  "source_cutover_allowed": false,
+  "reader_ready": false,
+  "reader_revision": null,
+  "captures": {
+    "institution": {
+      "file": "institution.html",
+      "url": "https://www.tce.mg.gov.br/",
+      "method": "GET",
+      "status": 200,
+      "bytes": 299306,
+      "sha256": "aa6fe55f5135470481c4d8d6dc976e2c9d139d264e3b4c72dae9e457beac2430"
+    },
+    "root": {
+      "file": "root.html",
+      "url": "https://doc.tce.mg.gov.br/",
+      "method": "GET",
+      "status": 200,
+      "bytes": 17284,
+      "sha256": "d024d25c27aa2d19da905d5edfe16812ce6fa426ed19d0af9d9614cf998057eb"
+    },
+    "calendar": {
+      "file": "calendar.html",
+      "url": "https://doc.tce.mg.gov.br/Home/BuscaCalendario/",
+      "method": "POST",
+      "status": 200,
+      "bytes": 8413,
+      "sha256": "99742114ecc690b775453a1ed751036e9fdb1eb177ff7c1dd2eebbd8b2b012cf",
+      "request_body": {
+        "mes": 9,
+        "ano": 2025
+      },
+      "gzip_base64": "H4sIAAAAAAAC/+VZyW7bMBC9B8g/EEwBy0hgifTuOAK6oOihRZcEvRq0xCRsJdIgqcRtkI/ptdd+Qn6sI1uyLSdurKIw0EgH2eRwFj6NNA/D/b39PQTXUMhJYpH9NuEneJxYqyRGVtgIhu/ufhrEpOVaKI1REDFjYJGVo4lWUxErjJQMIhF8PcEvEhOwlyziMmSw3OkdIerRdv0YI9d/3NUHffcrtYhi8FlwtfS/0Rfxis7294aWjSOem4EBj9goWGjgPCJ7yVmYDeYTOlcKBTMjw2MmGV5Zkan5r1Q8dOH3vuSUX2yQnHG9QfIxYRslYqOf6SbJ3Y/xmgiGOt+0u7rroR2r8Ns9I3ptZikJfTAQzlBGf7hgIVqBEkAfJVIECmUDdS4CwSLs/9lMej3mauaOoUvNz0/wwUqePB9r/mrmzqm5b1TM3c+CX89n3DRhRl5/5JHRfKYxCc9raQplUcdMX/B4kaGwCBHsk6HLHt/8HKGngQ/dHh+KfVo5fJrb49PEfrNy+LS2x6eF/Vbl8Glvj08b++1/h48/DMXVAiNm2eiKfRdQ7TpDFyT+A1ZWykixVvy9s+5GZ//vI+1t/0h72O9VLuX72+PTx36/avgQrwQl8YCTeJVDqAxpS1lb5WgbKUHbCPA2QndQWEhzl5WFtJ5eaSEl2AIBukDalUv8TgmEOoBQp3IIdUsg1AWEupVDqASBI8DgSOUoHClB4QhwONLfQXmh3i7LCyVPr7zQMs2etNtTuXYPLdHuoU1AqHINH1qi4UNbgFDlWj60BImjQOJo5UgcLUHiKJA42tlFeenutLz0nmB5KcEaKLAGWrnWT7NE66fpYb/5t62f4oFgdgYI/9Jz0/kRqgm0mNiF7WdO7SAYT99xU6s3rljk9OvHBclzqTLJ/Cw2V7xiGsXcnFqNTlasoIHhEQ8sD0HL8ql1cnupApOqoADGH1ZYhmAm8kzYJFJgfB7LpY0jJ3N9iDAKOdwOM9tL5fNEBlYoiWbnynP4jQOZcZTGfZSur6ObJXzPGuwLmzo3RUDTY+0Bwh/en57ho6Io0dEABSwW8lK9BmdMpeHMUuATt0rL3Km7rpl+EAboJk3TAcojGizCGqQ3dLumZJIg4AaWLTbmaG4mShpe2MdiPwAefGneCmPzQHLwFnrHD6nhdTVcb0CQkbpwamrCZW1d7XY5vM1lt/efw8qbAtAVYr4WMlTXjdT6TFYwMnSznP0NDIypRN0gAAA=",
+      "content_type": "text/html; charset=utf-8",
+      "json_post_sha256": "99742114ecc690b775453a1ed751036e9fdb1eb177ff7c1dd2eebbd8b2b012cf"
+    }
+  },
+  "authority_excerpts": [
+    {
+      "capture": "institution",
+      "offset": 11938,
+      "bytes": 102,
+      "literal": "<a href=\"https://doc.tce.mg.gov.br/\" target=\"_blank\" class=\"btn-acesso-doc\">ACESSE O SITE COMPLETO</a>",
+      "sha256": "8a4fa803c8b79bc5792de1c4a076b0e13a79108fcd1cef2d14a144685d005733"
+    },
+    {
+      "capture": "root",
+      "offset": 4251,
+      "bytes": 85,
+      "literal": "O DOC é o órgão oficial para publicação e divulgação dos atos administrativos,",
+      "sha256": "0373b10b853817044ae5dc2b114fa260386b33ce990fcbdee461c2d1267e546f"
+    },
+    {
+      "capture": "root",
+      "offset": 15075,
+      "bytes": 45,
+      "literal": "url: caminhoFuncao + \"Home/BuscaCalendario/\",",
+      "sha256": "76a4ae24f29661875c9833fc05581d8fd47aa9ff122ce96facac529a556ded30"
+    },
+    {
+      "capture": "root",
+      "offset": 15134,
+      "bytes": 29,
+      "literal": "data: { mes: mes, ano: ano },",
+      "sha256": "6c9ac35777fbd143e06bad8709cacb8540c3e99ae67f5360bf543f15766169a6"
+    }
+  ],
+  "edition": {
+    "url": "https://doc.tce.mg.gov.br/Home/ViewDiario/2025_09_09_Diario.pdf",
+    "date": "2025-09-09",
+    "bytes": 992491,
+    "sha256": "69b8aa8bf22702137bc85f9451b8b0422a1a757f06618d2726dcbbdb01a56936",
+    "physical_pages": 69,
+    "number": "3536"
+  },
+  "calendar_evidence": {
+    "literal_call": "AbreDiario('/Home/ViewDiario/2025_09_09_Diario.pdf');",
+    "expected_editions": 22,
+    "literal_function": "function AbreDiario(url) {",
+    "literal_behavior": "window.open(url);"
+  },
+  "candidate_source": {
+    "adapter": "html",
+    "label": "Diário Oficial de Contas — TCEMG",
+    "url": "https://doc.tce.mg.gov.br/",
+    "allowed_hosts": [
+      "doc.tce.mg.gov.br"
+    ],
+    "path_prefix": "/",
+    "jurisdiction": "state",
+    "branch": "independent",
+    "role": "gazette",
+    "geography": {
+      "jurisdiction": "state",
+      "state": "MG"
+    },
+    "enabled": false,
+    "config": {
+      "request": {
+        "method": "POST",
+        "url": "https://doc.tce.mg.gov.br/Home/BuscaCalendario/",
+        "body": {
+          "mes": 9,
+          "ano": 2025
+        }
+      },
+      "include_root": false,
+      "listing_class": "tabela_calendario",
+      "record_reader": {
+        "record": {
+          "tag": "td",
+          "class": "diario_unico"
+        },
+        "link": {
+          "tag": "a"
+        },
+        "fields": {
+          "title": {
+            "tag": "a"
+          }
+        },
+        "kind": "publication"
+      }
+    }
+  },
+  "ownership_evidence": {
+    "opening": {
+      "physical_page": 22,
+      "preceding_unrelated_audit": true,
+      "notice_number": "1",
+      "notice_date": "2025-09-08",
+      "issuer_literal": "TRIBUNAL DE CONTAS DO ESTADO DE MINAS GERAIS (TCE/MG)"
+    },
+    "annex": {
+      "reference_page": 62,
+      "target_page": 67,
+      "end_page": 69,
+      "reference_literal": "Ver Anexo: Anexos do Edital do Concurso Público\n01/2025",
+      "target_literal": "Anexo: Anexos do Edital do Concurso Público 01/2025",
+      "pdf_internal_links": [
+        {
+          "page": 62,
+          "target_page": 67,
+          "rect": [
+            374.82,
+            537.34,
+            564.3,
+            549.99
+          ],
+          "destination": [
+            "/XYZ",
+            "17",
+            "742",
+            "0"
+          ]
+        },
+        {
+          "page": 62,
+          "target_page": 67,
+          "rect": [
+            313.1,
+            522.7,
+            353.66,
+            537.34
+          ],
+          "destination": [
+            "/XYZ",
+            "17",
+            "742",
+            "0"
+          ]
+        }
+      ]
+    }
+  },
+  "open_gates": [
+    "calendar_literal_link_reader",
+    "bounded_month_enumeration",
+    "multiline_act_identity",
+    "pdf_destination_annex_ownership"
+  ],
+  "private_evidence_environment": "DENTRO_V10B_EVIDENCE_DIR"
+}

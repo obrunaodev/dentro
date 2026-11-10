@@ -1,0 +1,176 @@
+"""Pin official source evidence and expose the unresolved V10-B parser gates."""
+import base64
+import gzip
+import hashlib
+import json
+import os
+import re
+import unittest
+from pathlib import Path
+from urllib.parse import urljoin
+
+from app.ingestion_acts import advance_acts
+from collectors.protocols import Links,parse_html,request_for
+from collectors.registry import validate_source
+
+MANIFEST=Path(__file__).resolve().parents[2]/'docs/verification/page-validation-v10-b-source-manifest.json'
+BOUNDARY={'start_pattern':r'^(?:EDITAL|PORTARIA) (?P<id>\d{1,4}/\d{4}) - (?P<issuer>[^\n]+)$',
+          'ignore_pattern':r'^JORNAL OFICIAL$'}
+
+
+def page(number,text,accepted=True):
+    return {'page':number,'text':text,'validation':{'accepted':accepted}}
+
+
+class OfficialCalendarEvidenceTest(unittest.TestCase):
+    def setUp(self):
+        self.manifest=json.loads(MANIFEST.read_text())
+        self.capture=self.manifest['captures']['calendar']
+        self.body=gzip.decompress(base64.b64decode(self.capture['gzip_base64'],validate=True))
+        self.source=validate_source(self.manifest['candidate_source'])
+
+    def observed_urls(self):
+        parser=Links()
+        parser.feed(self.body.decode('utf-8'))
+        literals=[]
+        for _,_,attrs in parser.links:
+            call=attrs.get('onclick','')
+            match=re.fullmatch(r"AbreDiario\('([^'\\]+)'\);",call)
+            if match:
+                literals.append(urljoin(self.capture['url'],match[1]))
+        return set(literals)
+
+    def test_original_calendar_digest_and_post_representation_match(self):
+        self.assertEqual(len(self.body),self.capture['bytes'])
+        digest=hashlib.sha256(self.body).hexdigest()
+        self.assertEqual(digest,self.capture['sha256'])
+        self.assertEqual(digest,self.capture['json_post_sha256'])
+        self.assertEqual(self.capture['status'],200)
+        self.assertNotIn(b'__RequestVerificationToken',self.body)
+
+    def test_observed_calendar_contains_exact_original_edition(self):
+        urls=self.observed_urls()
+        self.assertEqual(len(urls),self.manifest['calendar_evidence']['expected_editions'])
+        self.assertIn(self.manifest['edition']['url'],urls)
+        self.assertIn(self.manifest['calendar_evidence']['literal_call'].encode(),self.body)
+        self.assertIn(self.manifest['calendar_evidence']['literal_function'].encode(),self.body)
+        self.assertIn(self.manifest['calendar_evidence']['literal_behavior'].encode(),self.body)
+
+    def test_existing_request_builder_matches_verified_json_post(self):
+        url,body,headers=request_for(self.source,{})
+        self.assertEqual(url,self.capture['url'])
+        self.assertEqual(json.loads(body),self.capture['request_body'])
+        self.assertEqual(headers['Content-Type'],'application/json')
+
+    def test_manifest_does_not_claim_an_approved_production_reader(self):
+        for key in ('counts_as_covered','source_cutover_allowed','reader_ready'):
+            self.assertIs(self.manifest[key],False)
+        self.assertIsNone(self.manifest['reader_revision'])
+        self.assertFalse(self.source['enabled'])
+        self.assertEqual(len(self.manifest['open_gates']),4)
+
+    def test_month_partition_is_explicitly_unsupported(self):
+        source=json.loads(json.dumps(self.manifest['candidate_source']))
+        source['config']['date_partition']='month'
+        with self.assertRaisesRegex(ValueError,'Unsupported date partition'):
+            validate_source(source)
+
+    @unittest.expectedFailure
+    def test_gate_calendar_reader_must_recover_each_literal_pdf_url(self):
+        records,_=parse_html(self.body,self.source,self.capture['url'])
+        self.assertEqual(len(records),self.manifest['calendar_evidence']['expected_editions'])
+        # Current reader returns 22 records pointing at the same '#' URL, not 22 editions.
+        self.assertEqual({record['url'] for record in records},self.observed_urls())
+
+
+class ActOwnershipReleaseGateTest(unittest.TestCase):
+    def test_audit_prefix_and_repeated_headers_are_excluded_with_a_complete_heading(self):
+        pages=[page(1,'Auditoria administrativa sem concurso\nJORNAL OFICIAL\nEDITAL 01/2025 - Instituto A\nConcurso publico para provimento de cargos.'),
+               page(2,'JORNAL OFICIAL\nRegras e remuneracao do concurso.')]
+        result=advance_acts({'open':None},pages,BOUNDARY,at_end=True)
+        confirmed=[act for act in result['acts'] if act['boundary_confirmed']]
+        self.assertEqual(len(confirmed),1)
+        act=confirmed[0]
+        self.assertEqual(act['native_id'],'01/2025')
+        self.assertNotIn('Auditoria',act['excerpt'])
+        self.assertNotIn('JORNAL OFICIAL',act['excerpt'])
+
+    def test_unreadable_page_cannot_confirm_a_cross_page_act(self):
+        result=advance_acts({'open':None},[
+            page(1,'EDITAL 01/2025 - Instituto A\nConcurso publico para cargos.'),
+            page(2,'Untrusted continuation',False)],BOUNDARY,at_end=True)
+        self.assertFalse(result['acts'][0]['boundary_confirmed'])
+        self.assertEqual(result['acts'][0]['reason'],'unreadable_boundary')
+
+    @unittest.expectedFailure
+    def test_gate_multiline_identity_must_survive_a_finite_page_boundary(self):
+        first=advance_acts({'open':None},[page(21,'Auditoria de outro orgao\nEDITAL 01/')],BOUNDARY)
+        result=advance_acts(first['cursor'],[page(22,'2025 - Instituto A\nConcurso publico para cargos de tecnologia.')],BOUNDARY,at_end=True)
+        valid=[act for act in result['acts'] if act['boundary_confirmed']]
+        self.assertEqual(len(valid),1)
+        self.assertEqual(valid[0]['native_id'],'01/2025')
+        self.assertNotIn('Auditoria',valid[0]['excerpt'])
+
+    @unittest.expectedFailure
+    def test_gate_detached_annex_must_not_belong_to_an_intervening_act(self):
+        result=advance_acts({'open':None},[
+            page(1,'EDITAL 01/2025 - Instituto A\nConcurso publico para cargos.\nVer Anexo: Cronograma do Edital 01/2025'),
+            page(2,'JORNAL OFICIAL\nPORTARIA 04/2025 - Orgao B\nProcesso administrativo sem relacao com o concurso.'),
+            page(3,'JORNAL OFICIAL\nAnexo: Cronograma do Edital 01/2025\nInscricoes e datas de prova.')],BOUNDARY,at_end=True)
+        self.assertEqual(len(result['acts']),2)
+        unrelated=next(act for act in result['acts'] if act['native_id']=='04/2025')
+        self.assertNotIn('Cronograma do Edital 01/2025',unrelated['excerpt'])
+
+    @unittest.expectedFailure
+    def test_gate_annex_for_another_notice_must_remain_unowned(self):
+        result=advance_acts({'open':None},[page(1,
+            'EDITAL 01/2025 - Instituto A\nConcurso publico para cargos.\n'
+            'Anexo: Cronograma do Edital 02/2025\nDatas pertencentes a outro edital.')],BOUNDARY,at_end=True)
+        self.assertEqual(len(result['acts']),1)
+        self.assertEqual(result['acts'][0]['native_id'],'01/2025')
+        self.assertNotIn('Cronograma do Edital 02/2025',result['acts'][0]['excerpt'])
+
+
+@unittest.skipUnless(os.environ.get('DENTRO_V10B_EVIDENCE_DIR'),'Private original source captures not supplied')
+class OriginalPublisherEvidenceTest(unittest.TestCase):
+    def setUp(self):
+        self.root=Path(os.environ['DENTRO_V10B_EVIDENCE_DIR'])
+        self.manifest=json.loads(MANIFEST.read_text())
+
+    def test_authority_excerpts_are_bound_to_original_institution_and_portal_bytes(self):
+        for name in ('institution','root'):
+            capture=self.manifest['captures'][name]
+            body=(self.root/capture['file']).read_bytes()
+            self.assertEqual(hashlib.sha256(body).hexdigest(),capture['sha256'])
+            self.assertEqual(len(body),capture['bytes'])
+        for proof in self.manifest['authority_excerpts']:
+            body=(self.root/self.manifest['captures'][proof['capture']]['file']).read_bytes()
+            actual=body[proof['offset']:proof['offset']+proof['bytes']]
+            self.assertEqual(actual,proof['literal'].encode())
+            self.assertEqual(hashlib.sha256(actual).hexdigest(),proof['sha256'])
+
+    def test_original_pdf_proves_detached_annex_destination_despite_intervening_publications(self):
+        from pypdf import PdfReader
+        raw=(self.root/'edition.pdf').read_bytes()
+        self.assertEqual(len(raw),self.manifest['edition']['bytes'])
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),self.manifest['edition']['sha256'])
+        reader=PdfReader(self.root/'edition.pdf')
+        self.assertEqual(len(reader.pages),69)
+        refs={(item.indirect_reference.idnum,item.indirect_reference.generation):number+1
+              for number,item in enumerate(reader.pages)}
+        links=[]
+        for annotation in reader.pages[61].get('/Annots',[]):
+            value=annotation.get_object()
+            dest=value.get('/Dest')
+            if dest is not None:
+                links.append({'page':62,'target_page':refs[(dest[0].idnum,dest[0].generation)],
+                    'rect':[float(x) for x in value['/Rect']],'destination':[str(x) for x in dest[1:]]})
+        self.assertEqual(links,self.manifest['ownership_evidence']['annex']['pdf_internal_links'])
+        self.assertEqual({link['target_page'] for link in links},{67})
+        reference=' '.join(reader.pages[61].extract_text().split())
+        label=' '.join(self.manifest['ownership_evidence']['annex']['reference_literal'].split())
+        self.assertIn(label,reference)
+        target=' '.join(reader.pages[66].extract_text().split())
+        self.assertIn(self.manifest['ownership_evidence']['annex']['target_literal'],target)
+        opening=reader.pages[21].extract_text()
+        self.assertLess(opening.index('Processo'),opening.index('EDITAL'))
