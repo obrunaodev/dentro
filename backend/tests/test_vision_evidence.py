@@ -4,7 +4,8 @@ from unittest.mock import patch
 
 from app.document_quality import vision_verification
 from app.document_stages import _verified_vision_page
-from app.vision_evidence import numeric_regions
+from app.vision_evidence import VERIFICATION_VERSION, numeric_regions
+from app.pdf_ocr import _focused_words
 import test_document_pipeline as pipeline_tests
 
 
@@ -39,7 +40,7 @@ class NumericEvidenceTest(unittest.TestCase):
     def test_number_omitted_by_full_ocr_requires_native_and_regional_confirmation(self):
         page, calls = self.verify()
         self.assertTrue(page['independent_verification'])
-        self.assertEqual(page['verification_version'], 2)
+        self.assertEqual(page['verification_version'], VERIFICATION_VERSION)
         self.assertEqual(page['verification']['numeric_regions']['confirmed'], ['2247751'])
         self.assertTrue(any(command[0] == 'pdftoppm' and '-x' in command for command in calls))
         self.assertFalse(any('whitelist' in arg for command in calls for arg in command))
@@ -52,6 +53,31 @@ class NumericEvidenceTest(unittest.TestCase):
     def test_native_number_without_rendered_confirmation_is_rejected(self):
         page, _ = self.verify(region_text='2241751')
         self.assertFalse(page['independent_verification'])
+
+    def test_contextual_crop_confirms_only_high_confidence_exact_numeric_word(self):
+        tight = {'text': '', 'confidence': 0, 'candidates': []}
+        contextual = {'text': '2247751º', 'confidence': 94, 'candidates': [
+            {'text': '2247751º', 'confidence': 94, 'psm': '6'}]}
+        with patch('app.vision_evidence.recognize_region', side_effect=[tight, contextual]) as ocr:
+            page, _ = self.verify()
+        self.assertTrue(page['independent_verification'])
+        self.assertTrue(ocr.call_args.kwargs['contextual'])
+        self.assertEqual(page['verification']['numeric_regions']['regions'][0]['method'], 'contextual')
+        contextual['candidates'][0]['text'] = '2247751 99'
+        with patch('app.vision_evidence.recognize_region', side_effect=[tight, contextual]):
+            page, _ = self.verify()
+        self.assertFalse(page['independent_verification'])
+        contextual['candidates'][0].update(text='2247751º', confidence=74.9)
+        with patch('app.vision_evidence.recognize_region', side_effect=[tight, contextual]):
+            page, _ = self.verify()
+        self.assertFalse(page['independent_verification'])
+
+    def test_context_cannot_borrow_neighbor_number(self):
+        header = b'level\tleft\ttop\twidth\theight\tconf\ttext\n'
+        rows = header + b'5\t10\t10\t20\t20\t95\t7\n5\t90\t90\t10\t10\t99\t8\n'
+        self.assertEqual(_focused_words(rows, (0, 0, 40, 40)), [{'text': '7', 'confidence': 95.0}])
+        self.assertEqual(_focused_words(rows, (45, 45, 10, 10)), [])
+        self.assertEqual(_focused_words(rows, (0, 0, 15, 15)), [])
 
     def test_uncertainty_and_low_quality_ocr_cannot_be_overridden(self):
         for kwargs in ({'uncertain': True}, {'confidence': 74}):
@@ -73,9 +99,9 @@ class NumericEvidenceTest(unittest.TestCase):
                             {'accepted': False, 'reason': 'vision_not_independently_verified'})
         with patch.dict('os.environ', {'DENTRO_VISION_MODEL': ''}):
             self.assertFalse(_vision_stage_pending(stages))
-            self.assertTrue(_vision_stage_pending(stages, 2))
-            stages['vision'][0]['verification_version'] = 2
-            self.assertFalse(_vision_stage_pending(stages, 2))
+            self.assertTrue(_vision_stage_pending(stages, VERIFICATION_VERSION))
+            stages['vision'][0]['verification_version'] = VERIFICATION_VERSION
+            self.assertFalse(_vision_stage_pending(stages, VERIFICATION_VERSION))
             with self.assertRaises(ValueError):
                 _vision_stage_pending(stages, True)
 
