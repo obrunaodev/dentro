@@ -91,6 +91,54 @@ class ReplayGuardAssertions:
                 self.assertEqual([item['id'] for item in result['items']], ['unrelated'])
                 self.assertTrue(result['catalog_pending'])
 
+    def test_discovery_reads_discard_results_if_replay_completes_during_read(self):
+        self.setup_event()
+        from app import main, workspace_views
+        with self.repo.connection() as db:
+            db.execute('DELETE FROM gazette_replay_events WHERE index_id=?', (self.index,))
+        def stale(*args, **kwargs):
+            with self.repo.connection() as db:
+                db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
+            return {'items': [{'id': self.workspace, 'title': 'old data'}]}
+        with patch.object(main, 'REPO', self.repo), patch.object(main, 'current_user', return_value={'id': 1}), \
+                patch.object(workspace_views, 'preliminary_workspaces', side_effect=stale):
+            with self.assertRaises(main.HTTPException) as error:
+                main.discoveries(None)
+        self.assertEqual(error.exception.status_code, 409)
+
+    def test_discovery_detail_discards_timeline_if_replay_completes_during_read(self):
+        self.setup_event()
+        from app import main, workspace_views
+        with self.repo.connection() as db:
+            db.execute('DELETE FROM gazette_replay_events WHERE index_id=?', (self.index,))
+        def timeline(*args):
+            with self.repo.connection() as db:
+                db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
+            return []
+        item = {'id': self.workspace, 'title': 'old data'}
+        with patch.object(main, 'REPO', self.repo), patch.object(main, 'current_user', return_value={'id': 1}), \
+                patch.object(workspace_views, 'preliminary_workspaces', return_value={'items': [item]}), \
+                patch.object(workspace_views, 'workspace_timeline', side_effect=timeline):
+            with self.assertRaises(main.HTTPException) as error:
+                main.discovery_details(self.workspace, None)
+        self.assertEqual(error.exception.status_code, 409)
+
+    def test_document_reads_discard_results_if_replay_completes_during_read(self):
+        self.setup_event()
+        from app import main, ingestion_workspace_text
+        with self.repo.connection() as db:
+            db.execute('DELETE FROM gazette_replay_events WHERE index_id=?', (self.index,))
+        def stale(*args, **kwargs):
+            with self.repo.connection() as db:
+                db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
+            return {'documents': [], 'partial': False}
+        item = {'id': self.workspace, 'details': {'ingestion_version': 2, 'workspace_id': self.workspace}}
+        with patch.object(main, 'REPO', self.repo), patch.object(main, 'catalog_item', return_value=item), \
+                patch.object(ingestion_workspace_text, 'workspace_chat_documents', side_effect=stale):
+            with self.assertRaises(main.HTTPException) as error:
+                main.catalog_documents(self.workspace)
+        self.assertEqual(error.exception.status_code, 409)
+
     def test_guard_handles_large_lists_in_bounded_batches(self):
         self.setup_event()
         values = ['unrelated-' + str(number) for number in range(321)] + [self.workspace]

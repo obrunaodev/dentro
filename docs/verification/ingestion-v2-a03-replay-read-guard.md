@@ -65,3 +65,25 @@ OK (skipped=1)
 ```
 
 The one skip is the SQLite variant of the PostgreSQL-only workspace/issuer lock-order test; its PostgreSQL variant ran. The replay revision test simulates the replay-start revision update; it is not a full official-edition replay. The test PostgreSQL container was stopped. Nothing was deployed; other drafts and GPU services remained untouched.
+
+## Discovery, document and profile read intervals
+
+A replay can also start and finish between the first and final guard in discovery list/detail and document reads. Those endpoints now capture the monotonic replay/hierarchy revision before reading, then compare it and check the affected identity under the replay guard before returning. Profile eligibility reads run entirely under the guard because they do not traverse gazette act locks. The token intentionally favors a conservative 409 and retry if an unrelated replay begins during a response. It avoids holding the catalog lock across slow extraction or workspace/index evidence reads.
+
+The prior implementation at `ba68632` failed two explicit API simulations, one using SQLite discovery and one using PostgreSQL documents:
+
+```text
+Ran 2 tests in 2.142s
+
+FAILED (failures=2)
+```
+
+Both were `AssertionError: HTTPException not raised`. After the change, the full replay guard suite, including SQLite/PostgreSQL discovery list, discovery detail, documents, aliases and lock-order cases, returned:
+
+```text
+Ran 19 tests in 21.597s
+
+OK
+```
+
+This test changes the same monotonic revision that replay start updates; it is a deterministic interleaving simulation, not a full real publisher replay. The implementation assumes every replay start increments the revision atomically under the catalog lock. Production browser/CDN access and unrelated paused-source publication behavior remain separate release gates.
