@@ -133,7 +133,7 @@ def _refresh_index_context(db, key, desired):
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
     row = db.execute('SELECT payload FROM gazette_indexing WHERE id=?' + suffix, (key,)).fetchone()
     old = json.loads(row['payload'])
-    if (all(old[name] == desired[name] for name in ('record_revision', 'processing_policy_revision'))
+    if (all(old[name] == desired[name] for name in ('record_revision', 'processing_policy_revision', '_ingestion_fence'))
             and old.get('waiting_reason') not in ('gazette_replay_input_changed', 'gazette_replay_peer_not_ready')):
         return
     if db.execute("SELECT 1 FROM gazette_replay_events WHERE index_id=? AND state<>'complete'", (key,)).fetchone():
@@ -199,6 +199,9 @@ def _index_context(db, job, lock_execution=True):
                         (payload['source_id'], payload['record_key'])).fetchone()
     if record is None or record['revision'] != payload['record_revision']:
         raise RouteChanged('Gazette edition listing evidence was superseded')
+    from .page_validation_replay_state import validation_replay_current
+    if not validation_replay_current(db,payload):
+        raise RouteChanged('Gazette validation replay inputs changed')
     if not lock_execution:
         return dict(row), payload
     suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''

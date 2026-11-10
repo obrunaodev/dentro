@@ -34,7 +34,7 @@ def stage_group(db, repo, index, edition, limit):
         # Restart a compatible unfinished peer from cached pages: repaired
         # earlier boundaries can invalidate its saved open-act cursor. Keep
         # incompatible progress intact until its own source is requalified.
-        target = {**old, 'generation': old['generation'] + 1,
+        target = {**old, **({'validation_replay':edition['validation_replay']} if 'validation_replay' in edition else {}), 'generation': old['generation'] + 1,
                   'repair_replay_pending': allowed, 'repair_group_owner': index['id']}
         if allowed:
             target.update(cursor=1, act_cursor={'open': None}, total_pages=None, gaps=0)
@@ -85,7 +85,9 @@ def release_group(repo, index_id, limit=32):
         resource_suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
         resource = db.execute('SELECT raw_revision FROM ingestion_resource_state WHERE resource_key=?' + resource_suffix,
                               (owner['resource_key'],)).fetchone()
-        context_current = (owner_payload['_ingestion_fence'] == fence
+        from .page_validation_replay_state import validation_replay_current
+        validation_current=validation_replay_current(db,owner_payload)
+        context_current = (validation_current and owner_payload['_ingestion_fence'] == fence
             and qualified_definition(publisher) == owner_payload['definition']
             and reader['state'] == 'enumeration_ready' and reader['reader_revision'] == owner_payload['reader_revision']
             and record is not None and record['revision'] == owner_payload['record_revision']

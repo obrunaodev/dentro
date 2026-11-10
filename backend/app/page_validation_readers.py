@@ -2,6 +2,7 @@
 import hashlib
 
 from .page_validation_store import resolve_pages, _hash
+from .ingestion_storage import IngestionContention
 
 
 class ResolvedValidation(dict):
@@ -19,8 +20,11 @@ def lock_document_validation(db, digest, exclusive=False):
         raise ValueError('Invalid document lock mode')
     if hasattr(db,'raw'):
         key=int.from_bytes(hashlib.sha256(('page-validation-document:'+digest).encode()).digest()[:8],'big',signed=True)
-        function='pg_advisory_xact_lock' if exclusive else 'pg_advisory_xact_lock_shared'
-        db.execute('SELECT '+function+'(?)',(key,))
+        if exclusive:
+            db.execute('SELECT pg_advisory_xact_lock(?)',(key,))
+        # Source readers may already own evidence rows; waiting would invert the validator's lock order.
+        elif not db.execute('SELECT pg_try_advisory_xact_lock_shared(?)',(key,)).fetchone()[0]:
+            raise IngestionContention('Page validation is being updated')
     elif not db.in_transaction:
         db.execute('BEGIN')
 

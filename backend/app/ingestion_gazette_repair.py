@@ -178,10 +178,17 @@ def recovered_edition(db, repo, index, edition):
     return missing is None
 
 
-def replay_empty_edition(db, repo, index, edition):
+def replay_empty_edition(db, repo, index, edition, validation_trigger=False):
     """Replay only if no prior act evidence can need retraction."""
-    if not recovered_edition(db, repo, index, edition):
+    if type(validation_trigger) is not bool:
+        raise ValueError('Invalid validation replay trigger')
+    if not validation_trigger and not recovered_edition(db, repo, index, edition):
         return False
+    if validation_trigger:
+        from .page_validation_replay_state import validation_stamp
+        edition={**edition,'validation_replay':validation_stamp(db,edition['document']['sha256'])}
+        if edition['validation_replay'] is None:
+            return False
     # A peer can still be indexing and create acts after an empty-index check.
     # All peers must therefore use the group fence, even when no act exists yet.
     if db.execute('SELECT 1 FROM gazette_index_acts WHERE index_id=? LIMIT 1', (index['id'],)).fetchone() or db.execute(

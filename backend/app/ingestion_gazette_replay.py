@@ -43,9 +43,11 @@ def begin_replay(db, index, edition, publication):
 
 
 
-def start_eligible_replay(repo, index_id):
+def start_eligible_replay(repo, index_id, validation_trigger=False):
     """Begin a replay using canonical route and source-evidence lock order."""
     identifier(index_id)
+    if type(validation_trigger) is not bool:
+        raise ValueError('Invalid validation replay trigger')
     from .catalog_projection import enabled
     if not enabled():
         # Direct legacy snapshot exporters do not honor the replay barrier.
@@ -56,7 +58,7 @@ def start_eligible_replay(repo, index_id):
             return False
         edition = json.loads(before['payload'])
         from .ingestion_gazette_repair import recovered_edition
-        if not recovered_edition(db, repo, before, edition):
+        if not validation_trigger and not recovered_edition(db, repo, before, edition):
             return False
         if db.execute('''SELECT 1 FROM gazette_index_acts act JOIN gazette_indexing peer ON peer.id=act.index_id
             JOIN gazette_index_lanes lane ON lane.index_id=peer.id
@@ -97,7 +99,12 @@ def start_eligible_replay(repo, index_id):
                 or record is None or record['revision'] != edition['record_revision'] or resource is None
                 or resource['raw_revision'] != before['raw_revision']):
             raise RouteChanged('Gazette listing or edition changed before replay')
-        if not recovered_edition(db, repo, current, edition):
+        if validation_trigger:
+            from .page_validation_replay_state import validation_stamp
+            edition['validation_replay']=validation_stamp(db,edition['document']['sha256'])
+            if edition['validation_replay'] is None:
+                return False
+        elif not recovered_edition(db, repo, current, edition):
             return False
         pending_event = db.execute('''SELECT 1 FROM gazette_replay_events event
             JOIN gazette_indexing owner ON owner.id=event.index_id
@@ -147,7 +154,7 @@ def start_eligible_replay(repo, index_id):
             old = json.loads(peer['payload'])
             db.execute('INSERT INTO gazette_index_contexts VALUES (?,?,?) ON CONFLICT DO NOTHING',
                        (peer['id'], old['generation'], peer['payload']))
-            target = {**old, 'generation': old['generation'] + 1, 'cursor': 1,
+            target = {**old, **({'validation_replay':edition['validation_replay']} if 'validation_replay' in edition else {}), 'generation': old['generation'] + 1, 'cursor': 1,
                       'act_cursor': {'open': None}, 'total_pages': None, 'gaps': 0,
                       'repair_replay_pending': True, 'repair_group_owner': index_id}
             db.execute("UPDATE gazette_indexing SET payload=?,state='partial' WHERE id=?",
@@ -161,6 +168,8 @@ def _compatible_peer(repo, db, peer, original):
     payload = json.loads(peer['payload'])
     if not _same_peer_context(payload, original):
         return False
+    if 'validation_replay' in original:
+        return peer['state'] in ('complete','partial','ready','running')
     if peer['state'] == 'complete':
         return payload.get('cursor') is None
     if peer['state'] != 'partial':
@@ -224,6 +233,10 @@ def advance_replay(repo, index_id, limit=32):
                 or resource['raw_revision'] != index['raw_revision']):
             db.execute('UPDATE gazette_replay_events SET replay_allowed=0 WHERE index_id=?', (index_id,))
             event = {**dict(event), 'replay_allowed': 0}
+        from .page_validation_replay_state import validation_replay_current
+        if not validation_replay_current(db,edition):
+            db.execute('UPDATE gazette_replay_events SET replay_allowed=0 WHERE index_id=?',(index_id,))
+            event={**dict(event),'replay_allowed':0}
         if event['state'] == 'scanning':
             from .ingestion_gazette_group import stage_group
             if stage_group(db, repo, index, edition, limit):

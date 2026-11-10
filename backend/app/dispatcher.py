@@ -117,6 +117,8 @@ def dispatch(repo, now=None):
     from .ingestion_organizer_acquisition import dispatch_organizer_acquisitions
     from .ingestion_organizer_event_dispatch import dispatch_organizer_events
     from .ingestion_organizer_gazette_refresh import dispatch_gazette_page_rechecks
+    from .page_validation_delivery import dispatch_validation_changes
+    dispatch_validation_changes(repo)
     repair_association_jobs(repo, source_ids=set(active) & v2_sources)
     return (enqueued + dispatch_discovery(repo, queue, int(now.timestamp()))
             + dispatch_research(repo, queue, int(now.timestamp())) + dispatch_history_frontiers(repo)

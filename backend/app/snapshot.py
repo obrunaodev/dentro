@@ -68,6 +68,9 @@ def export_snapshot(repo: LocalRepository, path: str, records: list[dict] | None
                OR catalog.published_revision<event.required_published_revision LIMIT 1''').fetchone()
         if pending is not None:
             raise RouteChanged('Unfiltered snapshot export is disabled during gazette replay')
+        from .page_validation_publication import validation_review_pending
+        if validation_review_pending(db):
+            raise RouteChanged('Unfiltered snapshot export is disabled during validation replay')
         return _export_snapshot(repo, path, records)
 
 

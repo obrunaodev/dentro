@@ -33,6 +33,8 @@ def enqueue_validation(repo, candidate_id, policy_id, snapshot, fence, source_id
         db.execute('''INSERT INTO page_validation_targets VALUES (?,?,1) ON CONFLICT(slot) DO UPDATE
             SET request_id=excluded.request_id,generation=page_validation_targets.generation+1
             WHERE page_validation_targets.request_id<>excluded.request_id''', (slot, key))
+        db.execute('UPDATE catalog_state SET revision=revision+1 WHERE id=1')
+        db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
         if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', ('page-validation:' + key,)).fetchone() is None:
             JobQueue(repo).enqueue('ingestion_validation', 'page-validation:' + key, payload, transaction=db)
     return key
@@ -108,7 +110,9 @@ def commit_validation(repo, job, expected, proposal, dependencies):
                 raise ValueError('Physical page count conflicts with validation')
             db.execute('INSERT INTO ingestion_pdf_metadata VALUES (?,?,?) ON CONFLICT DO NOTHING',
                        (candidate_row['document_sha256'],POLICY_VERSION,bounds['total_pages']))
-        evidence_id = identity({'request': row['id'], 'proposal': json.loads(_canonical(proposal))})
+        # Quality evidence belongs to immutable bytes and policy, not the URL/source that requested it.
+        evidence_id = identity({'candidate':row['candidate_id'],'policy':row['policy_id'],
+                                'proposal':json.loads(_canonical(proposal))})
         db.execute('INSERT INTO page_validation_evidence VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING',
             (evidence_id, candidate_row['document_sha256'], candidate_row['page'], 'cpu_validation', _canonical(proposal)))
         dependencies = [*dependencies, {'role': 'worker_evidence', 'ordinal': 0, 'kind': 'evidence', 'id': evidence_id}]
@@ -121,6 +125,9 @@ def commit_validation(repo, job, expected, proposal, dependencies):
         event = identity({'request': row['id'], 'generation': row['generation']})
         db.execute('INSERT INTO page_validation_outbox VALUES (?,?,?,?) ON CONFLICT DO NOTHING',
                    (event, row['id'], row['generation'], decision))
+        db.execute("INSERT INTO page_validation_deliveries(event_id,phase,cursor,updated_at) VALUES (?,'workspaces','',?) ON CONFLICT DO NOTHING",(event,int(time.time())))
+        db.execute('UPDATE catalog_state SET revision=revision+1 WHERE id=1')
+        db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
         db.execute("UPDATE worker_jobs SET state='succeeded',lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?",
                    (int(time.time()), job['id']))
     return Acknowledged('succeeded')

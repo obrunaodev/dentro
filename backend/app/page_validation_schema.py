@@ -84,3 +84,41 @@ CREATE TABLE IF NOT EXISTS gazette_page_validation_refs (
   REFERENCES page_validation_decisions(id,candidate_id,document_sha256,page,policy_id)
 );
 """
+
+
+UNIT_SCHEMA += """
+INSERT INTO ingestion_schema_versions VALUES (52,'bounded validation outbox delivery') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS page_validation_deliveries (
+ event_id TEXT PRIMARY KEY REFERENCES page_validation_outbox(id),
+ phase TEXT NOT NULL CHECK(phase IN ('workspaces','facts','indexes','complete')),
+ cursor TEXT NOT NULL, retry_after BIGINT NOT NULL DEFAULT 0, last_error TEXT, updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS page_validation_projection_targets (
+ event_id TEXT NOT NULL REFERENCES page_validation_outbox(id), workspace_id TEXT NOT NULL,
+ target_generation BIGINT NOT NULL, required_published_revision BIGINT, PRIMARY KEY(event_id,workspace_id)
+);
+CREATE TABLE IF NOT EXISTS page_validation_index_targets (
+ event_id TEXT NOT NULL REFERENCES page_validation_outbox(id), index_id TEXT NOT NULL REFERENCES gazette_indexing(id),
+ PRIMARY KEY(event_id,index_id)
+);
+"""
+
+UNIT_SCHEMA += """
+CREATE TABLE IF NOT EXISTS page_validation_workspace_versions (
+ workspace_id TEXT NOT NULL, document_sha256 TEXT NOT NULL, stamp TEXT NOT NULL,
+ target_generation BIGINT NOT NULL, PRIMARY KEY(workspace_id,document_sha256,stamp)
+);
+"""
+
+UNIT_SCHEMA += """
+CREATE TABLE IF NOT EXISTS page_validation_fact_targets (
+ association_id TEXT PRIMARY KEY, retry_after BIGINT NOT NULL DEFAULT 0,
+ last_error TEXT, updated_at BIGINT NOT NULL
+);
+"""
+
+UNIT_SCHEMA += """
+CREATE INDEX IF NOT EXISTS page_validation_delivery_due ON page_validation_deliveries(phase,retry_after,updated_at,event_id);
+CREATE INDEX IF NOT EXISTS page_validation_target_workspace ON page_validation_projection_targets(workspace_id,target_generation,required_published_revision);
+CREATE INDEX IF NOT EXISTS page_validation_fact_due ON page_validation_fact_targets(retry_after,updated_at,association_id);
+"""

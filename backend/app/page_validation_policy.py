@@ -20,4 +20,4 @@ def runtime_policy_fields():
         tools[name] = (output.stdout+output.stderr).decode('utf-8').splitlines()[0]
     options = identity({'tools':tools,'pypdf':version('pypdf'),
                         'languages':os.environ.get('DENTRO_OCR_LANGUAGES','por+eng')})
-    return revision, options, 'deps-ocr-proof-v1'
+    return revision, options, 'deps-ocr-proof-v2'

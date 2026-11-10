@@ -24,3 +24,7 @@ GRANT UPDATE ON ingestion_dispatch_state,page_validation_requests,page_validatio
 GRANT UPDATE(updated_at) ON discovery_records TO dentro_page_validator;
 
 GRANT INSERT ON ingestion_pdf_metadata TO dentro_page_validator;
+
+GRANT UPDATE ON catalog_state,ingestion_hierarchy_publication_state TO dentro_page_validator;
+
+GRANT INSERT ON page_validation_deliveries TO dentro_page_validator;

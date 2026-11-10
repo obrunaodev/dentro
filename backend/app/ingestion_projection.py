@@ -65,6 +65,10 @@ def _dispatch_required_projections(repo):
             JOIN ingestion_routes route ON route.id='source:' || ''' + source + ''' AND route.mode='v2'
             JOIN ingestion_routes shared ON shared.id='shared-resources' AND shared.mode='v2'
             WHERE workspace.canonical_id IS NULL AND (
+                EXISTS (SELECT 1 FROM page_validation_projection_targets validation_target WHERE validation_target.workspace_id=workspace.id
+                        AND (request.applied_generation<validation_target.target_generation OR
+                             (validation_target.required_published_revision IS NULL AND EXISTS (
+                               SELECT 1 FROM ingestion_routes publisher WHERE publisher.id='catalog-publication' AND publisher.mode='v2')))) OR
                 EXISTS (SELECT 1 FROM ingestion_hierarchy_projection_fences fence
                         WHERE fence.workspace_id=workspace.id AND request.applied_generation<fence.generation)
                 OR EXISTS (SELECT 1 FROM gazette_replay_projection_targets target
@@ -318,6 +322,10 @@ def _apply_projection(repo, job, previous, generation, context, inputs, roles, e
             publish_workspace(db, item, decision, roles, events, clock)
         db.execute('UPDATE contest_workspaces SET payload=?,updated_at=? WHERE id=?', (encode(item), int(time.time()), workspace))
         db.execute('UPDATE ingestion_projection_requests SET applied_generation=? WHERE workspace_id=?', (generation, workspace))
+        if job['payload'].get('publish') is True:
+            revision=db.execute('SELECT revision FROM catalog_state WHERE id=1').fetchone()[0]
+            db.execute('UPDATE page_validation_projection_targets SET required_published_revision=? WHERE workspace_id=? AND target_generation<=? AND required_published_revision IS NULL',
+                       (revision,workspace,generation))
         db.execute('''INSERT INTO ingestion_projection_checks VALUES (?,?,?,?) ON CONFLICT(workspace_id)
             DO UPDATE SET checked_day=excluded.checked_day,reason=excluded.reason,updated_at=excluded.updated_at''',
             (workspace, clock.date().isoformat(), decision['reason'], int(time.time())))

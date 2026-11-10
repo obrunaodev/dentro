@@ -17,6 +17,9 @@ def replay_read_lock(repo):
 
 def replay_review_allowed(db):
     """Prevent manual review while any replay has unpublished evidence changes."""
+    from .page_validation_publication import validation_review_pending
+    if validation_review_pending(db):
+        return False
     return db.execute('''SELECT 1 FROM gazette_replay_events event JOIN catalog_state catalog ON catalog.id=1
         WHERE event.state<>'complete' OR event.required_published_revision IS NULL
            OR catalog.published_revision<event.required_published_revision LIMIT 1''').fetchone() is None
@@ -31,13 +34,16 @@ def pending_replay_workspaces(repo, identities, connection=None, paused_only=Fal
         return set()
     affected = set()
     with replay_read_lock(repo) if connection is None else nullcontext(connection) as db:
+        roots = _resolve_roots(db, identities)
+        ids = sorted(set(roots.values()))
+        from .page_validation_publication import validation_hidden_workspaces
+        for start in range(0,len(ids),100):
+            affected.update(validation_hidden_workspaces(repo,db,ids[start:start+100],for_publication=paused_only))
         event_filter = ("event.state<>'complete' AND EXISTS (SELECT 1 FROM ingestion_routes route "
                         "WHERE route.id='source:' || event.source_id AND route.mode='paused')") if paused_only else \
             "(event.state<>'complete' OR event.required_published_revision IS NULL OR catalog.published_revision<event.required_published_revision)"
         if db.execute('SELECT 1 FROM gazette_replay_events event JOIN catalog_state catalog ON catalog.id=1 WHERE ' + event_filter + ' LIMIT 1').fetchone() is None:
-            return affected
-        roots = _resolve_roots(db, identities)
-        ids = sorted(set(roots.values()))
+            return {item for item,root in roots.items() if root in affected}
         resource = repo._json_field(db, 'record.payload', 'unit_locator', 'resource_key')
         for start in range(0, len(ids), 100):
             batch = ids[start:start + 100]
