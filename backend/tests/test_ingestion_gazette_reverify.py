@@ -15,6 +15,123 @@ import test_ingestion_contracts as contracts
 
 
 class CachedReverificationAssertions(GazetteRepairAssertions):
+    def test_queued_url_recheck_reuses_peer_result(self):
+        from app.positional_url_evidence import PROOF_VERSION
+        from app.vision_evidence import VERIFICATION_VERSION
+        self.prepare([[]])
+        self.run_turn()
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150), 'x')
+        self.process_page(self.queue.claim(['ingestion_ocr'], lease_seconds=150), 'x')
+        page = {'page': 1, 'text': 'Retained independently verified transcription.', 'model': 'fixture',
+                'uncertain': False, 'verification_version': VERIFICATION_VERSION, 'independent_verification': True}
+        with transaction(self.repo) as db:
+            index = dict(db.execute('SELECT * FROM gazette_indexing WHERE id=?', (self.index,)).fetchone())
+            edition = json.loads(index['payload'])
+            db.execute("UPDATE worker_jobs SET state='dead' WHERE kind='ingestion_gazette_vision'")
+            db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
+                (edition['document']['sha256'], 1, 'vision', edition['native_policy_version'], json.dumps(page),
+                 json.dumps({'accepted': False, 'reason': 'numeric_evidence_missing'}), 1))
+            schedule_vision_repair(db, self.repo, index, edition)
+            db.execute("UPDATE document_page_versions SET payload=? WHERE stage='vision'",
+                       (json.dumps({**page, 'cached_url_reverified': PROOF_VERSION}),))
+        job = self.queue.claim(['ingestion_gazette_vision'], lease_seconds=150)
+        with patch('app.ingestion_gazette_repair.run_controlled_process') as process:
+            self.assertEqual(vision_gazette_page(self.repo, job), Acknowledged('cached_vision_unverified'))
+            process.assert_not_called()
+
+    def test_url_recheck_cannot_persist_accepted_proof(self):
+        from app.pdf_text import ExtractionError
+        from app.vision_evidence import VERIFICATION_VERSION
+        self.prepare([[]])
+        self.run_turn()
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150), 'x')
+        self.process_page(self.queue.claim(['ingestion_ocr'], lease_seconds=150), 'x')
+        page = {'page': 1, 'text': 'Retained independently verified transcription.', 'model': 'fixture',
+                'uncertain': False, 'verification_version': VERIFICATION_VERSION, 'independent_verification': True}
+        with transaction(self.repo) as db:
+            index = dict(db.execute('SELECT * FROM gazette_indexing WHERE id=?', (self.index,)).fetchone())
+            edition = json.loads(index['payload'])
+            db.execute("UPDATE worker_jobs SET state='dead' WHERE kind='ingestion_gazette_vision'")
+            db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
+                (edition['document']['sha256'], 1, 'vision', edition['native_policy_version'], json.dumps(page),
+                 json.dumps({'accepted': False, 'reason': 'numeric_evidence_missing'}), 1))
+            schedule_vision_repair(db, self.repo, index, edition)
+        job = self.queue.claim(['ingestion_gazette_vision'], lease_seconds=150)
+        result = {'page': {**page, 'url_continuation_proof': {'version': 1}},
+                  'validation': {'accepted': True, 'reason': 'url_continuation_verified'}}
+        program = 'print(' + repr(json.dumps(result)) + ', flush=True)'
+        def execute(repo, claimed, turn, command):
+            return run_controlled_process(repo, claimed, turn, [sys.executable, '-c', program])
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {'DENTRO_DATA_DIR': folder}), \
+                patch('app.ingestion_gazette_repair.run_controlled_process', side_effect=execute), \
+                self.assertRaises(ExtractionError):
+            vision_gazette_page(self.repo, job)
+        with self.repo.connection() as db:
+            row = db.execute("SELECT validation FROM document_page_versions WHERE stage='vision'").fetchone()
+            self.assertFalse(json.loads(row['validation'])['accepted'])
+
+    def test_current_numeric_recheck_is_not_repeated_for_peer(self):
+        from app.vision_evidence import VERIFICATION_VERSION
+        from app.positional_url_evidence import PROOF_VERSION
+        self.prepare([[]])
+        self.run_turn()
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150), 'x')
+        self.process_page(self.queue.claim(['ingestion_ocr'], lease_seconds=150), 'x')
+        page = {'page': 1, 'text': 'Retained independently verified transcription.', 'model': 'fixture',
+                'uncertain': False, 'verification_version': VERIFICATION_VERSION,
+                'independent_verification': True, 'cached_reverified': True, 'cached_url_reverified': PROOF_VERSION}
+        with transaction(self.repo) as db:
+            index = dict(db.execute('SELECT * FROM gazette_indexing WHERE id=?', (self.index,)).fetchone())
+            edition = json.loads(index['payload'])
+            db.execute("UPDATE worker_jobs SET state='dead' WHERE kind='ingestion_gazette_vision'")
+            db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
+                (edition['document']['sha256'], 1, 'vision', edition['native_policy_version'], json.dumps(page),
+                 json.dumps({'accepted': False, 'reason': 'numeric_evidence_missing'}), 1))
+            self.assertIsNone(schedule_vision_repair(db, self.repo, index, edition))
+            db.execute("UPDATE document_page_versions SET payload=? WHERE stage='vision'",
+                       (json.dumps({**page, 'cached_url_reverified': PROOF_VERSION + 1}),))
+            self.assertIsNone(schedule_vision_repair(db, self.repo, index, edition))
+        self.assertIsNone(self.queue.claim(['ingestion_gazette_vision']))
+
+    def test_numeric_rejection_gets_one_cpu_recheck_without_acceptance(self):
+        from app.vision_evidence import VERIFICATION_VERSION
+        from app.positional_url_evidence import PROOF_VERSION
+        self.prepare([[]])
+        self.run_turn()
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150), 'x')
+        self.process_page(self.queue.claim(['ingestion_ocr'], lease_seconds=150), 'x')
+        previous = {'page': 1, 'text': 'Retained independently verified transcription.', 'model': 'fixture',
+                    'uncertain': False, 'verification_version': VERIFICATION_VERSION,
+                    'independent_verification': True, 'cached_reverified': True}
+        with transaction(self.repo) as db:
+            index = dict(db.execute('SELECT * FROM gazette_indexing WHERE id=?', (self.index,)).fetchone())
+            edition = json.loads(index['payload'])
+            db.execute("UPDATE worker_jobs SET state='dead' WHERE kind='ingestion_gazette_vision'")
+            db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
+                (edition['document']['sha256'], 1, 'vision', edition['native_policy_version'], json.dumps(previous),
+                 json.dumps({'accepted': False, 'reason': 'numeric_evidence_missing'}), 1))
+            schedule_vision_repair(db, self.repo, index, edition)
+        job = self.queue.claim(['ingestion_gazette_vision'], lease_seconds=150)
+        self.assertEqual(job['payload']['cached_url_reverify'], PROOF_VERSION)
+        page = {**previous, 'verification_version': VERIFICATION_VERSION, 'url_continuation_proof': {'version': 1}}
+        result = {'page': page, 'validation': {'accepted': False, 'reason': 'numeric_evidence_missing', 'stage': 'vision'}}
+        program = 'print(' + repr(json.dumps(result)) + ', flush=True)'
+        def execute(repo, claimed, turn, command):
+            with open(command[-1], encoding='utf-8') as source:
+                self.assertEqual(json.load(source)['digest'], edition['document']['sha256'])
+            return run_controlled_process(repo, claimed, turn, [sys.executable, '-c', program])
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {'DENTRO_DATA_DIR': folder}), \
+                patch('app.ingestion_gazette_repair.run_controlled_process', side_effect=execute), \
+                patch('app.document_stages.vision_stage', side_effect=AssertionError('model was invoked')):
+            self.assertEqual(vision_gazette_page(self.repo, job), Acknowledged('cached_vision_unverified'))
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload,validation FROM document_page_versions WHERE stage='vision'").fetchone()
+            saved, check = json.loads(row['payload']), json.loads(row['validation'])
+            self.assertFalse(check['accepted'])
+            self.assertEqual(saved['url_continuation_proof'], {'version': 1})
+            self.assertEqual(saved['cached_url_reverified'], PROOF_VERSION)
+            self.assertEqual(saved['repair_history'][0]['payload'], previous)
+
     def test_shared_unverified_cache_does_not_start_a_new_model_call(self):
         from app.vision_evidence import VERIFICATION_VERSION
         self.prepare([[]])

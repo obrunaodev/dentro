@@ -1,5 +1,7 @@
 """Exercise wrapped URL provenance using real PDF parsers and private official evidence."""
 import hashlib
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -114,6 +116,38 @@ class PositionalURLTest(unittest.TestCase):
         self.assertEqual(run(page), check)
         page.pop('url_continuation_proof')
         self.assertFalse(run(page)['accepted'])
+
+    def test_cached_vision_child_reruns_ocr_but_keeps_proof_candidate_rejected(self):
+        from app.ingestion_vision_reverify_cpu import main
+        prior = {**self.page, 'model': 'fixture', 'verification_version': 3}
+        payload = Path(self.folder.name) / 'input.json'
+        payload.write_text(json.dumps({'digest': self.digest, 'page': prior, 'native': self.native}))
+        output = io.StringIO()
+        with patch.object(sys, 'argv', ['reverify', self.path, str(payload)]), \
+                patch('app.document_stages.recognize_page', return_value={'text': self.page['text'], 'confidence': 95}) as ocr, \
+                contextlib.redirect_stdout(output):
+            main()
+        result = json.loads(output.getvalue())
+        ocr.assert_called_once()
+        self.assertTrue(result['page']['independent_verification'])
+        self.assertIn('url_continuation_proof', result['page'])
+        self.assertEqual(result['validation']['reason'], 'numeric_evidence_missing')
+        self.assertFalse(result['validation']['accepted'])
+
+    def test_legacy_cached_vision_child_still_accepts_input_without_digest(self):
+        from app.ingestion_vision_reverify_cpu import main
+        prior = {**self.page, 'model': 'fixture', 'verification_version': 2}
+        payload = Path(self.folder.name) / 'legacy.json'
+        payload.write_text(json.dumps({'page': prior, 'native': self.native}))
+        output = io.StringIO()
+        with patch.object(sys, 'argv', ['reverify', self.path, str(payload)]), \
+                patch('app.document_stages.recognize_page', return_value={'text': self.page['text'], 'confidence': 95}) as ocr, \
+                contextlib.redirect_stdout(output):
+            main()
+        result = json.loads(output.getvalue())
+        ocr.assert_called_once()
+        self.assertNotIn('url_continuation_proof', result['page'])
+        self.assertEqual(result['validation']['reason'], 'numeric_evidence_missing')
 
     def test_forged_proof_cannot_replace_a_missing_unrelated_number(self):
         page = {**self.native, 'text': self.native['text'].replace('5000.00', ''),
