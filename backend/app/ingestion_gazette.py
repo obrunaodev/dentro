@@ -15,9 +15,13 @@ from collectors.listing_records import _published_date
 from .ingestion_page_cache import obtain_native_batch, retain_native_batch
 from .ingestion_registry import reader_status
 from .ingestion_routes import RouteChanged, capture_routes, guard_routes
-from .ingestion_storage import encode, identifier, identity, transaction
+from .ingestion_storage import IngestionContention, encode, identifier, identity, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 from .pdf_text import ExtractionError
+
+
+class GazetteListingUnavailable(ValueError):
+    """An official edition or reader needs renewed source evidence."""
 
 
 def register_edition(repo, source_id, record_key, resource_key, raw_revision, partition, lane='current', connection=None):
@@ -48,7 +52,7 @@ def register_edition(repo, source_id, record_key, resource_key, raw_revision, pa
         edition_url = observed.get('document_url') or observed['url']
         if (document['media_type'] != 'application/pdf' or document.get('url') != edition_url
                 or not permitted_record_target(definition, edition_url, 'publication')):
-            raise ValueError('Gazette bytes do not match the permitted edition record')
+            raise GazetteListingUnavailable('Gazette bytes do not match the permitted edition record')
         index_policy = {'reader_revision': reader['reader_revision'], 'reader_fingerprint': reader['fingerprint'],
                         'native_policy_version': POLICY_VERSION, 'boundary_policy_version': 1}
         policy_id = _index_policy(db, index_policy)
@@ -59,12 +63,19 @@ def register_edition(repo, source_id, record_key, resource_key, raw_revision, pa
                               (resource_key,)).fetchone()
         if resource is None or resource['raw_revision'] != raw_revision:
             raise RouteChanged('Gazette edition bytes changed before index registration')
+        grouped = db.execute('''SELECT 1 FROM gazette_replay_groups grouped
+            JOIN gazette_indexing owner ON owner.id=grouped.index_id
+            JOIN gazette_index_lanes lane ON lane.index_id=owner.id
+            WHERE owner.resource_key=? AND owner.raw_revision=? AND lane.source_id=?
+              AND grouped.phase<>'complete' LIMIT 1''', (resource_key, raw_revision, source_id)).fetchone()
+        if grouped is not None:
+            raise IngestionContention('Gazette group must finish staging and release before refreshing its indexes')
         pending = db.execute("""SELECT 1 FROM gazette_replay_events event JOIN gazette_indexing index_row
             ON index_row.id=event.index_id WHERE index_row.resource_key=? AND index_row.raw_revision=?
             AND event.source_id=? AND (event.state<>'complete' OR (index_row.id<>? AND index_row.state<>'complete')) LIMIT 1""",
             (resource_key, raw_revision, source_id, key)).fetchone()
         if pending is not None:
-            raise RouteChanged('Another edition index is reconciling this gazette resource')
+            raise IngestionContention('Another edition index is reconciling this gazette resource')
         policy = db.execute('SELECT revision,payload FROM ingestion_processing_policy WHERE id=1').fetchone()
         payload = {'source_id': source_id, 'registry_id': registry_id, 'record_key': record_key, 'record_revision': record['revision'],
             'reader_revision': reader['reader_revision'], 'document': document, 'definition': definition,
@@ -89,13 +100,13 @@ def _verified_edition_listing(repo, source_id, record_key, connection=None):
         channel = db.execute('SELECT payload FROM ingestion_channels WHERE id=?', (reader['channel_id'],)).fetchone()
         record = db.execute('SELECT revision,payload FROM discovery_records WHERE source_id=? AND record_key=?', (source_id, record_key)).fetchone()
         if channel is None or record is None or reader['state'] != 'enumeration_ready':
-            raise ValueError('Gazette indexing requires a validated listing reader and record')
+            raise GazetteListingUnavailable('Gazette indexing requires a validated listing reader and record')
         registry_id = json.loads(channel['payload'])['registry_source_id']
         entry = require_authority(db, registry_id)
     definition = qualified_definition(entry)
     observed, _ = _archived_record(json.loads(record['payload']), definition)
     if entry['kind'] != 'gazette' or observed['record_type'] not in ('publication', 'unresolved'):
-        raise ValueError('Only a gazette edition listing can admit edition indexing')
+        raise GazetteListingUnavailable('Only a gazette edition listing can admit edition indexing')
     return reader, record, registry_id, definition, observed
 
 
@@ -116,7 +127,7 @@ def _refresh_index_context(db, key, desired):
     row = db.execute('SELECT payload FROM gazette_indexing WHERE id=?' + suffix, (key,)).fetchone()
     old = json.loads(row['payload'])
     if (all(old[name] == desired[name] for name in ('record_revision', 'processing_policy_revision'))
-            and old.get('waiting_reason') != 'gazette_replay_input_changed'):
+            and old.get('waiting_reason') not in ('gazette_replay_input_changed', 'gazette_replay_peer_not_ready')):
         return
     if db.execute("SELECT 1 FROM gazette_replay_events WHERE index_id=? AND state<>'complete'", (key,)).fetchone():
         raise RouteChanged('Prior gazette replay requires retraction before changing context')
@@ -329,13 +340,20 @@ def _derived_run(db, index, edition, batch):
 def _retain_act(db, index, edition, act, run_id):
     act = {**act, 'index_generation': edition['generation']}
     unit = act.get('unit_key') or 'unresolved:' + identity({'start': act['start'], 'index': index['id']})
-    old = db.execute('SELECT payload FROM gazette_index_acts WHERE index_id=? AND unit_key=?', (index['id'], unit)).fetchone()
+    old = db.execute('SELECT state,payload FROM gazette_index_acts WHERE index_id=? AND unit_key=?', (index['id'], unit)).fetchone()
     previous = json.loads(old['payload']) if old is not None else None
+    if previous is not None:
+        _archive_act_version(db, index['id'], unit, old['state'], previous)
     conflict = previous is not None and previous.get('index_generation') == act['index_generation'] and any(
         previous.get(name) != act.get(name) for name in ('start', 'end', 'issuer', 'native_id'))
     if conflict:
         unit = 'conflict:' + identity({'unit': unit, 'start': act['start']})
         act = {**act, 'boundary_confirmed': False, 'reason': 'conflicting_act_identity'}
+        old_conflict = db.execute('SELECT state,payload FROM gazette_index_acts WHERE index_id=? AND unit_key=?',
+                                  (index['id'], unit)).fetchone()
+        if old_conflict is not None:
+            _archive_act_version(db, index['id'], unit, old_conflict['state'], json.loads(old_conflict['payload']))
+    _archive_act_version(db, index['id'], unit, 'confirmed' if act['boundary_confirmed'] else 'unresolved', act)
     db.execute('''INSERT INTO gazette_index_acts VALUES (?,?,?,?) ON CONFLICT(index_id,unit_key)
         DO UPDATE SET state=excluded.state,payload=excluded.payload''',
         (index['id'], unit, 'confirmed' if act['boundary_confirmed'] else 'unresolved', encode(act)))
@@ -363,3 +381,10 @@ def _retain_act(db, index, edition, act, run_id):
             AND record_key=? AND revision=? AND outcome='admitted'""",
             (edition['source_id'], record['record_key'], revision))
     return {'record_key': record['record_key'], 'revision': revision}
+
+
+def _archive_act_version(db, index_id, unit, state, act):
+    # Not every unresolved act becomes a discovery record, so its previous
+    # bounded evidence must survive replacement independently of that table.
+    db.execute('''INSERT INTO gazette_index_act_versions VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING''',
+               (index_id, unit, identity({'state': state, 'act': act}), state, encode(act), int(time.time())))

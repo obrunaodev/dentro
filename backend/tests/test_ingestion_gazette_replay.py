@@ -9,6 +9,7 @@ from app.ingestion_hierarchy_invalidation import hierarchy_publication_pending
 from app.ingestion_projection import dispatch_workspace_projections, project_workspace
 from app.ingestion_record_context import evidence_context
 from app.ingestion_routes import RouteChanged
+from app.ingestion_storage import IngestionContention
 from app.job_queue import Acknowledged
 from test_ingestion_gazette_repair import GazetteRepairAssertions
 import test_ingestion_contracts as contracts
@@ -253,7 +254,7 @@ class GazetteReplayAssertions:
             root = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()[0])
             self.assertNotIn('waiting_reason', root)
 
-    def test_group_over_transaction_limit_defers_without_invalidating_prior_evidence(self):
+    def test_group_over_transaction_limit_fences_before_bounded_staging(self):
         from app.ingestion_gazette import register_edition
         from app.ingestion_gazette_replay import start_eligible_replay
         from app.ingestion_routes import set_route
@@ -273,15 +274,16 @@ class GazetteReplayAssertions:
                 db.execute("UPDATE gazette_indexing SET state='complete',payload=? WHERE id=?", (json.dumps(payload), peer))
         self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150),
                           'This recovered official page has enough readable text for validation.')
-        self.assertFalse(start_eligible_replay(self.repo, self.index))
-        self.assertIsNotNone(evidence_context(self.repo, self.source, record['record_key'], record['revision']))
+        self.assertTrue(start_eligible_replay(self.repo, self.index))
+        with self.assertRaises(RouteChanged):
+            evidence_context(self.repo, self.source, record['record_key'], record['revision'])
         with self.repo.connection() as db:
             rows = db.execute('SELECT payload FROM gazette_indexing ORDER BY id').fetchall()
             self.assertEqual(len(rows), 33)
-            self.assertTrue(all(json.loads(row['payload'])['generation'] == 1 for row in rows))
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_replay_events').fetchone()[0], 0)
+            self.assertEqual(sum(json.loads(row['payload'])['generation'] == 2 for row in rows), 1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_replay_events').fetchone()[0], 1)
             owner = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()[0])
-            self.assertEqual(owner['waiting_reason'], 'gazette_replay_group_over_limit')
+            self.assertEqual(owner['generation'], 2)
 
     def test_empty_index_cannot_replay_around_peer_with_existing_act(self):
         from app.ingestion_gazette import register_edition
@@ -405,7 +407,7 @@ class GazetteReplayAssertions:
         record = {**rows[0], 'listing_evidence': {'url': self.entry['definition']['url'], 'sha256': digest, 'archive_key': archive}}
         with transaction(self.repo) as db:
             retain_record(db, self.source, record)
-        with self.assertRaisesRegex(RouteChanged, 'reconcil'):
+        with self.assertRaisesRegex(IngestionContention, 'reconcil'):
             register_edition(self.repo, self.source, record['record_key'], self.resource, 1, 'history:fixture')
         dispatch_gazette_repairs(self.repo, set())
         dispatch_workspace_projections(self.repo, set())
@@ -643,7 +645,7 @@ class GazetteReplayPostgresTest(GazetteReplaySqliteTest):
             finally:
                 release.set()
             self.assertTrue(starter.result(timeout=8))
-            with self.assertRaises(RouteChanged):
+            with self.assertRaises(IngestionContention):
                 concurrent.result(timeout=8)
 
     def test_inflight_act_admission_fences_generation_change(self):

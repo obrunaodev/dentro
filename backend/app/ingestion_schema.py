@@ -35,6 +35,7 @@ INSERT INTO ingestion_schema_versions VALUES (42,'bounded independent issuer loo
 INSERT INTO ingestion_schema_versions VALUES (43,'cited institution authorization quantities') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (44,'reversible allocation rechecks') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (45,'fenced gazette recovery replay') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (46,'bounded gazette replay groups') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (27,'edition-specific organizer relationships') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (28,'verified channel alias ownership') ON CONFLICT DO NOTHING;
 INSERT INTO ingestion_schema_versions VALUES (29,'scoped organizer acquisition recovery') ON CONFLICT DO NOTHING;
@@ -452,6 +453,17 @@ CREATE TABLE IF NOT EXISTS gazette_replay_projection_targets (
     round BIGINT NOT NULL CHECK(round>0), PRIMARY KEY(index_id,workspace_id)
 );
 CREATE INDEX IF NOT EXISTS gazette_replay_pending ON gazette_replay_events(state,source_id,index_id);
+CREATE TABLE IF NOT EXISTS gazette_replay_groups (
+    index_id TEXT PRIMARY KEY REFERENCES gazette_replay_events(index_id),
+    phase TEXT NOT NULL CHECK(phase IN ('staging','staged','releasing','complete')),
+    cursor TEXT NOT NULL DEFAULT '', updated_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS gazette_replay_group_members (
+    index_id TEXT NOT NULL REFERENCES gazette_replay_groups(index_id),
+    peer_id TEXT NOT NULL REFERENCES gazette_indexing(id), generation BIGINT NOT NULL CHECK(generation>0),
+    replay_allowed INTEGER NOT NULL CHECK(replay_allowed IN (0,1)),
+    PRIMARY KEY(index_id,peer_id)
+);
 CREATE TABLE IF NOT EXISTS ingestion_pdf_metadata (
     digest TEXT NOT NULL, policy_version INTEGER NOT NULL, total_pages INTEGER NOT NULL CHECK(total_pages>0),
     PRIMARY KEY(digest,policy_version)
@@ -485,6 +497,12 @@ CREATE TABLE IF NOT EXISTS gazette_index_acts (
     index_id TEXT NOT NULL REFERENCES gazette_indexing(id), unit_key TEXT NOT NULL,
     state TEXT NOT NULL CHECK(state IN ('confirmed','unresolved')), payload TEXT NOT NULL,
     PRIMARY KEY(index_id,unit_key)
+);
+CREATE TABLE IF NOT EXISTS gazette_index_act_versions (
+    index_id TEXT NOT NULL REFERENCES gazette_indexing(id), unit_key TEXT NOT NULL,
+    fingerprint TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('confirmed','unresolved')),
+    payload TEXT NOT NULL, recorded_at BIGINT NOT NULL,
+    PRIMARY KEY(index_id,unit_key,fingerprint)
 );
 CREATE TABLE IF NOT EXISTS ingestion_processing_policy (
     id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL, payload TEXT NOT NULL

@@ -3,7 +3,7 @@ import json
 import time
 
 from .ingestion_routes import RouteChanged, capture_routes
-from .ingestion_storage import (canonical_workspace, encode, identifier, lock_admission_pool,
+from .ingestion_storage import (IngestionContention, canonical_workspace, encode, identifier, try_lock_admission_pool,
                                 lock_workspace_plan, transaction, workspace_plan)
 
 
@@ -14,6 +14,14 @@ def begin_replay(db, index, edition, publication):
     existing = db.execute('SELECT state,round FROM gazette_replay_events WHERE index_id=?', (index['id'],)).fetchone()
     if existing is not None and existing['state'] != 'complete':
         return False
+    # A later replay may have a different group size. Retire only a fully
+    # released staging manifest before creating the new event round.
+    previous_group = db.execute('SELECT phase FROM gazette_replay_groups WHERE index_id=?', (index['id'],)).fetchone()
+    if previous_group is not None:
+        if previous_group['phase'] != 'complete':
+            return False
+        db.execute('DELETE FROM gazette_replay_group_members WHERE index_id=?', (index['id'],))
+        db.execute('DELETE FROM gazette_replay_groups WHERE index_id=?', (index['id'],))
     db.execute('INSERT INTO gazette_index_contexts VALUES (?,?,?) ON CONFLICT DO NOTHING',
                (index['id'], edition['generation'], index['payload']))
     target = {**edition, 'generation': edition['generation'] + 1, 'cursor': 1,
@@ -77,6 +85,10 @@ def start_eligible_replay(repo, index_id):
         lock_record_keys(db, edition['source_id'], [edition['record_key']])
         record = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?',
                             (edition['source_id'], edition['record_key'])).fetchone()
+        # Acquire this before resource/index locks: a proof reader can hold the
+        # shared scope while waiting for either, so waiting here would invert it.
+        from .ingestion_gazette_proof_scope import lock_replay_scope
+        lock_replay_scope(db, edition['source_id'], before['resource_key'], before['raw_revision'], shared=False)
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         resource = db.execute('SELECT raw_revision FROM ingestion_resource_state WHERE resource_key=?' + suffix,
                               (before['resource_key'],)).fetchone()
@@ -87,6 +99,21 @@ def start_eligible_replay(repo, index_id):
             raise RouteChanged('Gazette listing or edition changed before replay')
         if not recovered_edition(db, repo, current, edition):
             return False
+        pending_event = db.execute('''SELECT 1 FROM gazette_replay_events event
+            JOIN gazette_indexing owner ON owner.id=event.index_id
+            WHERE owner.resource_key=? AND owner.raw_revision=? AND event.source_id=?
+              AND event.state<>'complete' LIMIT 1''',
+            (before['resource_key'], before['raw_revision'], edition['source_id'])).fetchone()
+        if pending_event is not None:
+            raise IngestionContention('Another gazette replay owns this resource version')
+        active_group = db.execute('''SELECT 1 FROM gazette_replay_groups grouped
+            JOIN gazette_indexing owner ON owner.id=grouped.index_id
+            JOIN gazette_index_lanes lane ON lane.index_id=owner.id
+            WHERE owner.resource_key=? AND owner.raw_revision=? AND lane.source_id=?
+              AND grouped.phase<>'complete' LIMIT 1''',
+            (before['resource_key'], before['raw_revision'], edition['source_id'])).fetchone()
+        if active_group is not None:
+            return False
         # Old act locators lack a partition ID. Fence all compatible indexes
         # together, otherwise a peer could still authorize a superseded act.
         peers = db.execute('''SELECT candidate.* FROM gazette_indexing candidate
@@ -94,8 +121,15 @@ def start_eligible_replay(repo, index_id):
             WHERE candidate.resource_key=? AND candidate.raw_revision=? AND lane.source_id=?
             ORDER BY candidate.id LIMIT 33''' + (' FOR UPDATE OF candidate' if hasattr(db, 'raw') else ''),
             (before['resource_key'], before['raw_revision'], edition['source_id'])).fetchall()
-        reason = ('gazette_replay_group_over_limit' if len(peers) > 32 else
-                  'gazette_replay_peer_not_ready' if not all(_compatible_peer(repo, db, dict(peer), edition) for peer in peers) else None)
+        if len(peers) > 32:
+            # Publish the scope-wide fence before changing any peer generation.
+            # Proof readers take the matching nonblocking shared lock.
+            from .ingestion_gazette_group import begin_group
+            if begin_replay(db, current, edition, fence):
+                begin_group(db, index_id)
+                return True
+            return False
+        reason = ('gazette_replay_peer_not_ready' if not all(_compatible_peer(repo, db, dict(peer), edition) for peer in peers) else None)
         if reason is not None:
             if edition.get('waiting_reason') != reason:
                 edition['waiting_reason'] = reason
@@ -125,9 +159,7 @@ def start_eligible_replay(repo, index_id):
 def _compatible_peer(repo, db, peer, original):
     """Require a finished index of the same evidenced listing and edition."""
     payload = json.loads(peer['payload'])
-    fields = ('source_id', 'registry_id', 'record_key', 'record_revision', 'reader_revision',
-              'document', 'definition', 'edition_date', 'native_policy_version', '_ingestion_fence')
-    if any(payload.get(field) != original.get(field) for field in fields):
+    if not _same_peer_context(payload, original):
         return False
     if peer['state'] == 'complete':
         return payload.get('cursor') is None
@@ -135,6 +167,12 @@ def _compatible_peer(repo, db, peer, original):
         return False
     from .ingestion_gazette_repair import recovered_edition
     return recovered_edition(db, repo, peer, payload)
+
+
+def _same_peer_context(payload, original):
+    fields = ('source_id', 'registry_id', 'record_key', 'record_revision', 'reader_revision',
+              'document', 'definition', 'edition_date', 'native_policy_version', '_ingestion_fence')
+    return all(payload.get(field) == original.get(field) for field in fields)
 
 def advance_replay(repo, index_id, limit=32):
     """Reproject at most 32 workspaces before making a recovered edition runnable."""
@@ -161,7 +199,7 @@ def advance_replay(repo, index_id, limit=32):
         lock_record_keys(db, edition['source_id'], [edition['record_key']])
         record = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?',
                             (edition['source_id'], edition['record_key'])).fetchone()
-        lock_admission_pool(db)
+        try_lock_admission_pool(db)
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         event = db.execute('SELECT * FROM gazette_replay_events WHERE index_id=?' + suffix, (index_id,)).fetchone()
         if event is None or event['state'] == 'complete':
@@ -187,6 +225,9 @@ def advance_replay(repo, index_id, limit=32):
             db.execute('UPDATE gazette_replay_events SET replay_allowed=0 WHERE index_id=?', (index_id,))
             event = {**dict(event), 'replay_allowed': 0}
         if event['state'] == 'scanning':
+            from .ingestion_gazette_group import stage_group
+            if stage_group(db, repo, index, edition, limit):
+                return False
             return _scan(db, repo, index, event, limit)
         return _finish(db, index, edition, event, limit)
 
@@ -247,6 +288,9 @@ def _finish(db, index, edition, event, limit):
         LIMIT 1''', (index['id'], event['round'])).fetchone()
     if pending is not None:
         return False
+    group = db.execute('SELECT phase FROM gazette_replay_groups WHERE index_id=?', (index['id'],)).fetchone()
+    if group is not None and group['phase'] != 'staged':
+        raise RouteChanged('Gazette group staging is not complete')
     # All peer generations were fenced atomically at replay start. Their
     # previous acts cannot authorize evidence before this shared barrier.
     peers = edition.get('repair_group', [])
@@ -262,6 +306,9 @@ def _finish(db, index, edition, event, limit):
     revision = db.execute('SELECT revision FROM catalog_state WHERE id=1').fetchone()[0]
     db.execute("UPDATE gazette_replay_events SET state='complete',required_published_revision=?,updated_at=? WHERE index_id=?",
                (revision, int(time.time()), index['id']))
+    if group is not None:
+        db.execute("UPDATE gazette_replay_groups SET phase='releasing',cursor='',updated_at=? WHERE index_id=?",
+                   (int(time.time()), index['id']))
     if not event['replay_allowed']:
         # Retraction is complete, but the old edition must not resume under changed evidence.
         edition['waiting_reason'] = 'gazette_replay_input_changed'
@@ -297,6 +344,24 @@ def advance_pending_replays(repo, limit=20):
         try:
             if advance_replay(repo, row['index_id']):
                 completed.append(row['index_id'])
+        except (RouteChanged, IngestionContention):
+            continue
+    # Completed events release their staged peers in finite turns. The event
+    # remains durable after publication so a restart can resume this cursor.
+    from .ingestion_gazette_group import release_group
+    with transaction(repo) as db:
+        db.execute("INSERT INTO ingestion_repair_cursors VALUES ('gazette_group_release','',0) ON CONFLICT DO NOTHING")
+        suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        cursor = db.execute("SELECT cursor FROM ingestion_repair_cursors WHERE kind='gazette_group_release'" + suffix).fetchone()[0]
+        query = "SELECT index_id FROM gazette_replay_groups WHERE phase='releasing' AND index_id>? ORDER BY index_id LIMIT ?"
+        groups = db.execute(query, (cursor, limit)).fetchall()
+        if not groups and cursor:
+            groups = db.execute(query, ('', limit)).fetchall()
+        db.execute("UPDATE ingestion_repair_cursors SET cursor=?,updated_at=? WHERE kind='gazette_group_release'",
+                   (groups[-1]['index_id'] if groups else '', int(time.time())))
+    for group in groups:
+        try:
+            release_group(repo, group['index_id'])
         except RouteChanged:
             continue
     return completed
