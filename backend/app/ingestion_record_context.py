@@ -98,6 +98,8 @@ def _verify_act(db, source, record, reader, definition):
                      else all(page['stage'] == 'native' for page in act.get('page_evidence', {}).values()))
                 and act['boundary_confirmed'] == record.get('boundary_evidence', {}).get('confirmed')
                 and edition['edition_date'] == record['published_at']):
+            from .ingestion_gazette_validation import require_act_pages
+            require_act_pages(db,edition['document']['sha256'],act.get('page_evidence',{}))
             # A replay changes the index generation; pin the matching edition until
             # the caller commits its record/grant decision, then recheck after waiting.
             if hasattr(db, 'raw'):

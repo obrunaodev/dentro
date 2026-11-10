@@ -9,6 +9,7 @@ from collectors.archive import ArchiveEvidenceUnavailable
 from collectors.protocols import permitted_record_target
 from .document_quality import POLICY_VERSION
 from .ingestion_acts import advance_acts
+from .ingestion_gazette_validation import pin_gazette_batch, indexed_valid_pages, refresh_index_completeness, require_act_pages
 from .ingestion_authority import _archived_record, require_authority, qualified_definition
 from .ingestion_discovery import lock_record_keys, retain_derived_record, reserve_inspection
 from .catalog_window import catalog_window
@@ -146,8 +147,11 @@ def schedule_edition(repo, index_id, connection=None):
     """Queue one stable edition task without duplicating already completed or exhausted work."""
     identifier(index_id)
     with transaction(repo) if connection is None else nullcontext(connection) as db:
-        row = db.execute('SELECT payload,state FROM gazette_indexing WHERE id=?', (index_id,)).fetchone()
-        if row is None or row['state'] not in ('ready', 'running'):
+        row = db.execute('SELECT * FROM gazette_indexing WHERE id=?', (index_id,)).fetchone()
+        if row is None:
+            return None
+        state=refresh_index_completeness(db,row,json.loads(row['payload']))
+        if state not in ('ready', 'running'):
             return None
         payload = json.loads(row['payload'])
         guard_routes(db, 'ingestion_gazette', payload)
@@ -241,6 +245,9 @@ def _checkpoint_edition(repo, job, payload, batch, acts):
         row, current = _index_context(db, job)
         if current != payload:
             raise RouteChanged('Edition batch was superseded')
+        pin_gazette_batch(db,row,current,batch)
+        if payload['act_cursor']['open'] is not None:
+            require_act_pages(db,payload['document']['sha256'],payload['act_cursor']['open'].get('page_evidence',{}))
         retain_native_batch(db, payload['document']['sha256'], batch)
         for page in batch['pages']:
             db.execute('''INSERT INTO gazette_index_pages VALUES (?,?,?)
@@ -272,7 +279,7 @@ def _checkpoint_edition(repo, job, payload, batch, acts):
                                      current['_ingestion_fence'], current.get('lane', 'current'))
         generation = repo._json_field(db, 'payload', 'index_generation')
         unresolved = db.execute("SELECT COUNT(*) FROM gazette_index_acts WHERE index_id=? AND state='unresolved' AND CAST(" + generation + " AS TEXT)=?", (row['id'], str(current['generation']))).fetchone()[0]
-        indexed = db.execute('SELECT COUNT(*) FROM gazette_index_pages WHERE index_id=? AND accepted=1', (row['id'],)).fetchone()[0]
+        indexed = indexed_valid_pages(db,row,current)
         complete = (not outside and current['cursor'] is None and current['edition_date'] is not None
                     and current['gaps'] == 0 and unresolved == 0 and indexed == current['total_pages'])
         state = 'complete' if complete else 'partial' if outside or current['cursor'] is None or current['edition_date'] is None else 'ready'
@@ -369,7 +376,7 @@ def _retain_act(db, index, edition, act, run_id):
     locator = {'resource_key': index['resource_key'], 'raw_revision': index['raw_revision'], 'unit_key': unit,
                'start': act['start'], 'end': act['end']}
     pages = act.get('page_evidence', {})
-    if any(page['stage'] != 'native' for page in pages.values()):
+    if any(page['stage'] != 'native' or 'decision_id' in page for page in pages.values()):
         locator['page_evidence'] = pages
     record = {'record_key': identity({'resource': index['resource_key'], 'unit': unit}),
         'record_type': 'contest_candidate' if act['boundary_confirmed'] and act['has_concurso'] else 'unresolved',

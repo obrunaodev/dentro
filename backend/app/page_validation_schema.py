@@ -72,3 +72,15 @@ CREATE TABLE IF NOT EXISTS ingestion_unit_validation_refs (
   REFERENCES page_validation_decisions(id,candidate_id,document_sha256,page,policy_id)
 );
 '''
+
+
+UNIT_SCHEMA += """
+INSERT INTO ingestion_schema_versions VALUES (51,'decision-bound gazette pages') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS gazette_page_validation_refs (
+ index_id TEXT NOT NULL REFERENCES gazette_indexing(id), generation BIGINT NOT NULL, page INTEGER NOT NULL,
+ document_sha256 TEXT NOT NULL, policy_id TEXT NOT NULL, candidate_id TEXT NOT NULL, decision_id TEXT NOT NULL,
+ PRIMARY KEY(index_id,generation,page),
+ FOREIGN KEY(decision_id,candidate_id,document_sha256,page,policy_id)
+  REFERENCES page_validation_decisions(id,candidate_id,document_sha256,page,policy_id)
+);
+"""

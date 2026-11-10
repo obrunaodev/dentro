@@ -2,6 +2,8 @@
 import json
 
 from .document_quality import POLICY_VERSION
+from .page_validation_readers import required_policy, selected_pages, resolved_page
+from .ingestion_workspace_text import current_validation_complete
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
 from .ingestion_routes import RouteChanged
@@ -42,7 +44,7 @@ def document_progress(repo, workspace_id, preview=False):
 def _progress(db, row, target, document, preview):
     result = json.loads(row['result']) if row['result'] is not None else {}
     complete = (row['desired_generation'] == row['applied_generation'] and target['semantic_generation'] == row['latest_semantic']
-                and result.get('validation', {}).get('stage') == 'complete')
+                and result.get('validation', {}).get('stage') == 'complete' and current_validation_complete(db,row,target,document))
     first = None
     if row['unit_key'] == 'whole' and document['media_type'] == 'application/pdf':
         first = _first_page(db, document['sha256'])
@@ -57,6 +59,13 @@ def _progress(db, row, target, document, preview):
 
 
 def _first_page(db, digest):
+    policy=required_policy(db,digest)
+    if policy is not None:
+        decision=selected_pages(db,digest,policy,1,1).get(1)
+        if decision is not None and decision['state']=='accepted':
+            page=resolved_page(decision)
+            return {'text':page['text'],'engine':decision['stage']}
+        return None
     rows = db.execute('''SELECT payload,validation,stage FROM document_page_versions
         WHERE digest=? AND policy_version=? AND page=1 ORDER BY CASE stage
         WHEN 'native' THEN 0 WHEN 'layout' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END''', (digest, POLICY_VERSION)).fetchall()

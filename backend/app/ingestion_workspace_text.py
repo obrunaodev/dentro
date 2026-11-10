@@ -2,6 +2,7 @@
 import json
 
 from .document_quality import POLICY_VERSION
+from .page_validation_readers import required_policy, selected_pages, resolved_page
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
 from .ingestion_storage import identifier, identity, lock_workspace_plan, transaction, workspace_plan
@@ -33,7 +34,7 @@ def owned_text_batch(repo, workspace_id, association_id, after=0, limit=8):
         if current['desired_generation'] != row['desired_generation'] or current['desired_input'] != row['desired_input']:
             raise ValueError('Workspace resource changed during text authorization')
         document = immutable_input(db, row['resource_key'], target['semantic_generation'])['document']
-        complete = row['applied_generation'] == row['desired_generation']
+        complete = row['applied_generation'] == row['desired_generation'] and current_validation_complete(db,row,target,document)
         if row['unit_key'] != 'whole':
             pages = isolated_act_pages(db, association_id, row['desired_generation'], document['sha256'], after + 1, limit)
             end = target['context']['unit_locator']['end']['page']
@@ -55,6 +56,11 @@ def _pdf_pages(db, digest, after, limit):
     if metadata is None:
         return [], None
     end = min(after + limit, metadata['total_pages'])
+    policy=required_policy(db,digest)
+    if policy is not None:
+        decisions=selected_pages(db,digest,policy,after+1,max(0,end-after)) if after<end else {}
+        pages=[resolved_page(decision) for decision in decisions.values() if decision['state']=='accepted']
+        return pages,end if end<metadata['total_pages'] else None
     rows = db.execute('''SELECT page,stage,payload,validation FROM document_page_versions
         WHERE digest=? AND policy_version=? AND page>? AND page<=? ORDER BY page,
         CASE stage WHEN 'native' THEN 0 WHEN 'layout' THEN 1 WHEN 'ocr' THEN 2 ELSE 3 END''',
@@ -137,7 +143,8 @@ def workspace_chat_documents(repo, workspace_id):
             document_partial |= document['next_after'] is not None
             partial |= document_partial
             documents.append({'id': 'workspace-' + row['id'], **_document_metadata(repo, workspace_id, document),
-                'url': document['url'], 'sha256': document['sha256'], 'pages': pages,
+                'url': document['url'], 'sha256': document['sha256'], 'unit_key':document['unit_key'],
+                'generation':document['generation'], 'pages': pages,
                 'status': 'extracted_partial' if document_partial else 'extracted'})
         except (RouteChanged, ValueError, OSError):
             partial = True
@@ -176,10 +183,13 @@ def workspace_documents_current(repo, workspace_id, original):
     current = {document['id']: document for document in workspace_chat_documents(repo, workspace_id)['documents']}
     for document in original:
         latest = current.get(document['id'])
-        if latest is None or latest['sha256'] != document['sha256'] or latest['url'] != document['url']:
+        if (latest is None or latest['sha256'] != document['sha256'] or latest['url'] != document['url']
+                or latest.get('validation_dependencies')!=document.get('validation_dependencies')):
             return False
-        pages = {(page['page'], page['text']) for page in latest['pages']}
-        if any((page['page'], page['text']) not in pages for page in document['pages']):
+        if latest.get('unit_key')!=document.get('unit_key') or latest.get('generation')!=document.get('generation'):
+            return False
+        pages = {_page_identity(page) for page in latest['pages']}
+        if any(_page_identity(page) not in pages for page in document['pages']):
             return False
     return True
 
@@ -200,10 +210,12 @@ def _inspection_document(repo, workspace_id, row):
             AND record_key=? AND revision=?''', (workspace_id, row['source_id'], row['record_key'], row['revision'])).fetchone()
         if link is None:
             raise RouteChanged('Inspected record no longer belongs to this workspace')
+        validation_dependencies=_inspection_validation(db,inspection)
     key = identity({'source': row['source_id'], 'record': row['record_key'], 'revision': row['revision']})
     return {'id': 'inspection-' + key, 'title': context['record']['title'], 'url': inspection['url'],
             'published_at': context['record'].get('published_at'), 'kind': 'publication',
-            'sha256': inspection['sha256'], 'status': 'extracted', 'pages': [{'page': None, 'text': inspection['text']}]}
+            'sha256': inspection['sha256'], 'status': 'extracted', 'validation_dependencies':validation_dependencies,
+            'pages': [{'page': None, 'text': inspection['text']}]}
 
 
 def _require_native_workspace(db, context, workspace_id, required=False):
@@ -245,3 +257,45 @@ def _current_native_resource(db, proof):
     if row is None or row['digest'] != proof['document']['sha256']:
         raise RouteChanged('Native preview no longer matches the current resource bytes')
     return row['resource_key']
+
+
+def _page_identity(page):
+    validation=page.get('validation',{})
+    return (page['page'],page['text'],*(validation.get(key) for key in ('candidate_id','decision_id','policy_id')))
+
+
+def current_validation_complete(db, association, target, document):
+    """Keep saved extraction completion subordinate to the current validation selection."""
+    if document['media_type']!='application/pdf':
+        return True
+    policy=required_policy(db,document['sha256'])
+    if policy is None:
+        return True
+    if association['unit_key']=='whole':
+        from .ingestion_page_plan import page_plan
+        return page_plan(db,document['sha256'])['stage']=='complete'
+    unit=target['context']['unit_locator']
+    from .ingestion_gazette_validation import require_act_pages
+    require_act_pages(db,document['sha256'],unit.get('page_evidence',{}))
+    count=db.execute("""SELECT COUNT(*) FROM ingestion_unit_validation_refs ref
+        JOIN page_validation_selections current ON current.document_sha256=ref.document_sha256
+        AND current.page=ref.page AND current.policy_id=ref.policy_id
+        AND current.candidate_id=ref.candidate_id AND current.decision_id=ref.decision_id
+        JOIN page_validation_decisions decision ON decision.id=current.decision_id AND decision.outcome='accepted'
+        WHERE ref.association_id=? AND ref.generation=? AND ref.policy_id=?""",
+        (association['id'],association['desired_generation'],policy)).fetchone()[0]
+    return count==unit['end']['page']-unit['start']['page']+1
+
+
+def _inspection_validation(db, inspection):
+    proof=inspection.get('lead_pdf')
+    if proof is None:
+        return None
+    policy=required_policy(db,proof['document']['sha256'])
+    if policy is None:
+        return None
+    # verified_lead already bounded and authenticated this supervised packet stream.
+    count=len(proof['native']['output'].splitlines())-1
+    decisions=selected_pages(db,proof['document']['sha256'],policy,1,count)
+    return [{'page':number,**{key:value[key] for key in ('candidate_id','decision_id','policy_id')}}
+            for number,value in decisions.items()]

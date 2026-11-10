@@ -107,6 +107,13 @@ def native_preview_pages(db, proof, context):
     if (not 1 <= len(result['pages']) <= 2 or any(page['validation']['accepted'] is not True for page in result['pages'])
             or sum(len(page['text']) for page in result['pages']) > 150000):
         raise ValueError('Opening PDF preview has no accepted bounded native text')
+    from .page_validation_readers import required_policy, selected_pages, resolved_page
+    policy=required_policy(db,proof['document']['sha256'])
+    if policy is not None:
+        decisions=selected_pages(db,proof['document']['sha256'],policy,1,len(result['pages']))
+        if len(decisions)!=len(result['pages']) or any(value['state']!='accepted' for value in decisions.values()):
+            raise RouteChanged('Opening PDF preview requires current validation decisions')
+        return [resolved_page(value) for value in decisions.values()]
     return result['pages']
 
 

@@ -47,6 +47,8 @@ def reconcile_isolated_act(repo, job):
                 page=resolved_page(decision)
                 expected=unit.get('page_evidence',{}).get(str(number))
                 expected_stage=expected['stage'] if expected is not None else unit.get('page_stage','native')
+                if expected is not None and 'decision_id' in expected and any(expected.get(key)!=decision[key] for key in ('candidate_id','decision_id','policy_id')):
+                    continue
                 if decision['stage'] != expected_stage:
                     continue
                 pages.append({'page':number,'stage':decision['stage'],'payload':json.dumps(page),

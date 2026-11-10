@@ -32,6 +32,8 @@ def advance_acts(cursor, pages, boundary, at_end=False):
         if stage not in ('native', 'layout', 'ocr', 'vision'):
             raise ValueError('Invalid gazette page stage')
         evidence = {'stage': stage, 'text_sha256': page_hash}
+        if 'decision_id' in page['validation']:
+            evidence.update({key:page['validation'][key] for key in ('candidate_id','decision_id','policy_id')})
         if state['open'] is not None:
             state['open'].setdefault('page_evidence', {})[str(page['page'])] = evidence
         for number, line in enumerate(page['text'].splitlines(), 1):

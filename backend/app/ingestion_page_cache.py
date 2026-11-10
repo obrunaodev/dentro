@@ -48,7 +48,8 @@ def obtain_native_batch(repo, document, first, count, timeout, reader=None):
         pages.append(cached[number])
     following = first + len(pages)
     return {'pages': pages, 'new_pages': new, 'total_pages': total,
-            'next_page': following if following <= total else None, 'timed_out': timed_out}
+            'next_page': following if following <= total else None, 'timed_out': timed_out,
+            'validation_policy_id': policy}
 
 
 def _decision_cache(rows, decisions):

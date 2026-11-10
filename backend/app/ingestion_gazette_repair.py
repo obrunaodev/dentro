@@ -158,6 +158,14 @@ def recovered_edition(db, repo, index, edition):
     if (index['state'] != 'partial' or edition['cursor'] is not None or edition.get('edition_date') is None
             or edition['edition_date'] < catalog_window()['from_date'] or type(edition.get('total_pages')) is not int):
         return False
+    from .page_validation_readers import required_policy, selected_pages
+    policy=required_policy(db,edition['document']['sha256'])
+    if policy is not None:
+        decisions=selected_pages(db,edition['document']['sha256'],policy,1,edition['total_pages'])
+        from .ingestion_gazette_validation import indexed_valid_pages
+        # Readable pages cannot repair ambiguous act boundaries by replaying unchanged evidence.
+        return (len(decisions)==edition['total_pages'] and all(value['state']=='accepted' for value in decisions.values())
+                and indexed_valid_pages(db,index,edition)!=edition['total_pages'])
     pages = db.execute('SELECT COUNT(*) AS total, SUM(CASE WHEN accepted=0 THEN 1 ELSE 0 END) AS rejected FROM gazette_index_pages WHERE index_id=?',
                        (index['id'],)).fetchone()
     if pages['total'] != edition['total_pages'] or not pages['rejected']:

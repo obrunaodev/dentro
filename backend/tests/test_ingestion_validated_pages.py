@@ -100,7 +100,7 @@ class DecisionUnitSQLite(unittest.TestCase):
             changed=retain_candidate(db,digest,1,'native',candidate,'fixture','c'*64)
             decision=retain_decision(db,changed,policy,[],'accepted','fixture',{})
             db.execute('UPDATE page_validation_selections SET candidate_id=?,decision_id=?,generation=2',(changed,decision))
-            with self.assertRaisesRegex(ValueError,'requalification'):
+            with self.assertRaisesRegex(RouteChanged,'ownership evidence'):
                 isolated_act_pages(db,rows[0]['id'],rows[0]['applied_generation'],digest)
         publisher=SourceRegistry(self.repo).get(self.source)
         publisher['authority_status']='rejected'
