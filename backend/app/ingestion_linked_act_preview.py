@@ -25,8 +25,8 @@ def request_linked_act_preview(db, repo, context, workspace, scan, ordinal, link
     proof = recorded_homologation(context, notice, link)
     if proof is None:
         return None
-    from .ingestion_storage import lock_admission_pool
-    lock_admission_pool(db)
+    from .ingestion_storage import try_lock_admission_pool
+    try_lock_admission_pool(db)
     request = {'workspace': workspace['id'], 'scan': scan, 'ordinal': ordinal, 'fence': fence, 'proof': proof}
     key = 'linked-act:' + identity({**request, 'recovery_policy': RECOVERY_POLICY})
     if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', (key,)).fetchone() is not None:
@@ -67,9 +67,9 @@ def _require_preview(db, job, context):
     scan = db.execute('SELECT * FROM ingestion_container_scans WHERE id=?', (preview['scan_id'],)).fetchone()
     link = db.execute('SELECT * FROM ingestion_container_links WHERE scan_id=? AND ordinal=?',
                       (preview['scan_id'], preview['ordinal'])).fetchone()
-    from .ingestion_storage import lock_admission_pool, locked_row
+    from .ingestion_storage import try_lock_admission_pool, locked_row
     from .ingestion_container_reuse import container_signature
-    lock_admission_pool(db)
+    try_lock_admission_pool(db)
     workspace = canonical_workspace(db, preview['workspace_id'])
     if (scan is None or link is None or workspace != preview['workspace_id'] or scan['workspace_id'] != workspace
             or scan['source_id'] != context['source_id'] or scan['record_key'] != context['record_key']

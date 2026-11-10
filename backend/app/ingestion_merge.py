@@ -4,7 +4,7 @@ import time
 
 from .ingestion_resources import immutable_input
 from .ingestion_routes import RouteChanged, _lock_routes, capture_routes, guard_routes
-from .ingestion_storage import (encode, identifier, identity, locked_row, lock_admission_pool,
+from .ingestion_storage import (encode, identifier, identity, locked_row, try_lock_admission_pool,
                                 lock_workspace_plan, transaction, workspace_plan)
 from .ingestion_work import _schedule
 from .job_queue import Acknowledged, verify_lease
@@ -35,7 +35,7 @@ def merge_workspaces(repo, alias_id, canonical_id, proof, job=None):
         if job is not None:
             guard_routes(db, job['kind'], job['payload'])
         records = _discovery_record_keys(db, alias, canonical, lock=True)
-        lock_admission_pool(db)
+        try_lock_admission_pool(db)
         if records != _discovery_record_keys(db, alias, canonical):
             raise ValueError('Workspace records changed; retry identity merge')
         if hasattr(db, 'raw'):

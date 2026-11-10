@@ -9,7 +9,7 @@ from .ingestion_employers import resolve_employer, retain_employer_dependencies
 from .ingestion_inventory import retain_record_inventory
 from .ingestion_record_context import record_context, require_record_context
 from .ingestion_routes import RouteChanged, guard_routes
-from .ingestion_storage import canonical_workspace, encode, identity, lock_admission_pool, lock_workspace_plan, locked_row, transaction, workspace_plan
+from .ingestion_storage import canonical_workspace, encode, identity, try_lock_admission_pool, lock_workspace_plan, locked_row, transaction, workspace_plan
 from .job_queue import Acknowledged, JobQueue, verify_lease
 from .notice_details import canonical_notice_id, notice_identifier
 
@@ -152,7 +152,7 @@ def admit_record(repo, job):
                 raise RouteChanged('Opening PDF employer is not indexed under current official authority')
         else:
             employer = resolve_employer(db, publisher, context['record'], decision['notice_id']) if decision['action'] == 'admit' else None
-        lock_admission_pool(db)
+        try_lock_admission_pool(db)
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         record = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?' + suffix,
                             (context['source_id'], context['record_key'])).fetchone()

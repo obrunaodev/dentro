@@ -7,7 +7,7 @@ from .ingestion_inventory import _retain_grant, _retain_inventory_item, _schedul
 from .ingestion_lead_proof import POLICY, PROOF_KIND, lead_fingerprint, verified_lead
 from .ingestion_resources import register_resource, store_version
 from .ingestion_routes import RouteChanged, capture_routes, guard_routes
-from .ingestion_storage import canonical_workspace, encode, identity, locked_row, lock_admission_pool, lock_workspace_plan, transaction, workspace_plan
+from .ingestion_storage import canonical_workspace, encode, identity, locked_row, try_lock_admission_pool, lock_workspace_plan, transaction, workspace_plan
 from .job_queue import JobQueue, verify_lease
 
 
@@ -100,7 +100,7 @@ def request_changed_lead_admission(repo, job, grant):
         guard_routes(db, job['kind'], job['payload'])
         require_record_context(db, context)
         lead = verified_lead(db, context)
-        lock_admission_pool(db)
+        try_lock_admission_pool(db)
         workspace = canonical_workspace(db, grant['workspace_id'])
         lock_workspace_plan(db, workspace_plan(db, [workspace]))
         suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''

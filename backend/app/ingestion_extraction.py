@@ -11,7 +11,7 @@ from .ingestion_pdf import archived_pdf_path
 from .ingestion_permissions import require_resource_permission
 from .ingestion_resources import immutable_input
 from .ingestion_routes import RouteChanged, guard_routes
-from .ingestion_storage import lock_admission_pool, locked_row, transaction
+from .ingestion_storage import try_lock_admission_pool, locked_row, transaction
 from .ingestion_work import (begin_association, complete_association, continue_association,
                              execution_context, fail_association, lock_association)
 from .job_queue import Acknowledged, JobQueue, verify_lease
@@ -122,7 +122,7 @@ def _prepare_turn(repo, job, subject, snapshot, target, plan):
             guard_routes(db, job['kind'], job['payload'])
             require_resource_permission(db, target)
             # Admission checks the job lease. Acquire all domain rows first, never a job then a resource.
-            lock_admission_pool(db)
+            try_lock_admission_pool(db)
             locked_row(db, 'ingestion_subjects', 'id', subject)
             current = lock_association(db, snapshot['id'])
             if current['state'] == 'suppressed':

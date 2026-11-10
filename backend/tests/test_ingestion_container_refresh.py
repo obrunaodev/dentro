@@ -231,3 +231,25 @@ class ContainerRefreshSqliteTest(ContainerRefreshAssertions, unittest.TestCase):
 class ContainerRefreshPostgresTest(ContainerRefreshAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp
     repository = contracts.IngestionPostgresTest.repository
+
+    def test_busy_pool_retries_refresh_without_blocking_dispatch(self):
+        from concurrent.futures import ThreadPoolExecutor, TimeoutError
+        from app.ingestion_storage import lock_admission_pool, transaction
+
+        with patch('app.ingestion_container_reuse.POLICY', 1):
+            self.completed_container(1)
+        self.prior_policy()
+        timed_out = False
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with transaction(self.repo) as db:
+                lock_admission_pool(db)
+                running = pool.submit(dispatch_container_refreshes, self.repo, {self.source}, 1)
+                try:
+                    deferred = running.result(timeout=3)
+                except TimeoutError:
+                    timed_out = True
+            if timed_out:
+                running.result(timeout=10)
+        self.assertFalse(timed_out, 'Refresh waited on the pool while holding source locks')
+        self.assertEqual(deferred, [])
+        self.assertEqual(len(dispatch_container_refreshes(self.repo, {self.source}, limit=1)), 1)

@@ -7,7 +7,7 @@ from .ingestion_container_reuse import container_signature
 from collectors.archive import ArchiveEvidenceUnavailable
 from .ingestion_record_context import evidence_context, require_record_context
 from .ingestion_routes import RouteChanged, capture_routes
-from .ingestion_storage import canonical_workspace, identifier, lock_admission_pool, locked_row, transaction
+from .ingestion_storage import IngestionContention, canonical_workspace, identifier, try_lock_admission_pool, locked_row, transaction
 
 
 def dispatch_container_refreshes(repo, sources, limit=100):
@@ -27,7 +27,7 @@ def dispatch_container_refreshes(repo, sources, limit=100):
                     (candidate['id'], candidate['source_id'], candidate['record_key'], candidate['record_revision'],
                      'archive_missing_or_corrupt', int(time.time())))
             continue
-        except RouteChanged:
+        except (RouteChanged, IngestionContention):
             continue
         with transaction(repo) as db:
             db.execute('DELETE FROM ingestion_container_refresh_gaps WHERE source_id=? AND record_key=? AND record_revision=?',
@@ -64,7 +64,7 @@ def _requalify(repo, candidate, context):
     with transaction(repo) as db:
         fence = capture_routes(db, ['shared-resources', 'source:' + context['source_id']], 'v2')
         require_record_context(db, context)
-        lock_admission_pool(db)
+        try_lock_admission_pool(db)
         workspace_id = canonical_workspace(db, candidate['workspace_id'])
         if workspace_id != candidate['workspace_id']:
             return None
