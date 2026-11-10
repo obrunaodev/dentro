@@ -18,6 +18,8 @@ class ReviewApiTest(unittest.TestCase):
         from app.repository import LocalRepository
         self.main = main
         self.repo = LocalRepository(str(Path(self.temp.name) / 'test.db'))
+        from platform_fixtures import seed_registry
+        seed_registry(self.repo, self.temp.name)
         repo_patch = patch.object(main, 'REPO', self.repo)
         repo_patch.start()
         self.addCleanup(repo_patch.stop)
