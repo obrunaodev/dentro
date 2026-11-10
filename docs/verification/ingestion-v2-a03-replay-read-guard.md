@@ -43,3 +43,25 @@ Ran 2 tests in 8.050s
 
 OK
 ```
+
+## Direct workspace chat replay race
+
+A direct-workspace answer validated official evidence and then separately checked replay status. A replay could start and complete between those operations, so the guard would be clear although the answer used old evidence. The chat now snapshots the monotonic `ingestion_hierarchy_publication_state.revision` under the existing replay-read lock before reading its context and compares it again under that lock before returning. `begin_replay` increments that revision while holding the catalog publication lock. This avoids holding a catalog lock while reading workspace/index evidence or while waiting for a model, preserving existing lock order. An unrelated concurrent hierarchy change can conservatively reject an answer with HTTP 409; the user can retry.
+
+The deterministic PostgreSQL test waits until the actual chat's final document check, commits a publication-state revision update on an independent connection, and resumes the response. Against the unmodified `281830d` main module it failed:
+
+```text
+AssertionError: HTTPException not raised
+Ran 1 test in 5.447s
+FAILED (failures=1)
+```
+
+The fixed code returned 409 on PostgreSQL (`Ran 1 test in 5.154s`, `OK`). A separate SQLite/PostgreSQL test simulates replay after that same check (`Ran 2 tests in 7.675s`, `OK`). The prepared-runtime combined replay guard and native chat suites against SQLite and isolated PostgreSQL returned:
+
+```text
+Ran 38 tests in 89.715s
+
+OK (skipped=1)
+```
+
+The one skip is the SQLite variant of the PostgreSQL-only workspace/issuer lock-order test; its PostgreSQL variant ran. The replay revision test simulates the replay-start revision update; it is not a full official-edition replay. The test PostgreSQL container was stopped. Nothing was deployed; other drafts and GPU services remained untouched.

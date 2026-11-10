@@ -79,6 +79,27 @@ class NativeChatAssertions:
             result = self.main.chat(self.main.ChatRequest(question='Qual é o edital?', workspace_id=workspace['id']), self.request)
         self.assertIn('em verificação', result['context_notice'])
 
+    def test_replay_completes_after_final_evidence_check_discards_direct_workspace_reply(self):
+        workspace = self.admitted()
+        self.repo.set_region_preferences(self.owner, {'scopes': ['federal'], 'branches': ['executive'],
+            'states': [{'code': 'AA', 'name': 'Fixture state', 'cities': []}], 'search_terms': ['concurso público'], 'role_terms': ['Tecnologia da Informação']})
+        from app import ingestion_workspace_text
+        original = ingestion_workspace_text.workspace_documents_current
+        def evidence_then_replay(repo, workspace_id, documents):
+            result = original(repo, workspace_id, documents)
+            # A full replay may start and complete between this evidence check and the final guard.
+            with repo.connection() as db:
+                db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
+            return result
+        def answer(question, selected, **options):
+            return {'answer': 'A stale answer.', 'citations': []}
+        with patch.dict('os.environ', {'DENTRO_AGENT_ENABLED': '1'}), \
+                patch.object(self.main, 'answer_question', side_effect=answer), \
+                patch.object(ingestion_workspace_text, 'workspace_documents_current', side_effect=evidence_then_replay):
+            with self.assertRaises(HTTPException) as failure:
+                self.main.chat(self.main.ChatRequest(question='Qual é o edital?', workspace_id=workspace['id']), self.request)
+        self.assertEqual(failure.exception.status_code, 409)
+
     def test_catalog_fact_change_during_model_request_discards_cached_response(self):
         workspace = self.admitted()
         item = self.cached_catalog(workspace)
@@ -242,3 +263,35 @@ class NativeChatSqliteTest(NativeChatAssertions, unittest.TestCase):
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
 class NativeChatPostgresTest(NativeChatAssertions, unittest.TestCase):
     repository = contracts.IngestionPostgresTest.repository
+
+    def test_replay_after_evidence_check_cannot_race_final_direct_workspace_reply(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from app import ingestion_workspace_text
+        workspace = self.admitted()
+        self.repo.set_region_preferences(self.owner, {'scopes': ['federal'], 'branches': ['executive'],
+            'states': [{'code': 'AA', 'name': 'Fixture state', 'cities': []}], 'search_terms': ['concurso público'], 'role_terms': ['Tecnologia da Informação']})
+        original = ingestion_workspace_text.workspace_documents_current
+        checked, resumed = Event(), Event()
+        def documents(repo, workspace_id, official):
+            value = original(repo, workspace_id, official)
+            checked.set()
+            self.assertTrue(resumed.wait(10), 'Replay test writer did not resume chat')
+            return value
+        def answer(question, selected, **options):
+            return {'answer': 'A stale answer.', 'citations': []}
+        with patch.dict('os.environ', {'DENTRO_AGENT_ENABLED': '1'}), \
+                patch.object(self.main, 'answer_question', side_effect=answer), \
+                patch.object(ingestion_workspace_text, 'workspace_documents_current', side_effect=documents), \
+                ThreadPoolExecutor(max_workers=1) as executor:
+            future = executor.submit(self.main.chat, self.main.ChatRequest(question='Qual é o edital?', workspace_id=workspace['id']), self.request)
+            self.assertTrue(checked.wait(20), 'Chat did not finish its document check')
+            try:
+                with self.repo.connection() as db:
+                    db.execute("SET LOCAL lock_timeout='2s'")
+                    db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
+            finally:
+                resumed.set()
+            with self.assertRaises(HTTPException) as failure:
+                future.result(timeout=10)
+        self.assertEqual(failure.exception.status_code, 409)
