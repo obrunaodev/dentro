@@ -41,22 +41,24 @@ def _pin_validation(repo, job, policy_id):
             raise ValueError('Validation worker policy does not match request')
         expected = dict(row)
         snapshot = json.loads(row['snapshot'])['input']
-        candidate = db.execute('SELECT payload FROM page_validation_candidates WHERE id=?', (row['candidate_id'],)).fetchone()
+        candidate = db.execute('SELECT payload,stage FROM page_validation_candidates WHERE id=?', (row['candidate_id'],)).fetchone()
         native = db.execute('SELECT payload FROM page_validation_candidates WHERE id=?', (snapshot['native_candidate_id'],)).fetchone()
         if candidate is None or native is None:
             raise ValueError('Missing immutable validation evidence')
         content = _decode_decimals(json.loads(candidate['payload']))
         original = _decode_decimals(json.loads(native['payload']))
-    return expected, snapshot, content, original
+    return expected, snapshot, content, original, candidate['stage']
 
 
-def _decode_proposal(raw):
+def _decode_proposal(raw,stage):
     proposal = json.loads(raw)
     if not isinstance(proposal, dict):
         raise ExtractionError('Malformed validation proposal')
     if proposal.get('outcome') not in ('accepted', 'rejected', 'unresolved') or not isinstance(proposal.get('reason'), str):
         raise ExtractionError('Malformed validation proposal')
-    if proposal['outcome'] == 'accepted' and (not isinstance(proposal.get('independent_ocr'), dict)
+    if proposal['outcome'] == 'accepted' and stage == 'native' and not isinstance(proposal.get('native_verification'),dict):
+        raise ExtractionError('Accepted native proposal has no parser evidence')
+    if proposal['outcome'] == 'accepted' and stage != 'native' and (not isinstance(proposal.get('independent_ocr'), dict)
             or not isinstance(proposal.get('verification'), dict) or proposal['verification'].get('accepted') is not True):
         raise ExtractionError('Accepted proposal has no independent evidence')
     return proposal
@@ -73,7 +75,7 @@ def run_page_validation(repo, job):
         return Acknowledged('waiting_dependency')
     policy_id = identity({'domain':'dentro.page-policy.v1','validator_revision':revision,
                           'options_sha256':options,'dependency_contract_revision':dependency_revision})
-    expected, snapshot, content, original = _pin_validation(repo, job, policy_id)
+    expected, snapshot, content, original, stage = _pin_validation(repo, job, policy_id)
     try:
         archive_path = archived_pdf_path(snapshot['document'])
     except ArchiveEvidenceUnavailable:
@@ -83,23 +85,23 @@ def run_page_validation(repo, job):
     turn = admit_turn(repo, job, subject, 'classification', {'request_id': expected['id'], 'first': content['page'], 'count': 1})
     if not turn['admitted']:
         return Acknowledged('deferred')
-    return _run_admitted_validation(repo, job, turn, archive_path, expected, snapshot, content, original)
+    return _run_admitted_validation(repo, job, turn, archive_path, expected, snapshot, content, original, stage)
 
 
-def _run_admitted_validation(repo, job, turn, archive_path, expected, snapshot, content, original):
+def _run_admitted_validation(repo, job, turn, archive_path, expected, snapshot, content, original, stage):
     exited = False
     completed = False
     try:
         with tempfile.TemporaryDirectory(prefix='dentro-validation-') as folder:
             request = Path(folder) / 'input.json'
-            request.write_text(json.dumps({'digest': snapshot['document']['sha256'], 'candidate': content, 'native': original}), encoding='utf-8')
+            request.write_text(json.dumps({'digest': snapshot['document']['sha256'], 'candidate': content, 'native': original,'stage':stage}), encoding='utf-8')
             os.chmod(request, 0o600)
             output = run_controlled_process(repo, job, turn, [sys.executable, '-m', 'app.page_validation_cpu',
                 archive_path, str(request)])
         exited = output['receipt']['confirmed_exit'] is True
         if not exited or output['receipt']['reason'] != 'finished' or output.get('complete') is not True:
             raise ExtractionError('Validation child did not finish')
-        proposal = _decode_proposal(output['output'])
+        proposal = _decode_proposal(output['output'],stage)
         if proposal['outcome'] == 'unresolved':
             with transaction(repo) as db:
                 verify_lease(db, job)

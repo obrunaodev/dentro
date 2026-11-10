@@ -15,6 +15,7 @@ from .document_quality import POLICY_VERSION, STAGES, page_quality
 from .document_stages import (layout_batch, ocr_stage, vision_stage, vision_batch, native_evidence,
                               VisionResponseError, VisionServiceUnavailable)
 from .job_queue import verify_lease
+from .page_validation_readers import required_policy, selected_pages, resolved_page, ResolvedValidation, PendingValidation
 from .pdf_text import ExtractionError, native_pdf_pages
 
 
@@ -30,14 +31,35 @@ def _record_pages(repo, job, digest, candidates, replace=False):
               json.dumps(check), int(time.time())) for stage, page, check in candidates])
 
 
-def _page_versions(repo, digest):
+def _page_versions(repo, digest, with_policy=False):
     with repo.connection() as db:
         rows = db.execute('''SELECT page,stage,payload,validation FROM document_page_versions
             WHERE digest=? AND policy_version=? ORDER BY page''', (digest, POLICY_VERSION)).fetchall()
+        policy = required_policy(db,digest)
+        upper = max((row['page'] for row in rows),default=0)
+        meta = db.execute('SELECT total_pages FROM ingestion_pdf_metadata WHERE digest=? AND policy_version=?',(digest,POLICY_VERSION)).fetchone()
+        if meta is not None:
+            upper = max(upper,meta['total_pages'])
+        if policy is not None:
+            maximum = db.execute('SELECT MAX(page) AS last_page FROM page_validation_selections WHERE document_sha256=? AND policy_id=?',(digest,policy)).fetchone()['last_page']
+            if maximum is not None:
+                upper = max(upper,maximum)
+        decisions = selected_pages(db,digest,policy,1,upper) if policy is not None else None
     pages = {}
     for row in rows:
-        pages.setdefault(row['page'], {})[row['stage']] = (json.loads(row['payload']), json.loads(row['validation']))
-    return pages
+        check = json.loads(row['validation'])
+        if decisions is not None:
+            if decisions.get(row['page'],{'state':'missing'})['state'] in ('missing','unresolved'):
+                check = PendingValidation(accepted=False,reason='validation_decision_missing')
+            else:
+                check = {**check,'accepted':False}
+        pages.setdefault(row['page'], {})[row['stage']] = (json.loads(row['payload']),check)
+    if decisions is not None:
+        for number, decision in decisions.items():
+            if decision['state'] == 'accepted':
+                page = resolved_page(decision)
+                pages.setdefault(number,{})[decision['stage']] = (page,page['validation'])
+    return (pages,policy) if with_policy else pages
 
 
 def _record_vision_recovery(repo, job, digest, page, check, previous):
@@ -77,7 +99,11 @@ def native_state(repo, job, path, digest, total):
 
 def next_page_stage(stages):
     """Select pending work, including one upgrade of incomplete legacy Markdown exports."""
-    if not isinstance(stages, dict) or 'native' not in stages:
+    if not isinstance(stages, dict):
+        raise ValueError('Invalid page stage checkpoint')
+    if any(isinstance(check,PendingValidation) for _,check in stages.values()):
+        return None
+    if 'native' not in stages and not any(check['accepted'] and isinstance(check,ResolvedValidation) for _, check in stages.values()):
         raise ValueError('Invalid page stage checkpoint')
     if any(check['accepted'] for _, check in stages.values()):
         return None
@@ -145,31 +171,51 @@ def escalation_state(repo, job, path, digest, versions):
             _record_pages(repo, job, digest, [('ocr', page, check)])
 
 
+def _check_validation_snapshot(db, digest, policy, accepted, total):
+    if required_policy(db,digest) != policy:
+        raise ExtractionError('Required validation policy advanced')
+    if policy is not None:
+        current = selected_pages(db,digest,policy,1,total)
+        for page in accepted:
+            selection = current.get(page['page'])
+            if selection is None or selection['state'] != 'accepted' or selection['decision_id'] != page['validation']['decision_id']:
+                raise ExtractionError('Validation selection advanced')
+
+
 def validation_state(repo, job, digest, total, byte_size):
     """Publish only accepted page versions after a second page-count and boundary check."""
-    versions = _page_versions(repo, digest)
+    if type(total) is not int or not 1 <= total <= 10000 or type(byte_size) is not int or byte_size < 1:
+        raise ValueError('Invalid physical document bounds')
+    versions, policy = _page_versions(repo, digest, with_policy=True)
+    if any(number < 1 or number > total for number in versions):
+        raise ExtractionError('Stored page exceeds physical page count')
     accepted, unresolved, exhausted = [], [], []
     for number in range(1, total + 1):
         stages = versions.get(number, {})
         candidate = next((stages[stage][0] for stage in STAGES if stage in stages and stages[stage][1]['accepted']), None)
         if candidate is not None:
             stage = next(stage for stage in STAGES if stage in stages and stages[stage][1]['accepted'])
-            check = page_quality(candidate, stage, stages['native'][0] if stage != 'native' else None)
+            check = stages[stage][1] if policy is not None else page_quality(candidate, stage, stages['native'][0] if stage != 'native' else None)
             if not check['accepted']:
                 raise ExtractionError('Stored page failed independent validation')
+            if 'document_bounds' in check and (check['document_bounds']['total_pages'] != total or check['document_bounds']['bytes'] != byte_size):
+                raise ExtractionError('Physical document bounds conflict')
             accepted.append({**candidate, 'validation': check})
         else:
             unresolved.append(number)
-            if len(stages) == len(STAGES) and next_page_stage(stages) is None:
+            if len(stages) == len(STAGES) and not any(isinstance(check,PendingValidation) for _,check in stages.values()) and next_page_stage(stages) is None:
                 exhausted.append(number)
-    waiting = unresolved and all(number in exhausted or next_page_stage(versions[number]) == 'vision' for number in unresolved)
+    waiting = unresolved and all(number in exhausted or 'native' in versions.get(number,{}) and next_page_stage(versions[number]) == 'vision' for number in unresolved)
     state = ('validated' if not unresolved else 'quarantined' if unresolved == exhausted
              else 'waiting_vision' if waiting else 'processing')
     validation = {'policy_version': POLICY_VERSION, 'accepted_pages': len(accepted), 'total_pages': total,
                   'unresolved_pages': unresolved, 'exhausted_pages': exhausted,
                   'meaning': 'Automated quality checks; not a guarantee of perfect transcription.'}
+    if policy is not None:
+        validation['validation_policy_id'] = policy
     with repo.connection() as db:
         verify_lease(db, job)
+        _check_validation_snapshot(db,digest,policy,accepted,total)
         db.execute('''INSERT INTO document_processing
             (digest,policy_version,state,total_pages,byte_size,validation,updated_at) VALUES (?,?,?,?,?,?,?)
             ON CONFLICT(digest) DO UPDATE SET policy_version=excluded.policy_version,state=excluded.state,
@@ -193,12 +239,45 @@ def write_document_cache(cache, result):
             os.unlink(temporary)
 
 
+def _reuse_validated_document(repo, job, document, data, digest):
+    with repo.connection() as db:
+        policy=required_policy(db,digest)
+        if policy is None:
+            return None
+        meta=db.execute('SELECT total_pages FROM ingestion_pdf_metadata WHERE digest=? AND policy_version=?',
+                        (digest,POLICY_VERSION)).fetchone()
+        if meta is None:
+            return None
+        if type(meta['total_pages']) is not int or not 1 <= meta['total_pages'] <= 10000:
+            raise ExtractionError('Invalid physical document bounds')
+        pages=selected_pages(db,digest,policy,1,meta['total_pages'])
+        if len(pages) != meta['total_pages'] or any(page['state'] != 'accepted' or 'document_bounds' not in page for page in pages.values()):
+            return None
+        bounds=next(iter(pages.values()))['document_bounds']
+        if bounds['total_pages'] != meta['total_pages'] or any(page['document_bounds'] != bounds for page in pages.values()):
+            raise ExtractionError('Physical document bounds conflict')
+    cache=data / 'pdf-text-cache' / (digest+'-v3.json.gz')
+    cache.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
+    with cache.with_suffix('.pipeline-lock').open('a+b') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        result=validation_state(repo,job,digest,meta['total_pages'],bounds['bytes'])
+        if result['status'] != 'extracted':
+            return None
+        write_document_cache(cache,result)
+    return {**document,**result,'extraction_version':3,'validation_policy':POLICY_VERSION,
+            'waiting_for_ocr':False,'waiting_for_layout':False}
+
+
 def advance_document(repo, job, document):
     """Resume one immutable PDF under a content lock; preserve originals and rejected candidates."""
     if not isinstance(document, dict) or not isinstance(document.get('archive_key'), str) or not re.fullmatch(r'[a-z0-9_]+/[a-f0-9]{64}', document['archive_key']):
         raise ValueError('Invalid progressive document archive')
     key = document['archive_key']
     data = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
+    digest = key.split('/')[1]
+    reused = _reuse_validated_document(repo,job,document,data,digest)
+    if reused is not None:
+        return reused
     source = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(data / 'source-archive'))) / key
     body = source.read_bytes()
     digest = key.split('/')[1]
@@ -352,6 +431,8 @@ def _vision_stage_pending(stages, verification_version=None):
     from .vision_evidence import VERIFICATION_VERSION
     if verification_version is not None and (type(verification_version) is not int or verification_version != VERIFICATION_VERSION):
         raise ValueError('Invalid vision verification revision')
+    if any(isinstance(check,PendingValidation) for _,check in stages.values()):
+        return False
     if not set(STAGES[:-1]).issubset(stages) or any(check['accepted'] for _, check in stages.values()):
         return False
     if next_page_stage(stages) == 'layout':

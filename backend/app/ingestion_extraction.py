@@ -178,7 +178,7 @@ def _checkpoint(repo, job, execution, plan, batch):
             result = complete_association(repo, job, execution['id'],
                 {'digest': digest, 'validation_policy': POLICY_VERSION, 'validation': following}, connection=db)
         else:
-            waiting = 'waiting_agent_verification' if following['stage'] == 'waiting' else None
+            waiting = following.get('reason','waiting_agent_verification') if following['stage'] == 'waiting' else None
             result = continue_association(repo, job, execution['id'],
                 STAGE_KINDS.get(following['stage'], 'ingestion_reconcile'), waiting, connection=db)
     return result, following
@@ -194,7 +194,7 @@ def _cached_completion(repo, job, document, plan):
             return complete_association(repo, job, execution['id'],
                 {'digest': document['sha256'], 'validation_policy': POLICY_VERSION, 'validation': plan}, connection=db)
         return continue_association(repo, job, execution['id'], 'ingestion_reconcile',
-                                    'waiting_agent_verification', connection=db)
+                                    plan.get('reason','waiting_agent_verification'), connection=db)
 
 
 def _handoff_stage(repo, job, stage):

@@ -27,14 +27,22 @@ def main():
         raise ValueError('Page-validation input exceeds limit')
     request = json.loads(raw, object_pairs_hook=_unique_object,
                          parse_constant=lambda _: (_ for _ in ()).throw(ValueError('Invalid JSON constant')))
-    if not isinstance(request, dict) or set(request) != {'digest', 'candidate', 'native'}:
+    if not isinstance(request, dict) or set(request) not in ({'digest','candidate','native'},{'digest','candidate','native','stage'}):
         raise ValueError('Invalid page-validation request')
     os.environ['CUDA_VISIBLE_DEVICES'] = ''
     with tempfile.TemporaryDirectory(prefix='dentro-validation-ocr-') as directory:
         # The source cache is not a trusted independent OCR receipt.
         os.environ['DENTRO_DATA_DIR'] = directory
-        from .page_validation_proposal import propose_vision_validation
-        proposal = propose_vision_validation(sys.argv[1], request['digest'], request['candidate'], request['native'])
+        from .page_validation_proposal import propose_page_validation
+        from .positional_url_evidence import pinned_pdf
+        from pypdf import PdfReader
+        from pathlib import Path
+        with pinned_pdf(sys.argv[1],request['digest']) as pinned:
+            total=len(PdfReader(pinned).pages)
+            if not 1 <= total <= 10000:
+                raise ValueError('Invalid physical PDF page count')
+            proposal = propose_page_validation(pinned,request['digest'],request['candidate'],request['native'],request.get('stage','vision'))
+            proposal['document_bounds']={'sha256':request['digest'],'total_pages':total,'bytes':Path(pinned).stat().st_size}
     print(json.dumps(proposal, ensure_ascii=False, allow_nan=False, separators=(',', ':')), flush=True)
 
 

@@ -7,8 +7,8 @@ from collectors.archive import validate_archive_key
 from .page_validation_store import _decode_decimals, _content_hash
 
 
-def validation_inputs(db, candidate_id, policy_id, snapshot, source_id):
-    """Verify exact candidate, native, policy and source versions and return their snapshot."""
+def validate_request_snapshot(snapshot):
+    """Validate the bounded document and source identities before database locking."""
     if not isinstance(snapshot, dict) or set(snapshot) != {'selection_generation', 'native_candidate_id', 'document', 'record_key', 'record_revision'}:
         raise ValueError('Validation snapshot fields are incomplete')
     if type(snapshot['selection_generation']) is not int or snapshot['selection_generation'] < 0:
@@ -18,6 +18,11 @@ def validation_inputs(db, candidate_id, policy_id, snapshot, source_id):
             or type(snapshot['record_revision']) is not int or snapshot['record_revision'] < 1):
         raise ValueError('Invalid document or source record')
     validate_archive_key(snapshot['document'].get('archive_key'), snapshot['document'].get('sha256'))
+
+
+def validation_inputs(db, candidate_id, policy_id, snapshot, source_id):
+    """Verify exact candidate, native, policy and source versions and return their snapshot."""
+    validate_request_snapshot(snapshot)
     suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
     rows = []
     for key in (candidate_id, snapshot['native_candidate_id']):
@@ -33,7 +38,7 @@ def validation_inputs(db, candidate_id, policy_id, snapshot, source_id):
             raise ValueError('Candidate content changed')
         rows.append({name:row[name] for name in ('id','document_sha256','page','stage')})
     candidate, native = rows
-    if (candidate['stage'] != 'vision' or native['stage'] != 'native'
+    if (candidate['stage'] not in ('native','layout','ocr','vision') or native['stage'] != 'native'
             or (candidate['document_sha256'], candidate['page']) != (native['document_sha256'], native['page'])
             or snapshot['document'].get('sha256') != candidate['document_sha256']):
         raise ValueError('Wrong document, page or extraction stage')

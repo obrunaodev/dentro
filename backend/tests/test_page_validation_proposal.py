@@ -39,6 +39,22 @@ class VisionProposalTest(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertEqual(first['reason'], 'url_continuation_verified')
 
+    def test_native_stage_uses_parsers_without_ocr(self):
+        from app.page_validation_proposal import propose_page_validation
+        with patch('app.document_stages.recognize_page',side_effect=AssertionError('native must not run OCR')):
+            result=propose_page_validation(self.path,self.digest,self.native,self.native,'native')
+        self.assertEqual(result['outcome'],'accepted')
+        self.assertIn('native_verification',result)
+
+    def test_layout_and_ocr_candidates_require_independent_evidence(self):
+        from app.page_validation_proposal import propose_page_validation
+        candidate={'page':1,'text':self.native['text']}
+        for stage in ('layout','ocr'):
+            with self.subTest(stage=stage), patch('app.document_stages.recognize_page',return_value=None):
+                self.assertEqual(propose_page_validation(self.path,self.digest,candidate,self.native,stage)['outcome'],'unresolved')
+            with self.subTest(stage=stage), patch('app.document_stages.recognize_page',return_value={'text':candidate['text'],'confidence':98}):
+                self.assertEqual(propose_page_validation(self.path,self.digest,candidate,self.native,stage)['outcome'],'accepted')
+
     def test_url_proof_is_proposal_after_independent_ocr(self):
         result = self.propose()
         self.assertEqual((result['outcome'], result['reason']), ('accepted', 'url_continuation_verified'))

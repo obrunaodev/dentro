@@ -153,7 +153,7 @@ class ValidationPostgresCommitTest(ValidationCommitTest):
         with self.assertRaisesRegex(ValueError,'Policy content changed'):
             commit_validation(self.repo,self.job,self.expected,self.proposal,self.dependencies)
 
-    def prepare_worker_job(self, official=False):
+    def prepare_worker_job(self, official=False, stage='vision'):
         import hashlib
         from app.pdf_text import native_pdf_page
         from test_positional_url_evidence import sample_pdf
@@ -185,7 +185,7 @@ class ValidationPostgresCommitTest(ValidationCommitTest):
             raw.row_factory=row_factory
             db=Connection(raw)
             native=retain_candidate(db,digest,number,'native',original,'fixture','b'*64)
-            candidate=retain_candidate(db,digest,number,'vision',retained,'fixture','b'*64)
+            candidate=retain_candidate(db,digest,number,stage,retained,'fixture','b'*64)
             policy=retain_policy(db,*policy_fields)
             fence=capture_routes(db,['shared-resources','source:test'],'v2')
         old=self.repo.database_url
@@ -438,3 +438,28 @@ class ValidationPostgresCommitTest(ValidationCommitTest):
             self.assertEqual(process_job(self.repo,JobQueue(self.repo),job,str(Path(self.folder.name)/'catalog.json')),'retry')
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM page_validation_decisions').fetchone()[0],0)
+
+    def test_native_candidate_uses_fast_worker_path(self):
+        from unittest.mock import patch
+        from app.worker import execute_job
+        job=self.prepare_worker_job(stage='native')
+        with patch.dict(os.environ,{'DENTRO_DATA_DIR':self.folder.name}):
+            self.assertEqual(execute_job(self.repo,job,str(Path(self.folder.name)/'catalog.json')).outcome,'succeeded')
+        with self.repo.connection() as db:
+            result=json.loads(db.execute('SELECT result FROM page_validation_decisions').fetchone()[0])
+            self.assertIn('native_verification',result)
+            self.assertNotIn('independent_ocr',result)
+
+    def test_layout_candidate_uses_independent_cpu_verification(self):
+        from unittest.mock import patch
+        from app.worker import execute_job
+        job=self.prepare_worker_job(stage='layout')
+        with patch.dict(os.environ,{'DENTRO_DATA_DIR':self.folder.name}):
+            self.assertEqual(execute_job(self.repo,job,str(Path(self.folder.name)/'catalog.json')).outcome,'succeeded')
+
+    def test_ocr_candidate_uses_independent_cpu_verification(self):
+        from unittest.mock import patch
+        from app.worker import execute_job
+        job=self.prepare_worker_job(stage='ocr')
+        with patch.dict(os.environ,{'DENTRO_DATA_DIR':self.folder.name}):
+            self.assertEqual(execute_job(self.repo,job,str(Path(self.folder.name)/'catalog.json')).outcome,'succeeded')

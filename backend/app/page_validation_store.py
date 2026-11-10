@@ -1,4 +1,4 @@
-"""Unwired storage primitives for immutable page-validation records."""
+"""Store immutable page-validation records and verify exact selection identities."""
 import hashlib
 import json
 import math
@@ -73,7 +73,7 @@ def retain_candidate(db, document_sha256, page, stage, payload, extractor_revisi
     _text(extractor_revision)
     if type(page) is not int or page < 1 or stage not in _STAGES or not isinstance(payload, dict):
         raise ValueError('Invalid page candidate')
-    if payload.get('page') != page or not isinstance(payload.get('text'), str):
+    if type(payload.get('page')) is not int or payload['page'] != page or not isinstance(payload.get('text'), str):
         raise ValueError('Candidate content does not match page')
     if any(key in payload for key in ('validation', 'independent_verification')):
         raise ValueError('Candidate must not contain trust claims')
@@ -132,21 +132,55 @@ def retain_decision(db, candidate_id, policy_id, dependencies, outcome, reason, 
     return decision_id
 
 
-def resolve_page(db, document_sha256, page, policy_id):
-    """Resolve an exact current selection without recomputing extraction or validation."""
+def _resolved_selection(row):
+    row = dict(row)
+    payload = _decode_decimals(json.loads(row['candidate_payload']))
+    candidate_id = identity({'domain':'dentro.page-candidate.v1','document_sha256':row['document_sha256'],
+        'page':row['page'],'stage':row['stage'],'content_sha256':_content_hash(payload),
+        'extractor_revision':row['extractor_revision'],'extractor_config_sha256':row['extractor_config_sha256']})
+    policy = json.loads(row['policy_payload'])
+    dependencies = json.loads(row['dependencies'])
+    result = _decode_decimals(json.loads(row['result']))
+    evaluation = identity({'domain':'dentro.page-evaluation.v1','candidate_id':row['candidate_id'],
+        'policy_id':row['policy_id'],'dependency_manifest_sha256':_content_hash(dependencies)})
+    decision = identity({'domain':'dentro.page-decision.v1','evaluation_key':evaluation,
+        'outcome':row['outcome'],'reason':row['reason'],'result_sha256':_content_hash(result)})
+    if (candidate_id != row['candidate_id'] or identity(policy) != row['policy_id']
+            or evaluation != row['evaluation_key'] or decision != row['decision_id']
+            or type(payload.get('page')) is not int or payload['page'] != row['page'] or not isinstance(payload.get('text'),str)):
+        raise ValueError('Stored validation identity mismatch')
+    resolved = {'state':row['outcome'],'selection_generation':row['generation'],'stage':row['stage'],
+        'candidate_id':row['candidate_id'],'decision_id':row['decision_id'],'policy_id':row['policy_id'],'reason':row['reason']}
+    if row['outcome'] == 'accepted':
+        resolved['candidate'] = payload
+        if 'document_bounds' in result:
+            bounds=result['document_bounds']
+            if (not isinstance(bounds,dict) or bounds.get('sha256') != row['document_sha256']
+                    or type(bounds.get('total_pages')) is not int or not row['page'] <= bounds['total_pages'] <= 10000
+                    or type(bounds.get('bytes')) is not int or bounds['bytes'] < 1):
+                raise ValueError('Invalid stored document bounds')
+            resolved['document_bounds']=bounds
+    return resolved
+
+
+def resolve_pages(db, document_sha256, policy_id, first=1, count=128):
+    """Resolve one bounded page range under the exact requested policy, without extraction."""
     _hash(document_sha256)
     _hash(policy_id)
-    if type(page) is not int or page < 1:
-        raise ValueError('Invalid page number')
-    row = db.execute('''SELECT s.generation,s.candidate_id,s.decision_id,d.outcome,d.reason,c.payload
-        FROM page_validation_selections s JOIN page_validation_decisions d ON d.id=s.decision_id
-        AND d.candidate_id=s.candidate_id AND d.document_sha256=s.document_sha256 AND d.page=s.page AND d.policy_id=s.policy_id
+    if type(first) is not int or first < 1 or type(count) is not int or not 1 <= count <= 128:
+        raise ValueError('Invalid validation page range')
+    rows = db.execute('''SELECT s.*,d.outcome,d.reason,d.evaluation_key,d.dependencies,d.result,
+        c.payload AS candidate_payload,c.stage,c.extractor_revision,c.extractor_config_sha256,
+        p.payload AS policy_payload FROM page_validation_selections s
+        JOIN page_validation_decisions d ON d.id=s.decision_id AND d.candidate_id=s.candidate_id
+            AND d.document_sha256=s.document_sha256 AND d.page=s.page AND d.policy_id=s.policy_id
         JOIN page_validation_candidates c ON c.id=s.candidate_id AND c.document_sha256=s.document_sha256 AND c.page=s.page
-        WHERE s.document_sha256=? AND s.page=? AND s.policy_id=?''', (document_sha256, page, policy_id)).fetchone()
-    if row is None:
-        return {'state': 'missing'}
-    resolved = {'state': row['outcome'], 'selection_generation': row['generation'],
-                'candidate_id': row['candidate_id'], 'decision_id': row['decision_id'], 'reason': row['reason']}
-    if row['outcome'] == 'accepted':
-        resolved['candidate'] = _decode_decimals(json.loads(row['payload']))
-    return resolved
+        JOIN page_validation_policies p ON p.id=s.policy_id
+        WHERE s.document_sha256=? AND s.policy_id=? AND s.page>=? AND s.page<? ORDER BY s.page''',
+        (document_sha256,policy_id,first,first+count)).fetchall()
+    return {row['page']:_resolved_selection(row) for row in rows}
+
+
+def resolve_page(db, document_sha256, page, policy_id):
+    """Resolve an exact current selection without recomputing extraction or validation."""
+    return resolve_pages(db,document_sha256,policy_id,page,1).get(page,{'state':'missing'})

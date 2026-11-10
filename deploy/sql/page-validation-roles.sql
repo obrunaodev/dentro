@@ -20,5 +20,7 @@ REVOKE UPDATE,DELETE,TRUNCATE ON page_validation_candidates,page_validation_poli
 GRANT SELECT,INSERT ON page_validation_decisions,page_validation_evidence,page_validation_outbox TO dentro_page_validator;
 GRANT SELECT,INSERT,UPDATE ON page_validation_selections TO dentro_page_validator;
 GRANT INSERT,UPDATE ON worker_jobs,ingestion_subjects,processing_turns,ingestion_turn_inputs TO dentro_page_validator;
-GRANT UPDATE ON ingestion_dispatch_state,page_validation_requests,page_validation_targets TO dentro_page_validator;
+GRANT UPDATE ON ingestion_dispatch_state,page_validation_requests,page_validation_targets,page_validation_requirements TO dentro_page_validator;
 GRANT UPDATE(updated_at) ON discovery_records TO dentro_page_validator;
+
+GRANT INSERT ON ingestion_pdf_metadata TO dentro_page_validator;

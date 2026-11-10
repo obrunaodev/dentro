@@ -51,3 +51,10 @@ CREATE TABLE IF NOT EXISTS page_validation_evidence (
  payload TEXT NOT NULL
 );
 '''
+
+SCHEMA += '''
+INSERT INTO ingestion_schema_versions VALUES (49,'shared page validation reader policy') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS page_validation_requirements (
+ document_sha256 TEXT PRIMARY KEY, policy_id TEXT NOT NULL REFERENCES page_validation_policies(id)
+);
+'''

@@ -1,0 +1,55 @@
+"""Share exact-policy page resolution across caches, planners and publication readers."""
+import hashlib
+
+from .page_validation_store import resolve_pages, _hash
+
+
+class ResolvedValidation(dict):
+    """Mark resolver-produced checks inside readers; database permissions enforce their trust."""
+
+
+class PendingValidation(dict):
+    """Mark an extracted candidate that is waiting for its required policy decision."""
+
+
+def lock_document_validation(db, digest, exclusive=False):
+    """Serialize policy/selection changes against a document reader snapshot."""
+    _hash(digest)
+    if type(exclusive) is not bool:
+        raise ValueError('Invalid document lock mode')
+    if hasattr(db,'raw'):
+        key=int.from_bytes(hashlib.sha256(('page-validation-document:'+digest).encode()).digest()[:8],'big',signed=True)
+        function='pg_advisory_xact_lock' if exclusive else 'pg_advisory_xact_lock_shared'
+        db.execute('SELECT '+function+'(?)',(key,))
+    elif not db.in_transaction:
+        db.execute('BEGIN')
+
+
+def required_policy(db, digest):
+    """Return the document's required policy or the explicit unmigrated legacy mode."""
+    lock_document_validation(db,digest)
+    row = db.execute('SELECT policy_id FROM page_validation_requirements WHERE document_sha256=?', (digest,)).fetchone()
+    return None if row is None else row['policy_id']
+
+
+def selected_pages(db, digest, policy_id, first, total):
+    """Read bounded decision batches without invoking parsers or policy assessment."""
+    if (type(first) is not int or not 1 <= first <= 10000 or type(total) is not int
+            or not 0 <= total <= 10000 or first+total-1 > 10000):
+        raise ValueError('Invalid document decision range')
+    result = {}
+    for start in range(first,first+total,128):
+        result.update(resolve_pages(db,digest,policy_id,start,min(128,first+total-start)))
+    return result
+
+
+def resolved_page(decision):
+    """Expose a selected accepted candidate with its exact decision citation."""
+    if not isinstance(decision,dict) or decision.get('state') != 'accepted':
+        raise ValueError('An accepted decision is required')
+    validation = ResolvedValidation({'accepted':True,'reason':decision['reason'],'stage':decision['stage'],
+        'candidate_id':decision['candidate_id'],'decision_id':decision['decision_id'],
+        'selection_generation':decision['selection_generation'],'policy_id':decision['policy_id']})
+    if 'document_bounds' in decision:
+        validation['document_bounds'] = decision['document_bounds']
+    return {**decision['candidate'],'validation':validation,'_page_stage':decision['stage']}

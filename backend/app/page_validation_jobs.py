@@ -3,24 +3,32 @@ import json
 import time
 
 from .ingestion_routes import guard_routes
+from .document_quality import POLICY_VERSION
 from .ingestion_storage import identity, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 from .page_validation_store import retain_decision, _canonical
-from .page_validation_inputs import validation_inputs
+from .page_validation_inputs import validation_inputs, validate_request_snapshot
+from .page_validation_readers import lock_document_validation
 
 
 def enqueue_validation(repo, candidate_id, policy_id, snapshot, fence, source_id):
     """Coalesce one immutable validation request and its routed durable job."""
     if not isinstance(snapshot, dict) or not isinstance(fence, dict) or not isinstance(source_id, str):
         raise ValueError('Invalid validation request')
+    validate_request_snapshot(snapshot)
     key = identity({'candidate': candidate_id, 'policy': policy_id, 'snapshot': snapshot, 'source': source_id, 'fence': fence})
     with transaction(repo) as db:
         payload = {'request_id': key, 'source_id': source_id, '_ingestion_fence': fence}
         guard_routes(db, 'ingestion_validation', payload)
+        lock_document_validation(db,snapshot['document']['sha256'],exclusive=True)
+        if db.execute('SELECT 1 FROM worker_jobs WHERE job_key=?', ('page-validation:' + key,)).fetchone() is not None:
+            return key
         pinned = validation_inputs(db, candidate_id, policy_id, snapshot, source_id)
         encoded = json.dumps({'input': snapshot, 'pinned': pinned}, sort_keys=True, allow_nan=False)
         db.execute('INSERT INTO page_validation_requests VALUES (?,?,?,?,1) ON CONFLICT DO NOTHING',
                    (key, candidate_id, policy_id, encoded))
+        db.execute('''INSERT INTO page_validation_requirements VALUES (?,?) ON CONFLICT(document_sha256)
+            DO UPDATE SET policy_id=excluded.policy_id''', (snapshot['document']['sha256'],policy_id))
         slot = identity({'digest': pinned['candidates'][0]['document_sha256'], 'page': pinned['candidates'][0]['page'], 'source': source_id})
         db.execute('''INSERT INTO page_validation_targets VALUES (?,?,1) ON CONFLICT(slot) DO UPDATE
             SET request_id=excluded.request_id,generation=page_validation_targets.generation+1
@@ -46,6 +54,10 @@ def _lock_current_request(db, job, expected):
     if request_key != row['id']:
         raise ValueError('Validation request identity changed')
     snapshot = envelope['input']
+    required = db.execute('SELECT policy_id FROM page_validation_requirements WHERE document_sha256=?' + suffix,
+                          (snapshot['document']['sha256'],)).fetchone()
+    if required is None or required['policy_id'] != row['policy_id']:
+        raise ValueError('Validation policy or candidate superseded')
     pinned = validation_inputs(db, row['candidate_id'], row['policy_id'], snapshot, job['payload']['source_id'])
     if pinned != envelope['pinned']:
         raise ValueError('Validation evidence changed')
@@ -78,11 +90,24 @@ def commit_validation(repo, job, expected, proposal, dependencies):
         require_validator(db)
         guard_routes(db, job['kind'], job['payload'])
         verify_lease(db, job)
+        lock_document_validation(db,json.loads(expected['snapshot'])['input']['document']['sha256'],exclusive=True)
         row, snapshot = _lock_current_request(db, job, expected)
         candidate_row, current_generation = _lock_selection(db, row, snapshot)
         required = [{'role': 'native', 'ordinal': 0, 'kind': 'candidate', 'id': snapshot['native_candidate_id']}]
         if dependencies != required:
             raise ValueError('Decision dependencies do not match pinned input')
+        bounds=proposal.get('document_bounds')
+        if bounds is not None:
+            if (bounds.get('sha256') != candidate_row['document_sha256'] or type(bounds.get('total_pages')) is not int
+                    or not candidate_row['page'] <= bounds['total_pages'] <= 10000
+                    or type(bounds.get('bytes')) is not int or bounds['bytes'] < 1):
+                raise ValueError('Invalid validated document bounds')
+            existing=db.execute('SELECT total_pages FROM ingestion_pdf_metadata WHERE digest=? AND policy_version=?',
+                                (candidate_row['document_sha256'],POLICY_VERSION)).fetchone()
+            if existing is not None and existing['total_pages'] != bounds['total_pages']:
+                raise ValueError('Physical page count conflicts with validation')
+            db.execute('INSERT INTO ingestion_pdf_metadata VALUES (?,?,?) ON CONFLICT DO NOTHING',
+                       (candidate_row['document_sha256'],POLICY_VERSION,bounds['total_pages']))
         evidence_id = identity({'request': row['id'], 'proposal': json.loads(_canonical(proposal))})
         db.execute('INSERT INTO page_validation_evidence VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING',
             (evidence_id, candidate_row['document_sha256'], candidate_row['page'], 'cpu_validation', _canonical(proposal)))

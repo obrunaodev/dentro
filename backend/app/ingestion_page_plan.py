@@ -4,6 +4,7 @@ import time
 
 from .document_quality import POLICY_VERSION
 from .pdf_text import ExtractionError
+from .page_validation_readers import required_policy, selected_pages
 
 
 def page_plan(db, digest, semantic_pages=()):
@@ -17,17 +18,33 @@ def page_plan(db, digest, semantic_pages=()):
     if meta is None:
         return {'stage': 'preview', 'first': 1, 'count': 1}
     total = meta['total_pages']
+    if type(total) is not int or not 1 <= total <= 10000:
+        raise ExtractionError('Invalid physical page count')
     rows = db.execute('''SELECT page,stage,validation FROM document_page_versions
         WHERE digest=? AND policy_version=? ORDER BY page,stage''', (digest, POLICY_VERSION)).fetchall()
+    policy = required_policy(db, digest)
+    decisions = selected_pages(db,digest,policy,1,total) if policy is not None else None
     pages = {}
     for row in rows:
         check = json.loads(row['validation'])
         if (not 1 <= row['page'] <= total or row['stage'] not in ('native', 'layout', 'ocr', 'vision')
                 or type(check.get('accepted')) is not bool):
             raise ExtractionError('Invalid shared page validation')
-        pages.setdefault(row['page'], {})[row['stage']] = check['accepted']
+        pages.setdefault(row['page'], {})[row['stage']] = check['accepted'] if decisions is None else False
+    validated = set()
+    pending = set()
+    if decisions is not None:
+        for number, decision in decisions.items():
+            if not 1 <= number <= total:
+                raise ExtractionError('Validated page exceeds physical page count')
+            if decision['state'] == 'accepted':
+                if 'document_bounds' in decision and decision['document_bounds']['total_pages'] != total:
+                    raise ExtractionError('Physical page count conflicts with validated document')
+                pages.setdefault(number,{})[decision['stage']] = True
+                validated.add(number)
+        pending = {number for number in pages if decisions.get(number,{'state':'missing'})['state'] in ('missing','unresolved')}
     for stage, limit in (('native', 8), ('layout', 2), ('ocr', 2)):
-        needed = [number for number in range(1, total + 1) if stage not in pages.get(number, {})
+        needed = [number for number in range(1, total + 1) if number not in validated and number not in pending and stage not in pages.get(number, {})
                   and (stage == 'native' or stage == 'layout' and number in semantic_pages or not any(pages.get(number, {}).values()))]
         if stage == 'layout' and any(number in semantic_pages for number in needed):
             needed = [number for number in needed if number in semantic_pages]
@@ -36,8 +53,13 @@ def page_plan(db, digest, semantic_pages=()):
             count = next((offset for offset in range(1, limit) if first + offset not in needed), limit)
             return {'stage': stage, 'first': first, 'count': count, 'total_pages': total}
     unresolved = [number for number in range(1, total + 1) if not any(pages.get(number, {}).values())]
-    return {'stage': 'waiting' if unresolved else 'complete', 'total_pages': total,
-            'accepted_pages': total - len(unresolved), 'unresolved_pages': unresolved}
+    result = {'stage': 'waiting' if unresolved else 'complete', 'total_pages': total,
+              'accepted_pages': total - len(unresolved), 'unresolved_pages': unresolved}
+    if policy is not None:
+        result['validation_policy_id'] = policy
+        if pending:
+            result['reason'] = 'waiting_page_validation'
+    return result
 
 
 def retain_page_batch(db, digest, stage, batch):
