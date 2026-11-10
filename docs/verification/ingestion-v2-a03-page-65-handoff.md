@@ -1,0 +1,29 @@
+# A03 — page 65 numeric evidence handoff
+
+10 November 2026. Isolated original-PDF canaries only; no deployment, live catalog write, or production edition replay. Across separate runs, **68 of 69 physical pages have an accepted extraction**. The individual outputs have not been assembled and replayed as a single edition, so this is not source-to-catalog or browser verification. Page 65 remains unvalidated.
+
+## Evidence
+
+The archived official 69-page PDF has SHA-256 `69b8aa8bf22702137bc85f9451b8b0422a1a757f06618d2726dcbbdb01a56936`. Private canary files are under `/tmp/dentro-tce-resume-private/vision-output/`; they contain document text and must not be committed.
+
+Page 40's fresh four-region Qwen transcription passed unchanged independent OCR verification and `page_quality`: `word_agreement=0.9242424242424242`, `ocr_confidence=86.25`, and `reason=automatic_quality_checks_passed`. Its private JSON is `page-040-1110-regions.json`, SHA-256 `dd0023ecc48777a9dbd8f7e5492f499f1d34b4bb2ca49066145cfd5b2f14e508`. This resolves the previously omitted `Página 40 de 69` in that separate extraction, without establishing full-edition coverage.
+
+For page 65, `pdftotext -layout` places the URL prefix ending in `SEI_` on one line and a filename beginning `25.0.` on the next. Text from the adjacent column is interleaved between those fragments in the linear native text. Poppler `-bbox-layout` places the URL prefix and filename on consecutive lines in the same block: prefix word bounds `(77.304, 76.23968, 276.98448, 86.17568)` and filename word bounds `(36.0, 88.83968, 136.03344, 98.77568)`, in PDF points. The four-region vision transcription joins the prefix and filename into one URL. The URL and surrounding page text remain only in the private evidence.
+
+The existing completeness expression is `\b\d+(?:[.,/]\d+)*\b`. Applied to the original filename fragment, it returns `25.0`; applied to the joined URL filename, it returns `0`, because underscores and digits are word characters. Consequently the native numeric set has `25.0` missing from the vision numeric set, although those literal characters occur in the joined filename. This is a token-boundary mismatch, not proof that arbitrary numeric omissions can be ignored.
+
+The two-region retry returned `VisionRegionRequired` because independent verification failed; no response was saved by that attempt. The four-region response passed independent verification (`word_agreement=0.9590643274853801`, `ocr_confidence=93.5`, no missing numbers in that check). Its regional OCR separately confirmed the digit `25` with confidence `91.34`; this is not independent proof of the complete joined URL. Unchanged final `page_quality` nevertheless returned `numeric_evidence_missing` for `25.0`. The private four-region JSON `page-065-1110-regions4.json` has SHA-256 `7b770ce4e1af0f2367fb2629ad32bda70a6fac0b45e0bcb3a6713707be67a010`. Native and vision text SHA-256 values are `1da4f57fc12b486e20f9f01850099eb9b96ffb1464ac02977306d0577a90cb5c` and `d579106d4090aee3d8eb53a42a75d7d1f89a93d7882c36271119f2728843a86e`, respectively.
+
+The CPU recheck of the earlier page 65 response also gave independent verification true and final `numeric_evidence_missing`; the spatial observation does not itself change its validation. The new responses used existing vision verification revision 2 and the existing quality policy, with no changes to numeric checks.
+
+## Safe paths and acceptance criteria
+
+One possible correction is to derive a bounded, auditable positional proof from the archived PDF: associate a URL prefix and its continuation using native block, line and word coordinates, corroborate the exact reconstructed content independently, and persist enough proof for final validation to reproduce the decision. The proof must be bound to the PDF digest and physical page. Existing native checkpoints and previously rejected vision responses need an explicit, tested upgrade or re-verification path; do not mark them accepted merely because a new rule exists. Establish a precise, general rule for when fragments belong together before implementation, including handling ambiguous nearby columns, repeated tokens and malformed coordinates.
+
+Another possible path is a fresh literal extraction that preserves the original native token boundaries while still passing independent OCR and the unchanged `page_quality` check. A model response or manual insertion alone is not independent evidence. No more GPU inference was performed for this handoff.
+
+Acceptance tests for a proposed positional rule must use the original PDF and saved response privately, demonstrate successful validation and subsequent stored-page revalidation, and retain rejection for changed or omitted digits, unmatched URL continuations, unrelated adjacent-column text, ambiguous or invalid geometry, and the same missing number appearing elsewhere in the page. Test old checkpoints, a missing or tampered proof, and preservation of other numeric omissions. Include normal non-URL numeric values and punctuation to ensure the rule does not weaken them. Run the applicable SQLite and PostgreSQL pipeline suites, plus a full production-shaped edition replay before claiming edition acceptance.
+
+The strongest alternative is to match numeric prefixes or exempt `25.0` globally. Rejected because that could hide a changed value or a separate omission; the current numeric set comparison does not establish occurrence-level provenance. No general fix or page 65 acceptance is claimed.
+
+During the bounded vision attempts, only `bh-map-qwen-worker` was stopped and restored under prior authorization. After cleanup it was running, with its process present on both GPUs; temporary canary containers and networks were absent. No GPU or service changes were made while writing this handoff.
