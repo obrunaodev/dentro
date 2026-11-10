@@ -54,3 +54,31 @@ class ValidationPostgresCommitTest(ValidationCommitTest):
     def repository(self, path):
         from test_ingestion_contracts import IngestionPostgresTest
         return IngestionPostgresTest.repository(self, path)
+
+    def setUp(self):
+        super().setUp()
+        import psycopg
+        from psycopg.conninfo import conninfo_to_dict, make_conninfo
+        self.owner_url = self.repo.database_url
+        with psycopg.connect(self.owner_url, autocommit=True) as db:
+            db.execute(Path('deploy/sql/page-validation-roles.sql').read_text())
+            schema = db.execute('SELECT current_schema()').fetchone()[0]
+            db.execute('GRANT USAGE ON SCHEMA ' + schema + ' TO dentro_page_validator')
+            db.execute('GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA ' + schema + ' TO dentro_page_validator')
+            db.execute('REVOKE UPDATE,DELETE,TRUNCATE ON page_validation_decisions,page_validation_candidates,page_validation_policies FROM dentro_page_validator')
+        options = conninfo_to_dict(self.owner_url)['options'] + ' -crole=dentro_page_validator'
+        self.repo.database_url = make_conninfo(self.owner_url, options=options)
+
+    def test_validator_cannot_overwrite_decision_history(self):
+        import psycopg
+        commit_validation(self.repo,self.job,self.expected,self.proposal,[])
+        with self.assertRaises(psycopg.errors.InsufficientPrivilege), self.repo.connection() as db:
+            db.execute("UPDATE page_validation_decisions SET outcome='rejected'")
+
+    def test_owner_is_refused_by_application_boundary(self):
+        from app.page_validation_worker import require_validator
+        import psycopg
+        from app.postgres import Connection, row_factory
+        with psycopg.connect(self.owner_url, row_factory=row_factory) as raw:
+            with self.assertRaises(PermissionError):
+                require_validator(Connection(raw))

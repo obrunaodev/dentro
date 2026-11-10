@@ -1,0 +1,77 @@
+"""Run cached page validation under the existing supervised CPU admission pool."""
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+import time
+
+from .ingestion_admission_pool import admit_turn, finish_turn, ready_subject
+from .ingestion_controlled_process import run_controlled_process
+from .ingestion_pdf import archived_pdf_path
+from .ingestion_storage import transaction
+from .job_queue import Acknowledged, verify_lease
+from .page_validation_jobs import commit_validation
+from .page_validation_store import _decode_decimals
+from .pdf_text import ExtractionError
+
+
+def require_validator(db):
+    """Refuse authoritative writes from an unrestricted or non-validator PostgreSQL login."""
+    if not hasattr(db, 'raw'):
+        return
+    row = db.execute('''SELECT r.rolsuper,r.rolcreaterole,
+        pg_has_role(current_user,'dentro_page_validator','member') AS validator
+        FROM pg_roles r WHERE r.rolname=current_user''').fetchone()
+    if row['rolsuper'] or row['rolcreaterole'] or not row['validator']:
+        raise PermissionError('A restricted page-validator database login is required')
+
+
+def run_page_validation(repo, job):
+    """Validate one pinned retained page without calling an inference model."""
+    with transaction(repo) as db:
+        require_validator(db)
+        verify_lease(db, job)
+        row = db.execute('SELECT * FROM page_validation_requests WHERE id=?',
+                         (job['payload']['request_id'],)).fetchone()
+        if row is None:
+            raise ValueError('Missing validation request')
+        expected = dict(row)
+        snapshot = json.loads(row['snapshot'])
+        candidate = db.execute('SELECT payload FROM page_validation_candidates WHERE id=?', (row['candidate_id'],)).fetchone()
+        native = db.execute('SELECT payload FROM page_validation_candidates WHERE id=?', (snapshot['native_candidate_id'],)).fetchone()
+        if candidate is None or native is None:
+            raise ValueError('Missing immutable validation evidence')
+        content = _decode_decimals(json.loads(candidate['payload']))
+        original = _decode_decimals(json.loads(native['payload']))
+    subject = ready_subject(repo, 'inspection', row['id'], expected, job['payload']['source_id'], wake_dependency=True)
+    turn = admit_turn(repo, job, subject, 'classification', {'request_id': row['id'], 'first': content['page'], 'count': 1})
+    if not turn['admitted']:
+        return Acknowledged('deferred')
+    exited = False
+    completed = False
+    try:
+        with tempfile.TemporaryDirectory(prefix='dentro-validation-') as folder:
+            request = Path(folder) / 'input.json'
+            request.write_text(json.dumps({'digest': snapshot['document']['sha256'], 'candidate': content, 'native': original}), encoding='utf-8')
+            os.chmod(request, 0o600)
+            output = run_controlled_process(repo, job, turn, [sys.executable, '-m', 'app.page_validation_cpu',
+                archived_pdf_path(snapshot['document']), str(request)])
+        exited = output['receipt']['confirmed_exit'] is True
+        if not exited or output['receipt']['reason'] != 'finished' or output.get('complete') is not True:
+            raise ExtractionError('Validation child did not finish')
+        proposal = json.loads(output['output'])
+        if proposal.get('outcome') not in ('accepted', 'rejected', 'unresolved') or not isinstance(proposal.get('reason'), str):
+            raise ExtractionError('Malformed validation proposal')
+        if proposal['outcome'] == 'unresolved':
+            with transaction(repo) as db:
+                verify_lease(db, job)
+                db.execute("UPDATE worker_jobs SET state='queued',available_at=?,attempts=attempts-1,lease_token=NULL,lease_until=NULL WHERE id=?", (int(time.time()) + 120, job['id']))
+            return Acknowledged('waiting_dependency')
+        result = commit_validation(repo, job, expected, proposal,
+            [{'role': 'native', 'ordinal': 0, 'kind': 'candidate', 'id': snapshot['native_candidate_id']}])
+        completed = True
+        return result
+    finally:
+        if exited:
+            finish_turn(repo, turn, 'finished' if completed else 'waiting', None if completed else 'validation_pending')

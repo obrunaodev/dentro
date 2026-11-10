@@ -30,6 +30,8 @@ def commit_validation(repo, job, expected, proposal, dependencies):
     if not isinstance(expected, dict) or not isinstance(proposal, dict) or not isinstance(dependencies, list):
         raise ValueError('Invalid validation completion')
     with transaction(repo) as db:
+        from .page_validation_worker import require_validator
+        require_validator(db)
         guard_routes(db, job['kind'], job['payload'])
         verify_lease(db, job)
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
@@ -39,6 +41,9 @@ def commit_validation(repo, job, expected, proposal, dependencies):
             raise ValueError('Validation inputs advanced')
         snapshot = json.loads(row['snapshot'])
         candidate_row = db.execute('SELECT document_sha256,page FROM page_validation_candidates WHERE id=?', (row['candidate_id'],)).fetchone()
+        if hasattr(db, 'raw'):
+            slot = identity({'digest': candidate_row['document_sha256'], 'page': candidate_row['page'], 'policy': row['policy_id']})
+            db.execute('SELECT pg_advisory_xact_lock(?)', (int(slot[:16], 16) - 2**63,))
         selected = db.execute('SELECT generation FROM page_validation_selections WHERE document_sha256=? AND page=? AND policy_id=?' + suffix, (candidate_row['document_sha256'], candidate_row['page'], row['policy_id'])).fetchone()
         current_generation = 0 if selected is None else selected['generation']
         if snapshot.get('selection_generation') != current_generation:
