@@ -533,3 +533,44 @@ class IngestionAdmissionPostgresTest(AdmissionAssertions, unittest.TestCase):
         retried = self.queue.claim(['ingestion_admission'])
         self.assertEqual(process_job(self.repo, self.queue, retried, '/unused/catalog.json'), 'admitted')
         self.assertIsNotNone(self.workspace(record)['id'])
+
+    def test_record_first_and_pool_first_transactions_do_not_deadlock(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from app.ingestion_record_context import record_context, require_record_context
+        from app.ingestion_routes import guard_routes
+        from app.ingestion_storage import IngestionContention, lock_admission_pool, try_lock_admission_pool
+
+        self.prepare()
+        record = self.retain(self.record())[0]
+        job = self.job(record)
+        context = record_context(self.repo, job)
+        record_locked, pool_locked = Event(), Event()
+
+        def admission_order():
+            try:
+                with transaction(self.repo) as db:
+                    guard_routes(db, job['kind'], job['payload'])
+                    require_record_context(db, context)
+                    record_locked.set()
+                    if not pool_locked.wait(5):
+                        raise AssertionError('Projection did not acquire the pool')
+                    try_lock_admission_pool(db)
+            except IngestionContention:
+                return 'deferred'
+            return 'unexpectedly admitted'
+
+        def projection_order():
+            if not record_locked.wait(5):
+                raise AssertionError('Admission did not acquire the record')
+            with transaction(self.repo) as db:
+                lock_admission_pool(db)
+                pool_locked.set()
+                require_record_context(db, context)
+            return 'projected'
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(admission_order)
+            second = pool.submit(projection_order)
+            self.assertEqual(first.result(timeout=10), 'deferred')
+            self.assertEqual(second.result(timeout=10), 'projected')
