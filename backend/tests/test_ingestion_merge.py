@@ -7,7 +7,7 @@ from threading import Barrier, Event
 
 from app.ingestion_merge import merge_workspaces
 from app.ingestion_routes import RouteChanged
-from app.ingestion_storage import lock_admission_pool
+from app.ingestion_storage import IngestionContention, lock_admission_pool
 from app.ingestion_work import request_association, begin_association, complete_association
 from app.job_queue import LeaseLost
 import test_ingestion_contracts as contracts
@@ -402,22 +402,15 @@ class OfficialPermissionMergePostgresTest(OfficialPermissionMergeTest):
         with ThreadPoolExecutor(max_workers=1) as pool:
             with self.repo.connection() as admission:
                 lock_admission_pool(admission)
-                pid = admission.execute('SELECT pg_backend_pid()').fetchone()[0]
                 future = pool.submit(merge_workspaces, self.repo, original['id'], 'canonical', proof)
-                deadline = time.monotonic() + 5
-                while not admission.execute('SELECT EXISTS (SELECT 1 FROM pg_locks WHERE NOT granted AND ?=ANY(pg_blocking_pids(pid)))',
-                                            (pid,)).fetchone()[0]:
-                    if time.monotonic() >= deadline:
-                        self.fail('Merge did not reach the admission lock barrier')
-                    time.sleep(0.01)
-                # An admission owning the pool can bind a new official record
-                # after the merge has selected and locked its original records.
+                with self.assertRaises(IngestionContention):
+                    future.result(timeout=5)
+                # A deferred merge must not prevent the current owner from
+                # binding a new record, which its next attempt must include.
                 admission.execute('''INSERT INTO discovery_records
                     SELECT source_id,?,revision,kind,payload,outcome,budget,workspace_id,updated_at
                     FROM discovery_records WHERE source_id=? AND record_key=?''',
                     ('new-record', self.source, record['record_key']))
-            with self.assertRaisesRegex(ValueError, 'Workspace records changed; retry identity merge'):
-                future.result(timeout=10)
         with self.repo.connection() as db:
             self.assertIsNone(db.execute('SELECT canonical_id FROM contest_workspaces WHERE id=?', (original['id'],)).fetchone()[0])
             self.assertEqual(db.execute('SELECT workspace_id FROM discovery_records WHERE record_key=?', ('new-record',)).fetchone()[0], original['id'])

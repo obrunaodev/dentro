@@ -22,6 +22,7 @@ from .source_validation import validate_candidate
 from .coverage_worker import check_source
 from .job_queue import Acknowledged, JobQueue, LeaseLost, verify_lease
 from .ingestion_routes import RouteChanged
+from .ingestion_storage import IngestionContention
 from .postgres import open_repository
 from .scheduler import _run_source, run_backfill_once, run_history_due, backfill_needs_extension
 from .catalog_projection import request_snapshot, project_catalog, publish_catalog, ProjectionSuperseded, enabled
@@ -201,6 +202,12 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
                  'Extraction made no readable-page progress' if job['kind'] == 'extraction' else 'Collection failed') if failed else None
         queue.finish(job, error)
         return 'retry' if failed else 'succeeded'
+    except IngestionContention as error:
+        try:
+            queue.defer(job, str(error), delay=1)
+            return 'deferred'
+        except LeaseLost:
+            return 'lease_lost'
     except RouteChanged as error:
         try:
             if job['kind'] == 'ingestion_fetch':

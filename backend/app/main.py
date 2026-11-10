@@ -10,6 +10,7 @@ from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from agent_service import AssistantError, answer_question
@@ -39,6 +40,7 @@ from .source_review import review_page, decide_source, ReviewConflict
 from .research_workflow import request_research, research_status
 from .ingestion_replay_guard import pending_replay_workspaces, replay_read_lock
 from .ingestion_routes import RouteChanged
+from .ingestion_storage import IngestionContention
 
 
 DATA_DIR = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
@@ -56,6 +58,13 @@ app = FastAPI(title='Dentro development API')
 app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credentials=True,
                    allow_methods=['GET', 'POST', 'PUT', 'DELETE'],
                    allow_headers=['Content-Type', 'X-Document-Title'])
+
+
+@app.exception_handler(IngestionContention)
+async def ingestion_contention_response(request: Request, error: IngestionContention):
+    """Report temporary ingestion lock contention without treating evidence as stale."""
+    return JSONResponse(status_code=503, content={'detail': 'Dados em atualização. Tente novamente.'},
+                        headers={'Retry-After': '1', 'Cache-Control': 'no-store'})
 
 
 @app.middleware('http')

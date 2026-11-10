@@ -4,6 +4,10 @@ import json
 from contextlib import contextmanager
 
 
+class IngestionContention(Exception):
+    """Signal transient lock contention without declaring evidence stale."""
+
+
 def encode(value):
     """Encode bounded external or persisted payloads deterministically."""
     if not isinstance(value, dict):
@@ -91,3 +95,9 @@ def lock_admission_pool(db):
     """Serialize processing admission and identity merges before subject or workspace locks."""
     if hasattr(db, 'raw'):
         db.execute('SELECT pg_advisory_xact_lock(74201946)')
+
+
+def try_lock_admission_pool(db):
+    """Acquire the pool without waiting while earlier evidence locks are held."""
+    if hasattr(db, 'raw') and not db.execute('SELECT pg_try_advisory_xact_lock(74201946)').fetchone()[0]:
+        raise IngestionContention('Ingestion admission pool is busy')
