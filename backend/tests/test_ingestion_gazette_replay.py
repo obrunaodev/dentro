@@ -20,6 +20,73 @@ class GazetteReplayAssertions:
     act = GazetteRepairAssertions.act
     process_page = GazetteRepairAssertions.process_page
 
+    def test_replay_preserves_independent_institution_facts_on_same_workspace(self):
+        from app.ingestion_downloads import download_owned_resource
+        from app.ingestion_extraction import reconcile_pdf
+        from app.ingestion_facts import extract_page_facts
+        from app.ingestion_registry import validate_reader_result
+        from app.ingestion_resource_handoffs import materialize_resource
+        from app.ingestion_routes import set_route
+        from app.ingestion_storage import transaction
+        from app.source_registry import SourceRegistry
+        from test_ingestion_admission import AdmissionAssertions
+        from test_ingestion_employers import EmployerAssertions
+        from test_ingestion_gazette import edition_pdf
+
+        self.prepare([self.act(), []])
+        gazette_source, gazette_entry = self.source, self.entry
+        institution = EmployerAssertions.institution(self)
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'fixture publisher'})
+        self.run_turn()
+        admit_record(self.repo, self.queue.claim(['ingestion_admission']))
+        with self.repo.connection() as db:
+            gazette_record = dict(db.execute("SELECT * FROM discovery_records WHERE kind='contest_candidate'").fetchone())
+        registry = SourceRegistry(self.repo)
+        definition = {**gazette_entry['definition'], 'label': institution['label'], 'url': institution['url'],
+                      'role': 'institution', 'path_prefix': '/', 'allowed_hosts': ['institution-one.example.org'],
+                      'config': {'items_path': 'items', 'record_mapping': {'id_path': 'id', 'kind': 'contest_candidate', 'end_path': 'end'},
+                        'fields': {name: name for name in ('title', 'url', 'institution', 'excerpt', 'published_at', 'original_published_at', 'document_url')}}}
+        institution['definition'] = definition
+        registry.revise(institution, institution['revision'], 'fixture institution reader')
+        self.source, self.entry = institution['id'], registry.get(institution['id'])
+        set_route(self.repo, 'source:' + self.source, 'v2', 0, {'reason': 'fixture institution'})
+        with transaction(self.repo) as db:
+            validate_reader_result(db, self.entry, {'status': 'sample_validated', 'enumeration_verified': True})
+        official = AdmissionAssertions.record(self, institution='Instituto Um',
+            url=institution['url'] + 'concursos/one', document_url=institution['url'] + 'opening.pdf')
+        record, = AdmissionAssertions.retain(self, official)
+        admit_record(self.repo, AdmissionAssertions.job(self, record))
+        with self.repo.connection() as db:
+            current = db.execute('SELECT workspace_id FROM discovery_records WHERE source_id=? AND record_key=?',
+                                 (self.source, record['record_key'])).fetchone()[0]
+        self.assertEqual(current, gazette_record['workspace_id'])
+        body = edition_pdf([['Quadro de cargos e vagas', 'Cargo: Analista de informatica', 'Regime estatutario.',
+                             'Local de trabalho: AA.', 'As inscricoes serao realizadas no periodo de 02/11/2026 a 20/11/2026.']])
+        with patch('app.ingestion_downloads.fetch', return_value=body):
+            while job := self.queue.claim(['ingestion_fetch']):
+                download_owned_resource(self.repo, job)
+        while job := self.queue.claim(['ingestion_materialize']):
+            materialize_resource(self.repo, job)
+        while job := self.queue.claim(['ingestion_reconcile']):
+            reconcile_pdf(self.repo, job)
+        while job := self.queue.claim(['ingestion_facts']):
+            extract_page_facts(self.repo, job)
+        from datetime import datetime
+        dispatch_workspace_projections(self.repo, {self.source})
+        project_workspace(self.repo, self.queue.claim(['ingestion_project']), datetime.fromisoformat('2026-11-09T12:00:00-03:00'))
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150),
+                          'This recovered official page has enough readable text for validation.')
+        dispatch_gazette_repairs(self.repo, {gazette_source})
+        dispatch_workspace_projections(self.repo, {self.source})
+        job = self.queue.claim(['ingestion_project'])
+        self.assertIsNotNone(job)
+        project_workspace(self.repo, job, datetime.fromisoformat('2026-11-09T12:00:00-03:00'))
+        with self.repo.connection() as db:
+            payload = json.loads(db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (current,)).fetchone()[0])
+            self.assertEqual(payload['identity_evidence']['source_id'], self.source)
+            self.assertTrue(payload['facts']['roles'])
+            self.assertEqual(payload['catalog_decision']['inclusion'], 'active')
+
     def test_existing_act_waits_for_real_reprojection_before_replay(self):
         self.prepare([self.act(), []])
         from app.ingestion_routes import set_route
@@ -127,7 +194,7 @@ class GazetteReplayAssertions:
             self.assertIsNotNone(target)
             self.assertTrue(hierarchy_publication_pending(db))
 
-    def test_multiple_indexes_do_not_start_uncoordinated_replay(self):
+    def test_multiple_indexes_fence_old_evidence_and_replay_as_a_group(self):
         from app.ingestion_gazette import register_edition
         from app.ingestion_gazette_replay import start_eligible_replay
         from app.ingestion_routes import set_route
@@ -140,14 +207,107 @@ class GazetteReplayAssertions:
         self.run_turn(other)
         job = self.queue.claim(['ingestion_layout'], lease_seconds=150)
         self.process_page(job, 'This recovered official page has enough readable text for validation.')
+        self.assertTrue(start_eligible_replay(self.repo, self.index))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_replay_events').fetchone()[0], 1)
+            payload = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()[0])
+            self.assertEqual(payload['generation'], 2)
+            peer = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (other,)).fetchone()[0])
+            self.assertEqual((peer['generation'], peer['repair_group_owner']), (2, self.index))
+            record = db.execute("SELECT record_key,revision FROM discovery_records WHERE kind='contest_candidate'").fetchone()
+        with self.assertRaises(RouteChanged):
+            evidence_context(self.repo, self.source, record['record_key'], record['revision'])
+        from app.ingestion_gazette_replay import advance_replay
+        from app.ingestion_projection import dispatch_workspace_projections
+        advance_replay(self.repo, self.index)
+        dispatch_workspace_projections(self.repo, {self.source})
+        project_workspace(self.repo, self.queue.claim(['ingestion_project']))
+        self.assertTrue(advance_replay(self.repo, self.index))
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT state FROM gazette_indexing WHERE id=?', (other,)).fetchone()[0], 'ready')
+        self.assertEqual(self.run_turn()[1], 'complete')
+        self.assertEqual(self.run_turn(other)[1], 'complete')
+        self.assertIsNotNone(evidence_context(self.repo, self.source, record['record_key'], record['revision']))
+
+    def test_incompatible_peer_defers_without_fencing_any_act(self):
+        from app.ingestion_gazette import register_edition
+        from app.ingestion_gazette_replay import start_eligible_replay
+        from app.ingestion_routes import set_route
+        self.prepare([self.act(), []])
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'fixture publisher'})
+        self.run_turn()
+        admit_record(self.repo, self.queue.claim(['ingestion_admission']))
+        other = register_edition(self.repo, self.source, self.record['record_key'], self.resource, 1, 'other:partition')
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150),
+                          'This recovered official page has enough readable text for validation.')
         self.assertFalse(start_eligible_replay(self.repo, self.index))
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_replay_events').fetchone()[0], 0)
-            payload = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()[0])
-            self.assertEqual(payload['generation'], 1)
-            self.assertEqual(payload['waiting_reason'], 'gazette_replay_multiple_indexes')
-            record = db.execute("SELECT record_key,revision FROM discovery_records WHERE kind='contest_candidate'").fetchone()
-        self.assertIsNotNone(evidence_context(self.repo, self.source, record['record_key'], record['revision']))
+            root = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()[0])
+            peer = json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (other,)).fetchone()[0])
+            self.assertEqual((root['generation'], peer['generation']), (1, 1))
+            self.assertEqual(root['waiting_reason'], 'gazette_replay_multiple_indexes')
+
+    def test_empty_index_cannot_replay_around_peer_with_existing_act(self):
+        from app.ingestion_gazette import register_edition
+        from app.ingestion_routes import set_route
+        self.prepare([self.act(), []])
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'fixture publisher'})
+        self.run_turn()
+        admit_record(self.repo, self.queue.claim(['ingestion_admission']))
+        other = register_edition(self.repo, self.source, self.record['record_key'], self.resource, 1, 'other:partition')
+        self.run_turn(other)
+        # Fixture simulates one partial partition without derived acts and another
+        # partition whose same raw edition already produced official evidence.
+        with self.repo.connection() as db:
+            db.execute('DELETE FROM gazette_index_acts WHERE index_id=?', (self.index,))
+            record = dict(db.execute("SELECT record_key,revision FROM discovery_records WHERE kind='contest_candidate'").fetchone())
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150),
+                          'This recovered official page has enough readable text for validation.')
+        with self.repo.connection() as db:
+            root = db.execute('SELECT state,payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()
+            self.assertEqual((root['state'], json.loads(root['payload'])['generation']), ('partial', 1))
+        from app.ingestion_gazette_replay import start_eligible_replay
+        self.assertTrue(start_eligible_replay(self.repo, self.index))
+        with self.assertRaises(RouteChanged):
+            evidence_context(self.repo, self.source, record['record_key'], record['revision'])
+
+    def test_group_source_revocation_retracts_both_indexes_before_recovery(self):
+        from app.ingestion_gazette import register_edition
+        from app.ingestion_gazette_replay import start_eligible_replay
+        from app.ingestion_routes import set_route
+        from app.source_registry import SourceRegistry
+        self.prepare([self.act(), []])
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'fixture publisher'})
+        self.run_turn()
+        admit_record(self.repo, self.queue.claim(['ingestion_admission']))
+        other = register_edition(self.repo, self.source, self.record['record_key'], self.resource, 1, 'other:partition')
+        self.run_turn(other)
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150),
+                          'This recovered official page has enough readable text for validation.')
+        self.assertTrue(start_eligible_replay(self.repo, self.index))
+        entry = SourceRegistry(self.repo).get(self.source)
+        entry['authority_status'] = 'rejected'
+        SourceRegistry(self.repo).revise(entry, entry['revision'], 'fixture revocation')
+        dispatch_gazette_repairs(self.repo, set())
+        dispatch_workspace_projections(self.repo, set())
+        self.assertEqual(project_workspace(self.repo, self.queue.claim(['ingestion_project'])), Acknowledged('workspace_projected'))
+        dispatch_gazette_repairs(self.repo, set())
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT state FROM gazette_replay_events').fetchone()[0], 'complete')
+            for key in (self.index, other):
+                row = db.execute('SELECT state,payload FROM gazette_indexing WHERE id=?', (key,)).fetchone()
+                self.assertEqual((row['state'], json.loads(row['payload'])['waiting_reason']),
+                                 ('partial', 'gazette_replay_input_changed'))
+        entry = SourceRegistry(self.repo).get(self.source)
+        entry['authority_status'] = 'approved'
+        SourceRegistry(self.repo).revise(entry, entry['revision'], 'fixture reapproval')
+        register_edition(self.repo, self.source, self.record['record_key'], self.resource, 1, 'history:fixture')
+        self.assertEqual(self.run_turn()[1], 'complete')
+        register_edition(self.repo, self.source, self.record['record_key'], self.resource, 1, 'other:partition')
+        with self.repo.connection() as db:
+            peer = db.execute('SELECT state,payload FROM gazette_indexing WHERE id=?', (other,)).fetchone()
+            self.assertEqual((peer['state'], json.loads(peer['payload'])['generation']), ('ready', 3))
 
     def test_changed_listing_waits_for_retraction_before_reindexing_new_input(self):
         import hashlib

@@ -31,9 +31,11 @@ def dispatch_gazette_repairs(repo, sources, limit=20):
         db.execute("INSERT INTO ingestion_repair_cursors VALUES ('gazette_repair','',0) ON CONFLICT DO NOTHING")
         suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         cursor = db.execute("SELECT cursor FROM ingestion_repair_cursors WHERE kind='gazette_repair'" + suffix).fetchone()[0]
+        replay_pending = repo._json_field(db, 'i.payload', 'repair_replay_pending')
         sql = '''SELECT i.id FROM gazette_indexing i JOIN gazette_index_lanes l ON l.index_id=i.id
             WHERE l.source_id IN (''' + ','.join('?' for _ in sources) + ''') AND i.state IN ('partial','ready') AND i.id>?
-            AND EXISTS (SELECT 1 FROM gazette_index_pages p WHERE p.index_id=i.id AND p.accepted=0)
+            AND (EXISTS (SELECT 1 FROM gazette_index_pages p WHERE p.index_id=i.id AND p.accepted=0)
+                 OR (i.state='ready' AND ''' + replay_pending + ''' IN ('1','true')))
             ORDER BY i.id LIMIT ?'''
         rows = db.execute(sql, (*sources, cursor, limit)).fetchall()
         if not rows and cursor:
