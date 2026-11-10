@@ -44,10 +44,11 @@ def confirm_numeric_regions(path, number, missing, run):
                 # Superscripts and punctuation can be clipped by a tight crop.
                 # Add only two points of context and accept a single focused OCR word.
                 contextual = recognize_region(path, number, bounds, run, contextual=True)
-                matches = [candidate for candidate in contextual['candidates']
-                           if candidate['confidence'] >= 75 and re.findall(r'\d+', candidate['text']) == [digit]]
-                if matches:
-                    method = 'contextual'
+                if contextual is not None:
+                    matches = [candidate for candidate in contextual['candidates']
+                               if candidate['confidence'] >= 75 and re.findall(r'\d+', candidate['text']) == [digit]]
+                    if matches:
+                        method = 'contextual'
             ocr = max(matches, key=lambda item: item['confidence']) if matches else ocr
             confirmed = bool(matches)
             proof['regions'].append({'number': digit, 'bounds': bounds, 'confidence': ocr['confidence'],
