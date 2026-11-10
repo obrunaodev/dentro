@@ -3,6 +3,7 @@ import json
 import os
 import time
 import sys
+import tempfile
 
 from .ingestion_admission_pool import abandon_unlaunched_turn, admit_turn, finish_turn, ready_subject, wait_subject
 from .ingestion_controlled_process import run_controlled_process
@@ -55,6 +56,50 @@ def schedule_vision_repair(db, repo, index, edition):
     if active is not None:
         return
     accepted = repo._json_field(db, 'accepted_page.validation', 'accepted')
+    # A newer verifier can recheck an already paid-for transcription without Qwen.
+    from .vision_evidence import VERIFICATION_VERSION
+    old_version = repo._json_field(db, 'previous.payload', 'verification_version')
+    old_reason = repo._json_field(db, 'previous.validation', 'reason')
+    old_accepted = repo._json_field(db, 'previous.validation', 'accepted')
+    # External cache data must not make a PostgreSQL integer cast abort the sweep.
+    version_guard = (old_version + " ~ '^[0-9]{1,3}$'" if hasattr(db, 'raw') else
+                     "json_type(previous.payload, '$.verification_version')='integer'")
+    safe_version = 'CASE WHEN ' + old_version + ' IS NULL THEN 1 WHEN ' + version_guard + ' THEN CAST(' + old_version + ' AS INTEGER) ELSE 2147483647 END'
+    suffix = ':reverify:' + str(VERIFICATION_VERSION)
+    json_type = (lambda field: "jsonb_typeof(previous.payload::jsonb -> '" + field + "')" if hasattr(db, 'raw')
+                 else "json_type(previous.payload, '$." + field + "')")
+    boolean_types = "('boolean')" if hasattr(db, 'raw') else "('true','false')"
+    rejected_type = ("jsonb_typeof(previous.validation::jsonb -> 'accepted')='boolean'" if hasattr(db, 'raw')
+                     else "json_type(previous.validation, '$.accepted')='false'")
+    version_type = json_type('verification_version')
+    text_value = repo._json_field(db, 'previous.payload', 'text')
+    text_bytes = 'octet_length(' + text_value + ')' if hasattr(db, 'raw') else 'length(CAST(' + text_value + ' AS BLOB))'
+    fields = ("(" + version_type + " IS NULL OR " + version_type + "='"
+              + ('number' if hasattr(db, 'raw') else 'integer') + "') AND " + json_type('page') + "='" + ('number' if hasattr(db, 'raw') else 'integer') + "' AND "
+              + repo._json_field(db, 'previous.payload', 'page') + '=CAST(p.page AS TEXT) AND '
+              + json_type('text') + "='" + ('string' if hasattr(db, 'raw') else 'text') + "' AND "
+              + json_type('model') + "='" + ('string' if hasattr(db, 'raw') else 'text') + "' AND "
+              + json_type('uncertain') + ' IN ' + boolean_types + ' AND '
+              + text_bytes + " BETWEEN 1 AND 524288 AND "
+              + "length(" + repo._json_field(db, 'previous.payload', 'model') + ")>0 AND ("
+              + json_type('repair_history') + " IS NULL OR " + json_type('repair_history') + "='array')")
+    cached = db.execute('''SELECT p.page FROM gazette_index_pages p
+        JOIN document_page_versions previous ON previous.digest=? AND previous.policy_version=?
+        AND previous.page=p.page AND previous.stage='vision'
+        WHERE p.index_id=? AND p.accepted=0 AND ''' + old_accepted + " IN ('false','0') AND " + old_reason
+        + "='vision_not_independently_verified' AND " + rejected_type + ' AND ' + fields + " AND (" + safe_version + ")<? "
+        + '''AND NOT EXISTS (SELECT 1 FROM worker_jobs j WHERE j.job_key=? || CAST(p.page AS TEXT) || ?)
+        AND NOT EXISTS (SELECT 1 FROM document_page_versions accepted_page WHERE accepted_page.digest=previous.digest
+            AND accepted_page.policy_version=previous.policy_version AND accepted_page.page=p.page AND ''' + accepted + " IN ('true','1')) "
+        + 'ORDER BY p.page LIMIT 1', (edition['document']['sha256'], edition['native_policy_version'], index['id'],
+                                    VERIFICATION_VERSION, prefix, suffix)).fetchone()
+    if cached is not None:
+        number = cached['page']
+        payload = {'gazette_repair': {'index_id': index['id'], 'page': number}, 'index_id': index['id'],
+                   'source_id': edition['source_id'], 'record_key': edition['record_key'],
+                   'record_revision': edition['record_revision'], 'generation': edition['generation'],
+                   'cached_reverify': VERIFICATION_VERSION, '_ingestion_fence': edition['_ingestion_fence']}
+        return JobQueue(repo).enqueue('ingestion_gazette_vision', prefix + str(number) + suffix, payload, priority=-1, transaction=db)
     ocr_accepted = repo._json_field(db, 'v.validation', 'accepted')
     layout_accepted = repo._json_field(db, 'layout.validation', 'accepted')
     row = db.execute("""SELECT p.page FROM gazette_index_pages p JOIN document_page_versions v
@@ -121,6 +166,11 @@ def _repair_context(db, job):
         raise ValueError('Invalid gazette page repair')
     prefix = 'gazette_vision:' if job['kind'] == 'ingestion_gazette_vision' else 'gazette_repair:'
     key = prefix + str(repair.get('index_id')) + ':' + str(job['payload'].get('generation')) + ':' + str(repair['page'])
+    if 'cached_reverify' in job['payload']:
+        from .vision_evidence import VERIFICATION_VERSION
+        if job['kind'] != 'ingestion_gazette_vision' or job['payload']['cached_reverify'] != VERIFICATION_VERSION:
+            raise ValueError('Invalid cached vision verification revision')
+        key += ':reverify:' + str(VERIFICATION_VERSION)
     if job['job_key'] != key or job['kind'] not in ('ingestion_layout', 'ingestion_ocr', 'ingestion_gazette_vision'):
         raise ValueError('Invalid gazette repair task identity')
     guard_routes(db, job['kind'], job['payload'])
@@ -240,6 +290,8 @@ def repair_gazette_page(repo, job):
 
 def vision_gazette_page(repo, job):
     """Apply vision only after both CPU stages reject a page, without publishing acts."""
+    if 'cached_reverify' in job['payload']:
+        return reverify_cached_vision(repo, job)
     from .document_stages import vision_stage
     from .document_quality import POLICY_VERSION, page_quality
     from .ingestion_page_plan import native_originals
@@ -302,3 +354,102 @@ def vision_gazette_page(repo, job):
         if accepted_now:
             replay_empty_edition(db, repo, current_index, current_edition)
     return Acknowledged(reason)
+
+
+def reverify_cached_vision(repo, job):
+    """Recheck retained rejected model text with one fenced CPU turn and no model call."""
+    from .document_quality import POLICY_VERSION
+    from .ingestion_page_plan import native_originals
+    from .vision_evidence import VERIFICATION_VERSION
+    with transaction(repo) as db:
+        index, edition, number = _repair_context(db, job)
+        rows = db.execute("""SELECT stage,payload,validation FROM document_page_versions WHERE digest=?
+            AND policy_version=? AND page=? ORDER BY stage""", (edition['document']['sha256'], POLICY_VERSION, number)).fetchall()
+        pinned = [dict(row) for row in rows]
+        versions = {row['stage']: row for row in pinned}
+        if 'vision' not in versions or 'native' not in versions:
+            raise ExtractionError('Cached vision verification requires prior text and native evidence')
+        if any(json.loads(row['validation']).get('accepted') is True for row in pinned):
+            db.execute("UPDATE worker_jobs SET state='succeeded',last_error='repair_ready_for_safe_reindex',"
+                       "lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?", (int(time.time()), job['id']))
+            schedule_vision_repair(db, repo, index, edition)
+            replay_empty_edition(db, repo, index, edition)
+            return Acknowledged('repair_ready_for_safe_reindex')
+        previous = json.loads(versions['vision']['payload'])
+        prior_check = json.loads(versions['vision']['validation'])
+        if (not isinstance(previous, dict) or not isinstance(prior_check, dict)
+                or type(previous.get('page')) is not int or previous['page'] != number
+                or not isinstance(previous.get('text'), str) or not previous['text'] or len(previous['text'].encode()) > 512 * 1024
+                or type(previous.get('uncertain')) is not bool or not isinstance(previous.get('model'), str) or not previous['model']
+                or prior_check.get('accepted') is not False or prior_check.get('reason') != 'vision_not_independently_verified'
+                or type(previous.get('verification_version', 1)) is not int
+                or previous.get('verification_version', 1) >= VERIFICATION_VERSION):
+            raise ExtractionError('Cached vision verification input is not eligible')
+        native = native_originals(db, edition['document']['sha256'], number, 1).get(number)
+    path = archived_pdf_path(edition['document'])
+    subject_payload = {'index_id': index['id'], 'generation': edition['generation'], 'page': number,
+                       'verification_version': VERIFICATION_VERSION}
+    subject = ready_subject(repo, 'inspection', identity(subject_payload), subject_payload, edition['source_id'], wake_dependency=True)
+    try:
+        turn = admit_turn(repo, job, subject, 'classification', {'digest': edition['document']['sha256'],
+            'first': number, 'count': 1, 'verification_version': VERIFICATION_VERSION,
+            'cached_payload': identity(previous)})
+    except Exception:
+        wait_subject(repo, subject, subject_payload, 'execution_requires_revalidation')
+        raise
+    if not turn['admitted']:
+        return Acknowledged('deferred')
+    receipt, completed = None, False
+    try:
+        with tempfile.TemporaryDirectory(prefix='dentro-vision-reverify-') as directory:
+            payload_path = os.path.join(directory, 'input.json')
+            descriptor = os.open(payload_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+            with os.fdopen(descriptor, 'w', encoding='utf-8') as output:
+                json.dump({'page': previous, 'native': native}, output, ensure_ascii=False)
+            result = run_controlled_process(repo, job, turn,
+                [sys.executable, '-m', 'app.ingestion_vision_reverify_cpu', path, payload_path])
+        receipt = result['receipt']
+        if receipt.get('reason') != 'finished' or result.get('complete') is not True:
+            raise ExtractionError('Cached vision verification did not finish')
+        try:
+            answer = json.loads(result['output'])
+            page, check = answer['page'], answer['validation']
+            if (not isinstance(page, dict) or not isinstance(check, dict) or page.get('page') != number
+                    or page.get('text') != previous.get('text') or page.get('model') != previous.get('model')
+                    or page.get('verification_version') != VERIFICATION_VERSION or type(check.get('accepted')) is not bool
+                    or type(page.get('independent_verification')) is not bool
+                    or check['accepted'] and page['independent_verification'] is not True):
+                raise ValueError('Unexpected cached vision verification result')
+        except (ValueError, TypeError, KeyError) as error:
+            raise ExtractionError('Invalid cached vision verification result') from error
+        with transaction(repo) as db:
+            current_index, current_edition, _ = _repair_context(db, job)
+            if current_edition['document'] != edition['document'] or current_index['raw_revision'] != index['raw_revision']:
+                raise ExtractionError('Cached vision verification evidence changed')
+            suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+            current = db.execute("""SELECT stage,payload,validation FROM document_page_versions WHERE digest=?
+                AND policy_version=? AND page=? ORDER BY stage""" + suffix,
+                (edition['document']['sha256'], POLICY_VERSION, number)).fetchall()
+            if [dict(row) for row in current] != pinned:
+                raise ExtractionError('Cached page evidence changed during verification')
+            prior = dict(previous)
+            history = prior.pop('repair_history', [])
+            if not isinstance(history, list):
+                raise ValueError('Invalid cached vision history')
+            page['repair_history'] = [*history, {'payload': prior, 'validation': prior_check}]
+            db.execute("""UPDATE document_page_versions SET payload=?,validation=?,created_at=? WHERE digest=?
+                AND page=? AND stage='vision' AND policy_version=?""", (json.dumps(page, ensure_ascii=False),
+                json.dumps(check), int(time.time()), edition['document']['sha256'], number, POLICY_VERSION))
+            reason = 'repair_ready_for_safe_reindex' if check['accepted'] else 'cached_vision_unverified'
+            db.execute("UPDATE worker_jobs SET state=?,last_error=?,lease_token=NULL,lease_until=NULL,updated_at=? WHERE id=?",
+                       ('succeeded' if check['accepted'] else 'dead', reason, int(time.time()), job['id']))
+            schedule_vision_repair(db, repo, current_index, current_edition)
+            if check['accepted']:
+                replay_empty_edition(db, repo, current_index, current_edition)
+        completed = True
+        return Acknowledged(reason)
+    finally:
+        if receipt is not None:
+            finish_turn(repo, turn, 'finished' if completed else 'waiting', None if completed else 'reverify_requires_revalidation')
+        else:
+            abandon_unlaunched_turn(repo, job, turn, 'waiting', 'reverify_requires_revalidation')
