@@ -30,7 +30,8 @@ def notice_identifier(document):
     number = r'(\d{1,3}(?:\.\d{3})+|\d+)'
     notice = re.search(prefix + number + r'\s*/\s*((?:19|20)\d{2})\b', header)
     if notice is None:
-        notice = re.search(prefix + number + r',?\s+de\s+\d{1,2}\s+de\s+\w+\s+de\s+((?:19|20)\d{2})\b', header)
+        suffix = r'(?:\s*[-–—]\s*[a-z]{2,12}(?:/[a-z]{2,12})?)?'
+        notice = re.search(prefix + number + suffix + r',?\s+de\s+\d{1,2}\s+de\s+\w+\s+de\s+((?:19|20)\d{2})\b', header)
     # Brazilian thousands separators are spelling, not a different edital identity.
     return notice[1].replace('.', '') + '/' + notice[2] if notice else None
 
