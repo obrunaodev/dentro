@@ -18,6 +18,8 @@ class SnapshotTest(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         root = Path(self.directory.name)
         self.repo = LocalRepository(str(root / 'db.sqlite'))
+        from platform_fixtures import seed_registry
+        seed_registry(self.repo, root)
         self.snapshot = str(root / 'public' / 'catalog.json')
         user = self.repo.create_user('admin', '123456', 'admin')
         self.repo.set_region_preferences(user, {'scopes': ['federal'], 'states': [
