@@ -501,3 +501,35 @@ class IngestionAdmissionTest(AdmissionAssertions, unittest.TestCase):
 class IngestionAdmissionPostgresTest(AdmissionAssertions, unittest.TestCase):
     setUp = contracts.IngestionContractsTest.setUp
     repository = contracts.IngestionPostgresTest.repository
+
+    def test_busy_pool_defers_admission_without_consuming_attempt(self):
+        from concurrent.futures import ThreadPoolExecutor, TimeoutError
+        from app.ingestion_storage import lock_admission_pool
+        from app.worker import process_job
+
+        self.prepare()
+        record = self.retain(self.record())[0]
+        job = self.job(record)
+        timed_out = False
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with transaction(self.repo) as db:
+                lock_admission_pool(db)
+                running = pool.submit(process_job, self.repo, self.queue, job, '/unused/catalog.json')
+                try:
+                    outcome = running.result(timeout=3)
+                except TimeoutError:
+                    timed_out = True
+            if timed_out:
+                running.result(timeout=10)
+        self.assertFalse(timed_out, 'Admission waited for the pool while holding source locks')
+        self.assertEqual(outcome, 'deferred')
+        queued = self.queue.get(job['job_key'])
+        self.assertEqual((queued['state'], queued['attempts']), ('queued', 0))
+        with self.repo.connection() as db:
+            row = db.execute('SELECT workspace_id FROM discovery_records WHERE source_id=? AND record_key=?',
+                             (self.source, record['record_key'])).fetchone()
+            db.execute('UPDATE worker_jobs SET available_at=0 WHERE id=?', (job['id'],))
+        self.assertIsNone(row['workspace_id'])
+        retried = self.queue.claim(['ingestion_admission'])
+        self.assertEqual(process_job(self.repo, self.queue, retried, '/unused/catalog.json'), 'admitted')
+        self.assertIsNotNone(self.workspace(record)['id'])

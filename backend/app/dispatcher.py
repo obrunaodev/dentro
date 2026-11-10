@@ -17,6 +17,7 @@ from .extraction_jobs import dispatch_extraction
 from .document_facts import dispatch_document_facts
 from .publication_jobs import dispatch_publication_reassessment
 from .catalog_projection import dispatch_catalog
+from .ingestion_storage import IngestionContention
 
 
 def dispatch(repo, now=None):
@@ -182,7 +183,12 @@ def main():
     args = parser.parse_args()
     repo = open_repository(Path(os.environ.get('DENTRO_DATA_DIR', './data')), os.environ.get('DATABASE_URL'))
     while True:
-        jobs = dispatch(repo)
+        try:
+            jobs = dispatch(repo)
+        except IngestionContention:
+            # Transient evidence contention must not terminate the producer.
+            print(json.dumps({'event': 'ingestion_contention', 'retry_in_seconds': None if args.once else 5}), flush=True)
+            jobs = []
         if jobs:
             print(json.dumps({'enqueued': len(jobs)}), flush=True)
         if args.once:

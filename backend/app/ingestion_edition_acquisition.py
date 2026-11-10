@@ -32,8 +32,8 @@ def request_edition_acquisition(repo, job, context):
     with transaction(repo) as db:
         guard_routes(db, job['kind'], job['payload'])
         require_record_context(db, context)
-        from .ingestion_storage import lock_admission_pool
-        lock_admission_pool(db)
+        from .ingestion_storage import try_lock_admission_pool
+        try_lock_admission_pool(db)
         resource = register_resource(repo, context['source_id'], url, connection=db)
         key = identity({'resource': resource, 'channel': context['channel_id'], 'partition': partition,
                         'reader_revision': context['reader_revision']})
