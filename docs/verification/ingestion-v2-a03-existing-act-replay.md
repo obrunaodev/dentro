@@ -39,3 +39,5 @@ OK
 ```
 
 The earlier separate snapshot and review API suites failed at setup with `RegistryNotInitialized`, also reproduced on the clean baseline; they are not claimed to pass. The admin review endpoint reads and modifies `REPO.opportunity` directly and has not been proved protected against a concurrent replay. Production-shaped lock latency, historical snapshot/CDN access, all direct/manual exporter paths, and a full 69-page official end-to-end replay remain unverified. The external usage limit interrupted both collaborating agents before completion. This prototype is retained only on the isolated replay branch and is **not approved for deployment or proof of complete A03**.
+
+Read-only host check on 9 November: `dentro-api-1` publishes container port 8000 to `127.0.0.1:18735` and mounts the `dentro_app_data` volume at `/data`. The displayed running Dentro containers had no other published host ports. This does not prove that an external tunnel, reverse proxy, CDN, old snapshot URL, or another host cannot serve a copy; deployment verification remains required.
