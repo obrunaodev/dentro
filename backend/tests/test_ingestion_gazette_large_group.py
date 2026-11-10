@@ -185,6 +185,33 @@ class LargeGroupAssertions:
                 self.assertEqual(payload['requalification_error'], 'source_archive_unavailable')
         finally:
             hidden.rename(archive)
+        # Invalid retained evidence must leave the peer waiting.
+        import hashlib
+        from collectors.sources import archive_response
+        with self.repo.connection() as db:
+            original = db.execute('SELECT payload FROM discovery_records WHERE source_id=? AND record_key=?',
+                                  (self.source, self.record['record_key'])).fetchone()[0]
+        for corruption in ('changed_record', 'malformed_locator', 'changed_listing', 'malformed_listing'):
+            broken = json.loads(original)
+            if corruption == 'changed_record':
+                broken['title'] = 'Changed after archival'
+            elif corruption == 'malformed_locator':
+                broken['listing_evidence']['archive_key'] = '../invalid'
+            else:
+                body = b'{"items": [], "end": true}' if corruption == 'changed_listing' else b'{invalid json'
+                digest = hashlib.sha256(body).hexdigest()
+                broken['listing_evidence'].update(sha256=digest, archive_key=archive_response('gazette_listing', body, digest))
+            with self.repo.connection() as db:
+                db.execute('UPDATE discovery_records SET payload=? WHERE source_id=? AND record_key=?',
+                           (json.dumps(broken), self.source, self.record['record_key']))
+            dispatch_gazette_repairs(self.repo, {self.source}, limit=100)
+            with self.repo.connection() as db:
+                row = db.execute('SELECT state,payload FROM gazette_indexing WHERE id=?', (self.peers[0],)).fetchone()
+                saved = json.loads(row['payload'])
+                self.assertEqual((row['state'], saved['generation'], saved['cursor']), ('partial', 2, 2))
+                self.assertEqual(saved['requalification_error'], 'reader_or_listing_unavailable')
+                db.execute('UPDATE discovery_records SET payload=? WHERE source_id=? AND record_key=?',
+                           (original, self.source, self.record['record_key']))
         with self.repo.connection() as db:
             db.execute("UPDATE gazette_indexing SET partition_key='' WHERE id=?", (self.peers[0],))
         from app.ingestion_gazette_repair_dispatch import _requalify_group_peer
