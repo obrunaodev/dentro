@@ -217,10 +217,13 @@ def discoveries(request: Request, after: str = '', limit: int = 30):
     user = current_user(request)
     if len(after) > 100 or not 1 <= limit <= 100:
         raise HTTPException(422, 'Paginação inválida.')
+    revision = replay_revision()
     result = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), after, limit)
-    pending = pending_replay_workspaces(REPO, [item['id'] for item in result['items']])
-    result['items'] = [item for item in result['items'] if item['id'] not in pending]
-    return result
+    with replay_read_lock(REPO) as db:
+        require_same_replay_revision(db, revision)
+        pending = pending_replay_workspaces(REPO, [item['id'] for item in result['items']], connection=db)
+        result['items'] = [item for item in result['items'] if item['id'] not in pending]
+        return result
 
 
 @app.get('/api/discoveries/{identity}')
@@ -229,14 +232,16 @@ def discovery_details(identity: str, request: Request):
     from .workspace_views import preliminary_workspaces, workspace_timeline
     user = current_user(request)
     identity = REPO.canonical_opportunity_id(identity)
-    require_replay_current(identity)
+    revision = replay_revision(identity)
     result = preliminary_workspaces(REPO, REPO.get_region_preferences(user['id']), identity=identity,
                                     retained=identity in REPO.saved(user['id']))
     if not result['items']:
         raise HTTPException(404, 'Concurso em verificação não encontrado.')
     timeline = workspace_timeline(REPO, identity)
-    require_replay_current(identity)
-    return {**result['items'][0], 'timeline': timeline}
+    with replay_read_lock(REPO) as db:
+        require_same_replay_revision(db, revision)
+        require_replay_current(identity, db)
+        return {**result['items'][0], 'timeline': timeline}
 
 
 @app.get('/api/runtime')
@@ -354,16 +359,21 @@ def _catalog_item_guarded(opportunity_id, db):
 
 @app.get('/api/catalog/{opportunity_id}/documents')
 def catalog_documents(opportunity_id: str):
+    revision = replay_revision(opportunity_id)
     opportunity = catalog_item(opportunity_id)
     if (opportunity.get('details') or {}).get('ingestion_version') == 2:
         from .ingestion_workspace_text import workspace_chat_documents
         context = workspace_chat_documents(REPO, opportunity['details']['workspace_id'])
-        require_replay_current(opportunity_id)
-        return {'items': document_metadata(context['documents']), 'partial': context['partial']}
+        with replay_read_lock(REPO) as db:
+            require_same_replay_revision(db, revision)
+            require_replay_current(opportunity_id, db)
+            return {'items': document_metadata(context['documents']), 'partial': context['partial']}
     documents = official_documents(REPO.opportunity_observations(opportunity_id), focus=opportunity)
     items = document_metadata([refresh_pdf_text(document, repo=REPO) for document in documents])
-    require_replay_current(opportunity_id)
-    return {'items': items}
+    with replay_read_lock(REPO) as db:
+        require_same_replay_revision(db, revision)
+        require_replay_current(opportunity_id, db)
+        return {'items': items}
 
 
 @app.post('/api/auth/login')
@@ -497,15 +507,30 @@ def require_replay_current(identity, connection=None):
         raise HTTPException(409, 'As publicações deste concurso estão sendo revalidadas. Tente novamente após a atualização.')
 
 
+def replay_revision(identity=None):
+    # The global monotonic revision catches even a replay that starts and finishes between two checks.
+    with replay_read_lock(REPO) as db:
+        if identity is not None:
+            require_replay_current(identity, db)
+        return db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
+
+
+def require_same_replay_revision(db, revision):
+    current = db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
+    if current != revision:
+        raise HTTPException(409, 'As evidências mudaram durante a consulta. Tente novamente.')
+
+
 def require_profile_opportunity(opportunity_id):
-    canonical_id = REPO.canonical_opportunity_id(opportunity_id)
-    require_replay_current(canonical_id)
-    item = next((record for record in catalog_items(REPO, canonical_id) if record['id'] == canonical_id), None)
-    if item is None:
-        raise HTTPException(status_code=404, detail='Concurso não encontrado.')
-    if not catalog_eligibility(item)['eligible']:
-        raise HTTPException(status_code=409, detail='Este concurso não tem inscrições futuras ou abertas confirmadas. Os dados oficiais e o chatbot continuam disponíveis.')
-    return item
+    with replay_read_lock(REPO) as db:
+        canonical_id = REPO.canonical_opportunity_id(opportunity_id)
+        require_replay_current(canonical_id, db)
+        item = next((record for record in catalog_items(REPO, canonical_id) if record['id'] == canonical_id), None)
+        if item is None:
+            raise HTTPException(status_code=404, detail='Concurso não encontrado.')
+        if not catalog_eligibility(item)['eligible']:
+            raise HTTPException(status_code=409, detail='Este concurso não tem inscrições futuras ou abertas confirmadas. Os dados oficiais e o chatbot continuam disponíveis.')
+        return item
 
 
 @app.delete('/api/saved/{opportunity_id}')
