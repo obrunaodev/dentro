@@ -1,6 +1,7 @@
 """Unwired storage primitives for immutable page-validation records."""
 import hashlib
 import json
+import math
 import re
 
 from .ingestion_storage import encode, identity
@@ -22,23 +23,40 @@ def _text(value):
     return value
 
 
-def _canonical(value):
-    def validate(item):
-        if item is None or type(item) in (bool, int, str):
-            return
-        if isinstance(item, list):
-            for part in item:
-                validate(part)
-            return
-        if isinstance(item, dict) and all(isinstance(key, str) for key in item):
-            for part in item.values():
-                validate(part)
-            return
-        raise ValueError('Noncanonical JSON value')
-    validate(value)
+def _encode_decimals(value):
+    if type(value) is float:
+        if not math.isfinite(value):
+            raise ValueError('Non-finite decimal')
+        return {'$dentro_float64': value.hex()}
+    if value is None or type(value) in (bool, int, str):
+        return value
+    if isinstance(value, list):
+        return [_encode_decimals(item) for item in value]
+    if isinstance(value, dict) and all(isinstance(key, str) for key in value):
+        if '$dentro_float64' in value:
+            raise ValueError('Reserved decimal marker')
+        return {key: _encode_decimals(item) for key, item in value.items()}
+    raise ValueError('Noncanonical JSON value')
+
+
+def _decode_decimals(value):
+    if isinstance(value, list):
+        return [_decode_decimals(item) for item in value]
     if isinstance(value, dict):
-        return encode(value)
-    result = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
+        if set(value) == {'$dentro_float64'}:
+            result = float.fromhex(value['$dentro_float64'])
+            if not math.isfinite(result) or result.hex() != value['$dentro_float64']:
+                raise ValueError('Invalid stored decimal')
+            return result
+        return {key: _decode_decimals(item) for key, item in value.items()}
+    return value
+
+
+def _canonical(value):
+    encoded = _encode_decimals(value)
+    if isinstance(encoded, dict):
+        return encode(encoded)
+    result = json.dumps(encoded, ensure_ascii=False, sort_keys=True, separators=(',', ':'), allow_nan=False)
     if len(result.encode('utf-8')) > 1048576:
         raise ValueError('Ingestion payload exceeds 1 MiB')
     return result
@@ -130,5 +148,5 @@ def resolve_page(db, document_sha256, page, policy_id):
     resolved = {'state': row['outcome'], 'selection_generation': row['generation'],
                 'candidate_id': row['candidate_id'], 'decision_id': row['decision_id'], 'reason': row['reason']}
     if row['outcome'] == 'accepted':
-        resolved['candidate'] = json.loads(row['payload'])
+        resolved['candidate'] = _decode_decimals(json.loads(row['payload']))
     return resolved

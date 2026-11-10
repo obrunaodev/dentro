@@ -82,10 +82,25 @@ class PageValidationStorageTest(unittest.TestCase):
         other_policy = retain_policy(self.db, 'different', 'b' * 64, 'dependencies-1')
         self.assertEqual(resolve_page(self.db, self.digest, 1, other_policy), {'state': 'missing'})
 
+    def test_decimal_candidate_and_decision_round_trip(self):
+        payload = {'page': 3, 'text': 'ocr output', 'ocr_confidence': 93.5, 'bounds': [1.25, -0.0]}
+        candidate = retain_candidate(self.db, self.digest, 3, 'ocr', payload, 'extractor-1', 'c' * 64)
+        self.assertEqual(candidate, retain_candidate(self.db, self.digest, 3, 'ocr', payload, 'extractor-1', 'c' * 64))
+        changed = {**payload, 'ocr_confidence': 93.6}
+        self.assertNotEqual(candidate, retain_candidate(self.db, self.digest, 3, 'ocr', changed, 'extractor-1', 'c' * 64))
+        decision = retain_decision(self.db, candidate, self.policy, [], 'accepted', 'checked', {'confidence': 93.5})
+        self.select(decision, candidate, page=3)
+        resolved = resolve_page(self.db, self.digest, 3, self.policy)['candidate']
+        self.assertEqual(resolved, payload)
+        self.assertEqual(resolved['bounds'][1].hex(), (-0.0).hex())
+        with self.assertRaises(ValueError):
+            retain_decision(self.db, candidate, self.policy, [], 'accepted', 'checked', {'confidence': float('inf')})
+
     def test_untrusted_acceptance_claims_and_noncanonical_json_are_rejected(self):
         for value in ({'page': 1, 'text': 'x', 'validation': {'accepted': True}},
                       {'page': 1, 'text': 'x', 'independent_verification': True},
-                      {'page': 1, 'text': 'x', 'value': 1.5}):
+                      {'page': 1, 'text': 'x', 'value': float('nan')},
+                      {'page': 1, 'text': 'x', '$dentro_float64': '0x1.8p+0'}):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 retain_candidate(self.db, self.digest, 1, 'vision', value, 'extractor', 'c' * 64)
 

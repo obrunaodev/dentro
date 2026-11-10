@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import sqlite3
 from pathlib import Path
 import tempfile
 import unittest
@@ -8,7 +9,7 @@ from unittest.mock import patch
 
 from app.document_stages import _verified_vision_page
 from app.pdf_text import native_pdf_page
-from app.page_validation_proposal import propose_vision_validation
+from app.page_validation_proposal import assess_vision_evidence, collect_vision_evidence, propose_vision_validation
 from test_positional_url_evidence import PREFIX, SUFFIX, sample_pdf
 
 
@@ -29,11 +30,37 @@ class VisionProposalTest(unittest.TestCase):
         with patch('app.document_stages.recognize_page', return_value={'text': text, 'confidence': 98}):
             return propose_vision_validation(self.path, digest or self.digest, candidate or self.candidate, native or self.native)
 
+    def test_assessment_is_pure_and_matches_collected_result(self):
+        with patch('app.document_stages.recognize_page', return_value={'text': self.candidate['text'], 'confidence': 98}):
+            evidence = collect_vision_evidence(self.path, self.digest, self.candidate, self.native)
+        with patch('builtins.open', side_effect=AssertionError('assessment must not read files')):
+            first = assess_vision_evidence(evidence)
+            second = assess_vision_evidence(evidence)
+        self.assertEqual(first, second)
+        self.assertEqual(first['reason'], 'url_continuation_verified')
+
     def test_url_proof_is_proposal_after_independent_ocr(self):
         result = self.propose()
         self.assertEqual((result['outcome'], result['reason']), ('accepted', 'url_continuation_verified'))
         self.assertEqual(result['url_continuation_proof']['digest'], self.digest)
         self.assertEqual(result['url_continuation_proof']['page'], 1)
+
+    def test_proposal_with_ocr_and_proof_decimals_can_be_stored(self):
+        from app.page_validation_schema import SCHEMA
+        from app.page_validation_store import retain_candidate, retain_decision, retain_policy
+        result = self.propose()
+        self.assertIsInstance(result['verification']['word_agreement'], float)
+        db = sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.row_factory = sqlite3.Row
+        db.execute('PRAGMA foreign_keys=ON')
+        db.execute('CREATE TABLE ingestion_schema_versions (version INTEGER PRIMARY KEY, description TEXT NOT NULL)')
+        db.executescript(SCHEMA)
+        candidate = retain_candidate(db, self.digest, 1, 'vision',
+                                     {'page': 1, 'text': self.candidate['text']}, 'fixture', 'c' * 64)
+        policy = retain_policy(db, 'fixture', 'b' * 64, 'fixture')
+        decision = retain_decision(db, candidate, policy, [], result['outcome'], result['reason'], result)
+        self.assertEqual(len(decision), 64)
 
     def test_claimed_independence_without_ocr_fails(self):
         with patch('app.document_stages.recognize_page', return_value=None):
