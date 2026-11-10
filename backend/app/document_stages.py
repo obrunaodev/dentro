@@ -273,3 +273,26 @@ def vision_batch(path, numbers, parts=None):
             continue
         outcomes.append((number, page))
     return outcomes
+
+
+def transcribe_vision_page(path, number, parts=1):
+    """Return literal model text only; the queued validator supplies independent verification."""
+    if (not isinstance(path,str) or not path or type(number) is not int or number<1
+            or type(parts) is not int or parts not in (1,2,4)):
+        raise ValueError('Invalid literal vision request')
+    base=os.environ.get('DENTRO_VISION_URL')
+    if not base:
+        raise VisionServiceUnavailable('Vision fallback is not configured')
+    requests=[_vision_payload(path,number,part,parts) for part in range(parts)]
+    if parts==1:
+        contents=[request_vision_transcription(base,requests[0])]
+    else:
+        contents=[]
+        for offset in range(0,parts,2):
+            for result in _read_vision_batch(base,requests[offset:offset+2]):
+                if isinstance(result,Exception):
+                    raise result
+                contents.append(result)
+    return {'page':number,'text':'\n\n'.join(item['text'] for item in contents),
+            'uncertain':any(item['uncertain'] for item in contents),'model':requests[0]['model'],
+            'extraction_method':'vision','vision_regions':parts}

@@ -64,10 +64,8 @@ def schedule_vision_repair(db, repo, index, edition):
     """Bound pending model work separately so CPU repair does not wait for the GPU."""
     from .page_validation_readers import required_policy
     if required_policy(db,edition['document']['sha256']) is not None:
-        from .ingestion_page_plan import page_plan
-        plan=page_plan(db,edition['document']['sha256'])
-        if plan['stage']!='waiting' or plan.get('reason')=='waiting_page_validation':
-            return
+        from .ingestion_model_schedule import schedule_gazette_model
+        return schedule_gazette_model(db,repo,index,edition)
     prefix = 'gazette_vision:' + index['id'] + ':' + str(edition['generation']) + ':'
     active = db.execute("SELECT 1 FROM worker_jobs WHERE job_key LIKE ? AND state IN ('queued','running') LIMIT 1",
                         (prefix + '%',)).fetchone()
@@ -241,12 +239,22 @@ def _repair_context(db, job):
                 or job['payload']['cached_url_reverify'] != PROOF_VERSION):
             raise ValueError('Invalid cached URL proof revision')
         key += ':urlproof:' + str(PROOF_VERSION)
+    if 'cached_validation' in job['payload']:
+        from .page_validation_store import _hash
+        if job['kind']!='ingestion_gazette_vision' or any(name in job['payload'] for name in ('cached_reverify','cached_url_reverify')):
+            raise ValueError('Invalid cached validation task')
+        key += ':validation:'+_hash(job['payload']['cached_validation'])
     if job['job_key'] != key or job['kind'] not in ('ingestion_layout', 'ingestion_ocr', 'ingestion_gazette_vision'):
         raise ValueError('Invalid gazette repair task identity')
     guard_routes(db, job['kind'], job['payload'])
     fake = {**job, 'kind': 'ingestion_gazette', 'job_key': 'gazette_index:' + repair['index_id']}
     row, payload = _index_context(db, fake)
     verify_lease(db, job)
+    if 'cached_validation' in job['payload']:
+        from .page_validation_readers import required_policy
+        if required_policy(db,payload['document']['sha256'])!=job['payload']['cached_validation']:
+            from .ingestion_routes import RouteChanged
+            raise RouteChanged('Cached model validation policy changed')
     return row, payload, repair['page']
 
 
@@ -374,6 +382,9 @@ def repair_gazette_page(repo, job):
 
 def vision_gazette_page(repo, job):
     """Apply vision only after both CPU stages reject a page, without publishing acts."""
+    if os.environ.get('DENTRO_PAGE_VALIDATION_MODE','current')=='current':
+        from .ingestion_model_pages import current_gazette_model
+        return current_gazette_model(repo,job,cached_only=any(k in job['payload'] for k in ('cached_reverify','cached_url_reverify','cached_validation')))
     if 'cached_reverify' in job['payload'] or 'cached_url_reverify' in job['payload']:
         return reverify_cached_vision(repo, job)
     from .document_stages import vision_stage
@@ -459,6 +470,9 @@ def vision_gazette_page(repo, job):
 
 def reverify_cached_vision(repo, job):
     """Recheck retained rejected model text with one fenced CPU turn and no model call."""
+    if os.environ.get('DENTRO_PAGE_VALIDATION_MODE','current')=='current':
+        from .ingestion_model_pages import current_gazette_model
+        return current_gazette_model(repo,job,cached_only=True)
     from .document_quality import POLICY_VERSION
     from .ingestion_page_plan import native_originals
     from .vision_evidence import VERIFICATION_VERSION

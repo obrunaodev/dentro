@@ -191,7 +191,7 @@ class JobQueue:
                 return False
             encoded = current['payload']
             # Preserve the operator's request when a peer has already rechecked the shared cache.
-            if current['kind'] == 'ingestion_gazette_vision' and 'cached_reverify' not in payload:
+            if current['kind'] in ('ingestion_gazette_vision','ingestion_resource_vision') and 'cached_reverify' not in payload:
                 payload['explicit_vision_retry'] = True
                 encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False)
             row = db.execute('''UPDATE worker_jobs SET state='queued',attempts=0,available_at=?,updated_at=?,

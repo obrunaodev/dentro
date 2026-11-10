@@ -246,7 +246,7 @@ def repair_association_jobs(repo, limit=100, source_ids=None):
         with repo.connection() as db:
             rows = db.execute('''SELECT c.id,c.desired_input,j.state AS job_state FROM contest_resources c
                 LEFT JOIN worker_jobs j ON j.job_key='contest_resource:' || c.id
-                WHERE (c.state IN ('ready','running') OR c.state='waiting' AND c.reason='waiting_page_validation') AND c.desired_generation>c.applied_generation
+                WHERE (c.state IN ('ready','running') OR c.state='waiting' AND c.reason IN ('waiting_page_validation','waiting_agent_verification')) AND c.desired_generation>c.applied_generation
                 AND (j.state IS NULL OR j.state IN ('succeeded','cancelled','dead'))
                 ORDER BY c.updated_at,c.id LIMIT ?''', (limit,)).fetchall()
     for row in rows:
@@ -268,12 +268,15 @@ def repair_association_jobs(repo, limit=100, source_ids=None):
                     continue
                 if current['desired_input'] != row['desired_input']:
                     continue
-                if current['state']=='waiting' and current['reason']=='waiting_page_validation':
+                if current['state']=='waiting' and current['reason'] in ('waiting_page_validation','waiting_agent_verification'):
                     from .ingestion_page_plan import page_plan
                     pinned=immutable_input(db,current['resource_key'],target['semantic_generation'])
                     from .ingestion_semantic_layout import semantic_pages
                     plan=page_plan(db,pinned['document']['sha256'],semantic_pages(target['context']))
                     if plan['stage']=='waiting':
+                        from .ingestion_resource_model import schedule_resource_model
+                        if schedule_resource_model(db,repo,current,{**target,**pinned}) is not None:
+                            continue
                         from .page_validation_ingress import association_validation_context,cached_cpu_candidates
                         context=association_validation_context(db,{**target,**pinned})
                         policy=plan.get('validation_policy_id')

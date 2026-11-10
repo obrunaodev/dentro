@@ -147,3 +147,16 @@ CREATE TABLE IF NOT EXISTS page_validation_ingress_gaps (
  candidate_id TEXT NOT NULL REFERENCES page_validation_candidates(id), PRIMARY KEY(document_sha256,page)
 );
 """
+
+UNIT_SCHEMA += """
+INSERT INTO ingestion_schema_versions VALUES (55,'model output validation handoffs') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS page_validation_model_history (
+ id TEXT PRIMARY KEY, document_sha256 TEXT NOT NULL, page INTEGER NOT NULL,
+ payload TEXT NOT NULL, validation TEXT NOT NULL, created_at BIGINT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS page_validation_model_deliveries (
+ job_id TEXT PRIMARY KEY REFERENCES worker_jobs(id), request_id TEXT NOT NULL REFERENCES page_validation_requests(id),
+ delivered INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS page_validation_model_due ON page_validation_model_deliveries(delivered,job_id);
+"""

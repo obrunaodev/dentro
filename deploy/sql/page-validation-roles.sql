@@ -31,3 +31,5 @@ GRANT INSERT ON page_validation_deliveries TO dentro_page_validator;
 
 -- Legacy evidence remains audit history and cannot authorize current selections.
 REVOKE UPDATE,DELETE,TRUNCATE ON page_validation_legacy_pages,page_validation_job_migrations FROM dentro_application;
+
+REVOKE UPDATE,DELETE,TRUNCATE ON page_validation_model_history FROM dentro_application;

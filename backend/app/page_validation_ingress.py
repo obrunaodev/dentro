@@ -95,11 +95,11 @@ def handoff_cpu_pages(db, repo, document, context, pages, runtime):
             _enqueue_cpu_candidate(db,repo,document,context,policy,retained)
 
 
-def _retain_cpu_candidate(db, digest, item, runtime):
+def _retain_cpu_candidate(db, digest, item, runtime, allow_model=False):
     stage,content=item['stage'],item['page']
     if not isinstance(content,dict) or type(content.get('page')) is not int or not isinstance(content.get('text'),str):
         raise ValueError('Invalid CPU page candidate content')
-    if stage not in ('native','layout','ocr'):
+    if stage not in ('native','layout','ocr') and not (allow_model and stage=='vision'):
         raise ValueError('CPU handoff cannot authorize model output')
     content={k:v for k,v in content.items() if k not in ('validation','independent_verification','_page_stage')}
     config={'extraction_policy':POLICY_VERSION,'toolchain':runtime['policy'][1]}
@@ -133,8 +133,9 @@ def _enqueue_cpu_candidate(db, repo, document, context, policy, retained):
     snapshot={'selection_generation':0 if selected is None else selected['generation'],
         'native_candidate_id':retained['native_id'],'document':document,'record_key':context['record_key'],
         'record_revision':context['record_revision']}
-    enqueue_validation_in_transaction(db,repo,retained['candidate_id'],policy,snapshot,context['_ingestion_fence'],context['source_id'])
+    request=enqueue_validation_in_transaction(db,repo,retained['candidate_id'],policy,snapshot,context['_ingestion_fence'],context['source_id'])
     db.execute('DELETE FROM page_validation_ingress_gaps WHERE document_sha256=? AND page=?',(digest,retained['page']))
+    return request
 
 
 def _native_content(db, digest, number):

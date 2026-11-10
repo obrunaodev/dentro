@@ -73,7 +73,8 @@ def _heartbeat(queue, job, stopping, seconds):
 def execute_job(repo, job, snapshot_path, collector=collect_configured):
     """Resolve current permissions in the worker process before collecting any queued source."""
     from .page_validation_worker import run_page_validation
-    handlers = {'ingestion_validation': run_page_validation, 'processing_recovery': recover_processing, 'catalog_project': project_catalog, 'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
+    from .ingestion_resource_model import resource_model_page
+    handlers = {'ingestion_resource_vision':resource_model_page,'ingestion_validation': run_page_validation, 'processing_recovery': recover_processing, 'catalog_project': project_catalog, 'catalog_metrics': refresh_metrics, 'document_vision': advance_vision,
                 'ingestion_fetch': download_owned_resource, 'ingestion_materialize': materialize_resource,
                 'ingestion_reconcile': reconcile_pdf, 'ingestion_layout': reconcile_pdf, 'ingestion_ocr': reconcile_pdf,
                 'ingestion_gazette': index_edition_cpu, 'ingestion_gazette_vision': vision_gazette_page,
@@ -251,7 +252,7 @@ def _process_job(repo, queue, job, snapshot_path, collector, lease_seconds):
             return 'lease_lost'
     except VisionRegionRequired as error:
         try:
-            if job['kind'] in ('document_vision', 'ingestion_gazette_vision') and error.page is not None:
+            if job['kind'] in ('document_vision', 'ingestion_gazette_vision','ingestion_resource_vision') and error.page is not None:
                 parts = job['payload'].get('vision_parts', {})
                 if parts.get(str(error.page), 1) < 4 and job['attempts'] < job['max_attempts']:
                     parts = {**parts, str(error.page): parts.get(str(error.page), 1) * 2}
@@ -379,7 +380,7 @@ def main():
              'extraction': ['document_resume', 'catalog_extraction', 'extraction', 'extraction_scan'],
              'layout': ['document_layout'], 'stage-validation': ['layout_validation', 'processing_recovery'], 'ocr': ['document_ocr'], 'index': ['semantic_index'],
              'publication': ['publication_reassessment', 'document_classification', 'document_facts_seed'],
-             'catalog': ['catalog_project'], 'catalog-publisher': ['catalog_publish'], 'vision': ['document_vision', 'ingestion_gazette_vision'],
+             'catalog': ['catalog_project'], 'catalog-publisher': ['catalog_publish'], 'vision': ['document_vision', 'ingestion_gazette_vision','ingestion_resource_vision'],
              'metrics': ['catalog_metrics']}[args.kind]
     stopping, running = threading.Event(), set()
     signal.signal(signal.SIGTERM, lambda *_: stopping.set())
