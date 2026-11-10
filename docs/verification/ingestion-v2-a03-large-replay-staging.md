@@ -19,3 +19,15 @@ These cover 33 peers, 4-at-a-time staging and release, proof and admission conte
 Independent lock review contributed fixes for ready/running peer progress, source revalidation, paused-source fairness, owner refresh fencing, transient handoff deferral and atomic requalification. Outstanding review/release gates: full integrated suite on the final tree, production-shaped migration and lock-hold benchmarks, externally cached/raw historical snapshot controls, complete official 69-page replay and browser behavior. The current implementation handles staged peers with different current contexts by retaining them partial until their own listing requalifies; malformed/corrupt context is not silently accepted. A non-ArchiveEvidenceUnavailable ValueError produced by malformed archived listing replay is not converted into a requalification wait, and must be checked before release. No user-specific location or concurso is hardcoded.
 
 The strongest alternative was raising the old 32-peer limit. It was rejected because a larger single transaction would increase lock time and still allow an unadvanced peer to authorize old acts.
+
+## Final compatibility run
+
+The final tree, including the proof-scope lock-order move and transient edition-handoff deferral, was checked against `test_ingestion_gazette_large_group test_ingestion_gazette_replay test_ingestion_edition_acquisition` using the prepared runtime and isolated PostgreSQL. Output:
+
+```
+Ran 61 tests in 96.127s
+
+OK
+```
+
+This supersedes no release gates: a non-`ArchiveEvidenceUnavailable` `ValueError` from reparsing a changed or malformed archived listing may still propagate from peer requalification; production-copy migration, full official PDF replay, all compatibility suites and independent final integrated review remain outstanding. One earlier run overlapped another suite on the same PostgreSQL server and failed one test with transient admission-pool contention; it is not represented as a pass. This branch is a prototype and must not be deployed without those gates.
