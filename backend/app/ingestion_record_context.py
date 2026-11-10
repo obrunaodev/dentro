@@ -72,6 +72,18 @@ def _verify_act(db, source, record, reader, definition):
     unit = record['unit_locator']
     if not isinstance(unit, dict) or not {'resource_key', 'raw_revision', 'unit_key', 'start', 'end'} <= unit.keys():
         raise ValueError('Invalid act locator')
+    from .ingestion_gazette_proof_scope import lock_replay_scope
+    lock_replay_scope(db, source, unit['resource_key'], unit['raw_revision'], shared=True)
+    # Before peer generations are staged, a different partition can still have
+    # matching old evidence. The group event fences the entire PDF version.
+    pending = db.execute('''SELECT 1 FROM gazette_replay_groups grouped
+        JOIN gazette_replay_events event ON event.index_id=grouped.index_id
+        JOIN gazette_indexing edition ON edition.id=event.index_id
+        WHERE grouped.phase='staging' AND event.state<>'complete' AND event.source_id=?
+          AND edition.resource_key=? AND edition.raw_revision=? LIMIT 1''',
+        (source, unit['resource_key'], unit['raw_revision'])).fetchone()
+    if pending is not None:
+        raise RouteChanged('Gazette act awaits group replay staging')
     rows = db.execute('''SELECT a.payload AS act,i.payload AS edition,i.id AS index_id FROM gazette_index_acts a
         JOIN gazette_indexing i ON i.id=a.index_id JOIN ingestion_resource_state r ON r.resource_key=i.resource_key
         WHERE i.resource_key=? AND i.raw_revision=? AND r.raw_revision=i.raw_revision
