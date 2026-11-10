@@ -52,7 +52,10 @@ def start_eligible_replay(repo, index_id):
         if db.execute('''SELECT 1 FROM gazette_index_acts act JOIN gazette_indexing peer ON peer.id=act.index_id
             JOIN gazette_index_lanes lane ON lane.index_id=peer.id
             WHERE peer.resource_key=? AND peer.raw_revision=? AND lane.source_id=? LIMIT 1''',
-            (before['resource_key'], before['raw_revision'], edition['source_id'])).fetchone() is None:
+            (before['resource_key'], before['raw_revision'], edition['source_id'])).fetchone() is None and db.execute(
+            '''SELECT 1 FROM gazette_indexing peer JOIN gazette_index_lanes lane ON lane.index_id=peer.id
+               WHERE peer.resource_key=? AND peer.raw_revision=? AND lane.source_id=? AND peer.id<>? LIMIT 1''',
+            (before['resource_key'], before['raw_revision'], edition['source_id'], index_id)).fetchone() is None:
             return False
     with transaction(repo) as db:
         try:
@@ -96,7 +99,7 @@ def start_eligible_replay(repo, index_id):
                 edition['waiting_reason'] = 'gazette_replay_multiple_indexes'
                 db.execute('UPDATE gazette_indexing SET payload=? WHERE id=?', (encode(edition), index_id))
             return False
-        if not db.execute('''SELECT 1 FROM gazette_index_acts act JOIN gazette_indexing peer ON peer.id=act.index_id
+        if len(peers) == 1 and not db.execute('''SELECT 1 FROM gazette_index_acts act JOIN gazette_indexing peer ON peer.id=act.index_id
             JOIN gazette_index_lanes lane ON lane.index_id=peer.id
             WHERE peer.resource_key=? AND peer.raw_revision=? AND lane.source_id=? LIMIT 1''',
             (before['resource_key'], before['raw_revision'], edition['source_id'])).fetchone():
@@ -218,9 +221,8 @@ def _request_projection(db, index_id, workspace, source, round_number):
         RETURNING desired_generation''', (workspace,)).fetchone()[0]
     db.execute('''INSERT INTO gazette_replay_projection_targets VALUES (?,?,?,?) ON CONFLICT(index_id,workspace_id)
         DO UPDATE SET target_generation=excluded.target_generation,round=excluded.round''', (index_id, workspace, generation, round_number))
-    db.execute('''INSERT INTO ingestion_hierarchy_projection_fences VALUES (?,?,?,?) ON CONFLICT(workspace_id)
-        DO UPDATE SET source_id=excluded.source_id,generation=excluded.generation,updated_at=excluded.updated_at''',
-        (workspace, source, generation, int(time.time())))
+    # Replay's own event is the publication fence; another producer's
+    # hierarchy fence must remain independent and must never be overwritten.
 
 
 def _finish(db, index, edition, event, limit):
@@ -249,7 +251,8 @@ def _finish(db, index, edition, event, limit):
     if not isinstance(peers, list) or len(peers) > 31:
         raise ValueError('Invalid gazette replay group')
     for peer in sorted(peers, key=lambda item: item['id']):
-        row = db.execute('SELECT payload,state FROM gazette_indexing WHERE id=?', (identifier(peer['id']),)).fetchone()
+        suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+        row = db.execute('SELECT payload,state FROM gazette_indexing WHERE id=?' + suffix, (identifier(peer['id']),)).fetchone()
         payload = json.loads(row['payload']) if row is not None else {}
         if (row is None or row['state'] != 'partial' or payload.get('repair_group_owner') != index['id']
                 or payload.get('generation') != peer['generation']):

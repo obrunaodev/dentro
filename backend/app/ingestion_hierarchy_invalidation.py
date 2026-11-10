@@ -6,7 +6,7 @@ from .ingestion_storage import canonical_workspace, identifier, lock_admission_p
 from .ingestion_hierarchy_context import current_workspace_pointer
 
 
-def hierarchy_publication_pending(db):
+def hierarchy_publication_pending(db, include_paused=True):
     """Keep an old snapshot marked pending until hierarchy retractions have been projected."""
     from .ingestion_lead_admission import lead_handoff_pending
     if lead_handoff_pending(db):
@@ -14,7 +14,12 @@ def hierarchy_publication_pending(db):
     from .ingestion_hierarchy_grants import grant_backfill_pending
     if grant_backfill_pending(db):
         return True
-    if db.execute("SELECT 1 FROM gazette_replay_events WHERE state<>'complete' LIMIT 1").fetchone() is not None:
+    # A paused source cannot run its retraction. Its affected records are
+    # omitted from raw snapshots and guarded at read time until it resumes.
+    paused = '' if include_paused else " AND COALESCE(route.mode,'')<>'paused'"
+    if db.execute("""SELECT 1 FROM gazette_replay_events event LEFT JOIN ingestion_routes route
+        ON route.id='source:' || event.source_id
+        WHERE event.state<>'complete'""" + paused + ' LIMIT 1').fetchone() is not None:
         return True
     return db.execute('''SELECT 1 FROM ingestion_hierarchy_invalidations WHERE state='pending'
         UNION ALL SELECT 1 FROM ingestion_hierarchy_projection_fences fence

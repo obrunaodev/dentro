@@ -54,8 +54,24 @@ def _prune_generations(target, retained):
         path.unlink(missing_ok=True)
 
 
-def export_snapshot(repo: LocalRepository, path: str, records: list[dict] | None = None) -> dict:
+def export_snapshot(repo: LocalRepository, path: str, records: list[dict] | None = None, *, replay_fenced: bool = False) -> dict:
     """Atomically replace the snapshot only when approved public records change."""
+    if replay_fenced:
+        return _export_snapshot(repo, path, records)
+    # Legacy/manual exporters do not apply the scoped replay mask. Serialize
+    # their write with replay start and refuse it while any mask is required.
+    from .ingestion_replay_guard import replay_read_lock
+    from .ingestion_routes import RouteChanged
+    with replay_read_lock(repo) as db:
+        pending = db.execute('''SELECT 1 FROM gazette_replay_events event JOIN catalog_state catalog ON catalog.id=1
+            WHERE event.state<>'complete' OR event.required_published_revision IS NULL
+               OR catalog.published_revision<event.required_published_revision LIMIT 1''').fetchone()
+        if pending is not None:
+            raise RouteChanged('Unfiltered snapshot export is disabled during gazette replay')
+        return _export_snapshot(repo, path, records)
+
+
+def _export_snapshot(repo, path, records):
     target = Path(path)
     retained = int(os.environ.get('DENTRO_CATALOG_GENERATIONS', '20'))
     if not 2 <= retained <= 1000:

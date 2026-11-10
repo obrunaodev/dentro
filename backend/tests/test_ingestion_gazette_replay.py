@@ -272,6 +272,43 @@ class GazetteReplayAssertions:
         with self.assertRaises(RouteChanged):
             evidence_context(self.repo, self.source, record['record_key'], record['revision'])
 
+    def test_empty_index_waits_for_unfinished_peer_even_before_acts_exist(self):
+        from app.ingestion_gazette import register_edition
+        from app.ingestion_gazette_replay import start_eligible_replay
+        from app.ingestion_routes import set_route
+        self.prepare([[]])
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'fixture publisher'})
+        self.run_turn()
+        other = register_edition(self.repo, self.source, self.record['record_key'], self.resource, 1, 'other:partition')
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150),
+                          'This recovered official page has enough readable text for validation.')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_index_acts').fetchone()[0], 0)
+            root = db.execute('SELECT state,payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()
+            self.assertEqual((root['state'], json.loads(root['payload'])['generation']), ('partial', 1))
+        self.assertFalse(start_eligible_replay(self.repo, self.index))
+        self.assertEqual(self.run_turn(other)[1], 'complete')
+        self.assertTrue(start_eligible_replay(self.repo, self.index))
+        with self.repo.connection() as db:
+            for key in (self.index, other):
+                self.assertEqual(json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (key,)).fetchone()[0])['generation'], 2)
+
+    def test_new_peer_after_empty_shortcut_reuses_recovered_current_pages(self):
+        from app.ingestion_gazette import register_edition
+        self.prepare([[]])
+        self.run_turn()
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150),
+                          'This recovered official page has enough readable text for validation.')
+        with self.repo.connection() as db:
+            row = db.execute('SELECT state,payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()
+            self.assertEqual((row['state'], json.loads(row['payload'])['generation']), ('ready', 2))
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_index_acts').fetchone()[0], 0)
+        other = register_edition(self.repo, self.source, self.record['record_key'], self.resource, 1, 'other:partition')
+        self.assertEqual(self.run_turn()[1], 'complete')
+        self.assertEqual(self.run_turn(other)[1], 'complete')
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_index_acts').fetchone()[0], 0)
+
     def test_group_source_revocation_retracts_both_indexes_before_recovery(self):
         from app.ingestion_gazette import register_edition
         from app.ingestion_gazette_replay import start_eligible_replay
@@ -477,6 +514,54 @@ class GazetteReplaySqliteTest(GazetteReplayAssertions, unittest.TestCase):
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
 class GazetteReplayPostgresTest(GazetteReplaySqliteTest):
     repository = contracts.IngestionPostgresTest.repository
+
+    def test_group_finish_rechecks_concurrently_changed_peer_under_lock(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from app.ingestion_gazette import register_edition
+        from app.ingestion_gazette_replay import advance_replay, start_eligible_replay
+        from app.ingestion_routes import set_route
+        from app.ingestion_storage import transaction
+        self.prepare([self.act(), []])
+        set_route(self.repo, 'catalog-publication', 'v2', 0, {'reason': 'fixture publisher'})
+        self.run_turn()
+        admit_record(self.repo, self.queue.claim(['ingestion_admission']))
+        other = register_edition(self.repo, self.source, self.record['record_key'], self.resource, 1, 'other:partition')
+        self.run_turn(other)
+        self.process_page(self.queue.claim(['ingestion_layout'], lease_seconds=150),
+                          'This recovered official page has enough readable text for validation.')
+        self.assertTrue(start_eligible_replay(self.repo, self.index))
+        advance_replay(self.repo, self.index)
+        with self.repo.connection() as db:
+            db.execute('UPDATE ingestion_projection_requests SET applied_generation=desired_generation')
+        locked, release, done = Event(), Event(), Event()
+        def change_peer():
+            with transaction(self.repo) as db:
+                row = db.execute('SELECT payload FROM gazette_indexing WHERE id=? FOR UPDATE', (other,)).fetchone()
+                payload = json.loads(row['payload'])
+                payload['generation'] += 1
+                db.execute('UPDATE gazette_indexing SET payload=? WHERE id=?', (json.dumps(payload), other))
+                locked.set()
+                if not release.wait(8):
+                    raise AssertionError('Timed out waiting to release peer')
+        def finish():
+            try:
+                return advance_replay(self.repo, self.index)
+            finally:
+                done.set()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            holder = pool.submit(change_peer)
+            self.assertTrue(locked.wait(8))
+            finisher = pool.submit(finish)
+            try:
+                self.assertFalse(done.wait(1), 'Replay skipped the locked peer')
+            finally:
+                release.set()
+            holder.result(timeout=8)
+            with self.assertRaisesRegex(RouteChanged, 'group changed'):
+                finisher.result(timeout=8)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT state FROM gazette_replay_events WHERE index_id=?', (self.index,)).fetchone()[0], 'waiting')
 
     def test_second_index_registration_cannot_race_replay_start(self):
         import hashlib

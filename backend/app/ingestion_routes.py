@@ -36,6 +36,12 @@ def set_route(repo, route_id, mode, expected_epoch, receipt):
             ON CONFLICT(id) DO UPDATE SET mode=excluded.mode,epoch=excluded.epoch,
             receipt=excluded.receipt,updated_at=excluded.updated_at''',
             (route_id, mode, epoch + 1, encoded, int(time.time())))
+        if route_id.startswith('source:') and db.execute("SELECT 1 FROM gazette_replay_events WHERE source_id=? AND state<>'complete' LIMIT 1",
+                                                         (route_id.removeprefix('source:'),)).fetchone():
+            # A pause changes which claims may enter the raw snapshot; bump both
+            # revisions so a concurrent publisher cannot commit an old selection.
+            db.execute('UPDATE catalog_state SET revision=revision+1 WHERE id=1')
+            db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
     return epoch + 1
 
 

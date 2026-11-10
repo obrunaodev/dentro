@@ -99,12 +99,12 @@ def replay_empty_edition(db, repo, index, edition):
     """Replay only if no prior act evidence can need retraction."""
     if not recovered_edition(db, repo, index, edition):
         return False
-    # A different partition can own acts from the same source and bytes. Their
-    # old proofs must be fenced too, so the empty-index shortcut is unsafe.
-    if db.execute('''SELECT 1 FROM gazette_index_acts act JOIN gazette_indexing peer ON peer.id=act.index_id
-        JOIN gazette_index_lanes lane ON lane.index_id=peer.id
-        WHERE peer.resource_key=? AND peer.raw_revision=? AND lane.source_id=? LIMIT 1''',
-        (index['resource_key'], index['raw_revision'], edition['source_id'])).fetchone():
+    # A peer can still be indexing and create acts after an empty-index check.
+    # All peers must therefore use the group fence, even when no act exists yet.
+    if db.execute('SELECT 1 FROM gazette_index_acts WHERE index_id=? LIMIT 1', (index['id'],)).fetchone() or db.execute(
+        '''SELECT 1 FROM gazette_indexing peer JOIN gazette_index_lanes lane ON lane.index_id=peer.id
+        WHERE peer.resource_key=? AND peer.raw_revision=? AND lane.source_id=? AND peer.id<>? LIMIT 1''',
+        (index['resource_key'], index['raw_revision'], edition['source_id'], index['id'])).fetchone():
         return False
     from .ingestion_storage import encode
     db.execute('INSERT INTO gazette_index_contexts VALUES (?,?,?) ON CONFLICT DO NOTHING',

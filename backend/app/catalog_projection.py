@@ -176,24 +176,31 @@ def publish_catalog(repo, job, path):
         state = db.execute('''SELECT catalog.revision,hierarchy.revision AS hierarchy_revision FROM catalog_state catalog
             JOIN ingestion_hierarchy_publication_state hierarchy ON hierarchy.id=catalog.id WHERE catalog.id=1''').fetchone()
         from .ingestion_hierarchy_invalidation import hierarchy_publication_pending
-        if hierarchy_publication_pending(db):
+        if hierarchy_publication_pending(db, include_paused=False):
             return {'publication_pending': 'hierarchy_invalidations'}
-        items = [json.loads(row['payload']) for row in db.execute('''SELECT payload FROM catalog_records
-            WHERE payload IS NOT NULL ORDER BY opportunity_id''').fetchall()]
+        rows = db.execute('''SELECT opportunity_id,payload FROM catalog_records
+            WHERE payload IS NOT NULL ORDER BY opportunity_id''').fetchall()
     from .ingestion_storage import transaction
     with transaction(repo) as db:
         verify_lease(db, job)
+        # Match workspace merge's pool-before-catalog order and hold it until
+        # export so aliases and evidence cannot change after mask selection.
+        if hasattr(db, 'raw'):
+            db.execute('SELECT pg_advisory_xact_lock_shared(74201946)')
         locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         current = db.execute('SELECT published_revision FROM catalog_state WHERE id=1' + locking).fetchone()
         from .ingestion_hierarchy_invalidation import hierarchy_publication_pending
-        if hierarchy_publication_pending(db):
+        if hierarchy_publication_pending(db, include_paused=False):
             return {'publication_pending': 'hierarchy_invalidations'}
         hierarchy_revision = db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
         if hierarchy_revision != state['hierarchy_revision']:
             return {'skipped_superseded_generation': state['revision']}
         if current['published_revision'] > state['revision']:
             return {'skipped_superseded_generation': state['revision']}
-        result = export_snapshot(repo, path, records=items)
+        from .ingestion_replay_guard import pending_replay_workspaces
+        hidden = pending_replay_workspaces(repo, [row['opportunity_id'] for row in rows], connection=db, paused_only=True)
+        items = [json.loads(row['payload']) for row in rows if row['opportunity_id'] not in hidden]
+        result = export_snapshot(repo, path, records=items, replay_fenced=True)
         db.execute('UPDATE catalog_state SET published_revision=?,last_published_at=? WHERE id=1',
                    (state['revision'], int(time.time())))
     return {'snapshot_id': result['snapshot_id'], 'item_count': len(result['items']), 'generation': state['revision']}

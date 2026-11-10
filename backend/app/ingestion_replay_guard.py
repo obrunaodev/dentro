@@ -15,15 +15,19 @@ def replay_read_lock(repo):
         yield db
 
 
-def pending_replay_workspaces(repo, identities, connection=None):
+def pending_replay_workspaces(repo, identities, connection=None, paused_only=False):
     """Return requested workspace IDs affected by pending gazette replays."""
-    if not isinstance(identities, (list, tuple, set)) or any(not isinstance(item, str) or not item for item in identities):
+    if (not isinstance(identities, (list, tuple, set)) or any(not isinstance(item, str) or not item for item in identities)
+            or type(paused_only) is not bool):
         raise ValueError('Invalid workspace identities')
     if not identities:
         return set()
     affected = set()
     with replay_read_lock(repo) if connection is None else nullcontext(connection) as db:
-        if db.execute("SELECT 1 FROM gazette_replay_events event JOIN catalog_state catalog ON catalog.id=1 WHERE event.state<>'complete' OR event.required_published_revision IS NULL OR catalog.published_revision<event.required_published_revision LIMIT 1").fetchone() is None:
+        event_filter = ("event.state<>'complete' AND EXISTS (SELECT 1 FROM ingestion_routes route "
+                        "WHERE route.id='source:' || event.source_id AND route.mode='paused')") if paused_only else \
+            "(event.state<>'complete' OR event.required_published_revision IS NULL OR catalog.published_revision<event.required_published_revision)"
+        if db.execute('SELECT 1 FROM gazette_replay_events event JOIN catalog_state catalog ON catalog.id=1 WHERE ' + event_filter + ' LIMIT 1').fetchone() is None:
             return affected
         roots = _resolve_roots(db, identities)
         ids = sorted(set(roots.values()))
@@ -37,7 +41,7 @@ def pending_replay_workspaces(repo, identities, connection=None):
                 ON child.canonical_id=aliases.id
             ) SELECT DISTINCT aliases.root FROM aliases WHERE EXISTS (
                 SELECT 1 FROM gazette_replay_events event JOIN gazette_indexing edition ON edition.id=event.index_id
-                JOIN catalog_state catalog ON catalog.id=1 WHERE (event.state<>'complete' OR event.required_published_revision IS NULL OR catalog.published_revision<event.required_published_revision) AND (
+                JOIN catalog_state catalog ON catalog.id=1 WHERE ''' + event_filter + ''' AND (
                     EXISTS (SELECT 1 FROM workspace_record_links link JOIN discovery_record_versions record
                         ON record.source_id=link.source_id AND record.record_key=link.record_key AND record.revision=link.revision
                         WHERE link.workspace_id=aliases.id AND link.source_id=event.source_id AND ''' + resource + '''=edition.resource_key)

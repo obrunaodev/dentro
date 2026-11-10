@@ -60,12 +60,17 @@ def _dispatch_required_projections(repo):
         db.execute("INSERT INTO ingestion_repair_cursors VALUES ('hierarchy_projections','',0) ON CONFLICT DO NOTHING")
         cursor = db.execute("SELECT cursor FROM ingestion_repair_cursors WHERE kind='hierarchy_projections'").fetchone()[0]
         source = repo._json_field(db, 'workspace.payload', 'identity_evidence', 'source_id')
-        query = '''SELECT workspace.id,workspace.payload FROM ingestion_hierarchy_projection_fences fence
-            JOIN contest_workspaces workspace ON workspace.id=fence.workspace_id
+        query = '''SELECT workspace.id,workspace.payload FROM contest_workspaces workspace
             JOIN ingestion_projection_requests request ON request.workspace_id=workspace.id
             JOIN ingestion_routes route ON route.id='source:' || ''' + source + ''' AND route.mode='v2'
             JOIN ingestion_routes shared ON shared.id='shared-resources' AND shared.mode='v2'
-            WHERE workspace.canonical_id IS NULL AND request.applied_generation<fence.generation
+            WHERE workspace.canonical_id IS NULL AND (
+                EXISTS (SELECT 1 FROM ingestion_hierarchy_projection_fences fence
+                        WHERE fence.workspace_id=workspace.id AND request.applied_generation<fence.generation)
+                OR EXISTS (SELECT 1 FROM gazette_replay_projection_targets target
+                        JOIN gazette_replay_events event ON event.index_id=target.index_id
+                        WHERE target.workspace_id=workspace.id AND event.state<>'complete' AND target.round=event.round
+                        AND request.applied_generation<target.target_generation))
             AND workspace.id>? ORDER BY workspace.id LIMIT 100'''
         rows = db.execute(query, (cursor,)).fetchall()
         if not rows and cursor:

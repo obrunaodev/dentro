@@ -57,6 +57,12 @@ def merge_workspaces(repo, alias_id, canonical_id, proof, job=None):
         _lock_jobs(db, canonical, locked)
         _consolidate(db, repo, alias, canonical, locked, resources, json.loads(target['payload']))
         _redirect_workspace(db, alias, canonical, encoded)
+        from .ingestion_replay_guard import pending_replay_workspaces
+        if pending_replay_workspaces(repo, [canonical], connection=db, paused_only=True):
+            # The paused-source mask now covers the canonical identity too.
+            # A new raw snapshot must replace any earlier unmasked one.
+            db.execute('UPDATE catalog_state SET revision=revision+1 WHERE id=1')
+            db.execute('UPDATE ingestion_hierarchy_publication_state SET revision=revision+1 WHERE id=1')
         return _finish_merge(db, job, {'merged': True, 'canonical_id': canonical})
 
 

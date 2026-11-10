@@ -25,3 +25,17 @@ A real synthetic institution + gazette fixture admits both official sources into
 The two-index grouped replay and incompatible-peer tests passed on SQLite and PostgreSQL: `Ran 4 tests in 3.521s` / `OK`. The group test subsequently exercised both completed reindexes and passed on both databases (`Ran 2 tests in 2.558s` / `OK`). The empty-index/peer-act bypass regression passed (`Ran 2 tests in 2.422s` / `OK`), as did grouped revocation/reapproval (`Ran 2 tests in 2.556s` / `OK`). A broad initial run of the grouping implementation returned `Ran 122 tests in 118.227s` / `OK`. After the peer-act shortcut change, the replay and repair suite returned `Ran 80 tests in 80.402s` / `OK`; the additional revocation test was run separately as above. All tests used prepared image and isolated PostgreSQL plus SQLite; no live/GPU changes.
 
 A paused source may still hold global snapshot publication pending; do not deploy until a properly scoped snapshot and API guard can protect affected items while allowing unrelated ones through. The grouped replay still needs integration with that guard, an independent concurrency/security review, and actual official-source replay before completion.
+
+## Paused-source masking prototype and remaining gates
+
+On 9 November, after the previous receipt, the isolated branch integrated the scoped API guards and added a paused-source snapshot mask. During a paused replay it omits affected workspaces from new raw snapshots while keeping their API read guard active; source route changes and alias merges advance revisions. Unfiltered legacy/manual snapshot exporters refuse to write while replay masks are pending. Grouped replay and current-vs-independent-source fixture work are included. Peer indexes with incompatible contexts or groups above 32 remain deferred.
+
+A saved agent run reported `Ran 152 tests in 164.239s` / `OK`. An independent run on the exact uncommitted tree used the existing `dentro-ingestion-v2:test` image and isolated `dentro-a03-group-pg` PostgreSQL, with `PYTHONPATH=backend:backend/tests`, `DENTRO_DOWNLOAD_RESERVE_BYTES=0`, and `python -m unittest test_ingestion_gazette_replay test_ingestion_replay_guard test_ingestion_gazette_repair -q`; output:
+
+```text
+Ran 114 tests in 140.822s
+
+OK
+```
+
+The earlier separate snapshot and review API suites failed at setup with `RegistryNotInitialized`, also reproduced on the clean baseline; they are not claimed to pass. The admin review endpoint reads and modifies `REPO.opportunity` directly and has not been proved protected against a concurrent replay. Production-shaped lock latency, historical snapshot/CDN access, all direct/manual exporter paths, and a full 69-page official end-to-end replay remain unverified. The external usage limit interrupted both collaborating agents before completion. This prototype is retained only on the isolated replay branch and is **not approved for deployment or proof of complete A03**.
