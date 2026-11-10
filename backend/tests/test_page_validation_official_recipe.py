@@ -69,18 +69,45 @@ class OfficialCalendarEvidenceTest(unittest.TestCase):
         self.assertFalse(self.source['enabled'])
         self.assertEqual(len(self.manifest['open_gates']),4)
 
+    def test_calendar_uses_the_production_listing_transport_without_extra_fetches(self):
+        from unittest.mock import patch
+        from collectors.sources import _listing_page
+        recipe=json.loads(MANIFEST.with_name('page-validation-v10-b1-reader.json').read_text())
+        source=json.loads(json.dumps(self.manifest['candidate_source']))
+        source['config']['record_reader']=recipe['record_reader']
+        source=validate_source(source)
+        with patch('collectors.sources.fetch',return_value=self.body) as fetch:
+            requested,raw,records,metadata=_listing_page(source,{'start_date':'2025-09-01','end_date':'2025-09-30','page':1})
+        self.assertEqual(fetch.call_count,1)
+        self.assertEqual(requested,self.capture['url'])
+        self.assertEqual(json.loads(fetch.call_args.kwargs['data']),self.capture['request_body'])
+        self.assertEqual(raw,self.body)
+        self.assertEqual({record['url'] for record in records},self.observed_urls())
+        self.assertEqual(metadata['exhaustion'],'unknown')
+        self.assertTrue(all(record['published_at'] for record in records))
+
     def test_month_partition_is_explicitly_unsupported(self):
         source=json.loads(json.dumps(self.manifest['candidate_source']))
         source['config']['date_partition']='month'
         with self.assertRaisesRegex(ValueError,'Unsupported date partition'):
             validate_source(source)
 
-    @unittest.expectedFailure
     def test_gate_calendar_reader_must_recover_each_literal_pdf_url(self):
-        records,_=parse_html(self.body,self.source,self.capture['url'])
+        recipe=json.loads(MANIFEST.with_name('page-validation-v10-b1-reader.json').read_text())
+        self.assertEqual(hashlib.sha256(MANIFEST.read_bytes()).hexdigest(),recipe['evidence_manifest_sha256'])
+        source=json.loads(json.dumps(self.manifest['candidate_source']))
+        source['config']['record_reader']=recipe['record_reader']
+        records,metadata=parse_html(self.body,validate_source(source),self.capture['url'])
         self.assertEqual(len(records),self.manifest['calendar_evidence']['expected_editions'])
-        # Current reader returns 22 records pointing at the same '#' URL, not 22 editions.
         self.assertEqual({record['url'] for record in records},self.observed_urls())
+        self.assertEqual(len({record['record_key'] for record in records}),22)
+        self.assertEqual({record['published_at'][:7] for record in records},{'2025-09'})
+        edition=next(record for record in records if record['url']==self.manifest['edition']['url'])
+        self.assertEqual(edition['published_at'],self.manifest['edition']['date'])
+        self.assertEqual(edition['field_evidence']['url']['literal'],self.manifest['calendar_evidence']['literal_call'])
+        self.assertEqual(metadata['exhaustion'],'unknown')
+        self.assertFalse(recipe['reader_ready'])
+        self.assertFalse(recipe['source_cutover_allowed'])
 
 
 class ActOwnershipReleaseGateTest(unittest.TestCase):

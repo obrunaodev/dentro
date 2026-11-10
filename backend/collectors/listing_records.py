@@ -102,7 +102,7 @@ def validate_record_reader(config):
     if isinstance(config, dict) and config.get('mode') == 'institution_menu':
         from .institution_menus import validate_menu_reader
         return validate_menu_reader(config)
-    if not isinstance(config, dict) or set(config) - {'record', 'fields', 'link', 'self_link', 'id_attribute', 'kind', 'end', 'end_text', 'empty', 'pagination_scope', 'pagination_next', 'pagination_end', 'pagination_total', 'pagination_total_label'}:
+    if not isinstance(config, dict) or set(config) - {'record', 'fields', 'link', 'self_link', 'id_attribute', 'kind', 'end', 'end_text', 'empty', 'pagination_scope', 'pagination_next', 'pagination_end', 'pagination_total', 'pagination_total_label', 'literal_link'}:
         raise ValueError('Invalid record reader configuration')
     if ('pagination_scope' in config) != ('pagination_next' in config):
         raise ValueError('Pagination requires a scope and a next-link selector')
@@ -119,6 +119,11 @@ def validate_record_reader(config):
     if 'self_link' in config and type(config['self_link']) is not bool:
         raise ValueError('Invalid single-page record flag')
     self_link = config.get('self_link') is True
+    if 'literal_link' in config:
+        from .literal_event_links import validate_literal_link
+        validate_literal_link(config['literal_link'])
+        if self_link or config.get('kind') not in ('publication','attachment'):
+            raise ValueError('Literal downloads require publication or attachment records')
     if (not {'record'} <= config.keys() or not self_link and 'link' not in config
             or config.get('kind', 'unresolved') not in KINDS):
         raise ValueError('Record reader needs a record boundary and primary link')
@@ -126,6 +131,9 @@ def validate_record_reader(config):
     if not isinstance(fields, dict) or set(fields) - {'title', 'institution', 'published_at', 'notice_id', 'status_text',
             'institution_id', 'jurisdiction', 'branch', 'state', 'municipality_id', 'publisher_role', 'original_published_at'}:
         raise ValueError('Invalid record metadata fields')
+    if ('literal_link' in config and config['kind']=='publication'
+            and 'date_pattern' not in config['literal_link'] and 'published_at' not in fields):
+        raise ValueError('Literal publication reader requires an observed date mapping')
     if self_link and ('link' in config or 'title' not in fields or config.get('kind', 'unresolved') not in ('contest_candidate', 'unresolved')):
         raise ValueError('Single-page records require an explicit title and no primary link selector')
     selectors = [config['record'], *fields.values()] + ([config['link']] if 'link' in config else [])
@@ -156,10 +164,27 @@ def validate_record_reader(config):
 
 def _record(node, config, url):
     fields = {key: _value(node, selector) for key, selector in config.get('fields', {}).items()}
-    primary = url if config.get('self_link') is True else _value(node, {**config['link'], 'attribute': 'href'})
-    if primary is None:
-        raise ValueError('Configured listing record has no primary link')
-    target = urljoin(url, primary)
+    literal=None
+    if 'literal_link' in config:
+        from .literal_event_links import literal_pdf_link
+        raw=_value(node,{**config['link'],'attribute':config['literal_link']['attribute']})
+        target,literal=literal_pdf_link(raw,config['literal_link'],url)
+    else:
+        primary = url if config.get('self_link') is True else _value(node, {**config['link'], 'attribute': 'href'})
+        if primary is None:
+            raise ValueError('Configured listing record has no primary link')
+        target = urljoin(url, primary)
+    published=_published_date(fields.get('published_at'))
+    evidence={key: {'selector':config['fields'][key],'literal':value} for key,value in fields.items() if value is not None}
+    if literal is not None:
+        evidence['url']=literal
+        if 'date' in literal:
+            if fields.get('published_at') is not None and published!=literal['date']['iso']:
+                raise ValueError('Visible publication date conflicts with literal URL date')
+            published=literal['date']['iso']
+            evidence['url_date']=literal['date']
+        if config['kind']=='publication' and published is None:
+            raise ValueError('Literal publication has no valid observed date')
     title = fields.get('title')
     if title is None and config.get('self_link') is not True:
         title = _value(node, config['link'])
@@ -168,19 +193,19 @@ def _record(node, config, url):
     native = node.attrs.get(config['id_attribute']) if 'id_attribute' in config else None
     metadata = {key: fields[key] for key in ('notice_id', 'status_text') if fields.get(key) is not None}
     locator = {'native_id': native} if native else {'url': target, 'institution': fields.get('institution'),
-        'notice_id': fields.get('notice_id'), 'published_at': fields.get('published_at'), 'title': title}
+        'notice_id': fields.get('notice_id'), 'published_at': published if literal is not None else fields.get('published_at'), 'title': title}
     key = hashlib.sha256(json.dumps(locator, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-    links = _observed_links(node, url)
+    # A configured callback is the acquisition target; its href may be unrelated navigation.
+    links = [{'url':target,'label':title}] if literal is not None else _observed_links(node, url)
     return {'record_key': key, 'record_type': config.get('kind', 'unresolved'),
             'record_locator': locator, 'title': title, 'url': target,
-            'institution': fields.get('institution'), 'published_at': _published_date(fields.get('published_at')),
+            'institution': fields.get('institution'), 'published_at': published,
             'original_published_at': _published_date(fields.get('original_published_at')),
             'excerpt': _text(node), 'page': None, 'contest_metadata': metadata,
             'observed_links': links, 'source_record_url': url,
             'authority_claim': {key: fields[key] for key in ('institution_id', 'jurisdiction', 'branch', 'state', 'municipality_id', 'publisher_role')
                                 if fields.get(key) is not None},
-            'field_evidence': {key: {'selector': config['fields'][key], 'literal': value}
-                               for key, value in fields.items() if value is not None}}
+            'field_evidence': evidence}
 
 
 def _observed_links(root, url):
@@ -256,6 +281,9 @@ def parse_record_listing(body, source, url):
         raise ValueError('Nested listing record boundaries are ambiguous')
     records = [_record(item, config, url) for item in containers]
     for record in records:
+        # Literal calendar callbacks do not grant another publisher or namespace acquisition rights.
+        if 'literal_link' in config and not permitted_listing(source,record['url']):
+            raise ValueError('Literal PDF URL is outside its publisher namespace')
         permitted = permitted_record_target(source, record['url'], record['record_type'])
         if not permitted:
             raise ValueError('Primary record URL is outside its publisher namespace')
