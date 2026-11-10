@@ -281,7 +281,7 @@ class ReviewApiTest(unittest.TestCase):
             self.assertEqual(error.exception.status_code, 404)
 
     def test_history_request_resumes_saved_document_progress(self):
-        item = self.request()
+        item = self.request(status='authorized')
         self.repo.save(self.admin_id, item['id'])
         page = 'https://example.org/history'
         def history(focus, **state):
@@ -304,7 +304,7 @@ class ReviewApiTest(unittest.TestCase):
 
     def test_history_requires_this_users_subscription_before_collecting(self):
         from fastapi import HTTPException
-        item = self.request()
+        item = self.request(status='authorized')
         other_user = self.repo.create_user('other', 'test')
         self.repo.save(other_user, item['id'])
         body = self.main.HistoryRequest(opportunity_id=item['id'])
@@ -320,6 +320,14 @@ class ReviewApiTest(unittest.TestCase):
             collector.assert_not_called()
             self.assertEqual(self.consume('history'), 'succeeded')
             collector.assert_called_once()
+
+    def test_history_rejects_saved_opportunity_with_unconfirmed_registration(self):
+        from fastapi import HTTPException
+        item = self.request()
+        self.repo.save(self.admin_id, item['id'])
+        with self.assertRaises(HTTPException) as error:
+            self.main.fetch_exam_history(self.main.HistoryRequest(opportunity_id=item['id']), None)
+        self.assertEqual(error.exception.status_code, 409)
 
     def test_admin_can_reapprove_suppressed_automatic_record(self):
         from app.domain import Opportunity
@@ -351,7 +359,7 @@ class ReviewApiTest(unittest.TestCase):
     def test_refresh_and_history_return_persisted_unicode_safe_summaries(self):
         import json
         from starlette.responses import JSONResponse
-        item = self.request()
+        item = self.request(status='authorized')
         self.repo.save(self.admin_id, item['id'])
         def result(source, focus_id=None):
             return {'source': source, 'status': 'partial', 'checked_at': '2026-10-31T12:00:00Z',
