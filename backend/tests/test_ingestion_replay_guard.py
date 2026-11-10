@@ -308,7 +308,7 @@ class ReplayGuardPostgres(ReplayGuardAssertions, unittest.TestCase):
         from app.domain import Opportunity
         from app.ingestion_merge import merge_workspaces
         from app.ingestion_routes import capture_routes, set_route
-        from app.ingestion_storage import transaction
+        from app.ingestion_storage import IngestionContention, transaction
         from app.catalog_projection import publish_catalog
         from app import snapshot as snapshot_module
         self.setup_event()
@@ -336,7 +336,7 @@ class ReplayGuardPostgres(ReplayGuardAssertions, unittest.TestCase):
             fence = capture_routes(db, ['catalog-publication'], 'v2')
         self.queue.enqueue('catalog_publish', 'merge-race-publisher', {'_ingestion_fence': fence})
         job = self.queue.claim(['catalog_publish'])
-        entered, release, merged = Event(), Event(), Event()
+        entered, release = Event(), Event()
         original = snapshot_module.export_snapshot
         def hold_export(*args, **kwargs):
             entered.set()
@@ -344,10 +344,7 @@ class ReplayGuardPostgres(ReplayGuardAssertions, unittest.TestCase):
                 raise AssertionError('Snapshot release timed out')
             return original(*args, **kwargs)
         def merge():
-            try:
-                return merge_workspaces(self.repo, self.workspace, 'canonical', {'method': 'fixture', 'citations': ['official identity']})
-            finally:
-                merged.set()
+            return merge_workspaces(self.repo, self.workspace, 'canonical', {'method': 'fixture', 'citations': ['official identity']})
         with tempfile.TemporaryDirectory() as folder:
             path = str(Path(folder) / 'catalog.json')
             with patch('app.snapshot.export_snapshot', side_effect=hold_export), ThreadPoolExecutor(max_workers=2) as pool:
@@ -355,11 +352,12 @@ class ReplayGuardPostgres(ReplayGuardAssertions, unittest.TestCase):
                 self.assertTrue(entered.wait(8))
                 worker = pool.submit(merge)
                 try:
-                    self.assertFalse(merged.wait(1), 'Merge bypassed the publisher mask lock')
+                    with self.assertRaises(IngestionContention):
+                        worker.result(timeout=5)
                 finally:
                     release.set()
                 publisher.result(timeout=8)
-                self.assertTrue(worker.result(timeout=8)['merged'])
+                self.assertTrue(merge()['merged'])
             with self.repo.connection() as db:
                 state = db.execute('SELECT revision,published_revision FROM catalog_state WHERE id=1').fetchone()
                 self.assertGreater(state['revision'], state['published_revision'])
