@@ -102,10 +102,10 @@ def recognize_page(path, page, run, cached_only=False):
     return {**result, 'cached': False}
 
 
-def recognize_region(path, page, bounds, run):
+def recognize_region(path, page, bounds, run, contextual=False):
     """OCR a bounded native-text region without hints about its expected contents."""
     if (not isinstance(path, str) or type(page) is not int or page < 1 or not callable(run)
-            or not isinstance(bounds, (tuple, list)) or len(bounds) != 4
+            or type(contextual) is not bool or not isinstance(bounds, (tuple, list)) or len(bounds) != 4
             or any(type(value) not in (int, float) or not math.isfinite(value) for value in bounds)):
         raise ValueError('Invalid OCR region')
     x, y, width, height = bounds
@@ -115,15 +115,46 @@ def recognize_region(path, page, bounds, run):
     if not render or not engine:
         return None
     language = os.environ.get('DENTRO_OCR_LANGUAGES', 'por+eng')
+    context = min(2, (216 - width) / 2, (216 - height) / 2) if contextual else 0
+    crop_x, crop_y = max(0, x - context), max(0, y - context)
+    crop_right, crop_bottom = x + width + context, y + height + context
     with tempfile.TemporaryDirectory(prefix='dentro-ocr-region-') as directory:
         prefix = str(Path(directory) / 'region')
-        pixels = [str(math.floor(x * 600 / 72)), str(math.floor(y * 600 / 72)),
-                  str(math.ceil(width * 600 / 72)), str(math.ceil(height * 600 / 72))]
+        pixels = [str(math.floor(crop_x * 600 / 72)), str(math.floor(crop_y * 600 / 72)),
+                  str(math.ceil((crop_right - crop_x) * 600 / 72)), str(math.ceil((crop_bottom - crop_y) * 600 / 72))]
         run([render, '-f', str(page), '-l', str(page), '-r', '600', '-x', pixels[0], '-y', pixels[1],
              '-W', pixels[2], '-H', pixels[3], '-singlefile', '-png', path, prefix])
         candidates = []
-        for mode in ('7', '6', '11'):
-            text, confidence = _recognized_lines(run([engine, prefix + '.png', 'stdout', '-l', language, '--psm', mode, 'tsv']))
-            candidates.append({'text': text, 'confidence': round(confidence, 2), 'psm': mode})
-    best = max(candidates, key=lambda item: item['confidence'] * min(40, sum(c.isalnum() for c in item['text'])))
+        for mode in (('6',) if contextual else ('7', '6', '11')):
+            output = run([engine, prefix + '.png', 'stdout', '-l', language, '--psm', mode, 'tsv'])
+            if contextual:
+                focus = (x * 600 / 72 - int(pixels[0]), y * 600 / 72 - int(pixels[1]), width * 600 / 72, height * 600 / 72)
+                candidates.extend({**word, 'psm': mode} for word in _focused_words(output, focus))
+            else:
+                text, confidence = _recognized_lines(output)
+                candidates.append({'text': text, 'confidence': round(confidence, 2), 'psm': mode})
+    best = max(candidates, key=lambda item: item['confidence'] * min(40, sum(c.isalnum() for c in item['text'])),
+               default={'text': '', 'confidence': 0})
     return {**best, 'candidates': candidates}
+
+
+def _focused_words(output, focus):
+    # Context helps OCR, but only a word located inside the original tight box
+    # may corroborate its number; a nearby unrelated number must not do so.
+    x, y, width, height = focus
+    words = []
+    try:
+        rows = csv.DictReader(io.StringIO(output.decode('utf-8')), delimiter='\t', quoting=csv.QUOTE_NONE)
+        for row in rows:
+            if row.get('level') != '5' or not row.get('text', '').strip():
+                continue
+            left, top, w, h = (int(row[key]) for key in ('left', 'top', 'width', 'height'))
+            confidence = float(row['conf'])
+            if w <= 0 or h <= 0 or not math.isfinite(confidence) or not 0 <= confidence <= 100:
+                continue
+            overlap = max(0, min(x + width, left + w) - max(x, left)) * max(0, min(y + height, top + h) - max(y, top))
+            if overlap / (w * h) >= .75:
+                words.append({'text': row['text'].strip(), 'confidence': round(confidence, 2)})
+    except (csv.Error, UnicodeError, ValueError, TypeError, KeyError) as error:
+        raise ValueError('Malformed contextual OCR word data') from error
+    return words

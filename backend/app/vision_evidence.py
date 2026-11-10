@@ -10,7 +10,7 @@ from pypdf.errors import PyPdfError
 from .pdf_ocr import recognize_region
 from .pdf_text import ExtractionError
 
-VERIFICATION_VERSION = 2
+VERIFICATION_VERSION = 3
 
 
 def confirm_numeric_regions(path, number, missing, run):
@@ -39,10 +39,20 @@ def confirm_numeric_regions(path, number, missing, run):
                 break
             matches = [candidate for candidate in ocr['candidates']
                        if candidate['confidence'] >= 75 and digit in set(re.findall(r'\d+', candidate['text']))]
+            method = 'isolated'
+            if not matches:
+                # Superscripts and punctuation can be clipped by a tight crop.
+                # Add only two points of context and accept a single focused OCR word.
+                contextual = recognize_region(path, number, bounds, run, contextual=True)
+                matches = [candidate for candidate in contextual['candidates']
+                           if candidate['confidence'] >= 75 and re.findall(r'\d+', candidate['text']) == [digit]]
+                if matches:
+                    method = 'contextual'
             ocr = max(matches, key=lambda item: item['confidence']) if matches else ocr
             confirmed = bool(matches)
             proof['regions'].append({'number': digit, 'bounds': bounds, 'confidence': ocr['confidence'],
-                                     'text_sha256': hashlib.sha256(ocr['text'].encode()).hexdigest(), 'confirmed': confirmed})
+                                     'text_sha256': hashlib.sha256(ocr['text'].encode()).hexdigest(), 'confirmed': confirmed,
+                                     'method': method})
             if confirmed:
                 proof['confirmed'].append(digit)
     except (PyPdfError, ExtractionError, ValueError, ElementTree.ParseError, OSError) as error:
