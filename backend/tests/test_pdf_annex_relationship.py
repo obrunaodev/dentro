@@ -105,6 +105,18 @@ class AnnexRelationshipTest(unittest.TestCase):
                    'literal':'Ver Anexo: '+LABEL,'target_literal':'Anexo: '+LABEL,'annotation':0}
         self.parent['pdf_links']={'1':[self.link]}
 
+    def test_proven_layout_heading_keeps_independent_pdf_annex_identity(self):
+        raw='## Anexo: '+LABEL+'\nCronograma'
+        layout=page(3,raw)
+        layout.update(_page_stage='layout',layout={'engine':'docling','blocks':[{'label':'section_header',
+            'text':'Anexo: '+LABEL,'prov':[{'page_no':3}]}]})
+        annex=advance_acts({},[layout,page(4,'Fim do anexo')],BOUNDARY,True)['acts'][0]
+        result=relate_annex(annex,[self.parent],self.digest)
+        self.assertTrue(result['boundary_confirmed'])
+        self.assertEqual(result['annex_relationship']['parent_unit_key'],self.parent['unit_key'])
+        self.assertEqual(layout['text'],raw)
+        self.assertTrue(annex['excerpt'].startswith('## Anexo:'))
+
     def test_multi_page_annex_relates_to_original_parent_without_adjacency(self):
         result=relate_annex(self.annex,[self.parent],self.digest)
         self.assertTrue(result['boundary_confirmed'])

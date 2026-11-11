@@ -18,6 +18,8 @@ class FullEditionReplay(OfficialQualificationReplay):
 
     def reconcile_and_read(self):
         super().reconcile_and_read()
+        from original_ownership_acceptance import verify_original_ownership
+        verify_original_ownership(self)
         from edition_invalidation_replay import verify_stale_closing
         verify_stale_closing(self)
 

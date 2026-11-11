@@ -5,7 +5,7 @@ import hashlib
 
 from collectors.banks import normalized
 from .ingestion_storage import identity
-from .structural_lines import heading_views
+from .structural_lines import boundary_page
 
 
 def advance_acts(cursor, pages, boundary, at_end=False):
@@ -48,16 +48,28 @@ def advance_acts(cursor, pages, boundary, at_end=False):
             evidence.update({key:page['validation'][key] for key in ('candidate_id','decision_id','policy_id')})
         if state['open'] is not None:
             state['open'].setdefault('page_evidence', {})[str(page['page'])] = evidence
-        structural=heading_views(page)
+        structural,protected,fence=boundary_page(page,state.get('boundary_fence'))
+        if fence is None:state.pop('boundary_fence',None)
+        else:state['boundary_fence']=fence
         for number, line in enumerate(page['text'].splitlines(), 1):
             if ignored is not None and ignored.search(line):
                 continue
             locator = {'page': page['page'], 'line': number, 'text_sha256': page_hash}
-            if _annex_line(state, completed, gaps, line, locator, evidence, boundary, end):
+            if number in protected:
+                _reject_heading(state,completed,gaps,'literal_block_in_heading')
+                if state['open'] is not None:_append_literal_line(state['open'],line,locator)
+                continue
+            matching=structural.get(number,line)
+            if number not in structural and _unproven_heading(line,boundary):
+                _reject_heading(state,completed,gaps,'unproven_structural_boundary')
+                _close_act(state,completed,False,'unproven_structural_boundary')
+                gaps.append({**locator,'reason':'unproven_structural_boundary'})
+                continue
+            if _annex_line(state, completed, gaps, line, locator, evidence, boundary, end,matching):
                 continue
             if _heading_line(state, completed, gaps, line, locator, evidence, boundary, start, end, structural.get(number)):
                 continue
-            _consume_line(state, completed, gaps, line, locator, start, end, issuer, evidence)
+            _consume_line(state, completed, gaps, line, locator, start, end, issuer, evidence,matching)
         waiting=state.get('heading',{}).get('preceding')
         _retain_annex_references(completed + ([state['open']] if state['open'] is not None else [])
                                  + ([waiting] if waiting is not None else []),page)
@@ -70,9 +82,17 @@ def advance_acts(cursor, pages, boundary, at_end=False):
                 'text_sha256':hashlib.sha256(last['text'].encode()).hexdigest()},
                 'page_evidence':evidence,'literal':last['text'].splitlines()[-1] if last['text'].splitlines() else '',
                 'total_pages':last['page']}
-        _close_act(state, completed, end is None and closing is not None,
-                   'edition_end' if end is None else 'missing_end_marker',closing)
+        confirmed=end is None and closing is not None and 'boundary_fence' not in state
+        reason='unclosed_code_fence' if 'boundary_fence' in state else 'edition_end' if end is None else 'missing_end_marker'
+        _close_act(state,completed,confirmed,reason,closing)
     return {'cursor': state, 'acts': completed, 'gaps': gaps}
+
+
+def _unproven_heading(line,boundary):
+    match=re.fullmatch(r' {0,3}#{1,6}[ \t]+(.+?)\s*',line)
+    if match is None:return False
+    return any(re.search(boundary[key],match[1]) is not None for key in
+               ('start_pattern','heading_start_pattern','section_end_pattern','annex_start_pattern','end_pattern') if key in boundary)
 
 
 def _retain_annex_references(acts, page):
@@ -89,9 +109,9 @@ def _retain_annex_references(acts, page):
                     ref['page_occurrences'] = normalized(' '.join(page['text'].split())).count(label)
 
 
-def _annex_line(state, completed, gaps, line, locator, evidence, boundary, end):
+def _annex_line(state, completed, gaps, line, locator, evidence, boundary, end,matching):
     pattern = boundary.get('annex_start_pattern', r'^Anexo:\s*(?P<label>.*\b(?:Edital|Concurso)\b.*)$')
-    match = re.fullmatch(pattern, line.strip())
+    match = re.fullmatch(pattern, matching.strip())
     if match is None:
         return False
     _reject_heading(state, completed, gaps, 'incomplete_heading')
@@ -101,7 +121,7 @@ def _annex_line(state, completed, gaps, line, locator, evidence, boundary, end):
     reason='next_annex' if confirmed else 'annex_boundary_requires_parent_end'
     _close_act(state,completed,confirmed,reason,_closing('next_annex',line,locator,evidence))
     act = _start_act(match, line, locator)
-    act.update(is_annex=True, annex_label=line.strip(), page_evidence={str(locator['page']): evidence})
+    act.update(is_annex=True, annex_label=matching.strip(), page_evidence={str(locator['page']): evidence})
     _append_line(act, line, locator)
     state['open'] = act
     return True
@@ -139,7 +159,7 @@ def _heading_line(state, completed, gaps, line, locator, evidence, boundary, sta
     trigger = boundary.get('heading_start_pattern')
     if trigger is None:
         return False
-    if re.search(trigger, line):
+    if re.search(trigger, line if structural is None else structural):
         _reject_heading(state, completed, gaps, 'conflicting_heading')
         preceding=state['open']
         _close_act(state, completed, end is None, 'next_act' if end is None else 'missing_end_marker',
@@ -152,9 +172,9 @@ def _heading_line(state, completed, gaps, line, locator, evidence, boundary, sta
         return False
     if not line.strip():
         return True
-    pending['lines'].append({'line': line, 'locator': locator, 'evidence': evidence})
+    pending['lines'].append({'line':line,'matching_line':line if structural is None else structural,'locator':locator,'evidence':evidence})
     pending['last_page'] = locator['page']
-    text = ' '.join(item['line'].strip() for item in pending['lines'])
+    text = ' '.join(item.get('matching_line',item['line']).strip() for item in pending['lines'])
     text = re.sub(r'\s*/\s*', '/', text)
     match = start.fullmatch(text) if start is not None else None
     if len(text) > 4096 or len(pending['lines']) > boundary.get('heading_max_lines', 8):
@@ -183,13 +203,13 @@ def _heading_line(state, completed, gaps, line, locator, evidence, boundary, sta
     return True
 
 
-def _consume_line(state, completed, gaps, line, locator, start, end, issuer, evidence):
+def _consume_line(state, completed, gaps, line, locator, start, end, issuer, evidence,matching):
     if len(line) > 20000:
         _close_act(state, completed, False, 'unbounded_text_line')
         gaps.append({**locator, 'reason': 'unbounded_text_line'})
         return
-    begins = start.search(line) if start is not None else None
-    finishes = end.fullmatch(line.strip()) if end is not None else None
+    begins = start.search(matching) if start is not None else None
+    finishes = end.fullmatch(matching.strip()) if end is not None else None
     if begins is not None:
         _close_act(state, completed, end is None, 'next_act' if end is None else 'missing_end_marker',
                    _closing('next_act',line,locator,evidence))
@@ -197,7 +217,7 @@ def _consume_line(state, completed, gaps, line, locator, start, end, issuer, evi
         state['open']['page_evidence'] = {str(locator['page']): evidence}
     if state['open'] is not None:
         if issuer is not None:
-            match = issuer.search(line)
+            match = issuer.search(matching)
             if match is not None:
                 found = match.group('issuer')
                 if not isinstance(found, str) or not found.strip() or len(found.strip()) > 500:
@@ -223,6 +243,13 @@ def _start_act(match, line, locator):
     fields = match.groupdict()
     return {'native_id': fields.get('id'), 'issuer': fields.get('issuer'), 'title': line.strip()[:180],
             'start': locator, 'end': locator, 'excerpt': '', 'tail': '', 'has_concurso': False, 'candidate_evidence': None}
+
+
+def _append_literal_line(act,line,locator):
+    # Preserve examples as document content without granting them structural or concurso evidence.
+    act['end']=locator
+    act['excerpt']=(act['excerpt']+'\n'+line)[:6000].strip()
+    act['tail']=''
 
 
 def _append_line(act, line, locator):
