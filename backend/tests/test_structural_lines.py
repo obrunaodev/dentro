@@ -17,6 +17,8 @@ class StructuralLinesTest(unittest.TestCase):
         self.assertEqual(act['reason'],'section_end')
         self.assertTrue(act['boundary_confirmed'])
         self.assertEqual(page['text'],text)
+        self.assertEqual(act['closing_evidence']['literal'],'## NEXT SECTION')
+        self.assertEqual(act['closing_evidence']['locator']['line'],3)
 
     def test_no_body_wrong_page_or_ambiguous_heading_promotion(self):
         for page in [self.page('## NEXT SECTION','text'),self.page('## NEXT SECTION',number=2),

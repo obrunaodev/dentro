@@ -109,6 +109,9 @@ def _heading_line(state, completed, gaps, line, locator, evidence, boundary, sta
         # A boundary on an otherwise unowned page needs a separate dependency contract.
         # Until then retain uncertainty instead of publishing a stale cross-page proof.
         confirmed = act is not None and act['end']['page'] == locator['page']
+        if act is not None:
+            act['closing_evidence']={'kind':'section_end','locator':dict(locator),'page_evidence':dict(evidence),
+                'literal':line,'matching_view':line.strip() if structural is None else structural}
         _close_act(state, completed, confirmed, 'section_end' if confirmed else 'external_section_boundary')
         return True
     trigger = boundary.get('heading_start_pattern')

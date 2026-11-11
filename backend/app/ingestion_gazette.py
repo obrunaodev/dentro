@@ -433,6 +433,8 @@ def _retain_act(db, index, edition, act, run_id):
         'source_definition': edition['definition'], 'geography': edition['definition']['geography'],
         'unit_locator': locator, 'boundary_evidence': {'confirmed': act['boundary_confirmed'], 'reason': act['reason'],
             'archive_key': document['archive_key'], 'sha256': document['sha256']}}
+    if 'closing_evidence' in act:
+        record['boundary_evidence']['closing']=act['closing_evidence']
     revision = retain_derived_record(db, edition['source_id'], run_id, record)
     if previous is not None and previous.get('index_generation') != act['index_generation']:
         # An unchanged act can regain authority after its earlier generation was fenced.
