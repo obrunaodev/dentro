@@ -72,6 +72,8 @@ class OfficialQualificationReplay:
         source['config']=json.loads((DOCS/'page-validation-v10-b2-reader.json').read_text())['config']
         source['config']['act_boundary']=json.loads((DOCS/'page-validation-v10-b4-reader.json').read_text())['act_boundary']
         source['enabled']=True
+        artifact=json.loads((DOCS/'page-validation-v10-b5-reader.json').read_text())
+        assert source==artifact['source'],'Combined B5 recipe differs from replay configuration'
         self.definition=validate_source(source)
         self.source=self.definition['id']
         self.entry={'id':self.source,'label':source['label'],'url':source['url'],'jurisdiction':source['jurisdiction'],

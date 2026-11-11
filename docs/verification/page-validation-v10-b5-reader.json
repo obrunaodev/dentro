@@ -1,0 +1,75 @@
+{
+  "phase": "V10-B5",
+  "source": {
+    "adapter": "html",
+    "label": "Diário Oficial de Contas — TCEMG",
+    "url": "https://doc.tce.mg.gov.br/",
+    "allowed_hosts": [
+      "doc.tce.mg.gov.br"
+    ],
+    "path_prefix": "/",
+    "jurisdiction": "state",
+    "branch": "independent",
+    "role": "gazette",
+    "geography": {
+      "jurisdiction": "state",
+      "state": "MG"
+    },
+    "enabled": true,
+    "config": {
+      "date_partition": "month",
+      "request": {
+        "method": "POST",
+        "url": "https://doc.tce.mg.gov.br/Home/BuscaCalendario/",
+        "body": {
+          "mes": "{publication_month_number}",
+          "ano": "{publication_year}"
+        }
+      },
+      "include_root": false,
+      "listing_class": "tabela_calendario",
+      "record_reader": {
+        "record": {
+          "tag": "td",
+          "class": "diario_unico"
+        },
+        "link": {
+          "tag": "a"
+        },
+        "fields": {
+          "title": {
+            "tag": "a"
+          }
+        },
+        "kind": "publication",
+        "literal_link": {
+          "attribute": "onclick",
+          "function": "AbreDiario",
+          "date_pattern": "/(?P<year>[0-9]{4})_(?P<month>[0-9]{2})_(?P<day>[0-9]{2})_"
+        }
+      },
+      "month_calendar": {
+        "day_selector": {
+          "tag": "td"
+        },
+        "month_pattern": "\\$\\('#cbxMes'\\)\\.val\\((?P<month>[0-9]{1,2})\\);",
+        "year_pattern": "\\$\\('#cbxAno'\\)\\.val\\((?P<year>[0-9]{4})\\);"
+      },
+      "act_boundary": {
+        "heading_start_pattern": "^TRIBUNAL DE CONTAS DO ESTADO DE$",
+        "heading_max_lines": 8,
+        "start_pattern": "^(?P<issuer>TRIBUNAL DE CONTAS DO ESTADO DE MINAS GERAIS \\(TCE/MG\\)) CONCURSO PÚBLICO PARA O PROVIMENTO DE VAGAS EM CARGOS DE NÍVEL SUPERIOR EDITAL Nº\\s*(?P<id>\\d+)\\s*[-–]\\s*TCE/MG, DE (?P<date>\\d+ DE [A-ZÇ]+ DE (?P<year>\\d{4}))$",
+        "identity_template": "{id}/{year}",
+        "section_end_pattern": "^Secretaria-Geral da Presidência$",
+        "annex_start_pattern": "^Anexo:\\s*(?P<label>.+)$"
+      }
+    }
+  },
+  "verified_reader_revision": 2,
+  "reader_fingerprint": "58fa9fdbcc1fd58d5c21df7206c042a0d85d2092d49373971493abe14e4c9c46",
+  "qualification_receipt": "page-validation-v10-b5-receipt.json",
+  "isolated_replay_only": true,
+  "production_activated": false,
+  "counts_as_covered": false,
+  "source_cutover_allowed": false
+}
