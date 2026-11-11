@@ -9,6 +9,7 @@ from .ingestion_resources import immutable_input
 from .ingestion_routes import RouteChanged
 from .ingestion_storage import identifier, transaction
 from .linked_resources import normalized_resource_url
+from .document_validation_status import validation_status,combine_status
 
 
 def document_progress(repo, workspace_id, preview=False):
@@ -28,9 +29,15 @@ def document_progress(repo, workspace_id, preview=False):
             continue
         try:
             with transaction(repo) as db:
-                require_resource_permission(db, target)
                 pinned = immutable_input(db, row['resource_key'], target['semantic_generation'])['document']
-                item = _progress(db, row, target, pinned, preview)
+                try:
+                    require_resource_permission(db,target)
+                    item=_progress(db,row,target,pinned,preview)
+                    state=validation_status(db,row,target,pinned)
+                except RouteChanged:
+                    item={'extraction_status':'pending','triage_status':None}
+                    state=validation_status(db,row,target,pinned,blocked=True)
+                if state is not None:item['validation_progress']=state
         except RouteChanged:
             continue
         url = normalized_resource_url(pinned['url'])
@@ -38,6 +45,9 @@ def document_progress(repo, workspace_id, preview=False):
             # Multiple isolated acts share a URL; one finished unit cannot hide an unfinished unit.
             item = _combine(progress[url], item)
         progress[url] = item
+    for item in progress.values():
+        if 'validation_progress' in item:
+            item['validation_progress']={k:v for k,v in item['validation_progress'].items() if not k.startswith('_')}
     return progress
 
 
@@ -82,4 +92,6 @@ def _combine(left, right):
         if status in statuses:
             result = {**left, **right, 'extraction_status': status}
             result['triage_status'] = 'inspected' if left['triage_status'] is not None and right['triage_status'] is not None else None
+            if 'validation_progress' in left and 'validation_progress' in right:
+                result['validation_progress']=combine_status(left['validation_progress'],right['validation_progress'])
             return result

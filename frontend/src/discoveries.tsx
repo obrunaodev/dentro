@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { api, type ChatReply, type Discovery, type StudyDocument } from './api';
+import { api, type ChatReply, type Discovery, type DiscoveryProgress, type StudyDocument } from './api';
+import { DocumentValidationProgress } from './document-validation-progress';
 import { AnswerEvidence } from './answer-evidence';
 
 const processingLabels: Record<string, string> = {
@@ -60,7 +61,7 @@ export function Discoveries({ revision }: { revision?: string }) {
       <button className="text-button" onClick={() => void inspect(item.id)}>Ver documentos e andamento ↗</button>
     </article>)}
     {cursor && <button className="outline-button" disabled={loading} onClick={() => void load(cursor)}>Carregar mais descobertas</button>}
-    {detail && <DiscoveryDetail item={detail} close={() => setDetail(null)} />}
+    {detail && <LiveDiscoveryDetail key={detail.id} initial={detail} close={() => setDetail(null)} />}
   </section>;
 }
 
@@ -69,15 +70,49 @@ export function DiscoveryInstitution({ item }: { item: Pick<Discovery, 'institut
   return <span>{item.institution || 'Órgão não identificado'}{item.institution_unconfirmed ? ' · órgão responsável ainda em verificação' : ''}</span>;
 }
 
+function LiveDiscoveryDetail({ initial, close }: { initial: Discovery; close: () => void }) {
+  const [item, setItem] = useState<Discovery | null>(initial);
+  const [progress, setProgress] = useState<DiscoveryProgress | null>(null);
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function refresh() {
+      try {
+        const current = await api.discovery(initial.id);
+        if (active) { setItem(current); setProgress(null); setError(''); }
+      } catch {
+        // A replay or revoked permission must also withdraw an already open preview and answer.
+        if (active) { setItem(null); setProgress(null); setError('Conteúdo temporariamente indisponível. As evidências podem estar em revalidação ou o concurso pode ter mudado de seção.'); }
+        try { const status = await api.discoveryProgress(initial.id); if (active) setProgress(status); }
+        catch { /* Diagnostics never authorize a fallback to the old preview. */ }
+      } finally {
+        if (active) timer = setTimeout(() => void refresh(), 5000);
+      }
+    }
+    void refresh();
+    return () => { active = false; clearTimeout(timer); };
+  }, [initial.id, retry]);
+  return <>{error && <section aria-label="Andamento do concurso"><p role="alert">{error}</p>
+    {progress && <div><a href={progress.source_url} target="_blank" rel="noreferrer">Publicação oficial ↗</a>
+      {progress.documents.map(document => <div className="run-row" key={document.url}>
+        <a href={document.url} target="_blank" rel="noreferrer">Documento oficial ↗</a>
+        <DocumentValidationProgress progress={document.validation_progress} /></div>)}</div>}
+    <button onClick={() => setRetry(value => value + 1)}>Tentar novamente</button><button onClick={close}>Fechar</button></section>}
+    {item && <DiscoveryDetail item={item} close={close} />}</>;
+}
+
 function DiscoveryDetail({ item, close }: { item: Discovery; close: () => void }) {
   return <section className="detail" aria-label="Andamento do concurso">
     <div className="detail-heading"><h3>{item.title}</h3><button className="text-button" onClick={close}>Fechar</button></div>
     <p>A primeira página ajuda a identificar o arquivo. Ela não confirma a leitura completa nem todos os requisitos do concurso.</p>
     <a className="primary-link" href={item.source_url} target="_blank" rel="noreferrer">Publicação oficial ↗</a>
     {item.documents.map(document => <div className="run-row" key={document.url}>
-      <a href={document.fetch?.resolved_url || document.url} target="_blank" rel="noreferrer">{document.title || document.label || document.kind} ↗</a>
+      <a href={document.fetch?.resolved_url || document.url} target="_blank" rel="noreferrer">{document.title || document.label || 'Documento oficial'} ↗</a>
       {document.fetch && <span>{document.fetch.state === 'dead' ? fetchLabels.retries_exhausted : fetchLabels[document.fetch.outcome] || 'Recuperação de download em andamento'}</span>}
-      <span>{document.analysis_on_demand ? 'Material para análise sob demanda' : document.extraction_status === 'extracted' ? 'Texto processado' : document.triage_status === 'inspected' ? 'Primeira página inspecionada · restante pendente' : 'Inspeção pendente'}</span>
+      {!document.validation_progress && <span>{document.analysis_on_demand ? 'Material para análise sob demanda' : document.extraction_status === 'extracted' ? 'Texto processado' : document.triage_status === 'inspected' ? 'Primeira página inspecionada · restante pendente' : 'Inspeção pendente'}</span>}
+      {document.validation_progress && <DocumentValidationProgress progress={document.validation_progress} />}
       {document.first_page && <details><summary>Trecho da primeira página</summary><p>{document.first_page.text}</p></details>}
     </div>)}
     <UnresolvedDocumentLinks documents={item.unresolved_documents} />
@@ -85,7 +120,7 @@ function DiscoveryDetail({ item, close }: { item: Discovery; close: () => void }
     {item.timeline?.map(publication => <div className="run-row" key={publication.url}>
       <span>{publication.sort_date || 'Data não identificada'}</span><a href={publication.url} target="_blank" rel="noreferrer">Consultar publicação ↗</a>
     </div>)}
-    {item.ingestion_version === 2 && <DiscoveryChat workspaceId={item.id} />}
+    {item.ingestion_version === 2 && <DiscoveryChat evidenceRevision={item.documents.map(document => document.validation_progress?.revision || '').join(':')} workspaceId={item.id} />}
   </section>;
 }
 
@@ -104,7 +139,7 @@ export function UnresolvedDocumentLinks({ documents }: { documents: Discovery['u
 }
 
 /** Discuss verified preliminary evidence and optionally include the account's own study PDFs. */
-export function DiscoveryChat({ workspaceId }: { workspaceId: string }) {
+export function DiscoveryChat({ workspaceId, evidenceRevision = '' }: { workspaceId: string; evidenceRevision?: string }) {
   const [available, setAvailable] = useState<boolean | null | 'unavailable'>(null);
   const [materials, setMaterials] = useState<StudyDocument[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
@@ -112,8 +147,10 @@ export function DiscoveryChat({ workspaceId }: { workspaceId: string }) {
   const [answer, setAnswer] = useState<ChatReply | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const currentWorkspace = useRef(workspaceId);
-  currentWorkspace.current = workspaceId;
+  const contextKey = `${workspaceId}:${evidenceRevision}`;
+  const currentContext = useRef(contextKey);
+  currentContext.current = contextKey;
+  useEffect(() => { setAnswer(null); setError(''); setBusy(false); }, [evidenceRevision]);
   useEffect(() => {
     let active = true;
     setAvailable(null); setMaterials([]); setSelected([]); setQuestion(''); setAnswer(null); setError(''); setBusy(false);
@@ -125,9 +162,9 @@ export function DiscoveryChat({ workspaceId }: { workspaceId: string }) {
     event.preventDefault();
     if (available !== true) return;
     setBusy(true); setError(''); setAnswer(null);
-    try { const result = await api.chatWorkspace(question, workspaceId, selected); if (currentWorkspace.current === workspaceId) setAnswer(result); }
-    catch (failure) { if (currentWorkspace.current === workspaceId) setError(failure instanceof Error ? failure.message : 'Não foi possível consultar o assistente.'); }
-    finally { if (currentWorkspace.current === workspaceId) setBusy(false); }
+    try { const result = await api.chatWorkspace(question, workspaceId, selected); if (currentContext.current === contextKey) setAnswer(result); }
+    catch (failure) { if (currentContext.current === contextKey) setError(failure instanceof Error ? failure.message : 'Não foi possível consultar o assistente.'); }
+    finally { if (currentContext.current === contextKey) setBusy(false); }
   }
   return <section aria-label="Conversar sobre o concurso">
     <h3>Conversar sobre este concurso</h3>

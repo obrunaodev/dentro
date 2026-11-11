@@ -1,0 +1,43 @@
+{
+  "phase": "V11",
+  "base_commit": "4b3d748",
+  "started_at": "2026-11-11T22:15:05Z",
+  "verification_recorded_at": "2026-11-11T22:48:33.209279+00:00",
+  "deadline": "2026-11-11T23:00:05Z",
+  "deployment": "not performed",
+  "browser": "actual Chrome, isolated HTTP fixture",
+  "gpu": "not used; chat model boundary stubbed",
+  "code_sha256": {
+    "backend/app/ingestion_workspace_status.py": "7126cbe7ebffd9af0a8d2a48df10f1e96cb9f780fd648a20b5826bfcd7a0d517",
+    "backend/app/main.py": "6274b6845eecb8de268ac8205eeb6ed818f1a8110e73792109312f0669e93462",
+    "frontend/src/api.ts": "c85480d47a7dfc857d80642113967d78c74f1625dcc5a18245154b8887b76284",
+    "frontend/src/discoveries.tsx": "a0b17bed45182077de8f8ba2b67457a5d43e4788371f2055bc55f082d0f475c9",
+    "frontend/src/main.tsx": "f419bd38d0ac93c56472237bcce27d046e353e502ee97a41e857c0b34d5e2213",
+    "frontend/src/official-library.tsx": "cf41a81dce8e10760ba05a8b748e2383200ff033cac13868c2cf2ef60cb50ead",
+    "frontend/test/catalog.test.cjs": "31a288692275ce65b0036a28015ff938e27f9bedb57c6a9d2b6a10ef63328d78",
+    "backend/app/document_validation_status.py": "6d393a37e98393368f54412c73c26882f2153e1ba9de7039106f94085dec37bb",
+    "backend/app/workspace_validation_progress.py": "7d2aa9d821f30aed72164db8170accc378be1b76dfc886717cf8657e2d36e147",
+    "backend/tests/test_document_validation_status.py": "5135661e606a6e58a0782535959a48c74cc00028ce79c578029b1c04d0528445",
+    "frontend/src/document-validation-progress.tsx": "3d69d8e683d47fc4ba5b23c0175a9b94ecdab8fc6bd5c44fc91f780818fe3765",
+    "frontend/test/document-validation.test.cjs": "693572643c1198f8839c6238dd869299210ecd0d384e7a938e0c31c041e1e868"
+  },
+  "logs": {
+    "backend-final.log": {
+      "sha256": "5677b93920248b7d9a38c9b60c93907a517431ed176797c6cd6a97a00db2a697",
+      "tail": "{\"event\": \"job_timing\", \"job_kind\": \"ingestion_admission\", \"outcome\": \"waiting_inspection\", \"ready_wait_seconds\": 0.313, \"processing_seconds\": 0.013}\n{\"event\": \"job_timing\", \"job_kind\": \"ingestion_inspection\", \"outcome\": \"awaiting_inspection_cpu\", \"ready_wait_seconds\": 0.33, \"processing_seconds\": 0.017}\n{\"event\": \"job_timing\", \"job_kind\": \"ingestion_inspection_cpu\", \"outcome\": \"inspection_verified\", \"ready_wait_seconds\": 0.35, \"processing_seconds\": 0.209}\n{\"event\": \"job_timing\", \"job_kind\": \"ingestion_container\", \"outcome\": \"container_complete\", \"ready_wait_seconds\": 0.584, \"processing_seconds\": 0.047}\n{\"event\": \"job_timing\", \"job_kind\": \"ingestion_organizer_acquire\", \"outcome\": \"organizer_reader_ready\", \"ready_wait_seconds\": 0.637, \"processing_seconds\": 0.043}\n----------------------------------------------------------------------\nRan 74 tests in 80.830s\n\nOK\n"
+    },
+    "frontend-tests.log": {
+      "sha256": "1592577e49d3f316162d473fde715a9a5fcf567d747855e3a580f6f7d7ea2f64",
+      "tail": "plicit authority decisions\nok 84 - API uses authenticated pagination, revision checks, and explicit authority decisions\n  ---\n  duration_ms: 61.002167\n  ...\n# Subtest: automatic repair explains an unsuccessful replacement without presenting it as ready\nok 85 - automatic repair explains an unsuccessful replacement without presenting it as ready\n  ---\n  duration_ms: 48.003\n  ...\n# Subtest: agent failures expose their concrete reason without claiming a working reader\nok 86 - agent failures expose their concrete reason without claiming a working reader\n  ---\n  duration_ms: 48.782042\n  ...\n# Subtest: a working reader is not described as excluded by an older repair failure\nok 87 - a working reader is not described as excluded by an older repair failure\n  ---\n  duration_ms: 62.8575\n  ...\n1..87\n# tests 87\n# suites 0\n# pass 87\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 4080.099583\n"
+    },
+    "typecheck.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tail": ""
+    },
+    "build.log": {
+      "sha256": "cf7d2052985dd541db103d8d7a4c5dc132b72ea7fa0397726a8df5eab18e486a",
+      "tail": "vite v8.3.5 building client environment for production...\ntransforming...\n\u2713 30 modules transformed.\nrendering chunks...\ncomputing gzip size...\nfrontend/dist/index.html                   0.55 kB \u2502 gzip:   0.33 kB\nfrontend/dist/assets/index-ur3MGTzu.css   20.89 kB \u2502 gzip:   4.86 kB\nfrontend/dist/assets/index-BNufqB1s.js   358.64 kB \u2502 gzip: 104.82 kB\n\n\u2713 built in 138ms\n"
+    }
+  },
+  "artifacts_directory": "/private/tmp/dentro-v11-proof"
+}

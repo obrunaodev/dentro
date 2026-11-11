@@ -257,6 +257,17 @@ def discovery_details(identity: str, request: Request):
         return {**result['items'][0], 'timeline': timeline}
 
 
+@app.get('/api/discoveries/{identity}/progress')
+def discovery_validation_progress(identity: str, request: Request):
+    """Expose processing diagnostics during replay without authorizing evidence access."""
+    from .workspace_validation_progress import workspace_validation_progress
+    user=current_user(request)
+    identity=REPO.canonical_opportunity_id(identity)
+    result=workspace_validation_progress(REPO,identity,REPO.get_region_preferences(user['id']),REPO.saved(user['id']))
+    if result is None:raise HTTPException(404,'Andamento não encontrado para sua pesquisa.')
+    return result
+
+
 @app.get('/api/runtime')
 def runtime_status():
     """Expose operational feature availability without model credentials or infrastructure details."""
@@ -380,13 +391,15 @@ def catalog_documents(opportunity_id: str):
         with replay_read_lock(REPO) as db:
             require_same_replay_revision(db, revision)
             require_replay_current(opportunity_id, db)
-            return {'items': document_metadata(context['documents']), 'partial': context['partial']}
+            return {'items': document_metadata(context['documents']), 'partial': context['partial'],
+                    'evidence_revision': hashlib.sha256(json.dumps(context, sort_keys=True).encode()).hexdigest()}
     documents = official_documents(REPO.opportunity_observations(opportunity_id), focus=opportunity)
-    items = document_metadata([refresh_pdf_text(document, repo=REPO) for document in documents])
+    documents = [refresh_pdf_text(document, repo=REPO) for document in documents]
+    items = document_metadata(documents)
     with replay_read_lock(REPO) as db:
         require_same_replay_revision(db, revision)
         require_replay_current(opportunity_id, db)
-        return {'items': items}
+        return {'items': items, 'evidence_revision': hashlib.sha256(json.dumps(documents, sort_keys=True).encode()).hexdigest()}
 
 
 @app.post('/api/auth/login')

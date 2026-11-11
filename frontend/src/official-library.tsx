@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { api, type OfficialDocument } from './api';
 
 const kinds: Record<string, string> = {
@@ -7,8 +7,8 @@ const kinds: Record<string, string> = {
 };
 
 /** Show collected official documents and optionally select their chat context. */
-export function OfficialLibrary({ opportunityId, onSelection, allowHistory = false, showFollowing = false, onFollowingChange }: {
-  opportunityId: string; onSelection?: (ids: string[]) => void; allowHistory?: boolean; showFollowing?: boolean; onFollowingChange?: () => void;
+export function OfficialLibrary({ opportunityId, onSelection, allowHistory = false, showFollowing = false, onFollowingChange, onEvidenceChange }: {
+  opportunityId: string; onSelection?: (ids: string[]) => void; allowHistory?: boolean; showFollowing?: boolean; onFollowingChange?: () => void; onEvidenceChange?: () => void;
 }) {
   const [documents, setDocuments] = useState<OfficialDocument[]>([]);
   const [partial, setPartial] = useState(false);
@@ -17,16 +17,43 @@ export function OfficialLibrary({ opportunityId, onSelection, allowHistory = fal
   const [loading, setLoading] = useState(true);
   const [version, setVersion] = useState(0);
 
+  const callbacks = useRef({ onSelection, onEvidenceChange });
+  callbacks.current = { onSelection, onEvidenceChange };
+  const selection = useRef(selected);
+  selection.current = selected;
   useEffect(() => {
     let active = true;
-    setLoading(true); setError(''); setPartial(false);
-    void api.officialDocuments(opportunityId).then(result => {
-      if (!active) return;
-      const ids = result.items.filter(item => item.extracted_pages > 0).map(item => item.id);
-      setDocuments(result.items); setPartial(result.partial === true); setSelected(ids); onSelection?.(ids);
-    }).catch(() => { if (active) setError('Não foi possível consultar os documentos oficiais.'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+    let initialized = false;
+    let signature = '';
+    let timer: ReturnType<typeof setTimeout>;
+    setLoading(true); setError(''); setPartial(false); setDocuments([]);
+    async function refresh() {
+      try {
+        const result = await api.officialDocuments(opportunityId);
+        if (!active) return;
+        const next = JSON.stringify(result);
+        if (next !== signature) {
+          if (signature) callbacks.current.onEvidenceChange?.();
+          signature = next;
+          const ids = result.items.filter(item => item.extracted_pages > 0).map(item => item.id);
+          const chosen = initialized ? selection.current.filter(id => ids.includes(id)) : ids;
+          initialized = true;
+          setDocuments(result.items); setPartial(result.partial === true); setSelected(chosen);
+          callbacks.current.onSelection?.(chosen);
+        }
+        setError('');
+      } catch {
+        if (active) {
+          signature = ''; setDocuments([]); setSelected([]);
+          callbacks.current.onSelection?.([]); callbacks.current.onEvidenceChange?.();
+          setError('Documentos temporariamente indisponíveis. As evidências podem estar em revalidação.');
+        }
+      } finally {
+        if (active) { setLoading(false); timer = setTimeout(() => void refresh(), 5000); }
+      }
+    }
+    void refresh();
+    return () => { active = false; clearTimeout(timer); };
   }, [opportunityId, version]);
 
   function toggle(id: string, checked: boolean) {

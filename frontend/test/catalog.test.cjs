@@ -452,3 +452,66 @@ test('rejects impossible processed-page counts from the official documents API',
     await assert.rejects(api.officialDocuments('fixture'), /Cobertura do documento inválida/);
   } finally { global.fetch = previous; }
 });
+
+test('checks validation totals and failed-page identities at the API boundary', async () => {
+  const originalFetch = global.fetch;
+  const item = { id: 'fixture', title: 'Concurso', institution: null, status: 'published',
+    source_url: 'https://official.example.org/contest', processing_status: 'initial_inspection', profile_analysis_allowed: false,
+    document_counts: { inventoried: 1, downloaded: 1, inspected: 0, processed: 0 },
+    documents: [{ url: 'https://official.example.org/file.pdf', kind: 'edital', analysis_on_demand: false,
+      validation_progress: { state: 'validation_rejected', queue_state: 'idle', scheduled_retry_at: null, revision: 'a'.repeat(64), checked_at: null,
+        total_pages: 3, accepted_pages: 2, rejected_pages: 1, unresolved_pages: 0, pending_pages: 0,
+        rejected_page_numbers: [22], unresolved_page_numbers: [] } }] };
+  try {
+    const api = await loadApi('');
+    global.fetch = async () => ({ status: 200, ok: true, json: async () => item });
+    assert.equal((await api.discovery('fixture')).documents[0].validation_progress.rejected_pages, 1);
+    item.documents[0].validation_progress.accepted_pages = 3;
+    await assert.rejects(api.discovery('fixture'), /Documento da descoberta inválido/);
+    item.documents[0].validation_progress.accepted_pages = 2;
+    item.documents[0].validation_progress.rejected_page_numbers = [];
+    await assert.rejects(api.discovery('fixture'), /Documento da descoberta inválido/);
+  } finally { global.fetch = originalFetch; }
+});
+
+test('published details are revalidated as catalog data and bypass browser caching', async () => {
+  const originalFetch = global.fetch;
+  try {
+    const api = await loadApi('');
+    global.fetch = async (url, options) => {
+      assert.equal(url, '/api/catalog/a%2Fb'); assert.equal(options.cache, 'no-store');
+      return { status: 200, ok: true, json: async () => catalog.items[0] };
+    };
+    assert.equal((await api.detail('a/b')).title, 'Teste');
+    global.fetch = async () => ({ status: 200, ok: true, json: async () => ({ id: 'incomplete' }) });
+    await assert.rejects(api.detail('a/b'), /Item de catálogo inválido/);
+  } finally { global.fetch = originalFetch; }
+});
+
+test('official library accepts only valid evidence revisions', async () => {
+  const originalFetch = global.fetch;
+  try {
+    const api = await loadApi('');
+    const payload = { items: [], evidence_revision: 'a'.repeat(64) };
+    global.fetch = async () => ({ status: 200, ok: true, json: async () => payload });
+    assert.equal((await api.officialDocuments('fixture')).evidence_revision, payload.evidence_revision);
+    payload.evidence_revision = 'bad';
+    await assert.rejects(api.officialDocuments('fixture'), /Versão das evidências inválida/);
+  } finally { global.fetch = originalFetch; }
+});
+
+test('replay diagnostics cannot advertise evidence or profile access', async () => {
+  const originalFetch = global.fetch;
+  try {
+    const api = await loadApi('');
+    const payload = { id: 'fixture', source_url: 'https://official.example.org/contest', documents: [],
+      content_available: false, profile_analysis_allowed: false };
+    global.fetch = async (url, options) => {
+      assert.equal(url, '/api/discoveries/fixture/progress'); assert.equal(options.cache, 'no-store');
+      return { status: 200, ok: true, json: async () => payload };
+    };
+    assert.equal((await api.discoveryProgress('fixture')).content_available, false);
+    payload.content_available = true;
+    await assert.rejects(api.discoveryProgress('fixture'), /Andamento inválido/);
+  } finally { global.fetch = originalFetch; }
+});

@@ -74,6 +74,13 @@ export interface CatalogItem {
   details?: LegacyNoticeDetails | IngestionV2NoticeDetails | null;
 }
 
+export interface ValidationProgress {
+  state: 'extraction_pending' | 'validation_pending' | 'validation_unresolved' | 'validation_rejected' | 'boundary_unresolved' | 'projection_pending' | 'complete';
+  accepted_pages: number; rejected_pages: number; unresolved_pages: number; pending_pages: number;
+  queue_state: 'running' | 'queued' | 'dead' | 'idle'; scheduled_retry_at: number | null;
+  total_pages: number; rejected_page_numbers: number[]; unresolved_page_numbers: number[]; revision: string; checked_at: number | null;
+}
+
 export interface Discovery {
   id: string; title: string; institution: string | null; institution_unconfirmed?: boolean; status: string; source_url: string; notice_id: string | null;
   ingestion_version?: number;
@@ -82,10 +89,13 @@ export interface Discovery {
   documents: { url: string; kind: string; priority: number; label?: string; title?: string;
     triage_status: string | null; extraction_status: string | null; analysis_on_demand: boolean;
     fetch?: { state: string; outcome: string; category: string | null; resolved_url?: string };
+    validation_progress?: ValidationProgress;
     first_page?: { page: number; text: string; engine: string } }[];
   timeline?: { url: string; published_at: string | null; sort_date: string | null }[];
   unresolved_documents?: { total: number; items: { url: string; title: string; reason: string }[] };
 }
+
+export interface DiscoveryProgress { id: string; source_url: string; documents: { url: string; validation_progress: ValidationProgress }[]; content_available: false; profile_analysis_allowed: false }
 
 export interface DiscoveryPage { items: Discovery[]; next_cursor: string | null }
 
@@ -569,6 +579,24 @@ function validateSourceReference(value: unknown): SourceReference {
   return value as SourceReference;
 }
 
+function validValidationProgress(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const progress = value as Record<string, unknown>;
+  const counts = ['accepted_pages', 'rejected_pages', 'unresolved_pages', 'pending_pages'];
+  if (![...counts, 'total_pages'].every(key => Number.isSafeInteger(progress[key]) && Number(progress[key]) >= 0) ||
+      counts.reduce((sum, key) => sum + Number(progress[key]), 0) !== progress.total_pages ||
+      !['complete', 'extraction_pending', 'validation_pending', 'validation_unresolved', 'validation_rejected', 'boundary_unresolved', 'projection_pending'].includes(String(progress.state)) ||
+      !['running', 'queued', 'dead', 'idle'].includes(String(progress.queue_state)) ||
+      !(progress.scheduled_retry_at === null || typeof progress.scheduled_retry_at === 'number' && Number.isFinite(progress.scheduled_retry_at) && progress.scheduled_retry_at >= 0) ||
+      typeof progress.revision !== 'string' || !/^[a-f0-9]{64}$/.test(progress.revision) ||
+      !(progress.checked_at === null || typeof progress.checked_at === 'number' && Number.isFinite(progress.checked_at) && progress.checked_at >= 0)) return false;
+  return ['rejected', 'unresolved'].every(outcome => {
+    const pages = progress[`${outcome}_page_numbers`];
+    return Array.isArray(pages) && pages.length === progress[`${outcome}_pages`] && new Set(pages).size === pages.length &&
+      pages.every(page => Number.isSafeInteger(page) && page > 0);
+  });
+}
+
 function validateDiscovery(value: unknown): Discovery {
   if (!value || typeof value !== 'object') throw new Error('Descoberta inválida.');
   const item = value as Record<string, unknown>;
@@ -580,6 +608,7 @@ function validateDiscovery(value: unknown): Discovery {
   if (!['inventoried', 'downloaded', 'inspected', 'processed'].every(key => Number.isSafeInteger(counts[key]) && Number(counts[key]) >= 0)) throw new Error('Progresso da descoberta inválido.');
   if (item.documents.some(document => !document || typeof document !== 'object' || !validSource(document.url) ||
       typeof document.kind !== 'string' || typeof document.analysis_on_demand !== 'boolean' ||
+      document.validation_progress !== undefined && !validValidationProgress(document.validation_progress) ||
       document.fetch !== undefined && (!document.fetch || typeof document.fetch !== 'object' ||
         typeof document.fetch.state !== 'string' || typeof document.fetch.outcome !== 'string' ||
         document.fetch.resolved_url !== undefined && !validSource(document.fetch.resolved_url)))) throw new Error('Documento da descoberta inválido.');
@@ -597,6 +626,13 @@ export const api = {
     return { items: page.items.map(validateDiscovery), next_cursor: page.next_cursor as string | null };
   },
   discovery: async (id: string) => validateDiscovery(await request<unknown>(`/api/discoveries/${encodeURIComponent(id)}`, { cache: 'no-store' })),
+  discoveryProgress: async (id: string): Promise<DiscoveryProgress> => {
+    const result = await request<DiscoveryProgress>(`/api/discoveries/${encodeURIComponent(id)}/progress`, { cache: 'no-store' });
+    if (!result || result.id !== id || !validSource(result.source_url) || result.content_available !== false ||
+        result.profile_analysis_allowed !== false || !Array.isArray(result.documents) || result.documents.some(document =>
+          !document || !validSource(document.url) || !validValidationProgress(document.validation_progress))) throw new Error('Andamento inválido.');
+    return result;
+  },
   runtime: () => request<{ agent_enabled: boolean; contest_first: boolean }>('/api/runtime'),
   registryPage: async (authority: string, validation: string, after: string | null, query: string) => {
     const params = new URLSearchParams({ authority, validation, q: query });
@@ -650,10 +686,11 @@ export const api = {
       !['id', 'name', 'state_code'].every(key => typeof (entry as Record<string, unknown>)[key] === 'string'))) throw new Error('Lista de cidades inválida.');
     return value as { items: CityDirectoryEntry[] };
   },
-  detail: (id: string) => request<CatalogItem>(`/api/catalog/${encodeURIComponent(id)}`),
+  detail: async (id: string) => validateCatalog({ items: [await request<unknown>(`/api/catalog/${encodeURIComponent(id)}`, { cache: 'no-store' })], last_published_at: null }).items[0],
   officialDocuments: async (id: string) => {
-    const result = await request<{ items: OfficialDocument[]; partial?: boolean }>(`/api/catalog/${encodeURIComponent(id)}/documents`);
+    const result = await request<{ items: OfficialDocument[]; partial?: boolean; evidence_revision?: string }>(`/api/catalog/${encodeURIComponent(id)}/documents`);
     if (!result || !Array.isArray(result.items)) throw new Error('Documentos oficiais inválidos.');
+    if (result.evidence_revision !== undefined && (typeof result.evidence_revision !== 'string' || !/^[a-f0-9]{64}$/.test(result.evidence_revision))) throw new Error('Versão das evidências inválida.');
     if (result.partial !== undefined && typeof result.partial !== 'boolean') throw new Error('Cobertura do acervo inválida.');
     for (const document of result.items) {
       if (document.processing_coverage !== undefined) validateProcessingCoverage(document.processing_coverage);
