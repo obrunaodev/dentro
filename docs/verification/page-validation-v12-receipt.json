@@ -1,0 +1,46 @@
+{
+  "phase": "V12",
+  "application_release": "3cd9fe1",
+  "started_at": "2026-11-11T22:53:20Z",
+  "deadline": "2026-11-11T23:38:20Z",
+  "verification_recorded_at": "2026-11-11T23:26:52.005554+00:00",
+  "application_tree": "f71f95b66743c3cfc2b075dbe25c5d2451446b63",
+  "production_application_changed": false,
+  "deployment_performed": false,
+  "gpu_used": false,
+  "code_sha256": {
+    "tools/validate_page_validation_upgrade.py": "880d57235d2847e7b6ce57f728422b92333cb04838e65986359fdeb7d5ac420a",
+    "backend/tests/test_page_validation_upgrade_rollback.py": "79ed4305227b143fcc29f80d406bc9485ec66c9d39dec6bdbfe68ce735929781"
+  },
+  "release_archive_sha256": "e8fb148892d73eb5c69624a55a7f3b3d0ac40300e5c567980a6a36ea5628dc54",
+  "production_copy_gate": true,
+  "history_audit": {
+    "retained_decisions": 3,
+    "retained_events": 4,
+    "selected_generation": 4,
+    "selected_decision_id": "affc1b1553ba5e759cb0550409c07fe10627c2259e13573f110bdbb684925ce1",
+    "immutable_history_preserved": true
+  },
+  "regression_output": "\"job_timing\", \"job_kind\": \"catalog_publish\", \"outcome\": \"succeeded\", \"ready_wait_seconds\": 0.392, \"processing_seconds\": 0.149}\n{\"event\": \"job_timing\", \"job_kind\": \"catalog_project\", \"outcome\": \"succeeded\", \"ready_wait_seconds\": 0.138, \"processing_seconds\": 0.059}\n{\"event\": \"job_timing\", \"job_kind\": \"catalog_project\", \"outcome\": \"succeeded\", \"ready_wait_seconds\": 0.139, \"processing_seconds\": 0.059}\n----------------------------------------------------------------------\nRan 53 tests in 36.571s\n\nOK\n",
+  "regression_log_sha256": "896058666f61b5cc9895022f7a30a694d3c20281a9b1a73fd5bd31a2b8db0eb2",
+  "copy_baseline": {
+    "cache_rows": 96745,
+    "cache_sha256": "f68a8baba97a0d1293b9c3704f0be9be6215f701aa0eaf99a72fbc439fcd0aea"
+  },
+  "private_artifacts_local": "/private/tmp/dentro-v12-proof",
+  "private_artifacts_remote": "/tmp/dentro-v12-20261111",
+  "shared_gpu_service": {
+    "name": "bh-map-qwen-worker",
+    "before_pid": 37264,
+    "after_pid": 37264,
+    "state": "running"
+  },
+  "final_state_output": "Checksum operation completed\nFiles scanned:   37079\nBlocks scanned:  4199849\nBad checksums:  0\nData checksum version: 1\nchecksum-container: exited 0\ndatabase: exited ports={}\ninternal-network: true\nbh-maps: running 37264\n",
+  "verified_finished_at": "2026-11-11T23:29:14.665642+00:00",
+  "artifact_sha256": {
+    "docs/verification/v12/decision-history-audit.json": "a4288b374a5e59102c39cbbf10d8b61f8dda8d1e4a93390d3d8362da9c44f4ef",
+    "docs/verification/v12/production-copy-receipt.json": "b9c655899aa0ff1ac6af7c78705a300e26b4adf93467c810e949600e9439d658",
+    "docs/verification/v12/query-plans.json": "53da857e813d4e90df3834d34d9babeba2b6d6193bf83b10fb08844cd943228b",
+    "docs/verification/v12/transaction-metrics.json": "a246da5d8f1fb9bd9200a9f37c76f716215f7db85c67f3437ef9e6df6f442e92"
+  }
+}
