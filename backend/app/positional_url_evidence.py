@@ -11,8 +11,8 @@ from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
 from .pdf_text import ExtractionError, _bounded_output, native_pdf_page
+from .document_quality import NUMBER
 
-NUMBER = re.compile(r'\b\d+(?:[.,/]\d+)*\b')
 PREFIX = re.compile(r'https?://[A-Za-z0-9._~%/-]+_\Z')
 CONTINUATION = re.compile(r'[0-9][A-Za-z0-9._~-]*\.pdf\Z', re.IGNORECASE)
 PROOF_VERSION = 1

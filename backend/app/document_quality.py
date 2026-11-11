@@ -6,6 +6,9 @@ import math
 POLICY_VERSION = 1
 STAGES = ('native', 'layout', 'ocr', 'vision')
 
+# Unicode treats ordinal signs as word characters; they still delimit printed numbers.
+NUMBER = re.compile(r'(?:(?<!\w)|(?<=[ºª]))\d+(?:[.,/]\d+)*(?=\b|[ºª])')
+
 
 def ready_for_publication(document):
     """Require the current validation policy for archived full PDFs during progressive rollout."""
@@ -69,7 +72,7 @@ def page_quality(page, stage, original=None):
     if stage == 'vision' and page.get('independent_verification') is not True:
         return {'accepted': False, 'reason': 'vision_not_independently_verified', 'stage': stage}
     if original is not None and sum(c.isalpha() for c in original['text']) >= 40:
-        numbers = lambda value: set(re.findall(r'\b\d+(?:[.,/]\d+)*\b', value))
+        numbers = lambda value: set(NUMBER.findall(value))
         if not numbers(original['text']).issubset(numbers(text)):
             return {'accepted': False, 'reason': 'numeric_evidence_missing', 'stage': stage}
     return {'accepted': True, 'reason': 'automatic_quality_checks_passed', 'stage': stage}

@@ -1,10 +1,10 @@
 """Collect independent page evidence and assess uncommitted validation proposals."""
 from collections import Counter
 
-from .document_quality import page_quality
+from .document_quality import NUMBER, page_quality
 from .document_stages import _verified_vision_page
 from .pdf_text import native_pdf_page
-from .positional_url_evidence import NUMBER, pinned_pdf, quality_with_url_proof
+from .positional_url_evidence import pinned_pdf, quality_with_url_proof
 
 
 def collect_vision_evidence(path, digest, candidate, native, stage='vision'):

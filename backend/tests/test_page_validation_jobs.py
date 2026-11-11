@@ -160,13 +160,17 @@ class ValidationPostgresCommitTest(ValidationCommitTest):
         with self.assertRaisesRegex(ValueError,'Policy content changed'):
             commit_validation(self.repo,self.job,self.expected,self.proposal,self.dependencies)
 
-    def prepare_worker_job(self, official=False, stage='vision'):
+    def prepare_worker_job(self, official=False, stage='vision', evidence=None):
         import hashlib
         from app.pdf_text import native_pdf_page
         from test_positional_url_evidence import sample_pdf
         import psycopg
         path=Path(self.folder.name)/'sample.pdf'
-        if official:
+        if evidence is not None:
+            path.write_bytes(Path(evidence['path']).read_bytes())
+            retained=evidence['candidate']
+            number=retained['page']
+        elif official:
             path.write_bytes(Path(os.environ['DENTRO_OFFICIAL_PAGE65_PDF']).read_bytes())
             with open(os.environ['DENTRO_OFFICIAL_PAGE65_RESPONSE'],encoding='utf-8') as source:
                 retained=json.load(source)['page']
@@ -179,8 +183,10 @@ class ValidationPostgresCommitTest(ValidationCommitTest):
         original=native_pdf_page(str(path),number)
         if retained is None:
             retained={'page':number,'text':original['text'],'model':'fixture','uncertain':False}
-        else:
+        elif stage=='vision':
             retained={name:retained[name] for name in ('page','text','model','uncertain')}
+        else:
+            retained={name:retained[name] for name in ('page','text','extraction_method','ocr_confidence') if name in retained}
         document={'sha256':digest,'archive_key':'fixture/'+digest,'media_type':'application/pdf'}
         archive=Path(self.folder.name)/'source-archive'/'fixture'
         archive.mkdir(parents=True)
@@ -205,6 +211,28 @@ class ValidationPostgresCommitTest(ValidationCommitTest):
         job=JobQueue(self.repo).claim(['ingestion_validation'],lease_seconds=150)
         self.assertEqual(job['payload']['request_id'],key)
         return job
+
+    @unittest.skipUnless(os.environ.get('DENTRO_OFFICIAL_PAGE22_PDF') and os.environ.get('DENTRO_OFFICIAL_PAGE22_REQUEST'),
+                         'Private original page 22 inputs not supplied')
+    def test_original_page22_ocr_commits_via_restricted_validator(self):
+        import hashlib
+        from unittest.mock import patch
+        from app.page_validation_worker import run_page_validation
+        from app.page_validation_store import resolve_page
+        request=json.loads(Path(os.environ['DENTRO_OFFICIAL_PAGE22_REQUEST']).read_text())
+        job=self.prepare_worker_job(stage='ocr',evidence={'path':os.environ['DENTRO_OFFICIAL_PAGE22_PDF'],
+                                                       'candidate':request['candidate']})
+        with patch.dict(os.environ,{'DENTRO_DATA_DIR':self.folder.name}):
+            self.assertEqual(run_page_validation(self.repo,job).outcome,'succeeded')
+        with self.repo.connection() as db:
+            policy=db.execute('SELECT policy_id FROM page_validation_requests WHERE id=?',(job['payload']['request_id'],)).fetchone()[0]
+            decision=resolve_page(db,request['digest'],22,policy)
+            self.assertEqual(decision['state'],'accepted')
+            self.assertEqual(decision['candidate']['text'],request['candidate']['text'])
+            self.assertEqual(hashlib.sha256(decision['candidate']['text'].encode()).hexdigest(),
+                             'da98770a9fa01601b4a1bffe13609e2189b81c9645d456ec77a86b8f02f20b8d')
+            self.assertEqual(db.execute('SELECT reason FROM page_validation_decisions WHERE id=?',(decision['decision_id'],)).fetchone()[0],
+                             'automatic_quality_checks_passed')
 
     def test_real_supervised_worker_commits(self):
         from unittest.mock import patch
