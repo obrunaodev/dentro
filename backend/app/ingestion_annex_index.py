@@ -1,29 +1,20 @@
 """Integrate bounded PDF relationship evidence with the fenced gazette index."""
 import json
-import sys
 
 from .ingestion_annex_relationship import relate_annex
-from .ingestion_pdf import archived_pdf_path
 from .ingestion_storage import identity
-from .pdf_text import ExtractionError, _bounded_output
 
 
-def attach_internal_links(document, pages, boundary):
-    """Read original link metadata only for explicitly configured annex readers."""
-    if not isinstance(document, dict) or not isinstance(pages, list) or len(pages) > 8 or not isinstance(boundary, dict):
+def attach_internal_links(document, pages, boundary, metadata):
+    """Attach only metadata produced by the admitted worker or its immutable cache."""
+    if not isinstance(document,dict) or not isinstance(pages,list) or len(pages)>8 or not isinstance(boundary,dict) or not isinstance(metadata,dict):
         raise ValueError('Invalid annex metadata batch')
-    if not pages or 'annex_start_pattern' not in boundary:
+    if 'annex_start_pattern' not in boundary:
         return
-    try:
-        raw = _bounded_output([sys.executable, '-m', 'app.pdf_internal_links', archived_pdf_path(document),
-            document['sha256'], json.dumps([page['page'] for page in pages])], timeout=30)
-        links = json.loads(raw)
-        if not isinstance(links, list) or len(links) > 1024:
-            raise ValueError('Invalid PDF link metadata receipt')
-    except (OSError, ValueError, ExtractionError) as error:
-        links = [{'state':'metadata_unavailable', 'error':type(error).__name__}]
     for page in pages:
-        page['_pdf_internal_links'] = [link for link in links if link.get('source_page') == page['page'] or link['state'] == 'metadata_unavailable']
+        if page['page'] not in metadata:
+            raise ValueError('Missing supervised PDF link metadata')
+        page['_pdf_internal_links']=metadata[page['page']]
 
 
 def resolve_batch_annexes(repo, index, edition, acts):

@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import unittest
+from unittest.mock import patch
 
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject
@@ -32,7 +33,15 @@ def add_annex_link(body, target=2):
 
 class AnnexInventoryAssertions:
     prepare=GazetteAssertions.prepare
-    run_turn=GazetteAssertions.run_turn
+    def run_turn(self):
+        from app.ingestion_gazette import schedule_edition
+        from app.ingestion_gazette_cpu import index_edition_cpu
+        schedule_edition(self.repo,self.index)
+        job=self.queue.claim(['ingestion_gazette'],lease_seconds=150)
+        result=index_edition_cpu(self.repo,job)
+        with self.repo.connection() as db:
+            row=db.execute('SELECT state,payload FROM gazette_indexing WHERE id=?',(self.index,)).fetchone()
+        return result,row['state'],json.loads(row['payload'])
 
     def prepare_annex(self, after_batch=False):
         boundary={'start_pattern':r'^BEGIN (?P<id>\d+/\d{4}) (?P<issuer>[^\n]+)$',
@@ -95,6 +104,120 @@ class AnnexInventoryAssertions:
         with transaction(self.repo) as db:
             require_resource_permission(db,target)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_workspaces').fetchone()[0],count)
+
+    def test_separate_annex_reconciles_and_exposes_only_its_own_pages(self):
+        from app.ingestion_extraction import reconcile_pdf
+        from app.ingestion_units import isolated_act_pages
+        from app.ingestion_facts import extract_page_facts
+        self.prepare_annex()
+        self.run_turn()
+        admit_record(self.repo,self.queue.claim(['ingestion_admission']))
+        _,grant=self.annex_target()
+        for _ in range(2):
+            job=self.queue.claim(['ingestion_reconcile'])
+            self.assertIsNotNone(job)
+            self.assertEqual(reconcile_pdf(self.repo,job).outcome,'succeeded')
+        with transaction(self.repo) as db:
+            row=db.execute('SELECT * FROM contest_resources WHERE unit_key=?',(grant['unit_key'],)).fetchone()
+            result=json.loads(row['result'])
+            owned=isolated_act_pages(db,row['id'],row['applied_generation'],result['digest'])
+            self.assertEqual([page['page'] for page in owned],[3,4])
+            self.assertTrue(owned[0]['text'].startswith('Anexo:'))
+            self.assertNotIn('Orgao B',' '.join(page['text'] for page in owned))
+            association_id=row['id']
+        for _ in range(4):
+            job=self.queue.claim(['ingestion_facts'])
+            if job is None:break
+            extract_page_facts(self.repo,job)
+        with transaction(self.repo) as db:
+            pages=db.execute('SELECT page FROM ingestion_page_facts WHERE association_id=? ORDER BY page',(association_id,)).fetchall()
+            self.assertEqual([item['page'] for item in pages],[3,4])
+            db.execute("UPDATE gazette_index_acts SET state='unresolved' WHERE index_id=? AND unit_key=?",(self.index,grant['unit_key']))
+        with transaction(self.repo) as db:
+            with self.assertRaises(RouteChanged):
+                isolated_act_pages(db,association_id,row['applied_generation'],result['digest'])
+
+    def seed_native_cache(self):
+        from app.ingestion_page_cache import obtain_native_batch,retain_native_batch
+        with self.repo.connection() as db:
+            edition=json.loads(db.execute('SELECT payload FROM gazette_indexing WHERE id=?',(self.index,)).fetchone()[0])
+        batch=obtain_native_batch(self.repo,edition['document'],1,8,120)
+        with transaction(self.repo) as db:retain_native_batch(db,edition['document']['sha256'],batch)
+
+    def test_annex_cache_hit_launches_no_process_and_keeps_truthful_receipt(self):
+        from app.ingestion_gazette import register_edition
+        self.prepare_annex()
+        self.assertEqual(self.run_turn()[1],'complete')
+        self.index=register_edition(self.repo,self.source,self.record['record_key'],self.resource,1,'annex:cache-peer')
+        with patch('app.ingestion_gazette_execution.run_controlled_process',side_effect=AssertionError('Cache must not launch a process')):
+            self.assertEqual(self.run_turn()[1],'complete')
+        with self.repo.connection() as db:
+            receipts=[json.loads(row[0]) for row in db.execute('SELECT process_receipt FROM processing_turns')]
+            self.assertEqual(len(receipts),2)
+            self.assertEqual(sum(item.get('process_started') is False for item in receipts),1)
+            self.assertTrue(all(item['confirmed_exit'] for item in receipts))
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_pdf_link_pages').fetchone()[0],4)
+
+    def test_native_cache_without_links_runs_one_supervised_metadata_only_child(self):
+        from app.ingestion_controlled_process import run_controlled_process
+        self.prepare_annex()
+        self.seed_native_cache()
+        with patch('app.ingestion_gazette_execution.run_controlled_process',wraps=run_controlled_process) as execute:
+            self.assertEqual(self.run_turn()[1],'complete')
+            self.assertEqual(execute.call_count,1)
+            self.assertEqual(execute.call_args.args[-1][-1],'[]')
+        with self.repo.connection() as db:
+            receipt=json.loads(db.execute('SELECT process_receipt FROM processing_turns').fetchone()[0])
+            self.assertTrue(receipt['confirmed_exit'])
+            self.assertIsNot(receipt.get('process_started'),False)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_pdf_link_pages').fetchone()[0],4)
+
+    def test_metadata_failure_exhausts_retry_without_advancing_or_caching(self):
+        from app.ingestion_gazette import schedule_edition
+        from app.ingestion_gazette_cpu import index_edition_cpu
+        from app.pdf_text import ExtractionError
+        self.prepare_annex()
+        self.seed_native_cache()
+        schedule_edition(self.repo,self.index)
+        job=self.queue.claim(['ingestion_gazette'],lease_seconds=150)
+        job['max_attempts']=1
+        with patch('app.ingestion_gazette_execution.run_controlled_process',side_effect=ExtractionError('metadata timeout')):
+            self.assertEqual(index_edition_cpu(self.repo,job).outcome,'blocked')
+        with self.repo.connection() as db:
+            row=db.execute('SELECT state,payload FROM gazette_indexing WHERE id=?',(self.index,)).fetchone()
+            self.assertEqual(row['state'],'blocked')
+            self.assertEqual(json.loads(row['payload'])['cursor'],1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_pdf_link_pages').fetchone()[0],0)
+            self.assertEqual(db.execute('SELECT state FROM worker_jobs WHERE id=?',(job['id'],)).fetchone()[0],'dead')
+
+    def test_current_ingress_keeps_metadata_out_of_text_candidates_and_waits_for_validation(self):
+        self.prepare_annex()
+        with patch.dict(os.environ,{'DENTRO_PAGE_VALIDATION_MODE':'current'}):
+            self.assertEqual(self.run_turn()[1],'partial')
+        with self.repo.connection() as db:
+            candidates=db.execute('SELECT payload FROM page_validation_candidates').fetchall()
+            self.assertTrue(candidates)
+            self.assertTrue(all('_pdf_internal_links' not in json.loads(row['payload']) for row in candidates))
+            versions=db.execute('SELECT payload FROM document_page_versions').fetchall()
+            self.assertTrue(all('_pdf_internal_links' not in json.loads(row['payload']) for row in versions))
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM page_validation_decisions').fetchone()[0],0)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_resource_grants').fetchone()[0],0)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_pdf_link_pages').fetchone()[0],4)
+
+    def test_metadata_cache_cannot_bypass_new_required_page_validation(self):
+        from app.page_validation_ingress import prepare_cpu_validation,require_cpu_policy
+        self.prepare_annex()
+        self.run_turn()
+        admit_record(self.repo,self.queue.claim(['ingestion_admission']))
+        target,_=self.annex_target()
+        with self.repo.connection() as db:
+            digest=db.execute('SELECT digest FROM gazette_pdf_link_pages LIMIT 1').fetchone()[0]
+        with patch.dict(os.environ,{'DENTRO_PAGE_VALIDATION_MODE':'current'}):runtime=prepare_cpu_validation()
+        with transaction(self.repo) as db:require_cpu_policy(db,digest,runtime)
+        with transaction(self.repo) as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM page_validation_decisions').fetchone()[0],0)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_pdf_link_pages').fetchone()[0],4)
+            with self.assertRaises(RouteChanged):require_resource_permission(db,target)
 
     def test_source_revocation_blocks_annex_permission(self):
         from app.source_registry import SourceRegistry

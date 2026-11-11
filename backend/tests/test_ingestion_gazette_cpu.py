@@ -53,7 +53,7 @@ class GazetteCpuAssertions:
             index_edition_cpu(self.repo, self.claim_edition())
             from app.ingestion_gazette import register_edition
             other = register_edition(self.repo, self.source, self.record['record_key'], self.resource, 1, 'another-partition')
-            with patch('app.ingestion_gazette_cpu.run_controlled_process', side_effect=AssertionError('Cache must avoid another child')):
+            with patch('app.ingestion_gazette_execution.run_controlled_process', side_effect=AssertionError('Cache must avoid another child')):
                 self.assertEqual(index_edition_cpu(self.repo, self.claim_edition(other)), Acknowledged('complete'))
         with self.repo.connection() as db:
             rows = db.execute('SELECT state,process_receipt FROM processing_turns').fetchall()
@@ -71,7 +71,7 @@ class GazetteCpuAssertions:
         def process(repo, job, turn, command):
             return run_controlled_process(repo, job, turn, [sys.executable, '-c', 'raise SystemExit(1)'])
         with tempfile.TemporaryDirectory() as data, patch.dict(os.environ, {'DENTRO_DATA_DIR': data}), \
-                patch('app.ingestion_gazette_cpu.run_controlled_process', side_effect=process):
+                patch('app.ingestion_gazette_execution.run_controlled_process', side_effect=process):
             self.assertEqual(index_edition_cpu(self.repo, job), Acknowledged('blocked'))
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT state FROM ingestion_subjects').fetchone()[0], 'failed')

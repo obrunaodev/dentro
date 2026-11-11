@@ -127,7 +127,7 @@ def internal_links(path, digest, numbers):
                         [left, max(0, top-16), tw, min(th, top+2)], th)
                 if item['state'] == 'internal' and (len(item['literal']) > 1000 or len(item['target_literal']) > 1000):
                     item['state'] = 'oversized_link_label'
-                result.append({**item, 'annotation': ordinal, 'document_sha256': digest})
+                result.append({**item, 'source_page':number, 'annotation': ordinal, 'document_sha256': digest})
             _source_occurrences(result, number, words)
     return result
 

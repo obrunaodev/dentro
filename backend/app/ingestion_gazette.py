@@ -215,7 +215,7 @@ def _index_context(db, job, lock_execution=True):
     return dict(row), payload
 
 
-def advance_edition(repo, job, native_reader=None):
+def advance_edition(repo, job, native_reader=None, metadata_reader=None):
     """Checkpoint at most eight native pages and separately bounded acts in one leased turn."""
     from .page_validation_ingress import prepare_cpu_validation, require_cpu_policy
     validation_runtime=prepare_cpu_validation()
@@ -242,8 +242,17 @@ def advance_edition(repo, job, native_reader=None):
     except (OSError, ExtractionError) as error:
         return _fail_edition(repo, job, type(error).__name__)
     from .ingestion_annex_index import attach_internal_links, resolve_batch_annexes
-    attach_internal_links(payload['document'], batch['pages'], payload['definition']['config'].get('act_boundary', {}))
-    acts = advance_acts(payload['act_cursor'], batch['pages'], payload['definition']['config'].get('act_boundary', {}),
+    boundary=payload['definition']['config'].get('act_boundary', {})
+    parser_pages=[{**page} for page in batch['pages']]
+    if batch['pages'] and 'annex_start_pattern' in boundary:
+        if metadata_reader is None:
+            raise ValueError('Annex indexing requires a supervised metadata reader')
+        try:
+            batch['link_metadata']=metadata_reader(payload['document'],batch['pages'])
+            attach_internal_links(payload['document'],parser_pages,boundary,batch['link_metadata'])
+        except (OSError,ExtractionError) as error:
+            return _fail_edition(repo,job,type(error).__name__)
+    acts = advance_acts(payload['act_cursor'], parser_pages, payload['definition']['config'].get('act_boundary', {}),
                         at_end=batch['next_page'] is None)
     acts['acts'] = resolve_batch_annexes(repo, row, payload, acts['acts'])
     return _checkpoint_edition(repo, job, payload, batch, acts, validation_runtime)
@@ -264,6 +273,9 @@ def _checkpoint_edition(repo, job, payload, batch, acts, validation_runtime=None
             require_act_pages(db, payload['document']['sha256'],
                 {str(item['locator']['page']): item['evidence'] for item in pending['lines']})
         retain_native_batch(db, payload['document']['sha256'], batch)
+        if 'link_metadata' in batch:
+            from .ingestion_gazette_link_cache import retain_link_pages
+            retain_link_pages(db,payload['document']['sha256'],batch['link_metadata'])
         if validation_runtime is not None and batch['pages']:
             from .page_validation_ingress import handoff_cpu_pages
             handoff_cpu_pages(db,repo,payload['document'],payload,

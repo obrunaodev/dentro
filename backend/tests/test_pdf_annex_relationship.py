@@ -3,18 +3,17 @@ import copy
 import hashlib
 import io
 import json
-import os
 from pathlib import Path
 import tempfile
 import unittest
 
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import ArrayObject, DictionaryObject, FloatObject, NameObject, NumberObject
+from pypdf.generic import ArrayObject, DictionaryObject, FloatObject, NameObject, TextStringObject
 from app.pdf_internal_links import internal_links
 from app.ingestion_annex_relationship import relate_annex
 from app.ingestion_acts import advance_acts
 from test_ingestion_gazette import edition_pdf
-from test_page_validation_official_recipe import BOUNDARY, MANIFEST, page
+from test_page_validation_official_recipe import BOUNDARY, page
 
 LABEL = 'Anexos do Edital do Concurso Publico 01/2025'
 
@@ -53,6 +52,18 @@ class PdfAnnexTest(unittest.TestCase):
         self.assertEqual(links[0]['target_literal'],'Anexo: '+LABEL)
         self.assertEqual(links[0]['document_sha256'],hashlib.sha256(body).hexdigest())
 
+    def test_supervised_packet_preserves_native_output_and_rejects_wrong_identity(self):
+        from app.ingestion_gazette_link_cache import metadata_packet
+        digest='a'*64
+        packet={'kind':'pdf_internal_links','version':1,'digest':digest,'total_pages':2,'pages':{'1':[],'2':[]}}
+        native=json.dumps({'total_pages':2})+'\n'
+        pages,remainder=metadata_packet(json.dumps(packet)+'\n'+native,digest,1,2)
+        self.assertEqual(pages,{1:[],2:[]})
+        self.assertEqual(remainder,native)
+        for change in [{'digest':'b'*64},{'version':True},{'pages':{'1':[]}},{'pages':{'01':[],'2':[]}}]:
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                metadata_packet(json.dumps({**packet,**change})+'\n',digest,1,2)
+
     def test_changed_bytes_and_invalid_rectangles_are_not_proof(self):
         with self.assertRaisesRegex(ValueError,'digest'):
             self.read(linked_pdf(), '0'*64)
@@ -65,6 +76,19 @@ class PdfAnnexTest(unittest.TestCase):
         for action in ['/URI','/GoToR','/Launch']:
             self.assertEqual(self.read(linked_pdf(action=action,omit_dest=True))[0]['state'],'external_action')
         self.assertEqual(self.read(linked_pdf(action='/GoTo',omit_dest=True))[0]['state'],'unsupported_action')
+
+    def test_named_destinations_and_unhandled_geometry_are_classified(self):
+        for kind in ['named','rotation','crop']:
+            writer=PdfWriter()
+            writer.clone_document_from_reader(PdfReader(io.BytesIO(linked_pdf())))
+            if kind=='named':
+                writer.pages[0]['/Annots'][0].get_object()[NameObject('/Dest')]=TextStringObject('schedule')
+            elif kind=='rotation':writer.pages[0][NameObject('/Rotate')]=FloatObject(90)
+            else:writer.pages[0][NameObject('/CropBox')]=ArrayObject([FloatObject(value) for value in [0,0,500,792]])
+            output=io.BytesIO()
+            writer.write(output)
+            expected='unsupported_destination' if kind=='named' else 'unsupported_geometry'
+            with self.subTest(kind=kind):self.assertEqual(self.read(output.getvalue())[0]['state'],expected)
 
     def test_action_and_destination_is_explicitly_ambiguous(self):
         for action in ['/URI','/GoTo','/JavaScript']:

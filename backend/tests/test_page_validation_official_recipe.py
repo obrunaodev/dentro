@@ -240,3 +240,40 @@ class OriginalPublisherEvidenceTest(unittest.TestCase):
         self.assertIn(self.manifest['ownership_evidence']['annex']['target_literal'],target)
         opening=reader.pages[21].extract_text()
         self.assertLess(opening.index('Processo'),opening.index('EDITAL'))
+
+
+    def test_original_annex_is_a_separate_relationship_given_accepted_page_text(self):
+        from app.pdf_internal_links import internal_links
+        from app.pdf_text import _bounded_output
+        from app.ingestion_annex_relationship import relate_annex
+        recipe=json.loads(MANIFEST.with_name('page-validation-v10-b4-reader.json').read_text())
+        candidate=json.loads(json.dumps(self.manifest['candidate_source']))
+        candidate['config']['act_boundary']=recipe['act_boundary']
+        validate_source(candidate)
+        raw=_bounded_output(['pdftotext','-raw','-f','22','-l','69',str(self.root/'edition.pdf'),'-'])
+        texts=raw.decode('utf-8').split('\f')
+        self.assertEqual(texts.pop().strip(),'')
+        self.assertEqual(len(texts),48)
+        links=internal_links(str(self.root/'edition.pdf'),self.manifest['edition']['sha256'],[62])
+        # Conditional parser evidence only: this does not create or replace any validation decision.
+        pages=[page(number,text) for number,text in enumerate(texts,22)]
+        next(item for item in pages if item['page']==62)['_pdf_internal_links']=links
+        cursor,acts={'open':None},[]
+        for start in range(0,len(pages),8):
+            result=advance_acts(cursor,pages[start:start+8],recipe['act_boundary'],start+8>=len(pages))
+            cursor=result['cursor']
+            acts.extend(result['acts'])
+        parent=next(act for act in acts if act.get('native_id')=='1/2025' and not act.get('is_annex'))
+        annex=next(act for act in acts if act.get('is_annex') and act['start']['page']==67)
+        related=relate_annex(annex,[parent],self.manifest['edition']['sha256'])
+        self.assertTrue(related['boundary_confirmed'],related.get('reason'))
+        self.assertEqual([parent['start']['page'],parent['end']['page']],[22,62])
+        self.assertEqual(parent['reason'],'section_end')
+        source_page=next(item for item in pages if item['page']==62)
+        section_line=source_page['text'].splitlines().index('Secretaria-Geral da Presidência')+1
+        self.assertLess(parent['end']['line'],section_line)
+        self.assertEqual([related['start']['page'],related['end']['page']],[67,69])
+        self.assertEqual(related['annex_relationship']['parent_unit_key'],parent['unit_key'])
+        self.assertEqual(related['issuer'],self.manifest['ownership_evidence']['opening']['issuer_literal'])
+        self.assertNotIn('Secretaria-Geral da Presidência',parent['excerpt'])
+        self.assertFalse(recipe['reader_ready'])

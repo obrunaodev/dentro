@@ -1,5 +1,7 @@
 # V10-B4 frozen handoff
 
+**Historical checkpoint:** resumed implementation and scoped verification are recorded in `page-validation-v10-b4.md`. The execution/cache gaps below have been addressed; original page-22 numeric validation still blocks source qualification. The frozen details below are preserved as history.
+
 **Paused at the user's request. B4 is not finalized or deployed.** Work is isolated on `codex/page-validation-v10-b4`, based on B3 `b0a0cb5`, in `/private/tmp/dentro-page-validation-v10-b4`. Main-workspace drafts and bare-metal services are untouched. No GPU was used. The disposable local PostgreSQL container is stopped before yielding.
 
 The 45-minute session began 2026-11-11 00:45:03 UTC; about 18 minutes elapsed before disconnection. Do not restart implementation by rereading the whole chat.

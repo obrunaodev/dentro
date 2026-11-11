@@ -482,6 +482,11 @@ CREATE TABLE IF NOT EXISTS ingestion_history_dispatch (
     id INTEGER PRIMARY KEY CHECK(id=1), after_source TEXT NOT NULL
 );
 INSERT INTO ingestion_history_dispatch VALUES(1,'') ON CONFLICT DO NOTHING;
+INSERT INTO ingestion_schema_versions VALUES (47,'versioned immutable gazette PDF links') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS gazette_pdf_link_pages (
+    digest TEXT NOT NULL, page INTEGER NOT NULL CHECK(page>0), version INTEGER NOT NULL, payload TEXT NOT NULL,
+    PRIMARY KEY(digest,page,version)
+);
 CREATE TABLE IF NOT EXISTS gazette_index_pages (
     index_id TEXT NOT NULL REFERENCES gazette_indexing(id), page INTEGER NOT NULL CHECK(page>0),
     accepted INTEGER NOT NULL CHECK(accepted IN (0,1)), PRIMARY KEY(index_id,page)
