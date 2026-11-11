@@ -65,13 +65,41 @@ class DecisionUnitSQLite(unittest.TestCase):
             self.assertEqual(unit['closing_evidence']['locator']['page'],2)
             count=db.execute('SELECT COUNT(*) FROM ingestion_page_facts').fetchone()[0]
         self.assertEqual(len(owned_text_batch(self.repo,row['workspace_id'],row['id'])['pages']),1)
+        from test_page_validation_delivery import event_for
+        from app.ingestion_replay_guard import pending_replay_workspaces
+        from app.page_validation_delivery import dispatch_validation_changes
+        event=event_for(self.repo,digest,self.source,page=2)
+        self.assertEqual(pending_replay_workspaces(self.repo,[row['workspace_id']]),{row['workspace_id']})
+        dispatch_validation_changes(self.repo,batch_size=1)
+        dispatch_validation_changes(self.repo,batch_size=1)
         with self.repo.connection() as db:
-            db.execute('DELETE FROM page_validation_selections WHERE document_sha256=? AND page=2 AND policy_id=?',(digest,policy))
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM page_validation_projection_targets WHERE event_id=?',(event,)).fetchone()[0],1)
         with self.assertRaises(RouteChanged):owned_text_batch(self.repo,row['workspace_id'],row['id'])
         self.assertEqual(workspace_chat_documents(self.repo,row['workspace_id'])['documents'],[])
         facts,inputs,_=_workspace_facts(self.repo,row['workspace_id'],fact_policy(self.repo)['version'])
         self.assertEqual((facts,inputs),([],[]))
         with self.repo.connection() as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_page_facts').fetchone()[0],count)
+
+    def test_multiline_closing_support_wakes_preceding_workspace(self):
+        from test_page_validation_delivery import event_for
+        from app.ingestion_replay_guard import pending_replay_workspaces
+        boundary={'start_pattern':r'^BEGIN (?P<id>[A-Z0-9]+) (?P<issuer>Instituto (?:Um|Dois))$',
+                  'heading_start_pattern':r'^BEGIN ','heading_max_lines':2,'section_end_pattern':r'^NEXT SECTION$'}
+        self.prepare([self.act('A1','Instituto Um')[:-1]+['BEGIN B1'],
+                      ['Instituto Dois','Concurso publico para provimento de cargos de Analista.',
+                       'Edital 02/2026 com requisitos detalhados em documento oficial.','NEXT SECTION']],boundary=boundary)
+        self.run_turn();self.admit_all()
+        digest,_,_=select_pages(self.repo,[(1,'native'),(2,'native')])
+        for _ in range(2):reconcile_pdf(self.repo,self.queue.claim(['ingestion_reconcile']))
+        with self.repo.connection() as db:
+            rows=[dict(row) for row in db.execute('SELECT * FROM contest_resources')]
+            prior=next(row for row in rows if json.loads(row['desired_input'])['context']['unit_locator']['end']['page']==1)
+            closing=json.loads(prior['desired_input'])['context']['unit_locator']['closing_evidence']
+            self.assertEqual(closing['locator']['page'],1)
+            self.assertEqual(set(closing['supporting_pages']),{'1','2'})
+        event_for(self.repo,digest,self.source,page=2)
+        ids={row['workspace_id'] for row in rows}
+        self.assertEqual(pending_replay_workspaces(self.repo,ids),ids)
 
     def test_mixed_stages_pin_owned_ranges_and_cited_facts(self):
         texts=['BEGIN A1 Instituto Um\nConcurso publico para cargos de Analista. Edital 01/2026.',

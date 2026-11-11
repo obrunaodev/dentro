@@ -25,7 +25,7 @@ def event_for(repo,digest,source,page=1,outcome='rejected',policy=None,reuse=Fal
         native=db.execute("SELECT id FROM page_validation_candidates WHERE document_sha256=? AND page=? AND stage='native' LIMIT 1",(digest,page)).fetchone()[0]
         if policy is None:
             policy=db.execute('SELECT policy_id FROM page_validation_requirements WHERE document_sha256=?',(digest,)).fetchone()[0]
-        current=db.execute('SELECT generation,decision_id FROM page_validation_selections WHERE document_sha256=? AND page=? AND policy_id=?',(digest,page,policy)).fetchone()
+        current=db.execute('SELECT generation,decision_id,candidate_id FROM page_validation_selections WHERE document_sha256=? AND page=? AND policy_id=?',(digest,page,policy)).fetchone()
         generation=current[0] if current else 0
         record=db.execute('SELECT record_key,revision FROM discovery_records WHERE source_id=? ORDER BY record_key LIMIT 1',(source,)).fetchone()
         fence=capture_routes(db,['shared-resources','source:'+source],'v2')
@@ -36,7 +36,7 @@ def event_for(repo,digest,source,page=1,outcome='rejected',policy=None,reuse=Fal
         decision=current['decision_id'] if reuse else retain_decision(db,native,policy,[{'role':'fixture-event','ordinal':count,'kind':'candidate','id':native}],outcome,'fixture transition',{})
         db.execute('''INSERT INTO page_validation_selections VALUES (?,?,?,?,?,?) ON CONFLICT(document_sha256,page,policy_id)
             DO UPDATE SET generation=excluded.generation,candidate_id=excluded.candidate_id,decision_id=excluded.decision_id''',
-            (digest,page,policy,generation+1,native,decision))
+            (digest,page,policy,generation+1,current['candidate_id'] if reuse else native,decision))
         event=identity({'request':request,'generation':1})
         db.execute('INSERT INTO page_validation_outbox VALUES (?,?,1,?) ON CONFLICT DO NOTHING',(event,request,decision))
         import time
@@ -72,6 +72,41 @@ class FactDeliverySQLite(unittest.TestCase):
     workspace=facts.FactsAssertions.workspace
     pending=facts.FactsAssertions.pending
     extracted=facts.FactsAssertions.extracted
+
+    def test_interrupted_workspace_scan_rolls_back_targets_and_resumes_once(self):
+        from contextlib import contextmanager
+        self.extracted()
+        digest,_,_=selected.select_pages(self.repo,[(1,'native')])
+        event=event_for(self.repo,digest,self.source)
+        with self.repo.connection() as db:
+            baseline=[dict(row) for row in db.execute('SELECT * FROM ingestion_projection_requests ORDER BY workspace_id')]
+        original=self.repo.connection
+        class FailingConnection:
+            def __init__(self,db):self.db=db
+            def __getattr__(self,name):return getattr(self.db,name)
+            def execute(self,query,parameters=()):
+                result=self.db.execute(query,parameters)
+                if query.startswith('INSERT INTO page_validation_projection_targets'):
+                    raise RuntimeError('Injected storage interruption after target insertion')
+                return result
+        @contextmanager
+        def interrupted():
+            with original() as db:yield FailingConnection(db)
+        with patch.object(self.repo,'connection',side_effect=interrupted):
+            with self.assertRaisesRegex(RuntimeError,'Injected storage interruption'):
+                dispatch_validation_changes(self.repo,batch_size=1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM page_validation_projection_targets WHERE event_id=?',(event,)).fetchone()[0],0)
+            self.assertEqual([dict(row) for row in db.execute('SELECT * FROM ingestion_projection_requests ORDER BY workspace_id')],baseline)
+            row=db.execute('SELECT phase,cursor FROM page_validation_deliveries WHERE event_id=?',(event,)).fetchone()
+            self.assertEqual((row['phase'],row['cursor']),('workspaces',''))
+        dispatch_validation_changes(self.repo,batch_size=1)
+        with self.repo.connection() as db:
+            target=dict(db.execute('SELECT * FROM page_validation_projection_targets WHERE event_id=?',(event,)).fetchone())
+        dispatch_validation_changes(self.repo,batch_size=1)
+        with self.repo.connection() as db:
+            targets=[dict(row) for row in db.execute('SELECT * FROM page_validation_projection_targets WHERE event_id=?',(event,))]
+            self.assertEqual(targets,[target])
 
     def test_rejection_fences_then_projects_without_reextracting_and_is_idempotent(self):
         self.extracted(2)
@@ -340,6 +375,66 @@ class GazetteDeliverySQLite(unittest.TestCase):
             dispatch_validation_changes(self.repo)
         with self.repo.connection() as db:
             self.assertIsNotNone(db.execute('SELECT 1 FROM gazette_replay_events').fetchone())
+
+    def test_changed_boundary_rebuilds_narrower_unit_and_resumes_idempotently(self):
+        from app.ingestion_page_cache import obtain_native_batch,retain_native_batch
+        from app.ingestion_gazette_replay import advance_replay
+        from app.ingestion_extraction import reconcile_pdf
+        from app.ingestion_workspace_text import owned_text_batch
+        from app.ingestion_routes import RouteChanged
+        self.prepare([self.act()[:-1],['Administrative continuation with enough readable words for the original publication.','END A1']])
+        with self.repo.connection() as db:
+            document=json.loads(db.execute('SELECT payload FROM resource_versions LIMIT 1').fetchone()[0])
+        batch=obtain_native_batch(self.repo,document,1,2,20)
+        with self.repo.connection() as db:retain_native_batch(db,document['sha256'],batch)
+        digest,policy,_=selected.select_pages(self.repo,[(1,'native'),(2,'native')])
+        self.run_turn();self.admit_all()
+        reconcile_pdf(self.repo,self.queue.claim(['ingestion_reconcile']))
+        extract_page_facts(self.repo,self.queue.claim(['ingestion_facts']))
+        with self.repo.connection() as db:
+            old=dict(db.execute('SELECT * FROM contest_resources').fetchone())
+            self.assertEqual(json.loads(old['desired_input'])['context']['unit_locator']['end']['page'],2)
+            old_workspaces=db.execute('SELECT COUNT(*) FROM contest_workspaces').fetchone()[0]
+            native=json.loads(db.execute("SELECT payload FROM document_page_versions WHERE digest=? AND page=1 AND stage='native'",(digest,)).fetchone()[0])
+            native['text']+='\nEND A1'
+            candidate=retain_candidate(db,digest,1,'native',native,'corrected-boundary-fixture','e'*64)
+            decision=retain_decision(db,candidate,policy,[],'accepted','corrected boundary fixture',{})
+            db.execute('UPDATE page_validation_selections SET candidate_id=?,decision_id=?,generation=generation+1 WHERE document_sha256=? AND page=1 AND policy_id=?',(candidate,decision,digest,policy))
+        event=event_for(self.repo,digest,self.source,outcome='accepted',reuse=True)
+        with self.assertRaises(RouteChanged):owned_text_batch(self.repo,old['workspace_id'],old['id'])
+        set_route(self.repo,'catalog-publication','v2',0,{'reason':'fixture'})
+        with patch.dict(os.environ,{'DENTRO_INCREMENTAL_CATALOG':'1'}):
+            dispatch_validation_changes(self.repo,batch_size=1)
+            # A new repository instance resumes the durable cursor after interruption.
+            self.repo=type(self.repo)(self.repo.database_url if hasattr(self.repo,'database_url') else self.repo.path)
+            from app.job_queue import JobQueue
+            self.queue=JobQueue(self.repo)
+            for _ in range(5):dispatch_validation_changes(self.repo,batch_size=1)
+            advance_replay(self.repo,self.index,limit=1)
+            advance_replay(self.repo,self.index,limit=1)
+            dispatch_workspace_projections(self.repo,{self.source})
+            project_workspace(self.repo,self.queue.claim(['ingestion_project']),datetime.fromisoformat('2026-11-09T12:00:00-03:00'))
+            self.assertTrue(advance_replay(self.repo,self.index))
+            with patch('app.ingestion_page_cache.native_batch',side_effect=AssertionError('Replay must reuse retained selections')):
+                self.run_turn()
+            self.admit_all()
+            reconcile_pdf(self.repo,self.queue.claim(['ingestion_reconcile']))
+            extract_page_facts(self.repo,self.queue.claim(['ingestion_facts']))
+            with self.repo.connection() as db:
+                current=dict(db.execute('SELECT * FROM contest_resources').fetchone())
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_resources').fetchone()[0],1)
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM contest_workspaces').fetchone()[0],old_workspaces)
+                self.assertEqual(current['workspace_id'],old['workspace_id'])
+                self.assertEqual(current['desired_generation'],current['applied_generation'])
+                self.assertGreater(current['desired_generation'],old['desired_generation'])
+                self.assertEqual(json.loads(current['desired_input'])['context']['unit_locator']['end']['page'],1)
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_page_facts WHERE association_id=? AND generation=?',(current['id'],current['desired_generation'])).fetchone()[0],1)
+            self.assertEqual([p['page'] for p in owned_text_batch(self.repo,current['workspace_id'],current['id'])['pages']],[1])
+            for _ in range(3):dispatch_validation_changes(self.repo,batch_size=1)
+            self.assertFalse(advance_replay(self.repo,self.index))
+            with self.repo.connection() as db:
+                self.assertEqual(db.execute('SELECT desired_generation FROM contest_resources WHERE id=?',(current['id'],)).fetchone()[0],current['desired_generation'])
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_replay_events').fetchone()[0],1)
 
     def test_changed_page_replays_69_cached_pages_without_native_extraction(self):
         from app.ingestion_page_cache import obtain_native_batch,retain_native_batch

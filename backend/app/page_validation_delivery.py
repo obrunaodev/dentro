@@ -30,13 +30,27 @@ def affected_workspace_query(repo, db, correlated=False, policy_gap=False):
     digest='required.document_sha256' if policy_gap else 'decision.document_sha256' if correlated else '?'
     page='ref.page' if policy_gap else 'decision.page' if correlated else '?'
     revision=repo._json_field(db,'association.desired_input','raw_revision')
+    closing=repo._json_field(db,'association.desired_input','context','unit_locator','closing_evidence','locator','page')
+    supporting=repo._json_field(db,'association.desired_input','context','unit_locator','closing_evidence','supporting_pages')
+    if hasattr(db,'raw'):
+        support_match='('+supporting+')::jsonb -> CAST(changed.page AS TEXT) IS NOT NULL'
+    else:
+        support_match="json_type("+supporting+", '$.\"' || CAST(changed.page AS TEXT) || '\"') IS NOT NULL"
+    if policy_gap:
+        changed='''EXISTS (SELECT 1 FROM ingestion_unit_page_refs ref
+            WHERE ref.association_id=association.id AND ref.generation=association.desired_generation)
+            OR '''+closing+' IS NOT NULL'
+    else:
+        # Bind once so correlated publication reads and event deliveries share the same predicate.
+        changed='''EXISTS (SELECT 1 FROM (SELECT '''+page+''' AS page) changed WHERE
+            EXISTS (SELECT 1 FROM ingestion_unit_page_refs ref WHERE ref.association_id=association.id
+                AND ref.generation=association.desired_generation AND ref.page=changed.page)
+            OR CAST('''+closing+' AS BIGINT)=changed.page OR '+support_match+')'
     lead=repo._json_field(db,'inspection.payload','lead_pdf','document','sha256')
     return '''SELECT DISTINCT association.workspace_id FROM contest_resources association
         JOIN resource_versions version ON version.resource_key=association.resource_key
           AND version.revision=CAST('''+revision+''' AS BIGINT)
-        WHERE version.digest='''+digest+''' AND (association.unit_key='whole' OR EXISTS (
-          SELECT 1 FROM ingestion_unit_page_refs ref WHERE ref.association_id=association.id
-          AND ref.generation=association.desired_generation AND ref.page='''+page+''') OR EXISTS (
+        WHERE version.digest='''+digest+''' AND (association.unit_key='whole' OR '''+changed+''' OR EXISTS (
           SELECT 1 FROM ingestion_unit_validation_refs old JOIN page_validation_requirements required
           ON required.document_sha256=old.document_sha256 WHERE old.association_id=association.id
           AND old.generation=association.desired_generation AND old.policy_id<>required.policy_id))
