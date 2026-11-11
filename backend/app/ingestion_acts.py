@@ -27,6 +27,11 @@ def advance_acts(cursor, pages, boundary, at_end=False):
         if (not isinstance(page, dict) or type(page.get('page')) is not int or page['page'] < 1
                 or not isinstance(page.get('text'), str) or not isinstance(page.get('validation'), dict)):
             raise ValueError('Invalid gazette page evidence')
+        previous=state.get('last_page')
+        if previous is None and state['open'] is not None:previous=state['open']['end']['page']
+        if previous is not None and page['page']!=previous+1:
+            _close_act(state,completed,False,'noncontiguous_boundary')
+        state['last_page']=page['page']
         if state.get('heading') and page['page'] != state['heading']['last_page'] + 1:
             _reject_heading(state, completed, gaps, 'noncontiguous_heading')
         if page['validation'].get('accepted') is not True:
@@ -53,10 +58,20 @@ def advance_acts(cursor, pages, boundary, at_end=False):
             if _heading_line(state, completed, gaps, line, locator, evidence, boundary, start, end, structural.get(number)):
                 continue
             _consume_line(state, completed, gaps, line, locator, start, end, issuer, evidence)
-        _retain_annex_references(completed + ([state['open']] if state['open'] is not None else []), page)
+        waiting=state.get('heading',{}).get('preceding')
+        _retain_annex_references(completed + ([state['open']] if state['open'] is not None else [])
+                                 + ([waiting] if waiting is not None else []),page)
     if at_end:
         _reject_heading(state, completed, gaps, 'incomplete_heading')
-        _close_act(state, completed, end is None, 'edition_end' if end is None else 'missing_end_marker')
+        closing=None
+        if pages and pages[-1]['validation'].get('accepted') is True:
+            last=pages[-1]
+            closing={'kind':'edition_end','locator':{'page':last['page'],'line':len(last['text'].splitlines()),
+                'text_sha256':hashlib.sha256(last['text'].encode()).hexdigest()},
+                'page_evidence':evidence,'literal':last['text'].splitlines()[-1] if last['text'].splitlines() else '',
+                'total_pages':last['page']}
+        _close_act(state, completed, end is None and closing is not None,
+                   'edition_end' if end is None else 'missing_end_marker',closing)
     return {'cursor': state, 'acts': completed, 'gaps': gaps}
 
 
@@ -80,7 +95,11 @@ def _annex_line(state, completed, gaps, line, locator, evidence, boundary, end):
     if match is None:
         return False
     _reject_heading(state, completed, gaps, 'incomplete_heading')
-    _close_act(state, completed, end is None, 'next_annex' if end is None else 'missing_end_marker')
+    annex_continuation=state['open'] is not None and state['open'].get('is_annex') is True
+    # A detached annex proves its own start, not where the parent publication ended.
+    confirmed=end is None and annex_continuation
+    reason='next_annex' if confirmed else 'annex_boundary_requires_parent_end'
+    _close_act(state,completed,confirmed,reason,_closing('next_annex',line,locator,evidence))
     act = _start_act(match, line, locator)
     act.update(is_annex=True, annex_label=line.strip(), page_evidence={str(locator['page']): evidence})
     _append_line(act, line, locator)
@@ -92,6 +111,10 @@ def _reject_heading(state, completed, gaps, reason):
     pending = state.pop('heading', None)
     if pending is None:
         return
+    preceding=pending.get('preceding')
+    if preceding is not None:
+        preceding.update(boundary_confirmed=False,reason='unverified_next_heading')
+        completed.append(preceding)
     packets = pending['lines']
     first, last = packets[0]['locator'], packets[-1]['locator']
     completed.append({'native_id': None, 'issuer': None, 'title': packets[0]['line'][:180],
@@ -118,8 +141,12 @@ def _heading_line(state, completed, gaps, line, locator, evidence, boundary, sta
         return False
     if re.search(trigger, line):
         _reject_heading(state, completed, gaps, 'conflicting_heading')
-        _close_act(state, completed, end is None, 'next_act' if end is None else 'missing_end_marker')
+        preceding=state['open']
+        _close_act(state, completed, end is None, 'next_act' if end is None else 'missing_end_marker',
+                   _closing('next_act',line,locator,evidence))
         state['heading'] = {'recipe': identity(boundary), 'lines': [], 'last_page': locator['page']}
+        if preceding is not None:
+            state['heading']['preceding']=completed.pop()
     pending = state.get('heading')
     if pending is None:
         return False
@@ -147,6 +174,10 @@ def _heading_line(state, completed, gaps, line, locator, evidence, boundary, sta
         for packet in pending['lines']:
             act['page_evidence'][str(packet['locator']['page'])] = packet['evidence']
             _append_line(act, packet['line'], packet['locator'])
+        preceding=pending.get('preceding')
+        if preceding is not None:
+            preceding['closing_evidence']['supporting_pages']={str(packet['locator']['page']):packet['evidence'] for packet in pending['lines']}
+            completed.append(preceding)
         state['open'] = act
         state.pop('heading')
     return True
@@ -160,7 +191,8 @@ def _consume_line(state, completed, gaps, line, locator, start, end, issuer, evi
     begins = start.search(line) if start is not None else None
     finishes = end.fullmatch(line.strip()) if end is not None else None
     if begins is not None:
-        _close_act(state, completed, end is None, 'next_act' if end is None else 'missing_end_marker')
+        _close_act(state, completed, end is None, 'next_act' if end is None else 'missing_end_marker',
+                   _closing('next_act',line,locator,evidence))
         state['open'] = _start_act(begins, line, locator)
         state['open']['page_evidence'] = {str(locator['page']): evidence}
     if state['open'] is not None:
@@ -183,7 +215,8 @@ def _consume_line(state, completed, gaps, line, locator, start, end, issuer, evi
         gaps.append({**locator, 'reason': 'act_boundary_unknown'})
     if finishes is not None and state['open'] is not None:
         matches = finishes.groupdict().get('id') in (None, state['open']['native_id'])
-        _close_act(state, completed, matches, 'explicit_end' if matches else 'conflicting_act_identifier')
+        _close_act(state, completed, matches, 'explicit_end' if matches else 'conflicting_act_identifier',
+                   _closing('explicit_end',line,locator,evidence))
 
 
 def _start_act(match, line, locator):
@@ -213,10 +246,16 @@ def _append_line(act, line, locator):
     act['tail'] = text[-300:]
 
 
-def _close_act(state, completed, confirmed, reason):
+def _closing(kind,line,locator,evidence):
+    return {'kind':kind,'locator':dict(locator),'page_evidence':dict(evidence),'literal':line}
+
+
+def _close_act(state, completed, confirmed, reason, closing=None):
     act = state['open']
     if act is None:
         return
+    if closing is not None:
+        act['closing_evidence']=closing
     if 'page_evidence' in act:
         first, last = act['start']['page'], act['end']['page']
         act['page_evidence'] = {key: value for key, value in act['page_evidence'].items() if first <= int(key) <= last}

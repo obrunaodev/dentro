@@ -94,3 +94,34 @@ def refresh_index_completeness(db, index, edition):
         db.execute("UPDATE gazette_indexing SET state='partial',payload=? WHERE id=?",(encode(pending),index['id']))
         return 'partial'
     return index['state']
+
+
+def require_act_closing(db, digest, closing):
+    """Fence a closing observation, including pages outside the act's owned text."""
+    if (not isinstance(closing,dict) or closing.get('kind') not in
+            ('section_end','next_act','next_annex','explicit_end','edition_end')
+            or not isinstance(closing.get('locator'),dict) or not isinstance(closing.get('page_evidence'),dict)
+            or not isinstance(closing.get('literal'),str)):
+        raise ValueError('Invalid closing dependency')
+    locator=closing['locator']
+    number,line=locator.get('page'),locator.get('line')
+    if type(number) is not int or not 1<=number<=10000 or type(line) is not int or line<0:
+        raise ValueError('Invalid closing locator')
+    proof=closing['page_evidence']
+    if locator.get('text_sha256')!=proof.get('text_sha256'):
+        raise ValueError('Closing locator differs from page evidence')
+    require_act_pages(db,digest,{str(number):proof})
+    if 'supporting_pages' in closing:
+        require_act_pages(db,digest,closing['supporting_pages'])
+    policy=required_policy(db,digest)
+    if policy is None:return
+    decision=resolve_page_set(db,digest,policy,[number])[number]
+    lines=decision['candidate']['text'].splitlines()
+    if (line>len(lines) or (line==0 and (lines or closing['literal']))
+            or (line>0 and lines[line-1]!=closing['literal'])):
+        raise RouteChanged('Closing literal requires requalification')
+    if closing['kind']=='edition_end':
+        bounds=decision.get('document_bounds')
+        if (not isinstance(bounds,dict) or closing.get('total_pages')!=number
+                or bounds['total_pages']!=number or line!=len(lines)):
+            raise RouteChanged('Edition ending requires verified document bounds')

@@ -423,10 +423,13 @@ def _retain_act(db, index, edition, act, run_id):
                'start': act['start'], 'end': act['end']}
     closing=act.get('closing_evidence')
     if closing is not None:
-        require_act_pages(db,document['sha256'],{str(closing['locator']['page']):closing['page_evidence']})
+        from .ingestion_gazette_validation import require_act_closing
+        require_act_closing(db,document['sha256'],closing)
         locator['closing_evidence']=closing
     pages = act.get('page_evidence', {})
-    if any(page['stage'] != 'native' or 'decision_id' in page for page in pages.values()):
+    if act['boundary_confirmed']:
+        require_act_pages(db,document['sha256'],pages)
+    if pages:
         locator['page_evidence'] = pages
     record = {'record_key': identity({'resource': index['resource_key'], 'unit': unit}),
         'record_type': 'contest_candidate' if act['boundary_confirmed'] and act['has_concurso'] else 'unresolved',

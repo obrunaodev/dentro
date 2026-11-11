@@ -47,6 +47,10 @@ def annex_parent_current(db, index, edition, act):
     if (parent is None or parent.get('index_generation') != edition['generation']
             or relate_annex(act, [parent], edition['document']['sha256']) != act):
         raise RouteChanged('Annex parent evidence changed')
+    from .ingestion_gazette_validation import require_act_closing
+    for unit in (parent,act):
+        if 'closing_evidence' in unit:
+            require_act_closing(db,edition['document']['sha256'],unit['closing_evidence'])
     require_act_pages(db, edition['document']['sha256'], parent.get('page_evidence', {}))
     require_act_pages(db, edition['document']['sha256'], act.get('page_evidence', {}))
     return identity({'resource':index['resource_key'], 'unit':parent['unit_key']})

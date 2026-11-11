@@ -45,10 +45,10 @@ class AnnexInventoryAssertions:
 
     def prepare_annex(self, after_batch=False):
         boundary={'start_pattern':r'^BEGIN (?P<id>\d+/\d{4}) (?P<issuer>[^\n]+)$',
-                  'annex_start_pattern':r'^Anexo:\s*(?P<label>.+)$'}
+                  'annex_start_pattern':r'^Anexo:\s*(?P<label>.+)$','section_end_pattern':r'^END SECTION$'}
         pages=[['BEGIN 01/2026 Instituto Um','Concurso publico para provimento de cargos de Analista.',
                        'Edital 01/2026 com requisitos detalhados em documento oficial.','Ver Anexo: '+LABEL],
-                      ['BEGIN 99/2026 Orgao B','Outro assunto administrativo suficientemente comprido para leitura segura.'],
+                      ['BEGIN 99/2026 Orgao B','Outro assunto administrativo suficientemente comprido para leitura segura.','END SECTION'],
                       ['Anexo: '+LABEL,'Cronograma de inscricoes e provas em documento oficial.'],
                       ['Continuacao do anexo com as datas oficiais e demais regras do certame.']]
         if after_batch:

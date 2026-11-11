@@ -118,3 +118,17 @@ class MultilineActsTest(unittest.TestCase):
         self.assertNotIn('Coordenadoria', act['excerpt'])
         self.assertEqual(act['end']['line'], 1)
         self.assertFalse(recipe['reader_ready'])
+
+    def test_unverified_next_heading_cannot_confirm_preceding_act(self):
+        result=self.parse([page(1,'EDITAL 1/2025 - Instituto A\nConcurso publico\nEDITAL 2/')])
+        prior=next(act for act in result['acts'] if act.get('native_id')=='1/2025')
+        self.assertFalse(prior['boundary_confirmed'])
+        self.assertEqual(prior['reason'],'unverified_next_heading')
+
+    def test_cross_page_next_heading_keeps_all_dependency_pages(self):
+        first=self.parse([page(1,'EDITAL 1/2025 - Instituto A\nConcurso publico\nEDITAL 2/')],False)
+        result=self.parse([page(2,'2026 - Instituto B\nConcurso publico')],cursor=first['cursor'])
+        prior=result['acts'][0]
+        self.assertTrue(prior['boundary_confirmed'])
+        self.assertEqual(prior['end']['page'],1)
+        self.assertEqual(set(prior['closing_evidence']['supporting_pages']),{'1','2'})

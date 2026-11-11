@@ -16,6 +16,11 @@ class FullEditionReplay(OfficialQualificationReplay):
         expected=self.manifest['ownership_evidence']['annex']['reference_page']
         assert self.parent['end']['page']==expected,'Opening act crossed its proven section boundary'
 
+    def reconcile_and_read(self):
+        super().reconcile_and_read()
+        from edition_invalidation_replay import verify_stale_closing
+        verify_stale_closing(self)
+
     def validate_pages(self):
         return super().validate_pages(range(1,self.manifest['edition']['physical_pages']+1),allow_unresolved=True)
 

@@ -42,6 +42,23 @@ class ValidationReaderTest(unittest.TestCase):
                        (self.digest,1,self.policy,1,self.candidate,decision))
         return decision
 
+    def test_edition_end_requires_exact_literal_and_verified_final_page(self):
+        import hashlib
+        from app.ingestion_gazette_validation import require_act_closing
+        from app.ingestion_routes import RouteChanged
+        decision=self.select()
+        literal='An official URL joined to its numeric filename.'
+        digest=hashlib.sha256(literal.encode()).hexdigest()
+        closing={'kind':'edition_end','locator':{'page':1,'line':1,'text_sha256':digest},
+                 'literal':literal,'total_pages':1,'page_evidence':{'stage':'vision','text_sha256':digest,
+                 'candidate_id':self.candidate,'decision_id':decision,'policy_id':self.policy}}
+        with self.repo.connection() as db:
+            require_act_closing(db,self.digest,closing)
+            for changed in ({**closing,'total_pages':2},{**closing,'literal':'Not the original line'}):
+                with self.assertRaises(RouteChanged):require_act_closing(db,self.digest,changed)
+            db.execute('DELETE FROM page_validation_selections WHERE document_sha256=?',(self.digest,))
+            with self.assertRaises(RouteChanged):require_act_closing(db,self.digest,closing)
+
     def test_closing_dependency_rejects_removed_or_replaced_selection(self):
         import hashlib
         from app.ingestion_gazette_validation import require_act_pages

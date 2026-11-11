@@ -8,8 +8,10 @@ from .ingestion_storage import identity
 
 
 def _locator(index, act):
-    return {'resource_key':index['resource_key'], 'raw_revision':index['raw_revision'], 'unit_key':act['unit_key'],
+    locator={'resource_key':index['resource_key'], 'raw_revision':index['raw_revision'], 'unit_key':act['unit_key'],
             'start':act['start'], 'end':act['end'], 'page_evidence':act['page_evidence']}
+    if 'closing_evidence' in act:locator['closing_evidence']=act['closing_evidence']
+    return locator
 
 
 def retain_annex_inventory(db, repo, context, workspace):

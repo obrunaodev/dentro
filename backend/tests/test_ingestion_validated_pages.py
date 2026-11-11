@@ -46,6 +46,33 @@ class DecisionUnitSQLite(unittest.TestCase):
     run_turn=units.UnitAssertions.run_turn
     admit_all=units.UnitAssertions.admit_all
 
+    def test_external_closing_page_revocation_blocks_facts_and_chat(self):
+        from app.ingestion_workspace_text import owned_text_batch,workspace_chat_documents
+        boundary={'start_pattern':r'^BEGIN (?P<id>[A-Z0-9]+) (?P<issuer>[^\n]+)$',
+                  'section_end_pattern':r'^NEXT SECTION$'}
+        self.prepare([self.act('A1','Instituto Um')[:-1],
+                      ['NEXT SECTION','Unrelated audit material with sufficient readable words describing a separate official publication.',
+                       'This independent administrative audit concerns another institution and is outside the preceding selection.']],boundary=boundary)
+        self.run_turn()
+        self.admit_all()
+        digest,policy,_=select_pages(self.repo,[(1,'native'),(2,'native')])
+        reconcile_pdf(self.repo,self.queue.claim(['ingestion_reconcile']))
+        while job:=self.queue.claim(['ingestion_facts']):extract_page_facts(self.repo,job)
+        with self.repo.connection() as db:
+            row=dict(db.execute('SELECT * FROM contest_resources').fetchone())
+            unit=json.loads(row['desired_input'])['context']['unit_locator']
+            self.assertEqual(unit['end']['page'],1)
+            self.assertEqual(unit['closing_evidence']['locator']['page'],2)
+            count=db.execute('SELECT COUNT(*) FROM ingestion_page_facts').fetchone()[0]
+        self.assertEqual(len(owned_text_batch(self.repo,row['workspace_id'],row['id'])['pages']),1)
+        with self.repo.connection() as db:
+            db.execute('DELETE FROM page_validation_selections WHERE document_sha256=? AND page=2 AND policy_id=?',(digest,policy))
+        with self.assertRaises(RouteChanged):owned_text_batch(self.repo,row['workspace_id'],row['id'])
+        self.assertEqual(workspace_chat_documents(self.repo,row['workspace_id'])['documents'],[])
+        facts,inputs,_=_workspace_facts(self.repo,row['workspace_id'],fact_policy(self.repo)['version'])
+        self.assertEqual((facts,inputs),([],[]))
+        with self.repo.connection() as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_page_facts').fetchone()[0],count)
+
     def test_mixed_stages_pin_owned_ranges_and_cited_facts(self):
         texts=['BEGIN A1 Instituto Um\nConcurso publico para cargos de Analista. Edital 01/2026.',
                'Cargo: Analista de informatica. Regime estatutario. Local de trabalho: AA.',
