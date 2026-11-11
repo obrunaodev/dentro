@@ -159,10 +159,10 @@ class ActOwnershipReleaseGateTest(unittest.TestCase):
         self.assertFalse(result['acts'][0]['boundary_confirmed'])
         self.assertEqual(result['acts'][0]['reason'],'unreadable_boundary')
 
-    @unittest.expectedFailure
     def test_gate_multiline_identity_must_survive_a_finite_page_boundary(self):
-        first=advance_acts({'open':None},[page(21,'Auditoria de outro orgao\nEDITAL 01/')],BOUNDARY)
-        result=advance_acts(first['cursor'],[page(22,'2025 - Instituto A\nConcurso publico para cargos de tecnologia.')],BOUNDARY,at_end=True)
+        boundary={**BOUNDARY,'heading_start_pattern':r'^(?:EDITAL|PORTARIA) '}
+        first=advance_acts({'open':None},[page(21,'Auditoria de outro orgao\nEDITAL 01/')],boundary)
+        result=advance_acts(first['cursor'],[page(22,'2025 - Instituto A\nConcurso publico para cargos de tecnologia.')],boundary,at_end=True)
         valid=[act for act in result['acts'] if act['boundary_confirmed']]
         self.assertEqual(len(valid),1)
         self.assertEqual(valid[0]['native_id'],'01/2025')

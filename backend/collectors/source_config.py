@@ -1,5 +1,6 @@
 """Validate declarative source protocols at their user-input boundary."""
 import re
+import string
 
 _FIELDS = {'title', 'url', 'published_at', 'excerpt', 'institution', 'page', 'journal_id', 'document_url', 'contest_metadata', 'notice_id', 'status_text',
            'institution_id', 'jurisdiction', 'branch', 'state', 'municipality_id', 'publisher_role', 'original_published_at'}
@@ -61,14 +62,37 @@ def _safe_boundary_pattern(pattern):
         raise ValueError('Invalid act boundary pattern') from exc
 
 
-def _document_mapping(config):
-    boundary = config.get('act_boundary', {})
-    if set(boundary) - {'start_pattern', 'end_pattern', 'ignore_pattern', 'issuer_pattern'}:
+def _act_boundary_mapping(boundary):
+    if set(boundary) - {'start_pattern', 'end_pattern', 'ignore_pattern', 'issuer_pattern', 'heading_start_pattern', 'heading_max_lines', 'section_end_pattern', 'identity_template'}:
         raise ValueError('Invalid act boundary configuration')
-    for pattern in boundary.values():
-        _safe_boundary_pattern(pattern)
+    for key, pattern in boundary.items():
+        if key not in ('heading_max_lines', 'identity_template'):
+            _safe_boundary_pattern(pattern)
+    if 'heading_max_lines' in boundary and (type(boundary['heading_max_lines']) is not int or not 2 <= boundary['heading_max_lines'] <= 12):
+        raise ValueError('Heading line limit must be between 2 and 12')
+    if 'heading_start_pattern' in boundary and 'start_pattern' not in boundary:
+        raise ValueError('Heading buffer requires a complete start pattern')
     if 'issuer_pattern' in boundary and 'issuer' not in re.compile(boundary['issuer_pattern']).groupindex:
         raise ValueError('Issuer pattern requires a named issuer group')
+    if 'identity_template' in boundary:
+        if 'heading_start_pattern' not in boundary:
+            raise ValueError('Act identity template requires a heading buffer')
+        template = boundary['identity_template']
+        if not isinstance(template, str) or not 1 <= len(template) <= 100:
+            raise ValueError('Invalid act identity template')
+        groups = re.compile(boundary.get('start_pattern', '')).groupindex
+        try:
+            fields = list(string.Formatter().parse(template))
+        except ValueError as exc:
+            raise ValueError('Invalid act identity template') from exc
+        if not any(field for _, field, _, _ in fields) or any(
+                field is not None and (field not in groups or spec or conversion)
+                for _, field, spec, conversion in fields):
+            raise ValueError('Act identity template requires literal named captures')
+
+
+def _document_mapping(config):
+    _act_boundary_mapping(config.get('act_boundary', {}))
     document = config.get('document', {})
     if set(document) - {'html_class', 'html_tag', 'text_path', 'title_path', 'institution_path', 'isolated', 'kind', 'container', 'page_field', 'base64_path', 'edition_date_pattern'}:
         raise ValueError('Invalid document mapping')

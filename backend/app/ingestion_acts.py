@@ -19,11 +19,17 @@ def advance_acts(cursor, pages, boundary, at_end=False):
     issuer = re.compile(boundary['issuer_pattern']) if 'issuer_pattern' in boundary else None
     if issuer is not None and 'issuer' not in issuer.groupindex:
         raise ValueError('Issuer pattern requires a named issuer group')
+    recipe = identity(boundary)
+    if state.get('heading') and state['heading']['recipe'] != recipe:
+        raise ValueError('Pending heading recipe changed')
     for page in pages:
         if (not isinstance(page, dict) or type(page.get('page')) is not int or page['page'] < 1
                 or not isinstance(page.get('text'), str) or not isinstance(page.get('validation'), dict)):
             raise ValueError('Invalid gazette page evidence')
+        if state.get('heading') and page['page'] != state['heading']['last_page'] + 1:
+            _reject_heading(state, completed, gaps, 'noncontiguous_heading')
         if page['validation'].get('accepted') is not True:
+            _reject_heading(state, completed, gaps, 'unreadable_heading')
             _close_act(state, completed, False, 'unreadable_boundary')
             gaps.append({'page': page['page'], 'reason': 'unreadable_page'})
             continue
@@ -40,10 +46,75 @@ def advance_acts(cursor, pages, boundary, at_end=False):
             if ignored is not None and ignored.search(line):
                 continue
             locator = {'page': page['page'], 'line': number, 'text_sha256': page_hash}
+            if _heading_line(state, completed, gaps, line, locator, evidence, boundary, start, end):
+                continue
             _consume_line(state, completed, gaps, line, locator, start, end, issuer, evidence)
     if at_end:
+        _reject_heading(state, completed, gaps, 'incomplete_heading')
         _close_act(state, completed, end is None, 'edition_end' if end is None else 'missing_end_marker')
     return {'cursor': state, 'acts': completed, 'gaps': gaps}
+
+
+def _reject_heading(state, completed, gaps, reason):
+    pending = state.pop('heading', None)
+    if pending is None:
+        return
+    packets = pending['lines']
+    first, last = packets[0]['locator'], packets[-1]['locator']
+    completed.append({'native_id': None, 'issuer': None, 'title': packets[0]['line'][:180],
+        'start': first, 'end': last, 'excerpt': '\n'.join(item['line'] for item in packets)[:6000],
+        'has_concurso': False, 'boundary_confirmed': False, 'reason': reason, 'unit_key': None,
+        'page_evidence': {str(item['locator']['page']): item['evidence'] for item in packets}})
+    gaps.append({**first, 'reason': reason})
+
+
+def _heading_line(state, completed, gaps, line, locator, evidence, boundary, start, end):
+    section = boundary.get('section_end_pattern')
+    if section and re.fullmatch(section, line.strip()):
+        _reject_heading(state, completed, gaps, 'incomplete_heading')
+        act = state['open']
+        # A boundary on an otherwise unowned page needs a separate dependency contract.
+        # Until then retain uncertainty instead of publishing a stale cross-page proof.
+        confirmed = act is not None and act['end']['page'] == locator['page']
+        _close_act(state, completed, confirmed, 'section_end' if confirmed else 'external_section_boundary')
+        return True
+    trigger = boundary.get('heading_start_pattern')
+    if trigger is None:
+        return False
+    if re.search(trigger, line):
+        _reject_heading(state, completed, gaps, 'conflicting_heading')
+        _close_act(state, completed, end is None, 'next_act' if end is None else 'missing_end_marker')
+        state['heading'] = {'recipe': identity(boundary), 'lines': [], 'last_page': locator['page']}
+    pending = state.get('heading')
+    if pending is None:
+        return False
+    if not line.strip():
+        return True
+    pending['lines'].append({'line': line, 'locator': locator, 'evidence': evidence})
+    pending['last_page'] = locator['page']
+    text = ' '.join(item['line'].strip() for item in pending['lines'])
+    text = re.sub(r'\s*/\s*', '/', text)
+    match = start.fullmatch(text) if start is not None else None
+    if len(text) > 4096 or len(pending['lines']) > boundary.get('heading_max_lines', 8):
+        _reject_heading(state, completed, gaps, 'heading_limit')
+    elif match is not None:
+        act = _start_act(match, text, pending['lines'][0]['locator'])
+        if 'identity_template' in boundary:
+            fields = match.groupdict()
+            if any(value is None for value in fields.values()):
+                _reject_heading(state, completed, gaps, 'incomplete_heading_identity')
+                return True
+            act['native_id'] = boundary['identity_template'].format_map(fields)
+            if not act['native_id'].strip() or len(act['native_id']) > 500:
+                _reject_heading(state, completed, gaps, 'unbounded_heading_identity')
+                return True
+        act['page_evidence'] = {}
+        for packet in pending['lines']:
+            act['page_evidence'][str(packet['locator']['page'])] = packet['evidence']
+            _append_line(act, packet['line'], packet['locator'])
+        state['open'] = act
+        state.pop('heading')
+    return True
 
 
 def _consume_line(state, completed, gaps, line, locator, start, end, issuer, evidence):

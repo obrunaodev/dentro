@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "phase": "V10-B3",
+  "prior_recipe": "page-validation-v10-b2-reader.json",
+  "prior_recipe_sha256": "01b563373310057af6ce7757bc29c9945b7e49f5684d07ab70155c25c2c1ab39",
+  "reader_ready": false,
+  "source_cutover_allowed": false,
+  "counts_as_covered": false,
+  "act_boundary": {
+    "heading_start_pattern": "^TRIBUNAL DE CONTAS DO ESTADO DE$",
+    "heading_max_lines": 8,
+    "start_pattern": "^(?P<issuer>TRIBUNAL DE CONTAS DO ESTADO DE MINAS GERAIS \\(TCE/MG\\)) CONCURSO PÚBLICO PARA O PROVIMENTO DE VAGAS EM CARGOS DE NÍVEL SUPERIOR EDITAL Nº(?P<id>\\d+)- TCE/MG, DE (?P<date>\\d+ DE [A-ZÇ]+ DE (?P<year>\\d{4}))$",
+    "identity_template": "{id}/{year}",
+    "section_end_pattern": "^Secretaria-Geral da Presidência$"
+  },
+  "evidence": {
+    "opening_page": 22,
+    "closing_page": 62,
+    "edition_sha256": "69b8aa8bf22702137bc85f9451b8b0422a1a757f06618d2726dcbbdb01a56936",
+    "quality_gate": "Page 22 retained OCR rejected by fresh validator: numeric_occurrence_missing. Parser-only replay cannot authorize reader cutover."
+  }
+}

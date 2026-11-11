@@ -52,7 +52,7 @@ def edition_pdf(pages):
 
 
 class GazetteAssertions:
-    def prepare(self, pages, date='2026-11-04', date_pattern=None):
+    def prepare(self, pages, date='2026-11-04', date_pattern=None, boundary=None):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         environment = patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder.name + '/archive'})
@@ -71,6 +71,8 @@ class GazetteAssertions:
         entry['definition']['config'] = {'fields': {'title': 'title', 'url': 'url', 'published_at': 'date'},
             'items_path': 'items', 'record_mapping': {'id_path': 'id', 'kind': 'publication', 'end_path': 'end'},
             'act_boundary': {'start_pattern': r'^BEGIN (?P<id>[A-Z0-9]+) (?P<issuer>[^\n]+)$', 'end_pattern': r'END (?P<id>[A-Z0-9]+)'}}
+        if boundary is not None:
+            entry['definition']['config']['act_boundary'] = boundary
         if date_pattern is not None:
             entry['definition']['config']['document'] = {'edition_date_pattern': date_pattern}
         registry.revise(entry, entry['revision'], 'verified gazette fixture')
@@ -199,6 +201,42 @@ class GazetteAssertions:
             row = db.execute("SELECT payload FROM discovery_records WHERE kind='contest_candidate'").fetchone()
         locator = json.loads(row['payload'])['unit_locator']
         self.assertEqual((locator['start']['page'], locator['end']['page']), (8, 9))
+
+    def test_multiline_heading_checkpoint_resumes_across_batch(self):
+        irrelevant = ['Texto administrativo suficientemente comprido sobre assuntos internos do departamento.']
+        boundary = {'start_pattern': r'^BEGIN (?P<id>[A-Z0-9]+) (?P<issuer>[^\n]+)$',
+                    'heading_start_pattern': r'^BEGIN ', 'end_pattern': r'END (?P<id>[A-Z0-9]+)'}
+        self.prepare([irrelevant] * 7 + [[irrelevant[0], 'BEGIN A1'],
+            ['Instituto Um', 'Concurso publico para provimento de cargos de Analista.', 'END A1']], boundary=boundary)
+        _, state, first = self.run_turn()
+        self.assertEqual(state, 'ready')
+        self.assertEqual(first['act_cursor']['heading']['last_page'], 8)
+        self.assertIsNone(first['act_cursor']['open'])
+        self.assertEqual(self.run_turn()[1], 'complete')
+        with self.repo.connection() as db:
+            row = db.execute("SELECT payload FROM discovery_records WHERE kind='contest_candidate'").fetchone()
+        locator = json.loads(row['payload'])['unit_locator']
+        self.assertEqual((locator['start']['page'], locator['end']['page']), (8, 9))
+
+    def test_pending_heading_with_revoked_validation_cannot_commit(self):
+        boundary = {'start_pattern': r'^BEGIN (?P<id>[A-Z0-9]+) (?P<issuer>[^\n]+)$',
+                    'heading_start_pattern': r'^BEGIN ', 'end_pattern': r'END (?P<id>[A-Z0-9]+)'}
+        padding = ['Texto administrativo suficientemente comprido sobre assuntos internos do departamento.']
+        self.prepare([padding] * 7 + [padding + ['BEGIN A1'],
+            ['Instituto Um', 'Concurso publico para provimento de cargos de Analista.', 'END A1']], boundary=boundary)
+        self.run_turn()
+        with transaction(self.repo) as db:
+            row = db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()
+            payload = json.loads(row['payload'])
+            # A previously selected receipt cannot be used after its policy is removed.
+            payload['act_cursor']['heading']['lines'][0]['evidence']['decision_id'] = 'removed-selection'
+            db.execute('UPDATE gazette_indexing SET payload=? WHERE id=?', (json.dumps(payload), self.index))
+        with self.assertRaisesRegex(RouteChanged, 'policy is no longer required'):
+            self.run_turn()
+        with self.repo.connection() as db:
+            row = db.execute('SELECT payload FROM gazette_indexing WHERE id=?', (self.index,)).fetchone()
+            self.assertEqual(json.loads(row['payload'])['cursor'], 9)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM discovery_records WHERE kind='contest_candidate'").fetchone()[0], 0)
 
     def test_generic_edital_is_retained_as_unresolved_without_false_concurso_admission(self):
         self.prepare([['BEGIN A1 Instituto Um', 'Edital 01/2026 com regras detalhadas de selecao oficial.', 'END A1']])

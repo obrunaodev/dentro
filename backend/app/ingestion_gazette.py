@@ -256,6 +256,10 @@ def _checkpoint_edition(repo, job, payload, batch, acts, validation_runtime=None
         pin_gazette_batch(db,row,current,batch)
         if payload['act_cursor']['open'] is not None:
             require_act_pages(db,payload['document']['sha256'],payload['act_cursor']['open'].get('page_evidence',{}))
+        pending = payload['act_cursor'].get('heading')
+        if pending:
+            require_act_pages(db, payload['document']['sha256'],
+                {str(item['locator']['page']): item['evidence'] for item in pending['lines']})
         retain_native_batch(db, payload['document']['sha256'], batch)
         if validation_runtime is not None and batch['pages']:
             from .page_validation_ingress import handoff_cpu_pages
