@@ -60,10 +60,12 @@ class MultilineActsTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'recipe changed'):
             advance_acts(first['cursor'], [page(2, '2025 - Instituto A')], BOUNDARY, True)
 
-    def test_external_section_boundary_stays_unresolved(self):
+    def test_external_section_boundary_retains_separate_dependency(self):
         result = self.parse([page(1, 'EDITAL 01/2025 - Instituto A\nConcurso publico'), page(2, 'NOVA SECAO\nOutro assunto')])
-        self.assertFalse(result['acts'][0]['boundary_confirmed'])
-        self.assertEqual(result['acts'][0]['reason'], 'external_section_boundary')
+        self.assertTrue(result['acts'][0]['boundary_confirmed'])
+        self.assertEqual(result['acts'][0]['end']['page'],1)
+        self.assertEqual(result['acts'][0]['closing_evidence']['locator']['page'],2)
+        self.assertEqual(result['acts'][0]['reason'], 'section_end')
 
     def test_configured_identity_keeps_year_and_date_context(self):
         self.rule['start_pattern'] = r'^EDITAL (?P<id>\d+) - (?P<issuer>Instituto [AB]), DE (?P<date>\d+ DE SETEMBRO DE (?P<year>\d{4}))$'

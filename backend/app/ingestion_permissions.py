@@ -53,6 +53,11 @@ def _current_grant(db, grant, context):
     linked_act = grant['method'] == 'isolated_act' and 'linked_act' in proof['evidence']
     annex_act = grant['method'] == 'isolated_act' and 'gazette_annex' in proof['evidence']
     if grant['method'] == 'isolated_act' and not linked_act and not annex_act:
+        closing=record.get('unit_locator',{}).get('closing_evidence')
+        if closing is not None:
+            from .ingestion_gazette_validation import require_act_pages
+            require_act_pages(db,record['boundary_evidence']['sha256'],
+                {str(closing['locator']['page']):closing['page_evidence']})
         if record.get('unit_locator') != context.get('unit_locator') or record.get('boundary_evidence', {}).get('confirmed') is not True:
             return False
     elif grant['method'] == 'container':

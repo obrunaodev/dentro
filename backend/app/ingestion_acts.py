@@ -106,9 +106,8 @@ def _heading_line(state, completed, gaps, line, locator, evidence, boundary, sta
     if section and re.fullmatch(section, line.strip() if structural is None else structural):
         _reject_heading(state, completed, gaps, 'incomplete_heading')
         act = state['open']
-        # A boundary on an otherwise unowned page needs a separate dependency contract.
-        # Until then retain uncertainty instead of publishing a stale cross-page proof.
-        confirmed = act is not None and act['end']['page'] == locator['page']
+        # Closing evidence is retained separately from owned content and checked by grants.
+        confirmed = act is not None
         if act is not None:
             act['closing_evidence']={'kind':'section_end','locator':dict(locator),'page_evidence':dict(evidence),
                 'literal':line,'matching_view':line.strip() if structural is None else structural}

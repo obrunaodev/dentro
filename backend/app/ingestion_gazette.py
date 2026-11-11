@@ -421,6 +421,10 @@ def _retain_act(db, index, edition, act, run_id):
     document = edition['document']
     locator = {'resource_key': index['resource_key'], 'raw_revision': index['raw_revision'], 'unit_key': unit,
                'start': act['start'], 'end': act['end']}
+    closing=act.get('closing_evidence')
+    if closing is not None:
+        require_act_pages(db,document['sha256'],{str(closing['locator']['page']):closing['page_evidence']})
+        locator['closing_evidence']=closing
     pages = act.get('page_evidence', {})
     if any(page['stage'] != 'native' or 'decision_id' in page for page in pages.values()):
         locator['page_evidence'] = pages

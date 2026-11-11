@@ -42,6 +42,23 @@ class ValidationReaderTest(unittest.TestCase):
                        (self.digest,1,self.policy,1,self.candidate,decision))
         return decision
 
+    def test_closing_dependency_rejects_removed_or_replaced_selection(self):
+        import hashlib
+        from app.ingestion_gazette_validation import require_act_pages
+        from app.ingestion_routes import RouteChanged
+        decision=self.select()
+        proof={'1':{'stage':'vision','text_sha256':hashlib.sha256(b'An official URL joined to its numeric filename.').hexdigest(),
+                    'candidate_id':self.candidate,'decision_id':decision,'policy_id':self.policy}}
+        with self.repo.connection() as db:
+            require_act_pages(db,self.digest,proof)
+            db.execute('DELETE FROM page_validation_selections WHERE document_sha256=?',(self.digest,))
+            with self.assertRaises(RouteChanged):require_act_pages(db,self.digest,proof)
+            replacement=retain_candidate(db,self.digest,1,'vision',{'page':1,'text':'Changed closing page.'},'extractor','c'*64)
+            rejected=retain_decision(db,replacement,self.policy,[],'rejected','changed',{})
+            db.execute('INSERT INTO page_validation_selections VALUES (?,?,?,?,?,?)',
+                (self.digest,1,self.policy,2,replacement,rejected))
+            with self.assertRaises(RouteChanged):require_act_pages(db,self.digest,proof)
+
     def test_same_decision_through_cache_plan_and_publication(self):
         decision=self.select()
         with patch('app.ingestion_page_cache.native_batch',side_effect=AssertionError('must reuse decision')):
