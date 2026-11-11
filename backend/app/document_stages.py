@@ -120,7 +120,9 @@ def layout_batch(path, start, end):
         raise ExtractionError('Layout engine is unavailable') from error
     if not isinstance(pages, list) or [page.get('page') for page in pages] != list(range(start, end + 1)):
         raise ExtractionError('Layout stage returned invalid page boundaries')
-    return pages
+    from .pdf_signature_text import preserve_signature_text
+    from .layout_literals import restore_cell_literals
+    return preserve_signature_text(path,[restore_cell_literals(page) for page in pages])
 
 
 def ocr_stage(path, number):

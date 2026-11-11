@@ -1,0 +1,368 @@
+{
+  "status": "incomplete",
+  "coverage_complete": false,
+  "source_cutover_allowed": false,
+  "steps": [
+    {
+      "step": "pinned_authority_and_pdf",
+      "digest": "69b8aa8bf22702137bc85f9451b8b0422a1a757f06618d2726dcbbdb01a56936"
+    },
+    {
+      "step": "authority_review_api",
+      "source": "source_e6759238633dc38e57de5fe7"
+    },
+    {
+      "step": "listing_records_retained",
+      "result": "Acknowledged(outcome='idle')",
+      "records": 6
+    },
+    {
+      "step": "normal_qualification_and_listing",
+      "status": "idle",
+      "records": 6,
+      "record_key": "9b5c55c2c3b2b32f71a2a5050300c09beb4566ba598aec9380a4e99c556c285d"
+    },
+    {
+      "step": "normal_acquisition_and_index_request",
+      "index_id": "c6e2b5901e7d4cc63fbe99bb92e4b145040e18cd8f83435b4e734f74313a175d",
+      "digest": "69b8aa8bf22702137bc85f9451b8b0422a1a757f06618d2726dcbbdb01a56936"
+    },
+    {
+      "step": "untrusted_candidates_loaded",
+      "pages": 69
+    },
+    {
+      "step": "validation_progress",
+      "round": 0,
+      "done": 8,
+      "total": 44
+    },
+    {
+      "step": "validation_progress",
+      "round": 0,
+      "done": 16,
+      "total": 44
+    },
+    {
+      "step": "validation_progress",
+      "round": 0,
+      "done": 24,
+      "total": 44
+    },
+    {
+      "step": "validation_progress",
+      "round": 0,
+      "done": 32,
+      "total": 44
+    },
+    {
+      "step": "validation_progress",
+      "round": 0,
+      "done": 40,
+      "total": 44
+    },
+    {
+      "step": "validation_round",
+      "round": 0,
+      "rejected": []
+    },
+    {
+      "step": "trusted_unit_validation_complete",
+      "accepted": 44,
+      "required_accepted": 44,
+      "unresolved_pages": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        63,
+        64,
+        65,
+        66
+      ],
+      "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46"
+    }
+  ],
+  "reader": {
+    "channel_id": "channel:898e059710337db835b626fa2884e98a383d5d59723c34e6be9c5e0ce8aeb4e9",
+    "reader_revision": 2,
+    "state": "enumeration_ready",
+    "fingerprint": "58fa9fdbcc1fd58d5c21df7206c042a0d85d2092d49373971493abe14e4c9c46",
+    "receipt": {
+      "checked_at": 1794418639,
+      "document_extraction_verified": false,
+      "enumeration_verified": true,
+      "errors": [],
+      "historical_coverage_verified": false,
+      "listing_receipt": {
+        "blocked": null,
+        "documents_complete": true,
+        "end_date": "2025-09-09",
+        "failure": null,
+        "historical_coverage_verified": false,
+        "listing_checked_at": "2026-11-11T17:37:19.327605+00:00",
+        "listing_complete": true,
+        "next_cursor": null,
+        "observed_date_bounds": {
+          "from_date": "2025-09-01",
+          "to_date": "2025-09-30"
+        },
+        "pages": [
+          {
+            "archive_key": "source_cc9bfd6dbbaa406ad3b28699/99742114ecc690b775453a1ed751036e9fdb1eb177ff7c1dd2eebbd8b2b012cf",
+            "calendar_evidence": {
+              "days": 30,
+              "month": "2025-09-01",
+              "publication_cells": 22
+            },
+            "encoding_evidence": {
+              "charset": "utf-8",
+              "policy": 2,
+              "sha256": "99742114ecc690b775453a1ed751036e9fdb1eb177ff7c1dd2eebbd8b2b012cf",
+              "source": "utf8_bytes"
+            },
+            "excluded_rows": 0,
+            "exhaustion": "explicit_end",
+            "identity_rows": 22,
+            "next_cursor": null,
+            "observations": 22,
+            "page": 1,
+            "pagination_evidence": {
+              "bounds": {
+                "from_date": "2025-09-01",
+                "to_date": "2025-09-30"
+              },
+              "digests": [
+                "99742114ecc690b775453a1ed751036e9fdb1eb177ff7c1dd2eebbd8b2b012cf"
+              ],
+              "partition": "month:2025-09-01",
+              "rows": 22,
+              "total": null,
+              "urls": [
+                "88ddbb275d7f2732ddd04a80ee973c656a3316689a8b12a3b0b692274d7f9c87"
+              ]
+            },
+            "publisher_count": 22,
+            "publisher_total": null,
+            "raw_rows": 22,
+            "record_keys": [
+              "0237484ec41a6a5736a99608a6baa407a30105caf6375ac67132975da3178e62",
+              "f349d781438a2e52d1f8e5d90137908407eb42d425040c091c13d8a7b6c1fd05",
+              "1a4745f83ac231fa5bb5a5f6d57f351664cb75f05e71bf0547b5f09bcce1a120",
+              "8b0a3b398eb74bef93c685c7f50d34a99310fbda71cc2a18fc8cd19445aac4d1",
+              "be51d7f5e9b3f40476857ba46016cc88b397804c5aab21a2193a7fb9dbb90657",
+              "a80a6eb85a72c2f0607bbfef7d07f362cecd9f45990d5625d2222c541da8b01b",
+              "9b5c55c2c3b2b32f71a2a5050300c09beb4566ba598aec9380a4e99c556c285d",
+              "ddd0d24e14dfe08d07d91ace74d1fbec516ec009f26d13c71261047d7de998e7",
+              "c45475e25264d7e6d28753af3c864ef14ab8628f4bee40120024e1c1253515d6",
+              "68dd39666b7fd48237630aea18a0029c9b8581fffd2b42a47eafcf2a23299915",
+              "1a54b61348c778b4d4eab573a7cffe6f318bd7baeca5bc6aec14a76f384ba356",
+              "85f9e18f591023bc72cb845fe26becff310d74d4d65658b24b924b7b0f707ac2",
+              "3df755e768d9f58ad616c7862b9c615d1a1cf42061deae34e425dd92ca872941",
+              "d18a0fd81ea1154b18fca443b0659a679d2d72c5641ed3eb389544d8d9545fd9",
+              "e4849aa6bb50c42c265def123c1e7b817133218b340d4d0e0c7e7ae73a444a48",
+              "e6e7167ff8e64ae3475fda166d9cc2091c0631b6dfb5c54eb701b1f19828c8a2",
+              "30e0d3b11f3b43dbd3a767353597c632d79a87930cb74414d8744f7b6cab8b4b",
+              "fd8d356fcbf3741c466f63677c5379bc459dffe4522bdf842127f823a20c3bbd",
+              "a1753ec102a769ab63caef5ecb2bb19604a602bc17d093929bb2369efc282e49",
+              "216cef4325e83f25444a73f6aa316aaf9ea659c346ffc564dd716b21bdd9532a",
+              "de53f7d096eb79edf7ac97ab2353bf0eb5c5ba548b194de261c5a28f473e6a2c",
+              "058101466d3e085b2669dcde03c0f3302719bd358ec7530a44fa678554febff8"
+            ],
+            "request_cursor": {
+              "end_date": "2025-09-09",
+              "page": 1,
+              "publication_month": "2025-09-01",
+              "source": "source_cc9bfd6dbbaa406ad3b28699",
+              "start_date": "2025-09-02"
+            },
+            "requested_url": "https://doc.tce.mg.gov.br/Home/BuscaCalendario/",
+            "sha256": "99742114ecc690b775453a1ed751036e9fdb1eb177ff7c1dd2eebbd8b2b012cf",
+            "unresolved_rows": 0,
+            "url": "https://doc.tce.mg.gov.br/Home/BuscaCalendario/"
+          }
+        ],
+        "pages_processed": 1,
+        "requested_window": {
+          "from_date": "2025-09-02",
+          "to_date": "2025-09-09"
+        },
+        "start_date": "2025-09-02"
+      },
+      "listing_url": "https://doc.tce.mg.gov.br/Home/BuscaCalendario/",
+      "pages": [
+        {
+          "archive_key": "source_cc9bfd6dbbaa406ad3b28699/99742114ecc690b775453a1ed751036e9fdb1eb177ff7c1dd2eebbd8b2b012cf",
+          "calendar_evidence": {
+            "days": 30,
+            "month": "2025-09-01",
+            "publication_cells": 22
+          },
+          "encoding_evidence": {
+            "charset": "utf-8",
+            "policy": 2,
+            "sha256": "99742114ecc690b775453a1ed751036e9fdb1eb177ff7c1dd2eebbd8b2b012cf",
+            "source": "utf8_bytes"
+          },
+          "excluded_rows": 0,
+          "exhaustion": "explicit_end",
+          "identity_rows": 22,
+          "next_cursor": null,
+          "observations": 22,
+          "page": 1,
+          "pagination_evidence": {
+            "bounds": {
+              "from_date": "2025-09-01",
+              "to_date": "2025-09-30"
+            },
+            "digests": [
+              "99742114ecc690b775453a1ed751036e9fdb1eb177ff7c1dd2eebbd8b2b012cf"
+            ],
+            "partition": "month:2025-09-01",
+            "rows": 22,
+            "total": null,
+            "urls": [
+              "88ddbb275d7f2732ddd04a80ee973c656a3316689a8b12a3b0b692274d7f9c87"
+            ]
+          },
+          "publisher_count": 22,
+          "publisher_total": null,
+          "raw_rows": 22,
+          "record_keys": [
+            "0237484ec41a6a5736a99608a6baa407a30105caf6375ac67132975da3178e62",
+            "f349d781438a2e52d1f8e5d90137908407eb42d425040c091c13d8a7b6c1fd05",
+            "1a4745f83ac231fa5bb5a5f6d57f351664cb75f05e71bf0547b5f09bcce1a120",
+            "8b0a3b398eb74bef93c685c7f50d34a99310fbda71cc2a18fc8cd19445aac4d1",
+            "be51d7f5e9b3f40476857ba46016cc88b397804c5aab21a2193a7fb9dbb90657",
+            "a80a6eb85a72c2f0607bbfef7d07f362cecd9f45990d5625d2222c541da8b01b",
+            "9b5c55c2c3b2b32f71a2a5050300c09beb4566ba598aec9380a4e99c556c285d",
+            "ddd0d24e14dfe08d07d91ace74d1fbec516ec009f26d13c71261047d7de998e7",
+            "c45475e25264d7e6d28753af3c864ef14ab8628f4bee40120024e1c1253515d6",
+            "68dd39666b7fd48237630aea18a0029c9b8581fffd2b42a47eafcf2a23299915",
+            "1a54b61348c778b4d4eab573a7cffe6f318bd7baeca5bc6aec14a76f384ba356",
+            "85f9e18f591023bc72cb845fe26becff310d74d4d65658b24b924b7b0f707ac2",
+            "3df755e768d9f58ad616c7862b9c615d1a1cf42061deae34e425dd92ca872941",
+            "d18a0fd81ea1154b18fca443b0659a679d2d72c5641ed3eb389544d8d9545fd9",
+            "e4849aa6bb50c42c265def123c1e7b817133218b340d4d0e0c7e7ae73a444a48",
+            "e6e7167ff8e64ae3475fda166d9cc2091c0631b6dfb5c54eb701b1f19828c8a2",
+            "30e0d3b11f3b43dbd3a767353597c632d79a87930cb74414d8744f7b6cab8b4b",
+            "fd8d356fcbf3741c466f63677c5379bc459dffe4522bdf842127f823a20c3bbd",
+            "a1753ec102a769ab63caef5ecb2bb19604a602bc17d093929bb2369efc282e49",
+            "216cef4325e83f25444a73f6aa316aaf9ea659c346ffc564dd716b21bdd9532a",
+            "de53f7d096eb79edf7ac97ab2353bf0eb5c5ba548b194de261c5a28f473e6a2c",
+            "058101466d3e085b2669dcde03c0f3302719bd358ec7530a44fa678554febff8"
+          ],
+          "request_cursor": {
+            "end_date": "2025-09-09",
+            "page": 1,
+            "publication_month": "2025-09-01",
+            "source": "source_cc9bfd6dbbaa406ad3b28699",
+            "start_date": "2025-09-02"
+          },
+          "requested_url": "https://doc.tce.mg.gov.br/Home/BuscaCalendario/",
+          "sha256": "99742114ecc690b775453a1ed751036e9fdb1eb177ff7c1dd2eebbd8b2b012cf",
+          "unresolved_rows": 0,
+          "url": "https://doc.tce.mg.gov.br/Home/BuscaCalendario/"
+        }
+      ],
+      "reason": "typed_listing_verified",
+      "samples": [],
+      "status": "sample_validated",
+      "validator_version": 12
+    }
+  },
+  "validation": {
+    "accepted": 44,
+    "unresolved_pages": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      63,
+      64,
+      65,
+      66
+    ],
+    "required_unit_pages": [
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      67,
+      68,
+      69
+    ]
+  },
+  "stop_reason": "Replay stopped after trusted unit validation; latest PostgreSQL indexing cursor is 17. Final exception was not retained by the disposable test runner."
+}
