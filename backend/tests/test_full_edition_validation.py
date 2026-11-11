@@ -1,0 +1,26 @@
+"""Exercise the original edition with CPU-first candidates and explicit unresolved evidence."""
+import os
+from unittest.mock import patch
+import test_official_source_qualification as sample
+from official_source_qualification import OfficialQualificationReplay
+
+
+class FullEditionReplay(OfficialQualificationReplay):
+    def load_candidates(self):
+        super().load_candidates()
+        for values in self.candidates.values():
+            values.sort(key=lambda item:('native','layout','ocr','vision').index(item[0]))
+
+    def index_and_admit(self):
+        super().index_and_admit()
+        expected=self.manifest['ownership_evidence']['annex']['reference_page']
+        assert self.parent['end']['page']==expected,'Opening act crossed its proven section boundary'
+
+    def validate_pages(self):
+        return super().validate_pages(range(1,self.manifest['edition']['physical_pages']+1),allow_unresolved=True)
+
+
+class FullEditionValidationTest(sample.OfficialQualificationTest):
+    def test_original_source_uses_normal_workflow(self):
+        with patch.object(sample,'OfficialQualificationReplay',FullEditionReplay):
+            super().test_original_source_uses_normal_workflow()

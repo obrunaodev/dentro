@@ -209,7 +209,7 @@ class OfficialQualificationReplay:
                 retain_page_batch(db,self.edition['document']['sha256'],'native',{'total_pages':self.manifest['edition']['physical_pages'],'pages':pages})
         self.step('untrusted_candidates_loaded',pages=len(data))
 
-    def validate_pages(self):
+    def validate_pages(self, required_pages=None, allow_unresolved=False):
         from app.page_validation_ingress import prepare_cpu_validation,require_cpu_policy
         from app.page_validation_store import retain_candidate,resolve_page
         from app.page_validation_jobs import enqueue_validation
@@ -218,6 +218,7 @@ class OfficialQualificationReplay:
         with transaction(self.repo) as db:self.policy=require_cpu_policy(db,digest,runtime)
         required=set(range(self.manifest['ownership_evidence']['opening']['physical_page'],self.manifest['ownership_evidence']['annex']['reference_page']+1))
         required.update(range(self.manifest['ownership_evidence']['annex']['target_page'],self.manifest['ownership_evidence']['annex']['end_page']+1))
+        if required_pages is not None:required=set(required_pages)
         pending=sorted(required)
         for round_number in range(4):
             if not pending:break
@@ -258,7 +259,11 @@ class OfficialQualificationReplay:
                 pending=[]
                 break
             pending=[number for number in rejected if number in required and len(self.candidates[number])>round_number+1]
-            if not pending:raise AssertionError('Required unit candidates exhausted: '+str(sorted(required.intersection(unresolved))))
+            if not pending:
+                if allow_unresolved:
+                    self.step('explicit_unresolved_pages',pages=sorted(required.intersection(unresolved)))
+                    return
+                raise AssertionError('Required unit candidates exhausted: '+str(sorted(required.intersection(unresolved))))
         assert not pending,pending
         self.step('trusted_unit_validation_complete',accepted=self.receipt['validation']['accepted'],required_accepted=len(required),unresolved_pages=self.receipt['validation']['unresolved_pages'],policy_id=self.policy)
 
