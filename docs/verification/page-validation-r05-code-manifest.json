@@ -1,0 +1,58 @@
+{
+  "phase": "R05",
+  "production_base_commit": "5a22df51585314dc9a13a09d2f235f3e59ffb8bb",
+  "production_code_unchanged": true,
+  "verification_overrides": {
+    "backend/tests/backend_verification_receipt.py": "cc029eedb782cf50719c8f7d470e4264ece94d1c50a92af8ba91e6f30cbabc4d",
+    "backend/tests/test_backend_verification_receipt.py": "a0cf5b58e0eb754ff4472b1bf7114f92184239a2a9a89925e7b40b8194cf8064",
+    "backend/tests/test_full_edition_validation.py": "4d13e9069689d594479ed7efcc7ebe5901be795b082b2dd19dd96d077de2fcfa"
+  },
+  "cpu_image_id": "sha256:5d403422ca9aa52026eb2777d8ae5a1eb5a549cdfb6ecf59a5ab83fbb6c88550",
+  "source_recipe_sha256": "06718c2fdc13d8cffd9904740095ef0a9aaa0c406efcb1c54c81e9e36f9b4dcf",
+  "source_capture_manifest_sha256": "f3f8a85de634fd38c25dec0ea3738edfc7239c831b93d2a783ed595e02bae400",
+  "ownership_oracle_sha256": "d4165e2b9b5c01ac1181aefe6ec67e64be7ee7cd9a8e0954d167ac519cc51dbf",
+  "pdf_sha256": "69b8aa8bf22702137bc85f9451b8b0422a1a757f06618d2726dcbbdb01a56936",
+  "retained_cache_sha256": "49a4b682b942e65062b362c4cb275cb3e29ad41d7e67622bc88ef2419eec43c8",
+  "page22_request_sha256": "1f2032cc14174987ffc54a6efede591465350cb84d95853365f420ba9668f02c",
+  "page65_response_sha256": "780c67161152db25601d9f9735eb25b0740bce2f3f12fb41051a68fbf17c16a3",
+  "modules": [
+    "test_backend_verification_receipt",
+    "test_ownership_acceptance",
+    "test_structural_lines",
+    "test_ingestion_multiline_acts",
+    "test_pdf_annex_relationship",
+    "test_page_validation_official_recipe",
+    "test_ingestion_annex_inventory",
+    "test_ingestion_units",
+    "test_ingestion_validated_pages",
+    "test_page_validation_delivery",
+    "test_ingestion_validation_consumers",
+    "test_ingestion_gazette_replay",
+    "test_ingestion_replay_guard",
+    "test_ingestion_gazette",
+    "test_ingestion_workspace_text",
+    "test_page_validation_jobs",
+    "test_full_edition_validation"
+  ],
+  "runs": [
+    {
+      "tests": 339,
+      "seconds": 667.384,
+      "failures": 0,
+      "errors": 0,
+      "skips": 1,
+      "skipped_case": "test_page_validation_jobs.ValidationPostgresCommitTest.test_original_page22_ocr_commits_via_restricted_validator"
+    },
+    {
+      "tests": 1,
+      "seconds": 8.511,
+      "failures": 0,
+      "errors": 0,
+      "skips": 0,
+      "case": "test_page_validation_jobs.ValidationPostgresCommitTest.test_original_page22_ocr_commits_via_restricted_validator"
+    }
+  ],
+  "required_checks_not_executed": [],
+  "distinct_checks_passed": 339,
+  "scope": "local integrated backend; no production activation"
+}

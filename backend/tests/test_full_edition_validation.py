@@ -24,7 +24,20 @@ class FullEditionReplay(OfficialQualificationReplay):
         verify_stale_closing(self)
 
     def validate_pages(self):
-        return super().validate_pages(range(1,self.manifest['edition']['physical_pages']+1),allow_unresolved=True)
+        super().validate_pages(range(1,self.manifest['edition']['physical_pages']+1),allow_unresolved=True)
+        from backend_verification_receipt import inspect_backend_decisions
+        self.receipt['backend_decisions']=inspect_backend_decisions(self)
+        assert 65 in {proof['page'] for proof in self.receipt['backend_decisions']['positional_proofs']}
+        self.step('backend_decision_ledger_verified',pages=len(self.receipt['backend_decisions']['pages']),
+                  outcomes=self.receipt['backend_decisions']['outcomes'],positional_pages=[p['page'] for p in self.receipt['backend_decisions']['positional_proofs']])
+
+    def run(self):
+        result=super().run()
+        from backend_verification_receipt import inspect_backend_decisions
+        assert result['backend_decisions']==inspect_backend_decisions(self),'Final decisions changed after consultation checks'
+        result['integrated_backend_verified']=True
+        self.step('integrated_backend_gate_passed')
+        return result
 
 
 class FullEditionValidationTest(sample.OfficialQualificationTest):
