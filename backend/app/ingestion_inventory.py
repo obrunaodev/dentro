@@ -54,7 +54,8 @@ def retain_record_inventory(db, repo, context, workspace):
     grant = _retain_grant(db, context, workspace, resource, unit_key, method, evidence, url)
     _retain_inventory_item(db, workspace, record, resource, unit_key, url, grant)
     _schedule_owned_work(db, repo, context, workspace, resource, unit_key, grant, evidence, method, url)
-    return [grant]
+    from .ingestion_annex_inventory import retain_annex_inventory
+    return [grant] + retain_annex_inventory(db, repo, context, workspace)
 
 
 def _retain_grant(db, context, workspace, resource, unit, method, evidence, url):

@@ -168,22 +168,24 @@ class ActOwnershipReleaseGateTest(unittest.TestCase):
         self.assertEqual(valid[0]['native_id'],'01/2025')
         self.assertNotIn('Auditoria',valid[0]['excerpt'])
 
-    @unittest.expectedFailure
     def test_gate_detached_annex_must_not_belong_to_an_intervening_act(self):
         result=advance_acts({'open':None},[
             page(1,'EDITAL 01/2025 - Instituto A\nConcurso publico para cargos.\nVer Anexo: Cronograma do Edital 01/2025'),
             page(2,'JORNAL OFICIAL\nPORTARIA 04/2025 - Orgao B\nProcesso administrativo sem relacao com o concurso.'),
             page(3,'JORNAL OFICIAL\nAnexo: Cronograma do Edital 01/2025\nInscricoes e datas de prova.')],BOUNDARY,at_end=True)
-        self.assertEqual(len(result['acts']),2)
+        self.assertEqual(len(result['acts']),3)
+        annex=next(act for act in result['acts'] if act.get('is_annex'))
+        self.assertFalse(annex['boundary_confirmed'])
+        self.assertNotIn('annex_relationship',annex)
         unrelated=next(act for act in result['acts'] if act['native_id']=='04/2025')
         self.assertNotIn('Cronograma do Edital 01/2025',unrelated['excerpt'])
 
-    @unittest.expectedFailure
     def test_gate_annex_for_another_notice_must_remain_unowned(self):
         result=advance_acts({'open':None},[page(1,
             'EDITAL 01/2025 - Instituto A\nConcurso publico para cargos.\n'
             'Anexo: Cronograma do Edital 02/2025\nDatas pertencentes a outro edital.')],BOUNDARY,at_end=True)
-        self.assertEqual(len(result['acts']),1)
+        self.assertEqual(len(result['acts']),2)
+        self.assertFalse(result['acts'][1]['boundary_confirmed'])
         self.assertEqual(result['acts'][0]['native_id'],'01/2025')
         self.assertNotIn('Cronograma do Edital 02/2025',result['acts'][0]['excerpt'])
 
@@ -224,6 +226,13 @@ class OriginalPublisherEvidenceTest(unittest.TestCase):
                     'rect':[float(x) for x in value['/Rect']],'destination':[str(x) for x in dest[1:]]})
         self.assertEqual(links,self.manifest['ownership_evidence']['annex']['pdf_internal_links'])
         self.assertEqual({link['target_page'] for link in links},{67})
+        from app.pdf_internal_links import internal_links
+        receipts=internal_links(str(self.root/'edition.pdf'),self.manifest['edition']['sha256'],[62])
+        self.assertEqual(len(receipts),2)
+        self.assertTrue(all(item['state']=='internal' and item['source_occurrences']==1 for item in receipts))
+        self.assertEqual({item['target_page'] for item in receipts},{67})
+        self.assertTrue(all(item['target_literal']==self.manifest['ownership_evidence']['annex']['target_literal'] for item in receipts))
+        self.assertIn('CRONOGRAMA PREVISTO',' '.join(reader.pages[66].extract_text().split()))
         reference=' '.join(reader.pages[61].extract_text().split())
         label=' '.join(self.manifest['ownership_evidence']['annex']['reference_literal'].split())
         self.assertIn(label,reference)

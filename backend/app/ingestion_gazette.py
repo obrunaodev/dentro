@@ -241,8 +241,11 @@ def advance_edition(repo, job, native_reader=None):
                                     1 if preview else policy['native_pages'], 30 if preview else policy['batch_seconds'], reader=native_reader)
     except (OSError, ExtractionError) as error:
         return _fail_edition(repo, job, type(error).__name__)
+    from .ingestion_annex_index import attach_internal_links, resolve_batch_annexes
+    attach_internal_links(payload['document'], batch['pages'], payload['definition']['config'].get('act_boundary', {}))
     acts = advance_acts(payload['act_cursor'], batch['pages'], payload['definition']['config'].get('act_boundary', {}),
                         at_end=batch['next_page'] is None)
+    acts['acts'] = resolve_batch_annexes(repo, row, payload, acts['acts'])
     return _checkpoint_edition(repo, job, payload, batch, acts, validation_runtime)
 
 
@@ -314,6 +317,8 @@ def _lock_act_records(db, index, edition, acts):
     keys = []
     for act in acts:
         unit = act.get('unit_key') or 'unresolved:' + identity({'start': act['start'], 'index': index['id']})
+        if act.get('annex_relationship'):
+            keys.append(identity({'resource':index['resource_key'], 'unit':act['annex_relationship']['parent_unit_key']}))
         alternatives = (unit, 'conflict:' + identity({'unit': unit, 'start': act['start']}))
         keys.extend(identity({'resource': index['resource_key'], 'unit': candidate}) for candidate in alternatives)
     lock_record_keys(db, edition['source_id'], keys)
@@ -368,6 +373,11 @@ def _derived_run(db, index, edition, batch):
 
 def _retain_act(db, index, edition, act, run_id):
     act = {**act, 'index_generation': edition['generation']}
+    if act.get('is_annex') and act['boundary_confirmed']:
+        from .ingestion_annex_index import annex_parent_current
+        parent_key = annex_parent_current(db, index, edition, {key:value for key,value in act.items() if key != 'index_generation'})
+    else:
+        parent_key = None
     unit = act.get('unit_key') or 'unresolved:' + identity({'start': act['start'], 'index': index['id']})
     old = db.execute('SELECT state,payload FROM gazette_index_acts WHERE index_id=? AND unit_key=?', (index['id'], unit)).fetchone()
     previous = json.loads(old['payload']) if old is not None else None
@@ -386,6 +396,13 @@ def _retain_act(db, index, edition, act, run_id):
     db.execute('''INSERT INTO gazette_index_acts VALUES (?,?,?,?) ON CONFLICT(index_id,unit_key)
         DO UPDATE SET state=excluded.state,payload=excluded.payload''',
         (index['id'], unit, 'confirmed' if act['boundary_confirmed'] else 'unresolved', encode(act)))
+    if act.get('is_annex'):
+        if parent_key is not None:
+            parent = db.execute('SELECT revision FROM discovery_records WHERE source_id=? AND record_key=?', (edition['source_id'], parent_key)).fetchone()
+            if parent is not None:
+                db.execute("UPDATE discovery_records SET outcome='enumerated' WHERE source_id=? AND record_key=? AND outcome='admitted'", (edition['source_id'], parent_key))
+                return {'record_key':parent_key, 'revision':parent['revision']}
+        return
     if not act['has_concurso'] and act.get('candidate_evidence') is None:
         return
     document = edition['document']

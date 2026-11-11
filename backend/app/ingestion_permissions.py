@@ -51,7 +51,8 @@ def _current_grant(db, grant, context):
     if grant['method'] != context['ownership']:
         return False
     linked_act = grant['method'] == 'isolated_act' and 'linked_act' in proof['evidence']
-    if grant['method'] == 'isolated_act' and not linked_act:
+    annex_act = grant['method'] == 'isolated_act' and 'gazette_annex' in proof['evidence']
+    if grant['method'] == 'isolated_act' and not linked_act and not annex_act:
         if record.get('unit_locator') != context.get('unit_locator') or record.get('boundary_evidence', {}).get('confirmed') is not True:
             return False
     elif grant['method'] == 'container':
@@ -91,6 +92,10 @@ def _current_grant(db, grant, context):
             if not auxiliary_grant_current(db, grant, proof, checked):
                 return False
         except (RouteChanged, ValueError):
+            return False
+    if annex_act:
+        from .ingestion_annex_inventory import annex_permission_current
+        if not annex_permission_current(db, grant, proof, checked, context.get('unit_locator')):
             return False
     if linked_act:
         from .ingestion_linked_act_grant import linked_act_permission_current
@@ -153,7 +158,7 @@ def require_fetch_permission(db, context, resource_key, url):
     if workspace is None or document_work_scope(db, json.loads(workspace['payload']), url, grant['unit_key']) == 'none':
         raise RouteChanged('Closed or excluded concurso does not authorize this document acquisition')
     evidence = json.loads(grant['payload'])['evidence']
-    unit = evidence.get('unit_locator') if 'linked_act' in evidence else context['record'].get('unit_locator')
+    unit = evidence.get('unit_locator') if 'linked_act' in evidence or 'gazette_annex' in evidence else context['record'].get('unit_locator')
     if not _current_grant(db, grant, {'ownership': grant['method'], **(
             {'unit_locator': unit} if grant['method'] == 'isolated_act' else {})}):
         raise RouteChanged('The exact file relationship is no longer supported by official evidence')

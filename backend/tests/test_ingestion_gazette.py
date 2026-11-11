@@ -52,7 +52,7 @@ def edition_pdf(pages):
 
 
 class GazetteAssertions:
-    def prepare(self, pages, date='2026-11-04', date_pattern=None, boundary=None):
+    def prepare(self, pages, date='2026-11-04', date_pattern=None, boundary=None, pdf_transform=None):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         environment = patch.dict('os.environ', {'DENTRO_SOURCE_ARCHIVE': folder.name + '/archive'})
@@ -88,6 +88,8 @@ class GazetteAssertions:
         with transaction(self.repo) as db:
             retain_record(db, self.source, self.record)
         body = edition_pdf(pages)
+        if pdf_transform is not None:
+            body = pdf_transform(body)
         digest = hashlib.sha256(body).hexdigest()
         key = archive_response('gazette_fixture', body, digest)
         resource = register_resource(self.repo, self.source, self.record['url'])

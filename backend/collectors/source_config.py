@@ -63,7 +63,7 @@ def _safe_boundary_pattern(pattern):
 
 
 def _act_boundary_mapping(boundary):
-    if set(boundary) - {'start_pattern', 'end_pattern', 'ignore_pattern', 'issuer_pattern', 'heading_start_pattern', 'heading_max_lines', 'section_end_pattern', 'identity_template'}:
+    if set(boundary) - {'start_pattern', 'end_pattern', 'ignore_pattern', 'issuer_pattern', 'heading_start_pattern', 'heading_max_lines', 'section_end_pattern', 'identity_template', 'annex_start_pattern'}:
         raise ValueError('Invalid act boundary configuration')
     for key, pattern in boundary.items():
         if key not in ('heading_max_lines', 'identity_template'):

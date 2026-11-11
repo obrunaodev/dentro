@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "phase": "V10-B4",
+  "prior_recipe": "page-validation-v10-b3-reader.json",
+  "prior_recipe_sha256": "43930dea228baf59f08edf4046236ee7aa2682cb96b184a709dd106cd4179049",
+  "act_boundary": {
+    "heading_start_pattern": "^TRIBUNAL DE CONTAS DO ESTADO DE$",
+    "heading_max_lines": 8,
+    "start_pattern": "^(?P<issuer>TRIBUNAL DE CONTAS DO ESTADO DE MINAS GERAIS \\(TCE/MG\\)) CONCURSO PÚBLICO PARA O PROVIMENTO DE VAGAS EM CARGOS DE NÍVEL SUPERIOR EDITAL Nº(?P<id>\\d+)- TCE/MG, DE (?P<date>\\d+ DE [A-ZÇ]+ DE (?P<year>\\d{4}))$",
+    "identity_template": "{id}/{year}",
+    "section_end_pattern": "^Secretaria-Geral da Presidência$",
+    "annex_start_pattern": "^Anexo:\\s*(?P<label>.+)$"
+  },
+  "reader_ready": false,
+  "source_cutover_allowed": false,
+  "counts_as_covered": false,
+  "supported_internal_destination": "direct XYZ only; no action dictionary",
+  "quality_gate": "Original page 22 remains rejected by current numeric validation. No source activation."
+}

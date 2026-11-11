@@ -46,13 +46,44 @@ def advance_acts(cursor, pages, boundary, at_end=False):
             if ignored is not None and ignored.search(line):
                 continue
             locator = {'page': page['page'], 'line': number, 'text_sha256': page_hash}
+            if _annex_line(state, completed, gaps, line, locator, evidence, boundary, end):
+                continue
             if _heading_line(state, completed, gaps, line, locator, evidence, boundary, start, end):
                 continue
             _consume_line(state, completed, gaps, line, locator, start, end, issuer, evidence)
+        _retain_annex_references(completed + ([state['open']] if state['open'] is not None else []), page)
     if at_end:
         _reject_heading(state, completed, gaps, 'incomplete_heading')
         _close_act(state, completed, end is None, 'edition_end' if end is None else 'missing_end_marker')
     return {'cursor': state, 'acts': completed, 'gaps': gaps}
+
+
+def _retain_annex_references(acts, page):
+    for act in acts:
+        if any(ref['start']['page'] == page['page'] for ref in act.get('annex_references', [])):
+            links = page.get('_pdf_internal_links', [])
+            if len(links) > 32 or sum(len(items) for items in act.get('pdf_links', {}).values()) + len(links) > 128:
+                act['annex_reference_overflow'] = True
+            else:
+                act.setdefault('pdf_links', {})[str(page['page'])] = links
+            for ref in act['annex_references']:
+                if ref['start']['page'] == page['page']:
+                    label = normalized(' '.join(re.sub(r'^\s*Ver Anexo:\s*', '', ref['text'], flags=re.I).split()))
+                    ref['page_occurrences'] = normalized(' '.join(page['text'].split())).count(label)
+
+
+def _annex_line(state, completed, gaps, line, locator, evidence, boundary, end):
+    pattern = boundary.get('annex_start_pattern', r'^Anexo:\s*(?P<label>.*\b(?:Edital|Concurso)\b.*)$')
+    match = re.fullmatch(pattern, line.strip())
+    if match is None:
+        return False
+    _reject_heading(state, completed, gaps, 'incomplete_heading')
+    _close_act(state, completed, end is None, 'next_annex' if end is None else 'missing_end_marker')
+    act = _start_act(match, line, locator)
+    act.update(is_annex=True, annex_label=line.strip(), page_evidence={str(locator['page']): evidence})
+    _append_line(act, line, locator)
+    state['open'] = act
+    return True
 
 
 def _reject_heading(state, completed, gaps, reason):
@@ -159,6 +190,16 @@ def _start_act(match, line, locator):
 
 def _append_line(act, line, locator):
     act['end'] = locator
+    if re.match(r'^\s*Ver Anexo:', line, re.I):
+        references = act.setdefault('annex_references', [])
+        if len(references) < 32:
+            references.append({'start': locator, 'end': locator, 'text': line[:1000]})
+        else:
+            act['annex_reference_overflow'] = True
+    elif act.get('annex_references') and re.fullmatch(r'\s*\d+\s*/\s*\d{4}\s*', line):
+        ref = act['annex_references'][-1]
+        if ref['end']['page'] == locator['page'] and ref['end']['line'] + 1 == locator['line']:
+            ref.update(end=locator, text=ref['text'] + ' ' + line)
     act['excerpt'] = (act['excerpt'] + '\n' + line)[:6000].strip()
     text = normalized(act['tail'] + ' ' + line)
     act['has_concurso'] |= re.search(r'\bconcurso(?:s)?\b', text) is not None
@@ -180,6 +221,8 @@ def _close_act(state, completed, confirmed, reason):
     if conflict:
         act['issuer'] = None
         reason = 'conflicting_issuer'
+    if act.get('is_annex'):
+        act['annex_boundary_confirmed'] = confirmed and not conflict
     act.update(boundary_confirmed=confirmed and not conflict and bool(act['issuer']) and bool(act['native_id']), reason=reason)
     act['unit_key'] = 'act:' + identity({'issuer': act['issuer'], 'native_id': act['native_id']}) if act['issuer'] and act['native_id'] else None
     completed.append(act)
