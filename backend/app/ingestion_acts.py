@@ -5,6 +5,7 @@ import hashlib
 
 from collectors.banks import normalized
 from .ingestion_storage import identity
+from .structural_lines import heading_views
 
 
 def advance_acts(cursor, pages, boundary, at_end=False):
@@ -42,13 +43,14 @@ def advance_acts(cursor, pages, boundary, at_end=False):
             evidence.update({key:page['validation'][key] for key in ('candidate_id','decision_id','policy_id')})
         if state['open'] is not None:
             state['open'].setdefault('page_evidence', {})[str(page['page'])] = evidence
+        structural=heading_views(page)
         for number, line in enumerate(page['text'].splitlines(), 1):
             if ignored is not None and ignored.search(line):
                 continue
             locator = {'page': page['page'], 'line': number, 'text_sha256': page_hash}
             if _annex_line(state, completed, gaps, line, locator, evidence, boundary, end):
                 continue
-            if _heading_line(state, completed, gaps, line, locator, evidence, boundary, start, end):
+            if _heading_line(state, completed, gaps, line, locator, evidence, boundary, start, end, structural.get(number)):
                 continue
             _consume_line(state, completed, gaps, line, locator, start, end, issuer, evidence)
         _retain_annex_references(completed + ([state['open']] if state['open'] is not None else []), page)
@@ -99,9 +101,9 @@ def _reject_heading(state, completed, gaps, reason):
     gaps.append({**first, 'reason': reason})
 
 
-def _heading_line(state, completed, gaps, line, locator, evidence, boundary, start, end):
+def _heading_line(state, completed, gaps, line, locator, evidence, boundary, start, end, structural=None):
     section = boundary.get('section_end_pattern')
-    if section and re.fullmatch(section, line.strip()):
+    if section and re.fullmatch(section, line.strip() if structural is None else structural):
         _reject_heading(state, completed, gaps, 'incomplete_heading')
         act = state['open']
         # A boundary on an otherwise unowned page needs a separate dependency contract.
