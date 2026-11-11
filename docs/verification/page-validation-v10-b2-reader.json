@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "phase": "V10-B2",
+  "prior_recipe": "page-validation-v10-b1-reader.json",
+  "prior_recipe_sha256": "ded097aeb20189f9ba3e25c1305d109a52bd74a13f5bd57077f6383b48a990b8",
+  "config": {
+    "date_partition": "month",
+    "request": {
+      "method": "POST",
+      "url": "https://doc.tce.mg.gov.br/Home/BuscaCalendario/",
+      "body": {
+        "mes": "{publication_month_number}",
+        "ano": "{publication_year}"
+      }
+    },
+    "include_root": false,
+    "listing_class": "tabela_calendario",
+    "record_reader": {
+      "record": {
+        "tag": "td",
+        "class": "diario_unico"
+      },
+      "link": {
+        "tag": "a"
+      },
+      "fields": {
+        "title": {
+          "tag": "a"
+        }
+      },
+      "kind": "publication",
+      "literal_link": {
+        "attribute": "onclick",
+        "function": "AbreDiario",
+        "date_pattern": "/(?P<year>[0-9]{4})_(?P<month>[0-9]{2})_(?P<day>[0-9]{2})_"
+      }
+    },
+    "month_calendar": {
+      "day_selector": {
+        "tag": "td"
+      },
+      "month_pattern": "\\$\\('#cbxMes'\\)\\.val\\((?P<month>[0-9]{1,2})\\);",
+      "year_pattern": "\\$\\('#cbxAno'\\)\\.val\\((?P<year>[0-9]{4})\\);"
+    }
+  },
+  "reader_ready": false,
+  "counts_as_covered": false,
+  "source_cutover_allowed": false,
+  "templated_post_capture": {
+    "url": "https://doc.tce.mg.gov.br/Home/BuscaCalendario/",
+    "body": {
+      "mes": "9",
+      "ano": "2025"
+    },
+    "sha256": "99742114ecc690b775453a1ed751036e9fdb1eb177ff7c1dd2eebbd8b2b012cf",
+    "bytes": 8413
+  },
+  "remaining_gates": [
+    "multiline_act_identity",
+    "pdf_destination_annex_ownership"
+  ]
+}

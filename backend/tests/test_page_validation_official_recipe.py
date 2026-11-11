@@ -86,11 +86,41 @@ class OfficialCalendarEvidenceTest(unittest.TestCase):
         self.assertEqual(metadata['exhaustion'],'unknown')
         self.assertTrue(all(record['published_at'] for record in records))
 
-    def test_month_partition_is_explicitly_unsupported(self):
+    def test_month_partition_requires_a_dynamic_bounded_request(self):
         source=json.loads(json.dumps(self.manifest['candidate_source']))
         source['config']['date_partition']='month'
-        with self.assertRaisesRegex(ValueError,'Unsupported date partition'):
+        with self.assertRaisesRegex(ValueError,'bind the current month and year'):
             validate_source(source)
+
+    def test_official_month_is_fetched_once_and_advances_only_after_calendar_proof(self):
+        from unittest.mock import patch
+        from collectors.sources import collect
+        from collectors.registry import register_targets
+        import tempfile
+        recipe=json.loads(MANIFEST.with_name('page-validation-v10-b2-reader.json').read_text())
+        prior=MANIFEST.with_name(recipe['prior_recipe'])
+        self.assertEqual(hashlib.sha256(prior.read_bytes()).hexdigest(),recipe['prior_recipe_sha256'])
+        source=json.loads(json.dumps(self.manifest['candidate_source']))
+        source['enabled']=True
+        source['config']=recipe['config']
+        source=validate_source(source)
+        register_targets([source])
+        cursor={'source':source['id'],'start_date':'2025-09-09','end_date':'2025-10-10','page':1}
+        with tempfile.TemporaryDirectory() as directory,patch.dict(os.environ,{'DENTRO_SOURCE_ARCHIVE':directory,'DENTRO_DOWNLOAD_RESERVE_BYTES':'0'}), \
+                patch('collectors.sources.fetch',return_value=self.body) as fetch:
+            result=collect(source['id'],search_cursor=cursor,page_limit=1,document_limit=0,inventory_only=True)
+        self.assertEqual(fetch.call_count,1)
+        self.assertEqual(json.loads(fetch.call_args.kwargs['data']),recipe['templated_post_capture']['body'])
+        self.assertIsNone(result['search_batch']['failure'],result)
+        self.assertEqual(result['search_batch']['next_cursor']['publication_month'],'2025-10-01')
+        self.assertEqual(result['search_batch']['pages'][0]['publisher_count'],22)
+        self.assertEqual(len(result['search_batch']['pages'][0]['record_keys']),22)
+        self.assertTrue(all('2025-09-09'<=item['published_at']<='2025-09-30' for item in result['observations']))
+        self.assertEqual(len(result['observations']),16)
+        self.assertEqual(result['search_batch']['pages'][0]['exhaustion'],'explicit_end')
+        self.assertEqual(result['search_batch']['pages'][0]['calendar_evidence'],{'month':'2025-09-01','days':30,'publication_cells':22})
+        self.assertFalse(result['search_batch']['listing_complete'])
+        self.assertFalse(recipe['reader_ready'])
 
     def test_gate_calendar_reader_must_recover_each_literal_pdf_url(self):
         recipe=json.loads(MANIFEST.with_name('page-validation-v10-b1-reader.json').read_text())

@@ -92,6 +92,30 @@ def _document_mapping(config):
             raise ValueError('Edition date pattern requires a literal date capture')
 
 
+def _monthly_request(config):
+    from string import Formatter
+    request=config.get('request',{})
+    pending=[request.get('url',''),request.get('query',{})]
+    if request.get('method','GET')=='POST':
+        pending.append(request.get('body',{}))
+    fields=set()
+    while pending:
+        value=pending.pop()
+        if isinstance(value,dict):
+            pending.extend(value.values())
+        elif isinstance(value,list):
+            pending.extend(value)
+        elif isinstance(value,str):
+            for _,name,spec,conversion in Formatter().parse(value):
+                if name is not None and not spec and conversion is None:
+                    fields.add(name)
+    combined={'publication_month','partition_from_date','partition_to_date','from_date','to_date'}
+    combined|={name+suffix for name in tuple(combined) for suffix in ('_br','_dmy')}
+    separate='publication_year' in fields and bool(fields & {'publication_month_number','publication_month_padded'})
+    if not fields & combined and not separate:
+        raise ValueError('Monthly requests must bind the current month and year')
+
+
 def _listing_mapping(config):
     if config.get('search_mode', 'combined') not in ('combined', 'each'):
         raise ValueError('Invalid search mode')
@@ -100,7 +124,7 @@ def _listing_mapping(config):
     if 'listing_class' in config and (not isinstance(config['listing_class'], str)
             or not 1 <= len(config['listing_class']) <= 160 or any(char.isspace() for char in config['listing_class'])):
         raise ValueError('Listing class must name one HTML class')
-    if config.get('date_partition') not in (None, 'day'):
+    if config.get('date_partition') not in (None, 'day', 'month'):
         raise ValueError('Unsupported date partition')
     if 'public_session' in config:
         from .banks import public_url
@@ -151,10 +175,15 @@ def validate_config(adapter, config):
                'document', 'act_boundary', 'next_label', 'search_joiner', 'backfill', 'children_path',
                'search_mode', 'publication_links', 'date_partition', 'template_fields', 'public_session',
                'publication_markers', 'listing_tag', 'listing_class', 'form', 'record_reader',
-               'namespace_query', 'acquisition_terms', 'record_mapping', 'authority_directory', 'directory_detail_reader'}
+               'namespace_query', 'acquisition_terms', 'record_mapping', 'authority_directory', 'directory_detail_reader','month_calendar'}
     if set(config) - allowed:
         raise ValueError('Unknown adapter configuration field')
     _listing_mapping(config)
+    if 'month_calendar' in config:
+        from .month_calendar import validate_month_calendar
+        if adapter!='html' or config.get('date_partition')!='month' or 'record_reader' not in config:
+            raise ValueError('Calendar evidence requires a typed monthly HTML listing')
+        validate_month_calendar(config['month_calendar'])
     if 'authority_directory' in config and (config['authority_directory'] is not True
             or not any(key in config for key in ('record_reader', 'record_mapping'))):
         raise ValueError('Authority directories require typed contextual records')
@@ -199,7 +228,11 @@ def validate_config(adapter, config):
             raise ValueError('Invalid adapter ' + key)
     if 'header_row' in config and (type(config['header_row']) is not int or not 1 <= config['header_row'] <= 1000):
         raise ValueError('Invalid spreadsheet header row')
+    if config.get('date_partition')=='month' and not any(key in config for key in ('record_reader','record_mapping')):
+        raise ValueError('Monthly partitions require typed publication records')
     _field_mapping(adapter, config)
     _public_request(config)
+    if config.get('date_partition')=='month':
+        _monthly_request(config)
     _document_mapping(config)
     _form_mapping(adapter, config)

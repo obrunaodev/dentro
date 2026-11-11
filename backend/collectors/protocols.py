@@ -75,7 +75,10 @@ def request_for(source, cursor):
     request = config.get('request', {})
     context = {**cursor, 'search_terms': config.get('search_joiner', ' ').join(source.get('research_context', {}).get('search_terms', []))}
     context['acquisition_terms'] = config.get('search_joiner', ' ').join(config.get('acquisition_terms', []))
-    for key in ('from_date', 'to_date', 'publication_date'):
+    if config.get('date_partition')=='month':
+        from .date_partitions import month_request_context
+        context.update(month_request_context(cursor))
+    for key in ('from_date', 'to_date', 'publication_date','publication_month','partition_from_date','partition_to_date'):
         if key in context:
             parsed_date = date.fromisoformat(context[key])
             context[key + '_br'] = parsed_date.strftime('%d/%m/%Y')

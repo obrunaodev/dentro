@@ -325,7 +325,9 @@ def parse_record_listing(body, source, url):
     empty = any(_matches(item, config['empty']) for item in nodes) if 'empty' in config else False
     if empty and records or terminal and next_links:
         raise ValueError('Listing terminal evidence contradicts its records or continuation')
-    if not records and not empty:
+    # Configured calendars can prove an empty month from their full grid in the transport step.
+    # Until then, zero rows still carry unknown exhaustion rather than a verified-empty claim.
+    if not records and not empty and 'month_calendar' not in source['config']:
         raise ValueError('Missing record boundary is not a verified empty listing')
     unique = {}
     for record in records:

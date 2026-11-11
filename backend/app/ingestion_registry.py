@@ -163,6 +163,9 @@ def retain_listing_coverage(db, run):
              'page': definition['config'].get('pagination', {}).get('start', 1)}
     if definition['config'].get('date_partition') == 'day':
         first['publication_date'] = first['start_date']
+    elif definition['config'].get('date_partition')=='month':
+        from collectors.date_partitions import monthly_cursor
+        first=monthly_cursor(first)
     state, counts = _coverage_chain(db, keys, _cursor_key(first))
     if reader['state'] != 'enumeration_ready' or batch.get('failure'):
         state = 'blocked'
@@ -201,6 +204,9 @@ def audit_listing_identities(db, run):
              'page': definition['config'].get('pagination', {}).get('start', 1)}
     if definition['config'].get('date_partition') == 'day':
         first['publication_date'] = first['start_date']
+    elif definition['config'].get('date_partition')=='month':
+        from collectors.date_partitions import monthly_cursor
+        first=monthly_cursor(first)
     current, target = _cursor_key(first), _cursor_key(page['request_cursor'])
     visited, identities = set(), set()
     while current != target:

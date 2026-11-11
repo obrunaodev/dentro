@@ -221,6 +221,9 @@ def search_window(source, cursor, lookback_days):
     start, end = date.fromisoformat(cursor['start_date']), date.fromisoformat(cursor['end_date'])
     if start > end or (end - start).days > CATALOG_YEARS * 366 or type(cursor['page']) is not int or cursor['page'] < 0:
         raise ValueError('Invalid source search range')
+    if source['config'].get('date_partition')=='month':
+        from .date_partitions import monthly_cursor
+        cursor=monthly_cursor(cursor)
     if source['config'].get('date_partition') == 'day':
         cursor = {**cursor, 'publication_date': cursor.get('publication_date', cursor['start_date'])}
         if not start <= date.fromisoformat(cursor['publication_date']) <= end:
@@ -233,8 +236,13 @@ def search_window(source, cursor, lookback_days):
 
 def _next_cursor(source, cursor, metadata, page_observations):
     following = _next_page(source, cursor, metadata)
-    if following is not None or source['config'].get('date_partition') != 'day':
+    if following is not None:
         return following
+    if source['config'].get('date_partition')=='month':
+        from .date_partitions import following_month
+        return following_month(source,cursor)
+    if source['config'].get('date_partition') != 'day':
+        return None
     following_date = date.fromisoformat(cursor['publication_date']) + timedelta(days=1)
     if following_date > date.fromisoformat(cursor['end_date']):
         return None
@@ -329,7 +337,13 @@ def _listing_page(source, current):
         parsed, metadata = [], {'observed_url': observed, 'raw_rows': 0, 'unresolved_rows': 1,
             'hierarchy_receipt': {'shape': 'unsupported', 'rows': [], 'institution_listing_complete': False},
             'hierarchy_error': reason}
+    if 'month_calendar' in source['config']:
+        from .month_calendar import calendar_exhaustion
+        metadata=calendar_exhaustion(body,source,current,parsed,metadata)
     metadata['observed_url'] = observed
+    if source['config'].get('date_partition')=='month':
+        # A POST endpoint can serve many pages/months; its body is part of request identity.
+        metadata['request_fingerprint']=hashlib.sha256(json.dumps([url,None if data is None else data.decode('utf-8')]).encode()).hexdigest()
     return url, body, parsed, metadata
 
 
@@ -351,6 +365,8 @@ def _listing(source, result, cursor, page_limit):
         try:
             url, body, parsed, metadata = _listing_page(source, current)
             digest = hashlib.sha256(body).hexdigest()
+            from .date_partitions import monthly_records,partition_key
+            retained=monthly_records(current,parsed) if source['config'].get('date_partition')=='month' else parsed
             key = archive_response(source['id'], body, digest)
             if digest == current.get('previous_page_sha256') and not any(name in source['config'] for name in ('record_reader', 'record_mapping')):
                 raise ValueError('Publisher repeated the preceding page')
@@ -370,7 +386,7 @@ def _listing(source, result, cursor, page_limit):
                 preceding = metadata['preceding_rows']
                 if metadata.get('total') is not None and preceding is not None and preceding + metadata['count'] == metadata['total']:
                     metadata['exhaustion'] = 'reconciled_total'
-                partition_ended = following is None or following.get('publication_date') != current.get('publication_date')
+                partition_ended = following is None or partition_key(source,following) != partition_key(source,current)
                 if (not metadata.get('next_url') and (source['adapter'] != 'json' or partition_ended)
                         and metadata['exhaustion'] not in ('explicit_end', 'reconciled_total')):
                     blocked = blocked or 'pagination_unproven'
@@ -381,9 +397,9 @@ def _listing(source, result, cursor, page_limit):
                     blocked = 'publisher_date_filter_mismatch'
             if blocked:
                 following = {key: value for key, value in current.items() if key != 'previous_page_sha256'}
-            if not blocked and following is not None and following.get('publication_date') == current.get('publication_date'):
+            if not blocked and following is not None and partition_key(source,following) == partition_key(source,current):
                 following['previous_page_sha256'] = digest
-            if not blocked and following is not None and progress is not None:
+            if not blocked and following is not None and progress is not None and (source['config'].get('date_partition')!='month' or partition_key(source,following)==partition_key(source,current)):
                 following['pagination_evidence'] = progress
         except (HTTPError, URLError, OSError, ValueError, KeyError, TypeError, UnicodeError) as exc:
             if isinstance(exc, HTTPError):
@@ -417,6 +433,8 @@ def _listing(source, result, cursor, page_limit):
             pages[-1]['browser_evidence'] = body.browser_evidence
         if 'request_evidence' in metadata:
             pages[-1]['request_evidence'] = metadata['request_evidence']
+        if 'calendar_evidence' in metadata:
+            pages[-1]['calendar_evidence']=metadata['calendar_evidence']
         if typed:
             pages[-1]['exhaustion'] = metadata['exhaustion']
             pages[-1]['raw_rows'] = metadata['raw_rows']
@@ -436,7 +454,7 @@ def _listing(source, result, cursor, page_limit):
                     'html_decoding': item['html_decoding']} for item in parsed}
         if result['archive_key'] is None:
             result.update(url=url, sha256=digest, archive_key=key)
-        for item in parsed:
+        for item in retained:
             record_identity = item['record_key'] if 'record_key' in item else item['url']
             if record_identity not in seen:
                 item.update(source_definition={key: value for key, value in source.items() if key != 'research_context'},
