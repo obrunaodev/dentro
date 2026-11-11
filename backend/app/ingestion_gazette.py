@@ -265,7 +265,7 @@ def _checkpoint_edition(repo, job, payload, batch, acts, validation_runtime=None
         row, current = _index_context(db, job)
         if current != payload:
             raise RouteChanged('Edition batch was superseded')
-        pin_gazette_batch(db,row,current,batch)
+        pinned_pages=pin_gazette_batch(db,row,current,batch)
         if payload['act_cursor']['open'] is not None:
             require_act_pages(db,payload['document']['sha256'],payload['act_cursor']['open'].get('page_evidence',{}))
         pending = payload['act_cursor'].get('heading')
@@ -276,10 +276,11 @@ def _checkpoint_edition(repo, job, payload, batch, acts, validation_runtime=None
         if 'link_metadata' in batch:
             from .ingestion_gazette_link_cache import retain_link_pages
             retain_link_pages(db,payload['document']['sha256'],batch['link_metadata'])
-        if validation_runtime is not None and batch['pages']:
+        candidates=[{'stage':page.get('_page_stage','native'),'page':page} for page in batch['pages']
+                    if page['page'] not in pinned_pages]
+        if validation_runtime is not None and candidates:
             from .page_validation_ingress import handoff_cpu_pages
-            handoff_cpu_pages(db,repo,payload['document'],payload,
-                [{'stage':page.get('_page_stage','native'),'page':page} for page in batch['pages']],validation_runtime)
+            handoff_cpu_pages(db,repo,payload['document'],payload,candidates,validation_runtime)
         for page in batch['pages']:
             db.execute('''INSERT INTO gazette_index_pages VALUES (?,?,?)
                 ON CONFLICT(index_id,page) DO UPDATE SET accepted=excluded.accepted''',

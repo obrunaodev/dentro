@@ -49,7 +49,8 @@ def pin_gazette_batch(db, index, edition, batch):
     if policy!=batch.get('validation_policy_id'):
         raise RouteChanged('Gazette validation policy changed before checkpoint')
     if policy is None:
-        return
+        return set()
+    pinned=set()
     pages=batch['pages']
     decisions=resolve_page_set(db,digest,policy,[page['page'] for page in pages]) if pages else {}
     for page in pages:
@@ -66,6 +67,8 @@ def pin_gazette_batch(db, index, edition, batch):
             ON CONFLICT(index_id,generation,page) DO UPDATE SET document_sha256=excluded.document_sha256,
             policy_id=excluded.policy_id,candidate_id=excluded.candidate_id,decision_id=excluded.decision_id''',
             (index['id'],edition['generation'],page['page'],digest,policy,decision['candidate_id'],decision['decision_id']))
+        pinned.add(page['page'])
+    return pinned
 
 
 def indexed_valid_pages(db, index, edition):

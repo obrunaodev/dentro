@@ -1,5 +1,5 @@
 {
-  "status": "incomplete",
+  "status": "qualified_sample",
   "coverage_complete": false,
   "source_cutover_allowed": false,
   "steps": [
@@ -98,6 +98,26 @@
         66
       ],
       "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46"
+    },
+    {
+      "step": "indexed_and_admitted",
+      "index_state": "partial",
+      "parent": [
+        22,
+        62
+      ],
+      "annex": [
+        67,
+        69
+      ]
+    },
+    {
+      "step": "owned_units_reconciled_and_consultable",
+      "units": 2,
+      "facts": 44
+    },
+    {
+      "step": "sample_qualification_complete"
     }
   ],
   "reader": {
@@ -106,7 +126,7 @@
     "state": "enumeration_ready",
     "fingerprint": "58fa9fdbcc1fd58d5c21df7206c042a0d85d2092d49373971493abe14e4c9c46",
     "receipt": {
-      "checked_at": 1794418639,
+      "checked_at": 1794425684,
       "document_extraction_verified": false,
       "enumeration_verified": true,
       "errors": [],
@@ -117,7 +137,7 @@
         "end_date": "2025-09-09",
         "failure": null,
         "historical_coverage_verified": false,
-        "listing_checked_at": "2026-11-11T17:37:19.327605+00:00",
+        "listing_checked_at": "2026-11-11T19:34:44.609343+00:00",
         "listing_complete": true,
         "next_cursor": null,
         "observed_date_bounds": {
@@ -364,5 +384,361 @@
       69
     ]
   },
-  "stop_reason": "Replay stopped after trusted unit validation; latest PostgreSQL indexing cursor is 17. Final exception was not retained by the disposable test runner."
+  "units": [
+    {
+      "association_id": "7b9a1d62ab87ba0cfc9dcb996d31ade1c8a177b6f1d0cf061d8170afb34d9825",
+      "workspace_id": "discovered-65650c98cddec09ded102964",
+      "unit": {
+        "end": {
+          "line": 14,
+          "page": 62,
+          "text_sha256": "029548610db494f6aaefcc207ebb6dfbc1d4ef732b5e7f187b01745b9bf58bce"
+        },
+        "page_evidence": {
+          "22": {
+            "candidate_id": "12d0497af8c8db36be159e3b1a32c50843e5946b01f6a6800a78326b0168ce6f",
+            "decision_id": "2191bbf5aa8d452e02f20efcc6720349206744639eaa5c1a05edc555d9ea6ba2",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "da98770a9fa01601b4a1bffe13609e2189b81c9645d456ec77a86b8f02f20b8d"
+          },
+          "23": {
+            "candidate_id": "0ca026dba88c30a1dc0f8621e8c940f6b849212a69979852d348edacaae6079f",
+            "decision_id": "ece0252a695d8db3ebbdc1304e7b83c0c6b0c419b0ab19ea759c202a3f7d3d1b",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "cddb0d83d276974fe504e957cad4836368ace4708befa66d1e8cad2898f8368e"
+          },
+          "24": {
+            "candidate_id": "65c7e523d072c108ff918f44189c8e8c431d35645d7e18ad779c2beffaf0fcca",
+            "decision_id": "e4f739f4e417480a45b3d77ecc73039a8471e05d8862258b652ded8e1ba9fd16",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "87780fea6024010ace339fe909c62414fe3ad4e649c024f0e92aad40fb97ff94"
+          },
+          "25": {
+            "candidate_id": "4b08c1f19be1e96a614eeaf30a19e6a4e562a7f8f4e6162c5aa9cba3544478a9",
+            "decision_id": "f8d20f2e61d582e52ad6a70d323fef354886459103c0241c6b4e058ea16cd818",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "dc0cde508b11fef21a9451b81f2d37499e132d8fad80397429b758221f782ff9"
+          },
+          "26": {
+            "candidate_id": "db4ef3f2506df3ae452094df295fbb78712278193333c02a6e34cea50a9a830c",
+            "decision_id": "890a490254087b6cb5b31d292ef45e3dea53d1798a6bdbc46600ab0e71b695c3",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "91b7c7afba348eae5be1b18657862e58f3d4107298e9ef11a05fa228e8a6dcf2"
+          },
+          "27": {
+            "candidate_id": "4f11551e665f0120db9a48575fef2465d4f47cf5e9df2121c341d2e27e7e3b81",
+            "decision_id": "19d1974ffeaaccc0b749086934014627e2ff839e5836d0d2024ac7e21a7e795b",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "9a814e9e6b537df7b2dc96cb0772586f37ed35d512bd36981ab68a059785691b"
+          },
+          "28": {
+            "candidate_id": "74e5b2a6bdbb8018a1954a5008c9bb47a30d179670e7c15e74aed4e0e767b524",
+            "decision_id": "d5cdc6ceae447e8753f2f152c88a1a4fceb94c727fbaad1f7d5932264e8d9947",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "afcc9422792dccb554cb319075a3dea117358104aefec699fa0933981af600bf"
+          },
+          "29": {
+            "candidate_id": "ae57db55ab0de31a3d182c279b0675e2d2a953d68eb251175faaaf0a6fa2ade3",
+            "decision_id": "fe620e5f994c1c53ef58836937072a195a3979668903e08f746e5718fe0e334e",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "33f40f5b01ee76bedab93e828e93d65b080c2df5bcada1f99a0f1a324c4df1af"
+          },
+          "30": {
+            "candidate_id": "a22612455468a2bc6837ddad57b74a59f69a7aafe82bbff259c9743d12f8b5ea",
+            "decision_id": "ea0c5512792d29642dd0e0f54bd469c85c4fb5adf307e598a7bebf1b0fdfdbf3",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "layout",
+            "text_sha256": "c96f073fa4ac976452b4409044930887ae4fbfe472ad222ab031ad707816ca97"
+          },
+          "31": {
+            "candidate_id": "8660add9d9a6df601fb91208d19f8dcef469eaf69af559ba46c7a4d91ef69f5c",
+            "decision_id": "586b4d7446f7d9f30e7f8d26e4a5da83a40e3c9400a87fbcc0e9dd00d827dfbe",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "1f62e6b5e90bb5e9a36da3b337f9ff45b49eb06034016b4205b0d1de9ac81787"
+          },
+          "32": {
+            "candidate_id": "03599278821e166d0df71e6d6871f6a52c4ce22e6bcd464be5bf79336f7bd5ee",
+            "decision_id": "5b480f1c643084db5c3c6e4ff9a12b3ca6fe28b210390f6da5d57c4ac2c4c979",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "88f7a9458c6d1c1cd6151fb715d2e38cf499497eea216e928b6356c8f537c750"
+          },
+          "33": {
+            "candidate_id": "1fd421cde69c2010dea4ffbc1a65426e78f4094cb558a6fae43c54a97af2a644",
+            "decision_id": "a9218f3401dda95fed90382a2a5341a5983b59b4b2940b14deb6e862f353c0c1",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "fbbf8c06db8d6d5414aa1e07592bfeb7d3b5cd7bc8a23a3ab3c5693028c9c9a5"
+          },
+          "34": {
+            "candidate_id": "f2891eacb9ccf809d8e3b7f47d2de1c392c9aaf940c40a989459771d01c0e185",
+            "decision_id": "6ae85fccd778f485b096daaf7821cf533895781af08cd7daa226ada38820821e",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "9f6ae2085d3300040f958b357cba0e6a84bd94662bcaf59fe9aa89723b3d8fda"
+          },
+          "35": {
+            "candidate_id": "724731858aee8710aeb9736d5633e4c923b061d8a6ba09fa6fe70a5309d39ca3",
+            "decision_id": "6d51c678e6b8d4c369259735e9d9b8a1ed6d7fb7f5f4bf3048fb3f9f79266daa",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "native",
+            "text_sha256": "892fafdb05ce9c823d28298062ac8ed8464180e4b0d39e456beb55fee4954cec"
+          },
+          "36": {
+            "candidate_id": "c8d08dfc68155a18c21825bf9e5717dc8f3d8079c499b8db09776baf7d080036",
+            "decision_id": "bc8761808df36478b77b052b0eafd2094777b2354807529922d1dcb152921964",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "87298ae8cc3593eb979ad240af54507cb0b2e457df05f95ff41a8b6f5a593231"
+          },
+          "37": {
+            "candidate_id": "8ddc15fc67aa89b68ac64f92a8ab193f6fccd8f52fcd05868253ea9095c3f99d",
+            "decision_id": "3abdf88216693428c4837ffe66f0d7c095c8d1513c48d89e6d81d092178402d1",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "native",
+            "text_sha256": "328988d4105b668383df39fb5e4ee8a7ecffa47222bbfac754bef997e98ac26f"
+          },
+          "38": {
+            "candidate_id": "d96285c422ab3e3464dd721b0d0018b4a1335605869019203c2e8b48c01e7160",
+            "decision_id": "55ad01420f266093259457df948b357e147b3034101bb421c4eb73f6a5bcfb0f",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "b22addeeec49bdfae4ac58a97c9d8ff838752ab7725a1f398e264f8a450629fa"
+          },
+          "39": {
+            "candidate_id": "83b080e6084270f22b64db817a5fcc38c6bc43f3b924d74fa353fef6fc314303",
+            "decision_id": "f07eae22065f09887f91d8f216a6153eee797ea66c42014bbed80d40183bc07b",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "a54d17a875f69e864ed8505ecb2907efdb3424110c46e148fc1048be508a6907"
+          },
+          "40": {
+            "candidate_id": "f9b137e794773847cce9a7d73ecf57e0df450e881c83178eac6aeadfbcb3a092",
+            "decision_id": "0a650eef54dfa4d5fa9674c6dbb446bb46cd8f7f004481943e28619e45475100",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "dcc7f3a41a86eac96d28874d8060bdf6fd057a943629a42a60fbf3095f985a58"
+          },
+          "41": {
+            "candidate_id": "df98e6463b11e4d7c132517f16b6d1b45f6e16d44c034a074937289ad1bc2e33",
+            "decision_id": "3960372b695ac4c063f5584af2dba4721b57e7ee9a924c33bbb92ebb61565414",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "layout",
+            "text_sha256": "37d94dc9c18d91e6fa4a09365918540aa33202201635b06fb8ced2e685f44972"
+          },
+          "42": {
+            "candidate_id": "ecae119c5019b5a6ec296d441156952ef395d92832d0b978448b61aeb60bcbf5",
+            "decision_id": "733df43c683df3ad09059293e533b62e95af69595f4b0ac2b28ca0ee76b2b4e9",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "848b11dcbe586400800dd1457d75adc745c28166c8d26797ec1e800d7214f0fd"
+          },
+          "43": {
+            "candidate_id": "c0f871fb0b78a2e25121fc5aa7bf99596f78bf96f495255d4aa3c9fad4f4769f",
+            "decision_id": "de432448b5eb42beea60e0b4192af1f6424b55e0f266a83766474e6d4cada1c5",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "layout",
+            "text_sha256": "04226cba139a66aac669d47219f7a4754a49a4cd8faa5fb21b71332d22bb6ab9"
+          },
+          "44": {
+            "candidate_id": "343ef0d5a6a49a5955e5238c6ad8b8b4cf8163ca1e1bd4c16eb48cc569165681",
+            "decision_id": "a99da185a4841afbf7b694063e72ad74d9b30209c75a57238321ef93e29c118a",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "53564c080c092d1f12ff35a95c1e0eb6cbbb6a6d6fba5565ba3e3443858057cf"
+          },
+          "45": {
+            "candidate_id": "5e13f08b7de84fa689421065681c0eb2e79eb6d8e81168ecbb5d66b491290fd8",
+            "decision_id": "1783acbe2ec82e8c984b2b926dbcd465d1181210fea9be5e4d47b2c9b2af509d",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "native",
+            "text_sha256": "ff919589a4eed33a2c48c8ac2730eda712ab6364d005faa7894f5940ee86326a"
+          },
+          "46": {
+            "candidate_id": "2c75462b27f5596e32e7778142356e2d5eaaaa223694ac5f69be0bff6be4ad9c",
+            "decision_id": "632407f565bf9661a24649ec101d09a2e5d01d5133ef8a310a5bcf8f769ecdcd",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "0c55444b0d3e880b3cc14f5174b0760b26854b6bb72e223288cd3c7a19b6af86"
+          },
+          "47": {
+            "candidate_id": "827355a8ca498eb640f2b9d6e09bc08427c2f3c55affe0d97821d56db3673128",
+            "decision_id": "58e050519aa54e7295e75b07f86e39296f88e537a10a3cc8411656fd301ba309",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "073697bb4ad7a57952212a3bbcf22f59176bf3b1feab961549d103a7476a3c7e"
+          },
+          "48": {
+            "candidate_id": "9feb0fd4ae5a9c8a8f13d1033fd1fb3f80c89ecce19f6a782cd2837edf5038ac",
+            "decision_id": "88e83a2bc0307f0bf8930a4e52da36b0bb1d1f8f1dc51ea738ac589dd330f1bb",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "293ece11288a86f3851495f7bf9e0d26984bd10d7d57f2de854db9b690197284"
+          },
+          "49": {
+            "candidate_id": "60b5798d50871a1fd66d68088e275338c849817bfc540339aaf0ab879dfb6e1b",
+            "decision_id": "02161d4a80c03f16e5ac1d47489f1dec3d1c7d8b2d56c8c12ff8a6cecbe0c481",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "fd177ac838c93580b954d23bbe234f373052294525e923d7fa1fc0b1dabcd012"
+          },
+          "50": {
+            "candidate_id": "f7b50810764d093c2cc3b5808172cd0ae3d86dca8ce2db49b33b6924c4b2eb1d",
+            "decision_id": "d3e6ff6bef4cac48817232d43a6a7df5b0cb55d20f8e3325a27df578732dfdaf",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "native",
+            "text_sha256": "31b6b821653221b5fc5fcbad14cf9983a3e026388fbf2e1ba37e97acb5370779"
+          },
+          "51": {
+            "candidate_id": "5e9c9f0c200953daeec4e435ec6e76889bd309ad13c60ee5a9d6bc1909b2d82d",
+            "decision_id": "11fe900e7ebfd97eedb2b48ede1c80b73482d641472deba2daa694f7a2258ce2",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "c213f3bc5b9d858e21f63f87e001c86684060886c5fb5111b918a936135666fc"
+          },
+          "52": {
+            "candidate_id": "eeac1921a944a38c6d4c48cd4b33cb0a669431ed1100652a741a457dceb173ea",
+            "decision_id": "2a036592ddff4f339c1d85487accff9052ec87a75e5cca5c94af1bccb473d6f6",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "layout",
+            "text_sha256": "91cdd6231b966a9500bfdc4d4d308564185a130e26a03773b885053714be97c0"
+          },
+          "53": {
+            "candidate_id": "77ce03aa2d749fcdb589f424db24e9efc0f6c582db268671f447ec38846eb516",
+            "decision_id": "ad6365f0b8e1552364fbecd4ed0a138a5dafcd8a31babb9e60ca663167a7688a",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "e5d15df5713af6866f3586a9fadc66f1863df25dcbd8fb54fe8b565385739117"
+          },
+          "54": {
+            "candidate_id": "9f4433d20578c360a3194bcea657268380cc82a461c0d2489528744b42c68d14",
+            "decision_id": "fe72f929237e6da9747b757dee89adf0ed492b6e1b8568c1efc6cb6485ba52dd",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "c6e4b0b8f434d24a51bfbd16c9accf9f868c4706c9a787c22a279cc64ae88666"
+          },
+          "55": {
+            "candidate_id": "106748257430f3c35004cebde13f10f946ba1c4ace40ce204caa86ddd4c28071",
+            "decision_id": "5504cebce6998b58da0c647461b744c0821a51fcc462bb2ba0210408ebacca09",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "5409b8b460b07234d84df131a2921bbede09004499afcb2ac8a4412d9d7fd8ed"
+          },
+          "56": {
+            "candidate_id": "b1f6f91dc91a1d93ebe7363974672ae0f0855f1c2a4799ed91678945f1fd05db",
+            "decision_id": "c5f3e632e38e5ffb852bb83b6e8005669d306f3f2d79d468fc859e42700eb977",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "5176a1ddd318247b778f5277792314a68018506f5ab778b961f893d51b7aa4ae"
+          },
+          "57": {
+            "candidate_id": "cf959ec233037ec0b2985f94d9ce8090521e8579c67cb6057fbcd80702022955",
+            "decision_id": "a0edefb6882ba20d7b7de2b446286c2aaabe8944029dbf19c21bf494da47e813",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "layout",
+            "text_sha256": "daf42ed212b12e182bde3900804cb643b81f102d9997c0493dfdaded9f9c922b"
+          },
+          "58": {
+            "candidate_id": "371f20c9ce6b1fd3963f57daa9215550107fa546cce169b56f865ed1b4f26b8d",
+            "decision_id": "127a46fd50e42e1f29c70b1e210776e7404ee11307067424004d8f91812a4f54",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "3f14cb44cca3ffb549aeeaab937bd6dd376e114493b7655543cb17d88b7c35e1"
+          },
+          "59": {
+            "candidate_id": "a7b2a57791230dfb68717c4194e34ccc22291c84e6ce0b6405ddbcbfb295e160",
+            "decision_id": "574d6d385453e9043f2783a56a51d1207b8144cae1adf1fc1203955374667b27",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "layout",
+            "text_sha256": "889f49b6de089cddb6acea3a324dc2941ace052c4c6fd59e164409f7978c3a15"
+          },
+          "60": {
+            "candidate_id": "765757414078a766c366bf4365d3c45f42678ef20fb1c5ba1caad3ccc23c685b",
+            "decision_id": "77f6ad3626d587cdd1d77964873b83539b39f0dabda25b6a5a769f7777a34141",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "layout",
+            "text_sha256": "d7992f6a84d6c31d19dfd1876bff1cb74947147de0cd41d5d94f855e41cdbe52"
+          },
+          "61": {
+            "candidate_id": "100a9ad63b82d4ee45a805e728bda1c435d92a500210418bfcbf301f9c83223a",
+            "decision_id": "35a57584dcd62925f9835a4a37beba4713252142a804d5ca85bde7a0ba25d3ce",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "e8d3feac64ce61cc46e97a09b14c1ab0c5a6f453bc8f91674c78a54ec80b1e09"
+          },
+          "62": {
+            "candidate_id": "b49b0059d189547cf9ae942f579f7d96b5a6a1debd6c2cd64f98fd14e7844218",
+            "decision_id": "f9ee5de0993e0a366fd64813b966d557e2d7ed13da404daec22c362f397a89df",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "vision",
+            "text_sha256": "029548610db494f6aaefcc207ebb6dfbc1d4ef732b5e7f187b01745b9bf58bce"
+          }
+        },
+        "raw_revision": 1,
+        "resource_key": "a0c5366927abd06789335415f4c99d640fd7c54c14b650eee8df847bbee50a48",
+        "start": {
+          "line": 9,
+          "page": 22,
+          "text_sha256": "da98770a9fa01601b4a1bffe13609e2189b81c9645d456ec77a86b8f02f20b8d"
+        },
+        "unit_key": "act:4686a2e01ae786c6f571abc91cba946964debc43afd1aa22b1a9cdceb03324d2"
+      },
+      "pages_read": 41,
+      "generation": 1
+    },
+    {
+      "association_id": "75c2832379838a5fade6469e7e5ed5ff8dee5f82b4b6db10dd2caaec17589d00",
+      "workspace_id": "discovered-65650c98cddec09ded102964",
+      "unit": {
+        "end": {
+          "line": 38,
+          "page": 69,
+          "text_sha256": "7bfff3469ba3a75647c1657fc68e959239542097b359c69034fb45c60af8c056"
+        },
+        "page_evidence": {
+          "67": {
+            "candidate_id": "3d532d19fc132f7968b07023344bc18d262735b43cfed2b95bdb5357eb31aa2a",
+            "decision_id": "6f9844cc0211d4d825a81daca33b90ef6c81a4c44af673bae8a359b769dd1b96",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "native",
+            "text_sha256": "5743b03b83f9363ed68aba7d6a8515b1c572508f0d108b318543995daafe216a"
+          },
+          "68": {
+            "candidate_id": "048a12f5469b48cda9c264a626f4ee19ffb4be25b08cf4d08da78cfc6cd22755",
+            "decision_id": "5396cba597557fa9efdcd8160b307d477362caaf670bafd3aa04e468aaee693d",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "ocr",
+            "text_sha256": "319c54ca31793e48e80b8c83bd1f13b885e3c39319d84c2677aa94d82b0067c8"
+          },
+          "69": {
+            "candidate_id": "541a2d6ad5619f86ddf4e2eeaf580da4be43ded9366ec8f2ad60ffbf5f9b1e63",
+            "decision_id": "a8b12af6b1cf5dea6302b9aa231e9dc76a7d642a2116e1aba22375ed9316ff3c",
+            "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+            "stage": "native",
+            "text_sha256": "7bfff3469ba3a75647c1657fc68e959239542097b359c69034fb45c60af8c056"
+          }
+        },
+        "raw_revision": 1,
+        "resource_key": "a0c5366927abd06789335415f4c99d640fd7c54c14b650eee8df847bbee50a48",
+        "start": {
+          "line": 4,
+          "page": 67,
+          "text_sha256": "5743b03b83f9363ed68aba7d6a8515b1c572508f0d108b318543995daafe216a"
+        },
+        "unit_key": "annex:ae06f87d8d9308d364e39594452398b3a125a0a26b83d2eeff8885624a6439e0"
+      },
+      "pages_read": 3,
+      "generation": 1
+    }
+  ],
+  "verified_source_revision": 4
 }

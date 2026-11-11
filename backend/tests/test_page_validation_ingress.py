@@ -320,6 +320,27 @@ class GazetteCpuIngressTest(unittest.TestCase):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM gazette_index_acts').fetchone()[0],0)
             self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind IN ('ingestion_layout','ingestion_ocr','ingestion_gazette_vision')").fetchone()[0],0)
 
+    def test_selected_vision_is_pinned_without_cpu_reauthorization(self):
+        from app.page_validation_store import retain_candidate,retain_decision
+        from app.page_validation_ingress import prepare_cpu_validation,require_cpu_policy
+        from app.ingestion_page_cache import obtain_native_batch
+        from app.ingestion_gazette_validation import pin_gazette_batch
+        from app.ingestion_routes import RouteChanged
+        self.prepare([['Official publication with sufficient readable content and salary 5000.']])
+        with self.repo.connection() as db:
+            index=dict(db.execute('SELECT * FROM gazette_indexing WHERE id=?',(self.index,)).fetchone())
+            edition=json.loads(index['payload'])
+            digest=edition['document']['sha256']
+            policy=require_cpu_policy(db,digest,prepare_cpu_validation())
+            candidate=retain_candidate(db,digest,1,'vision',{'page':1,'text':'Official salary 5000.'},'test','a'*64)
+            decision=retain_decision(db,candidate,policy,[],'accepted','fixture',{})
+            db.execute('INSERT INTO page_validation_selections VALUES (?,?,?,?,?,?)',(digest,1,policy,1,candidate,decision))
+        batch=obtain_native_batch(self.repo,edition['document'],1,1,30)
+        with self.repo.connection() as db:
+            self.assertEqual(pin_gazette_batch(db,index,edition,batch),{1})
+            batch['pages'][0]['text']='Forged salary 9999.'
+            with self.assertRaises(RouteChanged):pin_gazette_batch(db,index,edition,batch)
+
     validator=PublicCpuIngressTest.validator
 
     def test_rejected_native_advances_through_layout_and_ocr_validation(self):

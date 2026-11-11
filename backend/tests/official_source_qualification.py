@@ -310,7 +310,7 @@ class OfficialQualificationReplay:
             job=self.queue.claim(['ingestion_facts'],lease_seconds=180)
             if job is None:break
             result=extract_page_facts(self.repo,job)
-            assert result.outcome in ('succeeded','checkpointed','complete'),result
+            assert result.outcome in ('succeeded','checkpointed','complete','facts_continued','facts_complete'),result
         with self.repo.connection() as db:
             fact_pages=db.execute('SELECT association_id,COUNT(*) AS pages FROM ingestion_page_facts GROUP BY association_id').fetchall()
             assert sum(row['pages'] for row in fact_pages)==sum(item['pages_read'] for item in provenance)
