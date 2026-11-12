@@ -1,0 +1,145 @@
+{
+  "phase": "V12 actual-production-baseline rehearsal",
+  "status": "blocked_before_migration",
+  "started_utc": "2026-11-12T00:16:30Z",
+  "deadline_utc": "2026-11-12T01:01:30Z",
+  "application_base": "6a40ee1",
+  "verification_release": "0ab87d9443329e2ac8de3bc1cda899d72ff36144",
+  "observed_production_schema": 36,
+  "target_schema": 56,
+  "upgrade_attempted": false,
+  "test_database_started_on_bare_metal": false,
+  "production_schema_changed": false,
+  "deployment_performed": false,
+  "failure": {
+    "parent_relation": "public.source_observations",
+    "storage_relation": "pg_toast.pg_toast_16631",
+    "relation_path": "base/16384/16684",
+    "relation_block": 376911,
+    "backup_segment": "base/16384/16684.2",
+    "segment_block": 114767,
+    "block_size": "8192",
+    "segment_size": "1GB",
+    "computed_checksum": 27028,
+    "expected_checksum": 63070,
+    "computed_checksum_hex": "6994",
+    "expected_checksum_hex": "F65E",
+    "independent_index_error": "posting list contains misplaced TID in index source_observation_url",
+    "cause_established": false,
+    "affected_observation_ids_identified": false,
+    "note": "Matching checksum failures in the existing integrity check and the fresh replication backup establish an integrity blocker; hardware versus software cause is not established."
+  },
+  "backup_attempt": {
+    "container": "dentro-v12-fresh-backup-run2",
+    "started_utc": "2026-11-12T00:19:48.904380613Z",
+    "finished_utc": "2026-11-12T00:29:29.405401538Z",
+    "last_reported_percent": 60,
+    "complete": false,
+    "verified_recovery_backup": false,
+    "exit_code": 137,
+    "exit_explanation": "Stopped deliberately after checksum failure. The client required Docker forced termination after the 30-second stop grace period; this is not a natural completed-backup result.",
+    "preserved_for": "Diagnostic evidence only; never restore or migrate as a verified baseline.",
+    "client_cpu_limit": 1,
+    "client_memory_limit": "1 GiB",
+    "transfer_limit_argument": "--max-rate=80M",
+    "source_server_work_note": "Source PostgreSQL also performs replication backup work outside the client container CPU limit."
+  },
+  "rehearsal_guards_added": [
+    "Require an explicit expected baseline and reject a mismatch before schema changes or preservation scans.",
+    "Require both page-checksum and relation-integrity verification in the disposable-copy marker.",
+    "Reapply PostgreSQL enrollment triggers in the second full SQL migration pass.",
+    "Provision separate restricted producer and validator credentials with distinct passwords in the actual schema.",
+    "Use application credentials for validation submission and catalog operations."
+  ],
+  "local_regressions": {
+    "output": "Ran 44 tests in 37.603s\n\nOK",
+    "log_sha256": "cb285c36a1242fca33becb731d440928a885f8f9d314abe42a4b295adcbbe351",
+    "scope": "Disposable local PostgreSQL/SQLite tests; not a production-copy upgrade or rollback pass."
+  },
+  "actual_cli_refusal": {
+    "exit_code": 1,
+    "expected_error": "A verified disposable V12 PostgreSQL clone is required",
+    "log_sha256": "3ead3289be24a00c652d7d4f99ed18f9c99deb5b738d7069781087767d03a804"
+  },
+  "service_boundary": {
+    "existing_containers": 149,
+    "observed_changes": [
+      {
+        "name": "dentro-database-backup-1",
+        "before": {
+          "id": "9e1b62e63d04729396c7f79ccd22eadc8a3b7c3284812e479f976861ddf07d3c",
+          "state": "running",
+          "pid": 1173027,
+          "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+        },
+        "after": {
+          "id": "9e1b62e63d04729396c7f79ccd22eadc8a3b7c3284812e479f976861ddf07d3c",
+          "state": "running",
+          "pid": 1345174,
+          "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+        }
+      }
+    ],
+    "active_basebackups_after_stop": 0,
+    "protected_services": {
+      "dentro-db-1": {
+        "id": "66060db28033939d3c4ff310772e2cde2be9103828548cf7e168c65afb6f6850",
+        "state": "running",
+        "pid": 5447,
+        "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+      },
+      "bh-map-qwen-worker": {
+        "id": "bb4f636da4c18dae39383d8c748d63643249f8bddc59f085fc5d764fa18dca63",
+        "state": "running",
+        "pid": 37264,
+        "image": "sha256:5eb4cb9a4b900e6a7de6676aa3390b5f7faf9324748f5cbfa95c39b82154c7ac"
+      },
+      "616de1b-fiscal-extraction-1": {
+        "id": "653b375aad45adaeebb7972035ae1c928daeef6903db3843a88d9d641df22078",
+        "state": "running",
+        "pid": 5441,
+        "image": "sha256:ee5e32289f70dbb0411385fcb97c2e18075a6a5ff3cda47d71bce63cc74a94cb"
+      }
+    },
+    "test_backup": {
+      "id": "67ffb8c38d70e8ec222a3798b26fef8fe95453ef2ceb928c2088a869189540ae",
+      "state": "exited",
+      "pid": 0,
+      "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+    },
+    "test_network_internal": true
+  },
+  "regular_backup_service": {
+    "last_success_utc": "2026-11-05T16:22:03+00:00",
+    "restart_count": 3237,
+    "restart_policy": "unless-stopped",
+    "note": "The successful-backup timestamp is for the regular backup volume, not an inventory of every historical copy."
+  },
+  "private_artifacts": {
+    "local": "/private/tmp/dentro-v12-baseline36-proof",
+    "remote": "/tmp/dentro-v12-baseline36-20261112T001630Z"
+  },
+  "remaining_gates": [
+    "Investigate and recover database integrity while preserving current user writes and source provenance.",
+    "Obtain and verify a complete healthy production-baseline copy.",
+    "Run the actual schema-36 to schema-56 upgrade, interrupted processing, credential and rollback gates on that copy.",
+    "Repeat V13 on the exact integrated release; activate only after passing V14 gates."
+  ],
+  "alternative_rejected": "Reusing the already-upgraded schema-44 copy would repeat the original baseline error and would not resolve current production integrity failures.",
+  "earlier_attempts": [
+    "A preparation Python bracket error and its dependent missing bind-mount attempt changed no live application data.",
+    "The first backup client could not traverse the private task parent directory; its log is retained. The corrected client mounted only the fresh backup directory.",
+    "The first standalone refusal probe omitted backend/tests from PYTHONPATH; the corrected invocation reached the intended integrity refusal."
+  ],
+  "code_sha256": {
+    "tools/validate_page_validation_upgrade.py": "cc258037e0a74fe33d2b797934e0578184c3a070b05502e8a5eea640267f688f",
+    "backend/tests/test_page_validation_upgrade_rollback.py": "1abdd7af4e2dc6d9ba981f889da7289f6f86a3cfd95eee42e916e6c0f3f3a833"
+  },
+  "official_references": [
+    "https://www.postgresql.org/docs/16/app-pgbasebackup.html",
+    "https://www.postgresql.org/docs/16/app-pgamcheck.html",
+    "https://www.postgresql.org/docs/16/app-pgchecksums.html",
+    "https://www.postgresql.org/docs/16/storage-toast.html"
+  ],
+  "recorded_utc": "2026-11-12T00:37:19Z"
+}

@@ -1,0 +1,15 @@
+WARNING:  page verification failed, calculated checksum 27028 but expected 63070
+heap table "dentro.pg_toast.pg_toast_16631":
+WARNING:  page verification failed, calculated checksum 27028 but expected 63070
+WARNING:  page verification failed, calculated checksum 27028 but expected 63070
+WARNING:  page verification failed, calculated checksum 27028 but expected 63070
+    ERROR:  invalid page in block 376911 of relation base/16384/16684
+heap table "dentro.public.source_observations":
+    ERROR:  invalid page in block 376911 of relation base/16384/16684
+btree index "dentro.public.source_observation_url":
+    ERROR:  posting list contains misplaced TID in index "source_observation_url"
+    DETAIL:  Index tid=(7354,3) posting list offset=76 page lsn=43/7DFD35B0.
+btree index "dentro.public.source_observation_focus":
+    ERROR:  invalid page in block 376911 of relation base/16384/16684
+btree index "dentro.pg_toast.pg_toast_16631_index":
+    ERROR:  invalid page in block 376911 of relation base/16384/16684
