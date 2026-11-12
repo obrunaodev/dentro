@@ -1,0 +1,97 @@
+{
+  "status": "index_rebuilt_completed_checks_pass_extended_coverage_incomplete",
+  "started_utc": "2026-11-12T12:00:12Z",
+  "deadline_utc": "2026-11-12T12:45:12Z",
+  "source_release": "ab2b824",
+  "live_data_changed": false,
+  "live_services_changed": false,
+  "gpu_used": false,
+  "reindex": {
+    "complete": true,
+    "index": "public.source_observation_url",
+    "live_database_changed": false,
+    "before_oid": 212756,
+    "before_filenode": 212756,
+    "definition": "CREATE INDEX source_observation_url ON public.source_observations USING btree ((((payload)::jsonb ->> 'url'::text)))",
+    "after_oid": 212756,
+    "after_filenode": 5659511,
+    "seconds": 317.5021774150082
+  },
+  "completed_stages": {
+    "structural": {
+      "exit": 0,
+      "seconds": 176.12499217398
+    },
+    "values": {
+      "exit": 0,
+      "seconds": 315.50376835098723
+    },
+    "shutdown": {
+      "exit": 0,
+      "seconds": 1.411052084993571
+    },
+    "checksums": {
+      "exit": 0,
+      "seconds": 141.66008436802076
+    }
+  },
+  "text_read_tables": 130,
+  "text_read_columns": 458,
+  "preservation": {
+    "all_public_table_counts_preserved": true,
+    "all_original_private_state_preserved": true
+  },
+  "application_tables": 133,
+  "private_fingerprint_groups": 7,
+  "schema": 36,
+  "physical_checksum_result": "Checksum operation completed\nFiles scanned:   2007\nBlocks scanned:  4635018\nBad checksums:  0\nData checksum version: 1",
+  "extended_coverage": {
+    "status": "incomplete",
+    "budget_seconds": 840,
+    "reason": "Controller timeout during two active expression-index heap-to-index coverage checks; shutdown cancelled remaining queries. No coverage pass claimed."
+  },
+  "service_boundary": {
+    "changes": [
+      {
+        "name": "/dentro-database-backup-1",
+        "before": {
+          "id": "9e1b62e63d04729396c7f79ccd22eadc8a3b7c3284812e479f976861ddf07d3c",
+          "pid": 2646088,
+          "status": "running"
+        },
+        "after": {
+          "id": "9e1b62e63d04729396c7f79ccd22eadc8a3b7c3284812e479f976861ddf07d3c",
+          "pid": 3087914,
+          "status": "running"
+        }
+      }
+    ],
+    "protected": {
+      "/dentro-db-1": {
+        "id": "66060db28033939d3c4ff310772e2cde2be9103828548cf7e168c65afb6f6850",
+        "pid": 5447,
+        "status": "running"
+      },
+      "/bh-map-qwen-worker": {
+        "id": "bb4f636da4c18dae39383d8c748d63643249f8bddc59f085fc5d764fa18dca63",
+        "pid": 2565871,
+        "status": "running"
+      },
+      "/616de1b-fiscal-extraction-1": {
+        "id": "653b375aad45adaeebb7972035ae1c928daeef6903db3843a88d9d641df22078",
+        "pid": 5441,
+        "status": "running"
+      }
+    }
+  },
+  "private_remote": "/tmp/dentro-recovery-20261112T020403Z/integrity-proof",
+  "private_local": "/private/tmp/dentro-integrity-proof",
+  "evidence_hashes": {
+    "structural.log": "b11109b468f97b09a555d340036ae9de0bd5733dbfafad9cd4e60947042c1a06",
+    "values.log": "a0576fdb225bf11ed918a4dab151b66ed1ad241568a7c185a5c289fa796a8a95",
+    "checksums.log": "5cf63a379bd9f80a25376f0cdf68f4edadb216fb57fa22cb94a9bb1e34d00826",
+    "coverage-timeout.log": "e881765ddba8360a9e380624001b883c91a60f45251cf8ac1cf15c76bbad12d9",
+    "after.json": "56582ebddcf77743899a97705efcae85ba54343b824225be09fb1195f04ea526",
+    "value-reads.json": "bff76610c43328ba39191faf8327e0978adb04553757556aad1a421e2964fec8"
+  }
+}
