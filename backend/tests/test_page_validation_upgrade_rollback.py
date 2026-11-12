@@ -94,9 +94,10 @@ class CopyGuardTest(unittest.TestCase):
         from pathlib import Path
         from unittest.mock import patch
         from tools.validate_page_validation_upgrade import require_copy
-        valid={'disposable_clone':True,'page_checksums_verified':True,'system_identifier':'1'}
+        valid={'disposable_clone':True,'page_checksums_verified':True,'relation_integrity_verified':True,'system_identifier':'1'}
         cases=[({},valid),({'DENTRO_V12_ISOLATED_COPY':'1','PGHOST':'production'},valid),
                ({'DENTRO_V12_ISOLATED_COPY':'1','PGHOST':'dentro-v12-postgres'},{**valid,'page_checksums_verified':False}),
+               ({'DENTRO_V12_ISOLATED_COPY':'1','PGHOST':'dentro-v12-postgres'},{**valid,'relation_integrity_verified':False}),
                ({'DENTRO_V12_ISOLATED_COPY':'1','PGHOST':'dentro-v12-postgres'},[])]
         with tempfile.TemporaryDirectory() as folder:
             marker=Path(folder)/'marker.json'
@@ -155,6 +156,25 @@ class BaselineSchemaPostgresTest(unittest.TestCase):
         with self.repo.connection() as db:
             db.execute('UPDATE page_validation_requirements SET document_sha256=?',('c'*64,))
             self.assertEqual({row[0] for row in db.execute('SELECT document_sha256 FROM page_validation_enrollments')},{'a'*64,'c'*64})
+
+    def test_rehearsal_provisions_restricted_runtime_logins_in_actual_schema(self):
+        import psycopg
+        from psycopg.conninfo import conninfo_to_dict
+        from tools.validate_page_validation_upgrade import provision_runtime_logins
+        logins=provision_runtime_logins()
+        self.assertEqual(len({conninfo_to_dict(value)['password'] for value in logins.values()}),2)
+        identities=[]
+        for key in ('application','validator'):
+            with psycopg.connect(logins[key],autocommit=True) as db:
+                identity,superuser,create_roles=db.execute('SELECT current_user,rolsuper,rolcreaterole FROM pg_roles WHERE rolname=current_user').fetchone()
+                identities.append(identity)
+                self.assertFalse(superuser);self.assertFalse(create_roles)
+                self.assertFalse(db.execute("SELECT has_table_privilege(current_user,'page_validation_requirements','DELETE,TRUNCATE')").fetchone()[0])
+        self.assertNotEqual(*identities)
+        with psycopg.connect(logins['application'],autocommit=True) as db:
+            db.execute('INSERT INTO page_validation_enrollments VALUES (%s)',('d'*64,))
+            with self.assertRaises(psycopg.errors.InsufficientPrivilege):
+                db.execute('INSERT INTO page_validation_decisions SELECT * FROM page_validation_decisions')
 
 
 

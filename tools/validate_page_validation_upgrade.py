@@ -22,7 +22,8 @@ def require_copy(marker_path):
     marker=json.loads(Path(marker_path).read_text())
     if not isinstance(marker,dict):raise ValueError('Invalid clone marker')
     if (os.environ.get('DENTRO_V12_ISOLATED_COPY')!='1' or os.environ.get('PGHOST')!='dentro-v12-postgres'
-            or marker.get('page_checksums_verified') is not True or marker.get('disposable_clone') is not True):
+            or marker.get('page_checksums_verified') is not True or marker.get('relation_integrity_verified') is not True
+            or marker.get('disposable_clone') is not True):
         raise ValueError('A verified disposable V12 PostgreSQL clone is required')
     with psycopg.connect('') as db:
         actual=str(db.execute('SELECT system_identifier FROM pg_control_system()').fetchone()[0])
@@ -94,14 +95,17 @@ def schema_rehearsal(output, expected_version):
     return {'before_version':old,'after_version':version,'migration_seconds':timings,'original_accounts_preserved':True,'baseline_counts':counts}
 
 
-def provision_validator():
-    login='v12_validator_'+secrets.token_hex(6);app='v12_application_'+secrets.token_hex(6);password=secrets.token_urlsafe(24)
+def provision_runtime_logins():
+    """Provision separate restricted producer and validator logins in the copied schema."""
+    login='v12_validator_'+secrets.token_hex(6);app='v12_application_'+secrets.token_hex(6)
+    passwords={role:secrets.token_urlsafe(24) for role in (login,app)}
     with psycopg.connect('') as db:
+        schema=db.execute('SELECT current_schema()').fetchone()[0]
         for role in (login,app):
-            db.execute(sql.SQL('CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD {}').format(sql.Identifier(role),sql.Literal(password)))
-    subprocess.run([sys.executable,'deploy/maintenance/provision_page_validation.py','--application-login',app,'--validator-login',login],
+            db.execute(sql.SQL('CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD {}').format(sql.Identifier(role),sql.Literal(passwords[role])))
+    subprocess.run([sys.executable,'deploy/maintenance/provision_page_validation.py','--application-login',app,'--validator-login',login,'--schema',schema],
         env={**os.environ,'DATABASE_URL':''},capture_output=True,text=True,timeout=30,check=True)
-    return make_conninfo('',user=login,password=password)
+    return {'validator':make_conninfo('',user=login,password=passwords[login]),'application':make_conninfo('',user=app,password=passwords[app])}
 
 
 def retained_document(repo,output):
@@ -335,8 +339,9 @@ def main():
         for label,action in (('schema',lambda:schema_rehearsal(output,args.expected_schema)),('legacy',lambda:legacy_rehearsal(output))):
             if label in receipt['stages']:continue
             started=time.monotonic();receipt['stages'][label]=action();receipt['stages'][label]['seconds']=time.monotonic()-started;save(output/'receipt.json',receipt)
-        repo=PostgresRepository('');validator=provision_validator()
-        for label,action in (('validation',lambda:validation_rehearsal(repo,validator,output)),('publisher_recovery',lambda:recover_publisher(repo,output) if (output/'recovery-publisher-key').exists() else {'not_required':True}),('catalog',lambda:catalog_rehearsal(repo,output)),('plans',lambda:query_plans(repo,output))):
+        repo=PostgresRepository('');logins=provision_runtime_logins()
+        application=object.__new__(PostgresRepository);application.database_url=logins['application']
+        for label,action in (('validation',lambda:validation_rehearsal(application,logins['validator'],output)),('publisher_recovery',lambda:recover_publisher(application,output) if (output/'recovery-publisher-key').exists() else {'not_required':True}),('catalog',lambda:catalog_rehearsal(application,output)),('plans',lambda:query_plans(repo,output))):
             if label in receipt['stages']:continue
             started=time.monotonic();value=action();receipt['stages'][label]={'result':value,'seconds':time.monotonic()-started};save(output/'receipt.json',receipt)
         baseline=json.loads((output/'baseline.json').read_text())
