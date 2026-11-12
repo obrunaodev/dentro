@@ -1,0 +1,244 @@
+{
+  "status": "investigation_complete_with_index_repair_pending",
+  "started_utc": "2026-11-12T02:04:03Z",
+  "deadline_utc": "2026-11-12T02:49:03Z",
+  "application_release": "227aab83d5bbc35fa92fc211b0900e9913f2fb94",
+  "live_data_changed": false,
+  "live_services_reconfigured": false,
+  "gpu_used": false,
+  "application_schema": 36,
+  "schema_upgrade_attempted": false,
+  "forensic_snapshot": {
+    "complete": true,
+    "transport_and_wal_verification": "backup successfully verified",
+    "healthy_database": false,
+    "backup_exit": 1,
+    "reason": "Known source page checksum failure retained; not a healthy recovery baseline.",
+    "preserved_read_only": true
+  },
+  "page_comparison": {
+    "segment_block": 114767,
+    "block_size": 8192,
+    "pages": {
+      "prior_failed_snapshot": {
+        "sha256": "a8f1b7c6968f527de674f8cf5bda43908cdefcadc438ba4904783043d7e2bdb0",
+        "raw_lsn": "0200000098ae769a",
+        "stored_checksum": 63070,
+        "header_hex": "0200000098ae769a5ef60400280040000020042000000000"
+      },
+      "november8_reference": {
+        "sha256": "ae997ec64efc3d07d4d33442ae7324f3265d935d9d04c7b6c9d32475a7737c37",
+        "raw_lsn": "0200000098ae769a",
+        "stored_checksum": 63070,
+        "header_hex": "0200000098ae769a5ef60400280040000020042000000000"
+      }
+    },
+    "different_bytes": 1,
+    "different_bits": 1,
+    "first_differing_offsets": [
+      1853
+    ],
+    "offsets_truncated": false
+  },
+  "postgres_checksum_proof": {
+    "damaged_unsigned": 27028,
+    "reference_unsigned": 63070,
+    "stored_unsigned": 63070,
+    "lsn": "2/9A76AE98"
+  },
+  "historical_parent": [
+    {
+      "observation_id": 69659,
+      "run_id": 13892,
+      "heap_page": 4763,
+      "item": 17,
+      "pointer_offset_in_tuple_data": 16
+    }
+  ],
+  "working_copy_page_restore": {
+    "relative_path": "base/16384/16684.2",
+    "segment_block": 114767,
+    "changed_byte": 1853,
+    "before_sha256": "a8f1b7c6968f527de674f8cf5bda43908cdefcadc438ba4904783043d7e2bdb0",
+    "after_sha256": "ae997ec64efc3d07d4d33442ae7324f3265d935d9d04c7b6c9d32475a7737c37",
+    "preserved_snapshot_changed": false,
+    "applied": true
+  },
+  "index_corruption": {
+    "changed_bytes": [
+      {
+        "offset": 1853,
+        "damaged": 47,
+        "reference": 46,
+        "xor": 1
+      }
+    ],
+    "index_page": 7354,
+    "index_stored_checksum_unsigned": 38072,
+    "index_computed_checksum": 38072,
+    "index_posting_items": 214,
+    "index_order_inversions": [
+      {
+        "offset_1based": 77,
+        "preceding_tid": "(23403,88)",
+        "tid": "(23166,12)"
+      }
+    ]
+  },
+  "read_proof": {
+    "before": {
+      "readable": false,
+      "sqlstate": "XX001"
+    },
+    "after": {
+      "readable": true,
+      "bytes": 1107474,
+      "md5": "34889b29b70241970564dda0ffa07710"
+    }
+  },
+  "preservation": {
+    "application_tables": 133,
+    "all_table_counts_identical": true,
+    "original_users": 1,
+    "private_fingerprint_groups": 7,
+    "all_original_private_fingerprints_identical": true,
+    "source_observations": 4131257,
+    "worker_jobs": 4093876
+  },
+  "index_rebuild": {
+    "complete": false,
+    "index": "public.source_observation_url",
+    "live_database_changed": false,
+    "before_oid": 212756,
+    "before_filenode": 212756,
+    "definition": "CREATE INDEX source_observation_url ON public.source_observations USING btree ((((payload)::jsonb ->> 'url'::text)))",
+    "failure": {
+      "type": "QueryCanceled",
+      "sqlstate": "57014"
+    },
+    "seconds": 300.89384198596235
+  },
+  "index_still_damaged": true,
+  "service_boundary": {
+    "existing_service_changes": [
+      {
+        "name": "dentro-database-backup-1",
+        "before": {
+          "id": "9e1b62e63d04729396c7f79ccd22eadc8a3b7c3284812e479f976861ddf07d3c",
+          "state": "running",
+          "pid": 2688904,
+          "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+        },
+        "after": {
+          "id": "9e1b62e63d04729396c7f79ccd22eadc8a3b7c3284812e479f976861ddf07d3c",
+          "state": "running",
+          "pid": 3248771,
+          "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+        }
+      }
+    ],
+    "protected_services": {
+      "dentro-db-1": {
+        "id": "66060db28033939d3c4ff310772e2cde2be9103828548cf7e168c65afb6f6850",
+        "state": "running",
+        "pid": 5447,
+        "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+      },
+      "bh-map-qwen-worker": {
+        "id": "bb4f636da4c18dae39383d8c748d63643249f8bddc59f085fc5d764fa18dca63",
+        "state": "running",
+        "pid": 2565871,
+        "image": "sha256:5eb4cb9a4b900e6a7de6676aa3390b5f7faf9324748f5cbfa95c39b82154c7ac"
+      },
+      "616de1b-fiscal-extraction-1": {
+        "id": "653b375aad45adaeebb7972035ae1c928daeef6903db3843a88d9d641df22078",
+        "state": "running",
+        "pid": 5441,
+        "image": "sha256:ee5e32289f70dbb0411385fcb97c2e18075a6a5ff3cda47d71bce63cc74a94cb"
+      }
+    },
+    "owned_services": {
+      "dentro-recovery-index-audit": {
+        "id": "fa133371f3752191f126baadcce46b85161efc3592eb9dc5d3e2bd83c8796eb2",
+        "state": "exited",
+        "pid": 0,
+        "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+      },
+      "dentro-recovery-reindex": {
+        "id": "7580052a33e8fa936c58f5f7e5b1c43e040a19790e1c609c74bc05bbb96a5cee",
+        "state": "exited",
+        "pid": 0,
+        "image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1"
+      },
+      "dentro-recovery-after": {
+        "id": "f0c1f53ed3b9453af92bbdb5cd40d62f09a7e23adab6259d8a95c1e89741e8dd",
+        "state": "exited",
+        "pid": 0,
+        "image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1"
+      },
+      "dentro-recovery-before": {
+        "id": "6314b2472b067986ccfe728809a8420e08d19289437a64199322f99e490b0e16",
+        "state": "exited",
+        "pid": 0,
+        "image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1"
+      },
+      "dentro-recovery-postgres": {
+        "id": "7fffc918bfd348e05ce03addfa1d8c2a7326f789218a98605683967bb1f61e85",
+        "state": "exited",
+        "pid": 0,
+        "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+      },
+      "dentro-recovery-manifest-check": {
+        "id": "60745128bea186a0b86ce84b6bb35d67f7a95e76ed9df4414534d689d4d739a6",
+        "state": "exited",
+        "pid": 0,
+        "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+      },
+      "dentro-recovery-clone": {
+        "id": "49342577707f99d9f079b3eaa7957f8534807e09dd67df9ff46aad329f2c2b3f",
+        "state": "exited",
+        "pid": 0,
+        "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+      },
+      "dentro-recovery-full-backup": {
+        "id": "b50e85777494313cd2152e32f60485fe6f78fb0edddf9d1b56ec847f6d480fed",
+        "state": "exited",
+        "pid": 0,
+        "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+      }
+    }
+  },
+  "uncompleted": [
+    "Complete URL index reconstruction on the existing working copy with a longer bounded statement limit.",
+    "Run complete relation checks, forced value reads, and clean-shutdown physical checksums.",
+    "Plan any live maintenance separately; preserve writes made after this snapshot.",
+    "Repeat V12 only after an eligible healthy current-baseline copy exists."
+  ],
+  "attempts": [
+    "The initial diagnostic connection started before copy recovery completed; retried after pg_isready.",
+    "A concurrent post-repair count waited behind REINDEX and timed out; the serial retry passed.",
+    "REINDEX was cancelled by its 300-second statement limit, not retried indefinitely."
+  ],
+  "private_artifacts": {
+    "local": "/private/tmp/dentro-recovery-proof-20261112",
+    "remote": "/tmp/dentro-recovery-20261112T020403Z",
+    "snapshot": "/tmp/dentro-recovery-20261112T020403Z/snapshot",
+    "working": "/tmp/dentro-recovery-20261112T020403Z/working"
+  },
+  "official_sources": [
+    "https://www.postgresql.org/docs/16/pageinspect.html",
+    "https://www.postgresql.org/docs/16/app-pgverifybackup.html",
+    "https://www.postgresql.org/docs/16/app-pgbasebackup.html"
+  ],
+  "evidence_sha256": {
+    "before.json": "20260fec9e3889baaa175eac03ab1ec74243da36dd7c53956eb0af3e88db589a",
+    "after.json": "04c28af98d3a1de47afd74bd5d86703c5aae5acfa0a9c0ffe99c3d9fbe19b34a",
+    "postgres-page-proof.json": "62cc7e1f1166304826defc80c3ae7bf8e6d96d1e2df605e05594253f7afd1d35",
+    "page-restore-complete.json": "98dc0ee4eb88168ab9203466d130f9073d9904988905439f5f8bfc057ef91826",
+    "reindex-copy.json": "25f64be0555039c5bbdb053fda58429bedb97eeabad2fab6c65eeb7d9f3032da",
+    "service-boundary.json": "5409562ee8cca0fb5cf9fd76af5e091110b2e53e7f597c574ed39fa34d8dd693",
+    "restore_reference_page.py": "82191b542cf281882b0d050612f6df33dcad9db78eb52cb11d89c74077921843",
+    "diagnose_copy.py": "5298b2d1095f1fb8932d247cefb5fe6b89206da499da9aa84f3d660e4b85dd47",
+    "reindex_copy.py": "261b4c888eb0b770a2c444a79a69b76a11b6563a069a317e63ee45377cc882de"
+  }
+}
