@@ -116,11 +116,14 @@ class ValidationReaderTest(unittest.TestCase):
                 page_plan(db,self.digest)
 
     def test_unmigrated_legacy_page_remains_compatible(self):
+        legacy_digest='d'*64
         with self.repo.connection() as db:
-            db.execute('DELETE FROM page_validation_requirements')
-            db.execute('UPDATE document_page_versions SET validation=?',(json.dumps({'accepted':True}),))
-            self.assertEqual(page_plan(db,self.digest)['stage'],'complete')
-        self.assertTrue(obtain_native_batch(self.repo,{'sha256':self.digest},1,1,1)['pages'][0]['validation']['accepted'])
+            db.execute('INSERT INTO ingestion_pdf_metadata VALUES (?,?,?)',(legacy_digest,1,1))
+            db.execute('''INSERT INTO document_page_versions
+                SELECT ?,page,stage,policy_version,payload,?,created_at FROM document_page_versions WHERE digest=?''',
+                (legacy_digest,json.dumps({'accepted':True}),self.digest))
+            self.assertEqual(page_plan(db,legacy_digest)['stage'],'complete')
+        self.assertTrue(obtain_native_batch(self.repo,{'sha256':legacy_digest},1,1,1)['pages'][0]['validation']['accepted'])
 
     def test_corrupted_decision_is_rejected(self):
         self.select()

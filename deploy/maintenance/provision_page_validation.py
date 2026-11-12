@@ -30,7 +30,11 @@ def main():
             db.execute(sql.SQL('GRANT {} TO {}').format(sql.Identifier(group), sql.Identifier(login)))
         for login, tables, privileges in (
             (args.application_login, ('page_validation_decisions','page_validation_selections','page_validation_evidence','page_validation_outbox'), 'INSERT,UPDATE,DELETE,TRUNCATE'),
-            (args.validator_login, ('page_validation_decisions','page_validation_candidates','page_validation_policies','page_validation_evidence'), 'UPDATE,DELETE,TRUNCATE')):
+            (args.validator_login, ('page_validation_decisions','page_validation_candidates','page_validation_policies','page_validation_evidence'), 'UPDATE,DELETE,TRUNCATE'),
+            (args.application_login, ('page_validation_requirements',), 'DELETE,TRUNCATE'),
+            (args.validator_login, ('page_validation_requirements',), 'DELETE,TRUNCATE'),
+            (args.application_login, ('page_validation_enrollments',), 'UPDATE,DELETE,TRUNCATE'),
+            (args.validator_login, ('page_validation_enrollments',), 'UPDATE,DELETE,TRUNCATE')):
             for table in tables:
                 table_name = args.schema + '.' + table
                 if db.execute('SELECT has_table_privilege(%s,%s,%s)', (login, table_name, privileges)).fetchone()[0]:

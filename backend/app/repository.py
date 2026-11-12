@@ -26,6 +26,7 @@ from .publication_facts import merge_unchanged_notice
 from collectors.catalog_scope import outside_catalog_window
 from collectors.authority import compact_authority_evidence
 from .platform_schema import SCHEMA as PLATFORM_SCHEMA
+from .page_validation_schema import SQLITE_ENROLLMENT_SCHEMA
 
 
 def _utc_timestamp(value):
@@ -142,6 +143,7 @@ class LocalRepository:
                 db.execute('ALTER TABLE opportunity_evidence ADD COLUMN notice_text_sha256 TEXT')
             db.execute('CREATE INDEX IF NOT EXISTS opportunity_evidence_text ON opportunity_evidence(notice_text_sha256)')
             db.executescript(PLATFORM_SCHEMA)
+            db.executescript(SQLITE_ENROLLMENT_SCHEMA)
 
     @contextmanager
     def connection(self):

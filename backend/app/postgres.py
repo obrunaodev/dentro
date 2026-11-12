@@ -5,6 +5,7 @@ from contextlib import contextmanager
 
 from .repository import LocalRepository
 from .platform_schema import SCHEMA as PLATFORM_SCHEMA
+from .page_validation_schema import POSTGRES_ENROLLMENT_SCHEMA
 
 
 SCHEMA = '''
@@ -148,7 +149,7 @@ class PostgresRepository(LocalRepository):
     def __init__(self, database_url: str):
         import psycopg
         self.database_url = database_url
-        fingerprint = hashlib.sha256((SCHEMA + PLATFORM_SCHEMA).encode()).hexdigest()
+        fingerprint = hashlib.sha256((SCHEMA + PLATFORM_SCHEMA + POSTGRES_ENROLLMENT_SCHEMA).encode()).hexdigest()
         with psycopg.connect(database_url) as db:
             if _schema_current(db, fingerprint):
                 return
@@ -157,6 +158,7 @@ class PostgresRepository(LocalRepository):
                 return
             db.execute(SCHEMA)
             db.execute(PLATFORM_SCHEMA)
+            db.execute(POSTGRES_ENROLLMENT_SCHEMA)
             db.execute('''CREATE TABLE IF NOT EXISTS application_schema_state (
                 id INTEGER PRIMARY KEY CHECK(id=1),fingerprint TEXT NOT NULL)''')
             db.execute('''INSERT INTO application_schema_state VALUES (1,%s)

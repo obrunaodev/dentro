@@ -1,0 +1,112 @@
+{
+  "task": "R13-01 validation policy-removal bypass",
+  "status": "implemented_and_tested_not_deployed",
+  "branch": "codex/page-validation-r13-01",
+  "base_commit": "d0e6573133b817829d0ad226a3a75f43b6800c0d",
+  "started_utc": "2026-11-11T23:53:02Z",
+  "deadline_utc": "2026-11-12T00:38:02Z",
+  "schema_version": 56,
+  "changes": [
+    "Append-only PDF enrollment ledger; insert/update triggers preserve enrollment before any candidate exists.",
+    "Additive backfill from existing requirements and retained candidates, without promoting cached acceptance flags.",
+    "Shared policy resolver refuses legacy fallback after enrollment if the required policy disappears.",
+    "Catalog publication, cached facts and manual review remain fenced for affected owners when requirements are lost.",
+    "Runtime application/validator roles cannot delete/truncate requirements or rewrite/truncate enrollment history.",
+    "Provisioning rejects inherited/direct conflicting privileges; legitimate producer writes and policy changes retain their fences.",
+    "Genuinely never-enrolled legacy documents remain compatible; their evidence is not promoted into current decisions."
+  ],
+  "regression_cases": [
+    "Provisioned application forges accepted cache text after a rejected decision; requirement deletion is denied and text remains unavailable.",
+    "Owner-side requirement loss blocks owned text, caches, planners, first-page previews, facts and chat context.",
+    "Only affected catalog owners are hidden, including publication-time and normal replay guards.",
+    "Enrollment-before-candidate, requirement key changes, rollback, migration backfill and reenrollment without reextraction.",
+    "SQLite outer UPSERT preserves idempotent trigger inserts during policy updates."
+  ],
+  "tests": [
+    {
+      "log": "/private/tmp/dentro-r13-01-proof/affected-final.log",
+      "tests": 186,
+      "seconds": 305.352,
+      "result": "OK (skipped=3)",
+      "sha256": "1338f199d8117cfee54c7eaf37a4fa87e3defdace668ebbebed325d39b622925"
+    },
+    {
+      "log": "/private/tmp/dentro-r13-01-proof/guards.log",
+      "tests": 67,
+      "seconds": 116.091,
+      "result": "OK",
+      "sha256": "a5c9d1d75b1cd25fbd11d1a9c143b914d7d78adccdd0db2209cdc20adb24a94c"
+    },
+    {
+      "log": "/private/tmp/dentro-r13-01-proof/model.log",
+      "tests": 6,
+      "seconds": 26.694,
+      "result": "OK",
+      "sha256": "64ae16ee94812d14c92111c3a0f23cf05f53ea6dae63815ef857f2bee86337fb"
+    },
+    {
+      "log": "/private/tmp/dentro-r13-01-proof/original.log",
+      "tests": 3,
+      "seconds": 463.594,
+      "result": "OK",
+      "sha256": "48d6248f7e1239afa8aebc23441e8e868d7e2c600884fb0187b08a79a5a95c5b"
+    },
+    {
+      "log": "/private/tmp/dentro-r13-01-proof/original-workers.log",
+      "tests": 2,
+      "seconds": 17.919,
+      "result": "OK",
+      "sha256": "6a3561bc2ac4ca95437e49b5faf1acb83fd89933f30f5d46c95054863b6386b2"
+    }
+  ],
+  "private_original_checks": {
+    "integrated_backend_verified": true,
+    "document_sha256": "69b8aa8bf22702137bc85f9451b8b0422a1a757f06618d2726dcbbdb01a56936",
+    "physical_pages": 69,
+    "decision_outcomes": {
+      "accepted": 64,
+      "rejected": 5
+    },
+    "unresolved_pages": [
+      8,
+      14,
+      15,
+      20,
+      21
+    ],
+    "owned_units": 2,
+    "coverage_complete": false,
+    "source_cutover_allowed": false,
+    "note": "Unresolved pages remain withheld; this sample proves the workflow, not complete coverage."
+  },
+  "corrected_test_attempts": [
+    "The first SQLite trigger used OR IGNORE; an outer requirement UPSERT overrode its conflict handling. The existence guard fixes it.",
+    "The first broad invocation included a nonexistent publication test module and two legacy fixtures that deleted an enrolled requirement. The fixtures now use a never-enrolled digest and the corrected suite passes.",
+    "The three private-input skips in the broad suite were executed successfully in the original and original-workers runs."
+  ],
+  "alternative_considered": {
+    "approach": "Revoke requirement deletion only.",
+    "rejected_because": "It leaves owner-side accidental metadata loss and the pre-candidate enrollment case able to restore legacy-cache trust."
+  },
+  "deployment_gates_still_open": [
+    "Rehearse upgrade and rollback from the actual production baseline (V13 observed schema 36) to schema 56, with restricted runtime logins.",
+    "Repeat the independent release review after integrating this fix. V12 evidence from a schema-44 retained copy does not prove the production-baseline path."
+  ],
+  "scope": {
+    "live_services_changed": false,
+    "gpu_used": false,
+    "other_drafts_modified": false,
+    "dependencies_added": false
+  },
+  "files": {
+    "backend/app/page_validation_publication.py": "3e2718aa3455b75dbafa91985cdc48f1a0f3762f87d32bfd0a40637f0a140b02",
+    "backend/app/page_validation_readers.py": "0d96a2fe595ee52e7068e543172f40efb2836da7d8d219207ad26d58d60d2da6",
+    "backend/app/page_validation_schema.py": "1826857f3e443b1bb8907c6e566b21dfac24589f94e4ca3a37df695aad46c8f8",
+    "backend/app/postgres.py": "885088b873a7e8a107bbcfbac993075794f3573980fbc6bbf8f1c90903ddd41a",
+    "backend/app/repository.py": "053d9e2033b17c44870509c343ccd07ddc49b7908c0b37349a96b25ef270fb82",
+    "backend/tests/test_page_validation_readers.py": "f24be8270a03e826988a0e1483b7487361683d3a739f1934d44d77ecadac4f80",
+    "deploy/maintenance/provision_page_validation.py": "8bf54fc09d7dd55f4a32d541e4515294077b0bcfca96f282e199806f87ce3a34",
+    "deploy/sql/page-validation-roles.sql": "61565836ded15ee8d517af9b0a369857af2c0b1a0a0a8901d4a787d827111b1e",
+    "backend/tests/test_validation_requirement_loss.py": "08db7216ccd4afd7b26c50bb74a2ea5502d29b3db02422f19f9ca81f821529dd"
+  }
+}

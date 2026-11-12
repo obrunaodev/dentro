@@ -31,6 +31,10 @@ def validation_hidden_workspaces(repo,db,identities,for_publication=False):
           WHERE pending.policy_id=required.policy_id AND candidate.document_sha256=required.document_sha256)
         AND NOT EXISTS (SELECT 1 FROM page_validation_outbox committed JOIN page_validation_decisions accepted
           ON accepted.id=committed.decision_id WHERE accepted.document_sha256=required.document_sha256 AND accepted.policy_id=required.policy_id)
+        AND aliases.id IN ('''+policy_owners+''')) OR EXISTS (
+        SELECT 1 FROM page_validation_enrollments required
+        WHERE NOT EXISTS (SELECT 1 FROM page_validation_requirements current
+          WHERE current.document_sha256=required.document_sha256)
         AND aliases.id IN ('''+policy_owners+'''))'''
     return {row['root'] for row in db.execute(query,tuple(identities)).fetchall()}
 
@@ -50,4 +54,7 @@ def validation_review_pending(db):
         JOIN page_validation_candidates candidate ON candidate.id=pending.candidate_id AND candidate.document_sha256=required.document_sha256
         WHERE NOT EXISTS (SELECT 1 FROM page_validation_outbox committed JOIN page_validation_decisions decision
           ON decision.id=committed.decision_id WHERE decision.document_sha256=required.document_sha256 AND decision.policy_id=required.policy_id)
+        UNION ALL SELECT 1 FROM page_validation_enrollments enrolled
+        WHERE NOT EXISTS (SELECT 1 FROM page_validation_requirements required
+          WHERE required.document_sha256=enrolled.document_sha256)
         LIMIT 1''').fetchone() is not None

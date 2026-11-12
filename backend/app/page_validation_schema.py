@@ -160,3 +160,54 @@ CREATE TABLE IF NOT EXISTS page_validation_model_deliveries (
 );
 CREATE INDEX IF NOT EXISTS page_validation_model_due ON page_validation_model_deliveries(delivered,job_id);
 """
+
+SCHEMA += """
+INSERT INTO ingestion_schema_versions VALUES (56,'prevent lost policy legacy fallback') ON CONFLICT DO NOTHING;
+CREATE INDEX IF NOT EXISTS page_validation_candidate_document ON page_validation_candidates(document_sha256);
+CREATE TABLE IF NOT EXISTS page_validation_enrollments (
+ document_sha256 TEXT PRIMARY KEY
+);
+INSERT INTO page_validation_enrollments
+ SELECT document_sha256 FROM page_validation_requirements WHERE true ON CONFLICT DO NOTHING;
+INSERT INTO page_validation_enrollments
+ SELECT DISTINCT document_sha256 FROM page_validation_candidates WHERE true ON CONFLICT DO NOTHING;
+"""
+
+# Requirements can precede candidates. Record enrollment at the database boundary
+# so every writer preserves the no-return-to-legacy invariant in the same transaction.
+# SQLite's outer UPSERT can override a trigger's OR IGNORE; an existence guard
+# avoids duplicate inserts during legitimate policy updates.
+SQLITE_ENROLLMENT_SCHEMA = """
+CREATE TRIGGER IF NOT EXISTS page_validation_mark_inserted
+AFTER INSERT ON page_validation_requirements BEGIN
+ INSERT INTO page_validation_enrollments SELECT NEW.document_sha256
+  WHERE NOT EXISTS (SELECT 1 FROM page_validation_enrollments WHERE document_sha256=NEW.document_sha256);
+END;
+CREATE TRIGGER IF NOT EXISTS page_validation_mark_updated
+AFTER UPDATE ON page_validation_requirements BEGIN
+ INSERT INTO page_validation_enrollments SELECT NEW.document_sha256
+  WHERE NOT EXISTS (SELECT 1 FROM page_validation_enrollments WHERE document_sha256=NEW.document_sha256);
+END;
+"""
+
+POSTGRES_ENROLLMENT_SCHEMA = """
+DO $enrollment$
+DECLARE namespace TEXT := current_schema();
+BEGIN
+ EXECUTE format($definition$
+ CREATE OR REPLACE FUNCTION %I.page_validation_mark_enrolled() RETURNS trigger
+ LANGUAGE plpgsql AS $body$
+ BEGIN
+  EXECUTE format('INSERT INTO %%I.page_validation_enrollments VALUES ($1) ON CONFLICT DO NOTHING',TG_TABLE_SCHEMA)
+   USING NEW.document_sha256;
+  RETURN NEW;
+ END;
+ $body$
+ $definition$,namespace);
+ IF NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgname='page_validation_mark_enrolled'
+   AND tgrelid=to_regclass(format('%I.page_validation_requirements',namespace))) THEN
+  EXECUTE format('CREATE TRIGGER page_validation_mark_enrolled AFTER INSERT OR UPDATE ON %I.page_validation_requirements
+   FOR EACH ROW EXECUTE FUNCTION %I.page_validation_mark_enrolled()',namespace,namespace);
+ END IF;
+END $enrollment$;
+"""

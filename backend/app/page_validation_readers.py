@@ -3,10 +3,15 @@ import hashlib
 
 from .page_validation_store import resolve_pages, _hash
 from .ingestion_storage import IngestionContention
+from .ingestion_routes import RouteChanged
 
 
 class ResolvedValidation(dict):
     """Mark resolver-produced checks inside readers; database permissions enforce their trust."""
+
+
+class MissingValidationRequirement(RouteChanged):
+    """Keep a previously enrolled PDF closed when its policy requirement is lost."""
 
 
 class PendingValidation(dict):
@@ -36,7 +41,16 @@ def required_policy(db, digest):
     """Return the document's required policy or the explicit unmigrated legacy mode."""
     lock_document_validation(db,digest)
     row = db.execute('SELECT policy_id FROM page_validation_requirements WHERE document_sha256=?', (digest,)).fetchone()
-    return None if row is None else row['policy_id']
+    if row is not None:
+        return row['policy_id']
+    # Enrollment is append-only and precedes candidates. Candidates also cover
+    # retained history created before this ledger existed.
+    enrolled=db.execute('SELECT 1 FROM page_validation_enrollments WHERE document_sha256=?',(digest,)).fetchone()
+    if enrolled is None:
+        enrolled=db.execute('SELECT 1 FROM page_validation_candidates WHERE document_sha256=? LIMIT 1',(digest,)).fetchone()
+    if enrolled is not None:
+        raise MissingValidationRequirement('Current PDF validation requirement is missing')
+    return None
 
 
 def selected_pages(db, digest, policy_id, first, total):

@@ -33,3 +33,8 @@ GRANT INSERT ON page_validation_deliveries TO dentro_page_validator;
 REVOKE UPDATE,DELETE,TRUNCATE ON page_validation_legacy_pages,page_validation_job_migrations FROM dentro_application;
 
 REVOKE UPDATE,DELETE,TRUNCATE ON page_validation_model_history FROM dentro_application;
+
+-- Enrollment must not be removed to reactivate mutable legacy acceptance flags.
+REVOKE DELETE,TRUNCATE ON page_validation_requirements FROM PUBLIC,dentro_application,dentro_page_validator;
+GRANT INSERT ON page_validation_enrollments TO dentro_application,dentro_page_validator;
+REVOKE UPDATE,DELETE,TRUNCATE ON page_validation_enrollments FROM PUBLIC,dentro_application,dentro_page_validator;
