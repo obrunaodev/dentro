@@ -1,0 +1,115 @@
+{
+  "status": "full_coverage_passed_v12_partially_completed",
+  "started_utc": "2026-11-12T13:15:37Z",
+  "deadline_utc": "2026-11-12T14:00:37Z",
+  "live_changes": false,
+  "application_code_changed": false,
+  "coverage": {
+    "expected_relations": 859,
+    "checked_relations": 859,
+    "missing": []
+  },
+  "source_integrity": {
+    "coverage": {
+      "exit": 0
+    },
+    "preservation": {
+      "exit": 0,
+      "seconds": 15.283608130994253
+    },
+    "shutdown": {
+      "exit": 0,
+      "seconds": 0.11321697098901495
+    },
+    "checksums": {
+      "exit": 0,
+      "seconds": 106.4680328440154
+    }
+  },
+  "data_preservation": {
+    "tables": 133,
+    "all_counts_preserved": true,
+    "all_original_user_fingerprints_preserved": true
+  },
+  "v12_schema": {
+    "before_version": 36,
+    "after_version": 56,
+    "migration_seconds": [
+      0.2819777230033651,
+      0.03846952802268788
+    ],
+    "original_accounts_preserved": true,
+    "baseline_counts": {
+      "contest_workspaces": 581,
+      "opportunities": 28,
+      "registry_sources": 309067,
+      "source_observations": 4131257,
+      "worker_jobs": 4093876
+    },
+    "seconds": 24.009739260014612
+  },
+  "legacy_batches": {
+    "interrupted_exit": 23,
+    "committed_first": 1,
+    "resumed": 2
+  },
+  "v12_complete": false,
+  "failure": {
+    "type": "ValueError",
+    "message": "No retained legacy PDF with matching immutable bytes found in the first 16 candidates"
+  },
+  "confirmed_cause": {
+    "resource_versions_rows": 0,
+    "document_page_versions_rows": 96742,
+    "native_page_rows": 78843,
+    "candidate_join_rows": 0
+  },
+  "remaining": [
+    "Adapt the verification PDF probe to a legacy-only database with verified official bytes and provenance, with regression tests.",
+    "Resume validation, logical rollback, catalog publication and preservation gates using the saved V12 checkpoint.",
+    "Independent release review, then separately planned production recovery/cutover."
+  ],
+  "service_boundary": {
+    "changes": [
+      {
+        "name": "/dentro-database-backup-1",
+        "before": {
+          "id": "9e1b62e63d04729396c7f79ccd22eadc8a3b7c3284812e479f976861ddf07d3c",
+          "pid": 3693258,
+          "status": "running"
+        },
+        "after": {
+          "id": "9e1b62e63d04729396c7f79ccd22eadc8a3b7c3284812e479f976861ddf07d3c",
+          "pid": 53076,
+          "status": "running"
+        }
+      }
+    ],
+    "protected": {
+      "/dentro-db-1": {
+        "id": "66060db28033939d3c4ff310772e2cde2be9103828548cf7e168c65afb6f6850",
+        "pid": 5447,
+        "status": "running"
+      },
+      "/bh-map-qwen-worker": {
+        "id": "bb4f636da4c18dae39383d8c748d63643249f8bddc59f085fc5d764fa18dca63",
+        "pid": 2565871,
+        "status": "running"
+      },
+      "/616de1b-fiscal-extraction-1": {
+        "id": "653b375aad45adaeebb7972035ae1c928daeef6903db3843a88d9d641df22078",
+        "pid": 5441,
+        "status": "running"
+      }
+    }
+  },
+  "baseline_working": "/tmp/dentro-recovery-20261112T020403Z/working",
+  "v12_test_copy": "/tmp/dentro-v12-recovered-20261112T131537Z/pgdata",
+  "private_evidence": "/private/tmp/dentro-coverage-proof",
+  "evidence_sha256": {
+    "source/coverage.log": "0d749b6b6f6ff2a50a2e72d898a024e3bd46c510c2b0204e06942750387ff161",
+    "v12/remaining-coverage.log": "8fbed61a300738ae435c55849250e3af22c87c89cd1ff9b011a9ff323a622313",
+    "v12/receipt.json": "70232d32d6b0f1b763e84a89028a9fcfe16c26acc96347b14c9a8e7910f27c71",
+    "v12/baseline.json": "d08b8c6fdff8a9325be21e52ea1fbba3e9fda4a0b45699504f4605b490c330c5"
+  }
+}
