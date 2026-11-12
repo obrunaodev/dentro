@@ -64,20 +64,26 @@ def cache_fingerprint(db):
     return {'rows':count,'sha256':digest.hexdigest()}
 
 
-def schema_rehearsal(output):
+def schema_rehearsal(output, expected_version):
+    """Reject the wrong baseline before exercising both complete migration passes."""
+    if type(expected_version) is not int or expected_version<1:
+        raise ValueError('An explicit production baseline schema version is required')
     with psycopg.connect('') as db:
-        users,counts,private=_baseline(db)
         old=db.execute('SELECT MAX(version) FROM ingestion_schema_versions').fetchone()[0]
+        if old!=expected_version:
+            raise ValueError(f'Expected baseline schema {expected_version}, found {old}')
+        users,counts,private=_baseline(db)
         cache=cache_fingerprint(db)
     timings=[]
     for turn in range(2):
         start=time.monotonic()
         if turn==0:PostgresRepository('')
         else:
-            from app.postgres import SCHEMA,PLATFORM_SCHEMA
+            from app.postgres import SCHEMA,PLATFORM_SCHEMA,POSTGRES_ENROLLMENT_SCHEMA
             with psycopg.connect('') as db:
                 db.execute('SELECT pg_advisory_xact_lock(693582911)')
                 db.execute(SCHEMA);db.execute(PLATFORM_SCHEMA)
+                db.execute(POSTGRES_ENROLLMENT_SCHEMA)
         timings.append(time.monotonic()-start)
     with psycopg.connect('') as db:
         after_users,after_counts,_=_baseline(db)
@@ -307,11 +313,14 @@ def main():
     """Run bounded gates and preserve completed stages across explicit resumes."""
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--marker',required=True)
     parser.add_argument('--output',default='/proof');parser.add_argument('--legacy-batch',type=int)
+    parser.add_argument('--expected-schema',type=int)
     parser.add_argument('--audit-only',action='store_true');parser.add_argument('--metrics-only',action='store_true');parser.add_argument('--resume',action='store_true');parser.add_argument('--archive-root',action='append',default=[])
     parser.add_argument('--retained-pdf-dir',action='append',default=[])
     parser.add_argument('--interrupt-after-batch',action='store_true');args=parser.parse_args()
     require_copy(args.marker)
     if args.legacy_batch is not None:return legacy_child(args.legacy_batch,args.interrupt_after_batch)
+    if args.expected_schema is None or args.expected_schema<1:
+        parser.error('--expected-schema must identify the verified production baseline')
     output=Path(args.output)
     os.environ['V12_ARCHIVE_ROOTS']=json.dumps(args.archive_root)
     os.environ['V12_RETAINED_PDF_DIRS']=json.dumps(args.retained_pdf_dir)
@@ -323,7 +332,7 @@ def main():
     if receipt.get('complete'):raise ValueError('Rehearsal already complete')
     if 'failure' in receipt:receipt.setdefault('prior_failures',[]).append(receipt.pop('failure'))
     try:
-        for label,action in (('schema',lambda:schema_rehearsal(output)),('legacy',lambda:legacy_rehearsal(output))):
+        for label,action in (('schema',lambda:schema_rehearsal(output,args.expected_schema)),('legacy',lambda:legacy_rehearsal(output))):
             if label in receipt['stages']:continue
             started=time.monotonic();receipt['stages'][label]=action();receipt['stages'][label]['seconds']=time.monotonic()-started;save(output/'receipt.json',receipt)
         repo=PostgresRepository('');validator=provision_validator()

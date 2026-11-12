@@ -106,6 +106,56 @@ class CopyGuardTest(unittest.TestCase):
                     with self.assertRaises(ValueError):require_copy(marker)
                     connect.assert_not_called()
 
+    def test_missing_baseline_version_is_rejected_before_connecting(self):
+        from unittest.mock import patch
+        from tools.validate_page_validation_upgrade import schema_rehearsal
+        with patch('psycopg.connect') as connect:
+            for value in (None,True,0,-1,'36'):
+                with self.subTest(value=value),self.assertRaisesRegex(ValueError,'explicit production baseline'):
+                    schema_rehearsal('/unused',value)
+            connect.assert_not_called()
+
+
+@unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'),'PostgreSQL test database not configured')
+class BaselineSchemaPostgresTest(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from psycopg.conninfo import conninfo_to_dict
+        from unittest.mock import patch
+        self.folder=tempfile.TemporaryDirectory();self.addCleanup(self.folder.cleanup)
+        self.output=Path(self.folder.name)
+        self.repo=contracts.IngestionPostgresTest.repository(self,str(self.output/'unused.sqlite'))
+        names={'host':'PGHOST','port':'PGPORT','dbname':'PGDATABASE','user':'PGUSER','password':'PGPASSWORD','options':'PGOPTIONS'}
+        settings=conninfo_to_dict(self.repo.database_url)
+        environment=patch.dict(os.environ,{names[key]:value for key,value in settings.items() if key in names})
+        environment.start();self.addCleanup(environment.stop)
+
+    def test_wrong_baseline_is_rejected_without_changing_schema(self):
+        from tools.validate_page_validation_upgrade import schema_rehearsal
+        with self.repo.connection() as db:
+            version=db.execute('SELECT MAX(version) FROM ingestion_schema_versions').fetchone()[0]
+            before=db.execute('SELECT fingerprint FROM application_schema_state').fetchone()[0]
+        with self.assertRaisesRegex(ValueError,f'Expected baseline schema {version+1}, found {version}'):
+            schema_rehearsal(self.output,version+1)
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute('SELECT fingerprint FROM application_schema_state').fetchone()[0],before)
+        self.assertFalse((self.output/'baseline.json').exists())
+
+    def test_both_complete_migration_passes_preserve_enrollment(self):
+        from tools.validate_page_validation_upgrade import schema_rehearsal
+        from app.page_validation_store import retain_policy
+        with self.repo.connection() as db:
+            version=db.execute('SELECT MAX(version) FROM ingestion_schema_versions').fetchone()[0]
+            policy=retain_policy(db,'fixture','b'*64,'fixture')
+            db.execute('INSERT INTO page_validation_requirements VALUES (?,?)',('a'*64,policy))
+        result=schema_rehearsal(self.output,version)
+        self.assertEqual((result['before_version'],result['after_version']),(version,version))
+        self.assertEqual(len(result['migration_seconds']),2)
+        with self.repo.connection() as db:
+            db.execute('UPDATE page_validation_requirements SET document_sha256=?',('c'*64,))
+            self.assertEqual({row[0] for row in db.execute('SELECT document_sha256 FROM page_validation_enrollments')},{'a'*64,'c'*64})
+
 
 
 
