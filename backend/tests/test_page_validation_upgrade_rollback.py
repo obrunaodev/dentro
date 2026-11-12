@@ -176,6 +176,16 @@ class BaselineSchemaPostgresTest(unittest.TestCase):
             with self.assertRaises(psycopg.errors.InsufficientPrivilege):
                 db.execute('INSERT INTO page_validation_decisions SELECT * FROM page_validation_decisions')
 
+    def test_catalog_rehearsal_runs_with_restricted_application_login(self):
+        from app.postgres import PostgresRepository
+        from tools.validate_page_validation_upgrade import catalog_rehearsal,provision_runtime_logins
+        logins=provision_runtime_logins()
+        application=object.__new__(PostgresRepository);application.database_url=logins['application']
+        result=catalog_rehearsal(application,self.output)
+        self.assertTrue(result['later_write_preserved'])
+        self.assertTrue(result['controlled_fixture'])
+        self.assertIn('snapshot_id',result['publication'])
+
 
 
 
