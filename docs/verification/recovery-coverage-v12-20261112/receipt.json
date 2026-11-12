@@ -111,5 +111,11 @@
     "v12/remaining-coverage.log": "8fbed61a300738ae435c55849250e3af22c87c89cd1ff9b011a9ff323a622313",
     "v12/receipt.json": "70232d32d6b0f1b763e84a89028a9fcfe16c26acc96347b14c9a8e7910f27c71",
     "v12/baseline.json": "d08b8c6fdff8a9325be21e52ea1fbba3e9fda4a0b45699504f4605b490c330c5"
+  },
+  "post_upgrade_physical_checksums": {
+    "exit": 0,
+    "files_scanned": 2186,
+    "blocks_scanned": 4635210,
+    "bad_checksums": 0
   }
 }

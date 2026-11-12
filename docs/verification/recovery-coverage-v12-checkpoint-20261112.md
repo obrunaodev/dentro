@@ -44,3 +44,5 @@ The only observed existing-container change was the already-failing daily backup
 The strongest alternative was to seed a convenient V2 resource row to satisfy the probe. It was rejected because that would hide the real legacy-only input condition instead of testing it. The alternative of declaring V12 finished after schema migration was also rejected: validation and rollback gates remain unexecuted.
 
 The sanitized receipt is in `recovery-coverage-v12-20261112/receipt.json`. Detailed private evidence is retained locally at `/private/tmp/dentro-coverage-proof` and remotely in the two task directories named above. Credentials and user rows are excluded from committed artifacts.
+
+Post-upgrade offline verification also completed successfully: 2,186 files and 4,635,210 blocks scanned, zero bad checksums. All test databases and verification containers are stopped. This physical result does not replace the unexecuted validation and rollback gates.
