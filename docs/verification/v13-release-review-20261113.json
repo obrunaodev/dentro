@@ -1,0 +1,28 @@
+{
+  "phase": "V13",
+  "reviewed_commit": "c7f5144b90653ba0cca55f463dbef2a69dc82cb5",
+  "started_utc": "2026-11-13T17:18:11Z",
+  "deadline_utc": "2026-11-13T17:48:11Z",
+  "review_complete": true,
+  "release_approved": false,
+  "blocking_findings": [
+    "R13-01"
+  ],
+  "reproduction": {
+    "trusted_reader_blocks": true,
+    "stored_document_exposes_rejected_text": true,
+    "refresh_exposes_rejected_text": true,
+    "active_policy_trusted_reader_excludes_page_1": true,
+    "active_policy_stored_document_exposes_rejected_text": true
+  },
+  "reproduction_backend": "SQLite, shared Python readers",
+  "postgres_reproduction_performed": false,
+  "browser_exploit_proved": false,
+  "live_services_accessed": false,
+  "gpu_used": false,
+  "application_code_changed": false,
+  "reproduction_script_sha256": "509442d3e84207b3b90e729641f05bb27288982359c9a958ec8690918980a267",
+  "reproduction_log_sha256": "e08c62c377b524e7666344cd2860072f50b9bc5b48c3047a5aa6b3fbe5d26750",
+  "V11_source_hashes_match": true,
+  "V12_source_hashes_match": true
+}
