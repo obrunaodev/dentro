@@ -345,7 +345,8 @@ class LocalRepository:
                 candidate_payload = json.loads(candidate['payload'])
                 if automatic:
                     from .legacy_publication_validation import observation_current
-                    if not observation_current(db, candidate['source_id'], candidate_payload):
+                    identity = {'institution': item.institution, 'notice_id': (item.details or {}).get('notice_id')}
+                    if not observation_current(db, candidate['source_id'], candidate_payload, identity):
                         return False
                 publication = self._matching_publication(db, candidate_payload) if automatic else None
                 if publication is not None:

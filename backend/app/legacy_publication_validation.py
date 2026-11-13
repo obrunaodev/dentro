@@ -5,6 +5,10 @@ import re
 from .ingestion_permissions import require_resource_permission
 from .ingestion_routes import RouteChanged
 from .page_validation_readers import required_policy, selected_pages
+from .notice_details import canonical_notice_id
+from .ingestion_employers import issuer_name_key
+from .ingestion_resources import immutable_input
+from .ingestion_units import isolated_act_pages
 
 
 def opportunity_current(db, opportunity_id, expected=None, revision=None):
@@ -32,12 +36,14 @@ def opportunity_current(db, opportunity_id, expected=None, revision=None):
     evidence = db.execute('''SELECT source_runs.source_id,source_observations.payload
         FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
         WHERE source_observations.rowid=?''', (item['observation_id'],)).fetchone()
-    return evidence is not None and observation_current(db, evidence['source_id'], json.loads(evidence['payload']))
+    identity = {'institution': item.get('institution'), 'notice_id': (item.get('details') or {}).get('notice_id')}
+    return evidence is not None and observation_current(db, evidence['source_id'], json.loads(evidence['payload']), identity)
 
 
-def observation_current(db, source_id, observation):
+def observation_current(db, source_id, observation, identity=None):
     """Hold current decision and permission read fences through the caller's transaction."""
-    if not isinstance(source_id, str) or not isinstance(observation, dict):
+    if (not isinstance(source_id, str) or not isinstance(observation, dict)
+            or identity is not None and not isinstance(identity, dict)):
         raise ValueError('Invalid publication observation')
     documents = observation.get('documents', [])
     if not isinstance(documents, list):
@@ -73,7 +79,7 @@ def observation_current(db, source_id, observation):
                 continue  # Unprocessed supplements cannot authorize or block the opening evidence.
             if document.get('sha256', digest) != digest or not _pages_current(db, document, digest, policy):
                 return False
-            if not _permission_current(db, source_id, digest, observation.get('_legacy_source_revision')):
+            if not _permission_current(db, source_id, digest, observation.get('_legacy_source_revision'), identity, document):
                 return False
             usable = True
         except (RouteChanged, ValueError):
@@ -106,7 +112,7 @@ def _pages_current(db, document, digest, policy):
     return True
 
 
-def _permission_current(db, source_id, digest, expected_revision):
+def _permission_current(db, source_id, digest, expected_revision, identity, document):
     suffix = ' FOR SHARE' if hasattr(db, 'raw') else ''
     publisher = db.execute('SELECT authority_status,revision FROM registry_sources WHERE id=?' + suffix,
                            (source_id,)).fetchone()
@@ -116,7 +122,9 @@ def _permission_current(db, source_id, digest, expected_revision):
         return False
     # If these bytes have v2 ownership, preserve that exact permission contract rather
     # than treating an official host or a legacy classification as a substitute grant.
-    rows = db.execute('''SELECT DISTINCT c.id,c.desired_input FROM contest_resources c
+    rows = db.execute('''SELECT DISTINCT c.id,c.resource_key,c.unit_key,c.desired_generation,c.desired_input,
+        w.payload AS workspace FROM contest_resources c
+        JOIN contest_workspaces w ON w.id=c.workspace_id
         JOIN resource_versions v ON v.resource_key=c.resource_key
         JOIN ingestion_resource_grants g ON g.resource_key=c.resource_key AND g.workspace_id=c.workspace_id
             AND g.unit_key=c.unit_key WHERE v.digest=? AND g.source_id=? ORDER BY c.id LIMIT 129''',
@@ -128,10 +136,45 @@ def _permission_current(db, source_id, digest, expected_revision):
             ON r.resource_key=v.resource_key WHERE v.digest=? AND r.source_id=? LIMIT 1''',
             (digest, source_id)).fetchone()
         return owned is None
-    for row in rows:
+    isolated = document.get('act_isolated') or document.get('act_sha256') or document.get('kind') == 'gazette_act'
+    unit = document.get('unit_key') if isolated else document.get('unit_key', 'whole')
+    for row in _matching_associations(rows, identity, unit):
         try:
-            require_resource_permission(db, json.loads(row['desired_input']))
+            target = json.loads(row['desired_input'])
+            require_resource_permission(db, target)
+            pinned = immutable_input(db, row['resource_key'], target['semantic_generation'])
+            if pinned['document']['sha256'] != digest:
+                continue
+            if unit != 'whole' and not _owned_pages_current(db, row, digest, document['pages']):
+                continue
             return True
-        except RouteChanged:
+        except (RouteChanged, ValueError):
             continue
     return False
+
+
+def _matching_associations(rows, identity, unit):
+    notice = canonical_notice_id(identity.get('notice_id')) if identity is not None else None
+    if notice is None or not identity.get('institution'):
+        return []
+    matches, institutions = [], set()
+    for row in rows:
+        workspace = json.loads(row['workspace'])
+        if (row['unit_key'] != unit or workspace.get('identity_state') != 'confirmed'
+                or not workspace.get('institution_id') or not workspace.get('institution')
+                or notice != canonical_notice_id(workspace.get('notice_id'))
+                or issuer_name_key(identity['institution']) != issuer_name_key(workspace['institution'])):
+            continue
+        matches.append(row)
+        institutions.add(workspace['institution_id'])
+    # Names are a bridge to existing canonical identities, never a reason to choose
+    # between distinct institutions that happen to use the same name and edital number.
+    return matches if len(institutions) == 1 else []
+
+
+def _owned_pages_current(db, association, digest, pages):
+    for page in pages:
+        owned = isolated_act_pages(db, association['id'], association['desired_generation'], digest, page['page'], 1)
+        if (not owned or owned[0]['page'] != page['page'] or page['text'] not in owned[0]['text']):
+            return False
+    return True

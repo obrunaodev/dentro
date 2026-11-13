@@ -1,0 +1,63 @@
+{
+  "phase": "P02 recheck and scope repair",
+  "base_commit": "93e1154",
+  "P03_started": false,
+  "implemented": true,
+  "verified_in_isolation": true,
+  "deployed": false,
+  "previous_phase_issue_reproduced": true,
+  "started_utc": "2026-11-13T20:08:32Z",
+  "deadline_utc": "2026-11-13T20:53:32Z",
+  "verified_utc": "2026-11-13T20:31:49.997481+00:00",
+  "tests": {
+    "total": 180,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "groups": [
+      {
+        "count": 162,
+        "seconds": 172.261
+      },
+      {
+        "count": 16,
+        "seconds": 2.483
+      },
+      {
+        "count": 2,
+        "seconds": 3.734
+      }
+    ]
+  },
+  "main_hashes": {
+    "backend/app/legacy_publication_validation.py": "896e9f3c68d52064f4ea92b67b550f036ffd26095cf6fa8c7e0dca70e5c64acb",
+    "backend/app/repository.py": "e4cfd5f0639a281ed5319aa4de612da2d3a70b10f2daa80a30785b7c2acd7889",
+    "backend/tests/test_legacy_publication_scope.py": "f6d2d5cb4a87be450504955b38c06e7e24b42aeba2117c81880107fefec49023"
+  },
+  "current_hashes": {
+    "backend/app/legacy_publication_validation.py": "896e9f3c68d52064f4ea92b67b550f036ffd26095cf6fa8c7e0dca70e5c64acb",
+    "backend/app/repository.py": "e4cfd5f0639a281ed5319aa4de612da2d3a70b10f2daa80a30785b7c2acd7889",
+    "backend/tests/test_legacy_publication_scope.py": "73e32e6e004e42f725cda03c9d610440c0b03e2339bc163ba41a8e6ef6639ef9"
+  },
+  "only_two_new_cases_added_after_main_suite_discovery": true,
+  "original_scope_test_content_hash_verified_after_removing_added_method": true,
+  "log_hashes": {
+    "final-tests.log": "040570b775d4fb0024e1e93d5c3efded99d288a1911a343c11aeb9c524d00a93",
+    "first-publication-tests.log": "e0770a3be19bc40fc12fb249bf1307999e1f73c4534b7b5e2629e5cf04c03756"
+  },
+  "limits": [
+    "Backend fixtures only; no browser, deployment, live data or nationwide coverage claim",
+    "Unknown or ambiguous owned scope is withheld rather than substituted by another grant"
+  ],
+  "runtime": {
+    "gpu": false,
+    "external_network": false,
+    "client_cpu": 2,
+    "client_memory": "2GiB",
+    "database_cpu": 1,
+    "database_memory": "1GiB"
+  },
+  "task_database_stopped_cleanly": true,
+  "task_client_exit": 0,
+  "running_application_services_changed": false
+}
