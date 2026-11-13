@@ -27,6 +27,7 @@ from collectors.catalog_scope import outside_catalog_window
 from collectors.authority import compact_authority_evidence
 from .platform_schema import SCHEMA as PLATFORM_SCHEMA
 from .page_validation_schema import SQLITE_ENROLLMENT_SCHEMA
+from .document_reference_schema import SCHEMA as DOCUMENT_REFERENCE_SCHEMA, SQLITE as SQLITE_DOCUMENT_REFERENCES
 
 
 def _utc_timestamp(value):
@@ -144,6 +145,7 @@ class LocalRepository:
             db.execute('CREATE INDEX IF NOT EXISTS opportunity_evidence_text ON opportunity_evidence(notice_text_sha256)')
             db.executescript(PLATFORM_SCHEMA)
             db.executescript(SQLITE_ENROLLMENT_SCHEMA)
+            db.executescript('BEGIN;\n' + DOCUMENT_REFERENCE_SCHEMA + SQLITE_DOCUMENT_REFERENCES + '\nCOMMIT;')
 
     @contextmanager
     def connection(self):

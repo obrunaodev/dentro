@@ -1,0 +1,50 @@
+{
+  "phase": "P03",
+  "baseline": "0392ddf",
+  "schema_reserved": 57,
+  "implemented": true,
+  "acceptance_tests_passed": 19,
+  "deployed": false,
+  "started_utc": "2026-11-13T20:41:58Z",
+  "deadline_utc": "2026-11-13T21:26:58Z",
+  "closed_utc": "2026-11-13T21:35:07.063753+00:00",
+  "time_limit_exceeded": true,
+  "source_hashes": {
+    "backend/app/document_reference_schema.py": "fe97b271c5a21a0010b3b59ce4fbd58b81e7efea0ac9eb92543d7970d7565502",
+    "backend/app/repository.py": "01ccb65fd3b6961ce448a2f2f405dcc783b960531e06c3be26e6b7de5b3c0149",
+    "backend/app/postgres.py": "b5532a36aadc4f5d210e1991c05c8208b4722fcc5017f8266766d17277c1b606",
+    "backend/tests/test_document_references.py": "d7a4adc0e8dc8081d964dc0f92600ca31d0b111b3ab6a3dd7248bc24c5d365d7"
+  },
+  "broad_candidate": {
+    "tests": 167,
+    "failures": 7,
+    "errors": 3,
+    "seconds": 108.472
+  },
+  "unchanged_baseline": {
+    "tests": 148,
+    "failures": 7,
+    "errors": 3,
+    "seconds": 101.246
+  },
+  "identical_broad_failure_identities": true,
+  "additional_reader_checks": {
+    "tests": 40,
+    "errors": 1,
+    "seconds": 42.533,
+    "unresolved": [
+      "test_current_selected_text_survives_false_legacy_flags_and_missing_processing (test_legacy_validation_readers.LegacyReadersTest.test_current_selected_text_survives_false_legacy_flags_and_missing_processing)"
+    ]
+  },
+  "release_approved": false,
+  "task_database_stopped": true,
+  "live_services_changed": false,
+  "historical_backfill_implemented": false,
+  "reassessment_consumer_changed": false,
+  "log_hashes": {
+    "focused-final-tests.log": "9bd827e52712f6cc09622cad638181c1d061516097c45e0a50ccf29fcda29e23",
+    "final-tests.log": "ef4fe8120fbdc5cd48f510d7c57a09413e73b36f2a5011aecd297030bd5abca0",
+    "baseline-complete-tests.log": "138ae12e98d68d9b10d22068c37f018e10c6eda8f5b4a225557c47679da72da6",
+    "final-baseline-comparison.json": "5c49889d9d4c0743bfd7f0bdbce006e6e4131bbfc9f3c4ba54d479a379634533"
+  }
+}

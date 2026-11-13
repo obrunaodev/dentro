@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from .repository import LocalRepository
 from .platform_schema import SCHEMA as PLATFORM_SCHEMA
 from .page_validation_schema import POSTGRES_ENROLLMENT_SCHEMA
+from .document_reference_schema import SCHEMA as DOCUMENT_REFERENCE_SCHEMA, POSTGRES as POSTGRES_DOCUMENT_REFERENCES
 
 
 SCHEMA = '''
@@ -148,8 +149,10 @@ class PostgresRepository(LocalRepository):
     """Persist shared application data in PostgreSQL."""
     def __init__(self, database_url: str):
         import psycopg
+        from psycopg import sql
         self.database_url = database_url
-        fingerprint = hashlib.sha256((SCHEMA + PLATFORM_SCHEMA + POSTGRES_ENROLLMENT_SCHEMA).encode()).hexdigest()
+        fingerprint = hashlib.sha256((SCHEMA + PLATFORM_SCHEMA + POSTGRES_ENROLLMENT_SCHEMA
+                                      + DOCUMENT_REFERENCE_SCHEMA + POSTGRES_DOCUMENT_REFERENCES).encode()).hexdigest()
         with psycopg.connect(database_url) as db:
             if _schema_current(db, fingerprint):
                 return
@@ -159,6 +162,12 @@ class PostgresRepository(LocalRepository):
             db.execute(SCHEMA)
             db.execute(PLATFORM_SCHEMA)
             db.execute(POSTGRES_ENROLLMENT_SCHEMA)
+            namespace = db.execute('SELECT current_schema()').fetchone()[0]
+            # Trigger queries stay in their owning schema even when runtime logins
+            # have a different default schema or temporary objects.
+            db.execute(sql.SQL('SET LOCAL search_path TO {},pg_catalog,pg_temp').format(sql.Identifier(namespace)))
+            db.execute(DOCUMENT_REFERENCE_SCHEMA)
+            db.execute(POSTGRES_DOCUMENT_REFERENCES)
             db.execute('''CREATE TABLE IF NOT EXISTS application_schema_state (
                 id INTEGER PRIMARY KEY CHECK(id=1),fingerprint TEXT NOT NULL)''')
             db.execute('''INSERT INTO application_schema_state VALUES (1,%s)
