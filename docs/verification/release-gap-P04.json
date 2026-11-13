@@ -1,0 +1,55 @@
+{
+  "phase": "P04 bounded reference backfill",
+  "base_commit": "32573c9",
+  "started_utc": "2026-11-13T21:58:44Z",
+  "deadline_utc": "2026-11-13T22:43:44Z",
+  "closed_utc": "2026-11-13T22:18:57.935099+00:00",
+  "within_time_limit": true,
+  "implemented": true,
+  "verified_on_isolated_databases": true,
+  "deployed": false,
+  "production_backfill_run": false,
+  "P05_started": false,
+  "schema_changes": false,
+  "storage": [
+    "source_document_references",
+    "ingestion_migrations",
+    "ingestion_migration_items"
+  ],
+  "limits": {
+    "observations_per_turn": 100,
+    "prepared_payload_bytes_per_turn": 33554432,
+    "individual_payload_bytes": 33554432,
+    "reference_pairs_per_observation": 100
+  },
+  "tests": {
+    "total": 142,
+    "new_cases": 24,
+    "seconds": 146.452,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "source_hashes": {
+    "backend/app/document_reference_backfill.py": "ebb7835530380102db1920e6b56e78e3c84768a41c9efd57cbc7bbe581a9ea98",
+    "backend/tests/test_document_reference_backfill.py": "f5cbfeea75330c3af812059e3f7f550cfc6098883d59cc5ed6adba852f7a5975"
+  },
+  "log_hashes": {
+    "targeted-tests.log": "650ad80ca3116af243862e04ee67ec5a9f01d68ddea03897cc64478de84e4ae9",
+    "expanded-tests.log": "2e17fe9b822a1fe54dd69e5199dbc10a6acaa4603846704f26d5857799f00e01",
+    "jsonb-red.log": "95163ec181504467e7dda412e1cb3ce4968dff623f1d27f84962150786ac0dd1",
+    "jsonb-green.log": "3cad13e0b580d6c605db3cfead25338847ebcd97ed34260ffddb0f3301eef108",
+    "final-tests.log": "4a5068a2583ae445167eae3ac6a07387d292ad127c7a83cd0955a668d2a4bbe5",
+    "verified-tests.log": "d08d59462c9fbe0abca9042262e81b2da3906d8d74183c6cbcd2a86bd2b13b27"
+  },
+  "jsonb_failure_reproduced_then_fixed": true,
+  "task_database_stopped": true,
+  "task_client_exit": 0,
+  "GPU_used": false,
+  "external_network_used": false,
+  "packages_or_images_added": false,
+  "live_data_changed": false,
+  "running_application_services_changed": false,
+  "other_drafts_changed": false,
+  "release_approved": false
+}
