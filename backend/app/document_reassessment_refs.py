@@ -1,9 +1,10 @@
 """Read bounded exact-reference pages without loading observation payloads."""
 import re
 
+# Keep the digest in the ordered key range; ordering only by observation can scan unrelated digests.
 QUERY = '''SELECT digest,observation_id,source_id,document_url FROM source_document_references
-    WHERE digest=? AND observation_id<=? AND (observation_id,document_url)>(?,?)
-    ORDER BY observation_id,document_url LIMIT ?'''
+    WHERE (digest,observation_id,document_url)>(?,?,?) AND digest<=? AND observation_id<=?
+    ORDER BY digest,observation_id,document_url LIMIT ?'''
 
 
 def reference_page(repo, digest, cursor=None, limit=100):
@@ -15,11 +16,13 @@ def reference_page(repo, digest, cursor=None, limit=100):
             or cursor['after_id']>cursor['upper'] or not isinstance(cursor['after_url'],str)):
         raise ValueError('Invalid exact-reference cursor')
     with repo.connection() as db:
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ' if hasattr(db,'raw') else 'BEGIN')
         if cursor is None:
-            bounds=db.execute('SELECT MIN(observation_id),MAX(observation_id) FROM source_document_references WHERE digest=?',(digest,)).fetchone()
-            if bounds[0] is None:
+            first=db.execute('SELECT observation_id FROM source_document_references WHERE digest=? ORDER BY observation_id LIMIT 1',(digest,)).fetchone()
+            if first is None:
                 return {'references':[],'cursor':None,'exhausted':True}
-            cursor={'upper':bounds[1],'after_id':bounds[0]-1,'after_url':''}
-        rows=[dict(row) for row in db.execute(QUERY,(digest,cursor['upper'],cursor['after_id'],cursor['after_url'],limit))]
+            last=db.execute('SELECT observation_id FROM source_document_references WHERE digest=? ORDER BY observation_id DESC LIMIT 1',(digest,)).fetchone()
+            cursor={'upper':last[0],'after_id':first[0]-1,'after_url':''}
+        rows=[dict(row) for row in db.execute(QUERY,(digest,cursor['after_id'],cursor['after_url'],digest,cursor['upper'],limit))]
     after=({'after_id':rows[-1]['observation_id'],'after_url':rows[-1]['document_url']} if rows else {})
     return {'references':rows,'cursor':{**cursor,**after},'exhausted':len(rows)<limit}

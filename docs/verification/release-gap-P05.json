@@ -1,0 +1,59 @@
+{
+  "phase": "P05",
+  "base_commit": "bb8b18a",
+  "started_utc": "2026-11-13T22:34:31Z",
+  "deadline_utc": "2026-11-13T23:19:31Z",
+  "closed_utc": "2026-11-13T23:05:11.084365+00:00",
+  "within_time_limit": true,
+  "implemented": true,
+  "integrated": true,
+  "verified_in_isolation": true,
+  "deployed": false,
+  "production_history_processed": false,
+  "schema_changed": false,
+  "tests": {
+    "total": 184,
+    "seconds": 342.455,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "separate_extraction_suite": {
+    "tests": 34,
+    "failures": 4,
+    "errors": 2,
+    "same_as_unchanged_baseline": true,
+    "failure_identities": [
+      "test_explicit_history_can_reactivate_a_previously_excluded_archive (test_extraction_jobs.ExtractionJobsTest.test_explicit_history_can_reactivate_a_previously_excluded_archive)",
+      "test_explicit_history_can_reactivate_a_previously_excluded_archive (test_extraction_jobs.PostgresExtractionJobsTest.test_explicit_history_can_reactivate_a_previously_excluded_archive)",
+      "test_recovered_text_is_reclassified_once_without_rewriting_its_publication_date (test_extraction_jobs.ExtractionJobsTest.test_recovered_text_is_reclassified_once_without_rewriting_its_publication_date)",
+      "test_recovered_text_is_reclassified_once_without_rewriting_its_publication_date (test_extraction_jobs.PostgresExtractionJobsTest.test_recovered_text_is_reclassified_once_without_rewriting_its_publication_date)",
+      "test_worker_extracts_archived_pages_before_any_chat_request (test_extraction_jobs.ExtractionJobsTest.test_worker_extracts_archived_pages_before_any_chat_request)",
+      "test_worker_extracts_archived_pages_before_any_chat_request (test_extraction_jobs.PostgresExtractionJobsTest.test_worker_extracts_archived_pages_before_any_chat_request)"
+    ]
+  },
+  "source_hashes": {
+    "backend/app/document_facts.py": "76957f9c9cd6d15098aa99d72f350d8ed776925a978ee1e91714912fbf4ff6e1",
+    "backend/app/document_reassessment_refs.py": "f726ef9f90a86189e809961471379e6bbf0a172546155a01821dc9aa0dad7e35",
+    "backend/app/document_reassessment_turn.py": "f66c3e9b08d4b15631e1e282447b8d44257cd8b00de16e22adbe9a82918cc914",
+    "backend/app/extraction_jobs.py": "f0cc3544f87f39ca38c77eb818bec162ef5aca3048abeda6d06cf69413694f47",
+    "backend/app/worker.py": "bee4711092e7a4fd4228a2e95e0109bb3e562cf0a10e20d5c167f0864bec68a6",
+    "backend/tests/test_document_reassessment_refs.py": "b1e815c4c1c8db018424b8b0b10ca0da6e6dd67f017ccc20faf6a62d1cfa0d16",
+    "backend/tests/test_reassessment_turns.py": "8a718dabef25f7b4e4c274fc0a48a70a16a2309e24baec9a6acf50492ebed292"
+  },
+  "log_hashes": {
+    "verified-tests.log": "9cf26d9e79cfaef8e2e5ce63c0607d41e88502bb37450a32cdc7e15449317683",
+    "extraction-baseline.log": "3ea7bdff89ff5c6f1f157bed9275bdaaad49015788400be6ed0e26656ca474bc",
+    "extraction-current-fresh.log": "f5a5e4c0617406c8a915a1c4b5b23a20ad3d9b8ef8d06a4f6704774e305becd8",
+    "extraction-comparison.json": "af27c111c59818cc81b75b553b76127b0ec280257a6cf7817a57c24ef52e2603",
+    "existing-index-plan.log": "e78571a7608375b6926f10fc5a73b1e582e1c61becbb63925134af3a512a8de0"
+  },
+  "task_client_exit": 0,
+  "task_database_stopped": true,
+  "running_application_services_changed": false,
+  "other_drafts_changed": false,
+  "GPU_used": false,
+  "packages_or_images_added": false,
+  "release_approved": false,
+  "P06_started": false
+}

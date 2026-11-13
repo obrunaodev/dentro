@@ -106,7 +106,7 @@ def execute_job(repo, job, snapshot_path, collector=collect_configured):
         return publish_catalog(repo, job, snapshot_path)
     if job['kind'] in handlers:
         result = handlers[job['kind']](repo, job)
-        if not enabled() and result is not None and (job['kind'] in ('publication_reassessment', 'document_classification')
+        if not enabled() and result is not None and not isinstance(result,Acknowledged) and (job['kind'] in ('publication_reassessment', 'document_classification')
                 or job['kind'] == 'extraction' and result['status'] == 'extracted'
                 and os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') != '1'):
             request_snapshot(repo, snapshot_path)

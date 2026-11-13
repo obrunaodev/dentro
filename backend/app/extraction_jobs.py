@@ -216,7 +216,9 @@ def extract_archive(repo, job):
                 queue.enqueue('semantic_index', 'semantic:' + fingerprint,
                               {'archive_key': row['archive_key']}, priority=20, transaction=db)
     if status == 'extracted' and not progressive:
-        reassess_archive(repo, row['archive_key'], job)
+        result=reassess_archive(repo, row['archive_key'], job)
+        from .job_queue import Acknowledged
+        if isinstance(result,Acknowledged):return result
         if os.environ.get('DENTRO_SEMANTIC_URL'):
             JobQueue(repo).enqueue('semantic_index', 'semantic:' + hashlib.sha256(row['archive_key'].encode()).hexdigest(),
                                   {'archive_key': row['archive_key']}, priority=20)
@@ -239,7 +241,9 @@ def classify_archive(repo, job):
                            (job['payload']['archive_key'].split('/')[1],)).fetchone()
     if state is None or state['state'] != 'validated' or state['policy_version'] != POLICY_VERSION:
         return None
-    reassess_archive(repo, job['payload']['archive_key'], job)
+    result=reassess_archive(repo, job['payload']['archive_key'], job)
+    from .job_queue import Acknowledged
+    if isinstance(result,Acknowledged):return result
     return {'classified_archive': job['payload']['archive_key']}
 
 
@@ -249,52 +253,40 @@ def reassess_archive(repo, archive_key, job, evidence_revision=None):
     from .document_quality import POLICY_VERSION
     if not isinstance(archive_key, str) or not re.fullmatch(r'[a-z0-9_]+/[a-f0-9]{64}', archive_key):
         raise ValueError('Invalid reassessment archive key')
-    with repo.connection() as db:
-        verify_lease(db, job)
-        rows = db.execute('''SELECT source_observations.rowid AS id,source_observations.run_id,source_observations.payload,source_runs.source_id,
-                source_runs.checked_at
-            FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
-            WHERE source_observations.run_id IN (SELECT run_id FROM source_document_versions WHERE sha256=?)
-                AND source_runs.source_id<>'history'
-            ORDER BY source_runs.checked_at DESC,source_observations.rowid DESC''', (archive_key.split('/')[1],)).fetchall()
-        if not rows and not db.execute('SELECT 1 FROM source_document_versions WHERE sha256=? LIMIT 1',
-                                       (archive_key.split('/')[1],)).fetchone():
-            # Early archives predate the URL/hash ledger. Recover only within the archive's
-            # original source; ordinary classification uses the indexed lookup above.
-            mode = repo._json_field(db, 'source_runs.result', 'collection_mode')
-            rows = db.execute(f'''SELECT source_observations.rowid AS id,source_observations.run_id,source_observations.payload,
-                source_runs.source_id,source_runs.checked_at FROM source_observations
-                JOIN source_runs ON source_runs.id=source_observations.run_id
-                WHERE source_runs.source_id=? AND source_observations.payload LIKE ?
-                    AND COALESCE({mode},'daily')<>'reclassification' AND source_runs.source_id<>'history'
-                ORDER BY source_runs.checked_at DESC,source_observations.rowid DESC''',
-                (archive_key.split('/')[0], '%' + archive_key + '%')).fetchall()
-    seen = set()
-    for row in rows:
-        observation = json.loads(row['payload'])
-        identity = row['source_id'], observation['url']
-        original = next((doc for doc in observation.get('documents', []) if doc.get('archive_key') == archive_key), None)
-        if identity in seen or original is None:
-            continue
+    if archive_key!=job['payload']['archive_key']:
+        raise ValueError('Reassessment archive does not match its leased job')
+    with repo.connection() as db:verify_lease(db,job)
+    from .document_reassessment_refs import reference_page
+    from .document_reassessment_turn import history_ready, continue_reassessment, current_reference
+    ready=history_ready(repo,job)
+    progress=job['payload'].get('reassessment',{})
+    cursor=progress.get('cursor') if progress.get('revision')==evidence_revision else None
+    if ready and not job['payload'].get('reference_history_complete',False):
+        cursor=None
+    job['payload']['reference_history_complete']=ready
+    page=reference_page(repo,archive_key.split('/')[1],cursor)
+    if cursor is None and page['cursor'] is not None:
+        payload={**job['payload'],'reassessment':{'revision':evidence_revision,'cursor':{**page['cursor'], 'after_id':min(r['observation_id'] for r in page['references'])-1,'after_url':''}}}
         with repo.connection() as db:
-            verify_lease(db, job)
-            current = db.execute('SELECT sha256 FROM source_document_versions WHERE source_id=? AND url=?',
-                                 (row['source_id'], original['url'])).fetchone()
-            if current is not None and current['sha256'] != archive_key.split('/')[1]:
-                continue
-            if current is None:
-                db.execute('''INSERT INTO source_document_versions(source_id,url,sha256,run_id) VALUES (?,?,?,?)
-                    ON CONFLICT(source_id,url) DO NOTHING''',
-                    (row['source_id'], original['url'], archive_key.split('/')[1], row['run_id']))
-        seen.add(identity)
+            verify_lease(db,job)
+            db.execute('UPDATE worker_jobs SET payload=? WHERE id=?',(json.dumps(payload),job['id']))
+        job['payload']=payload
+    for reference in page['references']:
+        with repo.connection() as db:verify_lease(db,job)
+        row=current_reference(repo,reference)
+        if row is None:continue
+        observation=json.loads(row['payload'])
+        original=next((doc for doc in observation.get('documents',[]) if doc.get('sha256')==reference['digest']
+                       and doc.get('url')==reference['document_url']),None)
+        if original is None:continue
         authorized = {document['url'] for document in official_documents([observation])}
         if original['url'] not in authorized:
             continue
         observation['documents'] = [refresh_pdf_text(document, repo=repo) if document['url'] in authorized
-                                   and document.get('archive_key') == archive_key else document for document in observation.get('documents', [])]
+                                   and document.get('url') == reference['document_url'] else document for document in observation.get('documents', [])]
         if evidence_revision is not None:
             from .notice_evidence import supporting_notice_documents
-            target = next(document for document in observation['documents'] if document.get('archive_key') == archive_key)
+            target = next(document for document in observation['documents'] if document.get('url') == reference['document_url'])
             supporting = supporting_notice_documents(observation, target, normalized)
             # A listing URL can contain many concursos. Give the selected official
             # PDF its own identity while retaining the listing's provenance.
@@ -307,6 +299,13 @@ def reassess_archive(repo, archive_key, job, evidence_revision=None):
             'extraction_archive_key': archive_key,
             **({'extraction_evidence_revision': evidence_revision} if evidence_revision is not None else {}),
             'observations': [observation]}, job_lease=job)
+
+    if not page['exhausted']:
+        return continue_reassessment(repo,job,evidence_revision,page['cursor'],'reference_page_continuation')
+    if not ready:
+        generation=job['payload'].get('reference_backfill_generation',0)
+        return continue_reassessment(repo,job,evidence_revision,None,'reference_history_pending_or_unresolved',min(3600,30*2**min(generation,7)))
+    return {'exhausted':True}
 
 
 def index_archive(repo, job):

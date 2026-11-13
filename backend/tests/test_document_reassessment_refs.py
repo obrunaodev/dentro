@@ -48,6 +48,7 @@ class ReferencePagePostgresTest(ReferencePageTest):
         for _ in range(13):backfill_references(self.repo,'fixture')
         with self.repo.connection() as db:
             db.execute('ANALYZE source_document_references')
-            plan='\n'.join(row[0] for row in db.execute('EXPLAIN (ANALYZE, BUFFERS) '+QUERY,('a'*64,1221,0,'',100)))
+            plan='\n'.join(row[0] for row in db.execute('EXPLAIN (ANALYZE, BUFFERS) '+QUERY,('a'*64,0,'','a'*64,1221,100)))
         self.assertIn('Index',plan)
+        self.assertRegex(plan,r'Index Cond:.*digest')
         print(plan)

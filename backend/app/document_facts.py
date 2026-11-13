@@ -117,8 +117,14 @@ def publish_document_facts(repo, job):
     if request is None or request['requested_revision'] == request['completed_revision']:
         return None
     revision = request['requested_revision']
-    reassess_archive(repo, key, job, evidence_revision=revision)
+    result=reassess_archive(repo, key, job, evidence_revision=revision)
+    from .job_queue import Acknowledged
+    if isinstance(result,Acknowledged):return result
     with repo.connection() as db:
         verify_lease(db, job)
-        db.execute('UPDATE document_fact_requests SET completed_revision=? WHERE archive_key=?', (revision, key))
+        current=db.execute('SELECT requested_revision FROM document_fact_requests WHERE archive_key=?',(key,)).fetchone()
+        db.execute('UPDATE document_fact_requests SET completed_revision=? WHERE archive_key=?', (revision,key))
+    if current['requested_revision']!=revision:
+        from .document_reassessment_turn import continue_reassessment
+        return continue_reassessment(repo,job,current['requested_revision'],None,'newer_evidence_pending')
     return {'classified_archive': key, 'evidence_revision': revision}
