@@ -18,15 +18,17 @@ class BackfillInputChanged(RuntimeError):
 def _checkpoint(repo, key):
     with transaction(repo) as db:
         upper = db.execute('SELECT COALESCE(MAX(rowid),0) FROM source_observations').fetchone()[0]
+        first = db.execute('SELECT MIN(rowid) FROM source_observations').fetchone()[0]
+        initial = min(0, first - 1) if first is not None else 0
         counts = {'kind': 'document_references', 'upper_bound': upper, 'examined': 0,
                   'referenced': 0, 'references': 0, 'empty': 0, 'unresolved': 0}
         now = int(time.time())
         db.execute('INSERT INTO ingestion_migrations VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING',
-                   (key, '0', encode(counts), now, now))
+                   (key, str(initial), encode(counts), now, now))
         row = db.execute('SELECT cursor,counts FROM ingestion_migrations WHERE id=?', (key,)).fetchone()
     counts = json.loads(row['counts'])
     cursor = int(row['cursor'])
-    if counts.get('kind') != 'document_references' or not 0 <= cursor <= counts['upper_bound']:
+    if counts.get('kind') != 'document_references' or cursor > counts['upper_bound']:
         raise ValueError('Checkpoint is not an observation reference backfill')
     return cursor, counts
 

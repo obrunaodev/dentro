@@ -139,6 +139,16 @@ class ReferenceBackfillTest(unittest.TestCase):
                 backfill_references(self.repo,'limits',limit)
         self.assertEqual(self.rows('ingestion_migrations'),[])
 
+    def test_imported_nonpositive_ids_are_not_silently_skipped(self):
+        self.seed([(i,1,{'documents':[self.document()]}) for i in (-5,0,1)])
+        first=backfill_references(self.repo,'imported',1)
+        self.assertEqual(first['cursor'],-5)
+        backfill_references(self.repo,'imported',1)
+        final=backfill_references(self.repo,'imported',1)
+        self.assertTrue(final['all_migrated'])
+        self.assertEqual(final['examined'],3)
+        self.assertEqual({row['observation_id'] for row in self.rows('source_document_references')},{-5,0,1})
+
     def test_other_migration_checkpoints_and_receipts_are_preserved(self):
         self.seed([(1,1,{'documents':[self.document()]})])
         with self.repo.connection() as db:
