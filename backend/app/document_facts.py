@@ -23,6 +23,20 @@ def request_document_facts(repo, job, archive_key, document):
     revision = hashlib.sha256(json.dumps([ASSESSMENT_VERSION, POLICY_VERSION, evidence]).encode()).hexdigest()
     with repo.connection() as db:
         verify_lease(db, job)
+        # Keep the policy read fence until the request and queue handoff commit together.
+        from .page_validation_readers import required_policy, selected_pages
+        policy = required_policy(db, archive_key.split('/')[1])
+        if policy is not None:
+            decisions = selected_pages(db, archive_key.split('/')[1], policy, 1, max(p['page'] for p in pages))
+            for page in pages:
+                selected = decisions.get(page['page'])
+                if (selected is None or selected['state'] != 'accepted'
+                        or selected['candidate']['text'] != page['text']
+                        or selected['decision_id'] != page['validation'].get('decision_id')
+                        or selected['selection_generation'] != page['validation'].get('selection_generation')):
+                    raise ValueError('Classification evidence is not the current selected validation')
+            revision = hashlib.sha256(json.dumps([revision, policy,
+                [(p['page'],p['validation']['decision_id'],p['validation']['selection_generation']) for p in pages]]).encode()).hexdigest()
         row = db.execute('''INSERT INTO document_fact_requests
             (archive_key,job_key,requested_revision,assessment_version,updated_at) VALUES (?,?,?,?,?)
             ON CONFLICT(archive_key) DO UPDATE SET requested_revision=excluded.requested_revision,

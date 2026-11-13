@@ -413,7 +413,10 @@ def stored_document(repo, digest):
     if not isinstance(digest, str) or not re.fullmatch(r'[a-f0-9]{64}', digest):
         raise ValueError('Invalid stored document digest')
     with repo.connection() as db:
+        policy = required_policy(db, digest)
         state = db.execute('SELECT * FROM document_processing WHERE digest=?', (digest,)).fetchone()
+        if policy is not None:
+            return _selected_document(db, digest, policy, state)
         if state is None:
             return None
         rows = db.execute('''SELECT page,stage,payload,validation FROM document_page_versions
@@ -426,6 +429,28 @@ def stored_document(repo, digest):
     return {'status': 'extracted' if state['state'] == 'validated' else state['state'] if state['state'] in ('quarantined', 'waiting_vision') else 'extracted_partial',
             'pages': [pages[number] for number in sorted(pages)], 'validation': json.loads(state['validation']),
             'engine': 'progressive', 'total_pages': state['total_pages']}
+
+
+def _selected_document(db, digest, policy, state):
+    meta = db.execute('SELECT total_pages FROM ingestion_pdf_metadata WHERE digest=? AND policy_version=?',
+                      (digest, POLICY_VERSION)).fetchone()
+    total = meta['total_pages'] if meta is not None else state['total_pages'] if state is not None else 0
+    if meta is None:
+        last = db.execute('SELECT MAX(page) AS page FROM page_validation_selections WHERE document_sha256=? AND policy_id=?',
+                          (digest, policy)).fetchone()['page']
+        if last is not None:
+            total = max(total, last)
+    decisions = selected_pages(db, digest, policy, 1, total)
+    pages = [resolved_page(decision) for _, decision in sorted(decisions.items()) if decision['state'] == 'accepted']
+    if meta is not None and any('document_bounds' in decision and decision['document_bounds']['total_pages'] != total
+           for decision in decisions.values() if decision['state'] == 'accepted'):
+        raise ExtractionError('Physical page count conflicts with validated document')
+    validation = {'policy_version': POLICY_VERSION, 'validation_policy_id': policy,
+                  'accepted_pages': len(pages), 'total_pages': total, 'total_pages_confirmed': meta is not None,
+                  'unresolved_pages': [number for number in range(1,total+1)
+                                       if decisions.get(number,{}).get('state') != 'accepted']}
+    return {'status': 'extracted' if meta is not None and total and len(pages) == total else 'extracted_partial',
+            'pages': pages, 'validation': validation, 'engine': 'progressive', 'total_pages': total}
 
 
 def _vision_stage_pending(stages, verification_version=None):

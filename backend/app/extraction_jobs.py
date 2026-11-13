@@ -179,7 +179,7 @@ def extract_archive(repo, job):
         from .document_pipeline import advance_document
         document = advance_document(repo, job, document)
     else:
-        document = refresh_pdf_text(document, extract=True)
+        document = refresh_pdf_text(document, extract=True, repo=repo)
     if progressive and os.environ.get('DENTRO_PROGRESSIVE_PUBLICATION') == '1':
         from .document_facts import request_document_facts
         request_document_facts(repo, job, row['archive_key'], document)

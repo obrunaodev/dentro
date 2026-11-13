@@ -267,6 +267,24 @@ class PdfWorkflowPostgresTest(unittest.TestCase):
         self.assertEqual(self.counts(),before);self.assertNotEqual(self.receipt()['resolution'],'verified')
 
     @unittest.skipUnless(os.environ.get('DENTRO_V12_OFFICIAL_PDF'),'Retained original public PDF not supplied')
+    def test_original_pdf_legacy_bridge_reads_only_selected_ocr_without_extraction(self):
+        from app.document_pipeline import stored_document
+        from app.pdf_refresh import refresh_pdf_text
+        self.prepare(Path(os.environ['DENTRO_V12_OFFICIAL_PDF']).read_bytes())
+        result=self.execute()
+        restored=result['worker_outcomes'][-1]
+        with self.repo.connection() as db:
+            candidate=json.loads(db.execute('SELECT payload FROM page_validation_candidates WHERE id=?',
+                (restored['candidate_id'],)).fetchone()[0])
+        with patch('app.pdf_refresh._extract_archive',side_effect=AssertionError('Repeated extraction')):
+            for document in (stored_document(self.application,self.doc['sha256']),
+                             refresh_pdf_text(self.doc,extract=True,repo=self.application)):
+                self.assertEqual(document['pages'][0]['text'],candidate['text'])
+                self.assertEqual(document['pages'][0]['validation']['decision_id'],restored['decision_id'])
+                self.assertEqual(document['status'],'extracted_partial')
+        self.assert_preserved()
+
+    @unittest.skipUnless(os.environ.get('DENTRO_V12_OFFICIAL_PDF'),'Retained original public PDF not supplied')
     def test_original_image_heavy_pdf_recovers_through_real_cpu_engines(self):
         self.prepare(Path(os.environ['DENTRO_V12_OFFICIAL_PDF']).read_bytes())
         result=self.execute()

@@ -60,14 +60,24 @@ def refresh_pdf_text(document, extract=False, repo=None):
         raise ValueError('Invalid authorized PDF')
     if document.get('media_type') and document['media_type'].split(';', 1)[0] != 'application/pdf':
         return document
-    if document.get('act_isolated') or document.get('act_sha256') or document.get('kind') == 'gazette_act':
-        return document
+    isolated = bool(document.get('act_isolated') or document.get('act_sha256') or document.get('kind') == 'gazette_act')
     key = document.get('archive_key')
     if not isinstance(key, str) or not re.fullmatch(r'[a-z0-9_]+/[a-f0-9]{64}', key):
         return document
     data = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
     root = Path(os.environ.get('DENTRO_SOURCE_ARCHIVE', str(data / 'source-archive')))
     source, digest = root / key, key.split('/')[1]
+    if repo is not None:
+        if 'sha256' in document and document['sha256'] != digest:
+            raise ExtractionError('Document identity conflicts with its archive key')
+        from .page_validation_readers import required_policy
+        from .document_pipeline import stored_document
+        # Disk caches are disposable; hold the policy read fence through canonical resolution.
+        with repo.connection() as db:
+            if required_policy(db, digest) is not None:
+                return _refreshed_document(document, stored_document(repo, digest))
+    if isolated:
+        return document
     cache = data / 'pdf-text-cache' / (digest + f'-v{EXTRACTION_VERSION}.json.gz')
     if extract and source.exists():
         cache.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -91,8 +101,29 @@ def refresh_pdf_text(document, extract=False, repo=None):
                 result = stored_document(repo, digest)
                 if result is not None:
                     write_document_cache(cache, result)
+    if repo is not None:
+        # Enrollment can advance while legacy disk I/O runs outside the database lock.
+        with repo.connection() as db:
+            if required_policy(db, digest) is not None:
+                return _refreshed_document(document, stored_document(repo, digest))
     if result is None:
         return document
+    return _refreshed_document(document, result)
+
+
+def _refreshed_document(document, result):
+    if document.get('act_isolated') or document.get('act_sha256') or document.get('kind') == 'gazette_act':
+        current = {page['page']: page for page in result['pages']}
+        original = document.get('pages', [])
+        # Preserve existing scope; a current whole-page decision cannot authorize widening an act.
+        pages = [{**page, 'validation': current[page['page']]['validation']} for page in original
+                 if page['page'] in current and page['text'].strip()
+                 and page['text'] in current[page['page']]['text']]
+        return {**document, 'pages': pages, 'extraction_version': EXTRACTION_VERSION,
+                'status': 'extracted' if pages and len(pages)==len(original) else 'extracted_partial',
+                'validation': {**result['validation'], 'accepted_pages': len(pages), 'total_pages': len(original),
+                               'unresolved_pages': [page['page'] for page in original
+                                                    if page['page'] not in {accepted['page'] for accepted in pages}]}}
     # Layout enrichment must not hide readable native pages while later batches are pending.
     # A canonical progressive cache contains accepted evidence only. Legacy page
     # text must not reappear in chat or classification after its validation failed.

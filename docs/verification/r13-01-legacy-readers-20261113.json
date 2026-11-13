@@ -1,0 +1,43 @@
+{
+  "hashes": {
+    "backend/app/document_facts.py": "243dce02f29f3a9a50c8d2559072ad5c0852614468df51b8da40e019c1775eaf",
+    "backend/app/document_pipeline.py": "365de3678885bbcf44604f7b415213ebf954f646e79de96199f159ad9681574e",
+    "backend/app/extraction_jobs.py": "f5e44f635eed1377cb0e1d84ba2ad07fe17e1be814fe5e6cb908ea4e0c125be0",
+    "backend/app/pdf_refresh.py": "c485e5e335175ef414c9ddca426da24dddf9b0a1c531186931a6e5977bf4bb5f",
+    "backend/tests/test_legacy_validation_readers.py": "612f8e1922e885c23eca90c9da714bcdb706e2fbdd08b8dc5db80b929ca48dc5",
+    "backend/tests/test_v12_pdf_workflow.py": "2a681e079977f6d899917871c7b9063960bd95f6e8b412c585e50c68edd11450"
+  },
+  "exit": 0,
+  "running": false,
+  "image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1",
+  "gpu_devices": null,
+  "task_containers_stopped": true,
+  "test_databases_clean_shutdown": true,
+  "production_copy_stopped_cleanly": true,
+  "phase": "R13-01",
+  "base_commit": "95e0a11",
+  "implemented": true,
+  "deployed": false,
+  "release_review_rerun": false,
+  "started_utc": "2026-11-13T17:27:35Z",
+  "deadline_utc": "2026-11-13T18:12:35Z",
+  "tests": {
+    "run": 118,
+    "seconds": 319.949,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0
+  },
+  "log_sha256": "36bf8f1c06c7c1c2808fcc0cfe145c4824e17dd06f959beb919f3da22d21c2a9",
+  "original_v13_reproduction_blocked": true,
+  "actual_copy_read_probe": {
+    "schema": 56,
+    "read_only": true,
+    "page": 1,
+    "selected_generation": 6,
+    "stored_and_refresh_use_current_ocr": true,
+    "stale_input_removed": true,
+    "extraction_invoked": false
+  },
+  "document_sha256": "0000f8bc9c6d2c0bf7767c0ca4e77b7d9230dd2ddf7e9489f653f2d72410afd8"
+}
