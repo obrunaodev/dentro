@@ -30,8 +30,12 @@ def _converter(device):
     if not 1 <= threads <= 8:
         raise ValueError('Invalid layout thread count')
     options.accelerator_options = AcceleratorOptions(device=device, num_threads=threads)
-    converter = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
-    converter.initialize_pipeline(InputFormat.PDF)
+    try:
+        converter = DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
+        converter.initialize_pipeline(InputFormat.PDF)
+    except (RuntimeError, OSError) as error:
+        # Optional model/runtime initialization is an I/O boundary; callers must retain evidence and try OCR.
+        raise ExtractionError('Layout runtime initialization failed: '+type(error).__name__+': '+str(error)[:240]) from error
     return converter
 
 

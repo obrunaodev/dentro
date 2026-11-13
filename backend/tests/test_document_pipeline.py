@@ -87,10 +87,10 @@ class ProgressiveDocumentTest(unittest.TestCase):
         self.repo = LocalRepository(str(self.root / 'test.sqlite'))
         self.queue = JobQueue(self.repo)
 
-    def register(self, fixture=None, source='fixture', url='https://publisher.example.org/notice.pdf', text=None):
+    def register(self, fixture=None, source='fixture', url='https://publisher.example.org/notice.pdf', text=None, page_count=2):
         if fixture is None:
             writer = PdfWriter()
-            for _ in range(2):
+            for _ in range(page_count):
                 page = writer.add_blank_page(width=595, height=842)
                 font = DictionaryObject({NameObject('/Type'): NameObject('/Font'),
                     NameObject('/Subtype'): NameObject('/Type1'), NameObject('/BaseFont'): NameObject('/Helvetica')})
@@ -272,15 +272,16 @@ class ProgressiveDocumentTest(unittest.TestCase):
 
     def test_adjacent_layout_pages_share_one_conversion(self):
         from app.document_pipeline import escalation_state
-        self.register()
+        document=self.register(page_count=4)
+        path=str(self.root/'source-archive'/document['archive_key'])
         self.queue.enqueue('extraction', 'layout-batch-test', {})
         job = self.queue.claim(['extraction'])
         native = {'page': 1, 'text': 'Official publication with sufficiently readable native text for testing.'}
         versions = {number: {'native': ({**native, 'page': number}, {'accepted': False})} for number in (1, 2, 4)}
         pages = [{**native, 'page': number, 'extraction_method': 'docling', 'layout': {'export_revision': 2}} for number in (1, 2)]
         with patch('app.layout_engine.convert_pages', return_value=pages) as convert:
-            escalation_state(self.repo, job, 'unused.pdf', 'a' * 64, versions)
-        convert.assert_called_once_with('unused.pdf', 1, 2)
+            escalation_state(self.repo, job, path, document['sha256'], versions)
+        convert.assert_called_once_with(path, 1, 2)
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) AS n FROM document_page_versions').fetchone()['n'], 2)
 

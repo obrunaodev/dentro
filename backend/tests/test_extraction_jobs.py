@@ -20,7 +20,9 @@ class ExtractionJobsTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        environment = patch.dict(os.environ, {'DENTRO_DATA_DIR': folder.name})
+        environment = patch.dict(os.environ, {'DENTRO_DATA_DIR': folder.name,
+            'DENTRO_PROGRESSIVE_EXTRACTION':'1','DENTRO_PROGRESSIVE_PUBLICATION':'1',
+            'DENTRO_STAGED_LAYOUT':'0','DENTRO_SEPARATE_OCR':'0'})
         environment.start(); self.addCleanup(environment.stop)
         self.repo = LocalRepository(str(self.root / 'db.sqlite'))
         self.reopen = lambda: LocalRepository(str(self.root / 'db.sqlite'))
@@ -31,7 +33,7 @@ class ExtractionJobsTest(unittest.TestCase):
         target = self.root / 'source-archive' / self.key
         target.parent.mkdir(parents=True); target.write_bytes(body)
         self.document = {'url': 'https://publisher.example.org/notice.pdf', 'title': 'Edital',
-                         'archive_key': self.key, 'media_type': 'application/pdf', 'kind': 'edital',
+                         'archive_key': self.key, 'sha256':digest, 'media_type': 'application/pdf', 'kind': 'edital',
                          'pages': [], 'status': 'needs_ocr'}
         self.observation = {'url': 'https://publisher.example.org/diary', 'title': 'Diário',
                             'documents': [self.document]}
@@ -44,14 +46,14 @@ class ExtractionJobsTest(unittest.TestCase):
     def test_worker_extracts_archived_pages_before_any_chat_request(self):
         job = self.job()
         result = extract_archive(self.repo, job)
-        self.assertEqual(result['status'], 'extracted')
+        self.assertEqual(result['status'], 'extracted_partial')
         self.assertEqual(result['total_pages'], 2)
-        self.assertEqual(result['readable_pages'], 2)
-        self.assertEqual(result['unresolved_pages'], [])
-        self.assertEqual([page['page'] for page in refresh_pdf_text(self.document)['pages']], [1, 2])
+        self.assertEqual(result['readable_pages'], 1)
+        self.assertEqual(result['unresolved_pages'], [1])
+        self.assertEqual([page['page'] for page in refresh_pdf_text(self.document,repo=self.repo)['pages']], [2])
         self.queue.finish(job)
         dispatch_extraction(self.repo, self.queue, 2000000100)
-        self.assertIsNone(self.queue.claim(['extraction']))
+        self.assertIsNotNone(self.queue.claim(['extraction']))
 
     def test_explicit_history_can_reactivate_a_previously_excluded_archive(self):
         job = self.job()
@@ -63,7 +65,7 @@ class ExtractionJobsTest(unittest.TestCase):
         dispatch_extraction(self.repo, self.queue, 2000000100)
         resumed = self.queue.claim(['extraction'])
         self.assertIsNotNone(resumed)
-        self.assertEqual(extract_archive(self.repo, resumed)['status'], 'extracted')
+        self.assertEqual(extract_archive(self.repo, resumed)['status'], 'extracted_partial')
         self.assertEqual(extraction_summary(self.repo)['statuses'][0]['documents'], 1)
 
     def test_duplicate_observations_share_one_extraction_record(self):
@@ -173,8 +175,15 @@ class ExtractionJobsTest(unittest.TestCase):
             db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?)',
                        (run.lastrowid, json.dumps(self.observation)))
         job = self.job()
-        extract_archive(self.repo, job)
-        extract_archive(self.repo, job)
+        for _ in range(4):
+            result=extract_archive(self.repo,job)
+            if result['status']=='extracted':break
+        else:self.fail('CPU extraction did not finish within four bounded stages')
+        self.queue.finish(job)
+        from app.extraction_jobs import classify_archive
+        classification=self.queue.claim(['document_classification'])
+        self.assertIsNotNone(classification)
+        classify_archive(self.repo,classification)
         repaired = [run for run in self.repo.source_runs() if run.get('collection_mode') == 'reclassification']
         self.assertEqual(len(repaired), 1)
         self.assertEqual(repaired[0]['checked_at'], '2026-10-01T12:00:00Z')

@@ -1,0 +1,47 @@
+{
+  "task": "Inherited extraction failure repair",
+  "base_commit": "502b33a",
+  "started_utc": "2026-11-13T23:07:42Z",
+  "deadline_utc": "2026-11-13T23:52:42Z",
+  "closed_utc": "2026-11-13T23:26:32.370767+00:00",
+  "within_time_limit": true,
+  "implemented": true,
+  "verified_in_isolation": true,
+  "deployed": false,
+  "original_failure_cases": 6,
+  "runtime_failure_cases": 2,
+  "stale_first_pass_expectations": 4,
+  "additional_stale_batch_fixture_cases": 2,
+  "new_regression_methods": 3,
+  "tests": {
+    "total": 138,
+    "seconds": 131.682,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "source_hashes": {
+    "backend/app/layout_engine.py": "72024e19e37538a37e52e86a45306a3245d7771997debe2fbd26cc9bb7f50a73",
+    "backend/tests/test_extraction_jobs.py": "3361eb484cd63948b25b1071e9a6ae4acd472a6d28eb322bc1666c301f996c54",
+    "backend/tests/test_layout_runtime_failures.py": "be5c944d0c6c21d83d622db27b1595dc2b4bfcc40d5357e1bffff6d3322f478c",
+    "backend/tests/test_document_pipeline.py": "0040a8bf5827b4cfe7551286b39288ddb18236b9ae2c299406b52b409cbc1b05"
+  },
+  "log_hashes": {
+    "diagnostic.log": "6412482ccad995c402356043591ba18e0cf4ada7c5d69be0d312a30b63b43772",
+    "extraction-tests.log": "89b2874bcd54def70fe9d8d8123153cf8c464db0400192ef8ce1096f1a2cb33a",
+    "focused-tests.log": "bc556f68d9da2b9464dab812464be69d8e373cf06cf69b07426b8bb0e61ae2b1",
+    "pipeline-tests.log": "bef8c439c1354dc592809ce051febca0f57e0a5dccde8f7197e1f8fdcb37f06e",
+    "verified-tests.log": "da4ab54ccbab23a4301ee5333b41897bb916c1c32e1b6220e44436174f65d33a"
+  },
+  "validation_thresholds_changed": false,
+  "GPU_used": false,
+  "new_packages_or_images": false,
+  "model_assets_installed": false,
+  "task_client_exit": 0,
+  "task_database_stopped": true,
+  "live_data_changed": false,
+  "running_services_changed": false,
+  "other_drafts_changed": false,
+  "release_approved": false,
+  "P06_started": false
+}
