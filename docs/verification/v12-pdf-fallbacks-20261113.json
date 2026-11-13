@@ -1,0 +1,104 @@
+{
+  "base_commit": "a143b9a",
+  "scope": "V12 PDF verification runner; no deployment or production-copy upgrade",
+  "tests": {
+    "count": 72,
+    "seconds": 240.497,
+    "exit": 0,
+    "skipped": 0,
+    "log_sha256": "b920c1c22fe37f094d87af3d0a05489dd3e21cfb78c8db226d56a1d855eca85e"
+  },
+  "implementation_sha256": {
+    "tools/validate_page_validation_upgrade.py": "42551314c1d99e4e1e5382b51c8b66374881de192d2a6b9681de0185a8cc34b2",
+    "tools/v12_pdf_workflow.py": "e22e05ae175dc1e7fa524337f4dab1225c9e6e844f8ddf031b37f4be79c002b2",
+    "tools/v12_pdf_cpu.py": "1ccdd6a118f7d2128ff0abbf39e7e97d8286e0e4780b73138ad46664b95e327f",
+    "backend/tests/test_v12_pdf_workflow.py": "33ad6e26bb982ba88e417f04a75575ff231523785ac9213c5c796953cfe70041"
+  },
+  "local_runtime": "sha256:5d403422ca9aa52026eb2777d8ae5a1eb5a549cdfb6ecf59a5ab83fbb6c88550",
+  "original_pdf_witness": {
+    "document_sha256": "0000f8bc9c6d2c0bf7767c0ca4e77b7d9230dd2ddf7e9489f653f2d72410afd8",
+    "page": 1,
+    "recorded_docling_payload_matched": true,
+    "ledger": [
+      {
+        "generation": 1,
+        "stage": "native",
+        "outcome": "unresolved",
+        "reason": "native_evidence_changed",
+        "decision_id": "26cbb41f68468e81e92d1b3a6698e675a43e69ded6dd744afd862ffbc448596d",
+        "candidate_id": "f9099fb4abe2070fec5086ad24c2cc04420afb254d6273c040672f01bbf5aa01"
+      },
+      {
+        "generation": 2,
+        "stage": "native",
+        "outcome": "rejected",
+        "reason": "substantial_image_content",
+        "decision_id": "106a75498fe5272deb15a2c676af385bcf4ea2fcf8104d4d459d2730b7f82127",
+        "candidate_id": "41896e9f7b5ccaf22fcc20d629149b65bf8511e03a526729958e5f65650b4d32"
+      },
+      {
+        "generation": 3,
+        "stage": "layout",
+        "outcome": "unresolved",
+        "reason": "independent_ocr_not_verified",
+        "decision_id": "86636d6f7d0ec45711995784f2473ef303141f64f00b5188ab9968beaf2909e8",
+        "candidate_id": "4603389628825e6f10009c3e4763b20670908d3c6f2e6ed2e4db2435715e64c2"
+      },
+      {
+        "generation": 4,
+        "stage": "ocr",
+        "outcome": "accepted",
+        "reason": "automatic_quality_checks_passed",
+        "decision_id": "d9e07d37605fbec08832cdad055939e318a3859e8329a05e141167e78229a5ec",
+        "candidate_id": "993d542f615f9fe23ec77f7f2cb2f836673e5bb85e069aa521d70c9e62b8cb38"
+      },
+      {
+        "generation": 5,
+        "stage": "ocr",
+        "outcome": "unresolved",
+        "reason": "independent_ocr_not_verified",
+        "decision_id": "32d03b628dce73aa086013e731048c2e04895bc19ca36b2e84484d9bf3aa751c",
+        "candidate_id": "f315ad48002fb35564607578755f6e770d7014e5574811935df27527a2d02c50"
+      },
+      {
+        "generation": 6,
+        "stage": "ocr",
+        "outcome": "accepted",
+        "reason": "automatic_quality_checks_passed",
+        "decision_id": "d9e07d37605fbec08832cdad055939e318a3859e8329a05e141167e78229a5ec",
+        "candidate_id": "993d542f615f9fe23ec77f7f2cb2f836673e5bb85e069aa521d70c9e62b8cb38"
+      }
+    ],
+    "selected": {
+      "generation": 6,
+      "stage": "ocr",
+      "outcome": "accepted"
+    },
+    "resource_versions": 0
+  },
+  "real_docling_cpu_run": {
+    "seconds": 34.826492952997796,
+    "outcome": "unresolved",
+    "reason": "independent_ocr_not_verified",
+    "gpu_devices_requested": false,
+    "authoritative_decision": false
+  },
+  "services": {
+    "existing_service_changes": [
+      {
+        "name": "/dentro-database-backup-1",
+        "before_state": "running",
+        "after_state": "running",
+        "before_restarts": 67,
+        "after_restarts": 68
+      }
+    ],
+    "gpu_devices_requested": false,
+    "source_models_mounted_read_only": true,
+    "live_database_changed": false
+  },
+  "full_v12_completed": false,
+  "production_deployed": false,
+  "pdf_workflow_fix_verified": true,
+  "task_test_database_stopped": true
+}

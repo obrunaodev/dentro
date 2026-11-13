@@ -197,46 +197,12 @@ def restore_public_bytes(document,output):
 
 
 def validation_rehearsal(repo,validator_url,output):
-    from app.page_validation_jobs import enqueue_validation
-    from app.page_validation_store import retain_candidate,retain_policy
-    from app.page_validation_policy import runtime_policy_fields
-    from app.page_validation_worker import run_page_validation
-    from app.ingestion_routes import set_route,capture_routes
-    from app.job_queue import JobQueue
+    """Exercise native/layout/OCR validation without discarding rejected stage evidence."""
     from app.pdf_text import native_pdf_page
-    from app.postgres import PostgresRepository
+    from tools.v12_pdf_workflow import PdfWorkflow
     document,page,legacy,path=retained_document(repo,output)
-    source='v12-quality-'+secrets.token_hex(4)
-    for route in ('shared-resources','source:'+source):
-        with repo.connection() as db:current=db.execute('SELECT epoch FROM ingestion_routes WHERE id=?',(route,)).fetchone()
-        set_route(repo,route,'v2',0 if current is None else current[0],{'reason':'isolated V12 quality canary'})
     native=native_pdf_page(path,page)
-    fields=runtime_policy_fields()
-    with repo.connection() as db:
-        db.execute("INSERT INTO discovery_records VALUES (?,'retained',1,'publication','{}','pending','{}',NULL,0)",(source,))
-        policy=retain_policy(db,*fields);fence=capture_routes(db,['shared-resources','source:'+source],'v2')
-        original=retain_candidate(db,document['sha256'],page,'native',native,'v12-retained',hashlib.sha256(b'v12').hexdigest())
-        old=retain_candidate(db,document['sha256'],page,'native',{k:v for k,v in legacy.items() if k not in ('validation','independent_verification')},'legacy-cache-import-v12',hashlib.sha256(b'legacy').hexdigest())
-        changed=retain_candidate(db,document['sha256'],page,'native',{**native,'text':native['text']+'\nV12 controlled mismatch'},'v12-mismatch',hashlib.sha256(b'v12').hexdigest())
-    worker=object.__new__(PostgresRepository);worker.database_url=validator_url
-    outcomes=[]
-    for candidate in (old,original,changed,original):
-        with repo.connection() as db:
-            selected=db.execute('SELECT generation FROM page_validation_selections WHERE document_sha256=? AND page=? AND policy_id=?',(document['sha256'],page,policy)).fetchone()
-        snapshot={'selection_generation':0 if selected is None else selected[0],'native_candidate_id':original,'document':document,'record_key':'retained','record_revision':1}
-        key=enqueue_validation(repo,candidate,policy,snapshot,fence,source)
-        job=JobQueue(worker).claim(['ingestion_validation'],lease_seconds=180)
-        if job is None or job['payload']['request_id']!=key:raise ValueError('Unexpected validation job selected')
-        result=run_page_validation(worker,job)
-        if result.outcome!='succeeded':raise ValueError('Validation did not finish: '+result.outcome)
-        with repo.connection() as db:
-            state=dict(db.execute('''SELECT s.generation,s.decision_id,d.outcome FROM page_validation_selections s
-                JOIN page_validation_decisions d ON d.id=s.decision_id WHERE s.document_sha256=? AND s.page=? AND s.policy_id=?''',(document['sha256'],page,policy)).fetchone())
-            state['publication_revision']=db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
-        outcomes.append(state)
-    if outcomes[1]['outcome']!='accepted' or outcomes[2]['outcome']=='accepted' or outcomes[3]['outcome']!='accepted':raise ValueError('Expected accepted, mismatch and restored outcomes')
-    if outcomes[3]['generation']<=outcomes[2]['generation'] or outcomes[3]['publication_revision']<=outcomes[2]['publication_revision']:raise ValueError('Rollback rewound a revision')
-    return {'document_sha256':document['sha256'],'page':page,'policy_id':policy,'worker_outcomes':outcomes,'immutable_history_preserved':True}
+    return PdfWorkflow(repo,validator_url,output,document,page,legacy,native).run(path,native)
 
 
 def catalog_rehearsal(repo,output):
