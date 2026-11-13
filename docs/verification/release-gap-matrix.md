@@ -35,9 +35,41 @@ The M02 active-v2 materializer and paused retirement have an epoch transition be
 
 The V12 report records schema **36→56** on an isolated copy, not the current live schema. Determine the actual next free migration version from current schema definitions when P03 is implemented; do not assign it in this inventory. Never change historical migrations or assume the mutable schema-56 copy is the untouched baseline. Original V12 archive and existing receipts remain unchanged.
 
+## Evidence identity and environment for matrix rows
+
+The table below supplies the exact scope missing from the initial P00 matrix. “Source inspection” means current local tree `6c2f85d` (application code from `57b6ba3`), with no database execution. Test counts below are historical receipt claims, not runs from this continuation. No row has a selected live source cohort or verified deployed image; the source cohort is **unresolved** throughout.
+
+| Rows | Exact evidence identity and execution environment |
+| --- | --- |
+| G01, G04 | `ingestion-v2-completion-m02.md` continuation, based on `37c8457` with `5efaa90` initial preview and subsequent continuation; isolated SQLite and PostgreSQL prepared runtime, 66 tests / 35.936 s. Continuation commit is not identified in that receipt; do not invent it. Current cancellation/proof comparison is local source inspection at `6c2f85d`, not a reproduced live failure. |
+| G02 | `r13-01-legacy-readers-20261113.md` and JSON: base `95e0a11`, implementation commit `57b6ba3`, frozen CPU image `sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1`; isolated SQLite/PostgreSQL, 118 tests / 319.949 s, zero skips; separate read-only upgraded-copy probe. Commit race remains unproven. |
+| G03 | Source inspection at `6c2f85d`; no timing, test, database or live production measurement establishes actual runtime impact. |
+| G05, baseline, rollback | `v12-schema36-upgrade-20261113.md`: runtime source `9033bf7` including `16724d0`, isolated PostgreSQL production-shaped copy, schema 36→56, CPU original PDF page 1 and labelled catalog fixture; no new full database restore in that run. Live health/deployment unknown. |
+| G06, shadow canaries, fairness, browser, review | `v13-release-review-20261113.md`, reviewed `c7f5144b90653ba0cca55f463dbef2a69dc82cb5`; SQLite reproduction and historical scoped R05/V11/V12 receipts. V11 reports isolated Chrome, backend 74/frontend 87 tests with stubbed chat model; no new browser run in V13. R13-01 repaired a reader in isolation; none establishes current integrated rollout. |
+| G07, nationwide, refresh cycles | `concurso-ingestion-v2-rollout.md` §4.3–4.5 and `ingestion-v2-completion-a03.md`, older isolated receipt based on `37c8457`; discovered-edition counts cover only known records. These are contracts/historical observations, not a current nationwide denominator or live scheduler evidence. |
+| Shared ownership, future activation | `ingestion_routes.py`, `ingestion_retirement.py`, `ingestion_migrate.py`, local source inspection at `6c2f85d`; no live route, service, credentials, API/CDN or source configuration checked. |
+
+## Code-level job-kind inventory
+
+`job_route_ids` maps explicit kinds and prefixes as follows. This is the static code contract, not an inventory of live queue rows; payload `source_id` adds a per-source route, and a `_ingestion_fence` may add routes. `retire_jobs` dynamically discovers non-`ingestion_` kinds present in the database whose default route intersects the two global domains. No kind is certified safe to continue merely because it lacks a static global route.
+
+| Category | Code-level kinds / rule | First-cohort treatment |
+| --- | --- | --- |
+| Shared explicit | `collection`, `history`, `workspace_backfill`, `semantic_index`, `layout_validation`, `processing_recovery`, `publication_reassessment` | Retain while shared domain paused; any required cohort work blocks activation until replacement/compatible handling is proven. |
+| Shared prefixes | All `document_`, `contest_`, `extraction`, `catalog_extraction` and `ingestion_` prefixes. Worker dispatch confirms `document_links`, `document_links_scan`, `document_link_attach`, `contest_download`, `contest_attach`, `contest_scan`. Existing literal enqueue calls also include `document_classification`, `document_facts_seed`, `document_layout`, `document_triage`, `document_vision`, `contest_extraction`, `extraction_scan` and many `ingestion_` jobs. | Legacy non-`ingestion_` jobs may be selected by old retirement; only `contest_attach` and `document_link_attach` have M01 duplicate assessment. Preserve all others until kind-specific handling is established. `ingestion_` jobs are excluded from the old filter but still use the shared route. |
+| Catalog global | `catalog_project`, `catalog_publish` | Retain/drain under catalog-publication ownership; no cancellation without a suitable replacement or evidence-based disposition. |
+| No default global route in static literal enqueue scan | `catalog_metrics`, `coverage`, `discovery`, `institution_discovery`, `research`, `source_assessment`, `source_repair`, `source_validation` | May remain retained/paused. Continuing any of them requires a separate proof of actual payload routes and downstream writes; no unconditional safe-running claim. |
+
+The literal-call scan does not discover variable/computed enqueue kinds, historical-only kinds or payload-specific fences. `linked_resources.py` computes `contest_attach`/`document_link_attach` dynamically. The first-cohort preflight must inventory real job kinds and payload routes; unknown mappings that can affect shared ownership or required cohort work block activation. Unrelated work can remain paused only after proving the shared global cutover does not make it unsafe or unrecoverable.
+
+## Current schema declarations
+
+On local `6c2f85d`, `ingestion_schema.py` declares versions through **47**, while `page_validation_schema.py` declares **47–56**, sharing `ingestion_schema_versions`; both declare version 47 with `ON CONFLICT DO NOTHING` for different descriptions. This is a code-level allocation observation, not proof of a failed migration or missing table: P03 must inspect actual initializer ordering and database state before reserving a version. The highest declaration observed is 56; **57 is only a candidate**, not a reservation, until all schema allocators, later commits and the target database are checked. Live schema remains unknown. V12 proved its isolated copy reached 56, not that production did.
+
 ## P00 verification and handoff
 
 - Commands: read the listed V12–V14/rollout sections and four specified receipts; inspect the migration assessment, destination/materializer, retirement, CLI, route and schema definitions; compare `git status --short` and HEAD. No test containers, live database, GPU or services accessed.
 - Evidence limits: this matrix records historical results; no regression suite was run and no live source or runtime state is certified. Existing deployment state remains unverified in this task.
+- Continuation: started 2026-11-13 18:58:02 UTC with a 19:28:02 UTC deadline; baseline `6c2f85d` clean. Re-read the complete four requested receipts and the full specified spec sections in bounded reads; inspected schema declarations, route rules, worker dispatch and enqueue call sites. No live inspection.
 - Next card: **P01**, deterministic PostgreSQL reproduction of the read-to-commit race. Read its instructions and use a separate isolated runtime; do not implement P02 unless the test demonstrates a gap.
 - Strongest alternative: declare V13 approved after the R13-01 repair. Rejected because the independent review has not been repeated and migration, race and recovery gates have separate evidence.
