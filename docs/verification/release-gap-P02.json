@@ -1,0 +1,54 @@
+{
+  "phase": "P02",
+  "base_commit": "da6c55b",
+  "implemented": true,
+  "verified_in_isolation": true,
+  "deployed": false,
+  "started_utc": "2026-11-13T19:18:05Z",
+  "deadline_utc": "2026-11-13T20:03:05Z",
+  "verification_completed_utc": "2026-11-13T19:55:18.940920+00:00",
+  "tests": {
+    "total": 166,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "groups": [
+      {
+        "tests": 150,
+        "seconds": 146.499
+      },
+      {
+        "tests": 16,
+        "seconds": 2.138
+      }
+    ]
+  },
+  "hashes": {
+    "backend/app/legacy_publication_validation.py": "330aec99c3beb16438340b7e1b44dbd8218e11c2255f02de45c4ea9d7fdd0607",
+    "backend/app/repository.py": "e1ac89e459d877d84cde7521c0381682fdc5ee583deaf72dc4643be9636e695d",
+    "backend/app/catalog_projection.py": "ee376d8e8b1a5425f15dff0f29d18b98f0458270590273feb00d5611fab7ae29",
+    "backend/tests/test_legacy_publication_commit.py": "383bc633546105b46936b96ed3269d779301d1764d42ec6c173cedcb79fd1027"
+  },
+  "log_sha256": "d94f17ff85cadd8dfa63f8b44e33b44c80dff65d3538eea3c142b534c2a770df",
+  "environments": {
+    "main": "progressive publication enabled, CPU native fixtures, SQLite and PostgreSQL",
+    "catalog_compatibility": "progressive publication disabled for the pre-existing compatibility suite"
+  },
+  "runtime": {
+    "image": "sha256:5d403422ca9aa52026eb2777d8ae5a1eb5a549cdfb6ecf59a5ab83fbb6c88550",
+    "postgres_image": "sha256:dc638cdfb3aa32b6ff16a84de36d866b2c9f1089da8b6f23b060f874d3e1e8ce",
+    "cpu_client": 2,
+    "memory_client": "2GiB",
+    "cpu_database": 1,
+    "memory_database": "1GiB",
+    "gpu_devices": null
+  },
+  "limits": [
+    "No deployment, live data access, browser test or nationwide coverage certification",
+    "Legacy automatic publication adds current-evidence database reads; throughput not measured",
+    "Old delivered snapshot/CDN cache revocation remains a V14 gate"
+  ],
+  "task_database_stopped_cleanly": true,
+  "task_client_exit": 0,
+  "running_services_changed": false
+}

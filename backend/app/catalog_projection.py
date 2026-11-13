@@ -153,6 +153,9 @@ def project_catalog(repo, job):
     with repo.connection() as db:
         if not hasattr(db, 'raw'):
             db.execute('BEGIN IMMEDIATE')
+        from .legacy_publication_validation import opportunity_current
+        if payload is not None and not opportunity_current(db, opportunity_id, revision=item.get('revision')):
+            payload = None
         locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         current = db.execute('SELECT generation FROM catalog_dirty WHERE opportunity_id=?' + locking, (opportunity_id,)).fetchone()
         verify_lease(db, job)
@@ -168,7 +171,7 @@ def project_catalog(repo, job):
 
 
 def publish_catalog(repo, job, path):
-    """Publish a consistent prepared generation without reading document bodies or contest histories."""
+    """Publish a consistent prepared generation with current legacy evidence fences."""
     from .snapshot import export_snapshot
     with repo.connection() as db:
         db.execute('BEGIN')
@@ -187,6 +190,11 @@ def publish_catalog(repo, job, path):
         # export so aliases and evidence cannot change after mask selection.
         if hasattr(db, 'raw'):
             db.execute('SELECT pg_advisory_xact_lock_shared(74201946)')
+        # Acquire evidence read fences before the publication row, matching validators
+        # that lock their document before advancing the publication revision.
+        from .legacy_publication_validation import opportunity_current
+        current_rows = [row for row in rows if opportunity_current(db, row['opportunity_id'],
+                        revision=json.loads(row['payload']).get('revision'))]
         locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         current = db.execute('SELECT published_revision FROM catalog_state WHERE id=1' + locking).fetchone()
         from .ingestion_hierarchy_invalidation import hierarchy_publication_pending
@@ -199,7 +207,7 @@ def publish_catalog(repo, job, path):
             return {'skipped_superseded_generation': state['revision']}
         from .ingestion_replay_guard import pending_replay_workspaces
         hidden = pending_replay_workspaces(repo, [row['opportunity_id'] for row in rows], connection=db, paused_only=True)
-        items = [json.loads(row['payload']) for row in rows if row['opportunity_id'] not in hidden]
+        items = [json.loads(row['payload']) for row in current_rows if row['opportunity_id'] not in hidden]
         result = export_snapshot(repo, path, records=items, replay_fenced=True)
         db.execute('UPDATE catalog_state SET published_revision=?,last_published_at=? WHERE id=1',
                    (state['revision'], int(time.time())))
@@ -240,4 +248,6 @@ def catalog_items(repo, opportunity_id=None):
         rows = db.execute('SELECT payload FROM catalog_records WHERE payload IS NOT NULL' +
             (' AND opportunity_id=?' if opportunity_id is not None else '') + ' ORDER BY opportunity_id',
             (opportunity_id,) if opportunity_id is not None else ()).fetchall()
-    return [json.loads(row['payload']) for row in rows]
+        from .legacy_publication_validation import opportunity_current
+        return [item for row in rows if opportunity_current(db, (item := json.loads(row['payload']))['id'],
+                                                          revision=item.get('revision'))]

@@ -343,6 +343,10 @@ class LocalRepository:
                 if not candidate:
                     return False
                 candidate_payload = json.loads(candidate['payload'])
+                if automatic:
+                    from .legacy_publication_validation import observation_current
+                    if not observation_current(db, candidate['source_id'], candidate_payload):
+                        return False
                 publication = self._matching_publication(db, candidate_payload) if automatic else None
                 if publication is not None:
                     item = replace(item, id=publication)
@@ -704,6 +708,14 @@ class LocalRepository:
             observations = [item if 'record_type' in item else {**item, 'documents': [refresh_pdf_text(doc, repo=self)
                 if doc.get('archive_key') and (not result.get('extraction_archive_key')
                     or doc['archive_key'] == result['extraction_archive_key']) else doc for doc in item.get('documents', [])]} for item in observations]
+        with self.connection() as db:
+            publisher = db.execute('SELECT revision FROM registry_sources WHERE id=?', (source_id,)).fetchone()
+        if publisher is not None:
+            observations = [{**item, '_legacy_source_revision': publisher['revision']}
+                if any(isinstance(page, dict) and isinstance(page.get('validation'), dict)
+                       and page['validation'].get('decision_id') for doc in item.get('documents', [])
+                       if isinstance(doc, dict) and isinstance(doc.get('pages'), list)
+                       for page in doc['pages']) else item for item in observations]
         result = {**result, 'observations': [item if 'record_type' in item else
             {**item, 'assessment': assess_observation(source_id, item)} for item in observations]}
         run_id = self._persist_source_run(source_id, result, expected_checkpoint, checkpoint_source_id, job_lease)
@@ -1414,6 +1426,9 @@ class LocalRepository:
             items = []
             for row in rows:
                 item = json.loads(row['payload'])
+                from .legacy_publication_validation import opportunity_current
+                if not opportunity_current(db, item['id'], expected=item):
+                    continue
                 public = {key: item[key] for key in fields}
                 public['category'] = row['category']
                 public['registration_deadline'] = item.get('registration_deadline')
