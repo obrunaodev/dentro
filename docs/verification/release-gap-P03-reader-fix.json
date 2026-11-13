@@ -1,0 +1,65 @@
+{
+  "task": "P03 reader prerequisite repair",
+  "base_commit": "78d9e23",
+  "started_utc": "2026-11-13T21:35:46Z",
+  "deadline_utc": "2026-11-13T22:20:46Z",
+  "closed_utc": "2026-11-13T21:46:54.806220+00:00",
+  "within_time_limit": true,
+  "implemented": true,
+  "deployed": false,
+  "application_code_changed": false,
+  "P04_started": false,
+  "final_tests": {
+    "total": 118,
+    "seconds": 129.128,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0
+  },
+  "new_regression_tests": 10,
+  "pre_repair_replays": {
+    "current_focused": 10,
+    "unchanged_baseline_focused": 40,
+    "current_complete_reader_suites": 76
+  },
+  "deterministic_red_baseline": "0392ddf",
+  "original_spontaneous_trigger_captured": false,
+  "source_hashes": {
+    "backend/tests/native_fixture.py": "be98cccd8c1d6e378ed637b416952732771167548028f656e050354db413bf07",
+    "backend/tests/test_native_fixture.py": "03e232ea2b7cd133cb221b684c226985c5eebf2a233c7409f9c46657e676f31a",
+    "backend/tests/test_document_validation_status.py": "47da9c57d1b237294e72954dd415271719b211e40fe9125c992f90da0d52d454",
+    "backend/tests/test_legacy_publication_commit.py": "914b4eb14621a2f36d719095a0e1f767ee4b92967c02bddbb65ca680f78863a2"
+  },
+  "log_hashes": {
+    "reproduce-current.log": "5415612b6991c256a101100f1e3405cfe9fd292b6ef91c4f2cbb10e024fd130e",
+    "reproduce-baseline.log": "ccc0ba4fcc2085e1be7e09cfdc98240475f7bbc3ec88ad99045673e0090b19e7",
+    "reproduce-full.log": "12e82d8437179975bcdce9d0e5ef8cddbda1efea192226fc2762c42dfb31775f",
+    "targeted-tests.log": "47d707204943fc7e86004a030885e2a7d7eae16ff46d783c9274358210279c2b",
+    "final-tests.log": "1cf37c12819e37fe3abb5fa8374447c4a65ff42ce02d83ddf98463b6a515ce1b"
+  },
+  "deterministic_red": {
+    "baseline": "0392ddf",
+    "error": "'NoneType' object is not subscriptable",
+    "pages": [
+      {
+        "page": 1,
+        "stage": "native"
+      }
+    ],
+    "jobs": [
+      {
+        "kind": "ingestion_reconcile",
+        "state": "queued",
+        "available_at": 1794606202,
+        "attempts": 0
+      }
+    ]
+  },
+  "task_database_stopped": true,
+  "task_client_exit": 0,
+  "live_data_changed": false,
+  "running_services_changed": false,
+  "GPU_used": false,
+  "other_drafts_changed": false,
+  "release_approved": false
+}

@@ -1,10 +1,10 @@
 """API progress follows current decisions without granting access to rejected text."""
+import hashlib
 import os
 import unittest
 from unittest.mock import patch
 from app.ingestion_downloads import download_owned_resource
 from app.ingestion_resource_handoffs import materialize_resource
-from app.ingestion_extraction import reconcile_pdf
 from app.ingestion_workspace_status import document_progress
 from app.document_validation_status import summarize,combine_status
 from app.page_validation_store import retain_decision
@@ -12,6 +12,7 @@ from app.source_registry import SourceRegistry
 import test_ingestion_workspace_text as owned
 from test_ingestion_gazette import edition_pdf
 from test_ingestion_validated_pages import select_pages
+from native_fixture import extract_native_fixture
 import test_ingestion_contracts as contracts
 
 
@@ -31,11 +32,9 @@ class DocumentProgressTest(unittest.TestCase):
             'Edital de abertura com remuneracao de 12345 e requisitos especificos.']]*3)
         with patch('app.ingestion_downloads.fetch',return_value=body):download_owned_resource(self.repo,job)
         materialize_resource(self.repo,self.queue.claim(['ingestion_materialize']))
-        for _ in range(3):
-            job=self.queue.claim(['ingestion_reconcile'])
-            if job is None:break
-            reconcile_pdf(self.repo,job)
-        digest,policy,ids=select_pages(self.repo,[(1,'native'),(2,'native'),(3,'native')])
+        digest=hashlib.sha256(body).hexdigest()
+        extract_native_fixture(self.repo,self.queue,digest,3)
+        digest,policy,ids=select_pages(self.repo,[(1,'native'),(2,'native'),(3,'native')],digest)
         with self.repo.connection() as db:
             workspace=db.execute('SELECT workspace_id FROM contest_resources').fetchone()[0]
         return workspace,digest,policy,ids

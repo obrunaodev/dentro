@@ -1,10 +1,9 @@
-import os,json,unittest
+import os,json,unittest,hashlib
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 from unittest.mock import patch
 from app.ingestion_downloads import download_owned_resource
 from app.ingestion_resource_handoffs import materialize_resource
-from app.ingestion_extraction import reconcile_pdf
 from app.ingestion_facts import extract_page_facts
 from app.ingestion_projection import _workspace_facts
 from app.ingestion_fact_policy import fact_policy
@@ -17,6 +16,7 @@ from app.page_validation_jobs import enqueue_validation,commit_validation
 from app.job_queue import LeaseLost
 from test_ingestion_gazette import edition_pdf
 from test_ingestion_validated_pages import select_pages
+from native_fixture import extract_native_fixture
 import test_legacy_validation_readers as legacy
 import test_ingestion_contracts as contracts
 
@@ -36,14 +36,13 @@ class PublicationCommitTest(unittest.TestCase):
     pending=legacy.LegacyReadersTest.pending
     def prepare_case(self):
         records,job=self.pending()
-        with patch('app.ingestion_downloads.fetch',return_value=edition_pdf([TEXT,['Independent neighboring evidence about official requirements with sufficient text for native validation.']])):
+        body=edition_pdf([TEXT,['Independent neighboring evidence about official requirements with sufficient text for native validation.']])
+        with patch('app.ingestion_downloads.fetch',return_value=body):
             download_owned_resource(self.repo,job)
         materialize_resource(self.repo,self.queue.claim(['ingestion_materialize']))
-        for _ in range(3):
-            job=self.queue.claim(['ingestion_reconcile'])
-            if job is None:break
-            reconcile_pdf(self.repo,job)
-        self.digest,self.policy,self.ids=select_pages(self.repo,[(1,'native'),(2,'native')])
+        digest=hashlib.sha256(body).hexdigest()
+        extract_native_fixture(self.repo,self.queue,digest,2)
+        self.digest,self.policy,self.ids=select_pages(self.repo,[(1,'native'),(2,'native')],digest)
         for _ in range(3):
             job=self.queue.claim(['ingestion_facts'])
             if job is None:break
