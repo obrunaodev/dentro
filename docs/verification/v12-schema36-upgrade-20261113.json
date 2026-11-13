@@ -1,0 +1,210 @@
+{
+  "complete": true,
+  "task_started_utc": "2026-11-13T16:27:16Z",
+  "runtime_stopped_epoch": 1794588778.0942898,
+  "deadline_utc": "2026-11-13T17:12:16Z",
+  "source_commit": "9033bf7443ce14db763b31056709cc0934b3615f",
+  "source_package_sha256": "91652d68386eb244156ad23142212412d6ba53002fdba0c9da00e9f6c48ff33b",
+  "source_hashes": {
+    "tools/validate_page_validation_upgrade.py": "20dfc47e1f6c501fcc718755a2d408b0f36e72b95838db8e9fc1680fa829488a",
+    "tools/v12_pdf_workflow.py": "e22e05ae175dc1e7fa524337f4dab1225c9e6e844f8ddf031b37f4be79c002b2",
+    "tools/v12_pdf_cpu.py": "1ccdd6a118f7d2128ff0abbf39e7e97d8286e0e4780b73138ad46664b95e327f",
+    "backend/tests/test_v12_pdf_workflow.py": "6d7697d19c57eced3a5b9d27196dea39ff4584a6647df59339a201ab736c7c00"
+  },
+  "stages": {
+    "preservation-before": {
+      "exit": 0,
+      "seconds": 16.820323
+    },
+    "index-retry": {
+      "exit": 0,
+      "seconds": 980.915455
+    },
+    "preservation-after": {
+      "exit": 0,
+      "seconds": 13.176988
+    },
+    "checksums-before": {
+      "exit": 0,
+      "seconds": 150.349041
+    },
+    "rehearsal": {
+      "exit": 0,
+      "seconds": 92.863724
+    },
+    "metrics": {
+      "exit": 0,
+      "seconds": 14.517651
+    },
+    "checksums-after": {
+      "exit": 0,
+      "seconds": 91.687091
+    }
+  },
+  "integrity_scope": {
+    "matches_complete_supported_inventory": true,
+    "unique_checks": 859,
+    "kinds": {
+      "heap table": 371,
+      "btree index": 488
+    },
+    "catalog_sha256": "aba59624bbbb64bb66658bfd525abf7647d944e539ec16b912a5c181ddde9446",
+    "prior_log_sha256": "e0b9a7c93c3c01aba8ec4926064ad93a89d9908ff99d6121a8896f143c1bd85f",
+    "index_oid": 212756,
+    "index_filenode": 5921654,
+    "index_definition": "CREATE INDEX source_observation_url ON public.source_observations USING btree ((((payload)::jsonb ->> 'url'::text)))"
+  },
+  "unresolved_integrity_errors": [],
+  "prior_failure_resolved": {
+    "index": "public.source_observation_url",
+    "prior_sqlstate": "57014",
+    "retry_exit": 0
+  },
+  "schema": {
+    "before_version": 36,
+    "after_version": 56,
+    "migration_seconds": [
+      0.27078765199985355,
+      0.0327884959988296
+    ],
+    "original_accounts_preserved": true,
+    "baseline_counts": {
+      "contest_workspaces": 581,
+      "opportunities": 28,
+      "registry_sources": 344675,
+      "source_observations": 4314966,
+      "worker_jobs": 4536389
+    },
+    "seconds": 21.849672620999627
+  },
+  "legacy": {
+    "interrupted_exit": 23,
+    "first_versions": 1,
+    "resumed_versions": 2,
+    "disjoint_committed_batches": true
+  },
+  "validation": {
+    "document_sha256": "0000f8bc9c6d2c0bf7767c0ca4e77b7d9230dd2ddf7e9489f653f2d72410afd8",
+    "page": 1,
+    "policy_id": "0cf324936846d9c05b420db6b4979546939b99d6a58ae27d9daf24ef49766e46",
+    "worker_outcomes": [
+      {
+        "decision_id": "eaaf5a7bd390b28d349549611947aaf1116d05cfa61e909168b4d5789fac9706",
+        "outcome": "rejected",
+        "reason": "substantial_image_content",
+        "candidate_id": "ac123849fddcdd645912e68c2e53251bbdb067007accc8454d7536b6520c3595",
+        "stage": "native",
+        "generation": 1,
+        "publication_revision": 2
+      },
+      {
+        "decision_id": "106a75498fe5272deb15a2c676af385bcf4ea2fcf8104d4d459d2730b7f82127",
+        "outcome": "rejected",
+        "reason": "substantial_image_content",
+        "candidate_id": "41896e9f7b5ccaf22fcc20d629149b65bf8511e03a526729958e5f65650b4d32",
+        "stage": "native",
+        "generation": 2,
+        "publication_revision": 4
+      },
+      {
+        "decision_id": "8f1d5d88576c1ef1268804386b74744881c4294397b7c3b6ee30b484cb6dcefc",
+        "outcome": "unresolved",
+        "reason": "independent_ocr_not_verified",
+        "candidate_id": "4603389628825e6f10009c3e4763b20670908d3c6f2e6ed2e4db2435715e64c2",
+        "stage": "layout",
+        "generation": 3,
+        "publication_revision": 6
+      },
+      {
+        "decision_id": "3982f19e95697635d38f866305af999e4402629176c8cf91ff3854703134a2cd",
+        "outcome": "accepted",
+        "reason": "automatic_quality_checks_passed",
+        "candidate_id": "b8a05853027b6d0f114be26e90892abe2beb20f7aee1d535cfcab11bbd117da1",
+        "stage": "ocr",
+        "generation": 4,
+        "publication_revision": 8
+      },
+      {
+        "decision_id": "8fae7e13b7536f5cb2fdb92a919959fcd683d1365c61bb162a07794f0d9680c6",
+        "outcome": "unresolved",
+        "reason": "independent_ocr_not_verified",
+        "candidate_id": "57a11a815f7a48995f0a99ca87e77f119647ab41873daeee6f183c82b898bc9e",
+        "stage": "ocr",
+        "generation": 5,
+        "publication_revision": 10
+      },
+      {
+        "decision_id": "3982f19e95697635d38f866305af999e4402629176c8cf91ff3854703134a2cd",
+        "outcome": "accepted",
+        "reason": "automatic_quality_checks_passed",
+        "candidate_id": "b8a05853027b6d0f114be26e90892abe2beb20f7aee1d535cfcab11bbd117da1",
+        "stage": "ocr",
+        "generation": 6,
+        "publication_revision": 12
+      }
+    ],
+    "accepted_stage": "ocr",
+    "immutable_history_preserved": true
+  },
+  "history": {
+    "retained_decisions": 5,
+    "retained_events": 6,
+    "selected_generation": 6,
+    "selected_decision_id": "3982f19e95697635d38f866305af999e4402629176c8cf91ff3854703134a2cd",
+    "immutable_history_preserved": true
+  },
+  "catalog": {
+    "restored_revision": 395,
+    "publication": {
+      "snapshot_id": "dee0f3a924184577042b0172",
+      "item_count": 18,
+      "generation": 395
+    },
+    "later_write_preserved": true,
+    "controlled_fixture": true
+  },
+  "checksums": {
+    "checksums-before": {
+      "files": 2007,
+      "blocks": 4838885,
+      "bad": 0
+    },
+    "checksums-after": {
+      "files": 2190,
+      "blocks": 4839154,
+      "bad": 0
+    }
+  },
+  "metrics": {
+    "legacy_batch_seconds": 0.023053363998769782,
+    "archived_versions": 1,
+    "validation_jobs": 6,
+    "current_job_query_ms": 0.103,
+    "obsolete_job_query_ms": 0.221
+  },
+  "query_ms": {
+    "cache_cursor": 0.077,
+    "queue_cursor": 5.833
+  },
+  "original_references_preserved": true,
+  "unchanged_extraction_cache": true,
+  "task_containers_stopped": true,
+  "isolated_database_stopped": true,
+  "gpu_device_requests": false,
+  "service_changes": {
+    "/dentro-database-backup-1": {
+      "before": {
+        "status": "running",
+        "pid": 1814459,
+        "restarts": 73
+      },
+      "after": {
+        "status": "running",
+        "pid": 2274047,
+        "restarts": 75
+      }
+    }
+  },
+  "deployed": false,
+  "national_coverage_verified": false
+}
