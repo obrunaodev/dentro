@@ -1,0 +1,216 @@
+{
+  "base_commit": "d72494f",
+  "application_commit": "57b6ba3",
+  "phase": "P01",
+  "diagnostic_complete": true,
+  "implementation_changed": false,
+  "deployed": false,
+  "checks": 14,
+  "passed": 4,
+  "failed": 10,
+  "skipped": 0,
+  "script_sha256": "9bcc1617f41fc885411ed74b8445c13944f8f53178be60deb7a804c50f05bf01",
+  "cases": [
+    {
+      "mode": "baseline",
+      "boundary": "_persist_source_run",
+      "distinct_connections": true,
+      "catalog_count": 1,
+      "current_fact_count_with_v2_read_owner": 1,
+      "raw_fact_count": 2,
+      "chat_pages": [
+        1,
+        2
+      ],
+      "writer_error": null,
+      "acknowledgement": "succeeded",
+      "expected_behavior_passed": true
+    },
+    {
+      "mode": "baseline",
+      "boundary": "_materialize_source_run",
+      "distinct_connections": true,
+      "catalog_count": 1,
+      "current_fact_count_with_v2_read_owner": 1,
+      "raw_fact_count": 2,
+      "chat_pages": [
+        1,
+        2
+      ],
+      "writer_error": null,
+      "acknowledgement": "succeeded",
+      "expected_behavior_passed": true
+    },
+    {
+      "mode": "reject",
+      "boundary": "_persist_source_run",
+      "distinct_connections": true,
+      "catalog_count": 1,
+      "current_fact_count_with_v2_read_owner": 0,
+      "raw_fact_count": 2,
+      "chat_pages": [
+        2
+      ],
+      "writer_error": null,
+      "acknowledgement": "succeeded",
+      "expected_behavior_passed": false
+    },
+    {
+      "mode": "reject",
+      "boundary": "_materialize_source_run",
+      "distinct_connections": true,
+      "catalog_count": 1,
+      "current_fact_count_with_v2_read_owner": 0,
+      "raw_fact_count": 2,
+      "chat_pages": [
+        2
+      ],
+      "writer_error": null,
+      "acknowledgement": "succeeded",
+      "expected_behavior_passed": false
+    },
+    {
+      "mode": "rotate",
+      "boundary": "_persist_source_run",
+      "distinct_connections": true,
+      "catalog_count": 1,
+      "current_fact_count_with_v2_read_owner": 0,
+      "raw_fact_count": 2,
+      "chat_pages": [],
+      "writer_error": null,
+      "acknowledgement": "succeeded",
+      "expected_behavior_passed": false
+    },
+    {
+      "mode": "rotate",
+      "boundary": "_materialize_source_run",
+      "distinct_connections": true,
+      "catalog_count": 1,
+      "current_fact_count_with_v2_read_owner": 0,
+      "raw_fact_count": 2,
+      "chat_pages": [],
+      "writer_error": null,
+      "acknowledgement": "succeeded",
+      "expected_behavior_passed": false
+    },
+    {
+      "mode": "replace",
+      "boundary": "_persist_source_run",
+      "distinct_connections": true,
+      "catalog_count": 1,
+      "current_fact_count_with_v2_read_owner": 0,
+      "raw_fact_count": 2,
+      "chat_pages": [
+        1,
+        2
+      ],
+      "writer_error": null,
+      "acknowledgement": "succeeded",
+      "expected_behavior_passed": false
+    },
+    {
+      "mode": "replace",
+      "boundary": "_materialize_source_run",
+      "distinct_connections": true,
+      "catalog_count": 1,
+      "current_fact_count_with_v2_read_owner": 0,
+      "raw_fact_count": 2,
+      "chat_pages": [
+        1,
+        2
+      ],
+      "writer_error": null,
+      "acknowledgement": "succeeded",
+      "expected_behavior_passed": false
+    },
+    {
+      "mode": "revoke",
+      "boundary": "_persist_source_run",
+      "distinct_connections": true,
+      "catalog_count": 1,
+      "current_fact_count_with_v2_read_owner": 0,
+      "raw_fact_count": 2,
+      "chat_pages": [],
+      "writer_error": null,
+      "acknowledgement": "succeeded",
+      "expected_behavior_passed": false
+    },
+    {
+      "mode": "revoke",
+      "boundary": "_materialize_source_run",
+      "distinct_connections": true,
+      "catalog_count": 1,
+      "current_fact_count_with_v2_read_owner": 0,
+      "raw_fact_count": 2,
+      "chat_pages": [],
+      "writer_error": null,
+      "acknowledgement": "succeeded",
+      "expected_behavior_passed": false
+    },
+    {
+      "mode": "grant",
+      "boundary": "_persist_source_run",
+      "distinct_connections": true,
+      "catalog_count": 1,
+      "current_fact_count_with_v2_read_owner": 0,
+      "raw_fact_count": 2,
+      "chat_pages": [],
+      "writer_error": null,
+      "acknowledgement": "succeeded",
+      "expected_behavior_passed": false
+    },
+    {
+      "mode": "grant",
+      "boundary": "_materialize_source_run",
+      "distinct_connections": true,
+      "catalog_count": 1,
+      "current_fact_count_with_v2_read_owner": 0,
+      "raw_fact_count": 2,
+      "chat_pages": [],
+      "writer_error": null,
+      "acknowledgement": "succeeded",
+      "expected_behavior_passed": false
+    },
+    {
+      "mode": "lease",
+      "boundary": "_persist_source_run",
+      "distinct_connections": true,
+      "catalog_count": 0,
+      "current_fact_count_with_v2_read_owner": 1,
+      "raw_fact_count": 2,
+      "chat_pages": [
+        1,
+        2
+      ],
+      "writer_error": "LeaseLost: Worker no longer owns this job",
+      "acknowledgement": "LeaseLost",
+      "expected_behavior_passed": true
+    },
+    {
+      "mode": "lease",
+      "boundary": "_materialize_source_run",
+      "distinct_connections": true,
+      "catalog_count": 0,
+      "current_fact_count_with_v2_read_owner": 1,
+      "raw_fact_count": 2,
+      "chat_pages": [
+        1,
+        2
+      ],
+      "writer_error": "LeaseLost: Worker no longer owns this job",
+      "acknowledgement": "LeaseLost",
+      "expected_behavior_passed": true
+    }
+  ],
+  "runtime_image": "sha256:5d403422ca9aa52026eb2777d8ae5a1eb5a549cdfb6ecf59a5ab83fbb6c88550",
+  "postgres_image": "sha256:dc638cdfb3aa32b6ff16a84de36d866b2c9f1089da8b6f23b060f874d3e1e8ce",
+  "runtime_limits": {
+    "cpu_client": 2,
+    "memory_client": "2g",
+    "cpu_db": 1,
+    "memory_db": "1g",
+    "db_tmpfs": "768m"
+  },
+  "validation_commit": "restricted validator; application writer uses restricted application login",
+  "scope": "backend fixture; no browser, HTTP disclosure, production state or model accuracy claim"
+}
