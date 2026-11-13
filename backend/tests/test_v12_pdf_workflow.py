@@ -144,6 +144,41 @@ class PdfWorkflowPostgresTest(unittest.TestCase):
         self.assertEqual(self.counts(),before);self.assertEqual(first,second);self.assertEqual(seen,[])
         self.assert_preserved()
 
+    def test_completed_resume_does_not_repeat_native_extraction(self):
+        self.prepare(image_backed_pdf())
+        with self.layout_boundary(unavailable=True):first=self.execute()
+        before=self.counts()
+        with patch('app.pdf_text.native_pdf_page',side_effect=AssertionError('Repeated native extraction')):
+            second=self.execute()
+        self.assertEqual(second,first);self.assertEqual(self.counts(),before)
+        self.assert_preserved()
+
+    def test_resume_rejects_missing_native_witness_without_reextracting(self):
+        self.prepare(edition_pdf([['Documento oficial com informacoes suficientes para leitura nativa e verificacao.']]))
+        self.execute();before=self.counts();state=self.receipt();state['native_id']='missing-witness'
+        (self.root/'pdf-workflow.json').write_text(json.dumps(state))
+        with patch('app.pdf_text.native_pdf_page',side_effect=AssertionError('Repeated native extraction')):
+            with self.assertRaisesRegex(ValueError,'native witness is missing'):self.execute()
+        self.assertEqual(self.counts(),before)
+
+    def test_resume_rejects_native_text_fingerprint_mismatch(self):
+        self.prepare(edition_pdf([['Documento oficial com informacoes suficientes para leitura nativa e verificacao.']]))
+        self.execute();before=self.counts();state=self.receipt();state['inputs']['native_text_sha256']='0'*64
+        (self.root/'pdf-workflow.json').write_text(json.dumps(state))
+        with self.assertRaisesRegex(ValueError,'native witness does not match'):self.execute()
+        self.assertEqual(self.counts(),before)
+
+    def test_resume_cannot_reuse_native_witness_from_another_document(self):
+        from app.page_validation_store import retain_candidate
+        self.prepare(edition_pdf([['Documento oficial com informacoes suficientes para leitura nativa e verificacao.']]))
+        self.execute();state=self.receipt();other=self.document(b'%PDF-1.4\nother public document\n%%EOF\n')
+        with self.repo.connection() as db:
+            state['native_id']=retain_candidate(db,other['sha256'],1,'native',
+                {'page':1,'text':'Different document evidence'},'v12-other-document','a'*64)
+        before=self.counts();(self.root/'pdf-workflow.json').write_text(json.dumps(state))
+        with self.assertRaisesRegex(ValueError,'belongs to different evidence'):self.execute()
+        self.assertEqual(self.counts(),before)
+
     def test_extraction_dependency_can_recover_after_all_cpu_stages_were_refused(self):
         self.prepare(image_backed_pdf());text=native_pdf_page(str(self.pdf),1)['text']
         with self.layout_boundary(unavailable=True,ocr_text='Bad cached output'),self.assertRaisesRegex(ValueError,'CPU fallbacks exhausted'):

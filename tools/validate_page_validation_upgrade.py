@@ -198,11 +198,35 @@ def restore_public_bytes(document,output):
 
 def validation_rehearsal(repo,validator_url,output):
     """Exercise native/layout/OCR validation without discarding rejected stage evidence."""
-    from app.pdf_text import native_pdf_page
     from tools.v12_pdf_workflow import PdfWorkflow
     document,page,legacy,path=retained_document(repo,output)
-    native=native_pdf_page(path,page)
+    native=retained_native_witness(repo,output,document,page,path)
     return PdfWorkflow(repo,validator_url,output,document,page,legacy,native).run(path,native)
+
+
+def retained_native_witness(repo,output,document,page,path):
+    """Resume immutable native evidence only after exact PDF and toolchain identity checks."""
+    from app.pdf_text import native_pdf_page
+    from app.page_validation_policy import runtime_policy_fields
+    from app.page_validation_store import _decode_decimals
+    checkpoint=Path(output)/'pdf-workflow.json'
+    if not checkpoint.exists():return native_pdf_page(path,page)
+    state=json.loads(checkpoint.read_text())
+    inputs=state.get('inputs') if isinstance(state,dict) else None
+    if (not isinstance(inputs,dict) or inputs.get('document')!=document or inputs.get('page')!=page
+            or inputs.get('runtime')!=list(runtime_policy_fields())):
+        raise ValueError('V12 PDF checkpoint evidence or validation policy changed')
+    with repo.connection() as db:
+        row=db.execute("""SELECT payload FROM page_validation_candidates
+            WHERE id=? AND document_sha256=? AND page=? AND stage='native'""",
+            (state.get('native_id'),document['sha256'],page)).fetchone()
+    if row is None:raise ValueError('V12 retained native witness is missing or belongs to different evidence')
+    native=_decode_decimals(json.loads(row['payload']))
+    if (not isinstance(native,dict) or native.get('page')!=page or not isinstance(native.get('text'),str)
+            or hashlib.sha256(native['text'].encode()).hexdigest()!=inputs.get('native_text_sha256')):
+        raise ValueError('V12 retained native witness does not match its checkpoint')
+    # Reusing a candidate saves extraction; PdfWorkflow still checks trusted decisions and fences.
+    return native
 
 
 def catalog_rehearsal(repo,output):
