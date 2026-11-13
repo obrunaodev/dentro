@@ -109,19 +109,72 @@ def provision_runtime_logins():
 
 
 def retained_document(repo,output):
-    from collectors.archive import read_public_archive,ArchiveEvidenceUnavailable
-    with repo.connection() as db:
-        rows=db.execute("""SELECT DISTINCT ON (v.digest) v.payload,p.page,p.payload AS cached FROM resource_versions v JOIN document_page_versions p
-            ON p.digest=v.digest WHERE p.stage='native' ORDER BY v.digest,p.page LIMIT 16""").fetchall()
-    for row in rows:
-        document=json.loads(row['payload']);cached=json.loads(row['cached'])
-        if document.get('media_type')!='application/pdf' or not isinstance(cached.get('text'),str):continue
-        try:path,_=read_public_archive(document['archive_key'],document['sha256'],25*1024*1024)
+    """Select public legacy evidence by retained provenance and exact archived bytes."""
+    from collectors.archive import ArchiveEvidenceUnavailable
+    from app.pdf_text import ExtractionError
+    from app.ingestion_pdf import archived_pdf_path
+    diagnostics={'candidates':0,'invalid_metadata':0,'bytes_unavailable':0,'invalid_pdf':0}
+    seen=set()
+    for document,page,cached in retained_pdf_candidates(repo):
+        diagnostics['candidates']+=1
+        if not valid_retained_pdf_metadata(document,page,cached):
+            diagnostics['invalid_metadata']+=1;continue
+        cached=json.loads(cached)
+        identity=(document['archive_key'],page)
+        if identity in seen:continue
+        seen.add(identity)
+        try:path=archived_pdf_path(document)
         except ArchiveEvidenceUnavailable:
             path=restore_public_bytes(document,output)
-            if path is None:continue
-        return document,row['page'],cached,str(path)
-    raise ValueError('No retained legacy PDF with matching immutable bytes found in the first 16 candidates')
+            if path is None:
+                diagnostics['bytes_unavailable']+=1;continue
+            path=archived_pdf_path(document)
+        except ExtractionError:
+            diagnostics['invalid_pdf']+=1;continue
+        save(Path(output)/'pdf-selection.json',{**diagnostics,'selected':True,'document_sha256':document['sha256'],'page':page})
+        return document,page,cached,str(path)
+    save(Path(output)/'pdf-selection.json',{**diagnostics,'selected':False})
+    raise ValueError('No retained legacy PDF selected: '+json.dumps(diagnostics,sort_keys=True))
+
+
+def retained_pdf_candidates(repo):
+    """Read at most sixteen public identities per registry without creating V2 rows."""
+    with repo.connection() as db:
+        db.execute('SET TRANSACTION READ ONLY')
+        db.execute("SET LOCAL statement_timeout='5s'")
+        modern=db.execute("""SELECT DISTINCT ON (v.digest) v.digest,v.payload,p.page,p.payload AS cached
+            FROM resource_versions v JOIN LATERAL (SELECT page,payload FROM document_page_versions
+                WHERE digest=v.digest AND stage='native' ORDER BY page,policy_version DESC LIMIT 1) p ON TRUE
+            WHERE v.media_type='application/pdf' ORDER BY v.digest,v.resource_key,v.revision DESC LIMIT 16""").fetchall()
+        # This registry is written only after register_documents authorizes a full public PDF.
+        # It predates resource_versions and preserves both the file and publication URLs.
+        legacy=db.execute("""SELECT DISTINCT ON (o.digest) o.digest,o.archive_key,o.url,o.publication_url,p.page,p.payload AS cached
+            FROM document_origins o JOIN LATERAL (SELECT page,payload FROM document_page_versions
+                WHERE digest=o.digest AND stage='native' ORDER BY page,policy_version DESC LIMIT 1) p ON TRUE
+            ORDER BY o.digest,o.archive_key,o.url,o.publication_url LIMIT 16""").fetchall()
+    for row in modern:
+        try:document=json.loads(row['payload'])
+        except (TypeError,json.JSONDecodeError):document=None
+        if isinstance(document,dict) and document.get('sha256')!=row['digest']:document=None
+        yield document,row['page'],row['cached']
+    for row in legacy:
+        yield {'sha256':row['digest'],'archive_key':row['archive_key'],'url':row['url'],
+            'publication_url':row['publication_url'],'media_type':'application/pdf'},row['page'],row['cached']
+
+
+def valid_retained_pdf_metadata(document,page,cached):
+    """Reject malformed provenance and cache records without granting validation authority."""
+    from urllib.parse import urlsplit
+    from collectors.archive import validate_archive_key
+    if (not isinstance(document,dict) or document.get('media_type')!='application/pdf'
+            or not isinstance(document.get('url'),str) or type(page) is not int or page<1):return False
+    try:
+        validate_archive_key(document.get('archive_key'),document.get('sha256'))
+        url=urlsplit(document.get('url',''))
+        payload=json.loads(cached)
+    except (TypeError,ValueError):return False
+    return (url.scheme in ('http','https') and bool(url.hostname) and isinstance(payload,dict)
+        and type(payload.get('page')) is int and payload['page']==page and isinstance(payload.get('text'),str))
 
 
 def restore_public_bytes(document,output):
