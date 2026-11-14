@@ -777,7 +777,11 @@ class Repository(ABC):
         for item in observations:
             metadata = {key: value for key, value in item.items() if key not in derived}
             fingerprint = hashlib.sha256(json.dumps(metadata, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-            enriched = any(key in item for key in derived - {'assessment', 'text_normalization'})
+            # Progressive extraction adds documents=[] even to metadata-only observations.
+            # Empty placeholders and our own fingerprint are not fresh evidence; explicit
+            # progress/error fields still are, including a cleared discovery cursor.
+            enriched = bool(item.get('documents')) or any(key in item for key in
+                derived - {'assessment', 'text_normalization', 'documents', 'discovery_fingerprint'})
             # Listing caches repeat the whole inventory; only fresh evidence or changed metadata needs another ledger row.
             if not enriched and db.execute(f'''SELECT 1 FROM source_observations
                     JOIN source_runs ON source_runs.id=source_observations.run_id
