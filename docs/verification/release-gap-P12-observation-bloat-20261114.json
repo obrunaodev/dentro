@@ -1,0 +1,1749 @@
+{
+  "sample-analysis.json": {
+    "rows": 8056,
+    "payload_utf8_bytes": 521975226,
+    "raw_sample_copy_bytes": 537899792,
+    "seconds": 11.546022124000956,
+    "exact_payload_unique": 3494,
+    "exact_payload_duplicate_rows": 4562,
+    "exact_payload_duplicate_bytes": 34644611,
+    "unique_url_hashes": 1044,
+    "max_same_url_occurrences": 58,
+    "top_hosts": [
+      [
+        "www.in.gov.br",
+        5078
+      ],
+      [
+        "www.jornalminasgerais.mg.gov.br",
+        611
+      ],
+      [
+        "prefeitura.pbh.gov.br",
+        396
+      ],
+      [
+        "www.cmbh.mg.gov.br",
+        267
+      ],
+      [
+        "portal.trt3.jus.br",
+        243
+      ],
+      [
+        "www.cemig.com.br",
+        233
+      ],
+      [
+        "www.mg.gov.br",
+        228
+      ],
+      [
+        "www.trf1.jus.br",
+        193
+      ],
+      [
+        "dejt.jt.jus.br",
+        191
+      ],
+      [
+        "dom-web.pbh.gov.br",
+        186
+      ],
+      [
+        "www.tjmg.jus.br",
+        159
+      ],
+      [
+        "www.tce.mg.gov.br",
+        59
+      ]
+    ],
+    "field_presence": {
+      "title": 8056,
+      "url": 8056,
+      "published_at": 8056,
+      "excerpt": 8020,
+      "page": 8020,
+      "institution": 8056,
+      "workbook_url": 38,
+      "sheet": 38,
+      "row": 38,
+      "documents": 2522,
+      "document_errors": 2512,
+      "document_deferred": 2166,
+      "bank_discoveries": 2306,
+      "document_inventory": 2306,
+      "linked_document_batch": 2166,
+      "discovery_pages_deferred": 2166,
+      "discovery_cursor": 2295,
+      "assessment": 7962,
+      "jurisdiction_hint": 2751,
+      "journal_id": 776,
+      "caderno": 591,
+      "discovery_fingerprint": 2585,
+      "decoding_warning": 117,
+      "text_normalization": 52,
+      "document_url": 67,
+      "edition_type": 104,
+      "parent_url": 227,
+      "edition_url": 227,
+      "pages": 112,
+      "act_text": 182,
+      "notice_identifiers": 186,
+      "literal_links": 112,
+      "discovery": 191,
+      "diary_origin": 549,
+      "act_api_url": 79,
+      "act_id": 79,
+      "retained_pending": 41,
+      "geography": 766,
+      "source_definition": 730,
+      "research_context": 730,
+      "source_authorities": 477,
+      "available_at": 171,
+      "form_publication": 171,
+      "document_retry_after": 6,
+      "scope_excluded": 22,
+      "listing_url": 3,
+      "classification_document_url": 3,
+      "retain_documents": 12,
+      "admission": 12
+    },
+    "patterns": {
+      "without_documents": 5600,
+      "with_documents": 2456,
+      "has_document_errors": 2512,
+      "has_document_deferred": 2166,
+      "has_discovery_cursor": 2295,
+      "has_linked_document_batch": 2166
+    },
+    "classification_fields": {
+      "assessment.category": {
+        "unconfirmed": 40,
+        "review": 7654,
+        "excluded": 146,
+        "confirmed": 122
+      },
+      "assessment.auto_publish": {
+        "True": 162,
+        "False": 7800
+      },
+      "assessment.details": {
+        "None": 1405
+      },
+      "admission.action": {
+        "inspect": 12
+      },
+      "admission.reason": {
+        "metadata_incomplete": 12
+      }
+    },
+    "document_digest_occurrences": 9264,
+    "unique_document_digests": 2272,
+    "string_paths": [
+      {
+        "path": "$.documents[].pages[].text",
+        "values": 76048,
+        "bytes": 380407061,
+        "max_bytes": 3092699,
+        "unique_bytes": 112155875,
+        "unique_values": 14892,
+        "duplicate_bytes": 268251186
+      },
+      {
+        "path": "$.documents[].evidence[].passage",
+        "values": 79785,
+        "bytes": 11534142,
+        "max_bytes": 586,
+        "unique_bytes": 1753607,
+        "unique_values": 9432,
+        "duplicate_bytes": 9780535
+      },
+      {
+        "path": "$.assessment.evidence.selection_kind[].passage",
+        "values": 8349,
+        "bytes": 5247508,
+        "max_bytes": 4847,
+        "unique_bytes": 1413188,
+        "unique_values": 2075,
+        "duplicate_bytes": 3834320
+      },
+      {
+        "path": "$.document_inventory[].url",
+        "values": 38003,
+        "bytes": 4375187,
+        "max_bytes": 316,
+        "unique_bytes": 317139,
+        "unique_values": 3210,
+        "duplicate_bytes": 4058048
+      },
+      {
+        "path": "$.research_context.role_terms[]",
+        "values": 118990,
+        "bytes": 4039090,
+        "max_bytes": 71,
+        "unique_bytes": 5533,
+        "unique_values": 163,
+        "duplicate_bytes": 4033557
+      },
+      {
+        "path": "$.assessment.lifecycle.evidence.registration_deadline[].passage",
+        "values": 535,
+        "bytes": 3987465,
+        "max_bytes": 178037,
+        "unique_bytes": 1451809,
+        "unique_values": 228,
+        "duplicate_bytes": 2535656
+      },
+      {
+        "path": "$.assessment.lifecycle.evidence.registration_opening[].passage",
+        "values": 531,
+        "bytes": 3776190,
+        "max_bytes": 178037,
+        "unique_bytes": 1389019,
+        "unique_values": 234,
+        "duplicate_bytes": 2387171
+      },
+      {
+        "path": "$.discovery_cursor.inventory[].url",
+        "values": 28928,
+        "bytes": 3182164,
+        "max_bytes": 316,
+        "unique_bytes": 280254,
+        "unique_values": 2981,
+        "duplicate_bytes": 2901910
+      },
+      {
+        "path": "$.document_inventory[].discovered_from",
+        "values": 38003,
+        "bytes": 3077357,
+        "max_bytes": 316,
+        "unique_bytes": 20190,
+        "unique_values": 214,
+        "duplicate_bytes": 3057167
+      },
+      {
+        "path": "$.documents[].links[]",
+        "values": 20334,
+        "bytes": 2824338,
+        "max_bytes": 316,
+        "unique_bytes": 200468,
+        "unique_values": 1879,
+        "duplicate_bytes": 2623870
+      },
+      {
+        "path": "$.documents[].linked_documents[].url",
+        "values": 20265,
+        "bytes": 2821828,
+        "max_bytes": 316,
+        "unique_bytes": 199721,
+        "unique_values": 1858,
+        "duplicate_bytes": 2622107
+      },
+      {
+        "path": "$.assessment.evidence.workplace[].passage",
+        "values": 2764,
+        "bytes": 2811514,
+        "max_bytes": 12421,
+        "unique_bytes": 696431,
+        "unique_values": 616,
+        "duplicate_bytes": 2115083
+      },
+      {
+        "path": "$.document_inventory[].label",
+        "values": 38003,
+        "bytes": 2561330,
+        "max_bytes": 429,
+        "unique_bytes": 109961,
+        "unique_values": 1698,
+        "duplicate_bytes": 2451369
+      },
+      {
+        "path": "$.discovery_cursor.inventory[].label",
+        "values": 28928,
+        "bytes": 2274357,
+        "max_bytes": 257,
+        "unique_bytes": 97904,
+        "unique_values": 1544,
+        "duplicate_bytes": 2176453
+      },
+      {
+        "path": "$.act_text",
+        "values": 182,
+        "bytes": 2263622,
+        "max_bytes": 217427,
+        "unique_bytes": 1247008,
+        "unique_values": 134,
+        "duplicate_bytes": 1016614
+      },
+      {
+        "path": "$.excerpt",
+        "values": 8020,
+        "bytes": 2231990,
+        "max_bytes": 1600,
+        "unique_bytes": 330918,
+        "unique_values": 636,
+        "duplicate_bytes": 1901072
+      },
+      {
+        "path": "$.discovery_cursor.inventory[].discovered_from",
+        "values": 28928,
+        "bytes": 2191258,
+        "max_bytes": 316,
+        "unique_bytes": 18658,
+        "unique_values": 197,
+        "duplicate_bytes": 2172600
+      },
+      {
+        "path": "$.documents[].linked_documents[].discovered_from",
+        "values": 20265,
+        "bytes": 2050055,
+        "max_bytes": 316,
+        "unique_bytes": 24270,
+        "unique_values": 231,
+        "duplicate_bytes": 2025785
+      },
+      {
+        "path": "$.assessment.evidence.statutory[].passage",
+        "values": 2394,
+        "bytes": 1902687,
+        "max_bytes": 3897,
+        "unique_bytes": 302117,
+        "unique_values": 342,
+        "duplicate_bytes": 1600570
+      },
+      {
+        "path": "$.assessment.evidence.role_status[].passage",
+        "values": 2083,
+        "bytes": 1515859,
+        "max_bytes": 5658,
+        "unique_bytes": 499373,
+        "unique_values": 553,
+        "duplicate_bytes": 1016486
+      },
+      {
+        "path": "$.documents[].literal_links[].evidence",
+        "values": 3495,
+        "bytes": 1328550,
+        "max_bytes": 666,
+        "unique_bytes": 617471,
+        "unique_values": 1606,
+        "duplicate_bytes": 711079
+      },
+      {
+        "path": "$.discovery_cursor.pending[]",
+        "values": 10623,
+        "bytes": 1089680,
+        "max_bytes": 287,
+        "unique_bytes": 233993,
+        "unique_values": 2500,
+        "duplicate_bytes": 855687
+      },
+      {
+        "path": "$.discovery_pages_deferred[]",
+        "values": 10581,
+        "bytes": 1086976,
+        "max_bytes": 287,
+        "unique_bytes": 231289,
+        "unique_values": 2458,
+        "duplicate_bytes": 855687
+      },
+      {
+        "path": "$.documents[].url",
+        "values": 9264,
+        "bytes": 1077308,
+        "max_bytes": 316,
+        "unique_bytes": 209835,
+        "unique_values": 2003,
+        "duplicate_bytes": 867473
+      },
+      {
+        "path": "$.assessment.evidence.selection_kind[].source_url",
+        "values": 8349,
+        "bytes": 989934,
+        "max_bytes": 244,
+        "unique_bytes": 50452,
+        "unique_values": 433,
+        "duplicate_bytes": 939482
+      },
+      {
+        "path": "$.assessment.lifecycle.evidence.exam_schedule[].passage",
+        "values": 221,
+        "bytes": 946931,
+        "max_bytes": 220400,
+        "unique_bytes": 473028,
+        "unique_values": 66,
+        "duplicate_bytes": 473903
+      },
+      {
+        "path": "$.assessment.evidence.registration_deadline[].passage",
+        "values": 994,
+        "bytes": 922510,
+        "max_bytes": 4034,
+        "unique_bytes": 200235,
+        "unique_values": 219,
+        "duplicate_bytes": 722275
+      },
+      {
+        "path": "$.documents[].related_pages[].discovered_from",
+        "values": 7503,
+        "bytes": 826487,
+        "max_bytes": 316,
+        "unique_bytes": 44493,
+        "unique_values": 422,
+        "duplicate_bytes": 781994
+      },
+      {
+        "path": "$.documents[].related_pages[].url",
+        "values": 7503,
+        "bytes": 774366,
+        "max_bytes": 257,
+        "unique_bytes": 137640,
+        "unique_values": 1295,
+        "duplicate_bytes": 636726
+      },
+      {
+        "path": "$.documents[].bank_links[].discovered_from",
+        "values": 6290,
+        "bytes": 774144,
+        "max_bytes": 220,
+        "unique_bytes": 22233,
+        "unique_values": 206,
+        "duplicate_bytes": 751911
+      },
+      {
+        "path": "$.documents[].literal_links[].url",
+        "values": 17175,
+        "bytes": 766385,
+        "max_bytes": 223,
+        "unique_bytes": 106563,
+        "unique_values": 1995,
+        "duplicate_bytes": 659822
+      },
+      {
+        "path": "$.url",
+        "values": 8056,
+        "bytes": 758468,
+        "max_bytes": 316,
+        "unique_bytes": 103725,
+        "unique_values": 1044,
+        "duplicate_bytes": 654743
+      },
+      {
+        "path": "$.documents[].linked_documents[].label",
+        "values": 20265,
+        "bytes": 745944,
+        "max_bytes": 523,
+        "unique_bytes": 75239,
+        "unique_values": 1011,
+        "duplicate_bytes": 670705
+      },
+      {
+        "path": "$.documents[].literal_links[].literal",
+        "values": 17175,
+        "bytes": 735789,
+        "max_bytes": 298,
+        "unique_bytes": 115473,
+        "unique_values": 2072,
+        "duplicate_bytes": 620316
+      },
+      {
+        "path": "$.assessment.source_url",
+        "values": 7234,
+        "bytes": 701490,
+        "max_bytes": 244,
+        "unique_bytes": 91657,
+        "unique_values": 971,
+        "duplicate_bytes": 609833
+      },
+      {
+        "path": "$.documents[].bank_links[].url",
+        "values": 6290,
+        "bytes": 668473,
+        "max_bytes": 220,
+        "unique_bytes": 30235,
+        "unique_values": 399,
+        "duplicate_bytes": 638238
+      },
+      {
+        "path": "$.documents[].archive_key",
+        "values": 9264,
+        "bytes": 657728,
+        "max_bytes": 96,
+        "unique_bytes": 177309,
+        "unique_values": 2365,
+        "duplicate_bytes": 480419
+      },
+      {
+        "path": "$.documents[].evidence[].kind",
+        "values": 79785,
+        "bytes": 647788,
+        "max_bytes": 13,
+        "unique_bytes": 55,
+        "unique_values": 7,
+        "duplicate_bytes": 647733
+      },
+      {
+        "path": "$.documents[].bank_links[].discovered_url",
+        "values": 6290,
+        "bytes": 638885,
+        "max_bytes": 199,
+        "unique_bytes": 29842,
+        "unique_values": 401,
+        "duplicate_bytes": 609043
+      },
+      {
+        "path": "$.assessment.missing[]",
+        "values": 40670,
+        "bytes": 606280,
+        "max_bytes": 23,
+        "unique_bytes": 208,
+        "unique_values": 14,
+        "duplicate_bytes": 606072
+      },
+      {
+        "path": "$.documents[].sha256",
+        "values": 9264,
+        "bytes": 592896,
+        "max_bytes": 64,
+        "unique_bytes": 145408,
+        "unique_values": 2272,
+        "duplicate_bytes": 447488
+      },
+      {
+        "path": "$.documents[].discovered_from",
+        "values": 5744,
+        "bytes": 542258,
+        "max_bytes": 316,
+        "unique_bytes": 13346,
+        "unique_values": 125,
+        "duplicate_bytes": 528912
+      },
+      {
+        "path": "$.discovery_cursor.visited[]",
+        "values": 5864,
+        "bytes": 520463,
+        "max_bytes": 316,
+        "unique_bytes": 133155,
+        "unique_values": 1477,
+        "duplicate_bytes": 387308
+      },
+      {
+        "path": "$.institution",
+        "values": 7162,
+        "bytes": 501515,
+        "max_bytes": 380,
+        "unique_bytes": 31535,
+        "unique_values": 367,
+        "duplicate_bytes": 469980
+      },
+      {
+        "path": "$.assessment.evidence.clt[].passage",
+        "values": 452,
+        "bytes": 418167,
+        "max_bytes": 14552,
+        "unique_bytes": 110259,
+        "unique_values": 87,
+        "duplicate_bytes": 307908
+      }
+    ],
+    "string_hash_tracking_capped": false,
+    "invalid_json_ids": [],
+    "largest_observations": [
+      {
+        "observation_id": 16311,
+        "run_id": 1863,
+        "bytes": 8283316,
+        "field_value_bytes": {
+          "title": 13,
+          "url": 68,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 26,
+          "jurisdiction_hint": 4,
+          "documents": 8261736,
+          "document_errors": 2,
+          "document_deferred": 723,
+          "bank_discoveries": 737,
+          "document_inventory": 4885,
+          "linked_document_batch": 64,
+          "discovery_pages_deferred": 2987,
+          "discovery_cursor": 9686,
+          "text_normalization": 119,
+          "assessment": 1082,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 7619,
+        "run_id": 956,
+        "bytes": 6785460,
+        "field_value_bytes": {
+          "title": 53,
+          "url": 84,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 20,
+          "jurisdiction_hint": 9,
+          "documents": 6691349,
+          "document_errors": 2,
+          "document_deferred": 2,
+          "bank_discoveries": 2,
+          "document_inventory": 36280,
+          "linked_document_batch": 67,
+          "discovery_pages_deferred": 6877,
+          "discovery_cursor": 44512,
+          "text_normalization": 118,
+          "assessment": 2255,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 7978,
+        "run_id": 981,
+        "bytes": 5568771,
+        "field_value_bytes": {
+          "title": 40,
+          "url": 79,
+          "published_at": 12,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 97,
+          "diary_origin": 661,
+          "document_inventory": 24961,
+          "text_normalization": 118,
+          "documents": 5483135,
+          "document_errors": 2,
+          "document_deferred": 2,
+          "bank_discoveries": 2,
+          "linked_document_batch": 66,
+          "discovery_pages_deferred": 9615,
+          "discovery_cursor": 35059,
+          "retained_pending": 4,
+          "assessment": 8628,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 7751,
+        "run_id": 966,
+        "bytes": 5161760,
+        "field_value_bytes": {
+          "title": 72,
+          "url": 88,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 30,
+          "documents": 5131510,
+          "document_errors": 2,
+          "document_deferred": 2,
+          "bank_discoveries": 2,
+          "document_inventory": 2279,
+          "linked_document_batch": 63,
+          "discovery_pages_deferred": 2,
+          "discovery_cursor": 4,
+          "assessment": 22060,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 9005,
+        "run_id": 1034,
+        "bytes": 4879521,
+        "field_value_bytes": {
+          "title": 40,
+          "url": 79,
+          "published_at": 12,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 97,
+          "diary_origin": 661,
+          "document_inventory": 139361,
+          "text_normalization": 118,
+          "documents": 4562634,
+          "document_errors": 2,
+          "document_deferred": 2,
+          "bank_discoveries": 2,
+          "linked_document_batch": 67,
+          "discovery_pages_deferred": 8751,
+          "discovery_cursor": 149459,
+          "retained_pending": 4,
+          "assessment": 450,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 7625,
+        "run_id": 959,
+        "bytes": 4656350,
+        "field_value_bytes": {
+          "title": 13,
+          "url": 68,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 26,
+          "jurisdiction_hint": 4,
+          "documents": 4623593,
+          "document_errors": 94,
+          "document_deferred": 464,
+          "bank_discoveries": 737,
+          "document_inventory": 4885,
+          "linked_document_batch": 64,
+          "discovery_pages_deferred": 2575,
+          "discovery_cursor": 9686,
+          "text_normalization": 119,
+          "assessment": 12206,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 39870,
+        "run_id": 5157,
+        "bytes": 4086512,
+        "field_value_bytes": {
+          "title": 53,
+          "url": 84,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 20,
+          "jurisdiction_hint": 9,
+          "documents": 3992857,
+          "document_errors": 2,
+          "document_deferred": 2,
+          "bank_discoveries": 2,
+          "document_inventory": 36280,
+          "linked_document_batch": 67,
+          "discovery_pages_deferred": 5551,
+          "discovery_cursor": 44512,
+          "text_normalization": 118,
+          "assessment": 2618,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 9023,
+        "run_id": 1040,
+        "bytes": 3615738,
+        "field_value_bytes": {
+          "title": 85,
+          "url": 122,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 26,
+          "jurisdiction_hint": 4,
+          "documents": 3583138,
+          "document_errors": 2,
+          "document_deferred": 883,
+          "bank_discoveries": 737,
+          "document_inventory": 5153,
+          "linked_document_batch": 64,
+          "discovery_pages_deferred": 1325,
+          "discovery_cursor": 9954,
+          "text_normalization": 119,
+          "assessment": 12206,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 9022,
+        "run_id": 1040,
+        "bytes": 3292157,
+        "field_value_bytes": {
+          "title": 46,
+          "url": 54,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 26,
+          "jurisdiction_hint": 4,
+          "documents": 3260474,
+          "document_errors": 2,
+          "document_deferred": 883,
+          "bank_discoveries": 669,
+          "document_inventory": 4745,
+          "linked_document_batch": 64,
+          "discovery_pages_deferred": 1446,
+          "discovery_cursor": 9533,
+          "text_normalization": 119,
+          "assessment": 12206,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 9021,
+        "run_id": 1040,
+        "bytes": 3257708,
+        "field_value_bytes": {
+          "title": 26,
+          "url": 80,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 26,
+          "jurisdiction_hint": 4,
+          "decoding_warning": 79,
+          "documents": 3235957,
+          "document_errors": 2,
+          "document_deferred": 516,
+          "bank_discoveries": 737,
+          "document_inventory": 5153,
+          "linked_document_batch": 64,
+          "discovery_pages_deferred": 1325,
+          "discovery_cursor": 9954,
+          "text_normalization": 119,
+          "assessment": 2352,
+          "discovery_fingerprint": 66
+        }
+      }
+    ],
+    "median_payload_bytes": 1689,
+    "p95_payload_bytes": 399302,
+    "max_payload_bytes": 8283316,
+    "scope": "First 8056 observations only; not a full-table or current-production census. No raw payload, URL or private value printed."
+  },
+  "sample-analysis-media.json": {
+    "media_type_totals": {
+      "text/html": {
+        "documents": 2919,
+        "text_bytes": 105347332,
+        "pages": 2919
+      },
+      "application/json": {
+        "documents": 262,
+        "text_bytes": 371690,
+        "pages": 1320
+      },
+      "application/pdf": {
+        "documents": 5798,
+        "text_bytes": 269254473,
+        "pages": 71473
+      },
+      "(missing)": {
+        "documents": 285,
+        "text_bytes": 5433566,
+        "pages": 336
+      }
+    },
+    "largest_pages": [
+      {
+        "bytes": 3092699,
+        "media_type": "text/html",
+        "status": "extracted",
+        "relationship": null,
+        "page": null,
+        "document_page_count": 1,
+        "lines": 43305,
+        "distinct_nonempty_lines": 39345,
+        "sha256": "03f832cfddd1bf02a71d7f3ed7ef403d6e783b63c68c36272fe03c8c57550247"
+      },
+      {
+        "bytes": 2399644,
+        "media_type": "text/html",
+        "status": "extracted",
+        "relationship": "observed_link",
+        "page": null,
+        "document_page_count": 1,
+        "lines": 35042,
+        "distinct_nonempty_lines": 32113,
+        "sha256": "f263e0037f903c12630ddf1ad449c3b795d0e1a8666969a69846dd41bc55fc0b"
+      },
+      {
+        "bytes": 2383601,
+        "media_type": "text/html",
+        "status": "extracted",
+        "relationship": null,
+        "page": null,
+        "document_page_count": 1,
+        "lines": 33334,
+        "distinct_nonempty_lines": 29918,
+        "sha256": "71368564cdcaa2b5da508f4a7728442c1054f28af93af046e6fec8751dba2ec2"
+      },
+      {
+        "bytes": 2324427,
+        "media_type": "text/html",
+        "status": "extracted",
+        "relationship": null,
+        "page": null,
+        "document_page_count": 1,
+        "lines": 18710,
+        "distinct_nonempty_lines": 7282,
+        "sha256": "8bd578d72331c7f9713620a5824774c5382f051c3085718f585b942052656a36"
+      },
+      {
+        "bytes": 2268959,
+        "media_type": "text/html",
+        "status": "extracted",
+        "relationship": null,
+        "page": null,
+        "document_page_count": 1,
+        "lines": 18618,
+        "distinct_nonempty_lines": 7367,
+        "sha256": "67701de47b447a7808cc00753a973dddda102adff87d1625258bb49bacad98ea"
+      }
+    ],
+    "rows": 8056,
+    "payload_utf8_bytes": 521975226,
+    "raw_sample_copy_bytes": 537899792,
+    "seconds": 10.548545483999987,
+    "exact_payload_unique": 3494,
+    "exact_payload_duplicate_rows": 4562,
+    "exact_payload_duplicate_bytes": 34644611,
+    "unique_url_hashes": 1044,
+    "max_same_url_occurrences": 58,
+    "top_hosts": [
+      [
+        "www.in.gov.br",
+        5078
+      ],
+      [
+        "www.jornalminasgerais.mg.gov.br",
+        611
+      ],
+      [
+        "prefeitura.pbh.gov.br",
+        396
+      ],
+      [
+        "www.cmbh.mg.gov.br",
+        267
+      ],
+      [
+        "portal.trt3.jus.br",
+        243
+      ],
+      [
+        "www.cemig.com.br",
+        233
+      ],
+      [
+        "www.mg.gov.br",
+        228
+      ],
+      [
+        "www.trf1.jus.br",
+        193
+      ],
+      [
+        "dejt.jt.jus.br",
+        191
+      ],
+      [
+        "dom-web.pbh.gov.br",
+        186
+      ],
+      [
+        "www.tjmg.jus.br",
+        159
+      ],
+      [
+        "www.tce.mg.gov.br",
+        59
+      ]
+    ],
+    "field_presence": {
+      "title": 8056,
+      "url": 8056,
+      "published_at": 8056,
+      "excerpt": 8020,
+      "page": 8020,
+      "institution": 8056,
+      "workbook_url": 38,
+      "sheet": 38,
+      "row": 38,
+      "documents": 2522,
+      "document_errors": 2512,
+      "document_deferred": 2166,
+      "bank_discoveries": 2306,
+      "document_inventory": 2306,
+      "linked_document_batch": 2166,
+      "discovery_pages_deferred": 2166,
+      "discovery_cursor": 2295,
+      "assessment": 7962,
+      "jurisdiction_hint": 2751,
+      "journal_id": 776,
+      "caderno": 591,
+      "discovery_fingerprint": 2585,
+      "decoding_warning": 117,
+      "text_normalization": 52,
+      "document_url": 67,
+      "edition_type": 104,
+      "parent_url": 227,
+      "edition_url": 227,
+      "pages": 112,
+      "act_text": 182,
+      "notice_identifiers": 186,
+      "literal_links": 112,
+      "discovery": 191,
+      "diary_origin": 549,
+      "act_api_url": 79,
+      "act_id": 79,
+      "retained_pending": 41,
+      "geography": 766,
+      "source_definition": 730,
+      "research_context": 730,
+      "source_authorities": 477,
+      "available_at": 171,
+      "form_publication": 171,
+      "document_retry_after": 6,
+      "scope_excluded": 22,
+      "listing_url": 3,
+      "classification_document_url": 3,
+      "retain_documents": 12,
+      "admission": 12
+    },
+    "patterns": {
+      "without_documents": 5600,
+      "with_documents": 2456,
+      "has_document_errors": 2512,
+      "has_document_deferred": 2166,
+      "has_discovery_cursor": 2295,
+      "has_linked_document_batch": 2166
+    },
+    "classification_fields": {
+      "assessment.category": {
+        "unconfirmed": 40,
+        "review": 7654,
+        "excluded": 146,
+        "confirmed": 122
+      },
+      "assessment.auto_publish": {
+        "True": 162,
+        "False": 7800
+      },
+      "assessment.details": {
+        "None": 1405
+      },
+      "admission.action": {
+        "inspect": 12
+      },
+      "admission.reason": {
+        "metadata_incomplete": 12
+      }
+    },
+    "document_digest_occurrences": 9264,
+    "unique_document_digests": 2272,
+    "string_paths": [
+      {
+        "path": "$.documents[].pages[].text",
+        "values": 76048,
+        "bytes": 380407061,
+        "max_bytes": 3092699,
+        "unique_bytes": 112155875,
+        "unique_values": 14892,
+        "duplicate_bytes": 268251186
+      },
+      {
+        "path": "$.documents[].evidence[].passage",
+        "values": 79785,
+        "bytes": 11534142,
+        "max_bytes": 586,
+        "unique_bytes": 1753607,
+        "unique_values": 9432,
+        "duplicate_bytes": 9780535
+      },
+      {
+        "path": "$.assessment.evidence.selection_kind[].passage",
+        "values": 8349,
+        "bytes": 5247508,
+        "max_bytes": 4847,
+        "unique_bytes": 1413188,
+        "unique_values": 2075,
+        "duplicate_bytes": 3834320
+      },
+      {
+        "path": "$.document_inventory[].url",
+        "values": 38003,
+        "bytes": 4375187,
+        "max_bytes": 316,
+        "unique_bytes": 317139,
+        "unique_values": 3210,
+        "duplicate_bytes": 4058048
+      },
+      {
+        "path": "$.research_context.role_terms[]",
+        "values": 118990,
+        "bytes": 4039090,
+        "max_bytes": 71,
+        "unique_bytes": 5533,
+        "unique_values": 163,
+        "duplicate_bytes": 4033557
+      },
+      {
+        "path": "$.assessment.lifecycle.evidence.registration_deadline[].passage",
+        "values": 535,
+        "bytes": 3987465,
+        "max_bytes": 178037,
+        "unique_bytes": 1451809,
+        "unique_values": 228,
+        "duplicate_bytes": 2535656
+      },
+      {
+        "path": "$.assessment.lifecycle.evidence.registration_opening[].passage",
+        "values": 531,
+        "bytes": 3776190,
+        "max_bytes": 178037,
+        "unique_bytes": 1389019,
+        "unique_values": 234,
+        "duplicate_bytes": 2387171
+      },
+      {
+        "path": "$.discovery_cursor.inventory[].url",
+        "values": 28928,
+        "bytes": 3182164,
+        "max_bytes": 316,
+        "unique_bytes": 280254,
+        "unique_values": 2981,
+        "duplicate_bytes": 2901910
+      },
+      {
+        "path": "$.document_inventory[].discovered_from",
+        "values": 38003,
+        "bytes": 3077357,
+        "max_bytes": 316,
+        "unique_bytes": 20190,
+        "unique_values": 214,
+        "duplicate_bytes": 3057167
+      },
+      {
+        "path": "$.documents[].links[]",
+        "values": 20334,
+        "bytes": 2824338,
+        "max_bytes": 316,
+        "unique_bytes": 200468,
+        "unique_values": 1879,
+        "duplicate_bytes": 2623870
+      },
+      {
+        "path": "$.documents[].linked_documents[].url",
+        "values": 20265,
+        "bytes": 2821828,
+        "max_bytes": 316,
+        "unique_bytes": 199721,
+        "unique_values": 1858,
+        "duplicate_bytes": 2622107
+      },
+      {
+        "path": "$.assessment.evidence.workplace[].passage",
+        "values": 2764,
+        "bytes": 2811514,
+        "max_bytes": 12421,
+        "unique_bytes": 696431,
+        "unique_values": 616,
+        "duplicate_bytes": 2115083
+      },
+      {
+        "path": "$.document_inventory[].label",
+        "values": 38003,
+        "bytes": 2561330,
+        "max_bytes": 429,
+        "unique_bytes": 109961,
+        "unique_values": 1698,
+        "duplicate_bytes": 2451369
+      },
+      {
+        "path": "$.discovery_cursor.inventory[].label",
+        "values": 28928,
+        "bytes": 2274357,
+        "max_bytes": 257,
+        "unique_bytes": 97904,
+        "unique_values": 1544,
+        "duplicate_bytes": 2176453
+      },
+      {
+        "path": "$.act_text",
+        "values": 182,
+        "bytes": 2263622,
+        "max_bytes": 217427,
+        "unique_bytes": 1247008,
+        "unique_values": 134,
+        "duplicate_bytes": 1016614
+      },
+      {
+        "path": "$.excerpt",
+        "values": 8020,
+        "bytes": 2231990,
+        "max_bytes": 1600,
+        "unique_bytes": 330918,
+        "unique_values": 636,
+        "duplicate_bytes": 1901072
+      },
+      {
+        "path": "$.discovery_cursor.inventory[].discovered_from",
+        "values": 28928,
+        "bytes": 2191258,
+        "max_bytes": 316,
+        "unique_bytes": 18658,
+        "unique_values": 197,
+        "duplicate_bytes": 2172600
+      },
+      {
+        "path": "$.documents[].linked_documents[].discovered_from",
+        "values": 20265,
+        "bytes": 2050055,
+        "max_bytes": 316,
+        "unique_bytes": 24270,
+        "unique_values": 231,
+        "duplicate_bytes": 2025785
+      },
+      {
+        "path": "$.assessment.evidence.statutory[].passage",
+        "values": 2394,
+        "bytes": 1902687,
+        "max_bytes": 3897,
+        "unique_bytes": 302117,
+        "unique_values": 342,
+        "duplicate_bytes": 1600570
+      },
+      {
+        "path": "$.assessment.evidence.role_status[].passage",
+        "values": 2083,
+        "bytes": 1515859,
+        "max_bytes": 5658,
+        "unique_bytes": 499373,
+        "unique_values": 553,
+        "duplicate_bytes": 1016486
+      },
+      {
+        "path": "$.documents[].literal_links[].evidence",
+        "values": 3495,
+        "bytes": 1328550,
+        "max_bytes": 666,
+        "unique_bytes": 617471,
+        "unique_values": 1606,
+        "duplicate_bytes": 711079
+      },
+      {
+        "path": "$.discovery_cursor.pending[]",
+        "values": 10623,
+        "bytes": 1089680,
+        "max_bytes": 287,
+        "unique_bytes": 233993,
+        "unique_values": 2500,
+        "duplicate_bytes": 855687
+      },
+      {
+        "path": "$.discovery_pages_deferred[]",
+        "values": 10581,
+        "bytes": 1086976,
+        "max_bytes": 287,
+        "unique_bytes": 231289,
+        "unique_values": 2458,
+        "duplicate_bytes": 855687
+      },
+      {
+        "path": "$.documents[].url",
+        "values": 9264,
+        "bytes": 1077308,
+        "max_bytes": 316,
+        "unique_bytes": 209835,
+        "unique_values": 2003,
+        "duplicate_bytes": 867473
+      },
+      {
+        "path": "$.assessment.evidence.selection_kind[].source_url",
+        "values": 8349,
+        "bytes": 989934,
+        "max_bytes": 244,
+        "unique_bytes": 50452,
+        "unique_values": 433,
+        "duplicate_bytes": 939482
+      },
+      {
+        "path": "$.assessment.lifecycle.evidence.exam_schedule[].passage",
+        "values": 221,
+        "bytes": 946931,
+        "max_bytes": 220400,
+        "unique_bytes": 473028,
+        "unique_values": 66,
+        "duplicate_bytes": 473903
+      },
+      {
+        "path": "$.assessment.evidence.registration_deadline[].passage",
+        "values": 994,
+        "bytes": 922510,
+        "max_bytes": 4034,
+        "unique_bytes": 200235,
+        "unique_values": 219,
+        "duplicate_bytes": 722275
+      },
+      {
+        "path": "$.documents[].related_pages[].discovered_from",
+        "values": 7503,
+        "bytes": 826487,
+        "max_bytes": 316,
+        "unique_bytes": 44493,
+        "unique_values": 422,
+        "duplicate_bytes": 781994
+      },
+      {
+        "path": "$.documents[].related_pages[].url",
+        "values": 7503,
+        "bytes": 774366,
+        "max_bytes": 257,
+        "unique_bytes": 137640,
+        "unique_values": 1295,
+        "duplicate_bytes": 636726
+      },
+      {
+        "path": "$.documents[].bank_links[].discovered_from",
+        "values": 6290,
+        "bytes": 774144,
+        "max_bytes": 220,
+        "unique_bytes": 22233,
+        "unique_values": 206,
+        "duplicate_bytes": 751911
+      },
+      {
+        "path": "$.documents[].literal_links[].url",
+        "values": 17175,
+        "bytes": 766385,
+        "max_bytes": 223,
+        "unique_bytes": 106563,
+        "unique_values": 1995,
+        "duplicate_bytes": 659822
+      },
+      {
+        "path": "$.url",
+        "values": 8056,
+        "bytes": 758468,
+        "max_bytes": 316,
+        "unique_bytes": 103725,
+        "unique_values": 1044,
+        "duplicate_bytes": 654743
+      },
+      {
+        "path": "$.documents[].linked_documents[].label",
+        "values": 20265,
+        "bytes": 745944,
+        "max_bytes": 523,
+        "unique_bytes": 75239,
+        "unique_values": 1011,
+        "duplicate_bytes": 670705
+      },
+      {
+        "path": "$.documents[].literal_links[].literal",
+        "values": 17175,
+        "bytes": 735789,
+        "max_bytes": 298,
+        "unique_bytes": 115473,
+        "unique_values": 2072,
+        "duplicate_bytes": 620316
+      },
+      {
+        "path": "$.assessment.source_url",
+        "values": 7234,
+        "bytes": 701490,
+        "max_bytes": 244,
+        "unique_bytes": 91657,
+        "unique_values": 971,
+        "duplicate_bytes": 609833
+      },
+      {
+        "path": "$.documents[].bank_links[].url",
+        "values": 6290,
+        "bytes": 668473,
+        "max_bytes": 220,
+        "unique_bytes": 30235,
+        "unique_values": 399,
+        "duplicate_bytes": 638238
+      },
+      {
+        "path": "$.documents[].archive_key",
+        "values": 9264,
+        "bytes": 657728,
+        "max_bytes": 96,
+        "unique_bytes": 177309,
+        "unique_values": 2365,
+        "duplicate_bytes": 480419
+      },
+      {
+        "path": "$.documents[].evidence[].kind",
+        "values": 79785,
+        "bytes": 647788,
+        "max_bytes": 13,
+        "unique_bytes": 55,
+        "unique_values": 7,
+        "duplicate_bytes": 647733
+      },
+      {
+        "path": "$.documents[].bank_links[].discovered_url",
+        "values": 6290,
+        "bytes": 638885,
+        "max_bytes": 199,
+        "unique_bytes": 29842,
+        "unique_values": 401,
+        "duplicate_bytes": 609043
+      },
+      {
+        "path": "$.assessment.missing[]",
+        "values": 40670,
+        "bytes": 606280,
+        "max_bytes": 23,
+        "unique_bytes": 208,
+        "unique_values": 14,
+        "duplicate_bytes": 606072
+      },
+      {
+        "path": "$.documents[].sha256",
+        "values": 9264,
+        "bytes": 592896,
+        "max_bytes": 64,
+        "unique_bytes": 145408,
+        "unique_values": 2272,
+        "duplicate_bytes": 447488
+      },
+      {
+        "path": "$.documents[].discovered_from",
+        "values": 5744,
+        "bytes": 542258,
+        "max_bytes": 316,
+        "unique_bytes": 13346,
+        "unique_values": 125,
+        "duplicate_bytes": 528912
+      },
+      {
+        "path": "$.discovery_cursor.visited[]",
+        "values": 5864,
+        "bytes": 520463,
+        "max_bytes": 316,
+        "unique_bytes": 133155,
+        "unique_values": 1477,
+        "duplicate_bytes": 387308
+      },
+      {
+        "path": "$.institution",
+        "values": 7162,
+        "bytes": 501515,
+        "max_bytes": 380,
+        "unique_bytes": 31535,
+        "unique_values": 367,
+        "duplicate_bytes": 469980
+      },
+      {
+        "path": "$.assessment.evidence.clt[].passage",
+        "values": 452,
+        "bytes": 418167,
+        "max_bytes": 14552,
+        "unique_bytes": 110259,
+        "unique_values": 87,
+        "duplicate_bytes": 307908
+      }
+    ],
+    "string_hash_tracking_capped": false,
+    "invalid_json_ids": [],
+    "largest_observations": [
+      {
+        "observation_id": 16311,
+        "run_id": 1863,
+        "bytes": 8283316,
+        "field_value_bytes": {
+          "title": 13,
+          "url": 68,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 26,
+          "jurisdiction_hint": 4,
+          "documents": 8261736,
+          "document_errors": 2,
+          "document_deferred": 723,
+          "bank_discoveries": 737,
+          "document_inventory": 4885,
+          "linked_document_batch": 64,
+          "discovery_pages_deferred": 2987,
+          "discovery_cursor": 9686,
+          "text_normalization": 119,
+          "assessment": 1082,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 7619,
+        "run_id": 956,
+        "bytes": 6785460,
+        "field_value_bytes": {
+          "title": 53,
+          "url": 84,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 20,
+          "jurisdiction_hint": 9,
+          "documents": 6691349,
+          "document_errors": 2,
+          "document_deferred": 2,
+          "bank_discoveries": 2,
+          "document_inventory": 36280,
+          "linked_document_batch": 67,
+          "discovery_pages_deferred": 6877,
+          "discovery_cursor": 44512,
+          "text_normalization": 118,
+          "assessment": 2255,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 7978,
+        "run_id": 981,
+        "bytes": 5568771,
+        "field_value_bytes": {
+          "title": 40,
+          "url": 79,
+          "published_at": 12,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 97,
+          "diary_origin": 661,
+          "document_inventory": 24961,
+          "text_normalization": 118,
+          "documents": 5483135,
+          "document_errors": 2,
+          "document_deferred": 2,
+          "bank_discoveries": 2,
+          "linked_document_batch": 66,
+          "discovery_pages_deferred": 9615,
+          "discovery_cursor": 35059,
+          "retained_pending": 4,
+          "assessment": 8628,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 7751,
+        "run_id": 966,
+        "bytes": 5161760,
+        "field_value_bytes": {
+          "title": 72,
+          "url": 88,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 30,
+          "documents": 5131510,
+          "document_errors": 2,
+          "document_deferred": 2,
+          "bank_discoveries": 2,
+          "document_inventory": 2279,
+          "linked_document_batch": 63,
+          "discovery_pages_deferred": 2,
+          "discovery_cursor": 4,
+          "assessment": 22060,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 9005,
+        "run_id": 1034,
+        "bytes": 4879521,
+        "field_value_bytes": {
+          "title": 40,
+          "url": 79,
+          "published_at": 12,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 97,
+          "diary_origin": 661,
+          "document_inventory": 139361,
+          "text_normalization": 118,
+          "documents": 4562634,
+          "document_errors": 2,
+          "document_deferred": 2,
+          "bank_discoveries": 2,
+          "linked_document_batch": 67,
+          "discovery_pages_deferred": 8751,
+          "discovery_cursor": 149459,
+          "retained_pending": 4,
+          "assessment": 450,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 7625,
+        "run_id": 959,
+        "bytes": 4656350,
+        "field_value_bytes": {
+          "title": 13,
+          "url": 68,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 26,
+          "jurisdiction_hint": 4,
+          "documents": 4623593,
+          "document_errors": 94,
+          "document_deferred": 464,
+          "bank_discoveries": 737,
+          "document_inventory": 4885,
+          "linked_document_batch": 64,
+          "discovery_pages_deferred": 2575,
+          "discovery_cursor": 9686,
+          "text_normalization": 119,
+          "assessment": 12206,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 39870,
+        "run_id": 5157,
+        "bytes": 4086512,
+        "field_value_bytes": {
+          "title": 53,
+          "url": 84,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 20,
+          "jurisdiction_hint": 9,
+          "documents": 3992857,
+          "document_errors": 2,
+          "document_deferred": 2,
+          "bank_discoveries": 2,
+          "document_inventory": 36280,
+          "linked_document_batch": 67,
+          "discovery_pages_deferred": 5551,
+          "discovery_cursor": 44512,
+          "text_normalization": 118,
+          "assessment": 2618,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 9023,
+        "run_id": 1040,
+        "bytes": 3615738,
+        "field_value_bytes": {
+          "title": 85,
+          "url": 122,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 26,
+          "jurisdiction_hint": 4,
+          "documents": 3583138,
+          "document_errors": 2,
+          "document_deferred": 883,
+          "bank_discoveries": 737,
+          "document_inventory": 5153,
+          "linked_document_batch": 64,
+          "discovery_pages_deferred": 1325,
+          "discovery_cursor": 9954,
+          "text_normalization": 119,
+          "assessment": 12206,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 9022,
+        "run_id": 1040,
+        "bytes": 3292157,
+        "field_value_bytes": {
+          "title": 46,
+          "url": 54,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 26,
+          "jurisdiction_hint": 4,
+          "documents": 3260474,
+          "document_errors": 2,
+          "document_deferred": 883,
+          "bank_discoveries": 669,
+          "document_inventory": 4745,
+          "linked_document_batch": 64,
+          "discovery_pages_deferred": 1446,
+          "discovery_cursor": 9533,
+          "text_normalization": 119,
+          "assessment": 12206,
+          "discovery_fingerprint": 66
+        }
+      },
+      {
+        "observation_id": 9021,
+        "run_id": 1040,
+        "bytes": 3257708,
+        "field_value_bytes": {
+          "title": 26,
+          "url": 80,
+          "published_at": 4,
+          "excerpt": 2,
+          "page": 4,
+          "institution": 26,
+          "jurisdiction_hint": 4,
+          "decoding_warning": 79,
+          "documents": 3235957,
+          "document_errors": 2,
+          "document_deferred": 516,
+          "bank_discoveries": 737,
+          "document_inventory": 5153,
+          "linked_document_batch": 64,
+          "discovery_pages_deferred": 1325,
+          "discovery_cursor": 9954,
+          "text_normalization": 119,
+          "assessment": 2352,
+          "discovery_fingerprint": 66
+        }
+      }
+    ],
+    "median_payload_bytes": 1689,
+    "p95_payload_bytes": 399302,
+    "max_payload_bytes": 8283316,
+    "scope": "First 8056 observations only; not a full-table or current-production census. No raw payload, URL or private value printed."
+  },
+  "checkpoint.json": {
+    "started_epoch": 1794691235.6654541,
+    "recovery_sha256_before": "18c4df8e700c9074776a7c309f40661f5e6f68daf4f278557e815d777d040444",
+    "complete": true,
+    "analysis_exit": 0,
+    "external_changes": [],
+    "recovery_unchanged": true,
+    "finished_epoch": 1794691258.9957287
+  },
+  "checkpoint-media.json": {
+    "started_epoch": 1794691360.238955,
+    "recovery_sha256_before": "18c4df8e700c9074776a7c309f40661f5e6f68daf4f278557e815d777d040444",
+    "complete": true,
+    "analysis_exit": 0,
+    "external_changes": [],
+    "recovery_unchanged": true,
+    "finished_epoch": 1794691373.1954257
+  },
+  "source_compatible_writer_sha256": "053d9e2033b17c44870509c343ccd07ddc49b7908c0b37349a96b25ef270fb82",
+  "recovery_checkpoint_sha256": "18c4df8e700c9074776a7c309f40661f5e6f68daf4f278557e815d777d040444",
+  "collected_epoch": 1794691542.425107,
+  "dentro-p12-recovery-20261114-db": {
+    "status": "exited",
+    "exit_code": 0
+  },
+  "dentro-p12-copy-bench-20261114-db": {
+    "status": "exited",
+    "exit_code": 0
+  },
+  "proof_sha256": {
+    "analyze-media.py": "5b49fa06b372150c6dd8cfb69462241ab2580c25c978fececfd86df55012e4b0",
+    "control-media.py": "f4d2b42645fda58d7aed348a46d48459488db6ee7ff7b2cea70463c2c2b56d94",
+    "sample-analysis-media.json": "e16d7e97b89ff510b90e76243369f0fef49538b44891a1dce321725d9528c09c",
+    "control.py": "32f5d702a88cca2f649156b306f786ebd20f3f63a2d932edfc56107c5956a87d",
+    "analyze.py": "ba1c47d5f8bfae7d7f824bb46c922b162cf51a38a61d1f34ce224f4656d7819a",
+    "analysis.log": "db5a38d3dd47d56a9741d12698724590590dc36e520a30c19b2ffd3c447328b3",
+    "inventory-before.json": "df322025aea845a0eec33b44262fb165e261865e7e06e08aac59dd6010bcab08",
+    "checkpoint.json": "8aa296ae41881f8eb8fdc75f2cc62e7ecaa9693e76083f7befe1872594d898d2",
+    "analysis-media.log": "e889196aeeb2997fff5ca51c2de4057ce4f7fbc091ba8e0a9edf35af85fff2c7",
+    "inventory-after.json": "df322025aea845a0eec33b44262fb165e261865e7e06e08aac59dd6010bcab08",
+    "checkpoint-media.json": "8b1931abb39cb6a8b25704386c6ae0d212024dbf79232d5b4561ef7917c84ff5",
+    "sample-analysis.json": "0d1ac8729833c78affdaa4521e0fe0134d82f9a80b2a065ebbff9435a098e015"
+  },
+  "phase": "Observation storage audit",
+  "base_commit": "bed53ac",
+  "restore_paused": true,
+  "full_copy_started": false,
+  "application_changed": false,
+  "live_database_inspected": false,
+  "scope": "First 8056 observations from immutable schema-36 recovery archive, analyzed in retained benchmark database."
+}
