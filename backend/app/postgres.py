@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from .repository import LocalRepository
 from .platform_schema import SCHEMA as PLATFORM_SCHEMA
 from .page_validation_schema import POSTGRES_ENROLLMENT_SCHEMA
+from .ingestion_selection_schema import SCHEMA as SELECTION_SCHEMA, POSTGRES as SELECTION_SECURITY
 from .document_reference_schema import SCHEMA as DOCUMENT_REFERENCE_SCHEMA, POSTGRES as POSTGRES_DOCUMENT_REFERENCES
 
 
@@ -152,7 +153,7 @@ class PostgresRepository(LocalRepository):
         from psycopg import sql
         self.database_url = database_url
         fingerprint = hashlib.sha256((SCHEMA + PLATFORM_SCHEMA + POSTGRES_ENROLLMENT_SCHEMA
-                                      + DOCUMENT_REFERENCE_SCHEMA + POSTGRES_DOCUMENT_REFERENCES).encode()).hexdigest()
+                                      + DOCUMENT_REFERENCE_SCHEMA + POSTGRES_DOCUMENT_REFERENCES + SELECTION_SCHEMA + SELECTION_SECURITY).encode()).hexdigest()
         with psycopg.connect(database_url) as db:
             if _schema_current(db, fingerprint):
                 return
@@ -168,6 +169,8 @@ class PostgresRepository(LocalRepository):
             db.execute(sql.SQL('SET LOCAL search_path TO {},pg_catalog,pg_temp').format(sql.Identifier(namespace)))
             db.execute(DOCUMENT_REFERENCE_SCHEMA)
             db.execute(POSTGRES_DOCUMENT_REFERENCES)
+            db.execute(SELECTION_SCHEMA)
+            db.execute(SELECTION_SECURITY)
             db.execute('''CREATE TABLE IF NOT EXISTS application_schema_state (
                 id INTEGER PRIMARY KEY CHECK(id=1),fingerprint TEXT NOT NULL)''')
             db.execute('''INSERT INTO application_schema_state VALUES (1,%s)

@@ -1,0 +1,93 @@
+{
+  "phase": "P06",
+  "status": "implemented_and_tested_locally",
+  "deployed": false,
+  "baseline": "146efc2",
+  "worktree": "/Users/bruno/projects/dentro-v12-pdf-fallbacks",
+  "branch": "codex/v12-pdf-fallbacks",
+  "started_at": "2026-11-13T23:34:17Z",
+  "deadline": "2026-11-14T00:19:17Z",
+  "finished_at": "2026-11-14T00:04:16.352268+00:00",
+  "scope": "Owner-authenticated frozen selection and non-authorizing inspection receipts; no cancellation",
+  "schema_version": 58,
+  "source_cohort": null,
+  "production_identity_proven": false,
+  "supported_kinds": [
+    "contest_attach",
+    "document_link_attach"
+  ],
+  "dispositions": [
+    "replacement_required",
+    "replacement_proven",
+    "deferred"
+  ],
+  "retirement_authorized": false,
+  "retire_jobs_modified": false,
+  "public_endpoint_added": false,
+  "browser_interface_added": false,
+  "tests": {
+    "modules": [
+      "test_retirement_selection",
+      "test_ingestion_queue_manifest",
+      "test_ingestion_migration_assessment",
+      "test_ingestion_migration_destination",
+      "test_ingestion_migrate",
+      "test_document_references",
+      "test_page_validation_jobs"
+    ],
+    "total": 177,
+    "passed": 175,
+    "skipped": 2,
+    "failures": 0,
+    "errors": 0,
+    "new_p06_cases": 30,
+    "duration_seconds": 67.253,
+    "stdout": "Ran 177 tests in 67.253s\n\nOK (skipped=2)",
+    "skipped_reasons": [
+      "Private official evidence not supplied",
+      "Private original page 22 inputs not supplied"
+    ],
+    "client_exit_code": 0,
+    "source_unchanged_during_final_run": true
+  },
+  "verification": {
+    "python_ast": "passed: seven files",
+    "git_diff_check": "passed",
+    "intermediate_tmpfs_exhaustion": "Preserved failed log; recreated only task-owned disposable PostgreSQL and reran successfully"
+  },
+  "preservation": {
+    "other_drafts_edited": false,
+    "live_data_changed": false,
+    "live_services_changed": false,
+    "gpu_used": false,
+    "packages_added": false,
+    "task_database_stopped": true
+  },
+  "remaining_out_of_scope": [
+    "P07 active-paused-active destination continuity",
+    "P08 transaction-safe proof-gated cancellation",
+    "P09 operator commands/status",
+    "Production rollout and source-cohort evidence"
+  ],
+  "source_sha256": {
+    "backend/app/ingestion_manifest_registry.py": "bef3e0e43f94ee6d59c5eb572ee508da7062a4e55296c612ecbfefa6f2dde41f",
+    "backend/app/ingestion_retirement_selection.py": "ea75843aee026156c1916c4a020aba7f85317350eca7e6fa4cff01afb5804cfe",
+    "backend/app/ingestion_selection_schema.py": "262ac267f6ce4f816c3af90a6a4d90d646ea8329f1a026a1f1f7cb47db63ebd6",
+    "backend/app/ingestion_migration_assessment.py": "a5e488fdaebe1f8e48e4f80b93be149234076fb0a37bd765d3391444dba6499e",
+    "backend/app/postgres.py": "9ff8b9b6694ffe8281cb128ec9d30bbb1c6bdfe58a1457d9c9d1a2cdf9e62926",
+    "backend/app/repository.py": "f829d50663d6dddbf27e13e739a29e3cf1eea429ff90625032c973e6bde37c77",
+    "backend/tests/test_retirement_selection.py": "6f9f8e3a6c91b76bed0010309d00abb4ab94e704c356ac5f359fcc6ca336c5d8",
+    "deploy/sql/page-validation-roles.sql": "259b87dea57d61298a475107be92f965379aff7a4940afb9cc2a38b77b7aeeac"
+  },
+  "report_sha256": "03945241aada43c8d926975d36e8ce09d104901ffb8fffdbc33b20d3f3184071",
+  "evidence_root": "/Users/bruno/.local/state/dentro/p06-20261113",
+  "log_sha256": {
+    "targeted-tests.log": "9b859921483501e9dc84fded4a51ecafc46bfab4490affc2acd9f6bf7568509b",
+    "targeted-fixed.log": "1a31d9bea93efcfc0bff3b986e88f8491d0d3efd5ad14ead0be459714c3d5020",
+    "targeted-security.log": "4b61f8b67eec09dee5ef0199b1a730a8745a559074998a37148cc65c50176046",
+    "integrated-tests.log": "b9be1a60bfb9e8a7a7db0765a495350e116a4c5d8e944ab5e71ef1e2b9e23fa4",
+    "final-tests.log": "af7d32b157f99c7b07c916376122afafc3874d414f1ebddc3a7846eaa601c180",
+    "final-clean-tests.log": "2e2aaf9980d4c0d54e29d67b026e34e94c583146c96340cc7816403fcae00cab",
+    "release-tests.log": "46759de978e7d62d20292724dd5e214f23b30fe1c89c139fe556871b8df5c453"
+  }
+}

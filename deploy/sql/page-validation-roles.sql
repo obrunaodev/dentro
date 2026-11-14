@@ -38,3 +38,11 @@ REVOKE UPDATE,DELETE,TRUNCATE ON page_validation_model_history FROM dentro_appli
 REVOKE DELETE,TRUNCATE ON page_validation_requirements FROM PUBLIC,dentro_application,dentro_page_validator;
 GRANT INSERT ON page_validation_enrollments TO dentro_application,dentro_page_validator;
 REVOKE UPDATE,DELETE,TRUNCATE ON page_validation_enrollments FROM PUBLIC,dentro_application,dentro_page_validator;
+
+-- Manifest provenance and selection evidence are owner-maintenance writes, never application claims.
+DO $selection$ BEGIN
+ IF to_regclass('ingestion_registered_manifests') IS NOT NULL THEN
+  REVOKE INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER ON ingestion_registered_manifests,ingestion_retirement_selections
+   FROM PUBLIC,dentro_application,dentro_page_validator;
+ END IF;
+END $selection$;

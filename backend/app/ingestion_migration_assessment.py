@@ -9,11 +9,11 @@ _DOMAINS = ('catalog-publication', 'shared-resources')
 _KINDS = ('contest_attach', 'document_link_attach')
 
 
-def assess_candidate(path, snapshot_id, candidate_id, current, representative, routes):
+def assess_candidate(path, snapshot_id, candidate_id, current, representative, routes, *, require_transition=True):
     """Return a non-authorizing assessment of one frozen duplicate candidate."""
     if not all(isinstance(value, str) and value for value in (snapshot_id, candidate_id)):
         raise ValueError('Snapshot and candidate IDs are required')
-    if not isinstance(current, dict) or not isinstance(representative, dict) or not isinstance(routes, dict):
+    if type(require_transition) is not bool or not isinstance(current, dict) or not isinstance(representative, dict) or not isinstance(routes, dict):
         raise ValueError('Current rows and route transition must be objects')
     try:
         with closing(sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro', uri=True)) as db:
@@ -70,7 +70,7 @@ def assess_candidate(path, snapshot_id, candidate_id, current, representative, r
         return _defer('current_rows_changed')
     if any(row.get('lease_until') is not None or row.get('lease_token') is not None for row in (current, representative)):
         return _defer('lease_requires_review')
-    if not _paused_transition(routes):
+    if require_transition and not _paused_transition(routes):
         return _defer('route_transition_unproven')
     return {'disposition': 'requires_destination_proof', 'retirement_authorized': False,
             'reason': duplicate['reason'], 'candidate_id': candidate_id, 'representative_id': kept_id,
