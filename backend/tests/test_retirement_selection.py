@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from postgres_fixtures import FrozenPostgreSQLFixture
 from app.ingestion_manifest_registry import register_manifest
 from app.ingestion_retirement_selection import assess_selection
 from app.ingestion_queue_manifest import create_manifest,capture_batch,assess_duplicates
@@ -33,9 +34,11 @@ class RetirementSelectionTest(unittest.TestCase):
                 db.execute("UPDATE worker_jobs SET kind=? WHERE id IN ('legacy-candidate','legacy-kept')",(kind,))
         self.folder=tempfile.TemporaryDirectory();self.addCleanup(self.folder.cleanup)
         self.path=Path(self.folder.name)/'manifest.sqlite'
-        create_manifest(self.repo,self.path,'frozen',100)
+        self.frozen=FrozenPostgreSQLFixture(self.repo)
+        self.addCleanup(self.frozen.close)
+        create_manifest(self.frozen,self.path,'frozen',100)
         for _ in range(20):
-            if capture_batch(self.repo,self.path,'frozen',2)['complete']:break
+            if capture_batch(self.frozen,self.path,'frozen',2)['complete']:break
         for _ in range(20):
             if assess_duplicates(self.path,'frozen',2)['complete']:break
         with sqlite3.connect(self.path) as db:
@@ -44,7 +47,7 @@ class RetirementSelectionTest(unittest.TestCase):
         self.root=Path(self.folder.name)/'registered'
 
     def register(self,ids=None,snapshot='frozen'):
-        return register_manifest(self.repo,self.repo,self.path,snapshot,[self.candidate] if ids is None else ids,self.root)
+        return register_manifest(self.repo,self.frozen,self.path,snapshot,[self.candidate] if ids is None else ids,self.root)
 
     def jobs(self):
         with self.repo.connection() as db:return [dict(row) for row in db.execute('SELECT * FROM worker_jobs ORDER BY id')]

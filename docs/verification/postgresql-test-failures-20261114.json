@@ -1,0 +1,89 @@
+{
+  "baseline": "6dd69b7",
+  "status": "reported-test-failures-resolved",
+  "deployed": false,
+  "p08_started": false,
+  "live_services_changed": false,
+  "initial_failing_test_cases": [
+    "test_postgres.PostgresIntegrationTest.test_migration_preserves_ids_and_refuses_nonempty_target",
+    "test_review_api.ReviewApiTest.test_admin_can_reapprove_suppressed_automatic_record",
+    "test_review_api.ReviewApiTest.test_chat_metadata_citations_link_to_the_contest_source",
+    "test_review_api.ReviewApiTest.test_chat_uses_collected_pages_and_rejects_unrelated_official_ids",
+    "test_review_api.ReviewApiTest.test_history_rejects_saved_opportunity_with_unconfirmed_registration",
+    "test_review_api.ReviewApiTest.test_history_request_resumes_saved_document_progress",
+    "test_review_api.ReviewApiTest.test_history_requires_this_users_subscription_before_collecting",
+    "test_review_api.ReviewApiTest.test_refresh_and_history_return_persisted_unicode_safe_summaries",
+    "test_review_api.ReviewApiTest.test_review_reports_when_an_old_notice_is_archived_instead_of_published",
+    "test_review_api.ReviewApiTest.test_update_rejects_stale_revision_and_keeps_evidence",
+    "test_postgres.PostgresIntegrationTest.test_coverage_dedup_and_backfill_checkpoints_use_real_jsonb_projection",
+    "test_repository.RepositoryTest.test_duplicate_reviews_and_repeated_observations_keep_run_history",
+    "test_review_api.ReviewApiTest.test_refresh_requests_fresh_historical_window_with_validated_bounds",
+    "test_review_api.ReviewApiTest.test_retained_alias_id_opens_the_canonical_public_contest",
+    "test_catalog_projection.CatalogProjectionTest.test_classification_does_not_wait_for_the_publication_file_lock"
+  ],
+  "unique_test_cases": 280,
+  "passed": 279,
+  "skipped": 1,
+  "skipped_ids": [
+    "test_page_validation_readers.OfficialReaderTest.test_real_url_decision_survives_all_readers"
+  ],
+  "backend_discovery": 4395,
+  "import_failures": 0,
+  "full_suite_executed": false,
+  "schema_changed": false,
+  "production_manifest_implementation_changed": false,
+  "evidence_root": "/Users/bruno/.local/state/dentro/postgres-failures-20261114",
+  "results": [
+    {
+      "log": "final-focused.log",
+      "summary": [
+        "Ran 91 tests in 48.269s",
+        "OK"
+      ]
+    },
+    {
+      "log": "frozen-manifest.log",
+      "summary": [
+        "Ran 45 tests in 26.221s",
+        "OK"
+      ]
+    },
+    {
+      "log": "publication.log",
+      "summary": [
+        "Ran 36 tests in 71.974s",
+        "OK"
+      ]
+    },
+    {
+      "log": "readers-runtime.log",
+      "summary": [
+        "Ran 59 tests in 19.554s",
+        "OK (skipped=1)"
+      ]
+    },
+    {
+      "log": "workflow.log",
+      "summary": [
+        "Ran 59 tests in 95.583s",
+        "OK"
+      ]
+    }
+  ],
+  "tested_files": {
+    "backend/app/repository.py": "f43595c697b9f2480fd9b2e6bfe52358cfec2712b3e8db8ec77510c479c6e0b0",
+    "backend/tests/postgres_fixtures.py": "bec9aa41be55e9087bf8b6b24d9b0a1d3ff8b95e53f7636b21df2cf7be8fda56",
+    "backend/tests/test_catalog_projection.py": "842bf6c7bea15dd28b31190a4872fe5e3f8d9fb4856e4d0382e2b558797b0709",
+    "backend/tests/test_ingestion_continuity.py": "1340f753f2f076475c1a81593ecb11d826d50b286e97146956c4ba80ee8c28f3",
+    "backend/tests/test_ingestion_queue_manifest.py": "19dfe5164b8c2f92f5c7b7499c1f6d563f3896fd4070c49c133fc6a3873ad7da",
+    "backend/tests/test_observation_dedup.py": "8a8c1e957f891fb45adea0e05fa5a0a39b482ec026074f950756cd63910cac63",
+    "backend/tests/test_postgres.py": "2ab37ad82aefea76af80088bf8a1065f82596db0eeb1e524b9e1f40e8fad6cf2",
+    "backend/tests/test_postgresql_runtime.py": "bdb56f8a7d33a823422766faf6d6eb795b7d71c7c473ad6ddce9863352462942",
+    "backend/tests/test_retirement_selection.py": "a85c04dc5a83d2a9057b844902a5bc48b0c135d05d25387fd86865ca6466335a",
+    "backend/tests/test_review_api.py": "d0f941374ac8e9065fd4d0a5ec2ebe34d9151a6e5f22188daa08f9326ba61b04"
+  },
+  "implementation_commits": [
+    "8932a00",
+    "62a14a9"
+  ]
+}

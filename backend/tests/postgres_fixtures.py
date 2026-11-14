@@ -1,5 +1,6 @@
 """Real PostgreSQL fixtures; file-looking labels identify schemas and never create SQLite files."""
 import json
+from contextlib import contextmanager
 import os
 import re
 from pathlib import Path
@@ -71,3 +72,28 @@ class PostgreSQLFixture(PostgresRepository):
                 url=_schemas[key]
             super().__init__(url)
         self.path=text
+
+
+class FrozenPostgreSQLFixture:
+    """Hold a real read-only snapshot for sequential manifest capture and source verification."""
+    def __init__(self, repo):
+        if not isinstance(repo,PostgresRepository):raise TypeError('A PostgreSQL fixture repository is required')
+        import psycopg
+        from app.postgres import row_factory
+        self._raw=psycopg.connect(repo.database_url,row_factory=row_factory)
+        try:
+            self._raw.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY')
+            self._raw.execute('SELECT txid_current_snapshot()')
+        except Exception:
+            self._raw.close()
+            raise
+
+    @contextmanager
+    def connection(self):
+        """Reuse the same immutable view without committing between manifest batches."""
+        from app.postgres import Connection
+        yield Connection(self._raw)
+
+    def close(self):
+        """Release the read-only transaction after this fixture's final verification."""
+        self._raw.close()

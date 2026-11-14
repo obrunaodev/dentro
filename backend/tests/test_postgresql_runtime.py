@@ -73,9 +73,12 @@ class PostgreSQLIntegrationTest(unittest.TestCase):
 
     def test_existing_manifest_is_preserved_and_still_readable(self):
         from app.ingestion_queue_manifest import create_manifest,capture_batch,assess_duplicates,manifest_summary
+        from postgres_fixtures import FrozenPostgreSQLFixture
+        frozen=FrozenPostgreSQLFixture(self.repo)
+        self.addCleanup(frozen.close)
         path=Path(self.folder.name)/'frozen.sqlite'
-        create_manifest(self.repo,path,'preserved',100)
-        self.assertTrue(capture_batch(self.repo,path,'preserved')['complete'])
+        create_manifest(frozen,path,'preserved',100)
+        self.assertTrue(capture_batch(frozen,path,'preserved')['complete'])
         self.assertTrue(assess_duplicates(path,'preserved')['complete'])
         digest=hashlib.sha256(path.read_bytes()).hexdigest()
         open_repository(Path(self.folder.name),self.repo.database_url)
@@ -88,3 +91,34 @@ class PostgreSQLIntegrationTest(unittest.TestCase):
         coverage=account_ingestion_coverage(self.repo,[])
         self.assertIs(type(coverage['catalog_publication']['desired_generations']),int)
         self.assertEqual(json.loads(json.dumps(coverage)),coverage)
+
+    def test_manifest_fixture_keeps_a_real_snapshot_across_live_commits(self):
+        import json,sqlite3
+        from app.ingestion_queue_manifest import create_manifest,capture_batch
+        from app.job_queue import JobQueue
+        from postgres_fixtures import FrozenPostgreSQLFixture
+        queue=JobQueue(self.repo)
+        for key in ('first','second'):queue.enqueue('collection',key,{'source_id':key})
+        with self.repo.connection() as db:
+            before={row['id']:row['payload'] for row in db.execute('SELECT id,payload FROM worker_jobs')}
+        frozen=FrozenPostgreSQLFixture(self.repo)
+        self.addCleanup(frozen.close)
+        path=Path(self.folder.name)/'snapshot.sqlite'
+        create_manifest(frozen,path,'stable',100)
+        self.assertFalse(capture_batch(frozen,path,'stable',1)['complete'])
+        with self.repo.connection() as db:db.execute('UPDATE worker_jobs SET payload=?',(json.dumps({'changed':True}),))
+        queue.enqueue('collection','later',{'source_id':'later'})
+        self.assertTrue(capture_batch(frozen,path,'stable',2)['complete'])
+        with sqlite3.connect(path) as manifest:
+            captured={key:json.loads(original)['payload'] for key,original in manifest.execute('SELECT id,original FROM jobs')}
+        self.assertEqual(captured,before)
+        with self.repo.connection() as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM worker_jobs').fetchone()[0],3)
+
+    def test_frozen_fixture_rejects_writes(self):
+        import psycopg
+        from postgres_fixtures import FrozenPostgreSQLFixture
+        frozen=FrozenPostgreSQLFixture(self.repo)
+        self.addCleanup(frozen.close)
+        with frozen.connection() as db,self.assertRaises(psycopg.errors.ReadOnlySqlTransaction):
+            db.execute("INSERT INTO users(username,password_hash) VALUES ('forbidden','unused')")
+        with self.repo.connection() as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM users').fetchone()[0],0)

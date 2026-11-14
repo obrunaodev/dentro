@@ -2,6 +2,7 @@
 import json
 import os
 import unittest
+from postgres_fixtures import FrozenPostgreSQLFixture
 
 from app.ingestion_continuity import stage_continuity,activate_continuity,dispatch_continuity
 from app.ingestion_retirement_selection import assess_selection
@@ -261,10 +262,12 @@ class ContinuityAssertions:
             for name in ('other-candidate','other-kept'):
                 db.execute("INSERT INTO worker_jobs(id,job_key,kind,payload,state,available_at,max_attempts,created_at,updated_at) VALUES (?,?,'contest_attach',?,'queued',0,5,0,0)",(name,name,payload))
             rows={row['id']:dict(row) for row in db.execute("SELECT * FROM worker_jobs WHERE id IN ('other-candidate','other-kept')")}
-        path=Path(self.folder.name)/'two.sqlite';create_manifest(self.repo,path,'two',100)
-        self.assertTrue(capture_batch(self.repo,path,'two')['complete'])
+        frozen=FrozenPostgreSQLFixture(self.repo)
+        self.addCleanup(frozen.close)
+        path=Path(self.folder.name)/'two.sqlite';create_manifest(frozen,path,'two',100)
+        self.assertTrue(capture_batch(frozen,path,'two')['complete'])
         self.assertTrue(assess_duplicates(path,'two')['complete'])
-        registration=register_manifest(self.repo,self.repo,path,'two',[self.candidate,'other-kept'],self.root)
+        registration=register_manifest(self.repo,frozen,path,'two',[self.candidate,'other-kept'],self.root)
         proposal=assess_candidate(path,'two','other-kept',rows['other-kept'],rows['other-candidate'],{},require_transition=False)
         retain_destination(self.repo,proposal)
         first=assess_selection(self.repo,registration,self.candidate)

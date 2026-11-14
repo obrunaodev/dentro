@@ -5,6 +5,7 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from postgres_fixtures import FrozenPostgreSQLFixture
 
 from app.ingestion_queue_manifest import assess_duplicates, capture_batch, create_manifest, manifest_summary
 from app.ingestion_routes import set_route
@@ -17,6 +18,14 @@ class QueueManifestTest(unittest.TestCase):
     repository = contracts.IngestionContractsTest.repository
     version = contracts.IngestionContractsTest.version
     associate = contracts.IngestionContractsTest.associate
+
+    def frozen_source(self):
+        """Anchor the populated source once; live-mutation guard tests use self.repo explicitly."""
+        if not hasattr(self,'_frozen'):
+            self._frozen=FrozenPostgreSQLFixture(self.repo)
+            self.addCleanup(self._frozen.close)
+        return self._frozen
+
     def test_resumable_preview_preserves_evidence_and_does_not_write_source(self):
         self.version('A')
         association = self.associate('first')
@@ -31,15 +40,15 @@ class QueueManifestTest(unittest.TestCase):
             before = [dict(row) for row in db.execute('SELECT * FROM worker_jobs ORDER BY id')]
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'manifest.sqlite'
-            create_manifest(self.repo, path, 'frozen-copy', as_of=100)
+            create_manifest(self.frozen_source(), path, 'frozen-copy', as_of=100)
             self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
-            first = capture_batch(self.repo, path, 'frozen-copy', limit=1)
+            first = capture_batch(self.frozen_source(), path, 'frozen-copy', limit=1)
             self.assertFalse(first['complete'])
             with self.assertRaisesRegex(ValueError, 'different frozen copy'):
-                capture_batch(self.repo, path, 'another-copy', limit=1)
-            while not capture_batch(self.repo, path, 'frozen-copy', limit=1)['complete']:
+                capture_batch(self.frozen_source(), path, 'another-copy', limit=1)
+            while not capture_batch(self.frozen_source(), path, 'frozen-copy', limit=1)['complete']:
                 pass
-            self.assertEqual(capture_batch(self.repo, path, 'frozen-copy')['captured'], 0)
+            self.assertEqual(capture_batch(self.frozen_source(), path, 'frozen-copy')['captured'], 0)
             with sqlite3.connect(path) as manifest:
                 saved = [(json.loads(row), json.loads(decision)) for row, decision in
                          manifest.execute('SELECT original,decision FROM jobs ORDER BY id')]
@@ -63,8 +72,8 @@ class QueueManifestTest(unittest.TestCase):
         set_route(self.repo, 'shared-resources', 'paused', 1, {'reason': 'fixture fence'})
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'manifest.sqlite'
-            create_manifest(self.repo, path, 'copy', as_of=100)
-            capture_batch(self.repo, path, 'copy')
+            create_manifest(self.frozen_source(), path, 'copy', as_of=100)
+            capture_batch(self.frozen_source(), path, 'copy')
             report = manifest_summary(path)
         self.assertEqual(report['counts'][0]['classification'], 'ambiguous')
 
@@ -76,8 +85,8 @@ class QueueManifestTest(unittest.TestCase):
         complete_association(self.repo, job, execution['id'], {'fixture': 'done'})
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'manifest.sqlite'
-            create_manifest(self.repo, path, 'copy', as_of=100)
-            capture_batch(self.repo, path, 'copy')
+            create_manifest(self.frozen_source(), path, 'copy', as_of=100)
+            capture_batch(self.frozen_source(), path, 'copy')
             report = manifest_summary(path)
         self.assertEqual(report['counts'][0]['classification'], 'already_applied')
 
@@ -88,8 +97,8 @@ class QueueManifestTest(unittest.TestCase):
             paths = [Path(folder) / (name + '.sqlite') for name in ('first', 'second')]
             results = []
             for path in paths:
-                create_manifest(self.repo, path, 'copy', as_of=100)
-                while not capture_batch(self.repo, path, 'copy', limit=1)['complete']:
+                create_manifest(self.frozen_source(), path, 'copy', as_of=100)
+                while not capture_batch(self.frozen_source(), path, 'copy', limit=1)['complete']:
                     pass
                 with sqlite3.connect(path) as manifest:
                     results.append(manifest.execute('SELECT id,original,decision FROM jobs ORDER BY id').fetchall())
@@ -103,19 +112,19 @@ class QueueManifestTest(unittest.TestCase):
                 created_at,updated_at) VALUES ('additional','additional','contest_attach','{}','queued',0,5,0,0)''')
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'manifest.sqlite'
-            create_manifest(self.repo, path, 'copy', as_of=100)
+            create_manifest(self.frozen_source(), path, 'copy', as_of=100)
             with sqlite3.connect(path) as manifest:
                 manifest.executescript('''CREATE TABLE control (enabled INTEGER NOT NULL);
                     INSERT INTO control VALUES (1);
                     CREATE TRIGGER fail_batch BEFORE INSERT ON jobs WHEN (SELECT enabled FROM control)=1
                     BEGIN SELECT RAISE(ABORT, 'injected storage failure'); END;''')
             with self.assertRaisesRegex(sqlite3.IntegrityError, 'injected storage failure'):
-                capture_batch(self.repo, path, 'copy')
+                capture_batch(self.frozen_source(), path, 'copy')
             with sqlite3.connect(path) as manifest:
                 self.assertEqual(manifest.execute('SELECT count(*) FROM jobs').fetchone()[0], 0)
                 self.assertEqual(manifest.execute('SELECT cursor FROM metadata').fetchone()[0], '')
                 manifest.execute('UPDATE control SET enabled=0')
-            self.assertTrue(capture_batch(self.repo, path, 'copy')['complete'])
+            self.assertTrue(capture_batch(self.frozen_source(), path, 'copy')['complete'])
 
     def test_duplicates_require_identical_payload_and_complete_capture(self):
         records = [
@@ -131,10 +140,10 @@ class QueueManifestTest(unittest.TestCase):
                     (job_id, job_id, json.dumps(payload)))
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'manifest.sqlite'
-            create_manifest(self.repo, path, 'copy', as_of=100)
+            create_manifest(self.frozen_source(), path, 'copy', as_of=100)
             with self.assertRaisesRegex(ValueError, 'complete queue'):
                 assess_duplicates(path, 'copy')
-            while not capture_batch(self.repo, path, 'copy', limit=2)['complete']:
+            while not capture_batch(self.frozen_source(), path, 'copy', limit=2)['complete']:
                 pass
             while not assess_duplicates(path, 'copy', limit=1)['complete']:
                 pass
@@ -156,8 +165,8 @@ class QueueManifestTest(unittest.TestCase):
                 (json.dumps({'origin_key': 'origin', 'resource_key': self.resource}),))
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'manifest.sqlite'
-            create_manifest(self.repo, path, 'copy', as_of=100)
-            capture_batch(self.repo, path, 'copy')
+            create_manifest(self.frozen_source(), path, 'copy', as_of=100)
+            capture_batch(self.frozen_source(), path, 'copy')
             with sqlite3.connect(path) as manifest:
                 decision = json.loads(manifest.execute("SELECT decision FROM jobs WHERE id='legacy'").fetchone()[0])
         self.assertEqual(decision['classification'], 'ambiguous')
@@ -171,8 +180,8 @@ class QueueManifestTest(unittest.TestCase):
                 'running',0,5,200,0,0)''')
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'manifest.sqlite'
-            create_manifest(self.repo, path, 'copy', as_of=100)
-            capture_batch(self.repo, path, 'copy')
+            create_manifest(self.frozen_source(), path, 'copy', as_of=100)
+            capture_batch(self.frozen_source(), path, 'copy')
             report = manifest_summary(path)
         self.assertEqual(report['counts'][0]['classification'], 'live_lease')
 
@@ -184,8 +193,8 @@ class QueueManifestTest(unittest.TestCase):
                     (job_id, job_id, json.dumps({'origin_key': 'origin', 'resource_key': 'resource'})))
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'manifest.sqlite'
-            create_manifest(self.repo, path, 'copy', as_of=100)
-            capture_batch(self.repo, path, 'copy')
+            create_manifest(self.frozen_source(), path, 'copy', as_of=100)
+            capture_batch(self.frozen_source(), path, 'copy')
             with sqlite3.connect(path) as manifest:
                 manifest.executescript('''CREATE TABLE control (enabled INTEGER NOT NULL);
                     INSERT INTO control VALUES (1);
