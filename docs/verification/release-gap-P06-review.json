@@ -1,0 +1,76 @@
+{
+  "phase": "P06-review",
+  "baseline": "00a44b0",
+  "status": "confirmed_defects_fixed_and_tested_locally",
+  "started_at": "2026-11-14T00:11:44Z",
+  "deadline": "2026-11-14T00:56:44Z",
+  "finished_at": "2026-11-14T00:23:13.894198+00:00",
+  "next_phase_started": false,
+  "next_phase": "P07",
+  "issues": [
+    {
+      "id": "P06-R1",
+      "issue": "Merging workspaces could receive positive queued/applied destination proof",
+      "baseline_log": "p06-merge-clean-baseline.log",
+      "baseline_result": "FAILED (failures=4)",
+      "fix": "Honor the worker merging boundary in the shared destination resolver; recheck before receipt commit"
+    },
+    {
+      "id": "P06-R2",
+      "issue": "Assessment could lock workspace before waiting on the official record required by its owner",
+      "baseline_log": "p06-lock-baseline.log",
+      "baseline_result": "FAILED (errors=1): PostgreSQL lock timeout while updating contest_workspaces",
+      "fix": "Resolve permission evidence before explicit canonical workspace/resource locks in preview and final proof; preserve final revalidation"
+    }
+  ],
+  "tests": {
+    "modules": [
+      "test_retirement_selection",
+      "test_ingestion_queue_manifest",
+      "test_ingestion_migration_assessment",
+      "test_ingestion_migration_destination",
+      "test_ingestion_migrate",
+      "test_document_references",
+      "test_page_validation_jobs"
+    ],
+    "total": 182,
+    "passed": 180,
+    "skipped": 2,
+    "failures": 0,
+    "errors": 0,
+    "p06_cases": 35,
+    "new_cases": 5,
+    "stdout": "Ran 182 tests in 68.894s\n\nOK (skipped=2)",
+    "source_unchanged_during_final_run": true,
+    "client_exit_code": 0
+  },
+  "preservation": {
+    "deployed": false,
+    "schema_changed": false,
+    "other_drafts_edited": false,
+    "running_services_changed": false,
+    "live_data_changed": false,
+    "gpu_used": false,
+    "retirement_executed": false,
+    "dependencies_added": false,
+    "task_database_stopped": true
+  },
+  "p07_observation": "Existing cancelled/succeeded job recovery can reset queue attempts/max_attempts through JobQueue.enqueue; P07 must preserve both association and queue retry budgets.",
+  "alternative": "Global serialization or deferring correctness to P08 rejected in favor of worker-aligned proof boundaries.",
+  "report_sha256": "5bbb884536890bfaaf1d556d0202d197b65d1a6a848276e988a179d5d452eb36",
+  "source_sha256": {
+    "backend/app/ingestion_migration_destination.py": "6611a14570ee63922bd58c4b7d1336920465310a6b04793a30741bbf11f8537c",
+    "backend/app/ingestion_retirement_selection.py": "cc974c4b3905bcc6b4e8e92a9507a45337465641ba2e3645aa0a0a34eb4eaa7c",
+    "backend/tests/test_retirement_selection.py": "adc6f0730e6179078e3551251a46115e5aaa19a92d6700bbbda0ce8dbb06a3d2"
+  },
+  "evidence_root": "/Users/bruno/.local/state/dentro/p06-review-20261114",
+  "log_sha256": {
+    "final-tests.log": "78bf0da0740bf012ea1e66b7b616ffb3b24ac9d7589d2077a7eae36d790a3426",
+    "p06-lock-baseline.log": "4e0ee322fd14d0b2671e3a543339f4ed85e960acb07d0c61af9569c3162979c2",
+    "p06-lock-both-fixed.log": "480d0a8a269823edafe6cde1e3d9f01274857cabffd4ddefddc69daec2cf8d3e",
+    "p06-lock-fixed.log": "b0e9bce0b43343663ac4a38b075de82f3deea01b6e617103492dfbb0bcdc5078",
+    "p06-merge-baseline.log": "0adfeb0f75bb9dc613a0f01a732e70446a8854e4b0c52310d889fc90f6c9cef2",
+    "p06-merge-clean-baseline.log": "00896034fe65e4538acde808d9a9845371d35bd66bdb5e1ecb4523a3d4e6865e",
+    "p06-merge-integrated.log": "fa95e1a809ec9858b01fd4c045dc583bab7d9735689fafc98b888162949ddc31"
+  }
+}

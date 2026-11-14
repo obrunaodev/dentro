@@ -17,6 +17,10 @@ def _destination_proof(db,assessment,destination):
     if destination.get('disposition')!='destination_evidenced':
         return None,destination.get('reason','destination_requires_rebinding')
     proof=destination['destination']
+    grant=db.execute('SELECT * FROM ingestion_resource_grants WHERE id=?',(proof['grant_id'],)).fetchone()
+    # As in begin_association, acquire permission/evidence locks before workspace/resource locks.
+    if grant is None or _association_destination(db,dict(grant),False) is None:
+        return None,'destination_no_longer_current'
     workspace=canonical_workspace(db,proof['workspace_id'])
     if workspace!=proof['workspace_id']:return None,'workspace_identity_changed'
     locked_row(db,'ingestion_resource_state','resource_key',proof['resource_key'])

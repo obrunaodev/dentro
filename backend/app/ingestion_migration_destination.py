@@ -48,19 +48,20 @@ def assess_destination(repo, assessment, allow_paused=False):
         links = db.execute('''SELECT w.workspace_id,w.record_key,w.revision FROM discovery_record_observations o
             JOIN workspace_record_links w ON w.source_id=o.source_id AND w.record_key=o.record_key AND w.revision=o.revision
             JOIN discovery_records r ON r.source_id=w.source_id AND r.record_key=w.record_key AND r.revision=w.revision
-            WHERE o.source_id=? AND o.observation_id=?''', (source, origin_row['observation_id'])).fetchall()
+            WHERE o.source_id=? AND o.observation_id=? ORDER BY w.record_key,w.revision,w.workspace_id''', (source, origin_row['observation_id'])).fetchall()
         candidates = []
         for link in links:
-            if canonical_workspace(db, link['workspace_id']) != link['workspace_id']:
-                continue
             grants = db.execute('''SELECT * FROM ingestion_resource_grants WHERE workspace_id=? AND resource_key=?
-                AND source_id=? AND record_key=? AND record_revision=? AND active=1''',
+                AND source_id=? AND record_key=? AND record_revision=? AND active=1 ORDER BY id''',
                 (link['workspace_id'], resource, source, link['record_key'], link['revision'])).fetchall()
             for grant in grants:
                 proof = _association_destination(db, grant, allow_paused)
                 if proof is not None:
                     candidates.append({**proof, 'grant_id': grant['id'], 'record_key': grant['record_key'],
                                        'record_revision': grant['record_revision']})
+        # Permission checks precede canonical workspace locks, as in normal workers.
+        candidates=[proof for proof in sorted(candidates,key=lambda proof:proof['workspace_id'])
+                    if canonical_workspace(db,proof['workspace_id'])==proof['workspace_id']]
         if len(candidates) != 1:
             return _defer('destination_missing_or_ambiguous')
         disposition = ('destination_requires_rebinding' if candidates[0]['work'].endswith('_requires_rebinding')
@@ -83,8 +84,9 @@ def _association_destination(db, grant, allow_paused):
     try:
         desired = json.loads(row['desired_input'])
         context = desired['context']
-        record = db.execute('SELECT payload FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()
-        if record is None:
+        record = db.execute('SELECT payload,processing_state FROM contest_workspaces WHERE id=?', (workspace,)).fetchone()
+        # Identity merging blocks reconciliation; its destination proof must honor the same boundary.
+        if record is None or record['processing_state'] == 'merging':
             return None
         subject = json.loads(record['payload'])
         if (subject.get('identity_state') != 'confirmed' or not subject.get('institution_id')

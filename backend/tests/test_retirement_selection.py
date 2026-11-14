@@ -181,10 +181,98 @@ class RetirementSelectionTest(unittest.TestCase):
                 self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_schema_versions WHERE version=58').fetchone()[0],1)
         self.assertEqual(self.jobs(),before)
 
+    def test_identity_merge_withholds_queued_and_applied_destination_proof(self):
+        from app.ingestion_migration_destination import assess_destination
+        from app.ingestion_work import begin_association,complete_association
+        self.fixture();key=self.register();retain_destination(self.repo,self.preview)
+        for work in ('queued','applied'):
+            with self.subTest(work=work):
+                if work=='applied':
+                    job=self.queue.claim(['ingestion_reconcile'])
+                    execution=begin_association(self.repo,job)
+                    complete_association(self.repo,job,execution['id'],{'verified':True})
+                active=assess_selection(self.repo,key,self.candidate)
+                self.assertEqual(active['destination']['work'],work)
+                workspace=active['destination']['workspace_id']
+                with self.repo.connection() as db:
+                    original=db.execute('SELECT processing_state FROM contest_workspaces WHERE id=?',(workspace,)).fetchone()[0]
+                    db.execute("UPDATE contest_workspaces SET processing_state='merging' WHERE id=?",(workspace,))
+                before=self.jobs()
+                try:
+                    for paused in (False,True):
+                        self.assertEqual(assess_destination(self.repo,self.preview,allow_paused=paused)['disposition'],'deferred')
+                    result=assess_selection(self.repo,key,self.candidate)
+                    self.assertEqual(result['disposition'],'replacement_required')
+                    self.assertFalse(result['retirement_authorized'])
+                    self.assertEqual(self.jobs(),before)
+                finally:
+                    with self.repo.connection() as db:
+                        db.execute('UPDATE contest_workspaces SET processing_state=? WHERE id=?',(original,workspace))
+                self.assertEqual(assess_selection(self.repo,key,self.candidate),active)
+
+    def test_merge_started_after_preview_is_rechecked_before_receipt_commit(self):
+        from app.ingestion_migration_assessment import assess_candidate
+        from app.ingestion_migration_destination import assess_destination
+        from app.ingestion_retirement_selection import _store_selection
+        self.fixture();key=self.register();retain_destination(self.repo,self.preview)
+        with self.repo.connection() as db:
+            registered=dict(db.execute('SELECT * FROM ingestion_registered_manifests WHERE id=?',(key,)).fetchone())
+            rows={row['id']:dict(row) for row in db.execute('SELECT * FROM worker_jobs WHERE id IN (?,?)',(self.candidate,self.kept))}
+        preliminary=assess_candidate(self.path,'frozen',self.candidate,rows[self.candidate],rows[self.kept],{},require_transition=False)
+        destination=assess_destination(self.repo,preliminary)
+        self.assertEqual(destination['disposition'],'destination_evidenced')
+        with self.repo.connection() as db:
+            db.execute("UPDATE contest_workspaces SET processing_state='merging' WHERE id=?",(destination['destination']['workspace_id'],))
+        before=self.jobs()
+        result=_store_selection(self.repo,registered,self.candidate,self.kept,preliminary,destination,rows,rows)
+        self.assertEqual((result['disposition'],result['reason']),('replacement_required','destination_no_longer_current'))
+        self.assertIsNone(result['destination'])
+        self.assertEqual(self.jobs(),before)
+
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'),'PostgreSQL test database not configured')
 class RetirementSelectionPostgresTest(RetirementSelectionTest):
     repository=contracts.IngestionPostgresTest.repository
+
+    def test_record_owner_can_finish_workspace_write_while_assessment_waits(self):
+        import copy,psycopg,time,uuid
+        from concurrent.futures import ThreadPoolExecutor
+        from psycopg.conninfo import conninfo_to_dict,make_conninfo
+        from app.ingestion_migration_assessment import assess_candidate
+        from app.ingestion_migration_destination import assess_destination
+        from app.ingestion_retirement_selection import _store_selection
+        self.fixture();key=self.register();retain_destination(self.repo,self.preview)
+        with self.repo.connection() as db:
+            grant=dict(db.execute('SELECT * FROM ingestion_resource_grants LIMIT 1').fetchone())
+            registered=dict(db.execute('SELECT * FROM ingestion_registered_manifests WHERE id=?',(key,)).fetchone())
+            rows={row['id']:dict(row) for row in db.execute('SELECT * FROM worker_jobs WHERE id IN (?,?)',(self.candidate,self.kept))}
+        preliminary=assess_candidate(self.path,'frozen',self.candidate,rows[self.candidate],rows[self.kept],{},require_transition=False)
+        destination=assess_destination(self.repo,preliminary)
+        assessment=copy.copy(self.repo)
+        name='p06_order_'+uuid.uuid4().hex
+        options=conninfo_to_dict(self.repo.database_url)['options']+' -clock_timeout=5000ms'
+        assessment.database_url=make_conninfo(self.repo.database_url,options=options,application_name=name)
+        before=self.jobs()
+        calls=[(assess_selection,(assessment,key,self.candidate)),
+               (_store_selection,(assessment,registered,self.candidate,self.kept,preliminary,destination,rows,rows))]
+        for operation,args in calls:
+            with self.subTest(boundary=operation.__name__),psycopg.connect(self.repo.database_url) as writer,ThreadPoolExecutor(max_workers=1) as executor:
+                writer.execute('SELECT revision FROM discovery_records WHERE source_id=%s AND record_key=%s FOR UPDATE',
+                               (grant['source_id'],grant['record_key']))
+                future=executor.submit(operation,*args)
+                try:
+                    for _ in range(100):
+                        with self.repo.connection() as observer:
+                            waiting=observer.execute("SELECT 1 FROM pg_stat_activity WHERE application_name=? AND wait_event_type='Lock'",(name,)).fetchone()
+                        if waiting:break
+                        time.sleep(.01)
+                    self.assertTrue(waiting,'Assessment did not reach its bounded lock wait')
+                    writer.execute("SET LOCAL lock_timeout='150ms'")
+                    writer.execute('UPDATE contest_workspaces SET updated_at=updated_at WHERE id=%s',(grant['workspace_id'],))
+                finally:
+                    writer.rollback()
+                self.assertEqual(future.result(timeout=6)['disposition'],'replacement_proven')
+        self.assertEqual(self.jobs(),before)
 
     def test_locked_grant_prevents_a_partial_positive_receipt(self):
         import copy,psycopg
