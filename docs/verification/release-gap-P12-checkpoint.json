@@ -1,0 +1,1488 @@
+{
+  "phase": "P12",
+  "status": "incomplete_safe_checkpoint",
+  "started_utc": "2026-11-14T18:52:10Z",
+  "hard_deadline_utc": "2026-11-14T19:37:10Z",
+  "work_deadline_utc": "2026-11-14T19:32:10Z",
+  "baseline_commit": "751e0d4",
+  "archive_sha256": "d0ae1d642950826979e6927cd524816cc177423cdc1a5ef8b1a811f63218ef65",
+  "source_audit": {
+    "exit": 0,
+    "seconds": 162.24219438599994
+  },
+  "target_root": "/home/iaia/dentro-validation/p12-recovery-20261114T182058Z",
+  "target_system_identifier": "7708104002410385451",
+  "schema_target": 36,
+  "predata": {
+    "exit": 0,
+    "seconds": 5.4018572950003545
+  },
+  "verified_table_data": {
+    "worker_jobs": {
+      "rows": 4536389,
+      "seconds": 36.39999351300003,
+      "toc_id": "4603"
+    },
+    "registry_source_revisions": {
+      "rows": 503496,
+      "seconds": 12.883422275000157,
+      "toc_id": "4583"
+    },
+    "source_runs": {
+      "rows": 376370,
+      "seconds": 75.35278164900046,
+      "toc_id": "4596"
+    },
+    "registry_sources": {
+      "rows": 344675,
+      "seconds": 21.64332444699994,
+      "toc_id": "4584"
+    },
+    "source_validation_tasks": {
+      "rows": 341742,
+      "seconds": 0.1453038600002401,
+      "toc_id": "4598"
+    },
+    "collection_manifests": {
+      "rows": 275848,
+      "seconds": 61.01563529699979,
+      "toc_id": "4560"
+    },
+    "linked_resource_origins": {
+      "rows": 248447,
+      "seconds": 4.010660029999599,
+      "toc_id": "4573"
+    },
+    "ingestion_channel_aliases": {
+      "rows": 245883,
+      "seconds": 2.417609258000084,
+      "toc_id": "4636"
+    },
+    "ingestion_channel_alias_claims": {
+      "rows": 245724,
+      "seconds": 0.2092806089995065,
+      "toc_id": "4637"
+    },
+    "ingestion_channels": {
+      "rows": 242664,
+      "seconds": 0.8559203650002019,
+      "toc_id": "4635"
+    },
+    "ingestion_reader_states": {
+      "rows": 242664,
+      "seconds": 3.4779008850000537,
+      "toc_id": "4638"
+    },
+    "collection_resources": {
+      "rows": 228271,
+      "seconds": 4.793517744999917,
+      "toc_id": "4562"
+    },
+    "discovery_targets": {
+      "rows": 211274,
+      "seconds": 7.197485960999984,
+      "toc_id": "4566"
+    },
+    "source_linked_offsets": {
+      "rows": 123438,
+      "seconds": 4.471421537000424,
+      "toc_id": "4592"
+    },
+    "discovery_attempts": {
+      "rows": 118117,
+      "seconds": 4.518735519000074,
+      "toc_id": "4565"
+    },
+    "linked_resources": {
+      "rows": 112698,
+      "seconds": 29.34376144700036,
+      "toc_id": "4574"
+    },
+    "contest_candidates": {
+      "rows": 104597,
+      "seconds": 0.457561521999196,
+      "toc_id": "4563"
+    },
+    "document_page_versions": {
+      "rows": 96813,
+      "seconds": 51.11618521800028,
+      "toc_id": "4568"
+    },
+    "passage_embeddings": {
+      "rows": 88380,
+      "seconds": 58.53657949399985,
+      "toc_id": "4580"
+    },
+    "source_document_changes": {
+      "rows": 23325,
+      "seconds": 0.3404885089994423,
+      "toc_id": "4588"
+    },
+    "document_origins": {
+      "rows": 22908,
+      "seconds": 1.858838275999915,
+      "toc_id": "4567"
+    },
+    "source_document_versions": {
+      "rows": 16384,
+      "seconds": 0.18740493599943875,
+      "toc_id": "4591"
+    },
+    "extraction_documents": {
+      "rows": 8885,
+      "seconds": 0.23227937499996187,
+      "toc_id": "4571"
+    },
+    "workspace_documents": {
+      "rows": 6622,
+      "seconds": 0.16880466000020533,
+      "toc_id": "4610"
+    },
+    "document_fact_requests": {
+      "rows": 6099,
+      "seconds": 1.3766679050004313,
+      "toc_id": "4604"
+    },
+    "registry_territories": {
+      "rows": 5598,
+      "seconds": 0.13950551699963398,
+      "toc_id": "4585"
+    },
+    "document_processing": {
+      "rows": 5051,
+      "seconds": 0.15111834699928295,
+      "toc_id": "4569"
+    },
+    "workspace_publications": {
+      "rows": 1209,
+      "seconds": 0.18112325799938844,
+      "toc_id": "4609"
+    },
+    "workspace_triage": {
+      "rows": 999,
+      "seconds": 0.553238305999912,
+      "toc_id": "4611"
+    },
+    "source_document_retries": {
+      "rows": 736,
+      "seconds": 0.08101684899975226,
+      "toc_id": "4590"
+    },
+    "contest_workspaces": {
+      "rows": 581,
+      "seconds": 0.10729606899985811,
+      "toc_id": "4608"
+    },
+    "ingestion_http_hosts": {
+      "rows": 531,
+      "seconds": 0.10695815799954289,
+      "toc_id": "4614"
+    },
+    "opportunity_evidence": {
+      "rows": 366,
+      "seconds": 0.0827312740002526,
+      "toc_id": "4577"
+    },
+    "source_offsets": {
+      "rows": 251,
+      "seconds": 0.7524770569998509,
+      "toc_id": "4595"
+    },
+    "collection_refresh_requests": {
+      "rows": 204,
+      "seconds": 0.5960718609994728,
+      "toc_id": "4561"
+    },
+    "opportunity_versions": {
+      "rows": 162,
+      "seconds": 0.32470379099959246,
+      "toc_id": "4578"
+    },
+    "sessions": {
+      "rows": 83,
+      "seconds": 1.003791934000219,
+      "toc_id": "4587"
+    },
+    "ingestion_schema_versions": {
+      "rows": 36,
+      "seconds": 0.07026177999978245,
+      "toc_id": "4613"
+    },
+    "catalog_dirty": {
+      "rows": 28,
+      "seconds": 0.06880543199986278,
+      "toc_id": "4557"
+    },
+    "catalog_records": {
+      "rows": 28,
+      "seconds": 0.15509270799975639,
+      "toc_id": "4558"
+    },
+    "opportunities": {
+      "rows": 28,
+      "seconds": 0.11731051400056458,
+      "toc_id": "4575"
+    },
+    "discovery_provider_cache": {
+      "rows": 15,
+      "seconds": 0.10352613399936672,
+      "toc_id": "4607"
+    },
+    "reference_datasets": {
+      "rows": 5,
+      "seconds": 0.09824791099981667,
+      "toc_id": "4581"
+    },
+    "ingestion_repair_cursors": {
+      "rows": 3,
+      "seconds": 0.07262103999983083,
+      "toc_id": "4625"
+    },
+    "registry_imports": {
+      "rows": 2,
+      "seconds": 1.2012081269995178,
+      "toc_id": "4582"
+    },
+    "application_schema_state": {
+      "rows": 1,
+      "seconds": 0.7581748650000009,
+      "toc_id": "4605"
+    },
+    "catalog_state": {
+      "rows": 1,
+      "seconds": 0.0953519620006773,
+      "toc_id": "4559"
+    },
+    "coverage_snapshots": {
+      "rows": 1,
+      "seconds": 0.1564023159999124,
+      "toc_id": "4564"
+    },
+    "discovery_provider_state": {
+      "rows": 1,
+      "seconds": 0.08886034399984055,
+      "toc_id": "4606"
+    },
+    "extraction_scan": {
+      "rows": 1,
+      "seconds": 0.07510556899978837,
+      "toc_id": "4572"
+    },
+    "ingestion_dispatch_state": {
+      "rows": 1,
+      "seconds": 0.06291486700047244,
+      "toc_id": "4676"
+    },
+    "ingestion_hierarchy_publication_state": {
+      "rows": 1,
+      "seconds": 0.08954982599971117,
+      "toc_id": "4693"
+    },
+    "ingestion_history_dispatch": {
+      "rows": 1,
+      "seconds": 0.0666424780001762,
+      "toc_id": "4668"
+    },
+    "ingestion_inspection_policy": {
+      "rows": 1,
+      "seconds": 0.07761603299968556,
+      "toc_id": "4649"
+    },
+    "ingestion_processing_policy": {
+      "rows": 1,
+      "seconds": 0.1120401669995772,
+      "toc_id": "4673"
+    },
+    "opportunity_aliases": {
+      "rows": 1,
+      "seconds": 1.9921888140006558,
+      "toc_id": "4576"
+    },
+    "user_collection_sources": {
+      "rows": 1,
+      "seconds": 0.6334367129993552,
+      "toc_id": "4599"
+    },
+    "user_region_preferences": {
+      "rows": 1,
+      "seconds": 0.06687378700007685,
+      "toc_id": "4600"
+    },
+    "users": {
+      "rows": 1,
+      "seconds": 0.05341825499999686,
+      "toc_id": "4601"
+    },
+    "workspace_scan": {
+      "rows": 1,
+      "seconds": 0.056533642999966105,
+      "toc_id": "4612"
+    },
+    "authorization_editions": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4648"
+    },
+    "contest_resources": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4653"
+    },
+    "discovery_record_observations": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4643"
+    },
+    "discovery_record_versions": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4642"
+    },
+    "discovery_records": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4641"
+    },
+    "documents": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4570"
+    },
+    "gazette_index_acts": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4672"
+    },
+    "gazette_index_contexts": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4671"
+    },
+    "gazette_index_lanes": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4666"
+    },
+    "gazette_index_pages": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4669"
+    },
+    "gazette_index_policies": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4670"
+    },
+    "gazette_indexing": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4664"
+    },
+    "ingestion_applications": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4657"
+    },
+    "ingestion_catalog_checkpoint_items": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4683"
+    },
+    "ingestion_catalog_checkpoints": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4682"
+    },
+    "ingestion_container_contexts": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4684"
+    },
+    "ingestion_container_links": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4624"
+    },
+    "ingestion_container_refresh_gaps": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4694"
+    },
+    "ingestion_container_scans": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4623"
+    },
+    "ingestion_coverage": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4639"
+    },
+    "ingestion_coverage_pages": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4640"
+    },
+    "ingestion_directory_decisions": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4620"
+    },
+    "ingestion_dispatch_blocks": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4630"
+    },
+    "ingestion_edition_requests": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4631"
+    },
+    "ingestion_employer_dependencies": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4617"
+    },
+    "ingestion_employer_names": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4616"
+    },
+    "ingestion_executions": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4655"
+    },
+    "ingestion_fact_policies": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4618"
+    },
+    "ingestion_fetch_executions": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4656"
+    },
+    "ingestion_handoff_semantics": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4661"
+    },
+    "ingestion_hierarchy_dependencies": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4690"
+    },
+    "ingestion_hierarchy_grant_checks": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4686"
+    },
+    "ingestion_hierarchy_grant_dependencies": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4685"
+    },
+    "ingestion_hierarchy_invalidations": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4691"
+    },
+    "ingestion_hierarchy_pages": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4689"
+    },
+    "ingestion_hierarchy_projection_fences": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4692"
+    },
+    "ingestion_history_frontiers": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4667"
+    },
+    "ingestion_html_refresh_gaps": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4687"
+    },
+    "ingestion_html_refresh_recoveries": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4688"
+    },
+    "ingestion_inspection_evidence": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4629"
+    },
+    "ingestion_listing_requests": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4632"
+    },
+    "ingestion_migration_items": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4679"
+    },
+    "ingestion_migrations": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4678"
+    },
+    "ingestion_organizations": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4634"
+    },
+    "ingestion_organizer_links": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4615"
+    },
+    "ingestion_page_facts": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4621"
+    },
+    "ingestion_pdf_metadata": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4665"
+    },
+    "ingestion_projection_checks": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4622"
+    },
+    "ingestion_projection_fact_inputs": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4619"
+    },
+    "ingestion_projection_requests": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4662"
+    },
+    "ingestion_resource_grants": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4659"
+    },
+    "ingestion_resource_handoffs": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4660"
+    },
+    "ingestion_resource_refresh_gaps": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4627"
+    },
+    "ingestion_resource_refresh_scans": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4626"
+    },
+    "ingestion_resource_refresh_seen": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4628"
+    },
+    "ingestion_resource_state": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4650"
+    },
+    "ingestion_retired_jobs": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4680"
+    },
+    "ingestion_retirement_plans": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4681"
+    },
+    "ingestion_routes": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4633"
+    },
+    "ingestion_subjects": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4674"
+    },
+    "ingestion_turn_inputs": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4677"
+    },
+    "ingestion_unit_page_refs": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4658"
+    },
+    "processing_turns": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4675"
+    },
+    "resource_link_scans": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4663"
+    },
+    "resource_provenance": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4654"
+    },
+    "resource_semantics": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4652"
+    },
+    "resource_versions": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4651"
+    },
+    "saved": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4586"
+    },
+    "workspace_authorizations": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4647"
+    },
+    "workspace_identity_aliases": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4644"
+    },
+    "workspace_identity_conflicts": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4646"
+    },
+    "workspace_record_links": {
+      "rows": 0,
+      "seconds": 0,
+      "toc_id": "4645"
+    }
+  },
+  "expected_tables": 133,
+  "verified_tables": 132,
+  "blocked_tables": {
+    "source_observations": {
+      "toc_id": "4593",
+      "timeout_seconds": 900,
+      "retry_performed": false
+    }
+  },
+  "committed_postdata": [
+    {
+      "toc_id": "4105",
+      "table": "application_schema_state",
+      "seconds": 0.06040386800032138
+    },
+    {
+      "toc_id": "4210",
+      "table": "authorization_editions",
+      "seconds": 0.06897595200007345
+    },
+    {
+      "toc_id": "3991",
+      "table": "catalog_dirty",
+      "seconds": 0.06251545499981148
+    },
+    {
+      "toc_id": "3993",
+      "table": "catalog_records",
+      "seconds": 0.054036993000408984
+    },
+    {
+      "toc_id": "3995",
+      "table": "catalog_state",
+      "seconds": 0.05613406300017232
+    },
+    {
+      "toc_id": "3998",
+      "table": "collection_manifests",
+      "seconds": 0.6153311429998212
+    },
+    {
+      "toc_id": "4000",
+      "table": "collection_refresh_requests",
+      "seconds": 0.05638664300022356
+    },
+    {
+      "toc_id": "4002",
+      "table": "collection_resources",
+      "seconds": 0.9689349540003604
+    },
+    {
+      "toc_id": "4005",
+      "table": "contest_candidates",
+      "seconds": 0.5022981310003161
+    },
+    {
+      "toc_id": "4222",
+      "table": "contest_resources",
+      "seconds": 0.071132571999442
+    },
+    {
+      "toc_id": "4224",
+      "table": "contest_resources",
+      "seconds": 0.07108610100021906
+    },
+    {
+      "toc_id": "4111",
+      "table": "contest_workspaces",
+      "seconds": 0.07035206000000471
+    },
+    {
+      "toc_id": "4113",
+      "table": "contest_workspaces",
+      "seconds": 0.05440853399977641
+    },
+    {
+      "toc_id": "4007",
+      "table": "coverage_snapshots",
+      "seconds": 0.06687633199999254
+    },
+    {
+      "toc_id": "4009",
+      "table": "discovery_attempts",
+      "seconds": 0.5176721809993978
+    },
+    {
+      "toc_id": "4109",
+      "table": "discovery_provider_cache",
+      "seconds": 0.056349073000092176
+    },
+    {
+      "toc_id": "4107",
+      "table": "discovery_provider_state",
+      "seconds": 0.061379507000310696
+    },
+    {
+      "toc_id": "4199",
+      "table": "discovery_record_observations",
+      "seconds": 0.05429758399986895
+    },
+    {
+      "toc_id": "4196",
+      "table": "discovery_record_versions",
+      "seconds": 0.05598023499987903
+    },
+    {
+      "toc_id": "4194",
+      "table": "discovery_records",
+      "seconds": 0.05579571799989935
+    },
+    {
+      "toc_id": "4012",
+      "table": "discovery_targets",
+      "seconds": 0.7025257409995902
+    },
+    {
+      "toc_id": "4103",
+      "table": "document_fact_requests",
+      "seconds": 0.08491967000009026
+    },
+    {
+      "toc_id": "4014",
+      "table": "document_origins",
+      "seconds": 0.18212672799927532
+    },
+    {
+      "toc_id": "4016",
+      "table": "document_page_versions",
+      "seconds": 0.35966511700007686
+    },
+    {
+      "toc_id": "4018",
+      "table": "document_processing",
+      "seconds": 0.07008078900071268
+    },
+    {
+      "toc_id": "4021",
+      "table": "documents",
+      "seconds": 0.064106369000001
+    },
+    {
+      "toc_id": "4023",
+      "table": "extraction_documents",
+      "seconds": 0.12264898299963534
+    },
+    {
+      "toc_id": "4025",
+      "table": "extraction_documents",
+      "seconds": 0.09999589099970763
+    },
+    {
+      "toc_id": "4027",
+      "table": "extraction_scan",
+      "seconds": 0.06090153500008455
+    },
+    {
+      "toc_id": "4269",
+      "table": "gazette_index_acts",
+      "seconds": 0.055353190999994695
+    },
+    {
+      "toc_id": "4267",
+      "table": "gazette_index_contexts",
+      "seconds": 0.0561765699994794
+    },
+    {
+      "toc_id": "4254",
+      "table": "gazette_index_lanes",
+      "seconds": 0.057113901999400696
+    },
+    {
+      "toc_id": "4261",
+      "table": "gazette_index_pages",
+      "seconds": 0.061603013000421925
+    },
+    {
+      "toc_id": "4263",
+      "table": "gazette_index_policies",
+      "seconds": 0.07127528000000893
+    },
+    {
+      "toc_id": "4265",
+      "table": "gazette_index_policies",
+      "seconds": 0.048497437999685644
+    },
+    {
+      "toc_id": "4248",
+      "table": "gazette_indexing",
+      "seconds": 0.05247538700041332
+    },
+    {
+      "toc_id": "4250",
+      "table": "gazette_indexing",
+      "seconds": 0.0662352949993874
+    },
+    {
+      "toc_id": "4232",
+      "table": "ingestion_applications",
+      "seconds": 0.07269559300038964
+    },
+    {
+      "toc_id": "4297",
+      "table": "ingestion_catalog_checkpoint_items",
+      "seconds": 0.05455833199994231
+    },
+    {
+      "toc_id": "4295",
+      "table": "ingestion_catalog_checkpoints",
+      "seconds": 0.05445214500014117
+    },
+    {
+      "toc_id": "4183",
+      "table": "ingestion_channel_alias_claims",
+      "seconds": 0.7442939410002509
+    },
+    {
+      "toc_id": "4181",
+      "table": "ingestion_channel_aliases",
+      "seconds": 0.46068948099946283
+    },
+    {
+      "toc_id": "4178",
+      "table": "ingestion_channels",
+      "seconds": 0.7937055599995801
+    },
+    {
+      "toc_id": "4300",
+      "table": "ingestion_container_contexts",
+      "seconds": 0.050592622000294796
+    },
+    {
+      "toc_id": "4155",
+      "table": "ingestion_container_links",
+      "seconds": 0.053559754000161774
+    },
+    {
+      "toc_id": "4326",
+      "table": "ingestion_container_refresh_gaps",
+      "seconds": 0.050428577000275254
+    },
+    {
+      "toc_id": "4152",
+      "table": "ingestion_container_scans",
+      "seconds": 0.053099431000191544
+    },
+    {
+      "toc_id": "4189",
+      "table": "ingestion_coverage_pages",
+      "seconds": 0.05114479500025482
+    },
+    {
+      "toc_id": "4187",
+      "table": "ingestion_coverage",
+      "seconds": 0.054311302000314754
+    },
+    {
+      "toc_id": "4146",
+      "table": "ingestion_directory_decisions",
+      "seconds": 0.04972268199981045
+    },
+    {
+      "toc_id": "4167",
+      "table": "ingestion_dispatch_blocks",
+      "seconds": 0.043950135999693885
+    },
+    {
+      "toc_id": "4282",
+      "table": "ingestion_dispatch_state",
+      "seconds": 0.05325071100014611
+    },
+    {
+      "toc_id": "4169",
+      "table": "ingestion_edition_requests",
+      "seconds": 0.053290378999918175
+    },
+    {
+      "toc_id": "4137",
+      "table": "ingestion_employer_dependencies",
+      "seconds": 0.06317954099995404
+    },
+    {
+      "toc_id": "4135",
+      "table": "ingestion_employer_names",
+      "seconds": 0.05110939000041981
+    },
+    {
+      "toc_id": "4228",
+      "table": "ingestion_executions",
+      "seconds": 0.06279338800050027
+    },
+    {
+      "toc_id": "4140",
+      "table": "ingestion_fact_policies",
+      "seconds": 0.05219871000008425
+    },
+    {
+      "toc_id": "4142",
+      "table": "ingestion_fact_policies",
+      "seconds": 0.05203137999978935
+    },
+    {
+      "toc_id": "4230",
+      "table": "ingestion_fetch_executions",
+      "seconds": 0.049916388999918127
+    },
+    {
+      "toc_id": "4242",
+      "table": "ingestion_handoff_semantics",
+      "seconds": 0.046448647000033816
+    },
+    {
+      "toc_id": "4314",
+      "table": "ingestion_hierarchy_dependencies",
+      "seconds": 0.05441846699977759
+    }
+  ],
+  "total_postdata": 281,
+  "pending_postdata": 220,
+  "catalog_fingerprint": "3373b710444e38298c16b83fbfa3ec57",
+  "sequence_values_verified": false,
+  "private_fingerprints_verified": false,
+  "compatible_application_reads_verified": false,
+  "full_recovery_verified": false,
+  "p13_recovery_gate": "blocked",
+  "failed_attempts": [
+    {
+      "type": "RuntimeError",
+      "message": "pre-data.log failed with exit 1"
+    },
+    {
+      "type": "RuntimeError",
+      "message": "data-4593.log failed with exit 1"
+    },
+    {
+      "type": "RuntimeError",
+      "message": "post-data-4305.log failed with exit 139"
+    }
+  ],
+  "final_helper_failure": {
+    "type": "RuntimeError",
+    "message": "docker failed with exit 1"
+  },
+  "containers": [
+    {
+      "name": "dentro-p12-recovery-20261114-db",
+      "state": "exited",
+      "exit": 0,
+      "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d",
+      "network": "none",
+      "gpu": null
+    },
+    {
+      "name": "dentro-p12-recovery-20261114-client",
+      "state": "exited",
+      "exit": 137,
+      "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d",
+      "network": "container:5f9ca6f06653e5244c598bdc48a072086df760223423cd28f9c5bcf2539b5f8c",
+      "gpu": null
+    },
+    {
+      "name": "dentro-p12-recovery-20261114-client-init",
+      "state": "exited",
+      "exit": 130,
+      "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d",
+      "network": "container:5f9ca6f06653e5244c598bdc48a072086df760223423cd28f9c5bcf2539b5f8c",
+      "gpu": null
+    }
+  ],
+  "proof_files": {
+    "checkpoint.json": {
+      "sha256": "08a337a91379731da2f01cce42fe2c67e4739c8438223d24527dedfc58e18d3e",
+      "bytes": 33349
+    },
+    "source-audit.log": {
+      "sha256": "5d1877ba965d681f1a7b97e7aff04e3b8bed8e4ef0564721fa22bc1c89532ee2",
+      "bytes": 66
+    },
+    "timeout-compatibility.json": {
+      "sha256": "acac7fb162fbf9019668011e0323d99f65ae57d5b40141f31d49845832a95bae",
+      "bytes": 439
+    },
+    "pre-data.log": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    "data-4593.log": {
+      "sha256": "2e0b9d4d1db51a3f49405b9817047002ec923fc87d85dd42138e6bf9806dcf2a",
+      "bytes": 31
+    },
+    "post-data-4305.log": {
+      "sha256": "d3cfb111584479238065a912ff385fe94c187138fd4dacbca7d05eb06ff68a38",
+      "bytes": 48
+    },
+    "baseline.json": {
+      "sha256": "13377c90a37a234fea9a5344ca33493601826ea33381c7b7392b140f46efccbb",
+      "bytes": 5065
+    },
+    "toc-data.list": {
+      "sha256": "e815539036704968a133edb5893d13cdda21f9d1ff178ad27555fb4cecdd571a",
+      "bytes": 9088
+    },
+    "toc-post-data.list": {
+      "sha256": "eb97bc698f1409831eb91bd525bd3bf56b433756fbc22415ef8e67e06b4cbde8",
+      "bytes": 26777
+    },
+    "inventory-before.json": {
+      "sha256": "5110670580750069194ff91bff49d25e08cc794270f4982063750b48884f91ad",
+      "bytes": 39504
+    },
+    "inventory-after.json": {
+      "sha256": "173414ba7e06b656ccb83e35346cef7fe4e3d6ec4cfe114c07d731170abbad8b",
+      "bytes": 39550
+    }
+  },
+  "one_shot_cli_smoke": {
+    "one_shot_timeout_exit_codes": [
+      0,
+      0,
+      0
+    ],
+    "database_commands_executed": false
+  },
+  "init_stress_regression": "did not pass; init-only solution not verified",
+  "external_service_changes": [
+    {
+      "name": "/dentro-catalog-publisher-1",
+      "before": {
+        "status": "running",
+        "pid": 8174,
+        "restarts": 1,
+        "config_sha256": "bd4bc7fbf19a8b236273e74b83967308a68f274d05918135e499455d0a919cff"
+      },
+      "after": {
+        "status": "running",
+        "pid": 923359,
+        "restarts": 4,
+        "config_sha256": "bd4bc7fbf19a8b236273e74b83967308a68f274d05918135e499455d0a919cff"
+      }
+    },
+    {
+      "name": "/dentro-catalog-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 9614,
+        "restarts": 1,
+        "config_sha256": "829276b9c7441ac8855a5f2178addf8dae101394adb76e9c3dd5ad292eca9a10"
+      },
+      "after": {
+        "status": "running",
+        "pid": 923032,
+        "restarts": 3,
+        "config_sha256": "829276b9c7441ac8855a5f2178addf8dae101394adb76e9c3dd5ad292eca9a10"
+      }
+    },
+    {
+      "name": "/dentro-collection-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 9265,
+        "restarts": 1,
+        "config_sha256": "ad787870b84ed563bf401366e589b2830f78e8c41ddc97e70ab7b16155369788"
+      },
+      "after": {
+        "status": "running",
+        "pid": 921853,
+        "restarts": 3,
+        "config_sha256": "ad787870b84ed563bf401366e589b2830f78e8c41ddc97e70ab7b16155369788"
+      }
+    },
+    {
+      "name": "/dentro-coverage-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 8042,
+        "restarts": 1,
+        "config_sha256": "8470b244d9ed41195a8f78d60c8a0fc4563a380d2d624342ed51399812c311c2"
+      },
+      "after": {
+        "status": "running",
+        "pid": 922754,
+        "restarts": 3,
+        "config_sha256": "8470b244d9ed41195a8f78d60c8a0fc4563a380d2d624342ed51399812c311c2"
+      }
+    },
+    {
+      "name": "/dentro-cpu-layout-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 9617,
+        "restarts": 1,
+        "config_sha256": "0176ceb6b4e00f6b21884d6b53adda3439195e0d096dec2944a7ff4bef8c9217"
+      },
+      "after": {
+        "status": "running",
+        "pid": 922268,
+        "restarts": 3,
+        "config_sha256": "0176ceb6b4e00f6b21884d6b53adda3439195e0d096dec2944a7ff4bef8c9217"
+      }
+    },
+    {
+      "name": "/dentro-database-backup-1",
+      "before": {
+        "status": "running",
+        "pid": 466964,
+        "restarts": 4,
+        "config_sha256": "d64c0e2b993ee2e92847329f6f90b1359c1e923e84b5128f9ee8077073a96dd9"
+      },
+      "after": {
+        "status": "running",
+        "pid": 923082,
+        "restarts": 8,
+        "config_sha256": "d64c0e2b993ee2e92847329f6f90b1359c1e923e84b5128f9ee8077073a96dd9"
+      }
+    },
+    {
+      "name": "/dentro-discovery-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 9064,
+        "restarts": 1,
+        "config_sha256": "80d6c1dd8ed60acee0727c063f9eda822195e1e1a30ff82de1a31440c986c01e"
+      },
+      "after": {
+        "status": "running",
+        "pid": 923029,
+        "restarts": 3,
+        "config_sha256": "80d6c1dd8ed60acee0727c063f9eda822195e1e1a30ff82de1a31440c986c01e"
+      }
+    },
+    {
+      "name": "/dentro-download-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 8979,
+        "restarts": 1,
+        "config_sha256": "baf4988f78bdc7840c0cd0a5245aff670d568d40c30e4499556278b6ebb3ba56"
+      },
+      "after": {
+        "status": "running",
+        "pid": 921972,
+        "restarts": 3,
+        "config_sha256": "baf4988f78bdc7840c0cd0a5245aff670d568d40c30e4499556278b6ebb3ba56"
+      }
+    },
+    {
+      "name": "/dentro-index-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 9176,
+        "restarts": 1,
+        "config_sha256": "85605582321821e7bc2b05d9b536ee10a2583590c7481038aacedb762081481a"
+      },
+      "after": {
+        "status": "running",
+        "pid": 923678,
+        "restarts": 3,
+        "config_sha256": "85605582321821e7bc2b05d9b536ee10a2583590c7481038aacedb762081481a"
+      }
+    },
+    {
+      "name": "/dentro-inventory-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 8315,
+        "restarts": 1,
+        "config_sha256": "2ea3f2d1ade82e0f0062e75487cc5eef49bb6a57dc82a5a81c25a1df6b7ce136"
+      },
+      "after": {
+        "status": "running",
+        "pid": 923162,
+        "restarts": 3,
+        "config_sha256": "2ea3f2d1ade82e0f0062e75487cc5eef49bb6a57dc82a5a81c25a1df6b7ce136"
+      }
+    },
+    {
+      "name": "/dentro-metrics-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 9465,
+        "restarts": 1,
+        "config_sha256": "de739ee7b0963c90bc85e223f66ee0c3061aea6eff3d622ef07d395fd53092f4"
+      },
+      "after": {
+        "status": "running",
+        "pid": 923496,
+        "restarts": 4,
+        "config_sha256": "de739ee7b0963c90bc85e223f66ee0c3061aea6eff3d622ef07d395fd53092f4"
+      }
+    },
+    {
+      "name": "/dentro-ocr-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 8409,
+        "restarts": 1,
+        "config_sha256": "6f47eda5eee086b84baabd6db576844057daa26fae4ad4813ecafaa0bdadb3c6"
+      },
+      "after": {
+        "status": "running",
+        "pid": 923545,
+        "restarts": 4,
+        "config_sha256": "6f47eda5eee086b84baabd6db576844057daa26fae4ad4813ecafaa0bdadb3c6"
+      }
+    },
+    {
+      "name": "/dentro-preparation-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 8648,
+        "restarts": 1,
+        "config_sha256": "eeda2f5dd56c46b812a6aa888ad493d5bf2f512d593fb5f0b3d69fdc43566b80"
+      },
+      "after": {
+        "status": "running",
+        "pid": 923677,
+        "restarts": 3,
+        "config_sha256": "eeda2f5dd56c46b812a6aa888ad493d5bf2f512d593fb5f0b3d69fdc43566b80"
+      }
+    },
+    {
+      "name": "/dentro-preparation-worker-2",
+      "before": {
+        "status": "running",
+        "pid": 8792,
+        "restarts": 1,
+        "config_sha256": "586f6ed1a4f45945b809be99b1c41844b134986842848940b9e39ab47a7e3aee"
+      },
+      "after": {
+        "status": "running",
+        "pid": 922756,
+        "restarts": 3,
+        "config_sha256": "586f6ed1a4f45945b809be99b1c41844b134986842848940b9e39ab47a7e3aee"
+      }
+    },
+    {
+      "name": "/dentro-preparation-worker-3",
+      "before": {
+        "status": "running",
+        "pid": 8647,
+        "restarts": 1,
+        "config_sha256": "1420fc16f6d7a1aa500481d7b063728d1e5eb3da9d0e06a53149303ef3a01a4a"
+      },
+      "after": {
+        "status": "running",
+        "pid": 922397,
+        "restarts": 3,
+        "config_sha256": "1420fc16f6d7a1aa500481d7b063728d1e5eb3da9d0e06a53149303ef3a01a4a"
+      }
+    },
+    {
+      "name": "/dentro-preparation-worker-4",
+      "before": {
+        "status": "running",
+        "pid": 8521,
+        "restarts": 1,
+        "config_sha256": "64a8da8b7ae7ad4755c542460d4e9ca0fddb2caac2e00b32d523be2dc2d21e26"
+      },
+      "after": {
+        "status": "running",
+        "pid": 922750,
+        "restarts": 3,
+        "config_sha256": "64a8da8b7ae7ad4755c542460d4e9ca0fddb2caac2e00b32d523be2dc2d21e26"
+      }
+    },
+    {
+      "name": "/dentro-publication-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 8175,
+        "restarts": 1,
+        "config_sha256": "c02eb26e6159e80f05870a674b7a827bc72c8287f021308e3e108cd2b5a05774"
+      },
+      "after": {
+        "status": "running",
+        "pid": 922766,
+        "restarts": 3,
+        "config_sha256": "c02eb26e6159e80f05870a674b7a827bc72c8287f021308e3e108cd2b5a05774"
+      }
+    },
+    {
+      "name": "/dentro-research-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 8026,
+        "restarts": 1,
+        "config_sha256": "afc537752bcbdd980603360519c3b7bba37814b1a8b9ef2fe9d36d17a52f6ab2"
+      },
+      "after": {
+        "status": "running",
+        "pid": 922749,
+        "restarts": 3,
+        "config_sha256": "afc537752bcbdd980603360519c3b7bba37814b1a8b9ef2fe9d36d17a52f6ab2"
+      }
+    },
+    {
+      "name": "/dentro-scheduler-1",
+      "before": {
+        "status": "running",
+        "pid": 8533,
+        "restarts": 1,
+        "config_sha256": "cb2879800e3c060c9ec6b7e54b3f2e8a57730b50f63f87fed441b0b7884258b4"
+      },
+      "after": {
+        "status": "running",
+        "pid": 921619,
+        "restarts": 3,
+        "config_sha256": "cb2879800e3c060c9ec6b7e54b3f2e8a57730b50f63f87fed441b0b7884258b4"
+      }
+    },
+    {
+      "name": "/dentro-stage-validation-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 9411,
+        "restarts": 1,
+        "config_sha256": "d06f6864cc61ee65f18fa1ac8156c8d7df258e6f911d6b4a59929215bb6288b3"
+      },
+      "after": {
+        "status": "running",
+        "pid": 922366,
+        "restarts": 3,
+        "config_sha256": "d06f6864cc61ee65f18fa1ac8156c8d7df258e6f911d6b4a59929215bb6288b3"
+      }
+    },
+    {
+      "name": "/dentro-triage-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 8314,
+        "restarts": 1,
+        "config_sha256": "818542abb712117fd682b4c5f3931724a574820edeab60c441608a78a023b523"
+      },
+      "after": {
+        "status": "running",
+        "pid": 922482,
+        "restarts": 3,
+        "config_sha256": "818542abb712117fd682b4c5f3931724a574820edeab60c441608a78a023b523"
+      }
+    },
+    {
+      "name": "/dentro-validation-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 9410,
+        "restarts": 1,
+        "config_sha256": "6e6fef6c72d099d54eb6b476a55256f308f1179d22b0edddf92f3dad47f6cba4"
+      },
+      "after": {
+        "status": "running",
+        "pid": 922269,
+        "restarts": 3,
+        "config_sha256": "6e6fef6c72d099d54eb6b476a55256f308f1179d22b0edddf92f3dad47f6cba4"
+      }
+    },
+    {
+      "name": "/dentro-vision-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 8793,
+        "restarts": 1,
+        "config_sha256": "dd0aff24191c32396e29381407e5e8491fbc9134faad002a943ce8effb32db58"
+      },
+      "after": {
+        "status": "running",
+        "pid": 923676,
+        "restarts": 4,
+        "config_sha256": "dd0aff24191c32396e29381407e5e8491fbc9134faad002a943ce8effb32db58"
+      }
+    },
+    {
+      "name": "/dentro-workspace-worker-1",
+      "before": {
+        "status": "running",
+        "pid": 8981,
+        "restarts": 1,
+        "config_sha256": "cb7696419d405f713ed00d8d5af67225bfb512370c86be121d44d205ea524c79"
+      },
+      "after": {
+        "status": "running",
+        "pid": 922038,
+        "restarts": 3,
+        "config_sha256": "cb7696419d405f713ed00d8d5af67225bfb512370c86be121d44d205ea524c79"
+      }
+    }
+  ],
+  "external_configuration_changes": [],
+  "source_or_existing_data_modified": false,
+  "application_code_changed": false,
+  "gpu_used": false,
+  "deployment_performed": false,
+  "helper_hashes": {
+    "controller.py": "446119ce08df87f8866a447cf442fc357c4681ab99193f093ff248d59b62a212",
+    "continue_independent_indexes.py": "088eb4b8e1b7caf0a74cbde90bfd8101ec58da51685121a370a2f6668f5d321a",
+    "continue_other_tables.py": "3f4d8c7e9089833927cfc9f80e01739ae26d4745fdfb3d077fae1c28c187002b",
+    "read_smoke.py": "f1062af85ca81d9f7300ad32f6bcea90c2d9ae9ac49d5637fec6cfe6463e8570",
+    "verify_private.py": "cb07a0e3d0a91d73ad69ccd5954301f10e0192ae333d39e8bcb113ca30311f02"
+  },
+  "next_turn_guards": [
+    "new authorized deadline; old absolute deadline expired",
+    "same archive/image/root/system identifier",
+    "verify 132 committed counts and latest catalog fingerprint",
+    "one-shot portable timeout clients; no full predata/data replay",
+    "larger observations COPY window; one attempt then checkpoint",
+    "sequences and pending TOC objects only after data completeness",
+    "complete ownership/private/reference/application gates before P13"
+  ]
+}
