@@ -10,7 +10,8 @@ from pathlib import Path
 from urllib.parse import quote
 
 from .ingestion_resources import store_version
-from .ingestion_retirement import _legacy_job_filter, retire_jobs
+from .ingestion_retirement import _legacy_job_filter
+from .ingestion_retirement_cli import COMMANDS, configure_commands, run_command
 from .ingestion_routes import RouteChanged, _lock_routes, set_route
 from .ingestion_storage import encode, identifier, transaction
 from .postgres import Connection, open_repository, row_factory
@@ -179,10 +180,7 @@ def main():
     repair = commands.add_parser('repair-metadata')
     repair.add_argument('--migration-id', required=True)
     repair.add_argument('--batch-size', type=int, default=100)
-    retire = commands.add_parser('retire-jobs')
-    retire.add_argument('--migration-id', required=True)
-    retire.add_argument('--reason', required=True)
-    retire.add_argument('--batch-size', type=int, default=100)
+    configure_commands(commands)
     checkpoint = commands.add_parser('catalog-checkpoint')
     checkpoint.add_argument('--checkpoint-id', required=True)
     checkpoint.add_argument('--workspace-id', action='append', required=True)
@@ -197,7 +195,10 @@ def main():
     args = parser.parse_args()
     directory = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
     url = os.environ.get('DATABASE_URL')
-    if args.command == 'preview':
+    if args.command in COMMANDS:
+        if args.legacy_sqlite is not None:parser.error('Retirement maintenance requires PostgreSQL; legacy manifests remain supported artifacts')
+        result = run_command(args, url)
+    elif args.command == 'preview':
         from .postgres import require_database_url
         if args.legacy_sqlite is not None:
             result=preview(ReadOnlyRepository(None,args.legacy_sqlite))
@@ -216,8 +217,6 @@ def main():
         elif args.command == 'channels':
             from .ingestion_registry import backfill_channels
             result = backfill_channels(repo, args.after, args.batch_size)
-        elif args.command == 'retire-jobs':
-            result = retire_jobs(repo, args.migration_id, args.reason, args.batch_size)
         elif args.command == 'repair-metadata':
             result = repair_invalid_metadata(repo, args.migration_id, args.batch_size)
         elif args.command.startswith('catalog-'):

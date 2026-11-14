@@ -155,9 +155,7 @@ class PostgresRepository(Repository):
         from psycopg import sql
         database_url = require_database_url(database_url)
         self.database_url = database_url
-        fingerprint = hashlib.sha256((SCHEMA + PLATFORM_SCHEMA + POSTGRES_ENROLLMENT_SCHEMA
-                                      + DOCUMENT_REFERENCE_SCHEMA + POSTGRES_DOCUMENT_REFERENCES + SELECTION_SCHEMA + SELECTION_SECURITY
-                                      + CONTINUITY_SCHEMA + CONTINUITY_SECURITY + RETIREMENT_SCHEMA + RETIREMENT_SECURITY).encode()).hexdigest()
+        fingerprint = schema_contract()['fingerprint']
         with psycopg.connect(database_url) as db:
             if _schema_current(db, fingerprint):
                 return
@@ -189,6 +187,15 @@ class PostgresRepository(Repository):
         import psycopg
         with psycopg.connect(self.database_url, row_factory=row_factory) as db:
             yield Connection(db)
+
+
+def schema_contract():
+    """Identify the exact installed schema scripts and their declared ingestion versions."""
+    scripts = (SCHEMA + PLATFORM_SCHEMA + POSTGRES_ENROLLMENT_SCHEMA
+               + DOCUMENT_REFERENCE_SCHEMA + POSTGRES_DOCUMENT_REFERENCES + SELECTION_SCHEMA + SELECTION_SECURITY
+               + CONTINUITY_SCHEMA + CONTINUITY_SECURITY + RETIREMENT_SCHEMA + RETIREMENT_SECURITY)
+    versions = sorted({int(value) for value in re.findall(r'INSERT INTO ingestion_schema_versions VALUES\s*\((\d+),', scripts)})
+    return {'fingerprint': hashlib.sha256(scripts.encode()).hexdigest(), 'versions': versions}
 
 
 def _schema_current(db, fingerprint):
