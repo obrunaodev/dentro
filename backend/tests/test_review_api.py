@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -19,6 +20,22 @@ class ReviewApiTest(unittest.TestCase):
         with patch.dict(os.environ, {'DENTRO_DATA_DIR': self.temp.name}, clear=False):
             from app import main
         self.main = main
+        # Exercise the real IBGE cache reader without depending on public HTTP availability.
+        from app.regions import IBGEDirectory
+        cache = Path(self.temp.name) / 'ibge'
+        cache.mkdir()
+        for name, items in (
+            ('states', [{'id': 31, 'sigla': 'MG', 'nome': 'Minas Gerais'}]),
+            ('cities-MG', [{'id': 3106200, 'nome': 'Belo Horizonte'}]),
+        ):
+            (cache / (name + '.json')).write_text(json.dumps({'fetched_at': time.time(), 'items': items}))
+        for context in (
+            patch.object(main, 'REGION_DIRECTORY', IBGEDirectory(cache)),
+            patch('app.regions.urlopen', side_effect=AssertionError('API fixture must not call live IBGE')),
+            patch.dict(os.environ, {'DENTRO_PROGRESSIVE_EXTRACTION': '0', 'DENTRO_PROGRESSIVE_PUBLICATION': '0'}),
+        ):
+            context.start()
+            self.addCleanup(context.stop)
         self.repo = LocalRepository(str(Path(self.temp.name) / 'test.db'))
         from platform_fixtures import seed_registry
         seed_registry(self.repo, self.temp.name)
@@ -122,7 +139,10 @@ class ReviewApiTest(unittest.TestCase):
             db.execute("UPDATE opportunities SET category='alias' WHERE id=?", ('retained-alias',))
         export_snapshot(self.repo, self.main.SNAPSHOT_PATH)
         self.assertEqual(self.main.catalog_item('retained-alias')['id'], 'canonical')
-        self.assertEqual(self.main.catalog_documents('retained-alias'), {'items': []})
+        documents = self.main.catalog_documents('retained-alias')
+        self.assertEqual(documents['items'], [])
+        self.assertEqual(documents, self.main.catalog_documents('canonical'))
+        self.assertRegex(documents['evidence_revision'], r'^[a-f0-9]{64}$')
 
     def test_public_coverage_excludes_bootstrap_collector_cursors(self):
         from starlette.requests import Request
@@ -357,6 +377,20 @@ class ReviewApiTest(unittest.TestCase):
         self.assertEqual(self.repo.source_runs()[0]['observations_count'], 0)
         with self.assertRaises(ValueError):
             self.main.RefreshRequest(source_id=self.source_id, lookback_days=1831)
+
+    def test_progressive_refresh_fetches_inventory_without_downloading_documents(self):
+        def collector(source, **options):
+            self.assertEqual(source, self.source_id)
+            self.assertTrue(options['inventory_only'])
+            self.assertTrue(options['force_refresh'])
+            self.assertEqual(options['document_limit'], 0)
+            self.assertEqual(options['lookback_days'], 365)
+            return {'source': source, 'status': 'failed', 'checked_at': '2026-11-01T00:00:00Z', 'observations': []}
+        with patch.dict(os.environ, {'DENTRO_PROGRESSIVE_EXTRACTION': '1'}):
+            self.main.refresh(self.main.RefreshRequest(source_id=self.source_id, lookback_days=365), None)
+            self.assertEqual(self.consume('collection', collector), 'retry')
+        self.assertEqual(self.repo.source_runs()[0]['observations_count'], 0)
+        self.assertTrue(self.repo.pending_collection_refreshes())
 
     def test_refresh_and_history_return_persisted_unicode_safe_summaries(self):
         import json

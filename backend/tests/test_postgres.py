@@ -387,7 +387,7 @@ class PostgresIntegrationTest(unittest.TestCase):
             old.set_profile(user, 'profile')
             token = old.login('alice', 'password')
             old.add_document(user, 'doc', 'PDF', str(path / 'doc.pdf'))
-            run = old.record_source_run('dou', {'source': 'dou', 'status': 'partial', 'checked_at': '2026',
+            run = old.record_source_run('dou', {'source': 'dou', 'status': 'partial', 'checked_at': '2026-01-01T00:00:00Z',
                                                 'observations': [{'url': 'https://example.org', 'title': 'Notice'}]})
             observation = old.source_observations(run)[0]
             item = Opportunity('first', 'Analista', 'Órgão', 'state', 'published', 'confirmed_it',
@@ -405,7 +405,7 @@ class PostgresIntegrationTest(unittest.TestCase):
             self.assertEqual(copied.session_user(token)['id'], user)
             self.assertEqual(copied.get_profile(user), 'profile')
             self.assertEqual(copied.document_path(user, 'doc'), '/data/doc.pdf')
-            self.assertEqual(copied.public_records()[0]['source_checked_at'], '2026')
+            self.assertEqual(copied.public_records()[0]['source_checked_at'], '2026-01-01T00:00:00Z')
             self.assertEqual(copied.source_checkpoint('dou'), old.source_checkpoint('dou'))
             self.assertEqual(copied.linked_document_offsets('dou'), old.linked_document_offsets('dou'))
             self.assertEqual(copied.discovery_cursors('dou'), old.discovery_cursors('dou'))

@@ -191,15 +191,37 @@ class CatalogProjectionTest(unittest.TestCase):
         self.assertEqual(catalog_items(self.repo), [])
 
     def test_classification_does_not_wait_for_the_publication_file_lock(self):
+        from app.document_facts import request_document_facts
+        from app.document_quality import POLICY_VERSION
+        archive = 'source/' + 'a' * 64
         with self.repo.connection() as db:
-            db.execute('''INSERT INTO document_processing VALUES (?,1,'validated',1,1,'{}',?)''', ('a' * 64, int(time.time())))
-        self.queue.enqueue('document_classification', 'classify', {'archive_key': 'source/' + 'a' * 64})
-        job = self.queue.claim(['document_classification'])
+            db.execute('''INSERT INTO document_processing VALUES (?,?,'validated',1,1,'{}',?)''',
+                ('a' * 64, POLICY_VERSION, int(time.time())))
         Path(self.path).parent.mkdir(parents=True)
-        with Path(self.path + '.lock').open('a') as lock, redirect_stdout(io.StringIO()) as output:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            self.assertEqual(process_job(self.repo, self.queue, job, self.path), 'succeeded')
-        timing = json.loads(output.getvalue().strip())
-        self.assertEqual(timing['job_kind'], 'document_classification')
-        self.assertIn('ready_wait_seconds', timing)
+        for mode in ('0', '1'):
+            with self.subTest(progressive=mode), patch.dict(os.environ, {'DENTRO_PROGRESSIVE_PUBLICATION': mode}):
+                if mode == '1':
+                    self.queue.enqueue('document_facts_seed', 'seed', {'archive_key': archive})
+                    seed = self.queue.claim(['document_facts_seed'])
+                    request_document_facts(self.repo, seed, archive,
+                        {'pages': [{'page': 1, 'text': 'Checked evidence', 'validation': {'accepted': True}}]})
+                    self.queue.finish(seed)
+                else:
+                    self.queue.enqueue('document_classification', 'classify', {'archive_key': archive})
+                job = self.queue.claim(['document_classification'])
+                self.assertIsNotNone(job)
+                with Path(self.path + '.lock').open('a') as lock, redirect_stdout(io.StringIO()) as output:
+                    fcntl.flock(lock, fcntl.LOCK_EX)
+                    self.assertEqual(process_job(self.repo, self.queue, job, self.path), 'succeeded')
+                timing = json.loads(output.getvalue().strip())
+                self.assertEqual(timing['job_kind'], 'document_classification')
+                self.assertIn('ready_wait_seconds', timing)
+        self.assertFalse(Path(self.path).exists())
+
+    def test_progressive_classification_without_a_fact_request_is_cancelled(self):
+        with patch.dict(os.environ, {'DENTRO_PROGRESSIVE_PUBLICATION': '1'}):
+            self.queue.enqueue('document_classification', 'obsolete', {'archive_key': 'source/' + 'b' * 64})
+            job = self.queue.claim(['document_classification'])
+            self.assertEqual(process_job(self.repo, self.queue, job, self.path), 'cancelled')
+        self.assertEqual(self.queue.get('obsolete')['state'], 'cancelled')
         self.assertFalse(Path(self.path).exists())
