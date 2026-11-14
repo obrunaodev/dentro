@@ -1,0 +1,326 @@
+{
+  "status": "contract-vectors-not-implementation-results",
+  "policy": {
+    "format_version": 2,
+    "codec_version": 1,
+    "eligible_paths": [
+      "/documents/*/pages/*/text",
+      "/documents/*/text",
+      "/act_text"
+    ],
+    "minimum_literal_bytes": 4096,
+    "maximum_record_bytes": 33554432,
+    "maximum_template_bytes": 33554432,
+    "maximum_literal_bytes": 33554432,
+    "maximum_depth": 64,
+    "maximum_values": 1000000,
+    "maximum_slots": 8192,
+    "maximum_pointer_bytes": 2048,
+    "root_kind": "object",
+    "unicode": "utf8-strict-no-unpaired-surrogates",
+    "duplicate_keys": "reject",
+    "non_finite_numbers": "reject",
+    "unknown_paths": "preserve",
+    "maximum_manifest_bytes": 18874368,
+    "maximum_slot_batch": 128,
+    "maximum_blob_batch": 128
+  },
+  "policy_id": "41764f4a822216b47f359f4f24916df3de1e475828632178632b37424608f004",
+  "recipe": "Concatenate raw.parts; for slot segments concatenate literal_parts. A part is a verbatim string or repeat/count object. Original includes each literal; template replaces only declared slot literals with null. No newline is implicitly appended. Slot recipes explicitly identify test spans; they are not a production tokenizer.",
+  "fixtures": [
+    {
+      "name": "unicode-escaping",
+      "segments": [
+        {
+          "kind": "raw",
+          "parts": [
+            "{\r\n  \"title\":\"ação\", \"$ref\":{\"snapshot_id\":\"ordinary\"},\r\n  \"act_text\": "
+          ]
+        },
+        {
+          "kind": "slot",
+          "json_pointer": "/act_text",
+          "literal_parts": [
+            "\"",
+            {
+              "repeat": "Á",
+              "count": 2048
+            },
+            "\\u00e9\\/\\n\\\"\\\\",
+            "\""
+          ]
+        },
+        {
+          "kind": "raw",
+          "parts": [
+            ",\r\n \"unknown\": \"  preserve\\t  \"\r\n}\r\n"
+          ]
+        }
+      ],
+      "expected": {
+        "storage_version": 2,
+        "original_sha256": "8bc8cf2c5516589b037b0dffb466d497fa1b72748d1a594c0f8ccc5605df6592",
+        "original_bytes": 4221,
+        "template_sha256": "743ef47fb1e58027c1469f22f1ebcbd9dbecccb93af3e81eda5f0ed886735ba6",
+        "template_bytes": 113,
+        "slot_count": 1,
+        "slots": [
+          {
+            "ordinal": 0,
+            "byte_offset": 73,
+            "json_pointer": "/act_text",
+            "blob_sha256": "8cdc11fb87f6f97af5d6a1361033c3de03585380b3ec10eb3af789e9ff27f4d8"
+          }
+        ],
+        "blobs": [
+          {
+            "blob_sha256": "8cdc11fb87f6f97af5d6a1361033c3de03585380b3ec10eb3af789e9ff27f4d8",
+            "literal_bytes": 4112,
+            "literal_sha256_without_domain": "560055e1e2560946e542b89556cba94b8917bf213d8511491c3deb6020d7335d"
+          }
+        ],
+        "snapshot_id": "ef590f8c30a5aa0484b25c0dace47edaf1f4e48adbf4cbd042c8df4acffd11c1",
+        "snapshot_descriptor": {
+          "format_version": 2,
+          "codec_version": 1,
+          "policy_id": "41764f4a822216b47f359f4f24916df3de1e475828632178632b37424608f004",
+          "original_sha256": "8bc8cf2c5516589b037b0dffb466d497fa1b72748d1a594c0f8ccc5605df6592",
+          "original_bytes": 4221,
+          "template_sha256": "743ef47fb1e58027c1469f22f1ebcbd9dbecccb93af3e81eda5f0ed886735ba6",
+          "template_bytes": 113,
+          "slots": [
+            {
+              "ordinal": 0,
+              "byte_offset": 73,
+              "json_pointer": "/act_text",
+              "blob_sha256": "8cdc11fb87f6f97af5d6a1361033c3de03585380b3ec10eb3af789e9ff27f4d8"
+            }
+          ]
+        },
+        "template_text": "{\r\n  \"title\":\"ação\", \"$ref\":{\"snapshot_id\":\"ordinary\"},\r\n  \"act_text\": null,\r\n \"unknown\": \"  preserve\\t  \"\r\n}\r\n"
+      }
+    },
+    {
+      "name": "two-slots",
+      "segments": [
+        {
+          "kind": "raw",
+          "parts": [
+            "{ \"title\":\"órgão\", \"documents\":[{\"url\":\"https://official.invalid/edital.pdf\", \"sha256\":\"",
+            {
+              "repeat": "a",
+              "count": 64
+            },
+            "\", \"status\":\"extracted\", \"pages\":[{\"page\":1,\"text\":"
+          ]
+        },
+        {
+          "kind": "slot",
+          "json_pointer": "/documents/0/pages/0/text",
+          "literal_parts": [
+            "\"",
+            {
+              "repeat": "文",
+              "count": 1400
+            },
+            "\\n",
+            "\""
+          ]
+        },
+        {
+          "kind": "raw",
+          "parts": [
+            ",\"validation\":{\"accepted\":false,\"decision_id\":\"separate-decision\"}}, {\"page\":2,\"text\":"
+          ]
+        },
+        {
+          "kind": "slot",
+          "json_pointer": "/documents/0/pages/1/text",
+          "literal_parts": [
+            "\"",
+            {
+              "repeat": "B",
+              "count": 4094
+            },
+            "\""
+          ]
+        },
+        {
+          "kind": "raw",
+          "parts": [
+            "}]}], \"storage_format\":2, \"snapshot_id\":\"ordinary-source-data\", \"notes\":{\"0\":{\"text\":\"not-an-array\"}} }"
+          ]
+        }
+      ],
+      "expected": {
+        "storage_version": 2,
+        "original_sha256": "4870c0ddd169635222bd5c6297101b5fe1b799a66e983dccec2291a10f73bf97",
+        "original_bytes": 8694,
+        "template_sha256": "3a71cba31b5c259f7f3b96e3867a46552b9e20bcab62ae2ed7c325abf91d57fa",
+        "template_bytes": 402,
+        "slot_count": 2,
+        "slots": [
+          {
+            "ordinal": 0,
+            "byte_offset": 205,
+            "json_pointer": "/documents/0/pages/0/text",
+            "blob_sha256": "9df00f465856a9fbf407b6a25e5111500d707ddb96895c334017fae05c4ad041"
+          },
+          {
+            "ordinal": 1,
+            "byte_offset": 295,
+            "json_pointer": "/documents/0/pages/1/text",
+            "blob_sha256": "b0c30562fec4c6f7444b8e85205581241830d109266ed6ad23f62853fb9200bb"
+          }
+        ],
+        "blobs": [
+          {
+            "blob_sha256": "9df00f465856a9fbf407b6a25e5111500d707ddb96895c334017fae05c4ad041",
+            "literal_bytes": 4204,
+            "literal_sha256_without_domain": "5d2a0ff319c74ec8702e367637983cfc9256d4367630b2dd543a26313cc3c230"
+          },
+          {
+            "blob_sha256": "b0c30562fec4c6f7444b8e85205581241830d109266ed6ad23f62853fb9200bb",
+            "literal_bytes": 4096,
+            "literal_sha256_without_domain": "d459dd57427d6347858c325e3f29d2decf99bfd74f7d471cd40e39701e46d2cb"
+          }
+        ],
+        "snapshot_id": "aa28a11810f5c6eac9396bc2e265efe0dec1daff41ce5e87ed95afaf6ce85fc9",
+        "snapshot_descriptor": {
+          "format_version": 2,
+          "codec_version": 1,
+          "policy_id": "41764f4a822216b47f359f4f24916df3de1e475828632178632b37424608f004",
+          "original_sha256": "4870c0ddd169635222bd5c6297101b5fe1b799a66e983dccec2291a10f73bf97",
+          "original_bytes": 8694,
+          "template_sha256": "3a71cba31b5c259f7f3b96e3867a46552b9e20bcab62ae2ed7c325abf91d57fa",
+          "template_bytes": 402,
+          "slots": [
+            {
+              "ordinal": 0,
+              "byte_offset": 205,
+              "json_pointer": "/documents/0/pages/0/text",
+              "blob_sha256": "9df00f465856a9fbf407b6a25e5111500d707ddb96895c334017fae05c4ad041"
+            },
+            {
+              "ordinal": 1,
+              "byte_offset": 295,
+              "json_pointer": "/documents/0/pages/1/text",
+              "blob_sha256": "b0c30562fec4c6f7444b8e85205581241830d109266ed6ad23f62853fb9200bb"
+            }
+          ]
+        },
+        "template_text": "{ \"title\":\"órgão\", \"documents\":[{\"url\":\"https://official.invalid/edital.pdf\", \"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"status\":\"extracted\", \"pages\":[{\"page\":1,\"text\":null,\"validation\":{\"accepted\":false,\"decision_id\":\"separate-decision\"}}, {\"page\":2,\"text\":null}]}], \"storage_format\":2, \"snapshot_id\":\"ordinary-source-data\", \"notes\":{\"0\":{\"text\":\"not-an-array\"}} }"
+      }
+    },
+    {
+      "name": "below-threshold-unknown-preserved",
+      "segments": [
+        {
+          "kind": "raw",
+          "parts": [
+            "{\"act_text\":\"",
+            {
+              "repeat": "x",
+              "count": 4093
+            },
+            "\",\"notes\":\"",
+            {
+              "repeat": "u",
+              "count": 5000
+            },
+            "\",\"documents\":{\"0\":{\"pages\":{\"0\":{\"text\":\"",
+            {
+              "repeat": "z",
+              "count": 5000
+            },
+            "\"}}}}}"
+          ]
+        }
+      ],
+      "expected": {
+        "storage_version": 1,
+        "original_sha256": "3ebb8394c342714423b537a3847797b53c3f912c381dec57b6ba05a2685212d5",
+        "original_bytes": 14165,
+        "template_sha256": "3ebb8394c342714423b537a3847797b53c3f912c381dec57b6ba05a2685212d5",
+        "template_bytes": 14165,
+        "slot_count": 0,
+        "slots": [],
+        "blobs": [],
+        "snapshot_id": null,
+        "snapshot_descriptor": null,
+        "template_text": null
+      }
+    },
+    {
+      "name": "at-threshold",
+      "segments": [
+        {
+          "kind": "raw",
+          "parts": [
+            "{\"act_text\":"
+          ]
+        },
+        {
+          "kind": "slot",
+          "json_pointer": "/act_text",
+          "literal_parts": [
+            "\"",
+            {
+              "repeat": "x",
+              "count": 4094
+            },
+            "\""
+          ]
+        },
+        {
+          "kind": "raw",
+          "parts": [
+            "}"
+          ]
+        }
+      ],
+      "expected": {
+        "storage_version": 2,
+        "original_sha256": "0e1fe4219ee4a9101778ef4b019b4e514130faf9eafd150274da78c5308f53a2",
+        "original_bytes": 4109,
+        "template_sha256": "e8273014283fb027db90556c3dc24190b42ee96ff2a68d1d38a5c0f8298427bc",
+        "template_bytes": 17,
+        "slot_count": 1,
+        "slots": [
+          {
+            "ordinal": 0,
+            "byte_offset": 12,
+            "json_pointer": "/act_text",
+            "blob_sha256": "c8fd115364261d40e6c752a8f259eff09c19ce642ea378a5b826896c8915ed9e"
+          }
+        ],
+        "blobs": [
+          {
+            "blob_sha256": "c8fd115364261d40e6c752a8f259eff09c19ce642ea378a5b826896c8915ed9e",
+            "literal_bytes": 4096,
+            "literal_sha256_without_domain": "9b27261376f119f983a3dfb1c3ab5fe044d830f725711b58a940e8f66731a5d7"
+          }
+        ],
+        "snapshot_id": "fa59847ec3c1670c2c711afb5bd7c2990678318729376b1cec90d0fca4da3f37",
+        "snapshot_descriptor": {
+          "format_version": 2,
+          "codec_version": 1,
+          "policy_id": "41764f4a822216b47f359f4f24916df3de1e475828632178632b37424608f004",
+          "original_sha256": "0e1fe4219ee4a9101778ef4b019b4e514130faf9eafd150274da78c5308f53a2",
+          "original_bytes": 4109,
+          "template_sha256": "e8273014283fb027db90556c3dc24190b42ee96ff2a68d1d38a5c0f8298427bc",
+          "template_bytes": 17,
+          "slots": [
+            {
+              "ordinal": 0,
+              "byte_offset": 12,
+              "json_pointer": "/act_text",
+              "blob_sha256": "c8fd115364261d40e6c752a8f259eff09c19ce642ea378a5b826896c8915ed9e"
+            }
+          ]
+        },
+        "template_text": "{\"act_text\":null}"
+      }
+    }
+  ]
+}
