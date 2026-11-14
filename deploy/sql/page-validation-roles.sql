@@ -46,3 +46,11 @@ DO $selection$ BEGIN
    FROM PUBLIC,dentro_application,dentro_page_validator;
  END IF;
 END $selection$;
+
+DO $continuity$ BEGIN
+ IF to_regclass('ingestion_destination_continuity') IS NOT NULL THEN
+  REVOKE INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER ON ingestion_destination_continuity
+   FROM PUBLIC,dentro_application,dentro_page_validator;
+  GRANT UPDATE(state,result,updated_at) ON ingestion_destination_continuity TO dentro_application;
+ END IF;
+END $continuity$;

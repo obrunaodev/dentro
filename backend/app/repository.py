@@ -28,6 +28,7 @@ from collectors.authority import compact_authority_evidence
 from .platform_schema import SCHEMA as PLATFORM_SCHEMA
 from .page_validation_schema import SQLITE_ENROLLMENT_SCHEMA
 from .ingestion_selection_schema import SCHEMA as SELECTION_SCHEMA
+from .ingestion_continuity_schema import SCHEMA as CONTINUITY_SCHEMA
 from .document_reference_schema import SCHEMA as DOCUMENT_REFERENCE_SCHEMA, SQLITE as SQLITE_DOCUMENT_REFERENCES
 
 
@@ -146,7 +147,7 @@ class LocalRepository:
             db.execute('CREATE INDEX IF NOT EXISTS opportunity_evidence_text ON opportunity_evidence(notice_text_sha256)')
             db.executescript(PLATFORM_SCHEMA)
             db.executescript(SQLITE_ENROLLMENT_SCHEMA)
-            db.executescript('BEGIN;\n' + DOCUMENT_REFERENCE_SCHEMA + SQLITE_DOCUMENT_REFERENCES + SELECTION_SCHEMA + '\nCOMMIT;')
+            db.executescript('BEGIN;\n' + DOCUMENT_REFERENCE_SCHEMA + SQLITE_DOCUMENT_REFERENCES + SELECTION_SCHEMA + CONTINUITY_SCHEMA + '\nCOMMIT;')
 
     @contextmanager
     def connection(self):

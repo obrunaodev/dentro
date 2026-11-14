@@ -264,6 +264,9 @@ def repair_association_jobs(repo, limit=100, source_ids=None):
                 else:
                     guard_routes(db, 'ingestion_reconcile', target)
                 current = lock_association(db, row['id'])
+                # An authenticated cutover must finish its stricter input/origin checks first.
+                if _cutover_owns_generation(db,repo,current):
+                    continue
                 if source_ids is not None and permission != {'workspace_id': current['workspace_id'], 'resource_key': current['resource_key'], 'unit_key': current['unit_key']}:
                     continue
                 if current['desired_input'] != row['desired_input']:
@@ -285,17 +288,53 @@ def repair_association_jobs(repo, limit=100, source_ids=None):
                     db.execute("UPDATE contest_resources SET state='ready',reason=NULL WHERE id=?",(current['id'],))
                     current={**dict(current),'state':'ready','reason':None}
                 suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
-                queued = db.execute('SELECT state FROM worker_jobs WHERE job_key=?' + suffix,
+                queued = db.execute('SELECT * FROM worker_jobs WHERE job_key=?' + suffix,
                                     ('contest_resource:' + row['id'],)).fetchone()
                 if queued is not None and queued['state'] in ('queued', 'running'):
                     continue
-                if queued is not None and queued['state'] == 'dead':
+                if queued is not None and (queued['state'] == 'dead' or queued['attempts'] >= queued['max_attempts']):
                     db.execute("UPDATE contest_resources SET state='failed',reason='Queue execution allowance exhausted' WHERE id=?", (row['id'],))
                 elif current['state'] in ('ready', 'running') and current['attempts'] < current['max_attempts']:
                     # Ownership may change without new semantic input. Retarget only after
                     # current proof validation; preserve generations and failure allowances.
                     db.execute("UPDATE contest_resources SET state='ready',desired_input=? WHERE id=?", (encode(target), row['id']))
-                    _schedule(db, repo, row['id'], target)
+                    recover_handoff(db,repo,row['id'],target,queued)
         except RouteChanged:
             continue
     return len(rows)
+
+
+def _cutover_owns_generation(db,repo,association):
+    generation='CAST('+repo._json_field(db,'payload','generation')+' AS BIGINT)'
+    fingerprint=repo._json_field(db,'payload','input_fingerprint')
+    pending=db.execute("SELECT 1 FROM ingestion_destination_continuity WHERE association_id=? AND state<>'bound' AND "+
+        generation+'=? AND '+fingerprint+'=? LIMIT 1',
+        (association['id'],association['desired_generation'],association['input_fingerprint'])).fetchone()
+    if pending is None:return False
+    # Another independently authorized origin may already have rebound this same input.
+    # A failed origin must not suppress recovery of that current executable association.
+    try:
+        guard_routes(db,'ingestion_reconcile',json.loads(association['desired_input']))
+    except RouteChanged:
+        return True
+    return False
+
+
+def recover_handoff(db,repo,association_id,target,job):
+    """Rebind existing queue work without replenishing its allowance or shortening backoff."""
+    identifier(association_id);encode(target)
+    if job is None:
+        _schedule(db,repo,association_id,target)
+        return
+    if job['job_key']!='contest_resource:'+association_id:
+        raise ValueError('Queue handoff belongs to another association')
+    if job['state']=='dead':raise RouteChanged('Queue handoff is dead')
+    if job['attempts']>=job['max_attempts']:raise RouteChanged('Queue execution allowance exhausted')
+    if job['state'] not in ('queued','cancelled','succeeded'):
+        raise RouteChanged('Queue handoff still belongs to a live worker')
+    payload={'association_id':association_id,'source_id':target['source_id'],'_ingestion_fence':target['_ingestion_fence']}
+    guard_routes(db,'ingestion_reconcile',payload)
+    # Route changes are execution metadata, not new evidence or a fresh retry budget.
+    db.execute("""UPDATE worker_jobs SET kind='ingestion_reconcile',state='queued',payload=?,
+        lease_token=NULL,lease_until=NULL,last_error=NULL,updated_at=? WHERE id=?""",
+        (encode(payload),int(time.time()),job['id']))

@@ -118,7 +118,8 @@ def _association_destination(db, grant, allow_paused):
         elif (row['desired_generation'] > row['applied_generation'] and row['state'] == 'ready'
               and row['attempts'] < row['max_attempts']):
             job = db.execute('SELECT kind,state,payload,attempts,max_attempts FROM worker_jobs WHERE job_key=?', ('contest_resource:' + association_id,)).fetchone()
-            if job is None or job['kind'] != 'ingestion_reconcile' or job['state'] != 'queued' or job['attempts'] >= job['max_attempts']:
+            permitted_states=('queued','cancelled','succeeded') if allow_paused and not active else ('queued',)
+            if job is None or job['kind'] != 'ingestion_reconcile' or job['state'] not in permitted_states or job['attempts'] >= job['max_attempts']:
                 return None
             job_payload = json.loads(job['payload'])
             if (job_payload.get('association_id') != association_id or job_payload.get('source_id') != desired['source_id']

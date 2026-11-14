@@ -121,6 +121,8 @@ def dispatch(repo, now=None):
     dispatch_validation_changes(repo)
     from .page_validation_model import dispatch_model_validation_results
     dispatch_model_validation_results(repo)
+    from .ingestion_continuity import dispatch_continuity
+    dispatch_continuity(repo,set(active) & v2_sources)
     repair_association_jobs(repo, source_ids=set(active) & v2_sources)
     return (enqueued + dispatch_discovery(repo, queue, int(now.timestamp()))
             + dispatch_research(repo, queue, int(now.timestamp())) + dispatch_history_frontiers(repo)

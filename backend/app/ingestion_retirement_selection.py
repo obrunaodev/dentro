@@ -13,13 +13,13 @@ SUPPORTED_KINDS=('contest_attach','document_link_attach')
 DOMAINS=('catalog-publication','shared-resources')
 
 
-def _destination_proof(db,assessment,destination):
+def _destination_proof(db,assessment,destination,allow_paused=False):
     if destination.get('disposition')!='destination_evidenced':
         return None,destination.get('reason','destination_requires_rebinding')
     proof=destination['destination']
     grant=db.execute('SELECT * FROM ingestion_resource_grants WHERE id=?',(proof['grant_id'],)).fetchone()
     # As in begin_association, acquire permission/evidence locks before workspace/resource locks.
-    if grant is None or _association_destination(db,dict(grant),False) is None:
+    if grant is None or _association_destination(db,dict(grant),allow_paused) is None:
         return None,'destination_no_longer_current'
     workspace=canonical_workspace(db,proof['workspace_id'])
     if workspace!=proof['workspace_id']:return None,'workspace_identity_changed'
@@ -27,7 +27,7 @@ def _destination_proof(db,assessment,destination):
     association=locked_row(db,'contest_resources','id',proof['association_id'])
     grant=db.execute('SELECT * FROM ingestion_resource_grants WHERE id=?'+(' FOR SHARE' if hasattr(db,'raw') else ''),
                      (proof['grant_id'],)).fetchone()
-    active=_association_destination(db,dict(grant),False) if grant is not None else None
+    active=_association_destination(db,dict(grant),allow_paused) if grant is not None else None
     if active is None:
         return None,'destination_no_longer_current'
     if (any(proof.get(key)!=value for key,value in active.items())
