@@ -42,7 +42,8 @@ def _destination_proof(db,assessment,destination,allow_paused=False):
         return None,'origin_changed_during_assessment'
     edge={'legacy_origin_key':assessment['payload']['origin_key'],'source_id':destination['source_id'],
           'observation_id':destination['observation_id'],'record_key':proof['record_key'],'record_revision':proof['record_revision']}
-    provenance=db.execute('SELECT payload FROM resource_provenance WHERE association_id=? AND edge_key=?',
+    provenance=db.execute('SELECT payload FROM resource_provenance WHERE association_id=? AND edge_key=?'+
+                         (' FOR SHARE' if hasattr(db,'raw') else ''),
                          (proof['association_id'],identity(edge))).fetchone()
     if provenance is None or json.loads(provenance['payload'])!=edge:
         return None,'origin_provenance_not_retained'

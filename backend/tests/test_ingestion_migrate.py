@@ -131,51 +131,7 @@ class IngestionMigrationTest(unittest.TestCase):
             self.assertEqual(receipt['metadata_bytes'], len(legacy))
             self.assertIsNone(receipt['legacy_document_sha256'])
 
-    def test_retirement_preserves_exact_rows_and_resumes_without_replaying_work(self):
-        queue = JobQueue(self.repo)
-        keys = [queue.enqueue(kind, kind, {'url': 'https://publisher.example.org/file.pdf', 'owner_id': 7})
-                for kind in ('document_links', 'semantic_index', 'history', 'catalog_publish')]
-        queue.enqueue('source_validation', 'unrelated', {'source_id': 'source'})
-        with self.repo.connection() as db:
-            before = {row['id']: dict(row) for row in db.execute('SELECT * FROM worker_jobs').fetchall()}
-        for domain in ('shared-resources', 'catalog-publication'):
-            set_route(self.repo, domain, 'paused', 0, {'reason': 'isolated retirement'})
-        first = retire_jobs(self.repo, 'fixture', 'Superseded by proven v2 work', 1)
-        self.assertFalse(first['complete'])
-        result = first
-        for _ in range(4):
-            result = retire_jobs(self.repo, 'fixture', 'Superseded by proven v2 work', 1)
-        self.assertTrue(result['complete'])
-        self.assertEqual(sum(result['counts'].values()), 4)
-        self.assertEqual(retire_jobs(self.repo, 'fixture', 'Superseded by proven v2 work')['counts'], result['counts'])
-        with self.repo.connection() as db:
-            manifest = db.execute('SELECT * FROM ingestion_retired_jobs ORDER BY job_id').fetchall()
-            self.assertEqual({row['job_id'] for row in manifest}, set(keys))
-            for row in manifest:
-                self.assertEqual(json.loads(row['previous_row']), before[row['job_id']])
-                self.assertEqual(row['reason'], 'Superseded by proven v2 work')
-            untouched = db.execute("SELECT * FROM worker_jobs WHERE job_key='unrelated'").fetchone()
-            self.assertEqual(dict(untouched), before[untouched['id']])
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE state='cancelled'").fetchone()[0], 4)
 
-    def test_retirement_requires_both_paused_domains_and_all_legacy_leases_drained(self):
-        queue = JobQueue(self.repo)
-        queue.enqueue('semantic_index', 'running-index', {})
-        job = queue.claim(['semantic_index'])
-        set_route(self.repo, 'shared-resources', 'paused', 0, {'reason': 'pause processing'})
-        with self.assertRaises(RouteChanged):
-            retire_jobs(self.repo, 'fixture', 'maintenance')
-        set_route(self.repo, 'catalog-publication', 'paused', 0, {'reason': 'pause publication'})
-        with self.assertRaisesRegex(ValueError, 'drain'):
-            retire_jobs(self.repo, 'fixture', 'maintenance')
-        with self.repo.connection() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_migrations').fetchone()[0], 0)
-            db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (job['id'],))
-        self.assertTrue(retire_jobs(self.repo, 'fixture', 'maintenance')['complete'])
-        with self.repo.connection() as db:
-            journal = json.loads(db.execute('SELECT previous_row FROM ingestion_retired_jobs').fetchone()[0])
-            self.assertEqual(journal['state'], 'running')
-            self.assertEqual(journal['lease_token'], job['lease_token'])
 
     def test_retirement_keeps_v2_compatibility_jobs_and_reports_preview_without_writes(self):
         for domain in ('shared-resources', 'catalog-publication'):
@@ -189,58 +145,13 @@ class IngestionMigrationTest(unittest.TestCase):
             set_route(self.repo, domain, 'paused', 1, {'reason': 'pause'})
         reader = ReadOnlyRepository(getattr(self.repo, 'database_url', None), self.path)
         self.assertEqual(preview(reader)['legacy_jobs_by_kind_state'], [])
-        self.assertEqual(retire_jobs(self.repo, 'fixture', 'maintenance')['counts'], {})
+        with self.assertRaisesRegex(ValueError,'registered manifest'):
+            retire_jobs(self.repo, 'fixture', 'maintenance')
         with self.repo.connection() as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE state='queued'").fetchone()[0], 2)
 
-    def test_retirement_plan_cannot_resume_under_a_new_epoch_or_reason(self):
-        for domain in ('shared-resources', 'catalog-publication'):
-            set_route(self.repo, domain, 'paused', 0, {'reason': 'pause'})
-        self.assertTrue(retire_jobs(self.repo, 'fixture', 'maintenance')['complete'])
-        with self.assertRaisesRegex(RouteChanged, 'plan'):
-            retire_jobs(self.repo, 'fixture', 'different maintenance')
-        set_route(self.repo, 'shared-resources', 'paused', 1, {'reason': 'replace owner'})
-        with self.assertRaisesRegex(RouteChanged, 'plan'):
-            retire_jobs(self.repo, 'fixture', 'maintenance')
 
-    def test_interrupted_manifest_transaction_does_not_cancel_a_partial_batch(self):
-        queue = JobQueue(self.repo)
-        keys = sorted(queue.enqueue('document_links', 'link-' + str(number), {}) for number in range(2))
-        with self.repo.connection() as db:
-            db.execute('UPDATE worker_jobs SET payload=? WHERE id=?', (json.dumps({'legacy': 'x' * 1048576}), keys[1]))
-        for domain in ('shared-resources', 'catalog-publication'):
-            set_route(self.repo, domain, 'paused', 0, {'reason': 'pause'})
-        with self.assertRaisesRegex(ValueError, '1 MiB'):
-            retire_jobs(self.repo, 'fixture', 'maintenance')
-        with self.repo.connection() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_retired_jobs').fetchone()[0], 0)
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_migrations').fetchone()[0], 0)
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE state='queued'").fetchone()[0], 2)
-            db.execute("UPDATE worker_jobs SET payload='{}' WHERE id=?", (keys[1],))
-        self.assertEqual(sum(retire_jobs(self.repo, 'fixture', 'maintenance')['counts'].values()), 2)
 
-    def test_cancellation_failure_rolls_back_the_entire_inserted_manifest(self):
-        queue = JobQueue(self.repo)
-        for number in range(3):
-            queue.enqueue('document_links', 'link-' + str(number), {'record': number})
-        for domain in ('shared-resources', 'catalog-publication'):
-            set_route(self.repo, domain, 'paused', 0, {'reason': 'pause'})
-        with self.repo.connection() as db:
-            if hasattr(db, 'raw'):
-                db.execute('''CREATE FUNCTION reject_retirement_fixture() RETURNS trigger LANGUAGE plpgsql AS $$
-                    BEGIN IF NEW.state='cancelled' THEN RAISE EXCEPTION 'Fixture cancellation failure'; END IF;
-                    RETURN NEW; END $$''')
-                db.execute('''CREATE TRIGGER reject_retirement_fixture BEFORE UPDATE ON worker_jobs
-                    FOR EACH ROW EXECUTE FUNCTION reject_retirement_fixture()''')
-            else:
-                db.execute('''CREATE TRIGGER reject_retirement_fixture BEFORE UPDATE ON worker_jobs
-                    WHEN NEW.state='cancelled' BEGIN SELECT RAISE(ABORT,'Fixture cancellation failure'); END''')
-        with self.assertRaisesRegex(Exception, 'Fixture cancellation failure'):
-            retire_jobs(self.repo, 'fixture', 'maintenance')
-        with self.repo.connection() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_retired_jobs').fetchone()[0], 0)
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_migrations').fetchone()[0], 0)
-            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE state='queued'").fetchone()[0], 3)
 
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')

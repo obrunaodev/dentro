@@ -8,6 +8,7 @@ from .platform_schema import SCHEMA as PLATFORM_SCHEMA
 from .page_validation_schema import POSTGRES_ENROLLMENT_SCHEMA
 from .ingestion_selection_schema import SCHEMA as SELECTION_SCHEMA, POSTGRES as SELECTION_SECURITY
 from .ingestion_continuity_schema import SCHEMA as CONTINUITY_SCHEMA, POSTGRES as CONTINUITY_SECURITY
+from .ingestion_retirement_schema import SCHEMA as RETIREMENT_SCHEMA, POSTGRES as RETIREMENT_SECURITY
 from .document_reference_schema import SCHEMA as DOCUMENT_REFERENCE_SCHEMA, POSTGRES as POSTGRES_DOCUMENT_REFERENCES
 
 
@@ -156,7 +157,7 @@ class PostgresRepository(Repository):
         self.database_url = database_url
         fingerprint = hashlib.sha256((SCHEMA + PLATFORM_SCHEMA + POSTGRES_ENROLLMENT_SCHEMA
                                       + DOCUMENT_REFERENCE_SCHEMA + POSTGRES_DOCUMENT_REFERENCES + SELECTION_SCHEMA + SELECTION_SECURITY
-                                      + CONTINUITY_SCHEMA + CONTINUITY_SECURITY).encode()).hexdigest()
+                                      + CONTINUITY_SCHEMA + CONTINUITY_SECURITY + RETIREMENT_SCHEMA + RETIREMENT_SECURITY).encode()).hexdigest()
         with psycopg.connect(database_url) as db:
             if _schema_current(db, fingerprint):
                 return
@@ -176,6 +177,8 @@ class PostgresRepository(Repository):
             db.execute(SELECTION_SECURITY)
             db.execute(CONTINUITY_SCHEMA)
             db.execute(CONTINUITY_SECURITY)
+            db.execute(RETIREMENT_SCHEMA)
+            db.execute(RETIREMENT_SECURITY)
             db.execute('''CREATE TABLE IF NOT EXISTS application_schema_state (
                 id INTEGER PRIMARY KEY CHECK(id=1),fingerprint TEXT NOT NULL)''')
             db.execute('''INSERT INTO application_schema_state VALUES (1,%s)

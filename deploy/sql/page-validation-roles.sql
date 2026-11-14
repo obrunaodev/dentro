@@ -54,3 +54,11 @@ DO $continuity$ BEGIN
   GRANT UPDATE(state,result,updated_at) ON ingestion_destination_continuity TO dentro_application;
  END IF;
 END $continuity$;
+
+DO $retirement$ BEGIN
+ IF to_regclass('ingestion_retirement_bindings') IS NOT NULL THEN
+  REVOKE INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER ON
+   ingestion_retirement_bindings,ingestion_retirement_members,ingestion_retired_jobs,ingestion_retirement_plans
+   FROM PUBLIC,dentro_application,dentro_page_validator;
+ END IF;
+END $retirement$;

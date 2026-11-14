@@ -1,9 +1,10 @@
 """Retire bounded legacy work with an exact, durable cancellation manifest."""
 import json
+import hashlib
 import time
 
 from .ingestion_routes import RouteChanged, _lock_routes, job_route_ids
-from .ingestion_storage import encode, identifier, transaction
+from .ingestion_storage import identifier, identity, transaction, IngestionContention
 from .repository import Repository
 
 
@@ -22,64 +23,102 @@ def _legacy_job_filter(db, kinds=None):
             tuple(kinds))
 
 
-def retire_jobs(repo, migration_id, reason, batch_size=100):
-    """Journal and cancel one cursor batch after both ownership domains are paused."""
+def retire_jobs(repo, migration_id, reason, batch_size=100, *, registration_id=None, continuity_ids=None):
+    """Retire only a registered selection backed by current paused continuity proofs."""
     identifier(migration_id)
-    if (not isinstance(reason, str) or not reason.strip() or len(reason) > 1000
-            or type(batch_size) is not int or not 1 <= batch_size <= 1000):
+    if registration_id is None:
+        raise ValueError('Retirement requires a registered manifest and P07 continuity IDs; reason-only retirement is disabled')
+    identifier(registration_id)
+    if (not isinstance(reason,str) or not reason.strip() or len(reason)>1000
+            or type(batch_size) is not int or not 1<=batch_size<=1000):
         raise ValueError('Invalid retirement reason or batch size')
-    key, now = 'jobs:' + migration_id, int(time.time())
-    identifier(key)
+    provided={} if continuity_ids is None else continuity_ids
+    if not isinstance(provided,dict) or len(provided)>1000:
+        raise ValueError('Continuity IDs must map selected candidate IDs to owner-registered obligation IDs')
+    provided=dict(provided)
+    for candidate,obligation in provided.items():identifier(candidate);identifier(obligation)
+    from .ingestion_manifest_registry import owner_only
+    from .ingestion_retirement_inputs import retirement_input
+    owner_only(repo)
+    registered,members=retirement_input(repo,registration_id)
+    if not set(provided)<={member['candidate_id'] for member in members}:
+        raise ValueError('Continuity candidate absent from registered selection')
+    sources=_obligation_sources(repo,provided)
+    try:
+        return _retire_transaction(repo,'jobs:'+migration_id,reason,batch_size,registered,members,provided,sources)
+    except Exception as error:
+        # An aborted PostgreSQL transaction must roll back before reporting a safe retry.
+        if getattr(error,'sqlstate',None) in ('55P03','40P01','40001','57014'):
+            raise IngestionContention('Retirement is busy; retry the same bounded batch') from error
+        raise
+
+
+def _obligation_sources(repo,provided):
+    ids=sorted(set(provided.values()))
+    if not ids:return []
+    with repo.connection() as db:
+        rows=db.execute('SELECT id,source_id FROM ingestion_destination_continuity WHERE id IN ('+
+                        ','.join('?' for _ in ids)+')',ids).fetchall()
+    if {row['id'] for row in rows}!=set(ids):raise ValueError('Unknown continuity obligation')
+    return sorted({row['source_id'] for row in rows})
+
+
+def _maintenance_owners(db,sources):
+    _lock_routes(db,[*DOMAINS,*('source:'+source for source in sources)])
+    if hasattr(db,'raw'):
+        key=int.from_bytes(hashlib.sha256(b'proof-gated-retirement').digest()[:8],'big',signed=True)
+        if not db.execute('SELECT pg_try_advisory_xact_lock(?)',(key,)).fetchone()[0]:
+            raise IngestionContention('Another retirement batch is active')
+    routes={}
+    for domain in DOMAINS:
+        row=db.execute('SELECT mode,epoch FROM ingestion_routes WHERE id=?',(domain,)).fetchone()
+        if row is None or row['mode']!='paused':raise RouteChanged('Pause both shared-resources and catalog-publication before retiring jobs')
+        routes[domain]=row['epoch']
+    return routes
+
+
+def _member_proof(db,member,provided,manifest):
+    from .ingestion_continuity import validate_staged_continuity
+    from .ingestion_retirement_selection import SUPPORTED_KINDS
+    if member['kind'] not in SUPPORTED_KINDS:return None,'unsupported_job_kind'
+    if db.execute('SELECT 1 FROM ingestion_retirement_members WHERE representative_id=? LIMIT 1',
+                  (member['candidate_id'],)).fetchone():return None,'reserved_representative'
+    obligation=provided.get(member['candidate_id'])
+    if obligation is None:return None,'continuity_obligation_required'
+    try:
+        proof=validate_staged_continuity(db,obligation)
+    except RouteChanged as error:
+        return None,str(error)
+    if proof['candidate_id']!=member['candidate_id'] or proof['manifest_id']!=manifest:
+        raise ValueError('Continuity obligation belongs to a different selection')
+    if any(proof[key]!=member[key] for key in ('original_identity','representative_id','representative_identity')):
+        raise ValueError('Continuity obligation does not match frozen original identities')
+    return proof,None
+
+
+def _retire_transaction(repo,key,reason,limit,registered,members,provided,sources):
+    from .ingestion_retirement_commit import bind_plan,candidate_batch,cancel_verified,record_outcome,finish_batch
+    identifier(key);now=int(time.time())
     with transaction(repo) as db:
-        _lock_routes(db, DOMAINS)
-        routes = {}
-        for domain in DOMAINS:
-            row = db.execute('SELECT mode,epoch FROM ingestion_routes WHERE id=?', (domain,)).fetchone()
-            if row is None or row['mode'] != 'paused':
-                raise RouteChanged('Pause both shared-resources and catalog-publication before retiring jobs')
-            routes[domain] = row['epoch']
-        # Queue claiming commits independently of route checks. This short maintenance lock
-        # prevents a new lease between the drain check and this batch's journal/cancellation.
-        if hasattr(db, 'raw'):
-            db.execute('LOCK TABLE worker_jobs IN SHARE ROW EXCLUSIVE MODE')
-        predicate, args = _retirement_plan(db, key, routes, reason, now)
-        active = db.execute("SELECT 1 FROM worker_jobs WHERE (" + predicate +
-            ") AND state='running' AND lease_until>? LIMIT 1", (*args, now)).fetchone()
-        if active is not None:
+        if hasattr(db,'raw'):
+            db.execute("SET LOCAL lock_timeout='1000ms'")
+            db.execute("SET LOCAL statement_timeout='15000ms'")
+        routes=_maintenance_owners(db,sources)
+        current=db.execute('SELECT * FROM ingestion_registered_manifests WHERE id=?'+
+            (' FOR SHARE' if hasattr(db,'raw') else ''),(registered['id'],)).fetchone()
+        if current is None or identity(dict(current))!=identity(registered):raise RouteChanged('Registered selection changed')
+        bind_plan(db,key,registered,members,routes,reason,now)
+        batch=candidate_batch(db,key,provided,limit)
+        decisions=[(member,*_member_proof(db,member,provided,registered['id'])) for member in batch]
+        # Proof/workspace/row locks precede the queue lock, as in normal workers.
+        # NOWAIT prevents a lock upgrade cycle with a writer waiting on those proof rows.
+        if hasattr(db,'raw'):db.execute('LOCK TABLE worker_jobs IN SHARE ROW EXCLUSIVE MODE NOWAIT')
+        predicate,args=_legacy_job_filter(db)
+        if db.execute("SELECT 1 FROM worker_jobs WHERE ("+predicate+") AND state='running' AND lease_until>? LIMIT 1",(*args,now)).fetchone():
             raise ValueError('Legacy processing and publication leases must drain before retirement')
-        return _retire_batch(db, key, predicate, args, reason, batch_size, now)
-
-
-def _retirement_plan(db, key, routes, reason, now):
-    db.execute('INSERT INTO ingestion_migrations VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING',
-               (key, '', '{}', now, now))
-    plan = db.execute('SELECT * FROM ingestion_retirement_plans WHERE migration_id=?', (key,)).fetchone()
-    if plan is not None:
-        if json.loads(plan['routes']) != routes or plan['reason'] != reason:
-            raise RouteChanged('Retirement plan ownership or reason changed; use a new migration ID')
-        return _legacy_job_filter(db, json.loads(plan['kinds']))
-    predicate, kinds = _legacy_job_filter(db)
-    db.execute('INSERT INTO ingestion_retirement_plans VALUES (?,?,?,?)',
-               (key, json.dumps(kinds), encode(routes), reason))
-    return predicate, kinds
-
-
-def _retire_batch(db, key, predicate, args, reason, limit, now):
-    suffix = ' FOR UPDATE' if hasattr(db, 'raw') else ''
-    migration = db.execute('SELECT cursor,counts FROM ingestion_migrations WHERE id=?' + suffix, (key,)).fetchone()
-    rows = db.execute('SELECT * FROM worker_jobs WHERE (' + predicate +
-        ") AND state IN ('queued','running','dead') AND id>? ORDER BY id LIMIT ?" + suffix,
-        (*args, migration['cursor'], limit)).fetchall()
-    counts = json.loads(migration['counts'])
-    manifest = [(key, row['id'], encode(dict(row)), reason, now) for row in rows]
-    # Keep the same bounded transaction and locks, while pipelining database writes
-    # instead of waiting for two individual round trips for every legacy queue row.
-    db.executemany('INSERT INTO ingestion_retired_jobs VALUES (?,?,?,?,?)', manifest)
-    db.executemany("""UPDATE worker_jobs SET state='cancelled',lease_token=NULL,lease_until=NULL,
-        last_error=?,updated_at=? WHERE id=?""", [(reason, now, row['id']) for row in rows])
-    for row in rows:
-        counts[row['kind']] = counts.get(row['kind'], 0) + 1
-    cursor = rows[-1]['id'] if rows else migration['cursor']
-    db.execute('UPDATE ingestion_migrations SET cursor=?,counts=?,updated_at=? WHERE id=?',
-               (cursor, encode(counts), now, key))
-    return {'migration_id': key, 'cursor': cursor, 'counts': counts, 'complete': len(rows) < limit}
+        for member,proof,why in decisions:
+            if proof is None:
+                record_outcome(db,key,member,'deferred',{'reason':why},now)
+            else:
+                cancel_verified(db,key,member,{**proof,'paused_routes':routes,'manifest_digest':registered['digest']},reason,now)
+        return finish_batch(db,key,now,[member['candidate_id'] for member in batch])

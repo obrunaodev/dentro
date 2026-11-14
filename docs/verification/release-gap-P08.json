@@ -1,0 +1,65 @@
+{
+  "phase": "P08",
+  "status": "implemented-and-locally-verified",
+  "baseline": "09a50f9",
+  "deployed": false,
+  "live_services_changed": false,
+  "p09_started": false,
+  "schema_version": 60,
+  "started_brt": "2026-11-14 08:43:46 -03:00",
+  "verification_completed_brt": "2026-11-14 09:06:09 -03:00",
+  "passed": 184,
+  "failed": 0,
+  "skipped": 0,
+  "backend_discovery": 4424,
+  "import_failures": 0,
+  "full_suite_executed": false,
+  "results": [
+    {
+      "log": "acceptance.log",
+      "summary": [
+        "Ran 55 tests in 32.368s",
+        "OK"
+      ]
+    },
+    {
+      "log": "continuity-manifest.log",
+      "summary": [
+        "Ran 47 tests in 57.046s",
+        "OK"
+      ]
+    },
+    {
+      "log": "selection-runtime.log",
+      "summary": [
+        "Ran 46 tests in 30.776s",
+        "OK"
+      ]
+    },
+    {
+      "log": "publication.log",
+      "summary": [
+        "Ran 36 tests in 86.715s",
+        "OK"
+      ]
+    }
+  ],
+  "tested_files": {
+    "backend/app/ingestion_continuity.py": "0c268073ffe37e8bc141e59b88fab9541fd3cddc2bc346374701eb29068ccb06",
+    "backend/app/ingestion_retirement.py": "891c32e7ec111ad1bb0bee0033edbf68d5f65f28a59fbd15bc5b4381684864f7",
+    "backend/app/ingestion_retirement_commit.py": "dd53d0f555f5faf81fb44e5c3307bb121bfd64b44628c2bbfc04b9aeb834530f",
+    "backend/app/ingestion_retirement_inputs.py": "04d746a54229e96e73b61ce582e34158b42218c60ebd1d584f9732ac3a7eb964",
+    "backend/app/ingestion_retirement_schema.py": "4edc4bd5bbf2b4ec1e8007cc37eb542e32b2ad7790ca81278a54e59e463c5265",
+    "backend/app/ingestion_retirement_selection.py": "f8dc7b263f8c4958f015ec9cc6ad393591f4d51112907ad7da801346beb57cc6",
+    "backend/app/legacy_sqlite.py": "d1ad5ba0088cc62b8733a127013d135ddab2264fb241bd34a03ce1741a22dd09",
+    "backend/app/postgres.py": "e877e36b2ed706f16f76c28ae3ad98ffe1540b7a9e964c3f62d674b152c4665e",
+    "backend/tests/test_ingestion_migrate.py": "3f54cbc7b23bb56f6afee3ba7b611ee82bf6d1743c96c9b4cde62e9b5770dac2",
+    "backend/tests/test_proof_retirement.py": "74675cef788d4d5eb0af7aa8156c44faf345bab15adee1b2d86a5c209cad7157",
+    "backend/tests/test_retirement_selection.py": "20f7f6e886acc04d61e0f84139a6e891981a5885d2f4386cd191d663b0e6f240",
+    "deploy/sql/page-validation-roles.sql": "99ceed0ba272b6416ebc261663e139db02447a36dd80c2621c0d59b5ad33021a",
+    "docs/verification/release-gap-P08-checkpoint.md": "e47a2eb1dbd52b03e9cd3f443a6a3538cefb36ea8b6344e087baba4f996fc54e"
+  },
+  "evidence_root": "/Users/bruno/.local/state/dentro/p08-completion-20261114",
+  "previous_checkpoint": "docs/verification/release-gap-P08-checkpoint.md",
+  "scope": "proof-gated cancellation transaction and journal; no production retirement or rollout"
+}

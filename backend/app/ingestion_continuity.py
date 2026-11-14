@@ -133,8 +133,14 @@ def validate_staged_continuity(db,obligation_id):
             or job['attempts']<body['queue_attempts']):raise RouteChanged('Staged continuity no longer matches')
     raw=db.execute('SELECT raw_revision FROM ingestion_resource_state WHERE resource_key=?',(proof['resource_key'],)).fetchone()[0]
     if raw!=body['resource_raw_revision']:raise RouteChanged('Continuity raw revision changed')
-    db.execute('SELECT id FROM ingestion_destination_continuity WHERE id=?'+(' FOR SHARE' if hasattr(db,'raw') else ''),(obligation_id,)).fetchone()
-    return {'obligation_id':obligation_id,'destination':proof,'retirement_authorized':False}
+    locked=db.execute('SELECT * FROM ingestion_destination_continuity WHERE id=?'+(' FOR SHARE' if hasattr(db,'raw') else ''),(obligation_id,)).fetchone()
+    if locked is None or locked['state']=='blocked' or any(locked[key]!=row[key] for key in ('payload','selection_id','source_id','association_id')):
+        raise RouteChanged('Staged continuity changed during validation')
+    return {'obligation_id':obligation_id,'selection_id':body['selection_id'],
+            'candidate_id':prior['candidate_id'],'manifest_id':prior['manifest_id'],
+            'original_identity':prior['original_identity'],'representative_id':prior['representative_id'],
+            'representative_identity':prior['representative_identity'],
+            'destination':proof,'retirement_authorized':False}
 
 
 def _activation_input(db,body,prior):

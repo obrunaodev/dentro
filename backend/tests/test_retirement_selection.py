@@ -34,8 +34,10 @@ class RetirementSelectionTest(unittest.TestCase):
                 db.execute("UPDATE worker_jobs SET kind=? WHERE id IN ('legacy-candidate','legacy-kept')",(kind,))
         self.folder=tempfile.TemporaryDirectory();self.addCleanup(self.folder.cleanup)
         self.path=Path(self.folder.name)/'manifest.sqlite'
-        self.frozen=FrozenPostgreSQLFixture(self.repo)
-        self.addCleanup(self.frozen.close)
+        self.frozen=self.repo
+        if hasattr(self.repo,'database_url'):
+            self.frozen=FrozenPostgreSQLFixture(self.repo)
+            self.addCleanup(self.frozen.close)
         create_manifest(self.frozen,self.path,'frozen',100)
         for _ in range(20):
             if capture_batch(self.frozen,self.path,'frozen',2)['complete']:break
