@@ -1,0 +1,93 @@
+{
+  "task": "scheduler setup errors after P07",
+  "baseline": "143bf37",
+  "status": "implemented_and_tested_locally",
+  "started_at": "2026-11-14T01:26:40Z",
+  "deadline": "2026-11-14T02:11:40Z",
+  "completed_at": "2026-11-14T01:46:34.335791+00:00",
+  "root_cause": "SchedulerTest resolved gazette targets before importing the database-owned research registry.",
+  "baseline_errors": {
+    "count": 17,
+    "case_names": [
+      "test_backfill_partitions_five_years_without_gaps_or_overlapping_daily_window",
+      "test_backfill_restart_keeps_window_and_document_offset_and_failure_does_not_advance",
+      "test_completed_metadata_listing_stays_daily_while_documents_are_pending",
+      "test_completed_shorter_history_resumes_only_the_added_older_range",
+      "test_completed_sources_wait_daily_and_incomplete_sweeps_resume_in_one_minute",
+      "test_document_backoff_wakes_a_completed_source_when_retry_is_due",
+      "test_expanded_window_preserves_current_historical_cursor_and_completed_windows",
+      "test_future_orphan_backoff_does_not_trigger_a_one_minute_retry_loop",
+      "test_historical_collection_pauses_without_subscribers_and_resumes_only_requested_work",
+      "test_historical_inventory_survives_restart_and_processes_non_it_documents",
+      "test_history_sweeps_resume_each_focus_after_restart_and_stop_when_complete",
+      "test_legacy_completed_windows_are_reenumerated_without_deleting_evidence",
+      "test_legacy_partial_listing_without_progress_metadata_is_resumed",
+      "test_only_pending_source_runs_again_and_receives_durable_state",
+      "test_parent_removed_from_listing_resumes_from_original_metadata_after_restart",
+      "test_pending_linked_work_prevents_false_completion_at_the_end_of_a_listing",
+      "test_slow_source_does_not_block_other_worker_slots"
+    ],
+    "error": "RegistryNotInitialized: Reference registry has not been imported"
+  },
+  "focused_tests": {
+    "total": 20,
+    "passed": 20,
+    "duration_seconds": 8.171,
+    "new_regressions": 3
+  },
+  "integration_tests": {
+    "total": 210,
+    "passed": 193,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 17,
+    "duration_seconds": 319.933,
+    "stdout": "Ran 210 tests in 319.933s\n\nOK (skipped=17)",
+    "modules": [
+      "test_ingestion_contracts",
+      "test_ingestion_downloads",
+      "test_ingestion_phase_two_recovery",
+      "test_scheduler",
+      "test_document_references",
+      "test_page_validation_jobs"
+    ],
+    "original_17_cases_passed": true,
+    "all_20_scheduler_cases_passed": true,
+    "source_unchanged_during_run": true,
+    "client_exit_code": 0
+  },
+  "unresolved_separate_issue": {
+    "name": "Legacy synchronous SQLite exporter nested-reader lock cycle",
+    "reproduced": true,
+    "fixed": false,
+    "diagnostic_log": "legacy-export-repro.log",
+    "journal_mode": "delete",
+    "configured_deployment_mode": "DENTRO_INCREMENTAL_CATALOG=1"
+  },
+  "preservation": {
+    "application_code_changed": false,
+    "schema_changed": false,
+    "deployed": false,
+    "other_drafts_edited": false,
+    "running_application_services_changed": false,
+    "live_data_changed": false,
+    "gpu_used": false,
+    "dependencies_added": false,
+    "task_database_stopped": true,
+    "p08_started": false
+  },
+  "source_sha256": {
+    "backend/tests/test_scheduler.py": "fe4086a5b6352a6bf25778ac051b9e0906c2678a2cb7861134a330e8c7bdf647"
+  },
+  "evidence_root": "/Users/bruno/.local/state/dentro/scheduler-setup-20261114",
+  "report_sha256": "d01af7b2987e0193c917cfd8f979b887e50e55a807f1b28baac2dc18ab876843",
+  "log_sha256": {
+    "baseline.log": "85ba13d9ab8ee6e7fe141df1982db14f357e8cf0bf42328f36e534137dddf993",
+    "integration.log": "20d5eab397d8ef519ad567c7b0e2b1c94934717ebc9e9581f91f7ae02ad5d36c",
+    "legacy-export-repro.log": "8662c7a7e9c4fb379c75f8ccf186ff274a5131f37a22cf7e9fb5a9f4cd423bd5",
+    "regression-tests.log": "f508ea1a4da73dc41ddee8744d5c87a9544ddbaed26c34859982ec081134a776",
+    "scheduler-complete.log": "5a5d9b40429c1119fb7b059a64da72f14cccd46e9e4880be605bbf780591d147",
+    "scheduler-fixed.log": "8a228df687b5b6868865186290ac23953f2cd59c195e9bd355a517eeaf8774d1",
+    "seeded-tests.log": "057963af5a26561507cb73e30da497d2af73ec8c3a08e91064e6620738d7d0ee"
+  }
+}

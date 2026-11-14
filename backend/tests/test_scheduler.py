@@ -13,6 +13,7 @@ from app.domain import Opportunity
 from app.history_context import history_research
 from app.scheduler import (CollectionWorker, initial_backfill, next_check_at, run_backfill_once,
                            run_due, run_history_due, _run_source, _backfill_due)
+from platform_fixtures import seed_registry
 
 
 class SchedulerTest(unittest.TestCase):
@@ -28,6 +29,7 @@ class SchedulerTest(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.repo = LocalRepository(str(Path(self.directory.name) / 'test.sqlite'))
+        seed_registry(self.repo,self.directory.name)
         user = self.repo.create_user('reader', 'test')
         self.reader = user
         self.repo.set_region_preferences(user, {'scopes': ['federal', 'state', 'municipal'],
@@ -66,6 +68,48 @@ class SchedulerTest(unittest.TestCase):
             'state', 'published', 'confirmed_it', 'MG', 'clt', 'concurso', 'https://publisher.example.org/' + identity,
             details={'geography': {'jurisdiction': 'state', 'state': 'MG', 'municipality_id': None}, 'branch': 'judiciary'}))
         return next(item for item in self.repo.public_records() if item['id'] == identity)
+
+    def test_seeded_scheduler_uses_database_policy_after_restart(self):
+        for source in self.source_ids:
+            self.repo.record_source_run(source,self.result(source,sweep_complete=True))
+        original_checkpoint=self.repo.source_checkpoint(self.primary)
+        original_preferences=self.repo.get_region_preferences(self.reader)
+        original_targets={item['label']:item for item in configured_targets(self.repo)}
+        with self.repo.connection() as db:
+            row=db.execute("SELECT payload FROM reference_datasets WHERE name='it_research.json'").fetchone()
+            policy=json.loads(row['payload'])
+            policy['gazette_queries'].append('ato de provimento efetivo')
+            db.execute("UPDATE reference_datasets SET payload=? WHERE name='it_research.json'",(json.dumps(policy),))
+        calls=[]
+
+        def collector(source,**arguments):
+            calls.append(source)
+            return self.result(source,sweep_complete=True)
+
+        with patch('reference_data._read_file',side_effect=AssertionError('Runtime read a seed file')):
+            restarted=LocalRepository(self.repo.path)
+            targets=configured_targets(restarted)
+            run_due(restarted,self.snapshot,collector,datetime(2026,10,31,12,1,tzinfo=timezone.utc))
+        gazettes=[item for item in targets if item['role']=='gazette']
+        self.assertEqual(set(calls),{item['id'] for item in gazettes})
+        self.assertEqual(len(gazettes),3)
+        for item in gazettes:
+            self.assertCountEqual(item['research_context']['search_terms'],policy['gazette_queries'])
+            self.assertNotEqual(item['id'],original_targets[item['label']]['id'])
+        self.assertEqual(restarted.get_region_preferences(self.reader),original_preferences)
+        self.assertEqual(restarted.source_checkpoint(self.primary),original_checkpoint)
+        self.assertEqual({item['id'] for item in targets if item['role']!='gazette'},
+                         {item['id'] for item in original_targets.values() if item['role']!='gazette'})
+
+    def test_new_database_still_requires_explicit_registry_import(self):
+        from app.source_registry import RegistryNotInitialized
+        empty=LocalRepository(str(Path(self.directory.name)/'unseeded.sqlite'))
+        owner=empty.create_user('unseeded-reader','test')
+        empty.set_region_preferences(owner,self.repo.get_region_preferences(self.reader))
+        empty.set_collection_sources(owner,self.repo.get_collection_sources(self.reader))
+        with self.assertRaises(RegistryNotInitialized):configured_targets(empty)
+        seed_registry(empty,self.directory.name)
+        self.assertEqual(len(configured_targets(empty)),len(self.source_ids))
 
     def test_completed_sources_wait_daily_and_incomplete_sweeps_resume_in_one_minute(self):
         completed = self.result(self.primary)
@@ -368,6 +412,8 @@ class SchedulerTest(unittest.TestCase):
         self.assertEqual(state['collector_cursor'], initial_state['collector_cursor'])
         self.assertEqual(restarted.source_checkpoint('backfill:' + self.state_source)['offset'], 10)
 
+    # Deployment profiles queue publication while independent source writes continue.
+    @patch.dict('os.environ',{'DENTRO_INCREMENTAL_CATALOG':'1'})
     def test_slow_source_does_not_block_other_worker_slots(self):
         released, started = Event(), Event()
         calls = []
@@ -394,6 +440,30 @@ class SchedulerTest(unittest.TestCase):
         self.assertIn(self.secondary, calls)
         self.assertIn(self.primary, worker.running)
         released.set()
+
+    @patch.dict('os.environ',{'DENTRO_INCREMENTAL_CATALOG':'1'})
+    def test_collection_harvest_queues_publication_independently(self):
+        from concurrent.futures import Future
+        self.history_contest('pending-projection')
+        result=_run_source(self.repo,self.primary,lambda source,**_:self.result(source,sweep_complete=True))
+        completed=Future();completed.set_result(result)
+        worker=CollectionWorker(self.repo,self.snapshot,workers=1)
+        self.addCleanup(worker.close)
+        worker.running[self.primary]=completed
+        self.assertEqual(worker._harvest(),[result])
+        with self.repo.connection() as db:
+            jobs=[dict(row) for row in db.execute("SELECT kind,state FROM worker_jobs WHERE kind IN ('catalog_project','catalog_publish')")]
+        self.assertEqual(jobs.count({'kind':'catalog_project','state':'queued'}),1)
+        self.assertNotIn({'kind':'catalog_publish','state':'queued'},jobs)
+        from app.catalog_projection import project_catalog
+        from app.job_queue import JobQueue
+        queue=JobQueue(self.repo);projection=queue.claim(['catalog_project'])
+        project_catalog(self.repo,projection);queue.finish(projection)
+        prepared=Future();prepared.set_result(result);worker.running[self.primary]=prepared
+        self.assertEqual(worker._harvest(),[result])
+        with self.repo.connection() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM worker_jobs WHERE kind='catalog_publish' AND state='queued'").fetchone()[0],1)
+        self.assertFalse(Path(self.snapshot).exists())
 
 
 if __name__ == '__main__':
