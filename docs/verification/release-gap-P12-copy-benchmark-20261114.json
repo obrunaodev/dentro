@@ -1,0 +1,889 @@
+{
+  "sample.json": {
+    "rows": 8056,
+    "bytes": 537899792,
+    "sha256": "834d2036513e1f539c75d7645e1af24bd2a5c94c13a1d50eaa70239b863a5f98",
+    "median_row_bytes": 1698,
+    "p95_row_bytes": 419520,
+    "max_row_bytes": 8592574,
+    "recovered_from_completed_prefix": true,
+    "extract_seconds": null,
+    "full_archive_decode": false
+  },
+  "sample-canonical.json": {
+    "rows": 8056,
+    "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+    "raw_sha256": "834d2036513e1f539c75d7645e1af24bd2a5c94c13a1d50eaa70239b863a5f98"
+  },
+  "bench-results.json": [
+    {
+      "case": "baseline",
+      "repeat": 1,
+      "table": "baseline_1",
+      "seconds": 21.92576223099968,
+      "server_cpu_seconds": 10.52,
+      "client_cpu_seconds": 8.059599655,
+      "wal_bytes": 202635504,
+      "relation_bytes": 198533120,
+      "rows": 8056,
+      "copy_roundtrip_sha256": "834d2036513e1f539c75d7645e1af24bd2a5c94c13a1d50eaa70239b863a5f98",
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "pglz",
+          2918
+        ]
+      ],
+      "settings": {
+        "toast": "pglz",
+        "wal": "pglz"
+      },
+      "mib_per_second": 23.39627744869854
+    }
+  ],
+  "bench-results-v2.json": [
+    {
+      "case": "baseline",
+      "repeat": 1,
+      "table": "v2_baseline_1",
+      "seconds": 10.547382749999088,
+      "server_cpu_seconds": 10.54,
+      "client_cpu_seconds": 8.387685566,
+      "wal_bytes": 202818576,
+      "relation_bytes": 198533120,
+      "rows": 8056,
+      "canonical_roundtrip_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "pglz",
+          2918
+        ]
+      ],
+      "settings": {
+        "toast": "pglz",
+        "wal": "pglz"
+      },
+      "mib_per_second": 48.63587760012866
+    },
+    {
+      "case": "toast_lz4",
+      "repeat": 1,
+      "table": "v2_toast_lz4_1",
+      "seconds": 3.280463621000308,
+      "server_cpu_seconds": 3.16,
+      "client_cpu_seconds": 3.0638857920000007,
+      "wal_bytes": 196520296,
+      "relation_bytes": 192643072,
+      "rows": 8056,
+      "canonical_roundtrip_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ],
+      "settings": {
+        "toast": "lz4",
+        "wal": "pglz"
+      },
+      "mib_per_second": 156.374609109136
+    },
+    {
+      "case": "both_lz4",
+      "repeat": 1,
+      "table": "v2_both_lz4_1",
+      "seconds": 8.120964546000323,
+      "server_cpu_seconds": 3.44,
+      "client_cpu_seconds": 4.0146954579999985,
+      "wal_bytes": 196520720,
+      "relation_bytes": 192643072,
+      "rows": 8056,
+      "canonical_roundtrip_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ],
+      "settings": {
+        "toast": "lz4",
+        "wal": "lz4"
+      },
+      "mib_per_second": 63.16752320798073
+    },
+    {
+      "case": "both_lz4",
+      "repeat": 2,
+      "table": "v2_both_lz4_2",
+      "seconds": 3.503472889000477,
+      "server_cpu_seconds": 3.36,
+      "client_cpu_seconds": 3.320070164999997,
+      "wal_bytes": 196519648,
+      "relation_bytes": 192643072,
+      "rows": 8056,
+      "canonical_roundtrip_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ],
+      "settings": {
+        "toast": "lz4",
+        "wal": "lz4"
+      },
+      "mib_per_second": 146.42077523740022
+    },
+    {
+      "case": "baseline",
+      "repeat": 2,
+      "table": "v2_baseline_2",
+      "seconds": 15.038202622999961,
+      "server_cpu_seconds": 11.19,
+      "client_cpu_seconds": 7.2205425430000005,
+      "wal_bytes": 202635312,
+      "relation_bytes": 198533120,
+      "rows": 8056,
+      "canonical_roundtrip_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "pglz",
+          2918
+        ]
+      ],
+      "settings": {
+        "toast": "pglz",
+        "wal": "pglz"
+      },
+      "mib_per_second": 34.11187023415234
+    },
+    {
+      "case": "toast_lz4",
+      "repeat": 2,
+      "table": "v2_toast_lz4_2",
+      "seconds": 5.455832945001021,
+      "server_cpu_seconds": 3.37,
+      "client_cpu_seconds": 3.1367677200000017,
+      "wal_bytes": 196520048,
+      "relation_bytes": 192643072,
+      "rows": 8056,
+      "canonical_roundtrip_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ],
+      "settings": {
+        "toast": "lz4",
+        "wal": "pglz"
+      },
+      "mib_per_second": 94.0243628428341
+    },
+    {
+      "case": "toast_lz4",
+      "repeat": 3,
+      "table": "v2_toast_lz4_3",
+      "seconds": 3.3429031660016335,
+      "server_cpu_seconds": 3.25,
+      "client_cpu_seconds": 3.091313405000001,
+      "wal_bytes": 196520344,
+      "relation_bytes": 192643072,
+      "rows": 8056,
+      "canonical_roundtrip_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ],
+      "settings": {
+        "toast": "lz4",
+        "wal": "pglz"
+      },
+      "mib_per_second": 153.45380675331634
+    },
+    {
+      "case": "both_lz4",
+      "repeat": 3,
+      "table": "v2_both_lz4_3",
+      "seconds": 11.96444677100044,
+      "server_cpu_seconds": 3.25,
+      "client_cpu_seconds": 3.868509384999996,
+      "wal_bytes": 196522424,
+      "relation_bytes": 192643072,
+      "rows": 8056,
+      "canonical_roundtrip_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ],
+      "settings": {
+        "toast": "lz4",
+        "wal": "lz4"
+      },
+      "mib_per_second": 42.87546480410893
+    },
+    {
+      "case": "baseline",
+      "repeat": 3,
+      "table": "v2_baseline_3",
+      "seconds": 17.242123499001536,
+      "server_cpu_seconds": 9.47,
+      "client_cpu_seconds": 6.987767090999995,
+      "wal_bytes": 202633424,
+      "relation_bytes": 198533120,
+      "rows": 8056,
+      "canonical_roundtrip_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "pglz",
+          2918
+        ]
+      ],
+      "settings": {
+        "toast": "pglz",
+        "wal": "pglz"
+      },
+      "mib_per_second": 29.751626385251793
+    }
+  ],
+  "bench-settings-v2.json": {
+    "identity": [
+      "copy_bench",
+      7708128890446782506
+    ],
+    "settings": {
+      "default_toast_compression": "pglz",
+      "fsync": "on",
+      "full_page_writes": "on",
+      "max_parallel_maintenance_workers": "1",
+      "max_wal_size": "2048",
+      "shared_buffers": "65536",
+      "synchronous_commit": "on",
+      "wal_compression": "pglz",
+      "wal_level": "replica"
+    }
+  },
+  "initial-logical-comparison.json": {
+    "missing_rows": 0,
+    "different_values": 0,
+    "original_failure_was_order_sensitive": true
+  },
+  "native-results.json": [
+    {
+      "case": "baseline",
+      "repeat": 1,
+      "seconds": 13.829456964000201,
+      "PGOPTIONS": "-c default_toast_compression=pglz -c wal_compression=pglz",
+      "verified": true,
+      "database": "native_baseline_1",
+      "rows": 8056,
+      "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "relation_bytes": 198533120,
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "pglz",
+          2918
+        ]
+      ]
+    },
+    {
+      "case": "fast",
+      "repeat": 1,
+      "seconds": 13.735916441000882,
+      "PGOPTIONS": "-c default_toast_compression=lz4 -c wal_compression=pglz",
+      "verified": true,
+      "database": "native_fast_1",
+      "rows": 8056,
+      "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "relation_bytes": 192643072,
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ]
+    },
+    {
+      "case": "fast",
+      "repeat": 2,
+      "seconds": 18.549571978999666,
+      "PGOPTIONS": "-c default_toast_compression=lz4 -c wal_compression=pglz",
+      "verified": true,
+      "database": "native_fast_2",
+      "rows": 8056,
+      "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "relation_bytes": 192643072,
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ]
+    },
+    {
+      "case": "baseline",
+      "repeat": 2,
+      "seconds": 20.389462540999375,
+      "PGOPTIONS": "-c default_toast_compression=pglz -c wal_compression=pglz",
+      "verified": true,
+      "database": "native_baseline_2",
+      "rows": 8056,
+      "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "relation_bytes": 198533120,
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "pglz",
+          2918
+        ]
+      ]
+    },
+    {
+      "case": "baseline",
+      "repeat": 3,
+      "seconds": 16.971964491000108,
+      "PGOPTIONS": "-c default_toast_compression=pglz -c wal_compression=pglz",
+      "verified": true,
+      "database": "native_baseline_3",
+      "rows": 8056,
+      "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "relation_bytes": 198533120,
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "pglz",
+          2918
+        ]
+      ]
+    },
+    {
+      "case": "fast",
+      "repeat": 3,
+      "seconds": 7.2248016399989865,
+      "PGOPTIONS": "-c default_toast_compression=lz4 -c wal_compression=pglz",
+      "verified": true,
+      "database": "native_fast_3",
+      "rows": 8056,
+      "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "relation_bytes": 192643072,
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ]
+    }
+  ],
+  "pipeline-results.json": [
+    {
+      "method": "pipeline",
+      "repeat": 1,
+      "seconds": 8.709010423001018,
+      "exit_code": 0,
+      "verified": true,
+      "database": "pipeline_fast_1",
+      "rows": 8056,
+      "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "relation_bytes": 192643072,
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ]
+    },
+    {
+      "method": "native",
+      "repeat": 1,
+      "seconds": 3.5594119500001398,
+      "exit_code": 0,
+      "verified": true,
+      "database": "pipeline_native_1",
+      "rows": 8056,
+      "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "relation_bytes": 192643072,
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ]
+    },
+    {
+      "method": "native",
+      "repeat": 2,
+      "seconds": 7.046017312999538,
+      "exit_code": 0,
+      "verified": true,
+      "database": "pipeline_native_2",
+      "rows": 8056,
+      "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "relation_bytes": 192643072,
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ]
+    },
+    {
+      "method": "pipeline",
+      "repeat": 2,
+      "seconds": 4.209925192999435,
+      "exit_code": 0,
+      "verified": true,
+      "database": "pipeline_fast_2",
+      "rows": 8056,
+      "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "relation_bytes": 192643072,
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ]
+    },
+    {
+      "method": "pipeline",
+      "repeat": 3,
+      "seconds": 5.40698681899994,
+      "exit_code": 0,
+      "verified": true,
+      "database": "pipeline_fast_3",
+      "rows": 8056,
+      "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "relation_bytes": 192643072,
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ]
+    },
+    {
+      "method": "native",
+      "repeat": 3,
+      "seconds": 23.768293709999853,
+      "exit_code": 0,
+      "verified": true,
+      "database": "pipeline_native_3",
+      "rows": 8056,
+      "canonical_sha256": "7dc75afcea0ef5b29a7d46972228188d48b1dbea47d51ca61837316703d6fdef",
+      "relation_bytes": 192643072,
+      "compression": [
+        [
+          null,
+          5138
+        ],
+        [
+          "lz4",
+          2918
+        ]
+      ]
+    }
+  ],
+  "checkpoint.json": {
+    "complete": true,
+    "started_epoch": 1794688799.0192761,
+    "deadline_epoch": 1794690582.0,
+    "recovery_checkpoint_sha256": "18c4df8e700c9074776a7c309f40661f5e6f68daf4f278557e815d777d040444",
+    "sample": {
+      "rows": 8056,
+      "bytes": 537899792,
+      "sha256": "834d2036513e1f539c75d7645e1af24bd2a5c94c13a1d50eaa70239b863a5f98",
+      "median_row_bytes": 1698,
+      "p95_row_bytes": 419520,
+      "max_row_bytes": 8592574,
+      "recovered_from_completed_prefix": true,
+      "extract_seconds": null,
+      "full_archive_decode": false
+    },
+    "prior_attempt_checkpoint": "checkpoint-attempt3.json",
+    "benchmark_exit": 0,
+    "external_changes": [
+      {
+        "name": "/dentro-database-backup-1",
+        "before": {
+          "status": "running",
+          "pid": 1712276,
+          "restarts": 16,
+          "config_sha256": "d64c0e2b993ee2e92847329f6f90b1359c1e923e84b5128f9ee8077073a96dd9"
+        },
+        "after": {
+          "status": "running",
+          "pid": 2082352,
+          "restarts": 17,
+          "config_sha256": "d64c0e2b993ee2e92847329f6f90b1359c1e923e84b5128f9ee8077073a96dd9"
+        }
+      }
+    ],
+    "recovery_preserved": {
+      "checkpoint_sha256_unchanged": true,
+      "stopped": true,
+      "tables": 132,
+      "postdata": 179
+    },
+    "benchmark_database_final": {
+      "status": "exited",
+      "exit_code": 0
+    },
+    "finished_epoch": 1794689367.035307,
+    "native_complete": true,
+    "sample_archive": {
+      "bytes": 115458860,
+      "sha256": "f5ac4aaf21a56472f8a318f7835cc88644feae5dd5032921f0b04b38a2fa0b28",
+      "dump_seconds": 28.421734546000152,
+      "decode_seconds": 1.7806351050003286,
+      "gzip_level": 6
+    },
+    "pipeline_complete": true,
+    "pipeline_rollback": {
+      "failed_after_copy_before_commit": true,
+      "exit_code": 7,
+      "committed_rows": 0,
+      "seconds": 21.033782753000196
+    }
+  },
+  "full-decode.json": {
+    "complete": true,
+    "exit_code": 0,
+    "seconds": 600.6622514259998,
+    "stdout": "4315000 100213106653",
+    "stderr": "",
+    "limit_seconds": 600,
+    "before_metrics": {
+      "cpu": "some avg10=10.64 avg60=10.06 avg300=9.52 total=372523760\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+      "io": "some avg10=8.81 avg60=5.04 avg300=7.75 total=958246893\nfull avg10=5.58 avg60=3.10 avg300=4.78 total=720337958\n",
+      "memory": "some avg10=0.00 avg60=0.00 avg300=0.00 total=7920886\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=7383221\n",
+      "loadavg": "9.92 10.79 11.20 8/1680 2256730\n",
+      "diskstats": "   7       0 loop0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       1 loop1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       2 loop2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       3 loop3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       4 loop4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       5 loop5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       6 loop6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       7 loop7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n 259       0 nvme0n1 17555586 2632019 1929762557 17058065 6009372 581277 1100866516 438121064 0 4636997 456762643 0 0 0 0 264969 1583512\n 259       1 nvme0n1p1 17555175 2632019 1929741987 17058047 6009363 581277 1100866508 438121063 0 6119791 455179111 0 0 0 0 0 0\n 259       2 nvme0n1p2 297 0 15706 11 9 0 8 1 0 8 12 0 0 0 0 0 0\n 252       0 dm-0 201 0 8836 7 9 0 8 2 0 7 9 0 0 0 0 0 0\n 251       0 zram0 54 0 2360 1 22 0 176 1 0 2 2 0 0 0 0 0 0\n",
+      "/sys/devices/system/cpu/intel_pstate/no_turbo": "0",
+      "/sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw": "4095000000",
+      "/sys/class/powercap/intel-rapl:0/constraint_1_power_limit_uw": "4095000000"
+    },
+    "after_metrics": {
+      "cpu": "some avg10=8.96 avg60=9.25 avg300=9.68 total=435851382\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
+      "io": "some avg10=0.31 avg60=2.21 avg300=4.30 total=986454210\nfull avg10=0.00 avg60=1.29 avg300=2.59 total=737932854\n",
+      "memory": "some avg10=0.00 avg60=0.00 avg300=0.00 total=8104165\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=7553502\n",
+      "loadavg": "11.09 11.19 11.19 11/1696 2394148\n",
+      "diskstats": "   7       0 loop0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       1 loop1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       2 loop2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       3 loop3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       4 loop4 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       5 loop5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       6 loop6 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n   7       7 loop7 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n 259       0 nvme0n1 17953680 2633708 1978626517 17636203 6255109 598092 1150233956 467066886 0 4827772 486340762 0 0 0 0 274023 1637671\n 259       1 nvme0n1p1 17953269 2633708 1978605947 17636185 6255100 598092 1150233948 467066885 0 6377709 484703070 0 0 0 0 0 0\n 259       2 nvme0n1p2 297 0 15706 11 9 0 8 1 0 8 12 0 0 0 0 0 0\n 252       0 dm-0 201 0 8836 7 9 0 8 2 0 7 9 0 0 0 0 0 0\n 251       0 zram0 54 0 2360 1 22 0 176 1 0 2 2 0 0 0 0 0 0\n",
+      "/sys/devices/system/cpu/intel_pstate/no_turbo": "1",
+      "/sys/class/powercap/intel-rapl:0/constraint_0_power_limit_uw": "4095000000",
+      "/sys/class/powercap/intel-rapl:0/constraint_1_power_limit_uw": "4095000000"
+    },
+    "copy_to_database": false,
+    "source_read_only": true,
+    "recovery_checkpoint_unchanged": true,
+    "sql_stream_lines": 4315000,
+    "sql_stream_bytes": 100213106653,
+    "mib_per_second": 159.10882655828172
+  },
+  "decode-resource-change.json": {
+    "epoch": 1794689782.1179054,
+    "container": "dentro-p12-copy-bench-20261114-decode",
+    "before_nano_cpus": 1000000000,
+    "after_nano_cpus": 2000000000,
+    "reason": "Separate decoder and byte-counter CPU use; full-volume audit only; comparison COPY benchmark caps unchanged."
+  },
+  "checkpoint-attempt1.json": {
+    "complete": false,
+    "started_epoch": 1794688401.7298849,
+    "deadline_epoch": 1794690582.0,
+    "recovery_checkpoint_sha256": "18c4df8e700c9074776a7c309f40661f5e6f68daf4f278557e815d777d040444",
+    "failure": {
+      "type": "TimeoutExpired",
+      "message": "Command '['docker', 'stop', '--time', '10', 'dentro-p12-copy-bench-20261114-extract']' timed out after 20 seconds"
+    }
+  },
+  "checkpoint-attempt2.json": {
+    "complete": false,
+    "started_epoch": 1794688558.4349773,
+    "deadline_epoch": 1794690582.0,
+    "recovery_checkpoint_sha256": "18c4df8e700c9074776a7c309f40661f5e6f68daf4f278557e815d777d040444",
+    "sample": {
+      "rows": 8056,
+      "bytes": 537899792,
+      "sha256": "834d2036513e1f539c75d7645e1af24bd2a5c94c13a1d50eaa70239b863a5f98",
+      "median_row_bytes": 1698,
+      "p95_row_bytes": 419520,
+      "max_row_bytes": 8592574,
+      "recovered_from_completed_prefix": true,
+      "extract_seconds": null,
+      "full_archive_decode": false
+    },
+    "prior_attempt_checkpoint": "checkpoint-attempt1.json",
+    "failure": {
+      "type": "RuntimeError",
+      "message": "docker exit 125: docker: Error response from daemon: invalid mount config for type \"bind\": bind source path does not exist: /home/iaia/dentro-validation/p12-copy-benchmark-20261114T202942Z/pgdata.\nSee 'docker run --help'.\n"
+    },
+    "external_changes": [],
+    "recovery_preserved": {
+      "checkpoint_sha256_unchanged": true,
+      "stopped": true,
+      "tables": 132,
+      "postdata": 179
+    },
+    "finished_epoch": 1794688559.7355728
+  },
+  "checkpoint-attempt3.json": {
+    "complete": false,
+    "started_epoch": 1794688605.0375302,
+    "deadline_epoch": 1794690582.0,
+    "recovery_checkpoint_sha256": "18c4df8e700c9074776a7c309f40661f5e6f68daf4f278557e815d777d040444",
+    "sample": {
+      "rows": 8056,
+      "bytes": 537899792,
+      "sha256": "834d2036513e1f539c75d7645e1af24bd2a5c94c13a1d50eaa70239b863a5f98",
+      "median_row_bytes": 1698,
+      "p95_row_bytes": 419520,
+      "max_row_bytes": 8592574,
+      "recovered_from_completed_prefix": true,
+      "extract_seconds": null,
+      "full_archive_decode": false
+    },
+    "prior_attempt_checkpoint": "checkpoint-attempt2.json",
+    "failure": {
+      "type": "RuntimeError",
+      "message": "docker exit 1: Traceback (most recent call last):\n  File \"/bench/bench_copy.py\", line 51, in <module>\n    for kind in order:execute_case(db,kind,repeat)\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/bench/bench_copy.py\", line 36, in execute_case\n    assert rows==meta['rows'] and digest.hexdigest()==meta['sha256'],'Restored logical content differs'\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Restored logical content differs\n"
+    },
+    "external_changes": [],
+    "recovery_preserved": {
+      "checkpoint_sha256_unchanged": true,
+      "stopped": true,
+      "tables": 132,
+      "postdata": 179
+    },
+    "benchmark_database_final": {
+      "status": "exited",
+      "exit_code": 0
+    },
+    "finished_epoch": 1794688664.3876197
+  },
+  "external_changes": [
+    {
+      "name": "/dentro-database-backup-1",
+      "before": {
+        "status": "running",
+        "pid": 1712276,
+        "restarts": 16,
+        "config_sha256": "d64c0e2b993ee2e92847329f6f90b1359c1e923e84b5128f9ee8077073a96dd9"
+      },
+      "after": {
+        "status": "running",
+        "pid": 2395436,
+        "restarts": 18,
+        "config_sha256": "d64c0e2b993ee2e92847329f6f90b1359c1e923e84b5128f9ee8077073a96dd9"
+      }
+    }
+  ],
+  "task_containers": [
+    {
+      "name": "/dentro-p12-copy-bench-20261114-db",
+      "status": "exited",
+      "exit_code": 0,
+      "image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d"
+    }
+  ],
+  "recovery_preserved": {
+    "sha256": "18c4df8e700c9074776a7c309f40661f5e6f68daf4f278557e815d777d040444",
+    "tables": 132,
+    "postdata": 179,
+    "catalog_fingerprint": "62df0f474253929c53b81cbfad9365cc",
+    "complete": false,
+    "stopped": true
+  },
+  "source_archive_stat": {
+    "bytes": 15794135206,
+    "mtime_ns": 1794585976888029043
+  },
+  "private_proof_sha256": {
+    "benchmark-v2.log": "0a76066664f62e0f8edac4dd9b6cb405db02c3756ca7b82db6546410086ff9a7",
+    "sample-toc.list": "a3505c1b4d31376900a776aba81cad080bafd4dd0996fc53a5c7416cfc95f5e7",
+    "checkpoint-native-before.json": "5bb041532a7508da08d8bd397940f47cf1101bac736f18bf2daac5be930a420c",
+    "pipeline-results.json": "afbd45c9c69949921be42f3430059e625fa7703b1e5a1e6e8452c7601480dc68",
+    "bench-results.json": "6af7f619fa992dcb95433da376cfadd4b6de2807c8c95ada25045fa936142343",
+    "controller_v2.py": "3e4235d4c5cc889cd9ff2594c0f3da1d0b7bffac610cb985553adf16ebcb9269",
+    "bench-settings-v2.json": "b201e462e4c906feff31006d5f4c7aea31429249ef5c24b4383e0df28abd8013",
+    "controller_v3.py": "694a12e95c8f17a34bacfbadf94c7d0259bab0b59bbd44b9a91d1c9056e4b5a5",
+    "pipeline_fast_2.log": "37da8b72da03e6f6dfb3aa757433c3585d8d5d26261aba30f888a7605f66ca6c",
+    "sample-canonical.json": "3ae593e7a40e6a3850ab9a24ff6cdcc32ac76276721810035c3d6edd46543c10",
+    "checkpoint-attempt3.json": "9a9018089d242fff6ec99ae76204646774686b94d6b421aafe45b227682983fb",
+    "sample.json": "352c71cf28a4df19c009fcd8a6b4069235a8620d93af3de96dc4c39c6c23b092",
+    "bench_copy_v2.py": "17d2ed64e6ffcb99af5086e69a336e24505c723e10e9278ade11eaebbc5c2a08",
+    "decode-resource-change.json": "510e7085313dfab31c6f4536e88e1364bceb65f4d121340bae63e9e2207e6a4c",
+    "pipeline_fast_1.log": "37da8b72da03e6f6dfb3aa757433c3585d8d5d26261aba30f888a7605f66ca6c",
+    "controller.py": "27ce76031b90677b737825040c675e2c7c6593fe9ef190ab6aad649529773430",
+    "checkpoint-attempt1.json": "63d0acaffed3a1423384f7953c6e923ac62559711ab6bbc8691d47c14f54cca4",
+    "inventory-before-v4.json": "5dc9da02a14af6e75a3466913331c7e03d69d7c5f28b190cbef16dd4949ca67d",
+    "decode_only.py": "25780fb4a7712f08888d95f1e0a1449126e24e583c49130e59eac083ec822bea",
+    "pipeline_native_1.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bench-results-v2.json": "13444dbc9a021bf583d4198a946a4222e9baf261eb5dbcf02a20834a31ef7663",
+    "bench_copy.py": "28945396024c4b07a164c1d563adf984ba3d713c0ee1a3062d4c96071a1f767c",
+    "inventory-before-v2.json": "a2d52c3af66c9e8587fc6d0b8e71c0ffdce19266c0272b69365c0ff2b088df01",
+    "pipeline_benchmark.py": "4af0e5e4effac50572debd885931ae566d3b5cdfc7c63d1ea0ecc1ca86966031",
+    "native_benchmark.py": "88bc947c1579038acab0230fac757534e487fb4596e52c29f581017d42c67e6c",
+    "sample-extract.log": "520a9900eff78ef205b0f4fb7dd42ac3b9eca9dcec8c9322e45dc83b863ba890",
+    "bench-settings.json": "b201e462e4c906feff31006d5f4c7aea31429249ef5c24b4383e0df28abd8013",
+    "controller_v4.py": "13198f37e23d781612ed2f6ab552071101c35c22fac7cce3b945b1dbd2fd4d05",
+    "initial-logical-comparison.json": "d7213a249f48690e2ecd200d5d89d59bcbebea2dc4cae656da1cb788d7c10f31",
+    "checkpoint-pipeline-before.json": "d5d19fd88d08dbe7eac3582ac32edbec23b131f103d9cf1ede19915f5b3b9ebb",
+    "verify_native.py": "84ebbd638b66800ae28a7b06751d2695623b254433028755c0350971d51942f3",
+    "inventory-before.json": "a2d52c3af66c9e8587fc6d0b8e71c0ffdce19266c0272b69365c0ff2b088df01",
+    "pipeline_native_3.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "checkpoint.json": "eeef548a78efd20177c3963fcd96ab815d7f510743ab1fc9e7da46579c98b014",
+    "inventory-after.json": "5dc9da02a14af6e75a3466913331c7e03d69d7c5f28b190cbef16dd4949ca67d",
+    "checkpoint-attempt2.json": "f5be6161b340263e6a1bc446d600c11cf90dcfbc1f4a2fd5de27cd4ab8415f5f",
+    "pipeline_failure.log": "37da8b72da03e6f6dfb3aa757433c3585d8d5d26261aba30f888a7605f66ca6c",
+    "pipeline_fast_3.log": "37da8b72da03e6f6dfb3aa757433c3585d8d5d26261aba30f888a7605f66ca6c",
+    "full-decode.json": "92c01b53373c6fe21aa20195eb5fb3e433d96113c08b3ce8a99e8540d82d3d53",
+    "native-results.json": "81b7914ed408e51e0db69d1494160eda38b43a25500031d57e2ed59f9ee0a8e2",
+    "pipeline_native_2.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "inventory-before-v3.json": "a2d52c3af66c9e8587fc6d0b8e71c0ffdce19266c0272b69365c0ff2b088df01",
+    "sample-data.list": "e20b70bdaf89b9c74e07f04911b4359c3d64b7f87d8220fbc8418c687ae87146"
+  },
+  "collected_epoch": 1794690238.7155566,
+  "phase": "P12 COPY investigation",
+  "started_utc": "2026-11-14T20:29:42Z",
+  "hard_deadline_utc": "2026-11-14T21:14:42Z",
+  "base_commit": "6d60c39",
+  "deployed": false,
+  "full_database_copy_attempted": false,
+  "benchmark_root": "/home/iaia/dentro-validation/p12-copy-benchmark-20261114T202942Z",
+  "local_root": "/Users/bruno/.local/state/dentro/p12-bench-20261114T202942Z",
+  "benchmark_complete": true,
+  "p12_recovery_complete": false,
+  "recommendation": "Use native single-transaction pg_restore with session-scoped default_toast_compression=lz4; do not retry full COPY in this investigation.",
+  "copy_summary": {
+    "baseline": {
+      "seconds": 15.038202622999961,
+      "server_cpu_seconds": 10.54,
+      "client_cpu_seconds": 7.2205425430000005,
+      "wal_bytes": 202635312,
+      "relation_bytes": 198533120
+    },
+    "toast_lz4": {
+      "seconds": 3.3429031660016335,
+      "server_cpu_seconds": 3.25,
+      "client_cpu_seconds": 3.091313405000001,
+      "wal_bytes": 196520296,
+      "relation_bytes": 192643072
+    },
+    "both_lz4": {
+      "seconds": 8.120964546000323,
+      "server_cpu_seconds": 3.36,
+      "client_cpu_seconds": 3.868509384999996,
+      "wal_bytes": 196520720,
+      "relation_bytes": 192643072
+    }
+  },
+  "native_summary": {
+    "baseline": {
+      "seconds": [
+        13.829456964000201,
+        20.389462540999375,
+        16.971964491000108
+      ],
+      "median_seconds": 16.971964491000108
+    },
+    "fast": {
+      "seconds": [
+        13.735916441000882,
+        18.549571978999666,
+        7.2248016399989865
+      ],
+      "median_seconds": 13.735916441000882
+    }
+  },
+  "limitations": [
+    "Early 8056-row prefix; wall-clock variability on shared host; no guaranteed whole-table ETA.",
+    "Full decode duration includes byte/line counting and a documented one-to-two-CPU utility change; not pure decompression timing.",
+    "No application changes, full recovery, live deployment or current schema upgrade.",
+    "Initial helper failures and order-sensitive validation failure retained, not counted as successful benchmark cases.",
+    "A stale task-owned SSH session was closed after remote completion; cause unproven, keepalives were disabled. Future task commands use per-command keepalives."
+  ]
+}
