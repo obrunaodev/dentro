@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import hashlib
 import json
 import os
@@ -10,7 +11,6 @@ from app.ingestion_migrate import MAX_LEGACY_METADATA_BYTES, ReadOnlyRepository,
 from app.ingestion_routes import RouteChanged, set_route
 from app.ingestion_retirement import retire_jobs
 from app.job_queue import JobQueue
-from app.repository import LocalRepository
 
 
 class IngestionMigrationTest(unittest.TestCase):

@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import os
 import tempfile
 import unittest
@@ -5,7 +6,6 @@ from pathlib import Path
 
 from app.attachment_recovery import consolidate_attachments
 from app.job_queue import JobQueue
-from app.repository import LocalRepository
 
 
 class AttachmentRecoveryTest(unittest.TestCase):

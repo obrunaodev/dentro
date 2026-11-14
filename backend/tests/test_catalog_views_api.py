@@ -1,3 +1,6 @@
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 from pathlib import Path
@@ -6,7 +9,6 @@ import unittest
 from unittest.mock import patch
 
 from app.domain import Opportunity
-from app.repository import LocalRepository
 
 
 class CatalogViewsApiTest(unittest.TestCase):

@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 from research_fixtures import configured_observation
 import hashlib
 import json
@@ -9,7 +10,6 @@ from pathlib import Path
 from app.assessment import assess_observation, automatic_opportunity
 from app.notice_identity import complete_notice_text_hash
 from app.notice_reconciliation import reconcile_exact_notices, undo_exact_notice_alias
-from app.repository import LocalRepository
 
 
 def opening_document(url='https://prefeitura.pbh.gov.br/original.pdf'):

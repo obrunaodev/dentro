@@ -1,4 +1,5 @@
 """Replay immutable section receipts while fencing current semantic root membership."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import hashlib
 import os
@@ -18,7 +19,6 @@ from app.ingestion_listing import request_listing
 from app.ingestion_record_context import evidence_context, require_record_context
 from app.ingestion_routes import RouteChanged
 from app.ingestion_storage import encode
-from app.repository import LocalRepository
 from pathlib import Path
 import test_ingestion_institution_hierarchy as hierarchy
 import test_ingestion_institution_sections as sections

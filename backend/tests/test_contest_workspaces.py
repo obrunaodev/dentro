@@ -1,3 +1,6 @@
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import copy
 import hashlib
 import json
@@ -9,7 +12,6 @@ import unittest
 from unittest.mock import patch
 
 from collectors.registry import validate_source, register_targets
-from app.repository import LocalRepository
 from app.contest_workspaces import record_workspace, document_priority
 from app.workspace_identity import workspace_identity
 from app.workspace_processing import dispatch_workspaces, processing_status

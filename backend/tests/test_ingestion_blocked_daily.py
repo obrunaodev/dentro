@@ -1,4 +1,5 @@
 """Recheck bounded current snapshots daily without claiming enumeration exhaustion."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 import unittest
@@ -8,7 +9,6 @@ from unittest.mock import patch
 from app.ingestion_discovery import reserve_inspection
 from app.ingestion_listing import request_listing
 from app.ingestion_record_context import require_record_context
-from app.repository import LocalRepository
 import test_ingestion_section_heads as heads
 import test_ingestion_institution_hierarchy as hierarchy
 import test_ingestion_contracts as contracts

@@ -1,4 +1,7 @@
 """Exercise bounded hierarchy invalidation queues and catalog publication barriers."""
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 import time
@@ -16,7 +19,6 @@ from app.ingestion_record_context import evidence_context
 from app.ingestion_hierarchy_context import retain_hierarchy_dependencies
 from app.ingestion_routes import capture_routes
 from app.ingestion_storage import encode
-from app.repository import LocalRepository
 from app.snapshot import export_snapshot
 from test_ingestion_institution_hierarchy import ROOT, page
 import test_ingestion_institution_hierarchy as hierarchy

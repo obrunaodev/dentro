@@ -1,4 +1,7 @@
 """Synthetic release-chain fixtures; these results do not certify live source coverage."""
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 import tempfile
@@ -17,7 +20,6 @@ from app.ingestion_routes import set_route
 from app.ingestion_storage import transaction
 from app.job_queue import JobQueue
 from app.regions import IBGEDirectory
-from app.repository import LocalRepository
 from app.snapshot import read_snapshot
 from app.worker import process_job
 from app.workspace_views import preliminary_workspaces, workspace_documents

@@ -1,3 +1,6 @@
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import importlib.util
 import json
 import os
@@ -11,7 +14,6 @@ from app.collection import configured_targets
 from app.domain import Opportunity
 from app.history_context import history_research
 from app.regions import matches_regions
-from app.repository import LocalRepository
 from app.scheduler import due_sources, run_due, run_history_due, run_once
 from app.snapshot import export_snapshot, read_snapshot
 

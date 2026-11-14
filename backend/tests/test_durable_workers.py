@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import tempfile
 import time
 import unittest
@@ -15,7 +16,6 @@ from app.collection import configured_targets
 from app.coverage_worker import check_source
 from app.dispatcher import dispatch
 from app.job_queue import JobQueue
-from app.repository import LocalRepository
 from app.source_registry import SourceRegistry
 from app.worker import process_job
 from platform_fixtures import seed_registry, configure_owner

@@ -178,8 +178,8 @@ def retain_hierarchy_dependencies(db, context, workspace):
 
 def current_workspace_pointer(db):
     """Match the currently admitted identity revision rather than a newer pending discovery card."""
-    from .repository import LocalRepository
-    field = LocalRepository._json_field
+    from .repository import Repository
+    field = Repository._json_field
     return (field(db, 'workspace.payload', 'identity_evidence', 'source_id') + '=pointer.source_id AND '
             + field(db, 'workspace.payload', 'identity_evidence', 'record_key') + '=pointer.record_key AND '
             + field(db, 'workspace.payload', 'identity_evidence', 'record_revision') + '=CAST(pointer.record_revision AS TEXT)')

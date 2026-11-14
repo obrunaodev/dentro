@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import tempfile
 import time
@@ -11,7 +12,6 @@ from app.discovery_provider import provider_websites
 from app.discovery_registry import DiscoveryRegistry
 from app.dispatcher import dispatch_discovery
 from app.job_queue import JobQueue, LeaseLost
-from app.repository import LocalRepository
 from app.source_discovery import discover_target
 from app.source_registry import SourceRegistry
 from app.source_validation import VALIDATOR_VERSION, validate_candidate

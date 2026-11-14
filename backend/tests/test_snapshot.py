@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import tempfile
 import unittest
@@ -6,7 +7,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from app.domain import Opportunity
-from app.repository import LocalRepository
 from app.scheduler import run_once
 from app.collection import configured_targets
 from app.snapshot import export_snapshot, read_snapshot

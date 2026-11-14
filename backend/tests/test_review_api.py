@@ -1,3 +1,6 @@
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 from research_fixtures import configured_observation, USER_CONTEXT
 import importlib.util
 import json
@@ -15,7 +18,6 @@ class ReviewApiTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         with patch.dict(os.environ, {'DENTRO_DATA_DIR': self.temp.name}, clear=False):
             from app import main
-        from app.repository import LocalRepository
         self.main = main
         self.repo = LocalRepository(str(Path(self.temp.name) / 'test.db'))
         from platform_fixtures import seed_registry

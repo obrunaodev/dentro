@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import tempfile
 import time
 import unittest
@@ -5,7 +6,6 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from app.job_queue import JobQueue, LeaseLost, verify_lease
-from app.repository import LocalRepository
 
 
 class JobQueueTest(unittest.TestCase):

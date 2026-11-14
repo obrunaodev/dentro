@@ -1,9 +1,9 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import tempfile
 import unittest
 from pathlib import Path
 
 from app.publication_sources import discover_publication_institutions
-from app.repository import LocalRepository
 from app.source_registry import SourceRegistry
 from platform_fixtures import seed_registry
 

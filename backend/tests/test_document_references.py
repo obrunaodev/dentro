@@ -1,4 +1,5 @@
 """Exact metadata references follow every observation insert without historical backfill."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import hashlib
 import json
 import os
@@ -9,7 +10,6 @@ import unittest
 import uuid
 from unittest.mock import patch
 
-from app.repository import LocalRepository
 import test_ingestion_contracts as contracts
 
 
@@ -188,7 +188,8 @@ class ReferenceMigrationSQLiteTest(unittest.TestCase):
                 ''')
                 payload=seed_old_rows(db)
             for _ in range(2):
-                repo=LocalRepository(str(path));verify_migrated_rows(self,repo,payload)
+                from app.legacy_sqlite import LegacySQLiteRepository
+                repo=LegacySQLiteRepository(str(path));verify_migrated_rows(self,repo,payload)
             with repo.connection() as db:
                 run=db.execute('SELECT id FROM source_runs').fetchone()[0]
                 db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?)',(run,payload))

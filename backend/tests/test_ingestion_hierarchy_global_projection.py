@@ -1,4 +1,5 @@
 """Cached hierarchy retractions must finish even after account selections change."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 import time
@@ -12,7 +13,6 @@ from app.dispatcher import dispatch
 from app.ingestion_hierarchy_invalidation import dispatch_hierarchy_invalidations, hierarchy_publication_pending
 from app.ingestion_listing import request_listing
 from app.ingestion_projection import dispatch_workspace_projections
-from app.repository import LocalRepository
 from app.ingestion_routes import set_route
 from app.ingestion_storage import encode
 from app.worker import process_job

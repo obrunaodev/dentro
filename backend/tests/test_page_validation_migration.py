@@ -1,11 +1,11 @@
 """Exercise bounded legacy retention and atomic old-policy queue handoffs."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 import tempfile
 import unittest
 from pathlib import Path
 
-from app.repository import LocalRepository
 from app.page_validation_migration import migrate_legacy_pages, migrate_validation_jobs
 from app.page_validation_store import retain_policy
 from app.page_validation_jobs import enqueue_validation

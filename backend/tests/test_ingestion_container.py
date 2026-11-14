@@ -176,13 +176,17 @@ class ContainerSqliteTest(ContainerAssertions, unittest.TestCase):
     def test_failed_link_write_keeps_the_previous_checkpoint(self):
         self.inspected(''.join(f'<a href="https://storage.example.org/{index}.pdf">Anexo {index}</a>' for index in range(3)))
         with self.repo.connection() as db:
-            db.execute('''CREATE TRIGGER fail_second_link BEFORE INSERT ON ingestion_container_links
-                WHEN NEW.ordinal=1 BEGIN SELECT RAISE(ABORT, 'injected database boundary failure'); END''')
+            db.execute("CREATE TABLE link_failure_gate(enabled INTEGER)")
+            db.execute("INSERT INTO link_failure_gate VALUES (1)")
+            db.execute("""CREATE FUNCTION fail_second_link() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN IF NEW.ordinal=1 AND (SELECT enabled FROM link_failure_gate)=1 THEN
+                RAISE EXCEPTION 'injected database boundary failure'; END IF; RETURN NEW; END $$""")
+            db.execute('CREATE TRIGGER fail_second_link BEFORE INSERT ON ingestion_container_links FOR EACH ROW EXECUTE FUNCTION fail_second_link()')
         self.assertEqual(self.scan(), 'retry')
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT cursor FROM ingestion_container_scans').fetchone()[0], 1)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_resource_grants').fetchone()[0], 1)
-            db.execute('DROP TRIGGER fail_second_link')
+            db.execute('UPDATE link_failure_gate SET enabled=0')
             db.execute("UPDATE worker_jobs SET available_at=0 WHERE kind='ingestion_container'")
         self.assertEqual(self.scan(), 'container_complete')
         with self.repo.connection() as db:

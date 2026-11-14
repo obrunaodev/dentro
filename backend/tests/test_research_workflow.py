@@ -1,9 +1,9 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from app.repository import LocalRepository
 from app.job_queue import JobQueue
 from app.research_workflow import request_research, select_research_sources, research_status, dispatch_research
 from app.source_registry import SourceRegistry

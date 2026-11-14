@@ -30,11 +30,17 @@ INSERT INTO source_document_versions VALUES ('first','https://publisher.example.
 
 class ReferenceBackfillTest(unittest.TestCase):
     def setUp(self):
-        self.folder=tempfile.TemporaryDirectory();self.addCleanup(self.folder.cleanup)
-        self.path=Path(self.folder.name)/'development.sqlite3'
-        self.repo=ExecutionRepository({'sqlite_path':str(self.path)})
-        with sqlite3.connect(self.path) as db:
-            db.executescript(BASE+'CREATE TABLE source_observations(run_id BIGINT NOT NULL,payload TEXT NOT NULL);')
+        import psycopg
+        from psycopg import sql
+        from psycopg.conninfo import make_conninfo
+        schema='p04_'+uuid.uuid4().hex
+        base=os.environ['DENTRO_TEST_DATABASE_URL']
+        with psycopg.connect(base,autocommit=True) as db:
+            db.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))
+        self.repo=ExecutionRepository({'database_url':make_conninfo(base,options='-csearch_path='+schema)})
+        with self.repo.connection() as db:
+            db.execute(BASE)
+            db.execute('CREATE TABLE source_observations(id BIGINT PRIMARY KEY,run_id BIGINT NOT NULL,payload TEXT NOT NULL)')
 
     def document(self,digest='a'*64,url='https://publisher.example.org/file.pdf'):
         return {'sha256':digest,'url':url}
@@ -230,18 +236,6 @@ class ReferenceBackfillTest(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'),'PostgreSQL test database not configured')
 class ReferenceBackfillPostgresTest(ReferenceBackfillTest):
-    def setUp(self):
-        import psycopg
-        from psycopg import sql
-        from psycopg.conninfo import make_conninfo
-        schema='p04_'+uuid.uuid4().hex
-        base=os.environ['DENTRO_TEST_DATABASE_URL']
-        with psycopg.connect(base,autocommit=True) as db:
-            db.execute(sql.SQL('CREATE SCHEMA {}').format(sql.Identifier(schema)))
-        self.repo=ExecutionRepository({'database_url':make_conninfo(base,options='-csearch_path='+schema)})
-        with self.repo.connection() as db:
-            db.execute(BASE)
-            db.execute('CREATE TABLE source_observations(id BIGINT PRIMARY KEY,run_id BIGINT NOT NULL,payload TEXT NOT NULL)')
 
     def test_unindexable_legacy_url_is_unresolved_and_does_not_block_next_observation(self):
         import hashlib

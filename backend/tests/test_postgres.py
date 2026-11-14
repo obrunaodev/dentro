@@ -1,3 +1,4 @@
+from app.legacy_sqlite import LegacySQLiteRepository as LocalRepository
 from research_fixtures import configured_observation
 import os
 import json
@@ -10,7 +11,6 @@ from datetime import datetime, timezone
 from unittest.mock import patch
 
 from app.domain import Opportunity
-from app.repository import LocalRepository
 
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')

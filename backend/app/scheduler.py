@@ -10,7 +10,7 @@ from collectors.history import collect_history
 from .collection import configured_targets, collect_configured
 from .lifecycle import profile_analysis_allowed
 from .postgres import open_repository
-from .repository import LocalRepository
+from .repository import Repository
 from .catalog_projection import request_snapshot, catalog_items
 from .catalog_window import catalog_window
 from .history_context import history_research, history_options
@@ -46,7 +46,7 @@ def _run_source(repo, source_id, collector, job_lease=None, lookback_days=7, inv
     return result
 
 
-def run_once(repo: LocalRepository, snapshot_path: str, collector=collect_configured, source_ids=None) -> list[dict]:
+def run_once(repo: Repository, snapshot_path: str, collector=collect_configured, source_ids=None) -> list[dict]:
     """Check each configured source once, retaining failures and review-only observations."""
     active = [item['id'] for item in configured_targets(repo)]
     selected = active if source_ids is None else [source for source in source_ids if source in active]
@@ -90,7 +90,7 @@ def next_check_at(result: dict) -> datetime:
     return checked + (timedelta(seconds=60) if pending else timedelta(days=1))
 
 
-def due_sources(repo: LocalRepository, now=None) -> list[str]:
+def due_sources(repo: Repository, now=None) -> list[str]:
     """Choose sources with unfinished, failed, stale, or due retry work."""
     now = datetime.now(timezone.utc) if now is None else now
     if not isinstance(now, datetime) or now.tzinfo is None:
@@ -124,7 +124,7 @@ def due_sources(repo: LocalRepository, now=None) -> list[str]:
     return sorted(due, key=lambda source: latest.get(source, {}).get('last_attempt', {}).get('checked_at', ''))
 
 
-def run_due(repo: LocalRepository, snapshot_path: str, collector=collect_configured, now=None) -> list[dict]:
+def run_due(repo: Repository, snapshot_path: str, collector=collect_configured, now=None) -> list[dict]:
     """Check due sources without re-fetching completed sources during other sweeps."""
     return run_once(repo, snapshot_path, collector, source_ids=due_sources(repo, now))
 
@@ -194,7 +194,7 @@ def _extend_backfill(state):
     return updated
 
 
-def run_backfill_once(repo: LocalRepository, source: str, collector=collect_configured, as_of=None, job_lease=None) -> dict:
+def run_backfill_once(repo: Repository, source: str, collector=collect_configured, as_of=None, job_lease=None) -> dict:
     """Persist one bounded historical batch without advancing the daily journal checkpoint."""
     checkpoint_key = 'backfill:' + source
     checkpoint = repo.source_checkpoint(checkpoint_key)
@@ -281,7 +281,7 @@ class CollectionWorker:
         self.pool.shutdown(wait=True)
 
 
-def run_history_due(repo: LocalRepository, snapshot_path: str, collector=collect_history, now=None, job_lease=None) -> list[dict]:
+def run_history_due(repo: Repository, snapshot_path: str, collector=collect_history, now=None, job_lease=None) -> list[dict]:
     """Continue each requested exam archive until its bounded traversal finishes."""
     now = datetime.now(timezone.utc) if now is None else now
     if not isinstance(now, datetime) or now.tzinfo is None:

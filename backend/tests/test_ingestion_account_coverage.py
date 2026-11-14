@@ -1,4 +1,5 @@
 """Account coverage uses actual ingestion evidence instead of legacy zero counters."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import os
 import json
 import unittest
@@ -6,7 +7,6 @@ from unittest.mock import patch
 
 from app.coverage_cache import CollectionCoverageCache
 from app.ingestion_account_coverage import account_ingestion_coverage
-from app.repository import LocalRepository
 from test_ingestion_integrated_release import IntegratedReleaseAssertions
 from test_ingestion_gazette import edition_pdf
 import test_ingestion_contracts as contracts

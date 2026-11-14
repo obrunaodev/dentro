@@ -39,7 +39,7 @@ def save(path,value):
 
 def legacy_child(limit,interrupt):
     from app.page_validation_migration import migrate_legacy_pages
-    result=migrate_legacy_pages(PostgresRepository(''),limit=limit,apply=True)
+    result=migrate_legacy_pages(PostgresRepository(make_conninfo(host=os.environ['PGHOST'])),limit=limit,apply=True)
     print(json.dumps(result),flush=True)
     if interrupt:os._exit(23)
 
@@ -78,7 +78,7 @@ def schema_rehearsal(output, expected_version):
     timings=[]
     for turn in range(2):
         start=time.monotonic()
-        if turn==0:PostgresRepository('')
+        if turn==0:PostgresRepository(make_conninfo(host=os.environ['PGHOST']))
         else:
             from app.postgres import SCHEMA,PLATFORM_SCHEMA,POSTGRES_ENROLLMENT_SCHEMA
             with psycopg.connect('') as db:
@@ -371,8 +371,8 @@ def main():
     output=Path(args.output)
     os.environ['V12_ARCHIVE_ROOTS']=json.dumps(args.archive_root)
     os.environ['V12_RETAINED_PDF_DIRS']=json.dumps(args.retained_pdf_dir)
-    if args.audit_only:return audit_decision_history(PostgresRepository(''),output)
-    if args.metrics_only:return transaction_metrics(PostgresRepository(''),output)
+    if args.audit_only:return audit_decision_history(PostgresRepository(make_conninfo(host=os.environ['PGHOST'])),output)
+    if args.metrics_only:return transaction_metrics(PostgresRepository(make_conninfo(host=os.environ['PGHOST'])),output)
     path=output/'receipt.json'
     if path.exists() and not args.resume:raise ValueError('Existing receipt requires explicit --resume')
     receipt=json.loads(path.read_text()) if args.resume else {'started_at':time.time(),'stages':{},'complete':False}
@@ -382,7 +382,7 @@ def main():
         for label,action in (('schema',lambda:schema_rehearsal(output,args.expected_schema)),('legacy',lambda:legacy_rehearsal(output))):
             if label in receipt['stages']:continue
             started=time.monotonic();receipt['stages'][label]=action();receipt['stages'][label]['seconds']=time.monotonic()-started;save(output/'receipt.json',receipt)
-        repo=PostgresRepository('');logins=provision_runtime_logins()
+        repo=PostgresRepository(make_conninfo(host=os.environ['PGHOST']));logins=provision_runtime_logins()
         application=object.__new__(PostgresRepository);application.database_url=logins['application']
         for label,action in (('validation',lambda:validation_rehearsal(application,logins['validator'],output)),('publisher_recovery',lambda:recover_publisher(application,output) if (output/'recovery-publisher-key').exists() else {'not_required':True}),('catalog',lambda:catalog_rehearsal(application,output)),('plans',lambda:query_plans(repo,output))):
             if label in receipt['stages']:continue

@@ -1,4 +1,5 @@
 """Exercise monthly requests, finite cursors and durable listing receipts through production collection."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 import tempfile
@@ -284,7 +285,6 @@ class MonthlyQueueTest(unittest.TestCase):
     def test_failed_commit_preserves_month_and_restart_does_not_duplicate_records(self):
         from app.ingestion_listing import enumerate_listing
         from app.postgres import PostgresRepository
-        from app.repository import LocalRepository
         import sqlite3
         with self.repo.connection() as db:
             db.execute('CREATE TABLE checkpoint_fault(enabled INTEGER)')

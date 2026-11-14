@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import copy
 import json
 import tempfile
@@ -7,7 +8,6 @@ from unittest.mock import patch
 
 from app.bootstrap_registry import import_registry
 from app.collection import configured_targets, selected_publication_source
-from app.repository import LocalRepository
 from app.source_registry import SourceRegistry, RegistryNotInitialized
 from platform_fixtures import seed_registry, configure_owner
 

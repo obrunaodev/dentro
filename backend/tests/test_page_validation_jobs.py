@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 import tempfile
@@ -8,7 +9,6 @@ from app.ingestion_routes import capture_routes, set_route
 from app.job_queue import JobQueue, LeaseLost
 from app.page_validation_jobs import enqueue_validation, commit_validation
 from app.page_validation_store import retain_candidate, retain_policy
-from app.repository import LocalRepository
 
 
 class ValidationCommitTest(unittest.TestCase):

@@ -1,4 +1,5 @@
 """Replay category navigation and local single-edition hubs without inventing identity."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import base64
 import gzip
 import json
@@ -16,7 +17,6 @@ from urllib.error import URLError
 from app.bootstrap_discovery import initialize_discovery
 from app.dispatcher import dispatch_discovery
 from app.ingestion_authority import publisher_scope
-from app.repository import LocalRepository
 from app.worker import process_job
 from test_ingestion_integrated_release import IntegratedReleaseAssertions
 import test_ingestion_contracts as contracts

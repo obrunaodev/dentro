@@ -1,4 +1,6 @@
 """Directory pages remain bounded and scoped to the authenticated account."""
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
 import json
 import os
 import unittest

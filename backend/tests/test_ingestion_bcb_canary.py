@@ -1,4 +1,5 @@
 """Original BCB shell cannot prove an empty or complete concurso inventory."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import base64
 import gzip
 import hashlib
@@ -12,7 +13,6 @@ from unittest.mock import patch
 from app.bootstrap_discovery import initialize_discovery
 from app.dispatcher import dispatch_discovery
 from app.ingestion_authority import publisher_scope
-from app.repository import LocalRepository
 from collectors.http_cache import _ResponseBody
 from test_ingestion_integrated_release import IntegratedReleaseAssertions
 

@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import tempfile
 import json
 import unittest
@@ -8,7 +9,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from app.collection import configured_targets
-from app.repository import LocalRepository
 from app.domain import Opportunity
 from app.history_context import history_research
 from app.scheduler import (CollectionWorker, initial_backfill, next_check_at, run_backfill_once,

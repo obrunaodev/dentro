@@ -1,9 +1,9 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import hashlib
 import tempfile
 import unittest
 from pathlib import Path
 
-from app.repository import LocalRepository
 
 
 class SharedPublicationTest(unittest.TestCase):

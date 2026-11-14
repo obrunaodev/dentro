@@ -131,8 +131,8 @@ def request_changed_lead_admission(repo, job, grant):
 
 def lead_handoff_pending(db):
     """Wait only for cheap current-byte handoff and retraction, never native PDF processing."""
-    from .repository import LocalRepository
-    tag = LocalRepository._json_field(db, 'grant_row.payload', 'evidence', 'lead_pdf', 'proof_kind')
+    from .repository import Repository
+    tag = Repository._json_field(db, 'grant_row.payload', 'evidence', 'lead_pdf', 'proof_kind')
     return db.execute('''SELECT 1 FROM worker_jobs job JOIN ingestion_resource_handoffs handoff
         ON job.job_key='resource_materialize:' || handoff.resource_key
         JOIN ingestion_resource_state state ON state.resource_key=handoff.resource_key
@@ -148,8 +148,8 @@ def lead_handoff_pending(db):
 
 def invalidate_lead_handoff(db, resource):
     """Fence a publisher snapshot as soon as current lead-owned bytes require cheap retraction."""
-    from .repository import LocalRepository
-    tag = LocalRepository._json_field(db, 'grant_row.payload', 'evidence', 'lead_pdf', 'proof_kind')
+    from .repository import Repository
+    tag = Repository._json_field(db, 'grant_row.payload', 'evidence', 'lead_pdf', 'proof_kind')
     row = db.execute('''SELECT 1 FROM ingestion_resource_grants grant_row JOIN discovery_records record
         ON record.source_id=grant_row.source_id AND record.record_key=grant_row.record_key
         WHERE grant_row.resource_key=? AND grant_row.active=1 AND grant_row.method='container'

@@ -1,9 +1,9 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 from pathlib import Path
 import tempfile
 import unittest
 
-from app.repository import LocalRepository
 from app.source_inventory import resource_manifest
 
 

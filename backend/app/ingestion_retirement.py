@@ -4,7 +4,7 @@ import time
 
 from .ingestion_routes import RouteChanged, _lock_routes, job_route_ids
 from .ingestion_storage import encode, identifier, transaction
-from .repository import LocalRepository
+from .repository import Repository
 
 
 DOMAINS = ('catalog-publication', 'shared-resources')
@@ -17,7 +17,7 @@ def _legacy_job_filter(db, kinds=None):
                  if not row['kind'].startswith('ingestion_') and set(job_route_ids(row['kind'], {})) & set(DOMAINS)]
     if not kinds:
         return '1=0', ()
-    protocol = LocalRepository._json_field(db, 'payload', '_ingestion_fence', 'protocol')
+    protocol = Repository._json_field(db, 'payload', '_ingestion_fence', 'protocol')
     return ("kind IN (" + ','.join('?' for _ in kinds) + ") AND COALESCE(" + protocol + ",'legacy')='legacy'",
             tuple(kinds))
 

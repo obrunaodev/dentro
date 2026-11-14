@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import io
 import hashlib
@@ -16,7 +17,6 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from app.bootstrap_discovery import initialize_discovery
 from app.job_queue import JobQueue
-from app.repository import LocalRepository
 from app.source_registry import SourceRegistry
 from app.source_repair import repair_source, request_source_repair, _observed_candidates
 from app.reader_templates import install_reader_templates

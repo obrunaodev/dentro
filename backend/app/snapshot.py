@@ -8,7 +8,7 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .repository import LocalRepository
+from .repository import Repository
 from .catalog_window import catalog_window, within_catalog_window
 
 
@@ -54,7 +54,7 @@ def _prune_generations(target, retained):
         path.unlink(missing_ok=True)
 
 
-def export_snapshot(repo: LocalRepository, path: str, records: list[dict] | None = None, *, replay_fenced: bool = False) -> dict:
+def export_snapshot(repo: Repository, path: str, records: list[dict] | None = None, *, replay_fenced: bool = False) -> dict:
     """Atomically replace the snapshot only when approved public records change."""
     if replay_fenced:
         return _export_snapshot(repo, path, records)

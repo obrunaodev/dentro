@@ -1,4 +1,5 @@
 """Replay bounded original TCE-MG HTML without claiming active IT contests or complete source coverage."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import base64
 import gzip
 import hashlib
@@ -14,7 +15,6 @@ from urllib.parse import urljoin
 from app.bootstrap_discovery import initialize_discovery
 from app.dispatcher import dispatch_discovery
 from app.ingestion_authority import publisher_scope
-from app.repository import LocalRepository
 from collectors.http_cache import _ResponseBody
 from test_ingestion_integrated_release import IntegratedReleaseAssertions
 

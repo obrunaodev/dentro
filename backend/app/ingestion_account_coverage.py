@@ -60,7 +60,7 @@ def _resources(db, scope, params):
         COUNT(DISTINCT CASE WHEN EXISTS(SELECT 1 FROM ingestion_resource_state state
             WHERE state.resource_key=item.resource_key AND state.desired_fetch>state.completed_fetch) THEN item.resource_key END) AS refresh_pending
         FROM contest_resources item WHERE ''' + scope, params).fetchone()
-    result = dict(row)
+    result = {key: int(value) for key, value in dict(row).items()}
     result['by_state'] = {row['state']: row['count'] for row in db.execute(
         'SELECT item.state,COUNT(*) AS count FROM contest_resources item WHERE ' + scope + ' GROUP BY item.state', params)}
     result['file_count_basis'] = 'distinct inventoried resource keys, not complete extracted PDFs'
@@ -72,7 +72,8 @@ def _publication(db, workspaces, params):
         COALESCE(SUM(applied_generation),0) AS applied_generations,
         COALESCE(SUM(CASE WHEN desired_generation>applied_generation THEN 1 ELSE 0 END),0) AS pending_workspaces
         FROM ingestion_projection_requests WHERE workspace_id IN (''' + workspaces + ')', params).fetchone()
-    result = dict(row)
+    # PostgreSQL SUM(bigint) returns Decimal; generation counters must remain exact JSON integers.
+    result = {key: int(value) for key, value in dict(row).items()}
     # Projection completion is not publication; this timestamp comes only from durable publication state.
     state = db.execute('SELECT revision,published_revision,last_published_at FROM catalog_state WHERE id=1').fetchone()
     # The schema's zero timestamp means no snapshot has been published, not January 1970.

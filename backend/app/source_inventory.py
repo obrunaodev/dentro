@@ -72,11 +72,11 @@ def record_inventory(db, source_id, result, run_id):
 
 def record_candidates(db, source_id, observations, run_id, checked_at):
     """Retain decisions transactionally and allow newer official metadata to reopen a candidate."""
-    from .repository import LocalRepository
+    from .repository import Repository
     clock = datetime.fromisoformat(checked_at.replace('Z', '+00:00'))
     clock = clock.replace(tzinfo=timezone.utc) if clock.tzinfo is None else clock
     instant = int(clock.timestamp())
-    stored_clock = LocalRepository._json_field(db, 'contest_candidates.payload', 'source_checked_at')
+    stored_clock = Repository._json_field(db, 'contest_candidates.payload', 'source_checked_at')
     for observation in observations:
         if 'record_type' in observation:
             continue

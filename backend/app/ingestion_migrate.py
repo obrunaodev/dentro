@@ -20,8 +20,14 @@ MAX_LEGACY_METADATA_BYTES = 32 * 1024 * 1024
 
 class ReadOnlyRepository:
     """Open an existing database without constructor migrations or file creation."""
-    def __init__(self, database_url, sqlite_path):
-        self.database_url, self.path = database_url, Path(sqlite_path).resolve()
+    def __init__(self, database_url, sqlite_path=None):
+        from .postgres import require_database_url
+        if database_url:
+            self.database_url, self.path = require_database_url(database_url), None
+        elif sqlite_path is not None:
+            self.database_url, self.path = None, Path(sqlite_path).resolve(strict=True)
+        else:
+            raise ValueError('DATABASE_URL or an explicit legacy SQLite input is required')
 
     @contextmanager
     def connection(self):
@@ -160,6 +166,7 @@ def repair_invalid_metadata(repo, migration_id, batch_size=100):
 def main():
     """Expose explicit preview, schema, route and resumable apply maintenance actions."""
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--legacy-sqlite',type=Path,help='Explicit read-only legacy file for preview only')
     commands = parser.add_subparsers(dest='command', required=True)
     commands.add_parser('preview')
     commands.add_parser('schema')
@@ -191,8 +198,13 @@ def main():
     directory = Path(os.environ.get('DENTRO_DATA_DIR', './data'))
     url = os.environ.get('DATABASE_URL')
     if args.command == 'preview':
-        result = preview(ReadOnlyRepository(url, directory / 'development.sqlite3'))
+        from .postgres import require_database_url
+        if args.legacy_sqlite is not None:
+            result=preview(ReadOnlyRepository(None,args.legacy_sqlite))
+        else:
+            result = preview(ReadOnlyRepository(require_database_url(url),directory))
     else:
+        if args.legacy_sqlite is not None:parser.error('--legacy-sqlite is read-only and only supports preview')
         repo = open_repository(directory, url)
         if args.command == 'schema':
             with repo.connection() as db:

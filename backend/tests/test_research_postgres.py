@@ -1,3 +1,4 @@
+from app.legacy_sqlite import LegacySQLiteRepository as LocalRepository
 import json
 import os
 import tempfile
@@ -9,7 +10,6 @@ from pathlib import Path
 from app.assessment import assess_observation, automatic_opportunity
 from app.collection import configured_targets
 from app.migrate_sqlite import migrate
-from app.repository import LocalRepository
 from research_fixtures import configured_observation
 from test_user_research import preferences, source
 

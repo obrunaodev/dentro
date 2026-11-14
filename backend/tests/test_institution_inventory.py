@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import unittest
 import tempfile
 
@@ -9,7 +10,6 @@ class InstitutionInventoryTest(unittest.TestCase):
     def test_failed_detail_cannot_hide_later_institutions_or_direct_links(self):
         from pathlib import Path
         from unittest.mock import patch
-        from app.repository import LocalRepository
         from app.job_queue import JobQueue
         from app.institution_inventory import discover_directory
         from app.source_registry import SourceRegistry
@@ -157,7 +157,6 @@ class InstitutionInventoryTest(unittest.TestCase):
     def test_configured_directory_is_idempotent_and_bad_detail_does_not_hide_later_entry(self):
         from pathlib import Path
         from unittest.mock import patch
-        from app.repository import LocalRepository
         from app.job_queue import JobQueue
         from app.institution_inventory import discover_directory
         from app.source_registry import SourceRegistry

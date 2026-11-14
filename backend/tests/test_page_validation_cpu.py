@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import hashlib
 import json
 import os
@@ -51,7 +52,6 @@ class PageValidationCPUChildTest(unittest.TestCase):
         from app.ingestion_controlled_process import run_controlled_process
         from app.ingestion_routes import capture_routes, set_route
         from app.job_queue import JobQueue
-        from app.repository import LocalRepository
         repo = LocalRepository(str(Path(self.folder.name) / 'queue.sqlite'))
         for route in ('shared-resources', 'source:source'):
             set_route(repo, route, 'v2', 0, {'reason': 'isolated test'})

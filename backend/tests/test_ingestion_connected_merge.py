@@ -1,4 +1,5 @@
 """Connected merge gate with declared native HTML IDs and a real pinned CPU result."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import hashlib
 from copy import deepcopy
 import json
@@ -15,7 +16,6 @@ from app.catalog_projection import catalog_items
 from app.ingestion_controlled_process import controlled_receipt_directory
 from app.ingestion_listing import request_listing
 from app.ingestion_supervisor import recover_exit_receipts
-from app.repository import LocalRepository
 from app.snapshot import read_snapshot
 from app.worker import process_job
 from app.workspace_views import workspace_documents

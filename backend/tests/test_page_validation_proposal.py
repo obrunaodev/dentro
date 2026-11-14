@@ -1,7 +1,6 @@
 import hashlib
 import json
 import os
-import sqlite3
 from pathlib import Path
 import tempfile
 import unittest
@@ -66,12 +65,13 @@ class VisionProposalTest(unittest.TestCase):
         from app.page_validation_store import retain_candidate, retain_decision, retain_policy
         result = self.propose()
         self.assertIsInstance(result['verification']['word_agreement'], float)
-        db = sqlite3.connect(':memory:')
-        self.addCleanup(db.close)
-        db.row_factory = sqlite3.Row
-        db.execute('PRAGMA foreign_keys=ON')
+        import psycopg
+        from app.postgres import Connection,row_factory
+        from postgres_fixtures import new_test_url
+        raw=psycopg.connect(new_test_url(),autocommit=True,row_factory=row_factory)
+        self.addCleanup(raw.close);db=Connection(raw)
         db.execute('CREATE TABLE ingestion_schema_versions (version INTEGER PRIMARY KEY, description TEXT NOT NULL)')
-        db.executescript(SCHEMA)
+        raw.execute(SCHEMA)
         candidate = retain_candidate(db, self.digest, 1, 'vision',
                                      {'page': 1, 'text': self.candidate['text']}, 'fixture', 'c' * 64)
         policy = retain_policy(db, 'fixture', 'b' * 64, 'fixture')

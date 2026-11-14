@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import copy
 import json
 import tempfile
@@ -7,7 +8,6 @@ from pathlib import Path
 
 from app.domain import Opportunity
 from app.history_context import history_options, history_research
-from app.repository import LocalRepository
 from app.snapshot import export_snapshot
 
 

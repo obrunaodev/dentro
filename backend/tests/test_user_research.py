@@ -1,3 +1,6 @@
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import ast
 import importlib.util
 import json
@@ -9,7 +12,6 @@ from unittest.mock import patch
 from app.collection import configured_targets
 from app.catalog_search import personalized_catalog
 from app.migrate_research import archived_geography, migrate_archived_geography
-from app.repository import LocalRepository
 
 
 def preferences(code='AA', name='Estado Alfa'):

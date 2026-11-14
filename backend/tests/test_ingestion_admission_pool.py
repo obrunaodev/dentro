@@ -349,12 +349,18 @@ class IngestionAdmissionPoolTest(AdmissionPoolAssertions, unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             marker = Path(directory) / 'pid'
             command = [sys.executable, '-c', 'import os,pathlib,time,sys; pathlib.Path(sys.argv[1]).write_text(str(os.getpid())); time.sleep(30)', str(marker)]
-            database = Path(self.repo.path)
-            offline = database.with_suffix('.offline')
+            import psycopg
+            from psycopg import sql
+            from psycopg.conninfo import conninfo_to_dict, make_conninfo
+            values = conninfo_to_dict(self.repo.database_url)
+            schema = values['options'].split('search_path=')[-1].split()[0]
+            offline = schema + '_offline'
+            control_url = make_conninfo(self.repo.database_url, options='-csearch_path=public')
             with ThreadPoolExecutor(max_workers=1) as executor:
                 future = executor.submit(run_controlled_process, self.repo, job, turn, command, directory)
                 self.wait_marker(marker)
-                database.rename(offline)
+                with psycopg.connect(control_url, autocommit=True) as control:
+                    control.execute(sql.SQL('ALTER SCHEMA {} RENAME TO {}').format(sql.Identifier(schema), sql.Identifier(offline)))
                 try:
                     with self.assertRaises(Exception):
                         future.result(timeout=10)
@@ -363,7 +369,8 @@ class IngestionAdmissionPoolTest(AdmissionPoolAssertions, unittest.TestCase):
                     with self.assertRaises(ProcessLookupError):
                         os.kill(int(marker.read_text()), 0)
                 finally:
-                    offline.replace(database)
+                    with psycopg.connect(control_url, autocommit=True) as control:
+                        control.execute(sql.SQL('ALTER SCHEMA {} RENAME TO {}').format(sql.Identifier(offline), sql.Identifier(schema)))
             with self.assertRaisesRegex(ValueError, 'Physical exit is unconfirmed'):
                 finish_turn(self.repo, turn)
             with self.repo.connection() as db:
@@ -386,9 +393,7 @@ class IngestionAdmissionPoolTest(AdmissionPoolAssertions, unittest.TestCase):
             db.execute('UPDATE worker_jobs SET lease_until=0 WHERE id=?', (job['id'],))
             db.execute('UPDATE processing_turns SET deadline=0 WHERE id=?', (turn['id'],))
         with tempfile.TemporaryDirectory() as directory:
-            Path(directory, 'development.sqlite3').symlink_to(self.repo.path)
-            environment = {**os.environ, 'DENTRO_DATA_DIR': directory}
-            environment.pop('DATABASE_URL', None)
+            environment = {**os.environ, 'DENTRO_DATA_DIR': directory, 'DATABASE_URL': self.repo.database_url}
             result = subprocess.run([sys.executable, '-m', 'app.worker', '--kind', 'ingestion-cpu', '--once'],
                                     env=environment, capture_output=True, text=True, timeout=30, check=True)
         self.assertIn('"cpu_turns_recovered": 1', result.stdout)

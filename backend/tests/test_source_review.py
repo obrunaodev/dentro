@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import tempfile
 import unittest
@@ -6,7 +7,6 @@ from unittest.mock import patch
 
 from app.bootstrap_discovery import initialize_discovery
 from app.job_queue import JobQueue
-from app.repository import LocalRepository
 from app.source_registry import SourceRegistry
 from app.source_review import decide_source, review_page, ReviewConflict
 from app.source_validation import validate_candidate

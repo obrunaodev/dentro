@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 from pathlib import Path
@@ -10,7 +11,6 @@ from app.ingestion_page_cache import obtain_native_batch
 from app.ingestion_page_plan import page_plan
 from app.job_queue import JobQueue
 from app.page_validation_store import retain_candidate,retain_policy,retain_decision
-from app.repository import LocalRepository
 
 
 class ValidationReaderTest(unittest.TestCase):

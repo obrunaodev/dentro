@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 import tempfile
@@ -8,7 +9,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 from app.job_queue import JobQueue
-from app.repository import LocalRepository
 from app.source_agent import assess_source
 from app.source_registry import SourceRegistry
 from platform_fixtures import seed_registry

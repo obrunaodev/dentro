@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 import tempfile
@@ -8,7 +9,6 @@ from urllib.error import HTTPError
 
 from app.discovery_provider import provider_websites
 from app.discovery_rate import ProviderCoolingDown, reserve_provider, record_provider_response
-from app.repository import LocalRepository
 from app.source_discovery import _find_websites
 from platform_fixtures import seed_registry
 

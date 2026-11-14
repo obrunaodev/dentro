@@ -356,18 +356,19 @@ class ContainerReuseSqliteTest(ContainerReuseAssertions, unittest.TestCase):
     repository = contracts.IngestionContractsTest.repository
 
     def test_upgrade_acknowledgement_failure_rolls_back_the_new_signed_scan(self):
-        import sqlite3
+        import psycopg
         links = ''.join(f'<a href="https://storage.example.org/{index}.pdf">Anexo {index}</a>' for index in range(17))
         container.ContainerAssertions.inspected(self, links)
         first = self.queue.claim(['ingestion_container'])
         scan_container(self.repo, first)
         with self.repo.connection() as db:
             db.execute('DELETE FROM ingestion_container_contexts WHERE scan_id=?', (first['payload']['scan_id'],))
-            db.execute("""CREATE TRIGGER fail_upgrade_ack BEFORE UPDATE ON worker_jobs
-                WHEN OLD.kind='ingestion_container' AND NEW.state='succeeded'
-                BEGIN SELECT RAISE(ABORT, 'injected upgrade acknowledgement failure'); END""")
+            db.execute("""CREATE FUNCTION fail_upgrade_ack() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN IF OLD.kind='ingestion_container' AND NEW.state='succeeded' THEN
+                RAISE EXCEPTION 'injected upgrade acknowledgement failure'; END IF; RETURN NEW; END $$""")
+            db.execute('CREATE TRIGGER fail_upgrade_ack BEFORE UPDATE ON worker_jobs FOR EACH ROW EXECUTE FUNCTION fail_upgrade_ack()')
         job = self.queue.claim(['ingestion_container'])
-        with self.assertRaisesRegex(sqlite3.IntegrityError, 'injected upgrade acknowledgement failure'):
+        with self.assertRaisesRegex(psycopg.errors.RaiseException, 'injected upgrade acknowledgement failure'):
             scan_container(self.repo, job)
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_container_scans').fetchone()[0], 1)
@@ -377,7 +378,7 @@ class ContainerReuseSqliteTest(ContainerReuseAssertions, unittest.TestCase):
 
 
     def test_signed_scope_handoff_ack_failure_rolls_back_new_policy_work(self):
-        import sqlite3
+        import psycopg
         links = ''.join(f'<a href="https://storage.example.org/{index}.pdf">Anexo {index}</a>' for index in range(17))
         container.ContainerAssertions.inspected(self, links)
         first = self.queue.claim(['ingestion_container'])
@@ -387,10 +388,11 @@ class ContainerReuseSqliteTest(ContainerReuseAssertions, unittest.TestCase):
             item = json.loads(row['payload'])
             item.update(status='registration_closed')
             db.execute('UPDATE contest_workspaces SET payload=? WHERE id=?', (json.dumps(item), item['id']))
-            db.execute("""CREATE TRIGGER fail_signed_handoff BEFORE UPDATE ON worker_jobs
-                WHEN OLD.kind='ingestion_container' AND NEW.state='succeeded'
-                BEGIN SELECT RAISE(ABORT, 'injected signed handoff acknowledgement failure'); END""")
-        with self.assertRaisesRegex(sqlite3.IntegrityError, 'injected signed handoff acknowledgement failure'):
+            db.execute("""CREATE FUNCTION fail_signed_handoff() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN IF OLD.kind='ingestion_container' AND NEW.state='succeeded' THEN
+                RAISE EXCEPTION 'injected signed handoff acknowledgement failure'; END IF; RETURN NEW; END $$""")
+            db.execute('CREATE TRIGGER fail_signed_handoff BEFORE UPDATE ON worker_jobs FOR EACH ROW EXECUTE FUNCTION fail_signed_handoff()')
+        with self.assertRaisesRegex(psycopg.errors.RaiseException, 'injected signed handoff acknowledgement failure'):
             scan_container(self.repo, self.queue.claim(['ingestion_container']))
         with self.repo.connection() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ingestion_container_scans').fetchone()[0], 1)

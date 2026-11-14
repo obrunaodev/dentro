@@ -1,3 +1,6 @@
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import importlib.util
 import json
 import os
@@ -9,7 +12,6 @@ from urllib.error import URLError
 from unittest.mock import patch
 
 from app.regions import IBGEDirectory, RegionDirectoryError, matches_regions, region_match, validate_preferences
-from app.repository import LocalRepository
 
 
 def preferences(scopes=None):

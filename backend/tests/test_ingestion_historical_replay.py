@@ -1,4 +1,5 @@
 """Keep later evidence distinguishable from what a historical snapshot actually knew."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 from datetime import datetime, timezone
 import json
 import os
@@ -19,7 +20,6 @@ class HistoricalClockBoundaryTest(unittest.TestCase):
         self.assertEqual(ExecutionRepository(locator).locator, locator)
 
     def test_fixture_source_can_be_added_to_initialized_registry(self):
-        from app.repository import LocalRepository
         from app.source_registry import SourceRegistry
         from platform_fixtures import seed_registry
         with tempfile.TemporaryDirectory() as folder:

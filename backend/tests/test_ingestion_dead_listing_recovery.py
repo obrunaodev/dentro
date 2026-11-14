@@ -1,4 +1,5 @@
 """Recover exhausted current transport work without losing its unfinished frontier."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 import unittest
@@ -6,7 +7,6 @@ from datetime import timedelta
 from unittest.mock import patch
 from urllib.error import URLError
 
-from app.repository import LocalRepository
 from test_ingestion_blocked_daily import BlockedDailyAssertions, WallClock
 import test_ingestion_contracts as contracts
 

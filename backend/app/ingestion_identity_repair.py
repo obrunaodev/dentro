@@ -90,7 +90,7 @@ def main():
     import os
     from .ingestion_migrate import ReadOnlyRepository
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--sqlite-path', required=True)
+    parser.add_argument('--sqlite-path', help='Explicit legacy SQLite input; otherwise use DATABASE_URL')
     parser.add_argument('--after', default='')
     parser.add_argument('--limit', type=int, default=50)
     args = parser.parse_args()

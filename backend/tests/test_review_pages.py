@@ -1,8 +1,8 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import tempfile
 import unittest
 from pathlib import Path
 
-from app.repository import LocalRepository
 from app.review_pages import observation_page
 
 

@@ -191,8 +191,9 @@ def main():
     parser.add_argument('--run-id', required=True)
     parser.add_argument('--batch-size', type=int, default=100)
     args = parser.parse_args()
-    url = os.environ.get('DENTRO_DATABASE_URL')
-    locator = {'database_url': url} if url else {'sqlite_path': str(Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'development.sqlite3')}
+    from .postgres import require_database_url
+    url = require_database_url(os.environ.get('DENTRO_DATABASE_URL') or os.environ.get('DATABASE_URL'))
+    locator = {'database_url': url}
     print(json.dumps(backfill_references(ExecutionRepository(locator), args.run_id, args.batch_size)))
 
 

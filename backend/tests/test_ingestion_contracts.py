@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import hashlib
 import json
 import os
@@ -14,7 +15,6 @@ from app.ingestion_resources import record_version, register_resource
 from app.ingestion_routes import RouteChanged, set_route
 from app.ingestion_work import begin_association, complete_association, fail_association, repair_association_jobs, request_association
 from app.job_queue import Acknowledged, JobQueue, LeaseLost
-from app.repository import LocalRepository
 
 
 class IngestionContractsTest(unittest.TestCase):

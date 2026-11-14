@@ -94,8 +94,8 @@ def main():
     parser.add_argument('--port', type=int, default=8000)
     parser.add_argument('--host', choices=('127.0.0.1', '0.0.0.0'), default='127.0.0.1')
     args = parser.parse_args()
-    if not 1 <= args.port <= 65535 or os.environ.get('DATABASE_URL'):
-        raise ValueError('Browser fixture requires an isolated SQLite database and a valid port')
+    if not 1 <= args.port <= 65535 or not os.environ.get('DENTRO_TEST_DATABASE_URL'):
+        raise ValueError('Browser fixture requires an isolated DENTRO_TEST_DATABASE_URL and a valid port')
     root = Path(__file__).resolve().parents[1]
     sys.path[:0] = [str(root / 'backend'), str(root / 'backend/tests')]
     os.environ.update(DENTRO_AGENT_ENABLED='0', DENTRO_SECURE_COOKIE='0',

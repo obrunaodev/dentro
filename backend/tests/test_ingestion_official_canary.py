@@ -1,4 +1,5 @@
 """Replay archived official bytes; passing these cases does not authorize live cutover."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import base64
 import gzip
 import hashlib
@@ -16,7 +17,6 @@ from app.ingestion_authority import publisher_scope
 from app.ingestion_listing import request_listing
 from app.ingestion_registry import validate_reader_result
 from app.ingestion_storage import transaction
-from app.repository import LocalRepository
 from app.worker import process_job
 from test_ingestion_integrated_release import IntegratedReleaseAssertions
 import test_ingestion_contracts as contracts

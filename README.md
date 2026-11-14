@@ -98,6 +98,8 @@ O painel de cobertura mostra períodos consultados, paginação, downloads pende
 
 Requisitos: Docker com Compose, Node.js e npm. Configure no ambiente ou em `.env`: `POSTGRES_PASSWORD`, `DATABASE_URL`, `DENTRO_BOOTSTRAP_PASSWORD`, `DENTRO_ALLOWED_ORIGINS` e `DENTRO_SECURE_COOKIE`. A senha de bootstrap cria o administrador somente se ele ainda não existir. A API escuta em loopback; os volumes conservam os dados.
 
+PostgreSQL também é obrigatório no desenvolvimento local; não existe fallback para SQLite. O ambiente local e o banco separado de testes estão descritos em [PostgreSQL para desenvolvimento e testes](docs/postgresql-development.md).
+
 ```sh
 docker compose up --build
 ```
@@ -126,8 +128,8 @@ Faça backup antes de atualizar uma instalação. `python -m app.migrate_researc
 `app/migrate_sqlite.py` conserva usuários, fontes, preferências, documentos e cursores ao copiar uma base SQLite para um PostgreSQL vazio. Arquivos privados precisam ser copiados separadamente.
 
 ```sh
-PYTHONPATH=backend python -m unittest discover -s backend/tests -v
+PYTHONPATH=backend:backend/tests python -m unittest discover -s backend/tests -v
 PYTHONPATH=backend python -m unittest discover -s tests -v
 ```
 
-Testes de PostgreSQL usam uma base separada em `DENTRO_TEST_DATABASE_URL`. Dentro de `frontend`, execute `npm test`, `npm run build` e `npx tsc --noEmit`. Instituições reais nos testes são entradas históricas de regressão, não fontes ativas do produto.
+Testes de integração exigem uma base PostgreSQL separada em `DENTRO_TEST_DATABASE_URL`; não usam SQLite nem a URL do banco da aplicação como alternativa. Manifests e arquivos antigos continuam preservados como formatos explícitos de entrada. Dentro de `frontend`, execute `npm test`, `npm run build` e `npx tsc --noEmit`. Instituições reais nos testes são entradas históricas de regressão, não fontes ativas do produto.

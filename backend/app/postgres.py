@@ -3,7 +3,7 @@ import re
 import hashlib
 from contextlib import contextmanager
 
-from .repository import LocalRepository
+from .repository import Repository
 from .platform_schema import SCHEMA as PLATFORM_SCHEMA
 from .page_validation_schema import POSTGRES_ENROLLMENT_SCHEMA
 from .ingestion_selection_schema import SCHEMA as SELECTION_SCHEMA, POSTGRES as SELECTION_SECURITY
@@ -147,11 +147,12 @@ class Connection:
             cursor.executemany(query.replace('?', '%s'), params)
 
 
-class PostgresRepository(LocalRepository):
+class PostgresRepository(Repository):
     """Persist shared application data in PostgreSQL."""
     def __init__(self, database_url: str):
         import psycopg
         from psycopg import sql
+        database_url = require_database_url(database_url)
         self.database_url = database_url
         fingerprint = hashlib.sha256((SCHEMA + PLATFORM_SCHEMA + POSTGRES_ENROLLMENT_SCHEMA
                                       + DOCUMENT_REFERENCE_SCHEMA + POSTGRES_DOCUMENT_REFERENCES + SELECTION_SCHEMA + SELECTION_SECURITY
@@ -196,7 +197,20 @@ def _schema_current(db, fingerprint):
 
 
 def open_repository(data_dir, database_url=None):
-    """Use PostgreSQL when configured, otherwise preserve local SQLite development."""
-    if database_url:
-        return PostgresRepository(database_url)
-    return LocalRepository(str(data_dir / 'development.sqlite3'))
+    """Open the PostgreSQL runtime store; missing configuration never creates a local database."""
+    return PostgresRepository(require_database_url(database_url))
+
+
+def require_database_url(value):
+    """Reject absent or non-PostgreSQL runtime configuration before opening any storage."""
+    if not isinstance(value,str) or not value.strip():
+        raise ValueError('DATABASE_URL is required; configure PostgreSQL for runtime and local development')
+    from psycopg.conninfo import conninfo_to_dict
+    if not value.startswith(('postgresql://','postgres://')) and '=' not in value:
+        raise ValueError('DATABASE_URL must be a PostgreSQL connection URI or connection string')
+    import psycopg
+    try:
+        conninfo_to_dict(value)
+    except psycopg.ProgrammingError:
+        raise ValueError('Invalid PostgreSQL DATABASE_URL') from None
+    return value

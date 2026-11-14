@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import os
 from pathlib import Path
 import tempfile
@@ -5,7 +6,6 @@ import unittest
 
 from app.job_queue import JobQueue, LeaseLost
 from app.linked_resources import register_link, normalized_resource_url, store_linked_resource, attachment_resource
-from app.repository import LocalRepository
 
 
 class LinkedResourceTest(unittest.TestCase):

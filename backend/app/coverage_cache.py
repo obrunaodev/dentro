@@ -6,7 +6,7 @@ from time import monotonic
 from typing import Callable
 from weakref import WeakKeyDictionary
 
-from .repository import LocalRepository
+from .repository import Repository
 
 
 class CollectionCoverageCache:
@@ -17,7 +17,7 @@ class CollectionCoverageCache:
         self._ttl, self._clock = ttl_seconds, clock
         self._lock, self._entries = Lock(), WeakKeyDictionary()
 
-    def read(self, repo: LocalRepository) -> tuple[dict, list[dict]]:
+    def read(self, repo: Repository) -> tuple[dict, list[dict]]:
         """Return an isolated coverage/status pair, joining concurrent scans for the same repository."""
         if os.environ.get('DENTRO_STORED_COVERAGE') == '1':
             from .catalog_metrics import stored_metrics

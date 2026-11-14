@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import fcntl
 import io
 import json
@@ -5,7 +6,7 @@ import os
 from contextlib import redirect_stdout
 from dataclasses import asdict, replace
 from pathlib import Path
-import sqlite3
+import re
 import tempfile
 import time
 import unittest
@@ -15,7 +16,6 @@ from app.catalog_projection import (bootstrap_catalog, catalog_items, dispatch_c
     invalidate_catalog, project_catalog, publish_catalog, request_snapshot)
 from app.domain import Opportunity
 from app.job_queue import JobQueue, LeaseLost
-from app.repository import LocalRepository
 from app.snapshot import export_snapshot, read_snapshot
 from app.worker import process_job
 
@@ -145,14 +145,13 @@ class CatalogProjectionTest(unittest.TestCase):
         self.project()
         dispatch_catalog(self.repo, self.path, int(time.time()) + 60)
         job = self.queue.claim(['catalog_publish'])
-        connect = sqlite3.connect
-        def restricted_connection(*args, **kwargs):
-            db = connect(*args, **kwargs)
-            db.set_authorizer(lambda action, table, column, database, trigger:
-                sqlite3.SQLITE_DENY if action == sqlite3.SQLITE_READ and table in
-                ('source_observations', 'opportunity_versions', 'document_page_versions') else sqlite3.SQLITE_OK)
-            return db
-        with patch('sqlite3.connect', side_effect=restricted_connection):
+        from app.postgres import Connection
+        execute = Connection.execute
+        def restricted_execute(db, statement, *args, **kwargs):
+            if re.search(r'\b(source_observations|opportunity_versions|document_page_versions)\b', statement, re.I):
+                raise AssertionError('Publisher accessed historical tables')
+            return execute(db, statement, *args, **kwargs)
+        with patch.object(Connection, 'execute', restricted_execute):
             result = publish_catalog(self.repo, job, self.path)
         self.assertEqual(result['item_count'], 1)
         self.queue.finish(job)

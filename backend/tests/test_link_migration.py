@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 from pathlib import Path
@@ -7,7 +8,6 @@ import unittest
 from app.collection import configured_targets
 from app.job_queue import JobQueue
 from app.migrate_document_links import consolidate_links
-from app.repository import LocalRepository
 from collectors.registry import validate_source
 
 

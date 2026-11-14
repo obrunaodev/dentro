@@ -1,4 +1,5 @@
 """Replay public official and renamed synthetic card layouts without live requests."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import hashlib
 import os
@@ -17,7 +18,6 @@ from app.ingestion_routes import set_route
 from app.collection import configured_targets
 from app.research_workflow import request_research
 from app.worker import process_job
-from app.repository import LocalRepository
 from test_ingestion_institution_acquisition import InstitutionAcquisitionAssertions
 import test_ingestion_contracts as contracts
 

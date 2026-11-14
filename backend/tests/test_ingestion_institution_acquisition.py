@@ -1,4 +1,5 @@
 """Exercise unknown directory institutions through the actual validation worker."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import json
 import os
 import time
@@ -18,7 +19,6 @@ from collectors.http_cache import _ResponseBody
 from collectors.protocols import parse_html
 from collectors.listing_records import validate_record_reader
 from app.ingestion_storage import transaction
-from app.repository import LocalRepository
 from app.research_workflow import request_research
 from test_ingestion_integrated_release import IntegratedReleaseAssertions
 import test_ingestion_contracts as contracts

@@ -177,7 +177,7 @@ def current_user(request: Request) -> dict:
 
 @app.get('/api/health')
 def health():
-    return {'status': 'ok', 'storage': 'postgresql' if os.environ.get('DATABASE_URL') else 'development-sqlite'}
+    return {'status': 'ok', 'storage': 'postgresql'}
 
 
 @app.get('/api/catalog')

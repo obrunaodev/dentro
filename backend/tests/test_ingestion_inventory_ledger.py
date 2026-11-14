@@ -1,4 +1,6 @@
 """Selected-scope institution inventory is derived from directory evidence."""
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
 import json
 import os
 from unittest.mock import patch

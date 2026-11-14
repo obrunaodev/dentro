@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 from research_fixtures import configured_observation
 import tempfile
 import unittest
@@ -7,7 +8,6 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 from app.domain import Opportunity
-from app.repository import LocalRepository
 
 
 class RepositoryTest(unittest.TestCase):

@@ -1,4 +1,5 @@
 """Synthetic populated current-schema rehearsal; not a restored production baseline."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import hashlib
 import io
 import json
@@ -15,7 +16,6 @@ from app.ingestion_facts import extract_page_facts
 from app.ingestion_migrate import main
 from app.ingestion_routes import RouteChanged, set_route
 from app.job_queue import verify_lease
-from app.repository import LocalRepository
 from app.snapshot import read_snapshot
 from app.worker import process_job
 from collectors.archive import read_public_archive

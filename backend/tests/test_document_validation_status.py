@@ -1,4 +1,6 @@
 """API progress follows current decisions without granting access to rejected text."""
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
 import hashlib
 import os
 import unittest

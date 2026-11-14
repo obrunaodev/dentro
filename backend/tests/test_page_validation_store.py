@@ -1,5 +1,4 @@
 import os
-import sqlite3
 import uuid
 import unittest
 
@@ -9,18 +8,22 @@ from app.page_validation_store import retain_candidate, retain_decision, retain_
 
 class PageValidationStorageTest(unittest.TestCase):
     def setUp(self):
-        self.integrity_error = sqlite3.IntegrityError
-        self.db = sqlite3.connect(':memory:')
-        self.addCleanup(self.db.close)
-        self.db.row_factory = sqlite3.Row
-        self.db.execute('PRAGMA foreign_keys=ON')
-        self.db.execute('CREATE TABLE ingestion_schema_versions (version INTEGER PRIMARY KEY, description TEXT NOT NULL)')
-        self.db.execute('''CREATE TABLE document_page_versions (digest TEXT, page INTEGER, stage TEXT,
+        import psycopg
+        from app.postgres import Connection, row_factory
+        self.integrity_error = psycopg.IntegrityError
+        raw = psycopg.connect(os.environ['DENTRO_TEST_DATABASE_URL'], autocommit=True, row_factory=row_factory)
+        self.addCleanup(raw.close)
+        schema = 'test_' + uuid.uuid4().hex
+        raw.execute('CREATE SCHEMA "' + schema + '"')
+        raw.execute('SET search_path TO "' + schema + '"')
+        raw.execute('CREATE TABLE ingestion_schema_versions (version INTEGER PRIMARY KEY, description TEXT NOT NULL)')
+        raw.execute('''CREATE TABLE document_page_versions (digest TEXT, page INTEGER, stage TEXT,
             policy_version INTEGER, payload TEXT, validation TEXT, created_at INTEGER,
             PRIMARY KEY(digest,page,stage,policy_version))''')
-        self.db.execute('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
-                        ('a' * 64, 1, 'native', 1, '{"text":"old"}', '{"accepted":true}', 1))
-        self.db.executescript(SCHEMA)
+        raw.execute('INSERT INTO document_page_versions VALUES (%s,%s,%s,%s,%s,%s,%s)',
+                    ('a' * 64, 1, 'native', 1, '{"text":"old"}', '{"accepted":true}', 1))
+        raw.execute(SCHEMA)
+        self.db = Connection(raw)
         self.digest = 'a' * 64
         self.policy = retain_policy(self.db, 'validator-1', 'b' * 64, 'dependencies-1')
         self.candidate = self.candidate_for()
@@ -36,8 +39,9 @@ class PageValidationStorageTest(unittest.TestCase):
                         (self.digest, page, policy or self.policy, 1, candidate or self.candidate, decision))
 
     def test_migration_is_additive_and_idempotent(self):
-        self.db.executescript(SCHEMA)
-        self.assertEqual(tuple(self.db.execute('SELECT * FROM document_page_versions').fetchone()),
+        self.db.raw.execute(SCHEMA)
+        row = self.db.execute('SELECT * FROM document_page_versions').fetchone()
+        self.assertEqual(tuple(row.values()),
                          ('a' * 64, 1, 'native', 1, '{"text":"old"}', '{"accepted":true}', 1))
         self.assertEqual(self.db.execute('SELECT count(*) FROM page_validation_candidates').fetchone()[0], 1)
 
@@ -105,35 +109,6 @@ class PageValidationStorageTest(unittest.TestCase):
                 retain_candidate(self.db, self.digest, 1, 'vision', value, 'extractor', 'c' * 64)
 
 
-@unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
-class PageValidationPostgresTest(PageValidationStorageTest):
-    def setUp(self):
-        import psycopg
-        from app.postgres import Connection, row_factory
-        self.integrity_error = psycopg.IntegrityError
-        raw = psycopg.connect(os.environ['DENTRO_TEST_DATABASE_URL'], autocommit=True, row_factory=row_factory)
-        self.addCleanup(raw.close)
-        schema = 'test_' + uuid.uuid4().hex
-        raw.execute('CREATE SCHEMA "' + schema + '"')
-        raw.execute('SET search_path TO "' + schema + '"')
-        raw.execute('CREATE TABLE ingestion_schema_versions (version INTEGER PRIMARY KEY, description TEXT NOT NULL)')
-        raw.execute('''CREATE TABLE document_page_versions (digest TEXT, page INTEGER, stage TEXT,
-            policy_version INTEGER, payload TEXT, validation TEXT, created_at INTEGER,
-            PRIMARY KEY(digest,page,stage,policy_version))''')
-        raw.execute('INSERT INTO document_page_versions VALUES (%s,%s,%s,%s,%s,%s,%s)',
-                    ('a' * 64, 1, 'native', 1, '{"text":"old"}', '{"accepted":true}', 1))
-        raw.execute(SCHEMA)
-        self.db = Connection(raw)
-        self.digest = 'a' * 64
-        self.policy = retain_policy(self.db, 'validator-1', 'b' * 64, 'dependencies-1')
-        self.candidate = self.candidate_for()
-
-    def test_migration_is_additive_and_idempotent(self):
-        self.db.raw.execute(SCHEMA)
-        row = self.db.execute('SELECT * FROM document_page_versions').fetchone()
-        self.assertEqual(tuple(row.values()),
-                         ('a' * 64, 1, 'native', 1, '{"text":"old"}', '{"accepted":true}', 1))
-        self.assertEqual(self.db.execute('SELECT count(*) FROM page_validation_candidates').fetchone()[0], 1)
 
 
 if __name__ == '__main__':

@@ -20,37 +20,32 @@ from .job_queue import LeaseLost, verify_lease
 class ExecutionRepository:
     """Open bounded execution connections without replaying application schema migration."""
     def __init__(self, locator):
-        if (not isinstance(locator, dict) or set(locator) not in ({'sqlite_path'}, {'database_url'})
+        if (not isinstance(locator, dict) or set(locator) != {'database_url'}
                 or not all(isinstance(value, str) and 1 <= len(value) <= 16384 for value in locator.values())):
             raise ValueError('Invalid private execution database locator')
         self.locator = locator
+        from .postgres import require_database_url
+        require_database_url(locator['database_url'])
 
     @contextmanager
     def connection(self):
-        if 'database_url' in self.locator:
-            import psycopg
-            from psycopg.conninfo import make_conninfo, conninfo_to_dict
-            from .postgres import Connection, row_factory
-            values = conninfo_to_dict(self.locator['database_url'])
-            options = values.get('options', '') + ' -cstatement_timeout=1500 -clock_timeout=1000'
-            with psycopg.connect(make_conninfo(self.locator['database_url'], connect_timeout=2, options=options), row_factory=row_factory) as db:
-                yield Connection(db)
-        else:
-            import sqlite3
-            db = sqlite3.connect('file:' + self.locator['sqlite_path'] + '?mode=rw', uri=True, timeout=1)
-            db.row_factory = sqlite3.Row
-            try:
-                with db:
-                    yield db
-            finally:
-                db.close()
+        import psycopg
+        from psycopg.conninfo import make_conninfo, conninfo_to_dict
+        from .postgres import Connection, row_factory
+        values = conninfo_to_dict(self.locator['database_url'])
+        options = values.get('options', '') + ' -cstatement_timeout=1500 -clock_timeout=1000'
+        with psycopg.connect(make_conninfo(self.locator['database_url'], connect_timeout=2, options=options), row_factory=row_factory) as db:
+            yield Connection(db)
 
 
 def execution_locator(repo):
     """Pass credentials through private stdin, never command arguments or process receipts."""
     if isinstance(repo, ExecutionRepository):
         return repo.locator
-    return {'database_url': repo.database_url} if hasattr(repo, 'database_url') else {'sqlite_path': str(Path(repo.path).resolve())}
+    if not hasattr(repo,'database_url'):
+        raise ValueError('Controlled execution requires PostgreSQL; SQLite files are not runtime stores')
+    from .postgres import require_database_url
+    return {'database_url':require_database_url(repo.database_url)}
 
 
 def supervise(repo, job, turn, command, liveness_fd, receipt_directory):

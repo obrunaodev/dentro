@@ -1,4 +1,6 @@
 """Inventory relationships must follow retained current official evidence."""
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
 import os
 import unittest
 

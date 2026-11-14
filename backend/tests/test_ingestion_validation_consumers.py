@@ -1,4 +1,6 @@
 """Exercise selected validation through gazette indexing, scoped text and chat fencing."""
+from postgres_fixtures import bootstrap_test_runtime
+bootstrap_test_runtime()
 import json
 import os
 import unittest

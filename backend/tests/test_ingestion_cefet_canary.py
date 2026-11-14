@@ -1,4 +1,5 @@
 """Replay independently archived CEFET bytes without claiming full source coverage."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import base64
 import gzip
 import hashlib
@@ -15,7 +16,6 @@ from urllib.parse import urljoin
 from app.bootstrap_discovery import initialize_discovery
 from app.dispatcher import dispatch_discovery
 from app.ingestion_authority import publisher_scope
-from app.repository import LocalRepository
 from app.ingestion_listing import request_listing
 from app.ingestion_routes import set_route
 from app.ingestion_authority import qualified_definition

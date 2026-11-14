@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 from research_fixtures import configured_observation
 import json
 import os
@@ -10,7 +11,6 @@ from unittest.mock import patch
 from app.domain import Opportunity
 from app.reassess import run_reassessment
 from app.assessment import ASSESSMENT_VERSION
-from app.repository import LocalRepository
 
 
 class ReassessmentTest(unittest.TestCase):

@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import hashlib
 import json
 import os
@@ -12,7 +13,6 @@ from app.extraction_jobs import (dispatch_extraction, extract_archive, extractio
 from app.job_queue import JobQueue, LeaseLost
 from app.pdf_refresh import refresh_pdf_text
 from app.pdf_text import ExtractionError
-from app.repository import LocalRepository
 
 
 class ExtractionJobsTest(unittest.TestCase):

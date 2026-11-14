@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import gzip
 import hashlib
 import io
@@ -24,7 +25,6 @@ from app.extraction_jobs import register_documents, dispatch_extraction, extract
 from app.job_queue import JobQueue, LeaseLost
 from app.pdf_refresh import refresh_pdf_text
 from app.pdf_text import ExtractionError, _bounded_output
-from app.repository import LocalRepository
 from app.storage_pressure import collection_pressure
 from app.worker import process_job
 from app.document_links import collect_document_link

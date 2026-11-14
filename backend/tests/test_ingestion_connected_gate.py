@@ -1,4 +1,5 @@
 """Connected official-directory/reader/container fixture; cohort activation is explicit test setup."""
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import copy
 import hashlib
 import subprocess
@@ -22,7 +23,6 @@ from app.ingestion_projection import dispatch_workspace_projections
 from app.ingestion_registry import validate_reader_result
 from app.ingestion_routes import set_route
 from app.ingestion_storage import transaction
-from app.repository import LocalRepository
 from app.research_workflow import request_research
 from app.worker import process_job
 from app.snapshot import read_snapshot

@@ -3,7 +3,6 @@ from copy import deepcopy
 import gzip
 import json
 from pathlib import Path
-import sqlite3
 import os
 import test_ingestion_contracts as contracts
 import unittest
@@ -55,18 +54,17 @@ class SemanticLayoutTest(unittest.TestCase):
                 self.assertEqual(continuation_rows(page, previous), [])
 
     def test_layout_demand_does_not_reextract_accepted_native_pages(self):
-        db = sqlite3.connect(':memory:')
-        self.addCleanup(db.close)
-        db.row_factory = sqlite3.Row
-        db.execute('CREATE TABLE ingestion_pdf_metadata(digest,policy_version,total_pages)')
-        db.execute('CREATE TABLE document_page_versions(digest,policy_version,page,stage,validation)')
+        from app.postgres import PostgresRepository
+        from postgres_fixtures import new_test_url
+        repo=PostgresRepository(new_test_url())
         digest = 'a' * 64
-        db.execute('INSERT INTO ingestion_pdf_metadata VALUES (?,?,?)',(digest,POLICY_VERSION,10))
-        db.executemany('INSERT INTO document_page_versions VALUES (?,?,?,?,?)',
-            [(digest,POLICY_VERSION,n,'native','{"accepted":true}') for n in range(1,11)])
-        self.assertEqual(page_plan(db,digest)['stage'], 'complete')
-        plan = page_plan(db,digest,[8,9])
-        self.assertEqual((plan['stage'],plan['first'],plan['count']), ('layout',8,2))
+        with repo.connection() as db:
+            db.execute('INSERT INTO ingestion_pdf_metadata VALUES (?,?,?)',(digest,POLICY_VERSION,10))
+            db.executemany('INSERT INTO document_page_versions VALUES (?,?,?,?,?,?,?)',
+                [(digest,n,'native',POLICY_VERSION,'{}','{"accepted":true}',0) for n in range(1,11)])
+            self.assertEqual(page_plan(db,digest)['stage'], 'complete')
+            plan = page_plan(db,digest,[8,9])
+            self.assertEqual((plan['stage'],plan['first'],plan['count']), ('layout',8,2))
 
     def test_semantic_request_is_small_and_unambiguous(self):
         self.assertEqual(semantic_pages({'semantic_layout':{'policy':1,'pages':[8,9]}}), [8,9])

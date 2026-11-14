@@ -1,3 +1,4 @@
+from postgres_fixtures import PostgreSQLFixture as LocalRepository
 import hashlib
 import json
 import tempfile
@@ -13,7 +14,6 @@ from app.domain import Opportunity
 from app.job_queue import JobQueue
 from app.publication_context import recover_publication_context
 from app.publication_jobs import dispatch_publication_reassessment, reassess_publication
-from app.repository import LocalRepository
 from app.worker import process_job
 from platform_fixtures import seed_registry
 
@@ -124,8 +124,7 @@ class PublicationRecoveryTest(unittest.TestCase):
             {'job_key': 'publication:10:1', 'payload': {'observation_id': 1}}))
 
     def test_publication_consumer_entrypoint_accepts_its_separate_queue_kind(self):
-        environment = {**os.environ, 'DENTRO_DATA_DIR': self.directory.name}
-        environment.pop('DATABASE_URL', None)
+        environment = {**os.environ, 'DENTRO_DATA_DIR': self.directory.name, 'DATABASE_URL': self.repo.database_url}
         result = subprocess.run([sys.executable, '-m', 'app.worker', '--kind', 'publication', '--once'],
                                 env=environment, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)

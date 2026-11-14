@@ -126,12 +126,12 @@ def _checkpoint(db, key, lock=False):
 
 
 def _drained(db, ids, sources):
-    from .repository import LocalRepository
+    from .repository import Repository
     # Ownership epochs fence old writers; the queue lock also closes the claim/check race.
     if hasattr(db, 'raw'):
         db.execute('LOCK TABLE worker_jobs IN SHARE ROW EXCLUSIVE MODE')
-    source = LocalRepository._json_field(db, 'payload', 'source_id')
-    workspace = LocalRepository._json_field(db, 'payload', 'opportunity_id')
+    source = Repository._json_field(db, 'payload', 'source_id')
+    workspace = Repository._json_field(db, 'payload', 'opportunity_id')
     active = db.execute("""SELECT 1 FROM worker_jobs WHERE state='running' AND lease_until>?
         AND (kind='catalog_publish' OR """ + source + ' IN (' + ','.join('?' for _ in sources) + ') OR '
         + workspace + ' IN (' + ','.join('?' for _ in ids) + ')) LIMIT 1', (int(time.time()), *sources, *ids)).fetchone()
