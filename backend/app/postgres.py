@@ -10,6 +10,7 @@ from .ingestion_selection_schema import SCHEMA as SELECTION_SCHEMA, POSTGRES as 
 from .ingestion_continuity_schema import SCHEMA as CONTINUITY_SCHEMA, POSTGRES as CONTINUITY_SECURITY
 from .ingestion_retirement_schema import SCHEMA as RETIREMENT_SCHEMA, POSTGRES as RETIREMENT_SECURITY
 from .document_reference_schema import SCHEMA as DOCUMENT_REFERENCE_SCHEMA, POSTGRES as POSTGRES_DOCUMENT_REFERENCES
+from .observation_storage_schema import SCHEMA as OBSERVATION_STORAGE_SCHEMA, POSTGRES as OBSERVATION_STORAGE_SECURITY
 
 
 SCHEMA = '''
@@ -177,6 +178,8 @@ class PostgresRepository(Repository):
             db.execute(CONTINUITY_SECURITY)
             db.execute(RETIREMENT_SCHEMA)
             db.execute(RETIREMENT_SECURITY)
+            db.execute(OBSERVATION_STORAGE_SCHEMA)
+            db.execute(OBSERVATION_STORAGE_SECURITY)
             db.execute('''CREATE TABLE IF NOT EXISTS application_schema_state (
                 id INTEGER PRIMARY KEY CHECK(id=1),fingerprint TEXT NOT NULL)''')
             db.execute('''INSERT INTO application_schema_state VALUES (1,%s)
@@ -193,7 +196,8 @@ def schema_contract():
     """Identify the exact installed schema scripts and their declared ingestion versions."""
     scripts = (SCHEMA + PLATFORM_SCHEMA + POSTGRES_ENROLLMENT_SCHEMA
                + DOCUMENT_REFERENCE_SCHEMA + POSTGRES_DOCUMENT_REFERENCES + SELECTION_SCHEMA + SELECTION_SECURITY
-               + CONTINUITY_SCHEMA + CONTINUITY_SECURITY + RETIREMENT_SCHEMA + RETIREMENT_SECURITY)
+               + CONTINUITY_SCHEMA + CONTINUITY_SECURITY + RETIREMENT_SCHEMA + RETIREMENT_SECURITY
+               + OBSERVATION_STORAGE_SCHEMA + OBSERVATION_STORAGE_SECURITY)
     versions = sorted({int(value) for value in re.findall(r'INSERT INTO ingestion_schema_versions VALUES\s*\((\d+),', scripts)})
     return {'fingerprint': hashlib.sha256(scripts.encode()).hexdigest(), 'versions': versions}
 
