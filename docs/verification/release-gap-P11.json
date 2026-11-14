@@ -1,0 +1,258 @@
+{
+  "phase": "P11",
+  "status": "preparation_complete_restore_not_executed",
+  "baseline_commit": "fe71903",
+  "started_utc": "2026-11-14T18:20:58Z",
+  "deadline_utc": "2026-11-14T18:50:58Z",
+  "p10_review": {
+    "source_receipt_hashes_match": true,
+    "unique_historical_passes_rechecked": 145,
+    "new_p10_rerun": false,
+    "confirmed_defects": []
+  },
+  "archive": {
+    "path": "/home/iaia/dentro-validation/v12-resume-20261113T153455Z/proof/schema36-baseline.dump",
+    "bytes": 15794135206,
+    "sha256": "d0ae1d642950826979e6927cd524816cc177423cdc1a5ef8b1a811f63218ef65",
+    "format": "custom 1.15-0 gzip",
+    "schema": 36
+  },
+  "globals": {
+    "path": "/home/iaia/dentro-validation/v12-resume-20261113T153455Z/proof/schema36-globals.sql",
+    "bytes": 667,
+    "mode": "0600",
+    "sha256": "cbacb1fa6be1a281860bc86274ce9bac5a4a863c82f0d0d8793439ac2821b9d9",
+    "raw_contents_included": false,
+    "password_replay_allowed": false,
+    "roles": [
+      {
+        "name": "dentro",
+        "source_flags": {
+          "SUPERUSER": true,
+          "INHERIT": true,
+          "LOGIN": true,
+          "REPLICATION": true,
+          "BYPASSRLS": true,
+          "CREATEDB": true,
+          "CREATEROLE": true
+        },
+        "target_authentication_exception": "NOLOGIN; no password"
+      }
+    ]
+  },
+  "archive_manifest": {
+    "recorded_sidecars": [
+      "schema36-baseline.sha256",
+      "schema36-globals.sha256"
+    ],
+    "current_byte_checks_passed": true,
+    "before_json_sha256": "b2b2f3e94d477a44f111023a43638b3cf32120fe699211987c3b6262999bc01a"
+  },
+  "metadata": {
+    "toc_header": [
+      ";",
+      "; Archive created at 2026-11-13 15:38:30 UTC",
+      ";     dbname: dentro",
+      ";     TOC Entries: 565",
+      ";     Compression: gzip",
+      ";     Dump Version: 1.15-0",
+      ";     Format: CUSTOM",
+      ";     Integer: 4 bytes",
+      ";     Offset: 8 bytes",
+      ";     Dumped from database version: 16.14",
+      ";     Dumped by pg_dump version: 16.14",
+      ";",
+      ";",
+      "; Selected TOC Entries:",
+      ";"
+    ],
+    "toc_entries": 561,
+    "object_counts": {
+      "TABLE DATA": 133,
+      "TABLE": 133,
+      "INDEX": 51,
+      "CONSTRAINT": 143,
+      "FK CONSTRAINT": 87,
+      "SEQUENCE": 5,
+      "SEQUENCE SET": 5
+    },
+    "roles": [
+      "CREATE ROLE dentro;"
+    ],
+    "working_directory_bytes": 39849400114,
+    "schema": 36,
+    "baseline_table_count": 133,
+    "baseline_counts": {
+      "source_observations": 4314966,
+      "worker_jobs": 4536389,
+      "users": 1,
+      "user_region_preferences": 1,
+      "user_collection_sources": 1,
+      "registry_sources": 344675,
+      "linked_resources": 112698,
+      "document_page_versions": 96813,
+      "source_document_versions": 16384,
+      "opportunities": 28
+    },
+    "private_state_groups": [
+      "users.id",
+      "collection_refresh_requests.user_id",
+      "documents.user_id",
+      "saved.user_id",
+      "sessions.user_id",
+      "user_collection_sources.user_id",
+      "user_region_preferences.user_id"
+    ],
+    "selected_toc_entries": [
+      "236; 1259 16540 TABLE public linked_resources dentro",
+      "253; 1259 16621 TABLE public source_document_versions dentro",
+      "255; 1259 16631 TABLE public source_observations dentro",
+      "262; 1259 16660 TABLE public user_region_preferences dentro",
+      "263; 1259 16665 TABLE public users dentro",
+      "265; 1259 16673 TABLE public worker_jobs dentro",
+      "4574; 0 16540 TABLE DATA public linked_resources dentro",
+      "4591; 0 16621 TABLE DATA public source_document_versions dentro",
+      "4593; 0 16631 TABLE DATA public source_observations dentro",
+      "4600; 0 16660 TABLE DATA public user_region_preferences dentro",
+      "4601; 0 16665 TABLE DATA public users dentro",
+      "4603; 0 16673 TABLE DATA public worker_jobs dentro",
+      "4033; 2606 90667 CONSTRAINT public linked_resources linked_resources_pkey dentro",
+      "4035; 2606 90669 CONSTRAINT public linked_resources linked_resources_source_id_url_key dentro",
+      "4071; 2606 95201 CONSTRAINT public source_document_versions source_document_versions_pkey dentro",
+      "4078; 2606 212758 CONSTRAINT public source_observations source_observations_pkey dentro",
+      "4091; 2606 95798 CONSTRAINT public user_region_preferences user_region_preferences_pkey dentro",
+      "4093; 2606 95833 CONSTRAINT public users users_pkey dentro",
+      "4095; 2606 95855 CONSTRAINT public users users_username_key dentro",
+      "4099; 2606 93068 CONSTRAINT public worker_jobs worker_jobs_job_key_key dentro",
+      "4101; 2606 93070 CONSTRAINT public worker_jobs worker_jobs_pkey dentro",
+      "4349; 2606 95186 FK CONSTRAINT public source_document_versions source_document_versions_run_id_fkey dentro",
+      "4351; 2606 212759 FK CONSTRAINT public source_observations source_observations_run_id_fkey dentro",
+      "4354; 2606 95849 FK CONSTRAINT public user_region_preferences user_region_preferences_user_id_fkey dentro"
+    ]
+  },
+  "data_section": {
+    "entries": 138,
+    "table_data": 133,
+    "sequence_sets": 5,
+    "large_objects": 0
+  },
+  "database_attributes": {
+    "source_name": "dentro",
+    "owner": "dentro",
+    "encoding": "UTF8",
+    "locale_provider": "libc",
+    "locale": "en_US.utf8",
+    "target_name": "dentro_recovery"
+  },
+  "postgres_image": "sha256:e684c11a6c7c127c1b7602063cc6a13db0a12b62dfd770d83936c089751d498d",
+  "postgres_registry_digest": "postgres@sha256:e013e867e712fec275706a6c51c966f0bb0c93cfa8f51000f85a15f9865a28cb",
+  "pg_dump_version": "16.14",
+  "pg_restore_version": "16.14",
+  "compatible_runtime_image": "sha256:649c8030b78d2cc335e3bdaaedb1fb309e5f2f1a8577006800ea544f309599d1",
+  "compatible_source_package": {
+    "path": "/home/iaia/dentro-validation/v12-final-20261113T162716Z/release.tar.gz",
+    "sha256": "91652d68386eb244156ad23142212412d6ba53002fdba0c9da00e9f6c48ff33b",
+    "source_commit": "9033bf7443ce14db763b31056709cc0934b3615f"
+  },
+  "original_reference": {
+    "archive_root": "/home/iaia/dentro-validation/v12-final-20261113T162716Z/proof/source-archive",
+    "key": "source_fb3dda4d8615872d6b2a07d9/0000f8bc9c6d2c0bf7767c0ca4e77b7d9230dd2ddf7e9489f653f2d72410afd8",
+    "sha256": "0000f8bc9c6d2c0bf7767c0ca4e77b7d9230dd2ddf7e9489f653f2d72410afd8",
+    "page": 1,
+    "current_byte_hash_verified": true
+  },
+  "target": {
+    "path": "/home/iaia/dentro-validation/p12-recovery-20261114T182058Z",
+    "container": "dentro-p12-recovery-20261114-db",
+    "created": false,
+    "name_collisions_observed": false,
+    "network": "none",
+    "published_ports": [],
+    "live_archive_mounts": "read-only only"
+  },
+  "capacity": {
+    "available_disk_bytes": 639078416384,
+    "available_memory_bytes": 46379933696,
+    "logical_cpus": 20,
+    "working_directory_bytes": 39849400114,
+    "planned_storage_budget_bytes": 171798691840,
+    "abort_free_disk_threshold_bytes": 214748364800
+  },
+  "limits": {
+    "database_cpus": 2,
+    "database_memory_gib": 4,
+    "client_cpus": 1,
+    "client_memory_mib": 768,
+    "parallel_restore_sessions": 1,
+    "table_timeout_seconds": 900,
+    "postdata_timeout_seconds": 600,
+    "work_minutes_per_turn": 40,
+    "cleanup_minutes": 5
+  },
+  "equivalent_restore_evidence_found": false,
+  "restore_executed": false,
+  "restore_duration_measured": false,
+  "p12_required": true,
+  "resume_rules": [
+    "archive-bound predata/catalog verification",
+    "atomic table-data item plus baseline count check",
+    "idempotent sequence values with explicit verification",
+    "postdata definition/validity checks",
+    "stop after one timed-out object rather than looping"
+  ],
+  "service_inventory": {
+    "count": 213,
+    "private_path": "/Users/bruno/.local/state/dentro/p11-20261114/services-before-finalization.json",
+    "sha256": "33c1ea8844cae2ea312dcaeae67143bcfcddbd39382abce82c63f3582975fe86",
+    "final_observed_changes": [
+      {
+        "name": "/dentro-database-backup-1",
+        "before": {
+          "status": "running",
+          "pid": 250109,
+          "restarts": 3
+        },
+        "after": {
+          "status": "running",
+          "pid": 466964,
+          "restarts": 4
+        },
+        "configuration_changed": false,
+        "phase_command_issued_to_service": false,
+        "classification": "existing backup container automatic restart; outside read-only scope"
+      }
+    ],
+    "after_sha256": "92d64e01bfa51e89e768f1eec9bbd2110fb508af0cf8906ae7af7f0d5e4310df",
+    "mount_order_proof": {
+      "private_path": "/Users/bruno/.local/state/dentro/p11-20261114/normalized-inventory-proof.json",
+      "sha256": "fe467a475bd63740c8b0ac88f08cf495bf287ad0749ab8429ec9cafa5fb51f3e",
+      "compared_containers": 213,
+      "mount_order_only_on_final_read": 31,
+      "unexplained_config_changes": []
+    }
+  },
+  "audit_log": {
+    "private_path": "/Users/bruno/.local/state/dentro/p11-20261114/artifact-hashes.json",
+    "sha256": "dc3ce8b1ce28bb717c9d91715ea1df1652558ec4d2845df7c886299c98017eec",
+    "exit": 0
+  },
+  "live_data_changed": false,
+  "running_services_reconfigured": false,
+  "gpu_used": false,
+  "dependencies_added": false,
+  "known_preflight_interruptions": [
+    "initial duplicate-read audit deliberately stopped and replaced",
+    "bounded live-archive name search stopped; retained V12 reference verified instead"
+  ],
+  "p13_recovery_gate": "pending P12 independent restore",
+  "preparation_verified_utc": "2026-11-14T18:43:51Z",
+  "verification": {
+    "artifact_checksum_exit": 0,
+    "metadata_reader_exit": 0,
+    "original_reference_hash_match": true,
+    "restore_shell_blocks_syntax_checked": 5,
+    "restore_commands_executed": false,
+    "application_code_changed": false,
+    "P10_evidence_unchanged": true
+  }
+}
