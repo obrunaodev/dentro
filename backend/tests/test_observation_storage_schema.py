@@ -113,7 +113,7 @@ class ObservationStorageSchemaTest(unittest.TestCase):
             +postgres.DOCUMENT_REFERENCE_SCHEMA+postgres.POSTGRES_DOCUMENT_REFERENCES
             +postgres.SELECTION_SCHEMA+postgres.SELECTION_SECURITY+postgres.CONTINUITY_SCHEMA+postgres.CONTINUITY_SECURITY
             +postgres.RETIREMENT_SCHEMA+postgres.RETIREMENT_SECURITY+SCHEMA+POSTGRES+postgres.OBSERVATION_LISTING_SCHEMA
-            +postgres.OBSERVATION_COMMIT_SCHEMA+postgres.OBSERVATION_MIGRATION_SCHEMA)
+            +postgres.OBSERVATION_COMMIT_SCHEMA+postgres.OBSERVATION_MIGRATION_SCHEMA+postgres.OBSERVATION_CONVERSION_SCHEMA)
         schema='st03_full_'+uuid.uuid4().hex
         self.sql('CREATE SCHEMA '+schema+'; SET search_path TO '+schema+',pg_catalog,pg_temp;'+scripts+scripts)
         latest = max(postgres.schema_contract()['versions'])

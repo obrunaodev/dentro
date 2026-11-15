@@ -1,4 +1,4 @@
-"""Inspect bounded observation-storage migration work; never convert or delete original rows."""
+"""Plan or explicitly convert bounded observation storage without deleting original identities."""
 import argparse
 from contextlib import contextmanager
 import json
@@ -14,6 +14,9 @@ from app.observation_storage_migration import (
     MAX_BATCHES, MAX_BYTES, MAX_ROWS, MAX_SECONDS, commit_turn, create_plan, migration_status, prepare_turn,
 )
 from app.postgres import Connection, require_database_url, row_factory
+from app.observation_storage_conversion import (
+    commit_conversion, conversion_status, prepare_conversion, start_conversion,
+)
 
 
 class MigrationRepository:
@@ -58,7 +61,26 @@ def run_plan(repo, args):
 
 
 def _expired(signum, frame):
-    raise TimeoutError('Observation planner reached its 120-second invocation budget; committed turns remain resumable')
+    raise TimeoutError('Observation migration reached its 120-second invocation budget; committed turns remain resumable')
+
+
+def run_conversion(repo, args):
+    """Execute at most twenty bounded conversion turns while retaining durable race budgets."""
+    if type(args.batches) is not int or not 1 <= args.batches <= MAX_BATCHES:
+        raise ValueError('Conversion batch limit must be between 1 and 20')
+    cursor, turns = args.cursor, []
+    deadline = time.monotonic() + MAX_SECONDS
+    for _ in range(args.batches):
+        remaining = deadline - time.monotonic() - 5
+        if remaining <= 0:
+            break
+        turn = prepare_conversion(repo, args.migration_id, args.candidate, args.source, args.policy, cursor, remaining)
+        report = commit_conversion(repo, turn)
+        turns.append(report); cursor = report['cursor']
+        if not turn.items:
+            break
+    return {'turns': turns, **conversion_status(repo, args.migration_id, args.candidate,
+        args.source, args.policy, cursor, args.issues_after)}
 
 
 def main():
@@ -71,15 +93,19 @@ def main():
     start = actions.add_parser('start')
     start.add_argument('--rows', type=int, default=MAX_ROWS)
     start.add_argument('--bytes', type=int, default=MAX_BYTES)
-    for name in ('plan', 'status'):
+    for name in ('plan', 'status', 'convert-start', 'convert', 'conversion-status'):
         action = actions.add_parser(name)
         action.add_argument('--migration-id', required=True)
         action.add_argument('--policy', required=True)
-        action.add_argument('--cursor', type=int, required=name == 'plan')
+        action.add_argument('--cursor', type=int, required=name in ('plan', 'convert'))
         action.add_argument('--issues-after', type=int, default=0)
         if name == 'plan':
             action.add_argument('--batches', type=int, default=1)
             action.add_argument('--dry-run', action='store_true')
+        elif name == 'convert':
+            action.add_argument('--batches', type=int, default=1)
+        elif name == 'convert-start':
+            action.add_argument('--attempts', type=int, default=3)
     args = parser.parse_args()
     signal.signal(signal.SIGALRM, _expired)
     signal.alarm(MAX_SECONDS)
@@ -89,6 +115,14 @@ def main():
             result = create_plan(repo, args.candidate, args.source, args.rows, args.bytes)
         elif args.action == 'plan':
             result = run_plan(repo, args)
+        elif args.action == 'convert-start':
+            result = start_conversion(repo, args.migration_id, args.candidate, args.source, args.policy, args.attempts)
+            result.pop('updated_at')
+        elif args.action == 'convert':
+            result = run_conversion(repo, args)
+        elif args.action == 'conversion-status':
+            result = conversion_status(repo, args.migration_id, args.candidate, args.source,
+                                       args.policy, args.cursor, args.issues_after)
         else:
             result = migration_status(repo, args.migration_id, args.candidate, args.source,
                                       args.policy, args.cursor, args.issues_after)

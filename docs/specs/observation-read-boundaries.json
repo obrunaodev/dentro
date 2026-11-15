@@ -884,6 +884,36 @@
       "scope": "migration_status",
       "sha256": "ad3e417843b8aa24121f546f3993f4a7fb8d261c8fd0acaf9e91d5755b2e9912",
       "review": "ST11: ceiling/count and bounded metadata keyset; remaining statements write/read the isolated storage ledger, not observation bodies"
+    },
+    {
+      "path": "backend/app/observation_storage_conversion.py",
+      "scope": "conversion_status",
+      "sha256": "80347dc89707f3e12833cc5a2bfaa095a15ef24facced2cfcb6d54f93a324b60",
+      "review": "ST12: indexed remaining-count and conversion-ledger queries only; actual content uses verified loader/store"
+    },
+    {
+      "path": "backend/app/observation_storage_conversion.py",
+      "scope": "conversion_status",
+      "sha256": "692ab10c6e4d6e8cadf1a28aa2aa8987af5d6605a20441560b0bcba0dcd40a46",
+      "review": "ST12: indexed remaining-count and conversion-ledger queries only; actual content uses verified loader/store"
+    },
+    {
+      "path": "backend/app/observation_storage_conversion.py",
+      "scope": "conversion_status",
+      "sha256": "ee6510f8b5142c878d847f69a4af4197c434ec7761d682c374e58405c262a460",
+      "review": "ST12: indexed remaining-count and conversion-ledger queries only; actual content uses verified loader/store"
+    },
+    {
+      "path": "backend/app/observation_storage_conversion.py",
+      "scope": "conversion_status",
+      "sha256": "7cac3303ae2e2d67d6d66859f0f07ec7b01698cbe928a96a47a4cb8240a793fd",
+      "review": "ST12: indexed remaining-count and conversion-ledger queries only; actual content uses verified loader/store"
+    },
+    {
+      "path": "backend/app/observation_storage_conversion.py",
+      "scope": "conversion_status",
+      "sha256": "88a11aa3a96b6dc53e756cffd3debb312375c4983a4315d72d525350cee087f3",
+      "review": "ST12: indexed remaining-count and conversion-ledger queries only; actual content uses verified loader/store"
     }
   ]
 }
