@@ -376,23 +376,30 @@ def _slots(content):
     return ordered
 
 
+def verify_text_blob(blob):
+    """Verify one string literal without treating its availability as source approval."""
+    if not isinstance(blob, TextBlob) or not isinstance(blob.literal, bytes) or blob.kind != 'json-string-v1':
+        _fail('storage_integrity_error', 'Invalid string blob kind or bytes')
+    if not blob.literal.startswith(b'"') or not blob.literal.endswith(b'"'):
+        _fail('storage_integrity_error', 'Blob is not a JSON string literal')
+    _digest(blob.blob_sha256)
+    _integer(blob.literal_bytes, _POLICY['minimum_literal_bytes'], _POLICY['maximum_literal_bytes'])
+    if blob.literal_bytes != len(blob.literal) or _sha(_BLOB_DOMAIN + blob.literal) != blob.blob_sha256:
+        _fail('storage_integrity_error', 'String blob checksum or length mismatch')
+    value = _literal(blob.literal)
+    if not isinstance(value,str):
+        _fail('storage_integrity_error', 'Blob is not a JSON string literal')
+    return value
+
+
 def _blobs(content, slots):
     result, total = {}, 0
     for blob in content.blobs:
-        if not isinstance(blob, TextBlob) or not isinstance(blob.literal, bytes) or blob.kind != 'json-string-v1':
-            _fail('storage_integrity_error', 'Invalid string blob kind or bytes')
-        if not blob.literal.startswith(b'"') or not blob.literal.endswith(b'"'):
-            _fail('storage_integrity_error', 'Blob is not a JSON string literal')
-        _digest(blob.blob_sha256)
-        _integer(blob.literal_bytes, _POLICY['minimum_literal_bytes'], _POLICY['maximum_literal_bytes'])
+        verify_text_blob(blob)
         total += len(blob.literal)
         _budget(total <= _POLICY['maximum_record_bytes'], 'Blob body budget exceeded')
-        if blob.literal_bytes != len(blob.literal) or _sha(_BLOB_DOMAIN + blob.literal) != blob.blob_sha256:
-            _fail('storage_integrity_error', 'String blob checksum or length mismatch')
         if blob.blob_sha256 in result:
             _fail('storage_integrity_error', 'Duplicate blob row')
-        if not isinstance(_literal(blob.literal), str):
-            _fail('storage_integrity_error', 'Blob is not a JSON string literal')
         result[blob.blob_sha256] = blob.literal
     needed = {slot.blob_sha256 for slot in slots}
     if needed - result.keys():
@@ -400,6 +407,20 @@ def _blobs(content, slots):
     if result.keys() - needed:
         _fail('storage_integrity_error', 'Unexpected string blob')
     return result
+
+
+def verify_snapshot_manifest(content):
+    """Verify template and slot identity only; this does not verify omitted blob bodies or original bytes."""
+    _header(content)
+    if content.storage_version != 2:
+        _fail('storage_unsupported_format','A referenced manifest is required')
+    slots = _slots(content)
+    _digest(content.snapshot_id)
+    if not slots or _sha(_SNAPSHOT_DOMAIN + _canonical(_descriptor(content,slots))) != content.snapshot_id:
+        _fail('storage_integrity_error','Snapshot identity or manifest mismatch')
+    if _Walk(content.template,slots).run():
+        _fail('storage_integrity_error','Eligible template string was not externalized')
+    return slots
 
 
 def _restore_referenced(content, slots):

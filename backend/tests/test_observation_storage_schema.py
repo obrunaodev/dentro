@@ -112,12 +112,12 @@ class ObservationStorageSchemaTest(unittest.TestCase):
         scripts=(postgres.SCHEMA+postgres.PLATFORM_SCHEMA+postgres.POSTGRES_ENROLLMENT_SCHEMA
             +postgres.DOCUMENT_REFERENCE_SCHEMA+postgres.POSTGRES_DOCUMENT_REFERENCES
             +postgres.SELECTION_SCHEMA+postgres.SELECTION_SECURITY+postgres.CONTINUITY_SCHEMA+postgres.CONTINUITY_SECURITY
-            +postgres.RETIREMENT_SCHEMA+postgres.RETIREMENT_SECURITY+SCHEMA+POSTGRES)
+            +postgres.RETIREMENT_SCHEMA+postgres.RETIREMENT_SECURITY+SCHEMA+POSTGRES+postgres.OBSERVATION_LISTING_SCHEMA)
         schema='st03_full_'+uuid.uuid4().hex
         self.sql('CREATE SCHEMA '+schema+'; SET search_path TO '+schema+',pg_catalog,pg_temp;'+scripts+scripts)
-        self.assertEqual(self.sql('SELECT max(version) FROM '+schema+'.ingestion_schema_versions;'),'61')
+        self.assertEqual(self.sql('SELECT max(version) FROM '+schema+'.ingestion_schema_versions;'),'62')
         self.assertEqual(self.sql('SELECT count(*) FROM '+schema+'.source_observations;'),'0')
-        self.assertEqual(max(postgres.schema_contract()['versions']),61)
+        self.assertEqual(max(postgres.schema_contract()['versions']),62)
 
     def test_complete_root_slots_and_binding_commit_atomically(self):
         c=self.prepared()

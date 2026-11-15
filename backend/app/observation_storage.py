@@ -5,9 +5,11 @@ import json
 from math import ceil
 
 from .ingestion_storage import IngestionContention
+from .observation_semantics import CANONICAL_POLICY, semantic_fingerprint
 from .observation_content import (
     ObservationContent, StorageCodecError, TextBlob, TextSlot, UnresolvedObservation,
     prepare_observation, reconstruct_observation, storage_policy,
+    verify_snapshot_manifest, verify_text_blob,
 )
 
 
@@ -31,6 +33,7 @@ class PreparedStorage:
     template_text: str = field(repr=False)
     blob_rows: tuple = field(repr=False)
     lock_keys: tuple
+    semantic_sha256: str
     seal: object = field(repr=False)
 
 
@@ -87,7 +90,11 @@ def prepare_storage(raw):
     keys = () if content.storage_version == 1 else (
         _lock_key('snapshot', content.snapshot_id),
         *(_lock_key('blob', b[0]) for b in blobs))
-    return PreparedStorage(content, original, content.template.decode('utf-8'), blobs, keys, _SEAL)
+    try:
+        semantic = semantic_fingerprint(json.loads(original))
+    except (ValueError,UnicodeError):
+        return UnresolvedObservation(raw,'storage_unsupported_input','Observation exceeds canonical JSON parsing limits')
+    return PreparedStorage(content, original, content.template.decode('utf-8'), blobs, keys,semantic, _SEAL)
 
 
 def _connection(db, writing=False):
@@ -272,6 +279,9 @@ def _bind(db, prepared, run_id, expected, referenced):
         if expected is not None and expected.binding[0] == 2:
             _error('storage_unsupported_format', 'Reverse conversion requires its reviewed migration worker')
         fields = (prepared.original_text, 1, None, None, None, None)
+    if expected is not None and (expected.binding[0]==1 and not referenced or
+            referenced and expected.binding==(2,expected.binding[1],c.policy_id,c.original_sha256,c.template_sha256,c.snapshot_id)):
+        return StoredObservation(expected.observation_id,expected.binding[0],expected.binding[1])
     columns = 'payload,payload_storage_version,payload_storage_policy_id,original_payload_sha256,payload_projection_sha256,payload_snapshot_id'
     returning = ' RETURNING id,payload_storage_version,payload_storage_generation'
     if expected is None:
@@ -283,6 +293,16 @@ def _bind(db, prepared, run_id, expected, referenced):
     if row is None:
         _error('storage_changed', 'Observation disappeared before binding')
     return StoredObservation(row['id'], row['payload_storage_version'], row['payload_storage_generation'])
+
+
+def _listing_key(db, prepared, stored):
+    values = (stored.observation_id,stored.storage_generation,CANONICAL_POLICY,
+              prepared.content.original_sha256,prepared.content.original_bytes,prepared.semantic_sha256)
+    db.execute('INSERT INTO observation_listing_keys VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING',values)
+    row = db.execute('''SELECT original_sha256,original_bytes,semantic_sha256 FROM observation_listing_keys
+        WHERE observation_id=? AND storage_generation=? AND canonical_policy=?''',values[:3]).fetchone()
+    if row is None or tuple(row.values()) != values[3:]:
+        _error('storage_integrity_error','Observation listing key conflicts with its prepared bytes')
 
 
 def store_observation(db, prepared, run_id, expected=None):
@@ -309,6 +329,7 @@ def store_observation(db, prepared, run_id, expected=None):
             if parent is None:
                 _error('storage_changed', 'Observation parent run is missing')
         result = _bind(db, prepared, run_id, expected, referenced)
+        _listing_key(db, prepared, result)
         db.execute("SELECT set_config('lock_timeout',?,true)", (timeout['previous'],))
         return result
     except Exception as exc:
@@ -424,3 +445,56 @@ def load_observation(db, observation_id, source_id):
     if not _matches(db,token):
         _error('storage_changed', 'Observation changed during its verified read')
     return LoadedObservation(raw,token)
+
+
+def _without_pages(payload):
+    payload['documents'] = [{**{key:value for key,value in doc.items() if key!='pages'},
+                             'extracted_pages':len(doc.get('pages',[]))} for doc in payload.get('documents',[])]
+    return payload
+
+
+def _review_referenced(db,row):
+    root = _root(db,row['payload_snapshot_id'])
+    if (root['policy_id'],root['original_sha256'],root['template_sha256'],root['template']) != (
+            row['payload_storage_policy_id'],row['original_payload_sha256'],row['payload_projection_sha256'],row['physical_payload']):
+        _error('storage_integrity_error','Review binding differs from its snapshot')
+    slots = _slots(db,root['snapshot_id'],root['slot_count'])
+    manifest = ObservationContent(2,root['codec_version'],root['policy_id'],root['original_sha256'],root['original_bytes'],
+        root['template'].encode(),root['template_sha256'],slots,(),root['snapshot_id'])
+    verify_snapshot_manifest(manifest)
+    selected = tuple(s for s in slots if '/pages/' not in s.json_pointer)
+    blobs = {b.blob_sha256:verify_text_blob(b) for b in _blob_rows(db,selected,root['original_bytes'])}
+    payload = json.loads(root['template'])
+    for slot in selected:
+        if slot.blob_sha256 not in blobs:
+            _error('storage_unavailable','Returned review text is unavailable')
+        parts = slot.json_pointer.split('/')[1:]
+        target = payload
+        for part in parts[:-1]:
+            target = target[int(part)] if isinstance(target,list) else target[part]
+        target[parts[-1]] = blobs[slot.blob_sha256]
+    return _without_pages(payload)
+
+
+def load_review_payload(db, observation_id, source_id):
+    """Verify review metadata and returned text while excluding page bodies; never issue a full-content token."""
+    _connection(db)
+    _positive(observation_id)
+    if not isinstance(source_id,str) or not source_id or len(source_id)>240:
+        raise ValueError('An explicit source context is required')
+    row = _row(db,observation_id,source_id)
+    if row['payload_storage_version']==1:
+        return _without_pages(json.loads(load_observation(db,observation_id,source_id).raw))
+    if row['payload_storage_version']!=2:
+        _error('storage_unsupported_format','Unsupported review storage format')
+    token = ObservationReadToken(observation_id,row['run_id'],source_id,row['checked_at'],row['source_status'],
+        tuple(row[name] for name in _BINDING_COLUMNS),row['original_payload_sha256'],0,None,_SEAL)
+    try:
+        result = _review_referenced(db,row)
+    except StorageCodecError:
+        if not _matches(db,token):
+            _error('storage_changed','Review input changed during metadata hydration')
+        raise
+    if not _matches(db,token):
+        _error('storage_changed','Review input changed during metadata hydration')
+    return result

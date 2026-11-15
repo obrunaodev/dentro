@@ -11,6 +11,7 @@ from .ingestion_continuity_schema import SCHEMA as CONTINUITY_SCHEMA, POSTGRES a
 from .ingestion_retirement_schema import SCHEMA as RETIREMENT_SCHEMA, POSTGRES as RETIREMENT_SECURITY
 from .document_reference_schema import SCHEMA as DOCUMENT_REFERENCE_SCHEMA, POSTGRES as POSTGRES_DOCUMENT_REFERENCES
 from .observation_storage_schema import SCHEMA as OBSERVATION_STORAGE_SCHEMA, POSTGRES as OBSERVATION_STORAGE_SECURITY
+from .observation_listing_schema import SCHEMA as OBSERVATION_LISTING_SCHEMA
 
 
 SCHEMA = '''
@@ -180,6 +181,7 @@ class PostgresRepository(Repository):
             db.execute(RETIREMENT_SECURITY)
             db.execute(OBSERVATION_STORAGE_SCHEMA)
             db.execute(OBSERVATION_STORAGE_SECURITY)
+            db.execute(OBSERVATION_LISTING_SCHEMA)
             db.execute('''CREATE TABLE IF NOT EXISTS application_schema_state (
                 id INTEGER PRIMARY KEY CHECK(id=1),fingerprint TEXT NOT NULL)''')
             db.execute('''INSERT INTO application_schema_state VALUES (1,%s)
@@ -191,13 +193,28 @@ class PostgresRepository(Repository):
         with psycopg.connect(self.database_url, row_factory=row_factory) as db:
             yield Connection(db)
 
+    def observation(self, observation_id: int) -> dict | None:
+        """Read verified content without exposing its physical storage projection."""
+        from .observation_reads import observation
+        return observation(self,observation_id)
+
+    def source_observations(self, run_id: int | None = None) -> list[dict]:
+        """Select metadata before hydrating the existing observation listing DTO."""
+        from .observation_reads import observation_list
+        return observation_list(self,run_id)
+
+    def review_observation_page(self,before_id,limit,run_id):
+        """Provide storage-aware review pagination for the existing review API."""
+        from .observation_reads import review_page
+        return review_page(self,before_id,limit,run_id)
+
 
 def schema_contract():
     """Identify the exact installed schema scripts and their declared ingestion versions."""
     scripts = (SCHEMA + PLATFORM_SCHEMA + POSTGRES_ENROLLMENT_SCHEMA
                + DOCUMENT_REFERENCE_SCHEMA + POSTGRES_DOCUMENT_REFERENCES + SELECTION_SCHEMA + SELECTION_SECURITY
                + CONTINUITY_SCHEMA + CONTINUITY_SECURITY + RETIREMENT_SCHEMA + RETIREMENT_SECURITY
-               + OBSERVATION_STORAGE_SCHEMA + OBSERVATION_STORAGE_SECURITY)
+               + OBSERVATION_STORAGE_SCHEMA + OBSERVATION_STORAGE_SECURITY + OBSERVATION_LISTING_SCHEMA)
     versions = sorted({int(value) for value in re.findall(r'INSERT INTO ingestion_schema_versions VALUES\s*\((\d+),', scripts)})
     return {'fingerprint': hashlib.sha256(scripts.encode()).hexdigest(), 'versions': versions}
 

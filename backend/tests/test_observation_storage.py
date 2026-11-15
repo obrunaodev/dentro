@@ -51,6 +51,7 @@ class ObservationStorageTest(unittest.TestCase):
             raw.execute('CREATE TABLE ingestion_schema_versions(version INTEGER PRIMARY KEY,description TEXT)')
             raw.execute(postgres.DOCUMENT_REFERENCE_SCHEMA+postgres.POSTGRES_DOCUMENT_REFERENCES)
             raw.execute(SCHEMA+POSTGRES)
+            raw.execute(postgres.OBSERVATION_LISTING_SCHEMA)
             raw.execute('CREATE TABLE storage_test_outbox(observation_id BIGINT REFERENCES source_observations(id))')
             policy_id,policy=storage_policy()
             raw.execute('INSERT INTO observation_storage_policies(policy_id,descriptor) VALUES(%s,%s)',

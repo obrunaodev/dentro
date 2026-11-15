@@ -10,6 +10,8 @@ def observation_page(repo, before_id=None, limit=100, run_id=None):
         raise ValueError('Invalid observation cursor')
     if run_id is not None and (type(run_id) is not int or run_id < 1):
         raise ValueError('Invalid observation run')
+    if hasattr(repo,'review_observation_page'):
+        return repo.review_observation_page(before_id,limit,run_id)
     conditions, parameters = [], []
     if before_id is not None:
         conditions.append('rowid < ?')
