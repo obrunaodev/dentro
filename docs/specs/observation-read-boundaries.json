@@ -581,60 +581,6 @@
     },
     {
       "path": "backend/app/repository.py",
-      "scope": "Repository._persist_source_run",
-      "sha256": "72ca3939938bcfe2fb8feb3a6564f02c36c147a722859d3b7c1cdaaf745d19c2",
-      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
-    },
-    {
-      "path": "backend/app/repository.py",
-      "scope": "Repository._persist_source_run",
-      "sha256": "4acefaf88dd6d59767338ef68800657835f5e094812246c6c49b19d20c36f8f1",
-      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
-    },
-    {
-      "path": "backend/app/repository.py",
-      "scope": "Repository._persist_source_run",
-      "sha256": "fd8ff8163c4a9d95748bb0218784f4f0d0c99b64ae3d60f66eeb645a5ea7fd80",
-      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
-    },
-    {
-      "path": "backend/app/repository.py",
-      "scope": "Repository._persist_source_run",
-      "sha256": "fd8ff8163c4a9d95748bb0218784f4f0d0c99b64ae3d60f66eeb645a5ea7fd80",
-      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
-    },
-    {
-      "path": "backend/app/repository.py",
-      "scope": "Repository._persist_source_run",
-      "sha256": "98d6c303c1b860110c72ebb1b200db595beec6f7d08d8c133856f462139196b4",
-      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
-    },
-    {
-      "path": "backend/app/repository.py",
-      "scope": "Repository._persist_source_run",
-      "sha256": "288a3883ce206dbc48808c769a5c6b7d68bf4ca6b9e8faab7c1fdc688d16a221",
-      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
-    },
-    {
-      "path": "backend/app/repository.py",
-      "scope": "Repository._persist_source_run",
-      "sha256": "0b5c8070b7a0ab4bb8aa1192a8c4fbd3103effb95dd9d0d90950b6752a2f6c19",
-      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
-    },
-    {
-      "path": "backend/app/repository.py",
-      "scope": "Repository._persist_source_run",
-      "sha256": "d03397fa9d3dad3627a5787e60ba8977dd2bbd24825c03ab7cb5f65a44d70339",
-      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
-    },
-    {
-      "path": "backend/app/repository.py",
-      "scope": "Repository._new_observations",
-      "sha256": "71d1cdf3436bb491e21be987f4ac91302d0e7c4e6be8b5f87412f3ef53ef8fb1",
-      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
-    },
-    {
-      "path": "backend/app/repository.py",
       "scope": "Repository._reconsider_automatic_evidence",
       "sha256": "b194a96bc8fd77387f11d9d8c31385ebd997c3cc6393faa7b2bb78070e7e1c07",
       "review": "existing audited boundary; see ST07 receipt"
@@ -914,6 +860,12 @@
       "scope": "_baseline",
       "sha256": "a850dc724e20856818bdbcdd998a390bf223992f65a12381853a790406178cb6",
       "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._new_observations",
+      "sha256": "51e6898056f057538d9b769710470f0e33c69edbb028b88798c73cb2fb732941",
+      "review": "ST08: discovery fingerprint/source/URL metadata only; prepared content goes through store_observation"
     }
   ]
 }

@@ -56,3 +56,13 @@ def duplicate(db):
         original = "def rows(db): return db.execute('SELECT payload FROM source_observations')"
         changed = "def rows(db):\n rows=db.execute('SELECT payload FROM source_observations')\n return json.loads(rows.fetchone()['payload'])"
         self.assertTrue(unaudited_accesses(observation_accesses(changed, 'source.py'), observation_accesses(original, 'source.py')))
+
+    def test_retired_generic_writer_cannot_reuse_a_raw_insert_approval(self):
+        approved = json.loads((ROOT/'docs/specs/observation-read-boundaries.json').read_text())['accesses']
+        source = '''class Repository:
+ def _persist_source_run(self,db,run_id,item):
+  return db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING rowid AS id',
+                    (run_id,encode_source_record(item)))
+'''
+        found = observation_accesses(source, 'backend/app/repository.py')
+        self.assertEqual(len(unaudited_accesses(found, approved)), 1)

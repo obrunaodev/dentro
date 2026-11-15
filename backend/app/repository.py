@@ -629,6 +629,9 @@ class Repository(ABC):
 
     def _persist_source_run(self, source_id, result, expected_checkpoint, checkpoint_source_id, job_lease,
                             observation_token=None, evidence_tokens=()):
+        from .publication_storage import prepare_source_observations
+        from .observation_storage import store_observation
+        prepared = prepare_source_observations(result['observations'])
         with self.connection() as db:
             # A single writer owns the hash comparison and event insert for this run.
             db.execute('BEGIN IMMEDIATE')
@@ -673,7 +676,7 @@ class Repository(ABC):
             summary['observations_count'] = len(result['observations'])
             summary['outstanding_documents'] = sum(len(item.get('document_errors', [])) + len(item.get('document_deferred', []))
                                                    for item in result['observations'])
-            retained = self._new_observations(db, source_id, result['observations'])
+            retained = self._new_observations(db, source_id, prepared)
             summary['stored_observations_count'] = len(retained)
             summary['deduplicated_observations_count'] = len(result['observations']) - len(retained)
             if source_id == 'history':
@@ -682,42 +685,33 @@ class Repository(ABC):
             cursor = db.execute('INSERT INTO source_runs(source_id,status,checked_at,result) VALUES (?,?,?,?)',
                                 (source_id, result['status'], result['checked_at'], encode_source_record(summary)))
             run_id = cursor.lastrowid
-            if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
-                from .job_queue import JobQueue
-                queue = JobQueue(self)
-                for item in retained:
-                    inserted = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING rowid AS id',
-                                          (run_id, encode_source_record(item))).fetchone()
-                    if 'record_type' in item:
-                        from .ingestion_discovery import retain_record
-                        retain_record(db, source_id, item, inserted['id'])
-                        continue
+            from .job_queue import JobQueue
+            queue = JobQueue(self)
+            for candidate in retained:
+                item = candidate.record
+                observed = store_observation(db, candidate.storage, run_id).observation_id
+                if 'record_type' in item:
+                    from .ingestion_discovery import retain_record
+                    retain_record(db, source_id, item, observed)
+                    continue
+                if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1':
                     if os.environ.get('DENTRO_CONTEST_FIRST') == '1':
                         from .contest_workspaces import record_workspace
-                        record_workspace(db, source_id, {**item, 'id': inserted['id']})
+                        record_workspace(db, source_id, {**item, 'id': observed})
                     if result.get('metadata_only') and item.get('admission', {}).get('action') != 'exclude':
                         from .linked_resources import register_link
                         from collectors.documents import permitted_url
                         root = item.get('document_url', item['url'])
                         if not item.get('scope_excluded') and permitted_url(source_id, root, context=item):
-                            register_link(self, source_id, {**item, 'id': inserted['id']}, item['url'], root,
+                            register_link(self, source_id, {**item, 'id': observed}, item['url'], root,
                                           transaction=db, refresh_after=int(_utc_timestamp(result['checked_at']).timestamp()))
                     if any(doc.get('validation_policy') or doc.get('status') == 'extracted'
                            and doc.get('media_type') != 'application/pdf' for doc in item.get('documents', [])):
                         from .contest_workspaces import workspace_origin
                         scan_kind = ('contest_scan' if os.environ.get('DENTRO_CONTEST_FIRST') == '1'
                                      and workspace_origin(db, source_id, item['url']) else 'document_links_scan')
-                        queue.enqueue(scan_kind, f'documentlinkscan:{inserted["id"]}',
-                            {'observation_id': inserted['id'], 'source_id': source_id}, priority=30, transaction=db)
-            else:
-                db.executemany('INSERT INTO source_observations(run_id,payload) VALUES (?,?)',
-                               [(run_id, encode_source_record(item)) for item in retained])
-                inserted = db.execute('SELECT source_observations.rowid AS id FROM source_observations WHERE run_id=? ORDER BY source_observations.rowid',
-                                      (run_id,)).fetchall()
-                for item, observation in zip(retained, inserted, strict=True):
-                    if 'record_type' in item:
-                        from .ingestion_discovery import retain_record
-                        retain_record(db, source_id, item, observation['id'])
+                        queue.enqueue(scan_kind, f'documentlinkscan:{observed}',
+                            {'observation_id': observed, 'source_id': source_id}, priority=30, transaction=db)
             if not reclassification:
                 from .ingestion_registry import retain_listing_coverage
                 retain_listing_coverage(db, {**result, 'source': source_id})
@@ -735,7 +729,7 @@ class Repository(ABC):
                                (json.dumps(summary, ensure_ascii=False), run_id))
             from .catalog_projection import invalidate_publication
             for observation in retained:
-                invalidate_publication(self, db, source_id, observation)
+                invalidate_publication(self, db, source_id, observation.record)
             if not reclassification:
                 from .source_inventory import record_inventory
                 summary['resource_inventory'] = record_inventory(db, source_id,
@@ -802,27 +796,17 @@ class Repository(ABC):
                            (source_id, url, digest, run_id))
 
     def _new_observations(self, db, source_id, observations):
-        derived = {'assessment', 'documents', 'document_errors', 'document_deferred', 'linked_document_batch',
-                   'discovery_cursor', 'discovery_pages_deferred', 'bank_discoveries', 'document_inventory',
-                   'exam_availability', 'answer_key_availability', 'retained_pending', 'pending_retry_urls',
-                   'text_normalization', 'discovery_fingerprint'}
         retained = []
         fingerprint_field = self._json_field(db, 'source_observations.payload', 'discovery_fingerprint')
-        for item in observations:
-            metadata = {key: value for key, value in item.items() if key not in derived}
-            fingerprint = hashlib.sha256(json.dumps(metadata, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-            # Progressive extraction adds documents=[] even to metadata-only observations.
-            # Empty placeholders and our own fingerprint are not fresh evidence; explicit
-            # progress/error fields still are, including a cleared discovery cursor.
-            enriched = bool(item.get('documents')) or any(key in item for key in
-                derived - {'assessment', 'text_normalization', 'documents', 'discovery_fingerprint'})
+        for candidate in observations:
+            item = candidate.record
             # Listing caches repeat the whole inventory; only fresh evidence or changed metadata needs another ledger row.
-            if not enriched and db.execute(f'''SELECT 1 FROM source_observations
+            if not candidate.enriched and db.execute(f'''SELECT 1 FROM source_observations
                     JOIN source_runs ON source_runs.id=source_observations.run_id
                     WHERE source_runs.source_id=? AND json_extract(source_observations.payload, '$.url')=?
-                    AND {fingerprint_field}=? LIMIT 1''', (source_id, item['url'], fingerprint)).fetchone():
+                    AND {fingerprint_field}=? LIMIT 1''', (source_id, item['url'], item['discovery_fingerprint'])).fetchone():
                 continue
-            retained.append({**item, 'discovery_fingerprint': fingerprint})
+            retained.append(candidate)
         return retained
 
     @staticmethod
