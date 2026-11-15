@@ -21,6 +21,7 @@ from .catalog_metadata import institution_aliases, public_lifecycle
 from .catalog_window import contest_age
 from .regions import empty_preferences, validate_preferences, research_configured
 from .publication_facts import merge_unchanged_notice
+from .observation_inputs import observation_input, observation_payload, recheck_input
 from collectors.catalog_scope import outside_catalog_window
 from collectors.authority import compact_authority_evidence
 
@@ -193,7 +194,19 @@ class Repository(ABC):
 
     def put_reviewed_opportunity(self, item: Opportunity, expected_revision: int | None = None,
                                  automatic: bool = False, job_lease: dict | None = None,
-                                 review_replay_revision: int | None = None) -> bool:
+                                 review_replay_revision: int | None = None, observation_token=None,
+                                 origin_tokens=()) -> bool:
+        if not isinstance(origin_tokens, tuple):
+            raise ValueError('Observation origin tokens must be an internal tuple')
+        candidate = None
+        if item.observation_id is not None:
+            with self.connection() as reader:
+                candidate = observation_input(reader, item.observation_id)
+            if candidate is None:
+                return False
+            if observation_token is None:
+                observation_token = candidate['storage_token']
+            candidate_payload = json.loads(candidate['payload'])
         with self.connection() as db:
             # Serialize the check and write to avoid duplicate publication.
             db.execute('BEGIN IMMEDIATE')
@@ -211,6 +224,8 @@ class Repository(ABC):
             if job_lease is not None:
                 from .job_queue import verify_lease
                 verify_lease(db, job_lease)
+            for origin_token in origin_tokens:
+                recheck_input(db, origin_token)
             canonical_id = self._canonical_id(db, item.id)
             if canonical_id != item.id:
                 if not automatic:
@@ -218,12 +233,7 @@ class Repository(ABC):
                 item = replace(item, id=canonical_id)
             proof = None
             if item.observation_id is not None:
-                candidate = db.execute('''SELECT source_runs.source_id,source_observations.payload
-                    FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
-                    WHERE source_observations.rowid=?''', (item.observation_id,)).fetchone()
-                if not candidate:
-                    return False
-                candidate_payload = json.loads(candidate['payload'])
+                recheck_input(db, observation_token, item.observation_id, candidate['source_id'])
                 if automatic:
                     from .legacy_publication_validation import observation_current
                     identity = {'institution': item.institution, 'notice_id': (item.details or {}).get('notice_id')}
@@ -302,13 +312,13 @@ class Repository(ABC):
             return True
 
     def _matching_publication(self, db, observation):
-        rows = db.execute('''SELECT opportunity_evidence.opportunity_id,source_observations.payload
+        rows = db.execute('''SELECT opportunity_evidence.opportunity_id,source_observations.rowid AS observation_id
             FROM opportunity_evidence JOIN source_observations
             ON source_observations.rowid=opportunity_evidence.observation_id
             WHERE json_extract(source_observations.payload, '$.url')=?''', (observation['url'],))
         identity = publication_identity(observation)
         matches = {self._canonical_id(db, row['opportunity_id']) for row in rows
-                   if publication_identity(json.loads(row['payload'])) == identity}
+                   if publication_identity(observation_payload(db, row['observation_id'], fence=True)) == identity}
         return next(iter(matches)) if len(matches) == 1 else None
 
     def _stable_notice_proof(self, db, opportunity_id):
@@ -322,10 +332,9 @@ class Repository(ABC):
 
     @staticmethod
     def _proof_matches_origin(db, proof):
-        row = db.execute('SELECT payload FROM source_observations WHERE rowid=?', (proof['observation_id'],)).fetchone()
-        if row is None:
+        observation = observation_payload(db, proof['observation_id'], fence=True)
+        if observation is None:
             return False
-        observation = json.loads(row['payload'])
         document = next((doc for doc in observation.get('documents', [])
                          if doc['url'] == proof['notice_url'] or doc.get('act_url') == proof['notice_url']), None)
         if document is None:
@@ -337,10 +346,10 @@ class Repository(ABC):
     def _restores_notice_identity(self, db, current, incoming, stable):
         if incoming is None or stable is None or stable.get('ambiguous') or not self._same_notice(incoming, stable):
             return False
-        observed = db.execute('SELECT payload FROM source_observations WHERE rowid=?', (current.get('observation_id'),)).fetchone()
+        observed = observation_payload(db, current['observation_id'], fence=True)
         if observed is None:
             return False
-        document = next((doc for doc in json.loads(observed['payload']).get('documents', [])
+        document = next((doc for doc in observed.get('documents', [])
                          if doc['url'] == current['source_url'] and doc.get('status') == 'extracted'), None)
         actual = canonical_notice_id(notice_identifier(document)) if document is not None else None
         return actual is not None and actual != canonical_notice_id(stable['notice_id'])
@@ -357,14 +366,14 @@ class Repository(ABC):
 
     def _duplicate_observation(self, db, opportunity_id, source_id, candidate, automatic):
         observation_id = self._json_field(db, 'opportunities.payload', 'observation_id')
-        rows = db.execute(f'''SELECT source_observations.payload FROM opportunities
+        rows = db.execute(f'''SELECT source_observations.rowid AS observation_id FROM opportunities
             JOIN source_observations ON source_observations.rowid=CAST({observation_id} AS BIGINT)
             JOIN source_runs ON source_runs.id=source_observations.run_id
             WHERE opportunities.id<>? AND source_runs.source_id=?
             AND opportunities.category<>'alias'
             AND json_extract(source_observations.payload, '$.url')=?''', (opportunity_id, source_id, candidate['url']))
         for row in rows:
-            existing = json.loads(row['payload'])
+            existing = observation_payload(db, row['observation_id'], source_id, fence=True)
             if existing == candidate or automatic and observation_identity(source_id, existing) == observation_identity(source_id, candidate):
                 return True
         return False
@@ -419,9 +428,10 @@ class Repository(ABC):
             existing = json.loads(row['payload'])
             if existing.get('observation_id') is None:
                 continue
-            original = db.execute('''SELECT source_runs.source_id,source_observations.payload FROM source_observations
-                JOIN source_runs ON source_runs.id=source_observations.run_id WHERE source_observations.rowid=?''',
-                                  (existing['observation_id'],)).fetchone()
+            original = observation_input(db, existing['observation_id'])
+            if original is None:
+                continue
+            recheck_input(db, original['storage_token'], existing['observation_id'], original['source_id'])
             observation = json.loads(original['payload'])
             observation['assessment'] = assess_observation(original['source_id'], observation)
             previous = (self._notice_proof(original['source_id'], observation)
@@ -580,8 +590,17 @@ class Repository(ABC):
             return cursor.rowcount == 1
 
     def record_source_run(self, source_id: str, result: dict, expected_checkpoint: dict | None = None,
-                          checkpoint_source_id: str | None = None, job_lease: dict | None = None) -> int:
+                          checkpoint_source_id: str | None = None, job_lease: dict | None = None,
+                          observation_token=None, evidence_tokens=()) -> int:
         """Persist observed evidence and advance progress independently of document failures."""
+        if not isinstance(evidence_tokens, tuple):
+            raise ValueError('Observation evidence tokens must be an internal tuple')
+        if result.get('collection_mode') == 'reclassification' and observation_token is None:
+            with self.connection() as db:
+                original = observation_input(db, result.get('reclassified_observation_id'), source_id)
+            if original is None:
+                raise ValueError('Missing original observation for reclassification')
+            observation_token = original['storage_token']
         result = normalize_source_result(compact_authority_evidence(result))
         from .publication_context import recover_publication_context
         observations = [recover_publication_context(self, item) for item in result['observations']]
@@ -600,17 +619,22 @@ class Repository(ABC):
                        for page in doc['pages']) else item for item in observations]
         result = {**result, 'observations': [item if 'record_type' in item else
             {**item, 'assessment': assess_observation(source_id, item)} for item in observations]}
-        run_id = self._persist_source_run(source_id, result, expected_checkpoint, checkpoint_source_id, job_lease)
-        self._materialize_source_run(run_id, job_lease)
+        run_id = self._persist_source_run(source_id, result, expected_checkpoint, checkpoint_source_id, job_lease,
+                                          observation_token, evidence_tokens)
+        origin_tokens = evidence_tokens + ((observation_token,) if observation_token is not None else ())
+        self._materialize_source_run(run_id, job_lease, origin_tokens)
         return run_id
 
-    def _persist_source_run(self, source_id, result, expected_checkpoint, checkpoint_source_id, job_lease):
+    def _persist_source_run(self, source_id, result, expected_checkpoint, checkpoint_source_id, job_lease,
+                            observation_token=None, evidence_tokens=()):
         with self.connection() as db:
             # A single writer owns the hash comparison and event insert for this run.
             db.execute('BEGIN IMMEDIATE')
             if job_lease is not None:
                 from .job_queue import verify_lease
                 verify_lease(db, job_lease)
+            for token in evidence_tokens:
+                recheck_input(db, token)
             reclassification = result.get('collection_mode') == 'reclassification'
             if reclassification:
                 if expected_checkpoint is not None:
@@ -618,6 +642,7 @@ class Repository(ABC):
                 original = result.get('reclassified_observation_id')
                 if type(original) is not int or original < 1:
                     raise ValueError('Invalid original observation for reclassification')
+                recheck_input(db, observation_token, original, source_id)
                 marker = self._json_field(db, 'source_runs.result', 'reclassified_observation_id')
                 repaired_version = self._json_field(db, 'source_runs.result', 'target_version')
                 target_version = result.get('target_version', 3)
@@ -717,9 +742,11 @@ class Repository(ABC):
                            (json.dumps(summary, ensure_ascii=False), run_id))
         return run_id
 
-    def _materialize_source_run(self, run_id, job_lease):
+    def _materialize_source_run(self, run_id, job_lease, origin_tokens=()):
         with self.connection() as db:
             row = db.execute('SELECT source_id,status,checked_at,result FROM source_runs WHERE id=?', (run_id,)).fetchone()
+            for token in origin_tokens:
+                recheck_input(db, token)
         summary = json.loads(row['result'])
         if summary.get('materialized_at') or row['status'] not in ('success', 'partial'):
             return
@@ -734,11 +761,16 @@ class Repository(ABC):
             discover_publication_institutions(self, result, job_lease)
             decisions = []
             for observation in result['observations']:
+                with self.connection() as reader:
+                    current = observation_input(reader, observation['id'], source_id)
+                observation = {**json.loads(current['payload']), 'id': current['id'], 'run_id': current['run_id']}
                 candidate = automatic_opportunity(source_id, observation)
                 if candidate is not None:
-                    self.put_reviewed_opportunity(candidate, automatic=True, job_lease=job_lease)
+                    self.put_reviewed_opportunity(candidate, automatic=True, job_lease=job_lease,
+                        observation_token=current['storage_token'], origin_tokens=origin_tokens)
                 else:
-                    decisions.extend(self._reconsider_automatic_evidence(source_id, observation, job_lease))
+                    decisions.extend(self._reconsider_automatic_evidence(source_id, observation, job_lease,
+                        current['storage_token'], origin_tokens))
             if decisions:
                 summary['publication_decisions'] = decisions
             summary['materialized_at'] = datetime.now(timezone.utc).isoformat()
@@ -843,11 +875,13 @@ class Repository(ABC):
                 discovery_cursor=excluded.discovery_cursor,updated_run_id=excluded.updated_run_id''',
                        (source_id, item['url'], offset, cursor, run_id))
 
-    def _reconsider_automatic_evidence(self, source_id, observation, job_lease=None):
+    def _reconsider_automatic_evidence(self, source_id, observation, job_lease=None,
+                                       observation_token=None, origin_tokens=()):
         with self.connection() as db:
             previous = db.execute('SELECT payload FROM opportunities WHERE id=?', (automatic_id(source_id, observation),)).fetchone()
             targets = [(json.loads(previous['payload']), None)] if previous else []
-            linked = db.execute('''SELECT opportunities.payload,opportunity_evidence.notice_url,source_observations.payload AS observation_payload
+            linked = db.execute('''SELECT opportunities.payload,opportunity_evidence.notice_url,
+                source_observations.rowid AS observation_id
                 FROM opportunity_evidence JOIN opportunities ON opportunities.id=opportunity_evidence.opportunity_id
                 JOIN source_observations ON source_observations.rowid=opportunity_evidence.observation_id
                 JOIN source_runs ON source_runs.id=source_observations.run_id
@@ -857,18 +891,20 @@ class Repository(ABC):
             for row in linked:
                 payload = json.loads(row['payload'])
                 if payload['id'] not in seen:
-                    targets.append((payload, {'observation': json.loads(row['observation_payload']),
+                    targets.append((payload, {'observation': observation_payload(db, row['observation_id'], source_id),
                                               'notice_url': row['notice_url']}))
                     seen.add(payload['id'])
         decisions = []
         for payload, associated in targets:
-            decision = self._reconsider_notice(payload, observation, associated, job_lease)
+            decision = self._reconsider_notice(payload, observation, associated, job_lease,
+                                               observation_token, origin_tokens)
             if decision is not None:
                 decisions.append({'opportunity_id': payload['id'], 'observation_id': observation['id'],
                                   'outcome': decision[0], 'reason': decision[1]})
         return decisions
 
-    def _reconsider_notice(self, payload, observation, associated, job_lease=None):
+    def _reconsider_notice(self, payload, observation, associated, job_lease=None,
+                           observation_token=None, origin_tokens=()):
         if payload.get('verification') != 'automatic_evidence':
             return
         prior_observation = associated['observation'] if associated is not None else self.observation(payload['observation_id'])
@@ -896,7 +932,8 @@ class Repository(ABC):
         # Corrected rules can invalidate an old interpretation after a fresh extraction of unchanged bytes.
         changed = self.put_reviewed_opportunity(replace(Opportunity(**payload), observation_id=observation['id'],
                                                 requires_review=True, evidence=observation['assessment']['evidence']),
-                                               automatic=True, job_lease=job_lease)
+                                               automatic=True, job_lease=job_lease,
+                                               observation_token=observation_token, origin_tokens=origin_tokens)
         if changed:
             return 'review', 'Complete official evidence no longer satisfies publication requirements: ' + ', '.join(assessment['missing'])
         return 'preserved', 'A newer or administratively reviewed decision prevented automatic withdrawal.'
@@ -1274,7 +1311,7 @@ class Repository(ABC):
                                 (opportunity_id,))
             for row in linked:
                 body = json.loads(row['payload'])
-                observations[row['id']] = {'id': row['id'], 'run_id': row['run_id'], 'checked_at': row['checked_at'], **body}
+                observations[row['id']] = {**body, 'id': row['id'], 'run_id': row['run_id'], 'checked_at': row['checked_at']}
                 origins.add(observation_identity(row['source_id'], body))
             for identity in origins:
                 source, url = identity[:2]
@@ -1286,8 +1323,8 @@ class Repository(ABC):
                     body = json.loads(row['payload'])
                     if observation_identity(source, body) != identity:
                         continue
-                    observations[row['id']] = {'id': row['id'], 'run_id': row['run_id'],
-                                              'checked_at': row['checked_at'], **body}
+                    observations[row['id']] = {**body, 'id': row['id'], 'run_id': row['run_id'],
+                                              'checked_at': row['checked_at']}
             history_ids = [opportunity_id] + [row['alias_id'] for row in db.execute(
                 'SELECT alias_id FROM opportunity_aliases WHERE canonical_id=?', (opportunity_id,))]
             rows = db.execute('''SELECT source_observations.rowid AS id,run_id,payload,source_runs.checked_at
@@ -1295,8 +1332,8 @@ class Repository(ABC):
                 WHERE json_extract(source_observations.payload, '$.focus_opportunity_id') IN (''' + ','.join('?' for _ in history_ids) + ''')
                 ORDER BY source_observations.rowid DESC LIMIT 500''', tuple(history_ids))
             for row in rows:
-                observations[row['id']] = {'id': row['id'], 'run_id': row['run_id'],
-                                          'checked_at': row['checked_at'], **json.loads(row['payload'])}
+                observations[row['id']] = {**json.loads(row['payload']), 'id': row['id'], 'run_id': row['run_id'],
+                                          'checked_at': row['checked_at']}
             return sorted(observations.values(), key=lambda observation: (
                 observation['checked_at'].replace('Z', '+00:00'), observation['id']))[-500:]
 
@@ -1366,10 +1403,10 @@ class Repository(ABC):
     def _version_matches_notice(db, payload, stable):
         if stable is None or stable.get('ambiguous') or payload.get('observation_id') is None:
             return True
-        row = db.execute('SELECT payload FROM source_observations WHERE rowid=?', (payload['observation_id'],)).fetchone()
+        row = observation_payload(db, payload['observation_id'])
         if row is None:
             return True
-        document = next((doc for doc in json.loads(row['payload']).get('documents', [])
+        document = next((doc for doc in row.get('documents', [])
                          if doc['url'] == payload['source_url'] and doc.get('status') == 'extracted'), None)
         actual = canonical_notice_id(notice_identifier(document)) if document is not None else None
         return actual is None or actual == canonical_notice_id(stable['notice_id'])

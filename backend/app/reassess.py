@@ -10,6 +10,7 @@ from .snapshot import export_snapshot
 from .assessment import ASSESSMENT_VERSION
 from collectors.association import document_association
 from .notice_reconciliation import reconcile_exact_notices, undo_exact_notice_alias
+from .observation_inputs import observation_input
 
 
 TARGET_VERSION = ASSESSMENT_VERSION
@@ -50,11 +51,17 @@ def _candidate_batch(repo, after_id, limit, catalog_only=False):
         if hasattr(db, 'raw'):
             full_text = """EXISTS (SELECT 1 FROM jsonb_array_elements(CASE
                 WHEN jsonb_typeof(source_observations.payload::jsonb->'documents')='array'
-                THEN source_observations.payload::jsonb->'documents' ELSE '[]'::jsonb END) AS document
+                THEN source_observations.payload::jsonb->'documents' ELSE '[]'::jsonb END)
+                    WITH ORDINALITY AS documents(document,document_number)
                 CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(document->'pages')='array'
-                    THEN document->'pages' ELSE '[]'::jsonb END) AS page
-                WHERE document->>'status'='extracted' AND jsonb_typeof(page->'text')='string'
-                    AND trim(page->>'text')<>'')"""
+                    THEN document->'pages' ELSE '[]'::jsonb END) WITH ORDINALITY AS pages(page,page_number)
+                WHERE document->>'status'='extracted' AND (
+                    jsonb_typeof(page->'text')='string' AND trim(page->>'text')<>'' OR
+                    source_observations.payload_storage_version=2 AND EXISTS(
+                        SELECT 1 FROM observation_snapshot_strings slot
+                        WHERE slot.snapshot_id=source_observations.payload_snapshot_id
+                          AND slot.json_pointer='/documents/'||(document_number-1)::text||'/pages/'||
+                              (page_number-1)::text||'/text')))"""
         else:
             full_text = """EXISTS (SELECT 1 FROM json_each(source_observations.payload,'$.documents') AS document
                 JOIN json_each(CASE WHEN document.type<>'object' THEN '[]'
@@ -64,7 +71,7 @@ def _candidate_batch(repo, after_id, limit, catalog_only=False):
                     AND trim(CASE WHEN page.type='object' THEN CASE WHEN json_type(page.value,'$.text')='text'
                         THEN json_extract(page.value,'$.text') END END)<>'')"""
         rows = db.execute(f'''SELECT source_observations.rowid AS id,source_observations.run_id,
-                source_observations.payload,source_runs.source_id,source_runs.checked_at,source_runs.status
+                source_runs.source_id,source_runs.checked_at,source_runs.status
             FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
             WHERE source_observations.rowid>? AND source_runs.source_id<>'history'
                 AND COALESCE({mode},'daily')<>'reclassification' AND COALESCE(CAST({version} AS INTEGER),0)<?
@@ -72,7 +79,8 @@ def _candidate_batch(repo, after_id, limit, catalog_only=False):
                     WHERE CAST({marker} AS BIGINT)=source_observations.rowid
                     AND COALESCE(CAST({repaired_version} AS INTEGER),3)>=?)
             ORDER BY source_observations.rowid LIMIT ?''', (after_id, TARGET_VERSION, TARGET_VERSION, limit)).fetchall()
-        return [dict(row) for row in rows]
+        # Slot presence schedules a verified read; it never means the text is accepted.
+        return [observation_input(db, row['id'], row['source_id']) for row in rows]
 
 
 def run_reassessment(repo, limit=None, batch_size=25, catalog_only=False):
@@ -97,7 +105,7 @@ def run_reassessment(repo, limit=None, batch_size=25, catalog_only=False):
                       'reprocessed_at': datetime.now(timezone.utc).isoformat(),
                       'limitation': 'Reclassificação local de documentos arquivados; nenhuma consulta à fonte.',
                       'observations': [_reassociate_documents(json.loads(row['payload']))]}
-            repo.record_source_run(row['source_id'], result)
+            repo.record_source_run(row['source_id'], result, observation_token=row['storage_token'])
             processed += 1
             counts[row['source_id']] = counts.get(row['source_id'], 0) + 1
             after_id = row['id']

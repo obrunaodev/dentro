@@ -9,6 +9,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from collectors.transport import transport_url
 from .job_queue import JobQueue, verify_lease
+from .observation_inputs import observation_input, recheck_input
 
 REFRESH_SECONDS = 86400
 
@@ -23,7 +24,8 @@ def normalized_resource_url(url):
     return urlunsplit(('https', host, path, parsed.query, ''))
 
 
-def register_link(repo, source_id, observation, parent_url, url, transaction=None, refresh_after=0):
+def register_link(repo, source_id, observation, parent_url, url, transaction=None, refresh_after=0,
+                  observation_token=None):
     """Share a URL fetch while retaining source-specific publication origins."""
     from contextlib import nullcontext
     if (not isinstance(source_id, str) or not isinstance(observation, dict)
@@ -49,6 +51,8 @@ def register_link(repo, source_id, observation, parent_url, url, transaction=Non
             ON CONFLICT DO NOTHING''', (key, source_id, url))
         locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         resource = db.execute('SELECT * FROM linked_resources WHERE resource_key=?' + locking, (key,)).fetchone()
+        if observation_token is not None:
+            recheck_input(db, observation_token, observation['id'], source_id)
         db.execute('''INSERT INTO linked_resource_origins
             (origin_key,resource_key,observation_id,publication_url,parent_url) VALUES (?,?,?,?,?)
             ON CONFLICT(origin_key) DO NOTHING''', (origin, key, observation['id'], observation['url'], parent_url))
@@ -97,6 +101,10 @@ def store_linked_resource(repo, job, document):
     if not isinstance(payload, dict) or not isinstance(payload.get('resource_key'), str):
         raise ValueError('Invalid resource fetch job')
     key, now = payload['resource_key'], int(time.time())
+    with repo.connection() as reader:
+        with_origin = observation_input(reader, payload['observation_id'], payload['source_id'])
+    if with_origin is None:
+        raise ValueError('Missing fetched publication origin')
     with repo.connection() as db:
         # Use the same resource/job lock order as registration to avoid lock inversion.
         locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
@@ -108,12 +116,11 @@ def store_linked_resource(repo, job, document):
             raise ValueError('Fetched content does not match its resource')
         if normalized_resource_url(document['url']) != resource['url']:
             from .fetch_recovery import authorized_recovery
-            with_origin = db.execute('SELECT payload FROM source_observations WHERE rowid=?',
-                                    (payload['observation_id'],)).fetchone()
             archive = os.environ.get('DENTRO_SOURCE_ARCHIVE', str(Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'source-archive'))
-            if with_origin is None or not authorized_recovery(payload['source_id'], document, payload['url'], json.loads(with_origin['payload']), archive):
+            if not authorized_recovery(payload['source_id'], document, payload['url'], json.loads(with_origin['payload']), archive):
                 raise ValueError('Fetched replacement has no verified publication chain')
         verify_lease(db, job)
+        recheck_input(db, with_origin['storage_token'], payload['observation_id'], payload['source_id'])
         content_changed = (resource['document'] is not None
                            and json.loads(resource['document'])['archive_key'] != document['archive_key'])
         db.execute('UPDATE linked_resources SET document=?,checked_at=? WHERE resource_key=?',

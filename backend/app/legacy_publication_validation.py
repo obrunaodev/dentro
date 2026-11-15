@@ -9,6 +9,7 @@ from .notice_details import canonical_notice_id
 from .ingestion_employers import issuer_name_key
 from .ingestion_resources import immutable_input
 from .ingestion_units import isolated_act_pages
+from .observation_inputs import observation_input, recheck_input
 
 
 def opportunity_current(db, opportunity_id, expected=None, revision=None):
@@ -33,9 +34,9 @@ def opportunity_current(db, opportunity_id, expected=None, revision=None):
             return False
     if item.get('observation_id') is None:
         return True
-    evidence = db.execute('''SELECT source_runs.source_id,source_observations.payload
-        FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
-        WHERE source_observations.rowid=?''', (item['observation_id'],)).fetchone()
+    evidence = observation_input(db, item['observation_id'])
+    if evidence is not None:
+        recheck_input(db, evidence['storage_token'], item['observation_id'], evidence['source_id'])
     identity = {'institution': item.get('institution'), 'notice_id': (item.get('details') or {}).get('notice_id')}
     return evidence is not None and observation_current(db, evidence['source_id'], json.loads(evidence['payload']), identity)
 

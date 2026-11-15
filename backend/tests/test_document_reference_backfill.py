@@ -47,6 +47,10 @@ class ReferenceBackfillTest(unittest.TestCase):
 
     def seed(self,records):
         with self.repo.connection() as db:
+            # Bulk construction of a 32-MiB legacy fixture is not a maintenance
+            # turn; keep the runtime's 1.5-second query budget unchanged.
+            if hasattr(db, 'raw'):
+                db.execute('SET LOCAL statement_timeout=15000')
             for observation,source,payload in records:
                 raw=json.dumps(payload) if not isinstance(payload,str) else payload
                 db.execute('INSERT INTO source_observations(rowid,run_id,payload) VALUES (?,?,?)',(observation,source,raw))

@@ -5,6 +5,7 @@ import re
 from .contest_workspaces import record_workspace
 from .job_queue import verify_lease
 from .collection import selected_publication_source
+from .observation_inputs import observation_input, recheck_input
 
 
 def backfill_workspaces(repo, job):
@@ -22,9 +23,11 @@ def backfill_workspaces(repo, job):
             continue
         with repo.connection() as db:
             url = repo._json_field(db, 'source_observations.payload', 'url')
-            observed = db.execute(f'''SELECT source_observations.rowid AS id,payload FROM source_observations
+            observed = db.execute(f'''SELECT source_observations.rowid AS id FROM source_observations
                 WHERE run_id=? AND {url}=? ORDER BY source_observations.rowid DESC LIMIT 1''',
                 (row['last_seen_run'], row['url'])).fetchone()
+            if observed is not None:
+                observed = observation_input(db, observed['id'], row['source_id'])
         if observed is None:
             continue
         observation = {**json.loads(observed['payload']), 'id': observed['id']}
@@ -34,6 +37,7 @@ def backfill_workspaces(repo, job):
             continue
         with repo.connection() as db:
             verify_lease(db, job)
+            recheck_input(db, observed['storage_token'], observed['id'], row['source_id'])
             imported += record_workspace(db, row['source_id'], observation) is not None
     with repo.connection() as db:
         verify_lease(db, job)

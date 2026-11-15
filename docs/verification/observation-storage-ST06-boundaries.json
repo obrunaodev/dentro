@@ -1,0 +1,367 @@
+{
+  "phase": "ST06",
+  "baseline_commit": "bc2e64f",
+  "status": "implementation_delivered_acceptance_not_closed",
+  "postgres_version_tested": "14.13",
+  "runtime_deployed": false,
+  "source_inventory": "observation-storage-baseline-matrix.json",
+  "boundaries": [
+    {
+      "path": "backend/app/assessment.py",
+      "scope": "automatic_opportunity",
+      "status": "audited_metadata_only",
+      "reason": "Carries the database observation ID into Opportunity; verified materialization supplies the body.",
+      "current_source_sha256": "5d72f4b7995e0056c7090746f64db66ef2d4f33a477453fde95c70f9e64d3959"
+    },
+    {
+      "path": "backend/app/document_links.py",
+      "scope": "_attach_document",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "b8e4c3f34d60faad7f7ead02b09cb05e123214162d8094a7ed818334699ae57c"
+    },
+    {
+      "path": "backend/app/document_links.py",
+      "scope": "_link_context",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "b8e4c3f34d60faad7f7ead02b09cb05e123214162d8094a7ed818334699ae57c"
+    },
+    {
+      "path": "backend/app/document_links.py",
+      "scope": "collect_document_link",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "b8e4c3f34d60faad7f7ead02b09cb05e123214162d8094a7ed818334699ae57c"
+    },
+    {
+      "path": "backend/app/document_links.py",
+      "scope": "scan_document_links",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "b8e4c3f34d60faad7f7ead02b09cb05e123214162d8094a7ed818334699ae57c"
+    },
+    {
+      "path": "backend/app/document_links.py",
+      "scope": "schedule_document_links",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "b8e4c3f34d60faad7f7ead02b09cb05e123214162d8094a7ed818334699ae57c"
+    },
+    {
+      "path": "backend/app/document_reassessment_refs.py",
+      "scope": "<module/schema>",
+      "status": "audited_metadata_only",
+      "reason": "Exact digest/observation/URL keyset with fixed upper observation ID; no observation body is fetched.",
+      "current_source_sha256": "f726ef9f90a86189e809961471379e6bbf0a172546155a01821dc9aa0dad7e35"
+    },
+    {
+      "path": "backend/app/document_reassessment_refs.py",
+      "scope": "reference_page",
+      "status": "audited_metadata_only",
+      "reason": "Exact digest/observation/URL keyset with fixed upper observation ID; no observation body is fetched.",
+      "current_source_sha256": "f726ef9f90a86189e809961471379e6bbf0a172546155a01821dc9aa0dad7e35"
+    },
+    {
+      "path": "backend/app/document_reassessment_turn.py",
+      "scope": "current_reference",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "09268d184c5143ea8bcfdc2e366ee7d8524568d39258219ebce167fee7c12ea2"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_checkpoint",
+      "status": "audited_metadata_only",
+      "reason": "Retains fixed-ceiling observation-ID high-water mark; no payload read.",
+      "current_source_sha256": "0ea843e710137bb0f28d4431e48a014ca56d898be653061099ee2397b35ddf78"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_commit_batch",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "0ea843e710137bb0f28d4431e48a014ca56d898be653061099ee2397b35ddf78"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_lock_observation",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "0ea843e710137bb0f28d4431e48a014ca56d898be653061099ee2397b35ddf78"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_parse_observation",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "0ea843e710137bb0f28d4431e48a014ca56d898be653061099ee2397b35ddf78"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_prepare_batch",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "0ea843e710137bb0f28d4431e48a014ca56d898be653061099ee2397b35ddf78"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_reference_insert",
+      "status": "audited_metadata_only",
+      "reason": "Stores digest/event/source/URL tuples; same trigger and uniqueness guards remain.",
+      "current_source_sha256": "0ea843e710137bb0f28d4431e48a014ca56d898be653061099ee2397b35ddf78"
+    },
+    {
+      "path": "backend/app/document_reference_schema.py",
+      "scope": "<module/schema>",
+      "status": "audited_metadata_only",
+      "reason": "Reference identity guards inspect retained digest/URL/source metadata, not text slots; unchanged.",
+      "current_source_sha256": "fe97b271c5a21a0010b3b59ce4fbd58b81e7efea0ac9eb92543d7970d7565502"
+    },
+    {
+      "path": "backend/app/extraction_jobs.py",
+      "scope": "reassess_archive",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "bbff62a576c6578cac2be5760d53f5dc829c88e53989561674bed58b475e99cc"
+    },
+    {
+      "path": "backend/app/extraction_jobs.py",
+      "scope": "scan_archives",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "bbff62a576c6578cac2be5760d53f5dc829c88e53989561674bed58b475e99cc"
+    },
+    {
+      "path": "backend/app/ingestion_continuity.py",
+      "scope": "_origin",
+      "status": "audited_metadata_only",
+      "reason": "Origin joins use event/run/source/resource identities; existing locks and provenance checks retained.",
+      "current_source_sha256": "0c268073ffe37e8bc141e59b88fab9541fd3cddc2bc346374701eb29068ccb06"
+    },
+    {
+      "path": "backend/app/ingestion_migration_destination.py",
+      "scope": "assess_destination",
+      "status": "audited_metadata_only",
+      "reason": "Reads job/workspace/grant JSON; observation joins select identity columns only.",
+      "current_source_sha256": "7931ade961c63b0316ef33dfb7b2b498fd95d3ffede3a8c26218c397da49543d"
+    },
+    {
+      "path": "backend/app/ingestion_migration_materialize.py",
+      "scope": "_candidate_grants",
+      "status": "audited_metadata_only",
+      "reason": "Retains existing origin/resource/record provenance; source observation content is not decoded.",
+      "current_source_sha256": "2dffde806938dfab611a55fd718282262b9326c9d8709d7f47bc92944b5da089"
+    },
+    {
+      "path": "backend/app/ingestion_migration_materialize.py",
+      "scope": "_retain",
+      "status": "audited_metadata_only",
+      "reason": "Retains existing origin/resource/record provenance; source observation content is not decoded.",
+      "current_source_sha256": "2dffde806938dfab611a55fd718282262b9326c9d8709d7f47bc92944b5da089"
+    },
+    {
+      "path": "backend/app/ingestion_queue_manifest.py",
+      "scope": "_origin_owners",
+      "status": "audited_metadata_only",
+      "reason": "Selects origin/resource/source and resource generations, not observation content.",
+      "current_source_sha256": "863a41366215641dc311331ea35e931544f9942c756595ddc15d111a1d014bd0"
+    },
+    {
+      "path": "backend/app/ingestion_retirement_selection.py",
+      "scope": "_destination_proof",
+      "status": "audited_metadata_only",
+      "reason": "Rechecks exact origin and executable destination; JSON is job/resource evidence, not observation payload.",
+      "current_source_sha256": "f8dc7b263f8c4958f015ec9cc6ad393591f4d51112907ad7da801346beb57cc6"
+    },
+    {
+      "path": "backend/app/legacy_publication_validation.py",
+      "scope": "opportunity_current",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "2ee2092fea3466acae141777faf7630bb4decb2c50c97935d01fbcb0a31f96d6"
+    },
+    {
+      "path": "backend/app/linked_resources.py",
+      "scope": "_enqueue_attachment",
+      "status": "audited_metadata_only",
+      "reason": "Reads origin/source identity and linked resource document, not source observation text.",
+      "current_source_sha256": "e6c8812663927a51c572f91c0e960bed34a619082529178382fcdfe62b3d858a"
+    },
+    {
+      "path": "backend/app/linked_resources.py",
+      "scope": "attachment_resource",
+      "status": "audited_metadata_only",
+      "reason": "Reads linked resource document and immutable origin identity; _link_context separately loads verified publication input.",
+      "current_source_sha256": "e6c8812663927a51c572f91c0e960bed34a619082529178382fcdfe62b3d858a"
+    },
+    {
+      "path": "backend/app/linked_resources.py",
+      "scope": "register_link",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "e6c8812663927a51c572f91c0e960bed34a619082529178382fcdfe62b3d858a"
+    },
+    {
+      "path": "backend/app/linked_resources.py",
+      "scope": "store_linked_resource",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "e6c8812663927a51c572f91c0e960bed34a619082529178382fcdfe62b3d858a"
+    },
+    {
+      "path": "backend/app/publication_jobs.py",
+      "scope": "_linked_publications",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "b4f903cfcbb23aaa12fa83aa65a36e901f67822d46c44ee0607d0dfb69df337e"
+    },
+    {
+      "path": "backend/app/publication_jobs.py",
+      "scope": "dispatch_publication_reassessment",
+      "status": "audited_metadata_only",
+      "reason": "Assessment version and opportunity observation ID remain inline metadata.",
+      "current_source_sha256": "b4f903cfcbb23aaa12fa83aa65a36e901f67822d46c44ee0607d0dfb69df337e"
+    },
+    {
+      "path": "backend/app/publication_jobs.py",
+      "scope": "reassess_publication",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "b4f903cfcbb23aaa12fa83aa65a36e901f67822d46c44ee0607d0dfb69df337e"
+    },
+    {
+      "path": "backend/app/reassess.py",
+      "scope": "_candidate_batch",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "8467abdcedc60c8c3c83c2d1e94e6e5597c247fcb20b27db9058213e0e46b219"
+    },
+    {
+      "path": "backend/app/reassess.py",
+      "scope": "run_reassessment",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "8467abdcedc60c8c3c83c2d1e94e6e5597c247fcb20b27db9058213e0e46b219"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_archived_document_superseded",
+      "status": "audited_metadata_only",
+      "reason": "Document URL/digest and evidence clocks are unchanged metadata.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_duplicate_observation",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_link_opportunity_evidence",
+      "status": "audited_metadata_only",
+      "reason": "Stores exact event IDs and notice identity metadata; caller publication boundary now rechecks its input token.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_matching_notice",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_matching_publication",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_observation_clock",
+      "status": "audited_metadata_only",
+      "reason": "Reads owning run clock only.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_proof_matches_origin",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_reconsider_automatic_evidence",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_reconsider_notice",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_restores_notice_identity",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_retry_parent_urls",
+      "status": "audited_metadata_only",
+      "reason": "Uses URL, document status and error/deferred inventory only; text placeholders are not consulted.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_stable_notice_proof",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "_version_matches_notice",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "linked_document_offsets",
+      "status": "audited_metadata_only",
+      "reason": "Reads progress/clock metadata only.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "pending_observations",
+      "status": "audited_metadata_only",
+      "reason": "Retains parent/inventory metadata and removes documents/act_text before a fresh collection; no current text is authorized.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "put_reviewed_opportunity",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "9d959e128996ec39001c7c1fa11a6764f33c4085cfe5acd6dd36621506461884"
+    },
+    {
+      "path": "backend/app/workspace_backfill.py",
+      "scope": "backfill_workspaces",
+      "status": "implemented_pending_full_linux_qualification",
+      "reason": "Uses canonical verified input loading and/or propagates the generation-bound token to the caller transaction; see ST06 receipt and tests.",
+      "current_source_sha256": "2db8d8eaea7ec7599ee1c2bbe3d0ef31b0aba3a84abcb06df780bd82186a342c"
+    }
+  ]
+}

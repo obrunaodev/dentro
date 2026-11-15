@@ -10,6 +10,7 @@ from .assessment import ASSESSMENT_VERSION
 from .job_queue import verify_lease
 from .linked_resources import register_link, store_linked_resource, attachment_resource, normalized_resource_url
 from .document_navigation import navigation_only_link
+from .observation_inputs import observation_input, recheck_input
 
 
 class PublicationLinkRejected(ValueError):
@@ -39,6 +40,11 @@ def schedule_document_links(repo, source_id, observation, run_id):
         raise ValueError('Invalid extracted document origin')
     entries = repo.source_observations(run_id)
     origin = next(entry for entry in entries if entry['url'] == observation['url'])
+    with repo.connection() as db:
+        retained = observation_input(db, origin['id'], source_id)
+    if retained is None or retained['run_id'] != run_id:
+        raise ValueError('Document link origin does not match its source run')
+    origin = {**json.loads(retained['payload']), 'id': retained['id'], 'run_id': run_id}
     if not _admission_allows_links(origin):
         return 0
     context = {**origin, 'source_authorities': list(origin.get('source_authorities', []))}
@@ -60,7 +66,8 @@ def schedule_document_links(repo, source_id, observation, run_id):
                 continue
             if not eligible_followup(source_id, document['url'], link['url'], link.get('label', ''), context):
                 continue
-            count += register_link(repo, source_id, origin, document['url'], link['url'], refresh_after=refresh_after)
+            count += register_link(repo, source_id, origin, document['url'], link['url'], refresh_after=refresh_after,
+                                   observation_token=retained['storage_token'])
     return count
 
 
@@ -74,14 +81,14 @@ def collect_document_link(repo, job):
     context = _link_context(repo, payload, job)
     if context is None:
         return None
-    observation, checked_at = context
+    observation, checked_at, token = context
     from .fetch_recovery import fetch_document
     document = fetch_document(repo, job, observation)
     document['downloaded_at'] = datetime.now(timezone.utc).isoformat()
     if 'resource_key' in payload:
         store_linked_resource(repo, job, document)
         return {'downloaded': 1}
-    return _attach_document(repo, job, payload, observation, checked_at, document)
+    return _attach_document(repo, job, payload, observation, checked_at, document, token)
 
 
 def attach_document_link(repo, job):
@@ -90,16 +97,14 @@ def attach_document_link(repo, job):
     context = _link_context(repo, payload, job)
     if context is None:
         return None
-    observation, checked_at = context
-    return _attach_document(repo, job, payload, observation, checked_at, document)
+    observation, checked_at, token = context
+    return _attach_document(repo, job, payload, observation, checked_at, document, token)
 
 
 def _link_context(repo, payload, job):
     with repo.connection() as db:
         verify_lease(db, job)
-        row = db.execute('''SELECT source_observations.payload,source_runs.checked_at,source_runs.source_id FROM source_observations
-            JOIN source_runs ON source_runs.id=source_observations.run_id WHERE source_observations.rowid=?''',
-            (payload['observation_id'],)).fetchone()
+        row = observation_input(db, payload['observation_id'])
     if row is None:
         return None
     observation = json.loads(row['payload'])
@@ -115,7 +120,7 @@ def _link_context(repo, payload, job):
             and payload['discovered_from'] == observation['url']
             and permitted_url(payload['source_id'], root, context=observation)):
         observation['source_authorities'] = list(observation.get('source_authorities', []))
-        return observation, row['checked_at']
+        return observation, row['checked_at'], row['storage_token']
     parent = next((doc for doc in observation.get('documents', []) if doc['url'] == payload['discovered_from']), None)
     if (parent is None or parent.get('status') != 'extracted'
             or parent.get('media_type') == 'application/pdf' and not parent.get('validation_policy')):
@@ -134,10 +139,10 @@ def _link_context(repo, payload, job):
                  if normalized_resource_url(link['url']) == normalized_resource_url(payload['url']))
     if not eligible_followup(payload['source_id'], parent['url'], payload['url'], label, observation):
         return None
-    return observation, row['checked_at']
+    return observation, row['checked_at'], row['storage_token']
 
 
-def _attach_document(repo, job, payload, observation, checked_at, document):
+def _attach_document(repo, job, payload, observation, checked_at, document, token=None):
     if normalized_resource_url(document['url']) != normalized_resource_url(payload['url']):
         from .fetch_recovery import authorized_recovery
         archive = os.environ.get('DENTRO_SOURCE_ARCHIVE', str(Path(os.environ.get('DENTRO_DATA_DIR', './data')) / 'source-archive'))
@@ -145,6 +150,7 @@ def _attach_document(repo, job, payload, observation, checked_at, document):
             raise PublicationLinkRejected('Replacement has no verified authority and identity for this publication')
         with repo.connection() as db:
             verify_lease(db, job)
+            recheck_input(db, token, payload['observation_id'], payload['source_id'])
             # Resolve only this origin's inventory alias after its independent authority check.
             db.execute('''UPDATE workspace_documents SET archive_key=? WHERE url=? AND workspace_id IN
                 (SELECT workspace_id FROM workspace_publications WHERE source_id=? AND url=?)''',
@@ -177,7 +183,8 @@ def _attach_document(repo, job, payload, observation, checked_at, document):
         'checked_at': checked_at, 'collection_mode': 'reclassification',
         'download_handoff': root_download, 'downloaded_at': document.get('downloaded_at', checked_at),
         'reclassified_observation_id': payload['observation_id'], 'target_version': ASSESSMENT_VERSION,
-        'extraction_archive_key': document['archive_key'], 'observations': [observation]}, job_lease=job)
+        'extraction_archive_key': document['archive_key'], 'observations': [observation]}, job_lease=job,
+        observation_token=token)
     return {'downloaded': 1, 'run_id': run_id}
 
 

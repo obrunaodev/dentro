@@ -7,6 +7,8 @@ import time
 
 from .ingestion_storage import encode, identifier, transaction
 from .publication_storage import MAX_RECORD_BYTES
+from .observation_inputs import observation_input, recheck_input
+from .observation_content import StorageCodecError
 
 MAX_REFERENCES_PER_OBSERVATION = 100
 
@@ -75,26 +77,48 @@ def _parse_observation(row):
     return sorted(references), receipt
 
 
+def _batch_metadata(db, cursor, upper, limit):
+    # Explicit maintenance also supports pre-storage historical schemas; runtime
+    # workers never infer an inline fallback from a missing storage control row.
+    storage = hasattr(db, 'raw') and db.execute("""SELECT EXISTS(SELECT 1 FROM pg_attribute
+        WHERE attrelid='source_observations'::regclass AND attname='payload_storage_version'
+            AND NOT attisdropped)""").fetchone()[0]
+    size = 'octet_length(payload)' if hasattr(db, 'raw') else 'length(CAST(payload AS BLOB))'
+    if storage:
+        size = 'COALESCE(original_bytes,octet_length(payload))'
+    table = ('source_observations LEFT JOIN observation_snapshots ON snapshot_id=payload_snapshot_id'
+             if storage else 'source_observations')
+    rows = db.execute('SELECT rowid AS observation_id,'+size+' AS metadata_bytes FROM '+table+'''
+        WHERE rowid>? AND rowid<=? ORDER BY rowid LIMIT ?''', (cursor, upper, limit)).fetchall()
+    return storage, rows
+
+
+def _read_backfill_observation(db, observed, size, storage):
+    if storage and size <= MAX_RECORD_BYTES:
+        row = observation_input(db, observed)
+        if row is not None:
+            return {**row, 'observation_id': row['id'], 'metadata_bytes': row['storage_token'].original_bytes}
+    else:
+        revision = 'o.xmin::text AS observation_xmin,' if hasattr(db, 'raw') else ''
+        length = 'octet_length(o.payload)' if hasattr(db, 'raw') else 'length(CAST(o.payload AS BLOB))'
+        row = db.execute('''SELECT o.rowid AS observation_id,o.run_id,r.source_id,'''+revision+'''
+            CASE WHEN '''+length+'''<=? THEN o.payload END AS payload FROM source_observations o
+            JOIN source_runs r ON r.id=o.run_id WHERE o.rowid=?''', (MAX_RECORD_BYTES, observed)).fetchone()
+        if row is not None:
+            return {**dict(row), 'metadata_bytes': size}
+    raise BackfillInputChanged('Observation or owning source disappeared before preparation')
+
+
 def _prepare_batch(repo, cursor, upper, limit):
     with repo.connection() as db:
-        size = 'octet_length(payload)' if hasattr(db, 'raw') else 'length(CAST(payload AS BLOB))'
-        rows = db.execute('SELECT rowid AS observation_id,' + size + ''' AS metadata_bytes
-            FROM source_observations WHERE rowid>? AND rowid<=? ORDER BY rowid LIMIT ?''',
-                          (cursor, upper, limit)).fetchall()
+        storage, rows = _batch_metadata(db, cursor, upper, limit)
     prepared, consumed = [], 0
     for metadata in rows:
         size = metadata['metadata_bytes']
         if size <= MAX_RECORD_BYTES and consumed + size > MAX_RECORD_BYTES:
             break
         with repo.connection() as db:
-            row = db.execute('''SELECT o.rowid AS observation_id,o.run_id,r.source_id,
-                CASE WHEN ''' + ('octet_length(o.payload)' if hasattr(db, 'raw') else 'length(CAST(o.payload AS BLOB))') + '''<=?
-                  THEN o.payload END AS payload FROM source_observations o
-                JOIN source_runs r ON r.id=o.run_id WHERE o.rowid=?''',
-                (MAX_RECORD_BYTES, metadata['observation_id'])).fetchone()
-        if row is None:
-            raise BackfillInputChanged('Observation or owning source disappeared before preparation')
-        row = {**dict(row), 'metadata_bytes': size}
+            row = _read_backfill_observation(db, metadata['observation_id'], size, storage)
         # Fetch one payload at a time and cap the entire turn, not 100 expanded 32-MiB records.
         if row['payload'] is not None:
             consumed += len(row['payload'].encode() if isinstance(row['payload'], str) else row['payload'])
@@ -126,12 +150,27 @@ def _reference_insert(db, row, references, receipt):
 
 
 def _lock_observation(db, row):
+    if row.get('storage_token') is not None:
+        try:
+            recheck_input(db, row['storage_token'], row['observation_id'], row['source_id'])
+        except StorageCodecError as error:
+            if error.code != 'storage_changed':
+                raise
+            raise BackfillInputChanged('Observation storage changed after preparation; retry the bounded turn') from error
+        return
     size = 'octet_length(payload)' if hasattr(db, 'raw') else 'length(CAST(payload AS BLOB))'
     lock = ' FOR UPDATE' if hasattr(db, 'raw') else ''
+    if hasattr(db, 'raw'):
+        # Old-schema maintenance has no storage token. The exact PostgreSQL row
+        # version fences its prepared bytes, including oversized unresolved rows,
+        # without sending two 16-MiB JSON parameters back through the query parser.
+        predicate, params = ' AND xmin::text=?', (row['observation_xmin'],)
+    else:
+        predicate = ' AND (CAST(? AS TEXT) IS NULL OR payload=?)'
+        params = (row['payload'], row['payload'])
     match = db.execute('''SELECT rowid FROM source_observations
-        WHERE rowid=? AND run_id=? AND ''' + size + '''=?
-        AND (CAST(? AS TEXT) IS NULL OR payload=?)''' + lock,
-        (row['observation_id'], row['run_id'], row['metadata_bytes'], row['payload'], row['payload'])).fetchone()
+        WHERE rowid=? AND run_id=? AND ''' + size + '=?'+predicate+lock,
+        (row['observation_id'], row['run_id'], row['metadata_bytes'], *params)).fetchone()
     if match is None:
         raise BackfillInputChanged('Observation changed after preparation; retry the bounded turn')
     # Match ingestion's observation-before-source order; source sharing permits normal reference inserts.

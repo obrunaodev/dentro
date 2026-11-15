@@ -6,6 +6,7 @@ from .assessment import ASSESSMENT_VERSION
 from .job_queue import verify_lease
 from .official_context import official_documents
 from .pdf_refresh import refresh_pdf_text
+from .observation_inputs import observation_input
 
 
 def dispatch_publication_reassessment(repo, queue):
@@ -41,20 +42,19 @@ def reassess_publication(repo, job):
         return None
     with repo.connection() as db:
         verify_lease(db, job)
-        row = db.execute('''SELECT source_observations.payload,source_runs.source_id,source_runs.checked_at
-            FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
-            WHERE source_observations.rowid=?''', (job['payload']['observation_id'],)).fetchone()
+        row = observation_input(db, job['payload']['observation_id'])
     if row is None:
         return None
     observation = json.loads(row['payload'])
     permitted = {document['url'] for document in official_documents([observation])}
     observation['documents'] = [refresh_pdf_text(document, repo=repo) if document['url'] in permitted else document
                                 for document in observation.get('documents', [])]
-    observation['related_publications'] = _linked_publications(repo, job['payload']['observation_id'])
+    observation['related_publications'], evidence_tokens = _linked_publications(repo, job['payload']['observation_id'])
     run = repo.record_source_run(row['source_id'], {'source': row['source_id'], 'status': 'partial',
         'checked_at': row['checked_at'], 'collection_mode': 'reclassification',
         'reclassified_observation_id': job['payload']['observation_id'], 'target_version': ASSESSMENT_VERSION,
-        'reprocessed_at': datetime.now(timezone.utc).isoformat(), 'observations': [observation]}, job_lease=job)
+        'reprocessed_at': datetime.now(timezone.utc).isoformat(), 'observations': [observation]}, job_lease=job,
+        observation_token=row['storage_token'], evidence_tokens=evidence_tokens)
     return {'reassessed_run_id': run, 'target_version': ASSESSMENT_VERSION}
 
 
@@ -65,6 +65,13 @@ def _linked_publications(repo, observation_id):
             UNION SELECT id FROM opportunities WHERE CAST({reference} AS BIGINT)=?''',
                           (observation_id, observation_id)).fetchall()
     observations = {entry['id']: entry for row in rows for entry in repo.opportunity_observations(row['id'])}
+    tokens = []
+    with repo.connection() as db:
+        for key in observations:
+            current = observation_input(db, key)
+            observations[key] = {**json.loads(current['payload']), 'id': key, 'checked_at': current['checked_at']}
+            if current['storage_token'] is not None:
+                tokens.append(current['storage_token'])
     ordered = sorted(observations.values(), key=lambda entry: (entry['checked_at'], entry['id']))
     result = []
     # Each document retains the original publication root and authority evidence. A linked
@@ -74,4 +81,4 @@ def _linked_publications(repo, observation_id):
         document = refresh_pdf_text(document, repo=repo)
         result.append({key: origin[key] for key in ('url', 'title', 'source_authorities', 'diary_origin') if key in origin}
                       | {'documents': [document], 'origin_observation_id': origin['id']})
-    return result
+    return result, tuple(tokens)

@@ -17,9 +17,10 @@ from .assessment import ASSESSMENT_VERSION
 from .assessment import normalized
 from .catalog_window import contest_age, catalog_window
 from .evidence_text import opening_document
+from .observation_inputs import observation_input, recheck_input
 
 
-def register_documents(repo, observations, job_lease=None):
+def register_documents(repo, observations, job_lease=None, observation_token=None):
     """Register authorized full PDFs without expanding isolated diary acts or page selections."""
     if not isinstance(observations, list) or any(not isinstance(observation, dict) for observation in observations):
         raise ValueError('Invalid extraction observations')
@@ -32,6 +33,8 @@ def register_documents(repo, observations, job_lease=None):
     with repo.connection() as db:
         if job_lease is not None:
             verify_lease(db, job_lease)
+        if observation_token is not None:
+            recheck_input(db, observation_token)
         for document in documents:
             key = document.get('archive_key')
             if (not isinstance(key, str) or not re.fullmatch(r'[a-z0-9_]+/[a-f0-9]{64}', key)
@@ -85,10 +88,12 @@ def scan_archives(repo, job):
     with repo.connection() as db:
         verify_lease(db, job)
         cursor = db.execute('SELECT observation_id FROM extraction_scan WHERE id=1').fetchone()['observation_id']
-        rows = db.execute('''SELECT source_observations.rowid AS id,payload FROM source_observations
+        rows = db.execute('''SELECT source_observations.rowid AS id FROM source_observations
             WHERE source_observations.rowid>? ORDER BY source_observations.rowid LIMIT 100''', (cursor,)).fetchall()
     for row in rows:
-        register_documents(repo, [json.loads(row['payload'])], job)
+        with repo.connection() as db:
+            current = observation_input(db, row['id'])
+        register_documents(repo, [json.loads(current['payload'])], job, current['storage_token'])
     if rows:
         with repo.connection() as db:
             verify_lease(db, job)
@@ -298,7 +303,7 @@ def reassess_archive(repo, archive_key, job, evidence_revision=None):
             'extraction_policy_version': POLICY_VERSION if os.environ.get('DENTRO_PROGRESSIVE_EXTRACTION') == '1' else 0,
             'extraction_archive_key': archive_key,
             **({'extraction_evidence_revision': evidence_revision} if evidence_revision is not None else {}),
-            'observations': [observation]}, job_lease=job)
+            'observations': [observation]}, job_lease=job, observation_token=row['storage_token'])
 
     if not page['exhausted']:
         return continue_reassessment(repo,job,evidence_revision,page['cursor'],'reference_page_continuation')
