@@ -83,3 +83,12 @@ END $storage$;
 -- Canonical inline writes retain their generation key and immutable operation
 -- receipt; these append-only records grant neither content-pool nor control writes.
 GRANT INSERT ON observation_listing_keys,observation_write_receipts TO dentro_application;
+DO $restricted_store$ BEGIN
+ IF to_regrole('dentro_storage_runtime') IS NOT NULL AND
+  to_regprocedure('observation_storage_write(bigint,jsonb,jsonb,text)') IS NOT NULL THEN
+  IF has_function_privilege('dentro_storage_runtime','observation_storage_write(bigint,jsonb,jsonb,text)','EXECUTE') THEN
+   REVOKE INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER ON source_observations FROM dentro_application;
+   GRANT INSERT(run_id,payload),UPDATE(payload) ON source_observations TO dentro_application;
+  END IF;
+ END IF;
+END $restricted_store$;

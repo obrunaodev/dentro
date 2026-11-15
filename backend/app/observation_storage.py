@@ -321,6 +321,12 @@ def store_observation(db, prepared, run_id, expected=None):
             (SELECT setting::integer FROM pg_settings WHERE name='lock_timeout') AS milliseconds''').fetchone()
         ceiling = 1000 if timeout['milliseconds'] == 0 else min(1000,timeout['milliseconds'])
         db.execute("SELECT set_config('lock_timeout',?,true)", (str(ceiling),))
+        from .observation_write import restricted_writer, write_restricted
+        if restricted_writer(db):
+            result = write_restricted(db, prepared, run_id, expected)
+            _listing_key(db, prepared, result)
+            db.execute("SELECT set_config('lock_timeout',?,true)", (timeout['previous'],))
+            return result
         referenced = _control(db, prepared)
         if expected is not None:
             _recheck(db, expected, update=True)
@@ -357,6 +363,12 @@ def restore_inline_observation(db, prepared, expected, migration_id):
             (SELECT setting::integer FROM pg_settings WHERE name='lock_timeout') AS milliseconds''').fetchone()
         ceiling = 100 if timeout['milliseconds'] == 0 else min(100, timeout['milliseconds'])
         db.execute("SELECT set_config('lock_timeout',?,true)", (str(ceiling),))
+        from .observation_write import restricted_writer, write_restricted
+        if restricted_writer(db):
+            result = write_restricted(db, prepared, expected.run_id, expected, migration_id)
+            _listing_key(db, prepared, result)
+            db.execute("SELECT set_config('lock_timeout',?,true)", (timeout['previous'],))
+            return result
         _try_lock(db, _CONTROL_KEY, shared=True)
         if _read_control(db)['mode'] != 'rollback_compatible':
             _error('storage_unsupported_format', 'Reverse conversion requires rollback-compatible mode')
@@ -439,6 +451,10 @@ def recheck_observation(db, token):
     _connection(db, writing=True)
     _token(token)
     try:
+        from .observation_write import restricted_writer, fence_restricted
+        if restricted_writer(db):
+            fence_restricted(db, token)
+            return
         _try_lock(db,_CONTROL_KEY,shared=True)
         _read_control(db)
         _recheck(db, token)

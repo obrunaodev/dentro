@@ -986,6 +986,12 @@
       "scope": "restore_inline_observation",
       "sha256": "8d4dcd6941dbe469af1462f9740326e020411b754325a9d54a3dfde8a7c50e2a",
       "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "restore_inline_observation",
+      "sha256": "14599b307268493a3857d4044b70063ca1944e62776fef89b80265389ad0e5a5",
+      "review": "ST14 write interface: existing lock-timeout restoration also occurs after verified SQL RPC; no new raw read"
     }
   ]
 }

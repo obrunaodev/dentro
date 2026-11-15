@@ -114,9 +114,11 @@ class ObservationStorageSchemaTest(unittest.TestCase):
             +postgres.SELECTION_SCHEMA+postgres.SELECTION_SECURITY+postgres.CONTINUITY_SCHEMA+postgres.CONTINUITY_SECURITY
             +postgres.RETIREMENT_SCHEMA+postgres.RETIREMENT_SECURITY+SCHEMA+POSTGRES+postgres.OBSERVATION_LISTING_SCHEMA
             +postgres.OBSERVATION_COMMIT_SCHEMA+postgres.OBSERVATION_MIGRATION_SCHEMA+postgres.OBSERVATION_CONVERSION_SCHEMA
-            +postgres.OBSERVATION_REVERSE_SCHEMA)
+            +postgres.OBSERVATION_REVERSE_SCHEMA+postgres.OBSERVATION_WRITE_SCHEMA)
         schema='st03_full_'+uuid.uuid4().hex
-        self.sql('CREATE SCHEMA '+schema+'; SET search_path TO '+schema+',pg_catalog,pg_temp;'+scripts+scripts)
+        # Application schema installation commits once; per-statement psql
+        # autocommit adds hundreds of fsyncs and does not exercise that boundary.
+        self.sql('BEGIN; CREATE SCHEMA '+schema+'; SET search_path TO '+schema+',pg_catalog,pg_temp;'+scripts+scripts+'COMMIT;')
         latest = max(postgres.schema_contract()['versions'])
         self.assertEqual(self.sql('SELECT max(version) FROM '+schema+'.ingestion_schema_versions;'),str(latest))
         self.assertEqual(self.sql('SELECT count(*) FROM '+schema+'.source_observations;'),'0')
