@@ -64,9 +64,9 @@ class CandidateRaces(unittest.TestCase):
         with self.maintenance.connection() as db:
             db.execute('UPDATE observation_storage_control SET mode=?,revision=revision+1',(value,))
 
-    def evidence(self, label):
+    def evidence(self, label, shared_text=None):
         digest = hashlib.sha256((self.source+label).encode()).hexdigest()
-        text = (digest+' official text ')*68
+        text = (digest+' official text ')*68 if shared_text is None else shared_text
         with self.runtime.connection() as db:
             policy = retain_policy(db,'candidate-race','b'*64,'selected-page-contract')
             candidate = retain_candidate(db,digest,1,'native',{'page':1,'text':text},'fixture','c'*64)
@@ -215,6 +215,49 @@ class CandidateRaces(unittest.TestCase):
             revisions = db.execute('SELECT requested_revision,completed_revision FROM document_fact_requests WHERE archive_key=?',(key,)).fetchone()
             self.assertEqual(tuple(revisions.values()),('b'*64,'a'*64))
         self.assertEqual(queue.get(self.source)['state'],'queued')
+
+    def test_identical_text_keeps_opposite_decisions_independent(self):
+        from app import main
+        from asgi_request import request
+        text = ('Shared official wording ' + self.source) * 100
+        first, second = [self.evidence(label, text) for label in ('first','second')]
+        user = self.runtime.create_user(self.source,'fixture-password','admin')
+        login = self.runtime.login(self.source,'fixture-password')
+        for _, item, token in (first,second):
+            self.assertTrue(self.publish(item,token))
+            self.runtime.save(user,item.id)
+        rows = [json.loads(raw.original_text)['documents'][0] for raw,_,_ in (first,second)]
+        accepted, rejected = [doc['pages'][0]['validation'] for doc in rows]
+        self.assertNotEqual(accepted['candidate_id'],rejected['candidate_id'])
+        self.assertNotEqual(rows[0]['sha256'],rows[1]['sha256'])
+        with self.runtime.connection() as db:
+            roots = [entry[0].content.snapshot_id for entry in (first,second)]
+            blobs = db.execute('SELECT snapshot_id,blob_sha256 FROM observation_snapshot_strings WHERE snapshot_id IN (?,?)',roots).fetchall()
+            self.assertEqual(len(blobs),2)
+            self.assertEqual(len({row['blob_sha256'] for row in blobs}),1)
+        with self.validator.connection() as db:
+            new_decision = retain_decision(db,rejected['candidate_id'],rejected['policy_id'],
+                [{'role':'review','ordinal':0,'kind':'candidate','id':rejected['candidate_id']}],
+                'rejected','reviewed second document independently',{})
+            db.execute('UPDATE page_validation_selections SET decision_id=?,generation=generation+1 WHERE document_sha256=?',
+                       (new_decision,rows[1]['sha256']))
+        status, catalog, _ = asyncio.run(request(main.app,'GET','/api/catalog',login,None,b'view=followed'))
+        self.assertEqual(status,200)
+        ids = {row['id'] for row in catalog['items']}
+        self.assertIn(first[1].id,ids)
+        self.assertNotIn(second[1].id,ids)
+        with patch.object(main,'answer_question',return_value={'answer':'fixture','citations':[]}) as model:
+            for _, item, _ in (second,first):
+                result = asyncio.run(request(main.app,'POST','/api/chat',login,
+                    {'question':'Conteúdo?', 'opportunity_id':item.id}))
+                if item == second[1]:
+                    self.assertEqual(result[0],404)
+                    model.assert_not_called()
+                else:
+                    self.assertEqual(result[0],200)
+                    pages = [page for doc in model.call_args.args[1] for page in doc.get('pages',[])]
+                    self.assertTrue(any(page['text']==text for page in pages))
+                    self.assertNotIn(rows[1]['url'],str(model.call_args))
 
     def test_corruption_withholds_catalog_and_chat(self):
         from app import main
