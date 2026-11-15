@@ -20,6 +20,7 @@ from .ingestion_routes import RouteChanged, capture_routes, guard_routes
 from .ingestion_storage import IngestionContention, encode, identifier, identity, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 from .pdf_text import ExtractionError
+from .observation_operations import begin_write, complete_write, input_identity
 
 
 class GazetteListingUnavailable(ValueError):
@@ -259,6 +260,9 @@ def advance_edition(repo, job, native_reader=None, metadata_reader=None):
 
 
 def _checkpoint_edition(repo, job, payload, batch, acts, validation_runtime=None):
+    inputs = [input_identity({'pages': batch['pages'], 'acts': acts['acts']})] if acts['acts'] else []
+    operation = None
+    run_id = None
     with transaction(repo) as db:
         planned, _ = _index_context(db, job, lock_execution=False)
         _lock_act_records(db, planned, payload, acts['acts'])
@@ -302,6 +306,13 @@ def _checkpoint_edition(repo, job, payload, batch, acts, validation_runtime=None
             db.execute("UPDATE discovery_records SET outcome='outside_window' WHERE source_id=? AND record_key=?",
                        (current['source_id'], current['record_key']))
         else:
+            if acts['acts']:
+                operation = begin_write(db, current['source_id'], 'gazette_index',
+                    {'cursor': payload['cursor'], 'act_cursor': input_identity(payload['act_cursor']),
+                     'raw_revision': row['raw_revision'], 'policy': payload['processing_policy_revision']}, inputs, job=job,
+                    request={'index': row['id'], 'generation': current['generation']})
+                if operation['run_id'] is not None:
+                    raise RouteChanged('This exact edition checkpoint already committed')
             run_id = _derived_run(db, row, current, batch) if acts['acts'] else None
             records = [_retain_act(db, row, current, act, run_id) for act in acts['acts']]
             from .ingestion_listing import request_record_admission
@@ -323,6 +334,8 @@ def _checkpoint_edition(repo, job, payload, batch, acts, validation_runtime=None
         db.execute('''UPDATE worker_jobs SET state=?,attempts=CASE WHEN ? THEN 0 ELSE attempts END,
             lease_token=NULL,lease_until=NULL,available_at=?,updated_at=?,last_error=NULL WHERE id=?''',
             (queue_state, bool(batch['pages']), int(time.time()), int(time.time()), job['id']))
+        if run_id is not None:
+            complete_write(db, operation, run_id)
     return Acknowledged(state)
 
 

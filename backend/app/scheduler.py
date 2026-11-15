@@ -36,6 +36,10 @@ def _collect_batch(repo, source_id, collector, checkpoint, search_cursor=None, c
 
 
 def _run_source(repo, source_id, collector, job_lease=None, lookback_days=7, inventory_only=False):
+    from .observation_operations import resume_source_write
+    resumed = resume_source_write(repo, source_id, 'collection', job_lease)
+    if resumed is not None:
+        return resumed
     requests = [item for item in repo.pending_collection_refreshes() if item['source_id'] == source_id]
     checkpoint = repo.source_checkpoint(source_id)
     result = _collect_batch(repo, source_id, collector, checkpoint, force_refresh=bool(requests),
@@ -196,6 +200,10 @@ def _extend_backfill(state):
 
 def run_backfill_once(repo: Repository, source: str, collector=collect_configured, as_of=None, job_lease=None) -> dict:
     """Persist one bounded historical batch without advancing the daily journal checkpoint."""
+    from .observation_operations import resume_source_write
+    resumed = resume_source_write(repo, source, 'backfill', job_lease)
+    if resumed is not None:
+        return resumed
     checkpoint_key = 'backfill:' + source
     checkpoint = repo.source_checkpoint(checkpoint_key)
     state = checkpoint['search_cursor']
@@ -294,6 +302,12 @@ def run_history_due(repo: Repository, snapshot_path: str, collector=collect_hist
             continue
         research = history_research(repo, focus)
         if research is None:
+            continue
+        from .observation_operations import resume_source_write
+        resumed = resume_source_write(repo, 'history', 'collection', job_lease,
+            suboperation={'focus': focus['id'], 'research': research['history_research_key']})
+        if resumed is not None:
+            results.append(resumed)
             continue
         same_research = research['history_research_key'] == sweep.get('history_research_key')
         complete = sweep.get('sweep_complete') is True

@@ -672,6 +672,16 @@ class Repository(ABC):
                     (*params, quality_version, *revision_params)).fetchone()
                 if previous:
                     return previous['id']
+            from .observation_operations import begin_write, complete_write
+            purpose = result.get('collection_mode', 'collection')
+            context = {'checkpoint': expected_checkpoint, 'checkpoint_source': checkpoint_source_id,
+                'metadata': {key: value for key, value in result.items() if key not in ('observations', 'checked_at')}}
+            operation = begin_write(db, source_id, purpose, context,
+                [item.storage.content.original_sha256 for item in prepared], job=job_lease,
+                suboperation={'focus': result['focus_opportunity_id'], 'research': result.get('history_research_key')}
+                    if result.get('focus_opportunity_id') is not None else None)
+            if operation is not None and operation['run_id'] is not None:
+                return operation['run_id']
             summary = {key: value for key, value in result.items() if key != 'observations'}
             summary['observations_count'] = len(result['observations'])
             summary['outstanding_documents'] = sum(len(item.get('document_errors', [])) + len(item.get('document_deferred', []))
@@ -736,6 +746,7 @@ class Repository(ABC):
                     {**result, 'sweep_complete': summary.get('sweep_complete', False)}, run_id)
                 db.execute('UPDATE source_runs SET result=? WHERE id=?',
                            (json.dumps(summary, ensure_ascii=False), run_id))
+            complete_write(db, operation, run_id)
         return run_id
 
     def _materialize_source_run(self, run_id, job_lease, origin_tokens=()):

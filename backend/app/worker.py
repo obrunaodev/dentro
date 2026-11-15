@@ -129,6 +129,12 @@ def run_collection_job(repo, job, snapshot_path, collector):
     refresh = any(entry['source_id'] == source for entry in repo.pending_collection_refreshes())
     mode = 'daily' if refresh else job['payload']['mode']
     if mode == 'backfill':
+        from .observation_operations import resume_source_write
+        resumed = resume_source_write(repo, source, 'backfill', job)
+        if resumed is not None:
+            if not enabled():
+                request_snapshot(repo, snapshot_path)
+            return resumed
         progress = repo.backfill_progress().get(source)
         if progress is not None and progress['version'] >= 2 and progress['complete'] and not backfill_needs_extension(progress):
             return None
@@ -152,6 +158,13 @@ def run_requested_history(repo, job, snapshot_path):
     research = history_research(repo, item, owner)
     if research is None:
         return None
+    from .observation_operations import resume_source_write
+    resumed = resume_source_write(repo, 'history', 'collection', job,
+        suboperation={'focus': focus_id, 'research': research['history_research_key']})
+    if resumed is not None:
+        if not enabled():
+            request_snapshot(repo, snapshot_path)
+        return resumed
     previous = next((sweep for sweep in repo.history_sweeps() if sweep['focus_opportunity_id'] == focus_id), None)
     checkpoint = repo.source_checkpoint('history')
     result = collect_history(research, **history_options(repo, research, previous))

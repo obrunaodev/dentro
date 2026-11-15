@@ -75,13 +75,14 @@ class JobQueue:
             if len(encoded) > 131072:
                 raise ValueError('Invalid routed job payload')
             row = db.execute('''INSERT INTO worker_jobs
-                (id,job_key,kind,payload,state,priority,available_at,max_attempts,created_at,updated_at)
-                VALUES (?,?,?,?,'queued',?,?,?,?,?) ON CONFLICT(job_key) DO UPDATE SET
+                (id,job_key,kind,payload,state,priority,available_at,max_attempts,created_at,updated_at,observation_operation_epoch)
+                VALUES (?,?,?,?,'queued',?,?,?,?,?,?) ON CONFLICT(job_key) DO UPDATE SET
                 kind=excluded.kind,payload=excluded.payload,state='queued',priority=excluded.priority,
                 available_at=excluded.available_at,attempts=0,max_attempts=excluded.max_attempts,
-                lease_token=NULL,lease_until=NULL,last_error=NULL,updated_at=excluded.updated_at
+                lease_token=NULL,lease_until=NULL,last_error=NULL,updated_at=excluded.updated_at,
+                observation_operation_epoch=excluded.observation_operation_epoch
                 WHERE worker_jobs.state IN ('succeeded','cancelled') RETURNING id''',
-                (uuid.uuid4().hex, key, kind, encoded, priority, due, max_attempts, now, now)).fetchone()
+                (uuid.uuid4().hex, key, kind, encoded, priority, due, max_attempts, now, now,uuid.uuid4().hex)).fetchone()
         return row['id'] if row else None
 
     def claim(self, kinds, lease_seconds=120, preferred_kind=None):

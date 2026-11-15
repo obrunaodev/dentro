@@ -14,6 +14,7 @@ from .ingestion_storage import encode, identifier, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
 from .observation_storage import store_observation
 from .publication_storage import prepare_encoded_observation
+from .observation_operations import begin_write, complete_write
 
 
 class ListingInputAdvanced(RuntimeError):
@@ -216,6 +217,12 @@ def _commit_page(repo, job, pinned, target, result, started):
         summary = {key: value for key, value in result.items() if key != 'observations'}
         summary.update(collection_mode='ingestion_v2', source=job['payload']['source_id'],
                        observations_count=len(observations), refresh_generation=pinned['cycle_generation'])
+        operation = begin_write(db, current['source_id'], 'typed_listing',
+            {'target': target, 'cursor': pinned['cursor']},
+            [storage.content.original_sha256 for _, storage in prepared], job=job,
+            request={'source': current['source_id'], 'lane': current['lane'], 'generation': pinned['cycle_generation']})
+        if operation['run_id'] is not None:
+            raise ListingInputAdvanced('This exact listing page already committed; reload its checkpoint')
         run = db.execute('INSERT INTO source_runs(source_id,status,checked_at,result) VALUES (?,?,?,?)',
             (current['source_id'], result['status'], result['checked_at'], encode(summary)))
         records = []
@@ -228,7 +235,9 @@ def _commit_page(repo, job, pinned, target, result, started):
         for key, revision in records:
             request_record_admission(db, repo, current['source_id'], key, revision, target['_ingestion_fence'], current['lane'])
         verify_lease(db, job)
-        return _finish_page(db, job, current, pinned, target, batch, result, started)
+        outcome = _finish_page(db, job, current, pinned, target, batch, result, started)
+        complete_write(db, operation, run.lastrowid)
+        return outcome
 
 
 def request_record_admission(db, repo, source, key, revision, fence, lane):
