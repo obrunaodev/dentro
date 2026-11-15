@@ -1,0 +1,919 @@
+{
+  "schema": 1,
+  "phase": "ST07",
+  "scope": "Reviewed observation SQL and JSON decoding sites in backend/app, backend/collectors and tools; additions, mutations and full-body copies require review",
+  "accesses": [
+    {
+      "path": "backend/app/catalog_projection.py",
+      "scope": "invalidate_publication",
+      "sha256": "9a2cee79804905f45ead281bd68278e626ba28216b61f283df5da38a94c85f78",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reassessment_turn.py",
+      "scope": "current_reference",
+      "sha256": "a3364468b5dd734c9a6702cdc528c64dca0afb60e86a4cf6229eacc4fd17c7a8",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reassessment_turn.py",
+      "scope": "current_reference",
+      "sha256": "ace52c15f1653686966707dfb2f496084157de7fe310a68d261ba2f36b12c8e0",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reassessment_turn.py",
+      "scope": "current_reference",
+      "sha256": "a2557195b2f13d9a0087c6ce9c675c0105841f0246e7c7ca8b1fab6ae696458c",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_checkpoint",
+      "sha256": "774c33382f32812c043afe0ab648f81b193824de314e3bf384055d805ff80a7f",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_checkpoint",
+      "sha256": "e04080e10482fbea6d762553d8cfd55f8b4d93788f4d701c2d8981502f932912",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_checkpoint",
+      "sha256": "03bede5aae543c17c7585ff2dee41c4df535474ab4cfc7008a9f41a06a91519b",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_checkpoint",
+      "sha256": "4fce21102121c26ead20e0058d4dccc0dc954ce88025caeca5de601948e4df8c",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_checkpoint",
+      "sha256": "ea52836a4bad80c3a68a8141dfd5ee79e3c72c826a330d43c573e1edde27ae23",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_batch_metadata",
+      "sha256": "b213e5c5e06be67056cd6bf9c47207811b9ea4257908ec1619908860ca1819b9",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_batch_metadata",
+      "sha256": "aea353d2380968f9653f3c50d0f5845f1b7098b6a2d332065c58c386cd7d864c",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_read_backfill_observation",
+      "sha256": "acb9ee0521bbc77177f6d50c3702a4809482246ea5260ccf637d3f7e03d57937",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_lock_observation",
+      "sha256": "02d9d78afdd08cdb5f8a3a84f773d2776b5f494f556fc62bb9e0370f111d4fcf",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/document_reference_backfill.py",
+      "scope": "_lock_observation",
+      "sha256": "449d9f87dd73e7a1939326e619f8db5c9b603734cb51a69f40b093b287aee832",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/extraction_jobs.py",
+      "scope": "scan_archives",
+      "sha256": "b8d5e33a951f75c45a647d6cb08bccd2aef741eaf03526029b5f18f153b37855",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/extraction_jobs.py",
+      "scope": "scan_archives",
+      "sha256": "710851894609065993e308eb94c4ee55c34259d471506b66fc49545cb46c2778",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/extraction_jobs.py",
+      "scope": "scan_archives",
+      "sha256": "3ac369e166b26a77199d347f8369e251ca49689bd8ce17884c6c473d1ebec856",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/extraction_jobs.py",
+      "scope": "scan_archives",
+      "sha256": "ce16ce98ffbd2e1a461bdaeb3365af5846e8030c8d2878b5be4c345604409971",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/extraction_jobs.py",
+      "scope": "dispatch_extraction",
+      "sha256": "e3dc314a227cbd9ffb79f617efee60018a0f38c38e5e887086f9355035e83d37",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/extraction_jobs.py",
+      "scope": "dispatch_extraction",
+      "sha256": "9c835598f8f89121b2641c0a22c374028fef1c656431e84410749465d08decb3",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/extraction_jobs.py",
+      "scope": "dispatch_extraction",
+      "sha256": "5a4adcc7c1afefec671567e27d442a31bd698f3e013c77839994a4ab7d9cd941",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/extraction_jobs.py",
+      "scope": "dispatch_extraction",
+      "sha256": "e5fd7b5a27f9b753901bbc9c0c5b01ed91ce46acc8bc903680a64bf9f6ac320f",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_continuity.py",
+      "scope": "_origin",
+      "sha256": "9dedd560209cef81b3d701296c37ff0457466a1f26704b39b2f5828d202bddb5",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_discovery.py",
+      "scope": "_bind_observation",
+      "sha256": "a187fd24292388792da9a780dd457f9861c3c801f8c9edcd13915b9d54c75570",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_discovery.py",
+      "scope": "_bind_observation",
+      "sha256": "04eadd0c5f7ddd892857ecd0d885ca1efb74a51a63e85df73f5856dc3eda3b75",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_discovery.py",
+      "scope": "_bind_observation",
+      "sha256": "a996fd67d947fdcfac9580673e36af28fe5891d3bffad93f101d43619c48363b",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_discovery.py",
+      "scope": "retain_derived_record",
+      "sha256": "4a62e982c500d18ed2c0cacaf67bcf3b6bad6a88da0c9fb54e22d364105960f7",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_discovery.py",
+      "scope": "retain_derived_record",
+      "sha256": "7d4eca9d407b6c02b99c7deb60177d00529a3cf5fa4ed9251e80fc9d2ef545dc",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_inventory_ledger.py",
+      "scope": "_direct_inventory",
+      "sha256": "8841807b8e0aceb04bfc54a81099a0632e12f846f933e6efde777f58ad6286c5",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_inventory_ledger.py",
+      "scope": "_direct_inventory",
+      "sha256": "1fc6eabf7b58ad0082ee23a903bea3aa69678b5833a34d131eed3925faa8229e",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_listing.py",
+      "scope": "_commit_page",
+      "sha256": "3763ff085f22ca5bcaa1ebe8fff4fdb1b83cf65921ae474015b44cee46e87faf",
+      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
+    },
+    {
+      "path": "backend/app/ingestion_listing.py",
+      "scope": "_commit_page",
+      "sha256": "6297d91ffb64a12a325ca6d3eebb64c1e3f2ced03c675fbe4067a6ae8fb4e4ba",
+      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
+    },
+    {
+      "path": "backend/app/ingestion_migrate.py",
+      "scope": "preview",
+      "sha256": "bc95d5e4b52da2eeeaf1a31c161892c6de6d10911967de53c094af0c0d93cd4a",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migrate.py",
+      "scope": "preview",
+      "sha256": "4fc54701e079f77483965b370b566dbadddcdcce77f224ad159b6f5a4b40d91e",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migrate.py",
+      "scope": "preview",
+      "sha256": "fb110e47da795f775041b68eaf1040f5837daf06039a6be90c3822ff902e1431",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migrate.py",
+      "scope": "preview",
+      "sha256": "3b459dfc0bf8f423b05cb9412ab38bd8f8e84b69266e25c02f0143eef21b5e51",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_destination.py",
+      "scope": "assess_destination",
+      "sha256": "4e1e4d8afce3b497e7ca44bff22c3ff0fdfb007c3d46badc028fb14fd1f7d928",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_destination.py",
+      "scope": "assess_destination",
+      "sha256": "83737f48b9ea22230c5cd3af37343de27e8bb43ebbeebf8878f150c5d041fbcb",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_destination.py",
+      "scope": "assess_destination",
+      "sha256": "53d31b32c5a6f918706953354422e2a3f62a7a50cc21169fc986be7a1b28e1f0",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_destination.py",
+      "scope": "assess_destination",
+      "sha256": "873bceee167606c4c00ba5b575d8e3df1c56cac9565df25837c4bdbcbf22acaf",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_destination.py",
+      "scope": "assess_destination",
+      "sha256": "745d0d2eb4c28fc7641b6c0b152bed70b1ed0ca35088b37c895c7d5845e0872f",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_materialize.py",
+      "scope": "_retain",
+      "sha256": "276046855c4666b34630b5ce15d6df3ab8017e3d0f8e7b1848aefb074f96d460",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_materialize.py",
+      "scope": "_retain",
+      "sha256": "65714624f7bacb9e832abc601e79ee32d4926e68c7fa7b60aca541deccfad65b",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_materialize.py",
+      "scope": "_retain",
+      "sha256": "51ed2633a99e77d55a11d5adf8d1bc6798495e4f9e2886a8feddd8467f5bdf61",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_materialize.py",
+      "scope": "_retain",
+      "sha256": "0d3a08786ebe8df25ba00853fe92be9f35deaac0f518be4979d69a713c5c262a",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_materialize.py",
+      "scope": "_retain",
+      "sha256": "4d24acb2a055a142c3a241cb6d802f382f109cbe39749bfe412a98f621d727eb",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_materialize.py",
+      "scope": "_retain",
+      "sha256": "51ed2633a99e77d55a11d5adf8d1bc6798495e4f9e2886a8feddd8467f5bdf61",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_materialize.py",
+      "scope": "_retain",
+      "sha256": "0d3a08786ebe8df25ba00853fe92be9f35deaac0f518be4979d69a713c5c262a",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_materialize.py",
+      "scope": "_retain",
+      "sha256": "896b3f203cb12d333ae5d92e7d91198170190e094ed5e87f102dbbe9b71f27fe",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_migration_materialize.py",
+      "scope": "_retain",
+      "sha256": "0d5261fdd6fb4be3dff8d84167c292ed384c8d033e53c272b980cf32dc052e7a",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_publication.py",
+      "scope": "_catalog_item",
+      "sha256": "3308cea77924f88738654a88c1725a2282a88a4f0c5b61778fc4158b8a4cac82",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_queue_manifest.py",
+      "scope": "_origin_owners",
+      "sha256": "60a1bd2ce5e361545fd6a294e34581965d09d939f5446a817f4c8f002d94ad45",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_queue_manifest.py",
+      "scope": "_origin_owners",
+      "sha256": "e300ea5a111c6054504c4a5625ba920e705591474214207425857cc024faa416",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_retirement_selection.py",
+      "scope": "_destination_proof",
+      "sha256": "a309ca1e0d03654dbffa6e090772358882a044451780e5161a581a0231e99428",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_retirement_selection.py",
+      "scope": "_destination_proof",
+      "sha256": "347e6a8476726d51aaa52c118eec0c58affc39ed418ba9aa558bffa59606bc16",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_retirement_selection.py",
+      "scope": "_destination_proof",
+      "sha256": "bcec87e29f5edd8474637aaa7dfaf14c86716b11bd182382d7217f1357ee21e4",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_retirement_selection.py",
+      "scope": "_destination_proof",
+      "sha256": "5b8bfb7aab00d2a3d707e3378f4e81e8acaea6a0c6f7300fe8f71b3c1b1d6ccd",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_retirement_selection.py",
+      "scope": "_destination_proof",
+      "sha256": "e10d7d72a5a5696823d997fee78eb6f76ad17b2cd27ae19b20b605e41ae1a0c7",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/ingestion_retirement_selection.py",
+      "scope": "_destination_proof",
+      "sha256": "2e8c614f72f2823f9ba45b05ab83c8d4298eaaca9af669e95b02695a4ea1c73b",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/legacy_sqlite.py",
+      "scope": "LegacySQLiteRepository.__init__",
+      "sha256": "b27728957ef48df2a20f62751144db020ff9bfcab1ff1d7b454db0deedf9364a",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/legacy_sqlite.py",
+      "scope": "LegacySQLiteRepository.__init__",
+      "sha256": "5a025e48d18aef198474da06d9ca5af5af5de8822ef05eb6aed6e27a9d7d1de6",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/linked_resources.py",
+      "scope": "_enqueue_attachment",
+      "sha256": "be3628b493dc4ae92fed796422688d22caf9e52cb3e44ff7833ff9e40444d21d",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/linked_resources.py",
+      "scope": "_enqueue_attachment",
+      "sha256": "72e4cf7d331d46127ea62c3d12058834dd8b33c54af9b1561f39f4e5ddfac741",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/linked_resources.py",
+      "scope": "attachment_resource",
+      "sha256": "3b28449b803c4ac4446f519ff9bed1447bbf7fbfba0efbc02b52d3a8eebe3e10",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/linked_resources.py",
+      "scope": "attachment_resource",
+      "sha256": "6cb9e877064a768d3a034e6bd3d5d28feb5f808bf1671ff63d2eff515d0e3a60",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/migrate_sqlite.py",
+      "scope": "migrate",
+      "sha256": "20b387016ba5d6084af65a285131602ee0910a08b215cbf1da70aeac9c7cdda2",
+      "review": "offline import only; referenced storage explicitly refused"
+    },
+    {
+      "path": "backend/app/migrate_sqlite.py",
+      "scope": "migrate",
+      "sha256": "3c69718a82cf90a5659b27638cc6d35bef41176469a327600e1a85001c4539ab",
+      "review": "offline import only; referenced storage explicitly refused"
+    },
+    {
+      "path": "backend/app/migrate_sqlite.py",
+      "scope": "migrate",
+      "sha256": "623f20939f6a8e43fdb60c04c0d9cb549c22235debe08b3c8558118c1cb11437",
+      "review": "offline import only; referenced storage explicitly refused"
+    },
+    {
+      "path": "backend/app/migrate_sqlite.py",
+      "scope": "migrate",
+      "sha256": "4c274d7b989a13ec787bdc033e01e9d9433a14a951f739378e80c12ab4bcd85d",
+      "review": "offline import only; referenced storage explicitly refused"
+    },
+    {
+      "path": "backend/app/migrate_sqlite.py",
+      "scope": "migrate",
+      "sha256": "996f82c2e43a11bfa3d0c2e5508e293037e001dc5f3adc37cba1b99a44598144",
+      "review": "offline import only; referenced storage explicitly refused"
+    },
+    {
+      "path": "backend/app/migrate_sqlite.py",
+      "scope": "migrate",
+      "sha256": "52689d92fde5887624a27e3f03a089810ecd60d7c00867b0971479c6b6493205",
+      "review": "offline import only; referenced storage explicitly refused"
+    },
+    {
+      "path": "backend/app/migrate_sqlite.py",
+      "scope": "migrate",
+      "sha256": "2572f6df47afe0a4969d887d2141103ef4cc822cc60168e4a80861cbdbaca36f",
+      "review": "offline import only; referenced storage explicitly refused"
+    },
+    {
+      "path": "backend/app/observation_inputs.py",
+      "scope": "observation_input",
+      "sha256": "3a2b3ec8d0763ca19e813b9295791f9f923a5b3f46efa1616c5e8b5c6680fb94",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/observation_reads.py",
+      "scope": "_candidates",
+      "sha256": "46253f5ee45c9107c494604075e51acc89498dd22c72bd773844577b9cd55275",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/observation_reads.py",
+      "scope": "observation",
+      "sha256": "273df630bac5404793379762bc0b8a39abae2f0e9b4ece4f2ef3c2f1ac9a74ad",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/observation_reads.py",
+      "scope": "observation",
+      "sha256": "7584086633055c3f6ef07ff704e220c1621cecfa257651c262d34a843044677c",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/observation_reads.py",
+      "scope": "review_page",
+      "sha256": "799e26081a3229fb74f587b6d6a4b65b4b1b0d14e1007e89870a4c2919d1a370",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "_intern_snapshot",
+      "sha256": "9e10ba8520df08d4f5f002ffb50865f7a3e65ce5804ec79ed356c535bc04e083",
+      "review": "canonical storage implementation; verified content or fenced writes"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "_intern_snapshot",
+      "sha256": "f68acd0e0a71058e3ad788911013cc96d1b1bb67fe3eae95f4fa74c0c324bd52",
+      "review": "canonical storage implementation; verified content or fenced writes"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "_intern_snapshot",
+      "sha256": "e125975cb93427d4c6ece39d36af60ccace6c3b7cadfb524b5a82ae761dff5f7",
+      "review": "canonical storage implementation; verified content or fenced writes"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "_bind",
+      "sha256": "57810272f1d1c53229241ec90d1774727390f72d144ed98cea1abef609a02015",
+      "review": "canonical storage implementation; verified content or fenced writes"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "_bind",
+      "sha256": "85c75ab1cd845123b0c3a9a54d88c75d5056172cb9befe09edefa9b49dcb7cc7",
+      "review": "canonical storage implementation; verified content or fenced writes"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "_row",
+      "sha256": "8fed4f704fe44fb154fe2fda6a0cd661a342ecfe23e13ffb9f71a233ee928d6c",
+      "review": "canonical storage implementation; verified content or fenced writes"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "_matches",
+      "sha256": "9e64882b1f952f0e879a84bf863884e24dcd237c90c0a732f2d5760ad0ee6212",
+      "review": "canonical storage implementation; verified content or fenced writes"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "_matches",
+      "sha256": "53bfa8fea7ae57bbf0282194097919e7c706756438783e418a44c1ab1621c656",
+      "review": "canonical storage implementation; verified content or fenced writes"
+    },
+    {
+      "path": "backend/app/postgres.py",
+      "scope": "Connection.execute",
+      "sha256": "bfc0ccc9baa699cfb28d8e9b95a881a7da07bdb24ac65fd36211b142525fde86",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/postgres.py",
+      "scope": "PostgresRepository.__init__",
+      "sha256": "6d1aa67904d22a64a7b50f3b797a32d5ebe7e6f1f668ce3ea7126a272118aea6",
+      "review": "reviewed metadata/schema boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/postgres.py",
+      "scope": "PostgresRepository.__init__",
+      "sha256": "8654b2c738e27bb4c3d0c13077c1263981b87cde213ed96e87d40652b4792b29",
+      "review": "reviewed metadata/schema boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/postgres.py",
+      "scope": "PostgresRepository.__init__",
+      "sha256": "d8ecc1ad90a00080c2f66694ab5941249e30c74b4ab9915067562230d2f9c53f",
+      "review": "reviewed metadata/schema boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/postgres.py",
+      "scope": "PostgresRepository.__init__",
+      "sha256": "ed175af5ea85921a4e167b8d12afc7010b38cad6601c61a5171be7f43fb8ea19",
+      "review": "reviewed metadata/schema boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/publication_jobs.py",
+      "scope": "dispatch_publication_reassessment",
+      "sha256": "378164f6645f48ab91dfd600d1aacf8429cbaa5822fb2c66523f3320eadef7e1",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/reassess.py",
+      "scope": "_candidate_batch",
+      "sha256": "debd9e68c7ac94ab02609f46a434f6300069da3009d6ca14f72aa480c6be2e78",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._matching_publication",
+      "sha256": "9b713ca74d419ff5f96177942d6b825c4f5f83318576849e3f243f7a880a3c6b",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._duplicate_observation",
+      "sha256": "b7fde3ce22cd5536e25e948e70ba7b98535604d438c8e730ad99897f0e07775d",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._observation_clock",
+      "sha256": "90b2e48f7a0622ebc7c61fe0283081831300b3854c7bbb055ebd8418ca75dda9",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.followed_publication_urls",
+      "sha256": "494a9def375080b6540e98ad7166cdc480fcb5bf572c0b17c6c86ca603168b63",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._persist_source_run",
+      "sha256": "72ca3939938bcfe2fb8feb3a6564f02c36c147a722859d3b7c1cdaaf745d19c2",
+      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._persist_source_run",
+      "sha256": "4acefaf88dd6d59767338ef68800657835f5e094812246c6c49b19d20c36f8f1",
+      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._persist_source_run",
+      "sha256": "fd8ff8163c4a9d95748bb0218784f4f0d0c99b64ae3d60f66eeb645a5ea7fd80",
+      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._persist_source_run",
+      "sha256": "fd8ff8163c4a9d95748bb0218784f4f0d0c99b64ae3d60f66eeb645a5ea7fd80",
+      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._persist_source_run",
+      "sha256": "98d6c303c1b860110c72ebb1b200db595beec6f7d08d8c133856f462139196b4",
+      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._persist_source_run",
+      "sha256": "288a3883ce206dbc48808c769a5c6b7d68bf4ca6b9e8faab7c1fdc688d16a221",
+      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._persist_source_run",
+      "sha256": "0b5c8070b7a0ab4bb8aa1192a8c4fbd3103effb95dd9d0d90950b6752a2f6c19",
+      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._persist_source_run",
+      "sha256": "d03397fa9d3dad3627a5787e60ba8977dd2bbd24825c03ab7cb5f65a44d70339",
+      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._new_observations",
+      "sha256": "71d1cdf3436bb491e21be987f4ac91302d0e7c4e6be8b5f87412f3ef53ef8fb1",
+      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._reconsider_automatic_evidence",
+      "sha256": "b194a96bc8fd77387f11d9d8c31385ebd997c3cc6393faa7b2bb78070e7e1c07",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._reconsider_automatic_evidence",
+      "sha256": "bc49a5651a3ad9c8f9a06a636003c5de1c23d4f73c6d063f391f08b9ca220381",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._reconsider_automatic_evidence",
+      "sha256": "4bd615037b94d56ea7149f8f5a0827265a51f071f94da94a8498dfbbd12a9fed",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._reconsider_automatic_evidence",
+      "sha256": "547ea2f725b92b1972c6dce24aff1bc191aa3bb74c027f936475dd164ec73e57",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.pending_observations",
+      "sha256": "09b6c2769f67e3ff5244f20126874e1537c57a67fb4b0fcbdda0fad93fcc21ab",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.pending_observations",
+      "sha256": "776772d35cb714ffc1841eb0cd1fa8ca535e32080cf262fb9aeaa3e68563f686",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.pending_observations",
+      "sha256": "886fbbaacbceaaa8597a518d792bdce8a177f487b73c59b28671d1704324a1c5",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._retry_parent_urls",
+      "sha256": "d56fe21aeba0e622543393b8f929d354fe22a5e800c27a76afd31c8a15752e21",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._retry_parent_urls",
+      "sha256": "bf255081f18e8d9b2c57dce545a1ecea66bc17ca104434ffa407075f5293bf4b",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._retry_parent_urls",
+      "sha256": "8e87a7bab376ae6eecf782132ab92287ae97bf3c0cac62e34625fb956d5cbde8",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._coverage_publications",
+      "sha256": "d711051141cd421f6d358a53f4da22f5dd7d5e67b0e3d936e4c699cda8db6c08",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._coverage_publications",
+      "sha256": "84bedac1d591285696ab4d3036c9ce392bffbf219ca4ae1bc0bdf2fdd6096661",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository._coverage_documents",
+      "sha256": "44ed7d880f84b72f94fc6f163373e2a6621aca93d5c386da2c1da8988ea9abef",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.source_observations",
+      "sha256": "7eac1dd43e701af2788da47c351f58f5f2ed1df260a53b22c413dfc5d97a67d5",
+      "review": "abstract legacy implementation; PostgreSQL runtime overrides with verified loaders"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.source_observations",
+      "sha256": "eb31631425a76bd2204c048d3c21ed74c822eeb75adf5dee35b8df1bcac9935d",
+      "review": "abstract legacy implementation; PostgreSQL runtime overrides with verified loaders"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.observation",
+      "sha256": "e59d5ec151e1ddb285efddbf3510f9a8cd6a1fe322621744993709d1c70d3347",
+      "review": "abstract legacy implementation; PostgreSQL runtime overrides with verified loaders"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.observation",
+      "sha256": "7e1a036b7269244f8bdad95d0765aa079c1d2eeccd54c201a6cf5ea300782b52",
+      "review": "abstract legacy implementation; PostgreSQL runtime overrides with verified loaders"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.opportunity_observations",
+      "sha256": "13a77280f5ef5214a0ac0602774ba0a97240f954fe0cb518339a81a06de9e33d",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.opportunity_observations",
+      "sha256": "f006d98986ae5a364b2438c6c2ddf0c078eb0f8197fd5b51d5fa16424556e268",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.opportunity_observations",
+      "sha256": "13a77280f5ef5214a0ac0602774ba0a97240f954fe0cb518339a81a06de9e33d",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.opportunity_observations",
+      "sha256": "ed76b02560914c0f07cbddd45a239a54db9d564ee2b02469506dfb3036c20ad5",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.opportunity_observations",
+      "sha256": "a11bb6fd3d30ffa50cc87d0573d8c995f3010bacf4ad1e696ddb836635fa75dd",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.opportunity_observations",
+      "sha256": "f06272efb5094625c5f1508d9933a21b8212cf0b3283271f5d03636157154217",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.opportunity_observations",
+      "sha256": "66b3d5737c02e5e266d528705bcccd38fd094b5ba3d70cd25fd8105f7dafdac4",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.opportunity_observations",
+      "sha256": "25b9900b715fd18c725fbdb6e94894d36dad7b39f3c277f769672bfdc46c7017",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/repository.py",
+      "scope": "Repository.opportunity_observations",
+      "sha256": "b85e1b32a3caad8849703ac8609ddec69331c26ecba012bc06ea2951af3214fa",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/review_pages.py",
+      "scope": "observation_page",
+      "sha256": "387d674eba42ac6c71d5bb11016df1966e0caf920f7c232c40291b7a09d55533",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/review_pages.py",
+      "scope": "observation_page",
+      "sha256": "0aefdb49b4209dcbbebb1d56b5f0e6b337144a53aa79e9d97f23e7c4c9134902",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/workspace_backfill.py",
+      "scope": "backfill_workspaces",
+      "sha256": "97f79d6913bf5a636d75bda92602f438ecb07bc09d380ad77dced1add750844c",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/workspace_backfill.py",
+      "scope": "backfill_workspaces",
+      "sha256": "00d0e228e42aa7df0ba387c8c4b9041103278d2d2ec644c057a9d3370e0551c8",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/workspace_backfill.py",
+      "scope": "backfill_workspaces",
+      "sha256": "770a447d101b065af1062e6531c4e2b783ae6ddb4b575789e8d7bdb2d9db36e8",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/workspace_backfill.py",
+      "scope": "backfill_workspaces",
+      "sha256": "dc75cf36db827a03cc677448f3ecd7115d373a00a4fa6c38549647d851cee981",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/workspace_backfill.py",
+      "scope": "backfill_workspaces",
+      "sha256": "bc22b81dc62a82b95888effe5dbe5bbb63fb5af258cb7c758a2f56aab7f82827",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/workspace_backfill.py",
+      "scope": "backfill_workspaces",
+      "sha256": "d74773222efbc40e3ca1a074d70a4667c0c5bb04f5e9de79f7501c47363f6fc6",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "backend/app/workspace_backfill.py",
+      "scope": "backfill_workspaces",
+      "sha256": "d968f031e6372ce92ab251fbacac2514ce2e374ce899a59315e1be7035bad5ad",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "tools/recover_database.py",
+      "scope": "require_inline_recovery",
+      "sha256": "9351171940d291ce70690567ad537b26b0eb37d9825f3f0151c24599b0cc644e",
+      "review": "explicit inline-only recovery; referenced storage fails before mutation"
+    },
+    {
+      "path": "tools/recover_database.py",
+      "scope": "require_inline_recovery",
+      "sha256": "e08094654d13b53a340dfe5187eb5802e2185fa6e5cba61fb8712ec1601b2308",
+      "review": "explicit inline-only recovery; referenced storage fails before mutation"
+    },
+    {
+      "path": "tools/recover_database.py",
+      "scope": "replace_observation",
+      "sha256": "9e89c1bb6afbc54fe20d31df109a23dfa0b0ff041c1e7000f72e524859d4b203",
+      "review": "explicit inline-only recovery; referenced storage fails before mutation"
+    },
+    {
+      "path": "tools/recover_database.py",
+      "scope": "replace_observation",
+      "sha256": "56385a5764fd040e29b24e5e7d188d12cf87196d43df72ff6bbadabbed94168f",
+      "review": "explicit inline-only recovery; referenced storage fails before mutation"
+    },
+    {
+      "path": "tools/recover_database.py",
+      "scope": "replace_observation",
+      "sha256": "1823a98009906766390891ad88cc1c7e619286a1342baa49c7407e6f681bdbe5",
+      "review": "explicit inline-only recovery; referenced storage fails before mutation"
+    },
+    {
+      "path": "tools/recover_database.py",
+      "scope": "replace_observation",
+      "sha256": "5f9b6be1f67f49961cecd03f6dd84c2ceef76439ad10bcc7e4636796e901d62e",
+      "review": "explicit inline-only recovery; referenced storage fails before mutation"
+    },
+    {
+      "path": "tools/recover_database.py",
+      "scope": "compact_observations",
+      "sha256": "79f9b43f2a29d9c95a3284c42d10fa0a19601f7de79e13273c6ecd0861eb9405",
+      "review": "explicit inline-only recovery; referenced storage fails before mutation"
+    },
+    {
+      "path": "tools/recover_database.py",
+      "scope": "compact_observations",
+      "sha256": "78abe075bdb0288c1c91710d23549ef7476163166b6948c2bb90d4524430b882",
+      "review": "explicit inline-only recovery; referenced storage fails before mutation"
+    },
+    {
+      "path": "tools/recover_database.py",
+      "scope": "compact_observations",
+      "sha256": "643ca488e1e6e9dd627efab936f9cc1e30b87998df59c68645169dfba8dc4e5b",
+      "review": "explicit inline-only recovery; referenced storage fails before mutation"
+    },
+    {
+      "path": "tools/recover_database.py",
+      "scope": "compact_observations",
+      "sha256": "06207c45a1bdcc16172ad5895a0a5e9f69e93105098dc15f611f8886922854d1",
+      "review": "explicit inline-only recovery; referenced storage fails before mutation"
+    },
+    {
+      "path": "tools/validate_c12_production_copy.py",
+      "scope": "_baseline",
+      "sha256": "51bc6490a41195500c296d4fb6e71cc2d71a2b1940939947943042a45d97fdda",
+      "review": "existing audited boundary; see ST07 receipt"
+    },
+    {
+      "path": "tools/validate_c12_production_copy.py",
+      "scope": "_baseline",
+      "sha256": "a850dc724e20856818bdbcdd998a390bf223992f65a12381853a790406178cb6",
+      "review": "existing audited boundary; see ST07 receipt"
+    }
+  ]
+}

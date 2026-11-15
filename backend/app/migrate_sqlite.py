@@ -43,6 +43,11 @@ def migrate(source_path, database_url, source_root, target_root):
             raise ValueError('Target database must be empty; nothing was copied')
         source.execute('BEGIN')
         existing = {row[0] for row in source.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if 'source_observations' in existing:
+            storage_columns = {row[1] for row in source.execute('PRAGMA table_info(source_observations)')}
+            if ('payload_storage_version' in storage_columns and
+                    source.execute('SELECT 1 FROM source_observations WHERE payload_storage_version IS NULL OR payload_storage_version<>1 LIMIT 1').fetchone()):
+                raise ValueError('Referenced observation storage requires a storage-aware transfer; nothing was copied')
         counts = {}
         for table, columns in TABLES.items():
             if table not in existing:

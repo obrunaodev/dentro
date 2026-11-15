@@ -58,6 +58,8 @@ def refresh_pdf_text(document, extract=False, repo=None):
     """Upgrade authorized originals while retaining page subsets and immutable raw archives."""
     if not isinstance(document, dict) or type(extract) is not bool:
         raise ValueError('Invalid authorized PDF')
+    if document.get('_publication_permission_withheld') is True:
+        return document
     if document.get('media_type') and document['media_type'].split(';', 1)[0] != 'application/pdf':
         return document
     isolated = bool(document.get('act_isolated') or document.get('act_sha256') or document.get('kind') == 'gazette_act')

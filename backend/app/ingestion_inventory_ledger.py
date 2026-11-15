@@ -181,7 +181,7 @@ def _matches(scope, preferences):
 def _direct_inventory(db, directory, limit, after=''):
     source = directory['source_id']
     current_reader = reader_status(db, source)
-    rows = db.execute('''SELECT record.record_key AS page_key,record.payload,(SELECT observation.payload
+    rows = db.execute('''SELECT record.record_key AS page_key,record.payload,(SELECT observation.rowid
         FROM discovery_record_observations link JOIN source_observations observation ON observation.rowid=link.observation_id
         WHERE link.source_id=record.source_id AND link.record_key=record.record_key AND link.revision=record.revision
         ORDER BY observation.rowid DESC LIMIT 1) AS observation
@@ -192,7 +192,12 @@ def _direct_inventory(db, directory, limit, after=''):
         if row['observation'] is None:
             invalid = True
             continue
-        record, observation = json.loads(row['payload']), json.loads(row['observation'])
+        from .observation_consumers import consumer_observation
+        loaded = consumer_observation(db, row['observation'], source)
+        if loaded is None:
+            invalid = True
+            continue
+        record, observation = json.loads(row['payload']), loaded['body']
         definition = observation.get('source_definition')
         claim, evidence = record.get('authority_claim'), record.get('listing_evidence')
         if (not isinstance(definition, dict) or _reader_fingerprint(definition) != current_reader['fingerprint']

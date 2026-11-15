@@ -1,0 +1,58 @@
+"""Prevent unaudited raw observation reads without banning reviewed metadata access."""
+import json
+from pathlib import Path
+import unittest
+
+from app.observation_read_guard import observation_accesses, unaudited_accesses
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class ObservationReadGuardTest(unittest.TestCase):
+    def test_repository_observation_sql_matches_reviewed_boundaries(self):
+        approved = json.loads((ROOT/'docs/specs/observation-read-boundaries.json').read_text())['accesses']
+        found = []
+        for directory in ('backend/app', 'backend/collectors', 'tools'):
+            for path in sorted((ROOT/directory).rglob('*.py')):
+                found.extend(observation_accesses(path.read_text(), path.relative_to(ROOT).as_posix()))
+        self.assertEqual(unaudited_accesses(found, approved), [])
+
+    def test_new_decoder_and_full_body_copy_require_review(self):
+        source = """def hidden(db):
+    rows=db.execute('SELECT payload FROM source_observations')
+    return [json.loads(row['payload']) for row in rows]
+def duplicate(db):
+    return db.execute('INSERT INTO archive SELECT * FROM source_observations')
+"""
+        sites = observation_accesses(source, 'new.py')
+        self.assertEqual(len(unaudited_accesses(sites, [])), 3)
+
+    def test_reviewed_metadata_is_allowed_but_cannot_authorize_different_sql(self):
+        metadata = "def rows(db): return db.execute(\"SELECT payload::jsonb->>'url' FROM source_observations\")"
+        approved = observation_accesses(metadata, 'source.py')
+        self.assertEqual(unaudited_accesses(approved, approved), [])
+        raw = observation_accesses("def rows(db): return db.execute('SELECT payload FROM source_observations')", 'source.py')
+        self.assertEqual(len(unaudited_accesses(raw, approved)), 1)
+
+    def test_duplicate_sites_and_dynamic_table_copies_are_detected(self):
+        source = "def rows(db):\n table='source_observations'\n return db.execute('SELECT * FROM '+table)"
+        sites = observation_accesses(source, 'source.py')
+        self.assertEqual(len(unaudited_accesses(sites+sites, sites)), 1)
+
+    def test_query_variable_changes_cannot_reuse_a_metadata_approval(self):
+        original = "def rows(db):\n query='SELECT id FROM source_observations'\n return db.execute(query)"
+        changed = original.replace('SELECT id', 'SELECT payload')
+        approved = observation_accesses(original, 'source.py')
+        self.assertEqual(len(approved), 1)
+        self.assertEqual(len(unaudited_accesses(observation_accesses(changed, 'source.py'), approved)), 1)
+
+    def test_global_sql_and_global_table_copies_require_review(self):
+        source = "QUERY='SELECT payload FROM source_observations'\ndef rows(db): return db.execute(QUERY)"
+        self.assertEqual(len(unaudited_accesses(observation_accesses(source, 'source.py'), [])), 1)
+
+    def test_module_level_copy_and_new_decoding_are_not_hidden(self):
+        source = "db.execute('CREATE TABLE copy AS SELECT * FROM source_observations')"
+        self.assertEqual(len(observation_accesses(source, 'source.py')), 1)
+        original = "def rows(db): return db.execute('SELECT payload FROM source_observations')"
+        changed = "def rows(db):\n rows=db.execute('SELECT payload FROM source_observations')\n return json.loads(rows.fetchone()['payload'])"
+        self.assertTrue(unaudited_accesses(observation_accesses(changed, 'source.py'), observation_accesses(original, 'source.py')))

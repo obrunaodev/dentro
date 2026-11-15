@@ -191,6 +191,9 @@ def _catalog_guarded(request, view, db):
         raise HTTPException(status_code=422, detail='Visão de catálogo inválida.')
     try:
         snapshot = read_snapshot(SNAPSHOT_PATH)
+        from .observation_consumers import consumer_current
+        snapshot['items'] = [item for item in snapshot['items']
+                             if consumer_current(db, item['id'], revision=item.get('revision', 0))]
         snapshot['catalog_window'] = catalog_window()
         snapshot['items'] = [item for item in snapshot['items']
                              if within_catalog_window(item.get('catalog_age') or contest_age(item, []))]
@@ -749,6 +752,15 @@ def chat(body: ChatRequest, request: Request):
         if body.opportunity_id or body.workspace_id:
             with replay_read_lock(REPO) as db:
                 require_replay_current(body.opportunity_id or body.workspace_id, db)
+                if body.opportunity_id:
+                    from .observation_consumers import consumer_current
+                    if not consumer_current(db, canonical_id, revision=opportunity.get('revision')):
+                        raise HTTPException(409, 'As evidências oficiais mudaram durante a resposta. Tente novamente.')
+                    selected_ids = {document['id'] for document in official}
+                    latest = official_documents(REPO.opportunity_observations(canonical_id), focus=opportunity)
+                    refreshed = [refresh_pdf_text(document, repo=REPO) for document in latest if document['id'] in selected_ids]
+                    if refreshed != official:
+                        raise HTTPException(409, 'Os documentos oficiais mudaram durante a resposta. Tente novamente.')
                 current_revision = db.execute('SELECT revision FROM ingestion_hierarchy_publication_state WHERE id=1').fetchone()[0]
                 if current_revision != replay_revision:
                     raise HTTPException(409, 'As evidências mudaram durante a resposta. Tente novamente.')

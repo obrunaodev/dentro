@@ -492,9 +492,10 @@ class Repository(ABC):
             return [{**dict(row), 'payload': json.loads(row['payload'])} for row in rows]
 
     def catalog(self) -> list[dict]:
+        from .observation_consumers import consumer_current
         with self.connection() as db:
             rows = db.execute("SELECT id,payload,category FROM opportunities WHERE category IN ('confirmed','unconfirmed') ORDER BY id").fetchall()
-            return [self._opportunity_record(db, row) for row in rows]
+            return [self._opportunity_record(db, row) for row in rows if consumer_current(db, row['id'])]
 
     @staticmethod
     def _canonical_id(db, opportunity_id):
@@ -551,11 +552,12 @@ class Repository(ABC):
             raise ValueError('Invalid followed source')
         with self.connection() as db:
             reference = self._json_field(db, 'opportunities.payload', 'observation_id')
-            rows = db.execute(f"""SELECT DISTINCT source_observations.payload FROM source_observations
+            url = self._json_field(db, 'source_observations.payload', 'url')
+            rows = db.execute(f"""SELECT DISTINCT {url} AS url FROM source_observations
                 JOIN source_runs ON source_runs.id=source_observations.run_id
                 JOIN opportunities ON CAST({reference} AS BIGINT)=source_observations.rowid
                 JOIN saved ON saved.opportunity_id=opportunities.id WHERE source_runs.source_id=?""", (source_id,))
-            return sorted({json.loads(row['payload'])['url'] for row in rows})
+            return sorted({row['url'] for row in rows})
 
     def has_subscribers(self, opportunity_id: str) -> bool:
         """Check whether historical collection still has a subscribed account, including retained aliases."""
@@ -1289,56 +1291,68 @@ class Repository(ABC):
 
     def opportunity_observations(self, opportunity_id: str) -> list[dict]:
         """Return collected document history for canonical pages attached to a contest."""
+        from .observation_consumers import history_observation
         with self.connection() as db:
+            db.execute('BEGIN')
             opportunity_id = self._canonical_id(db, opportunity_id)
             item = db.execute('SELECT payload FROM opportunities WHERE id=?', (opportunity_id,)).fetchone()
             if item is None:
                 return []
+            subject = json.loads(item['payload'])
+            identity_claim = {'institution': subject.get('institution'), 'notice_id': (subject.get('details') or {}).get('notice_id')}
             payloads = [json.loads(item['payload'])] + [json.loads(row['payload']) for row in db.execute(
                 'SELECT payload FROM opportunity_versions WHERE opportunity_id=?', (opportunity_id,))]
             origins = set()
             for payload in payloads:
-                observation = db.execute('''SELECT source_runs.source_id,source_observations.payload
-                    FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
-                    WHERE source_observations.rowid=?''', (payload.get('observation_id'),)).fetchone()
+                observed = payload.get('observation_id')
+                observation = history_observation(db, observed, identity_claim) if observed is not None else None
                 if observation:
-                    origins.add(observation_identity(observation['source_id'], json.loads(observation['payload'])))
+                    origins.add(observation_identity(observation['source_id'], observation['body']))
             observations = {}
-            linked = db.execute('''SELECT source_observations.rowid AS id,run_id,payload,source_runs.checked_at,source_runs.source_id
+            linked = db.execute('''SELECT source_observations.rowid AS id,source_runs.source_id
                 FROM opportunity_evidence JOIN source_observations ON source_observations.rowid=opportunity_evidence.observation_id
                 JOIN source_runs ON source_runs.id=source_observations.run_id
                 WHERE opportunity_evidence.opportunity_id=? ORDER BY source_observations.rowid DESC LIMIT 500''',
-                                (opportunity_id,))
+                                (opportunity_id,)).fetchall()
             for row in linked:
-                body = json.loads(row['payload'])
-                observations[row['id']] = {**body, 'id': row['id'], 'run_id': row['run_id'], 'checked_at': row['checked_at']}
+                loaded = history_observation(db, row['id'], identity_claim, row['source_id'])
+                if loaded is None:
+                    continue
+                body = loaded['body']
+                observations[row['id']] = {**body, 'id': loaded['id'], 'run_id': loaded['run_id'], 'checked_at': loaded['checked_at']}
                 origins.add(observation_identity(row['source_id'], body))
             for identity in origins:
                 source, url = identity[:2]
-                rows = db.execute('''SELECT source_observations.rowid AS id,run_id,payload,source_runs.checked_at
+                rows = db.execute('''SELECT source_observations.rowid AS id
                     FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
                     WHERE source_runs.source_id=? AND json_extract(source_observations.payload, '$.url')=?
-                    ORDER BY source_observations.rowid DESC LIMIT 500''', (source, url))
+                    ORDER BY source_observations.rowid DESC LIMIT 500''', (source, url)).fetchall()
                 for row in rows:
-                    body = json.loads(row['payload'])
+                    loaded = history_observation(db, row['id'], identity_claim, source)
+                    if loaded is None:
+                        continue
+                    body = loaded['body']
                     if observation_identity(source, body) != identity:
                         continue
-                    observations[row['id']] = {**body, 'id': row['id'], 'run_id': row['run_id'],
-                                              'checked_at': row['checked_at']}
+                    observations[row['id']] = {**body, 'id': loaded['id'], 'run_id': loaded['run_id'],
+                                              'checked_at': loaded['checked_at']}
             history_ids = [opportunity_id] + [row['alias_id'] for row in db.execute(
                 'SELECT alias_id FROM opportunity_aliases WHERE canonical_id=?', (opportunity_id,))]
-            rows = db.execute('''SELECT source_observations.rowid AS id,run_id,payload,source_runs.checked_at
+            rows = db.execute('''SELECT source_observations.rowid AS id,source_runs.source_id
                 FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
                 WHERE json_extract(source_observations.payload, '$.focus_opportunity_id') IN (''' + ','.join('?' for _ in history_ids) + ''')
-                ORDER BY source_observations.rowid DESC LIMIT 500''', tuple(history_ids))
+                ORDER BY source_observations.rowid DESC LIMIT 500''', tuple(history_ids)).fetchall()
             for row in rows:
-                observations[row['id']] = {**json.loads(row['payload']), 'id': row['id'], 'run_id': row['run_id'],
-                                          'checked_at': row['checked_at']}
+                loaded = history_observation(db, row['id'], identity_claim, row['source_id'])
+                if loaded is not None:
+                    observations[row['id']] = {**loaded['body'], 'id': loaded['id'], 'run_id': loaded['run_id'],
+                                              'checked_at': loaded['checked_at']}
             return sorted(observations.values(), key=lambda observation: (
                 observation['checked_at'].replace('Z', '+00:00'), observation['id']))[-500:]
 
     def public_records(self, opportunity_id: str | None = None) -> list[dict]:
         """Read approved fields and attach identity-matched official lifecycle evidence."""
+        from .observation_consumers import consumer_current, consumer_notice_proof, consumer_observation
         fields = ('id', 'title', 'institution', 'jurisdiction', 'status', 'role_status',
                   'workplace', 'regime', 'selection_kind', 'source_url')
         with self.connection() as db:
@@ -1349,8 +1363,7 @@ class Repository(ABC):
             items = []
             for row in rows:
                 item = json.loads(row['payload'])
-                from .legacy_publication_validation import opportunity_current
-                if not opportunity_current(db, item['id'], expected=item):
+                if not consumer_current(db, item['id'], expected=item):
                     continue
                 public = {key: item[key] for key in fields}
                 public['category'] = row['category']
@@ -1360,11 +1373,12 @@ class Repository(ABC):
                 public['details'] = item.get('details')
                 public['lifecycle'] = item.get('lifecycle')
                 public['search_aliases'] = institution_aliases(item['institution'])
-                evidence = db.execute('''SELECT source_observations.payload,source_runs.checked_at
-                    FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
-                    WHERE source_observations.rowid=?''', (item.get('observation_id'),)).fetchone()
+                observed = item.get('observation_id')
+                evidence = consumer_observation(db, observed) if observed is not None else None
+                if observed is not None and evidence is None:
+                    continue
                 public['source_checked_at'] = evidence['checked_at'] if evidence else None
-                payload = json.loads(evidence['payload']) if evidence else {}
+                payload = evidence['body'] if evidence else {}
                 public['source_published_at'] = payload.get('published_at')
                 public['source_location'] = {key: payload[key] for key in ('page', 'sheet', 'row', 'workbook_url') if payload.get(key) is not None}
                 versions = db.execute('SELECT id,payload,recorded_at FROM opportunity_versions WHERE opportunity_id=? ORDER BY id',
@@ -1373,7 +1387,9 @@ class Repository(ABC):
                 public['history'] = []
                 public['field_sources'] = {'registration_deadline': None}
                 last_deadline = None
-                stable = self._stable_notice_proof(db, item['id'])
+                available, stable = consumer_notice_proof(db, self, item['id'])
+                if not available:
+                    continue
                 for version in versions:
                     prior = json.loads(version['payload'])
                     if not self._version_matches_notice(db, prior, stable):
@@ -1403,9 +1419,11 @@ class Repository(ABC):
     def _version_matches_notice(db, payload, stable):
         if stable is None or stable.get('ambiguous') or payload.get('observation_id') is None:
             return True
-        row = observation_payload(db, payload['observation_id'])
+        from .observation_consumers import consumer_observation
+        loaded = consumer_observation(db, payload['observation_id'])
+        row = loaded['body'] if loaded is not None else None
         if row is None:
-            return True
+            return False
         document = next((doc for doc in row.get('documents', [])
                          if doc['url'] == payload['source_url'] and doc.get('status') == 'extracted'), None)
         actual = canonical_notice_id(notice_identifier(document)) if document is not None else None

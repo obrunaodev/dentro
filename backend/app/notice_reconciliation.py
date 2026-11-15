@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from .assessment import normalized
 from .notice_details import canonical_notice_id
+from .observation_inputs import observation_input, recheck_input
 
 
 def _candidates(repo, db):
@@ -16,11 +17,10 @@ def _candidates(repo, db):
         payload = json.loads(row['payload'])
         if payload.get('observation_id') is None:
             continue
-        original = db.execute('''SELECT source_runs.source_id,source_observations.payload
-            FROM source_observations JOIN source_runs ON source_runs.id=source_observations.run_id
-            WHERE source_observations.rowid=?''', (payload['observation_id'],)).fetchone()
+        original = observation_input(db, payload['observation_id'])
         if original is None:
             continue
+        recheck_input(db, original['storage_token'], payload['observation_id'], original['source_id'])
         proof = repo._notice_proof(original['source_id'], json.loads(original['payload']))
         if proof:
             candidates.append({**dict(row), 'body': payload, 'proof': proof})

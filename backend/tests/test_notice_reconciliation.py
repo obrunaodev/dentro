@@ -63,8 +63,8 @@ class NoticeReconciliationTest(unittest.TestCase):
         with self.repo.connection() as db:
             run_id = db.execute('INSERT INTO source_runs(source_id,status,checked_at,result) VALUES (?,?,?,?)',
                                 ('bh', 'partial', '2026-10-31T12:00:00Z', '{}')).lastrowid
-            observation_id = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?)',
-                                       (run_id, json.dumps(observation))).lastrowid
+            observation_id = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING id',
+                                       (run_id, json.dumps(observation))).fetchone()[0]
             item = automatic_opportunity('bh', {**observation, 'id': observation_id})
             payload = json.dumps(asdict(replace(item, id=identifier, verification=verification)))
             db.execute('INSERT INTO opportunities(id,payload,category) VALUES (?,?,?)', (identifier, payload, 'confirmed'))

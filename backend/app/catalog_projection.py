@@ -153,8 +153,8 @@ def project_catalog(repo, job):
     with repo.connection() as db:
         if not hasattr(db, 'raw'):
             db.execute('BEGIN IMMEDIATE')
-        from .legacy_publication_validation import opportunity_current
-        if payload is not None and not opportunity_current(db, opportunity_id, revision=item.get('revision')):
+        from .observation_consumers import consumer_current
+        if payload is not None and not consumer_current(db, opportunity_id, revision=item.get('revision')):
             payload = None
         locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         current = db.execute('SELECT generation FROM catalog_dirty WHERE opportunity_id=?' + locking, (opportunity_id,)).fetchone()
@@ -192,8 +192,8 @@ def publish_catalog(repo, job, path):
             db.execute('SELECT pg_advisory_xact_lock_shared(74201946)')
         # Acquire evidence read fences before the publication row, matching validators
         # that lock their document before advancing the publication revision.
-        from .legacy_publication_validation import opportunity_current
-        current_rows = [row for row in rows if opportunity_current(db, row['opportunity_id'],
+        from .observation_consumers import consumer_current
+        current_rows = [row for row in rows if consumer_current(db, row['opportunity_id'],
                         revision=json.loads(row['payload']).get('revision'))]
         locking = ' FOR UPDATE' if hasattr(db, 'raw') else ''
         current = db.execute('SELECT published_revision FROM catalog_state WHERE id=1' + locking).fetchone()
@@ -248,6 +248,6 @@ def catalog_items(repo, opportunity_id=None):
         rows = db.execute('SELECT payload FROM catalog_records WHERE payload IS NOT NULL' +
             (' AND opportunity_id=?' if opportunity_id is not None else '') + ' ORDER BY opportunity_id',
             (opportunity_id,) if opportunity_id is not None else ()).fetchall()
-        from .legacy_publication_validation import opportunity_current
-        return [item for row in rows if opportunity_current(db, (item := json.loads(row['payload']))['id'],
+        from .observation_consumers import consumer_current
+        return [item for row in rows if consumer_current(db, (item := json.loads(row['payload']))['id'],
                                                           revision=item.get('revision'))]
