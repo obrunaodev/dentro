@@ -824,6 +824,66 @@
       "scope": "Repository._new_observations",
       "sha256": "51e6898056f057538d9b769710470f0e33c69edbb028b88798c73cb2fb732941",
       "review": "ST08: discovery fingerprint/source/URL metadata only; prepared content goes through store_observation"
+    },
+    {
+      "path": "backend/app/observation_storage_migration.py",
+      "scope": "create_plan",
+      "sha256": "6b2a81a6a4034dcb5cf65704e39eaae46f7439729b2dff7c778fd3dfd166cb79",
+      "review": "ST11: ceiling/count and bounded metadata keyset; remaining statements write/read the isolated storage ledger, not observation bodies"
+    },
+    {
+      "path": "backend/app/observation_storage_migration.py",
+      "scope": "create_plan",
+      "sha256": "a7bdd183a26972823c1ca5b8cc660b4828f6c43ef913a026e6eb728e0e859690",
+      "review": "ST11: ceiling/count and bounded metadata keyset; remaining statements write/read the isolated storage ledger, not observation bodies"
+    },
+    {
+      "path": "backend/app/observation_storage_migration.py",
+      "scope": "create_plan",
+      "sha256": "55430b26afeab1860aea134d7df3b523d2cd62969e55f2be0d6480f5eaa54eb2",
+      "review": "ST11: ceiling/count and bounded metadata keyset; remaining statements write/read the isolated storage ledger, not observation bodies"
+    },
+    {
+      "path": "backend/app/observation_storage_migration.py",
+      "scope": "_metadata",
+      "sha256": "3f0adab2dd651d42394a35da8c6c89e97b702beb3bb97217e6cecb66b3e7d856",
+      "review": "ST11: ceiling/count and bounded metadata keyset; remaining statements write/read the isolated storage ledger, not observation bodies"
+    },
+    {
+      "path": "backend/app/observation_storage_migration.py",
+      "scope": "migration_status",
+      "sha256": "c4a1841074bdc7b30b10697721993474fd7afa7446872ca00c83395321f1c128",
+      "review": "ST11: ceiling/count and bounded metadata keyset; remaining statements write/read the isolated storage ledger, not observation bodies"
+    },
+    {
+      "path": "backend/app/observation_storage_migration.py",
+      "scope": "migration_status",
+      "sha256": "058281108632bc38c66ec0ffc8a13e423aff3801fb9e3ec54fcecda2c6dcc8d8",
+      "review": "ST11: ceiling/count and bounded metadata keyset; remaining statements write/read the isolated storage ledger, not observation bodies"
+    },
+    {
+      "path": "backend/app/observation_storage_migration.py",
+      "scope": "migration_status",
+      "sha256": "db00af28e7645dc76b5d4408095d5f5cb2d38765b4444cad59ce57e0d8a307a2",
+      "review": "ST11: ceiling/count and bounded metadata keyset; remaining statements write/read the isolated storage ledger, not observation bodies"
+    },
+    {
+      "path": "backend/app/observation_storage_migration.py",
+      "scope": "migration_status",
+      "sha256": "e5c701aea8f56fdfc88a960f2803fed4f950fdc340c3c4ae941f8977cfc75e32",
+      "review": "ST11: ceiling/count and bounded metadata keyset; remaining statements write/read the isolated storage ledger, not observation bodies"
+    },
+    {
+      "path": "backend/app/observation_storage_migration.py",
+      "scope": "migration_status",
+      "sha256": "e46b7d4c85cd1907d238b90f0f7fb0e8c937c772c75f9d66b4cf422c272e82ab",
+      "review": "ST11: ceiling/count and bounded metadata keyset; remaining statements write/read the isolated storage ledger, not observation bodies"
+    },
+    {
+      "path": "backend/app/observation_storage_migration.py",
+      "scope": "migration_status",
+      "sha256": "ad3e417843b8aa24121f546f3993f4a7fb8d261c8fd0acaf9e91d5755b2e9912",
+      "review": "ST11: ceiling/count and bounded metadata keyset; remaining statements write/read the isolated storage ledger, not observation bodies"
     }
   ]
 }

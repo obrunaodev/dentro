@@ -13,6 +13,7 @@ from .document_reference_schema import SCHEMA as DOCUMENT_REFERENCE_SCHEMA, POST
 from .observation_storage_schema import SCHEMA as OBSERVATION_STORAGE_SCHEMA, POSTGRES as OBSERVATION_STORAGE_SECURITY
 from .observation_listing_schema import SCHEMA as OBSERVATION_LISTING_SCHEMA
 from .observation_commit_schema import SCHEMA as OBSERVATION_COMMIT_SCHEMA
+from .observation_migration_schema import SCHEMA as OBSERVATION_MIGRATION_SCHEMA
 
 
 SCHEMA = '''
@@ -184,6 +185,7 @@ class PostgresRepository(Repository):
             db.execute(OBSERVATION_STORAGE_SECURITY)
             db.execute(OBSERVATION_LISTING_SCHEMA)
             db.execute(OBSERVATION_COMMIT_SCHEMA)
+            db.execute(OBSERVATION_MIGRATION_SCHEMA)
             db.execute('''CREATE TABLE IF NOT EXISTS application_schema_state (
                 id INTEGER PRIMARY KEY CHECK(id=1),fingerprint TEXT NOT NULL)''')
             db.execute('''INSERT INTO application_schema_state VALUES (1,%s)
@@ -223,7 +225,7 @@ def schema_contract():
                + DOCUMENT_REFERENCE_SCHEMA + POSTGRES_DOCUMENT_REFERENCES + SELECTION_SCHEMA + SELECTION_SECURITY
                + CONTINUITY_SCHEMA + CONTINUITY_SECURITY + RETIREMENT_SCHEMA + RETIREMENT_SECURITY
                + OBSERVATION_STORAGE_SCHEMA + OBSERVATION_STORAGE_SECURITY + OBSERVATION_LISTING_SCHEMA
-               + OBSERVATION_COMMIT_SCHEMA)
+               + OBSERVATION_COMMIT_SCHEMA + OBSERVATION_MIGRATION_SCHEMA)
     versions = sorted({int(value) for value in re.findall(r'INSERT INTO ingestion_schema_versions VALUES\s*\((\d+),', scripts)})
     return {'fingerprint': hashlib.sha256(scripts.encode()).hexdigest(), 'versions': versions}
 
