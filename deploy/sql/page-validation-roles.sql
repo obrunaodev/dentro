@@ -62,3 +62,24 @@ DO $retirement$ BEGIN
    FROM PUBLIC,dentro_application,dentro_page_validator;
  END IF;
 END $retirement$;
+
+-- The broad application grants above must not undo storage-owner boundaries.
+-- A capable write interface and migration login are qualified separately;
+-- being a validator never grants storage-control or content-mutation authority.
+DO $storage$ DECLARE storage_table TEXT; BEGIN
+ FOREACH storage_table IN ARRAY ARRAY[
+  'observation_storage_policies','observation_text_blobs','observation_snapshots',
+  'observation_snapshot_strings','observation_storage_pins','observation_storage_control',
+  'observation_listing_keys','observation_write_receipts','observation_storage_migrations',
+  'observation_storage_migration_items','observation_storage_conversions',
+  'observation_storage_conversion_items','observation_storage_conversion_turns',
+  'observation_storage_reversals','observation_storage_reverse_items','observation_storage_reverse_turns'] LOOP
+  IF to_regclass(storage_table) IS NOT NULL THEN
+   EXECUTE format('REVOKE INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER ON %I FROM PUBLIC,dentro_application,dentro_page_validator',storage_table);
+   EXECUTE format('GRANT SELECT ON %I TO dentro_application,dentro_page_validator',storage_table);
+  END IF;
+ END LOOP;
+END $storage$;
+-- Canonical inline writes retain their generation key and immutable operation
+-- receipt; these append-only records grant neither content-pool nor control writes.
+GRANT INSERT ON observation_listing_keys,observation_write_receipts TO dentro_application;
