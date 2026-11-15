@@ -21,7 +21,7 @@ from platform_fixtures import seed_registry
 class NoticeEvidenceTest(unittest.TestCase):
     def observation(self):
         issuer = 'Tribunal Regional Federal da Região Exemplo'
-        root = 'https://official.example/contest'
+        root = 'https://publisher.example.org/contest'
         def document(name, text, kind):
             return {'url': root + '/' + name, 'kind': kind, 'status': 'extracted',
                     'media_type': 'application/pdf', 'sha256': hashlib.sha256(text.encode()).hexdigest(),

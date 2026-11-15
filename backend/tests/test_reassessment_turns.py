@@ -2,6 +2,7 @@
 import json
 import os
 import unittest
+from unittest.mock import patch
 from app.document_facts import publish_document_facts
 from app.job_queue import Acknowledged
 from app.document_reassessment_turn import current_reference
@@ -153,7 +154,7 @@ class ReassessmentTurnsTest(unittest.TestCase):
             db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?)',
                 (run,json.dumps({'url':'https://publisher.example.org/bad','documents':[{}]})))
         job=self.claim()
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {'DENTRO_PROGRESSIVE_PUBLICATION': '1'}):
             self.assertEqual(process_job(self.repo,self.queue,job,folder+'/catalog.json'),'deferred')
         state=self.queue.get('classify')
         self.assertEqual((state['state'],state['attempts'],state['lease_token']),('queued',0,None))

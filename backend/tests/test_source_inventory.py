@@ -27,6 +27,19 @@ class SourceInventoryTest(unittest.TestCase):
             'sha256': 'a' * 64, 'archive_key': 'source/' + 'a' * 64, 'pages': [], 'status': 'pending'}]
         self.assertEqual(resource_manifest(self.result)['pending_download_urls'], [])
 
+    def test_rejected_provenance_rolls_back_without_changing_retained_inventory(self):
+        self.repo.record_source_run('dynamic-source', self.result)
+        tables = ('source_runs', 'source_observations', 'collection_resources', 'collection_manifests')
+        with self.repo.connection() as db:
+            before = {table: [dict(row) for row in db.execute('SELECT * FROM '+table)] for table in tables}
+        for suffix in ('example', 'invalid'):
+            bad = {**self.result, 'observations': [{'url': 'https://publisher.'+suffix+'/contest', 'title': 'Untrusted origin'}]}
+            with self.subTest(suffix=suffix), self.assertRaisesRegex(ValueError, 'Invalid resource provenance URL'):
+                self.repo.record_source_run('dynamic-source', bad)
+            with self.repo.connection() as db:
+                after = {table: [dict(row) for row in db.execute('SELECT * FROM '+table)] for table in tables}
+            self.assertEqual(after, before)
+
     def test_failed_later_run_never_deletes_previously_observed_resource(self):
         first = self.repo.record_source_run('dynamic-source', self.result)
         second = self.repo.record_source_run('dynamic-source', {**self.result, 'status': 'failed', 'observations': []})
