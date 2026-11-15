@@ -1,4 +1,4 @@
-from app.legacy_sqlite import LegacySQLiteRepository as LocalRepository
+from app.legacy_sqlite import LegacySQLiteRepository
 from research_fixtures import configured_observation
 import os
 import json
@@ -11,6 +11,23 @@ from datetime import datetime, timezone
 from unittest.mock import patch
 
 from app.domain import Opportunity
+
+
+def _restore_legacy_snapshot(path, filename):
+    # Restore saved rows only. Running today's worker against SQLite would test a
+    # removed runtime, rather than whether an old artifact can still be imported.
+    snapshot = json.loads((Path(__file__).parent / 'fixtures' / filename).read_text())
+    with LegacySQLiteRepository(str(path)).connection() as db:
+        for table, contents in snapshot['tables'].items():
+            columns = ','.join(contents['columns'])
+            values = ','.join('?' for _ in contents['columns'])
+            if table == 'documents':
+                # Relocate this synthetic backup's document root into the test directory.
+                index = contents['columns'].index('path')
+                for row in contents['rows']:
+                    row[index] = str(path.parent / Path(row[index]).name)
+            db.executemany(f'INSERT INTO {table} ({columns}) VALUES ({values})', contents['rows'])
+    return snapshot['expected']
 
 
 @unittest.skipUnless(os.environ.get('DENTRO_TEST_DATABASE_URL'), 'PostgreSQL test database not configured')
@@ -220,34 +237,28 @@ class PostgresIntegrationTest(unittest.TestCase):
 
     def test_exact_opening_provenance_and_manual_fields_survive_sqlite_migration(self):
         from app.migrate_sqlite import migrate
-        text = ('EDITAL Nº 01/2026 — ABERTURA DO CONCURSO PÚBLICO. '
-                'Cargo: Analista de Tecnologia da Informação. Regime celetista.')
-        document = {'url': 'https://prefeitura.pbh.gov.br/opening.pdf', 'sha256': 'verified-opening',
-                    'status': 'extracted', 'kind': 'edital', 'media_type': 'application/pdf', 'act_isolated': True,
-                    'pages': [{'page': 1, 'text': text}]}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
-            old = LocalRepository(str(path / 'old.sqlite3'))
-            for source, url in (('bh', 'https://prefeitura.pbh.gov.br/concurso'),
-                                ('bh_dom', 'https://dom-web.pbh.gov.br/edition#act-1')):
-                old.record_source_run(source, {'source': source, 'status': 'partial', 'checked_at': '2026-10-31T12:00:00Z',
-                    'observations': [configured_observation({'title': 'Edital TI', 'institution': 'Prefeitura de Belo Horizonte',
-                                      'url': url, 'documents': [document]})]})
-            self.assertEqual(len(old.catalog()), 1)
-            item = old.catalog()[0]
-            old.put_reviewed_opportunity(replace(Opportunity(**{key: value for key, value in item.items()
-                if key not in ('category', 'revision')}), title='Revisão humana', verification='reviewed'), item['revision'])
+            expected = _restore_legacy_snapshot(path / 'old.sqlite3', 'legacy-migration-opening.json')
+            original = (path / 'old.sqlite3').read_bytes()
             counts = migrate(path / 'old.sqlite3', self.url, path, '/data')
             self.assertEqual(counts['opportunity_evidence'], 2)
+            self.assertEqual((path / 'old.sqlite3').read_bytes(), original)
+        identity, document = expected['opportunity_id'], expected['document']
         self.assertEqual(len(self.repo.catalog()), 1)
         self.assertEqual(self.repo.catalog()[0]['title'], 'Revisão humana')
-        self.assertEqual(len(self.repo.opportunity_observations(item['id'])), 2)
+        self.assertEqual(self.repo.catalog()[0]['verification'], 'reviewed')
+        self.assertEqual(self.repo.saved(expected['saved_user_id']), [identity])
+        observations = self.repo.opportunity_observations(identity)
+        self.assertEqual([row['id'] for row in observations], expected['observation_ids'])
+        self.assertTrue(all(row['documents'] == [document] for row in observations))
+        self.assertEqual([row['id'] for row in self.repo.opportunity_history(identity)], expected['version_ids'])
         self.repo.record_source_run('bh_dom', {'source': 'bh_dom', 'status': 'partial', 'checked_at': '2026-10-31T12:01:00Z',
             'observations': [configured_observation({'title': 'Ato posterior', 'institution': 'Prefeitura de Belo Horizonte',
                               'url': 'https://dom-web.pbh.gov.br/edition#act-2', 'documents': [document]})]})
         self.assertEqual(len(self.repo.catalog()), 1)
         self.assertEqual(self.repo.catalog()[0]['title'], 'Revisão humana')
-        self.assertEqual(len(self.repo.opportunity_observations(item['id'])), 3)
+        self.assertEqual(len(self.repo.opportunity_observations(identity)), 3)
 
     def test_extracted_nul_and_surrogates_persist_through_real_jsonb_indexes(self):
         text = 'Concurso\x00público; invalid\ud800; literal \\u0000.'
@@ -382,23 +393,9 @@ class PostgresIntegrationTest(unittest.TestCase):
         from app.postgres import PostgresRepository
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory)
-            old = LocalRepository(str(path / 'old.sqlite3'))
-            user = old.create_user('alice', 'password')
-            old.set_profile(user, 'profile')
-            token = old.login('alice', 'password')
-            old.add_document(user, 'doc', 'PDF', str(path / 'doc.pdf'))
-            run = old.record_source_run('dou', {'source': 'dou', 'status': 'partial', 'checked_at': '2026-01-01T00:00:00Z',
-                                                'observations': [{'url': 'https://example.org', 'title': 'Notice'}]})
-            observation = old.source_observations(run)[0]
-            item = Opportunity('first', 'Analista', 'Órgão', 'state', 'published', 'confirmed_it',
-                               'MG', 'clt', 'concurso', 'https://example.org', observation_id=observation['id'])
-            old.put_reviewed_opportunity(item)
-            retry_result = {'source': 'dou', 'status': 'partial', 'checked_at': '2026-10-31T12:00:00Z',
-                            'document_batch': {'next_offset': 3}, 'search_batch': {'next_cursor': {'page': 2}},
-                            'observations': [{'url': 'https://example.org', 'linked_document_batch': {'next_offset': 8},
-                                              'discovery_cursor': {'pending': ['https://example.org/banca']},
-                                              'document_errors': [{'url': 'https://example.org/unavailable.pdf', 'error': 'HTTP 503'}]}]}
-            old.record_source_run('dou', retry_result, expected_checkpoint=old.source_checkpoint('dou'))
+            expected = _restore_legacy_snapshot(path / 'old.sqlite3', 'legacy-migration-account.json')
+            original = (path / 'old.sqlite3').read_bytes()
+            user, token = expected['user_id'], expected['session_token']
             counts = migrate(path / 'old.sqlite3', self.url, path, '/data')
             copied = PostgresRepository(self.url)
             self.assertEqual(counts['source_observations'], 2)
@@ -406,12 +403,35 @@ class PostgresIntegrationTest(unittest.TestCase):
             self.assertEqual(copied.get_profile(user), 'profile')
             self.assertEqual(copied.document_path(user, 'doc'), '/data/doc.pdf')
             self.assertEqual(copied.public_records()[0]['source_checked_at'], '2026-01-01T00:00:00Z')
-            self.assertEqual(copied.source_checkpoint('dou'), old.source_checkpoint('dou'))
-            self.assertEqual(copied.linked_document_offsets('dou'), old.linked_document_offsets('dou'))
-            self.assertEqual(copied.discovery_cursors('dou'), old.discovery_cursors('dou'))
+            self.assertEqual(copied.saved(user), [expected['opportunity_id']])
+            self.assertEqual([row['id'] for row in copied.source_observations()], list(reversed(expected['observation_ids'])))
+            self.assertEqual(copied.source_checkpoint('dou'), expected['source_checkpoint'])
+            self.assertEqual(copied.linked_document_offsets('dou'), expected['linked_document_offsets'])
+            self.assertEqual(copied.discovery_cursors('dou'), expected['discovery_cursors'])
             now = datetime(2026, 10, 31, 12, 1, tzinfo=timezone.utc)
-            self.assertEqual(copied.document_retry_after('dou', now), old.document_retry_after('dou', now))
+            self.assertEqual(copied.document_retry_after('dou', now), expected['document_retry_after'])
             self.assertGreater(copied.create_user('bob', 'password'), user)
             with self.assertRaisesRegex(ValueError, 'must be empty'):
                 migrate(path / 'old.sqlite3', self.url, path, '/data')
             self.assertTrue(copied.user_exists('bob'))
+            self.assertEqual((path / 'old.sqlite3').read_bytes(), original)
+
+    def test_legacy_import_rolls_back_partial_rows_and_can_retry(self):
+        from app.migrate_sqlite import migrate
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'old.sqlite3'
+            expected = _restore_legacy_snapshot(source, 'legacy-migration-account.json')
+            original = source.read_bytes()
+            wrong_root = Path(directory) / 'unrelated'
+            wrong_root.mkdir()
+            with self.assertRaisesRegex(ValueError, 'Document path outside source root'):
+                migrate(source, self.url, wrong_root, '/data')
+            with self.repo.connection() as db:
+                for table in ('users', 'sessions', 'opportunities', 'saved', 'source_runs',
+                              'source_observations', 'source_offsets', 'source_document_retries'):
+                    self.assertEqual(db.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0], 0, table)
+            self.assertEqual(source.read_bytes(), original)
+            migrate(source, self.url, directory, '/data')
+            self.assertEqual(self.repo.saved(expected['user_id']), [expected['opportunity_id']])
+            self.assertEqual(self.repo.document_path(expected['user_id'], 'doc'), '/data/doc.pdf')
+            self.assertEqual(source.read_bytes(), original)

@@ -1,0 +1,230 @@
+{
+  "meaning": "Synthetic saved inline SQLite rows; no SQLite ingestion or classification is executed.",
+  "tables": {
+    "users": {
+      "columns": [
+        "id",
+        "username",
+        "password_hash",
+        "role",
+        "profile_text"
+      ],
+      "rows": [
+        [
+          5,
+          "alice",
+          "666978747572652d73616c742d303032:2df20bc952b995c59d3e10ad9da2c7867011c822376c1fd95ab766458e5e32061ed7b710de5af0654bc27c09e1f4305ca30d903174dfd6fdf2ca5b898f03667c",
+          "user",
+          "profile"
+        ]
+      ]
+    },
+    "sessions": {
+      "columns": [
+        "digest",
+        "user_id",
+        "expires_at"
+      ],
+      "rows": [
+        [
+          "08cc983dc9c7d8c4e12eec25113f0deed4440687b442d9bb5b21a89418bbc03f",
+          5,
+          4102444800
+        ]
+      ]
+    },
+    "opportunities": {
+      "columns": [
+        "id",
+        "payload",
+        "category"
+      ],
+      "rows": [
+        [
+          "first",
+          "{\"id\": \"first\", \"title\": \"Analista\", \"institution\": \"Órgão\", \"jurisdiction\": \"state\", \"status\": \"published\", \"role_status\": \"confirmed_it\", \"workplace\": \"MG\", \"regime\": \"clt\", \"selection_kind\": \"concurso\", \"source_url\": \"https://example.org\", \"observation_id\": 17, \"registration_deadline\": null, \"verification\": \"reviewed\", \"evidence\": null, \"requires_review\": false, \"details\": null, \"lifecycle\": null}",
+          "confirmed"
+        ]
+      ]
+    },
+    "opportunity_versions": {
+      "columns": [
+        "id",
+        "opportunity_id",
+        "payload",
+        "category",
+        "recorded_at"
+      ],
+      "rows": [
+        [
+          31,
+          "first",
+          "{\"id\": \"first\", \"title\": \"Analista\", \"institution\": \"Órgão\", \"jurisdiction\": \"state\", \"status\": \"published\", \"role_status\": \"confirmed_it\", \"workplace\": \"MG\", \"regime\": \"clt\", \"selection_kind\": \"concurso\", \"source_url\": \"https://example.org\", \"observation_id\": 17, \"registration_deadline\": null, \"verification\": \"reviewed\", \"evidence\": null, \"requires_review\": false, \"details\": null, \"lifecycle\": null}",
+          "confirmed",
+          "2026-01-01T00:00:00Z"
+        ]
+      ]
+    },
+    "saved": {
+      "columns": [
+        "user_id",
+        "opportunity_id"
+      ],
+      "rows": [
+        [
+          5,
+          "first"
+        ]
+      ]
+    },
+    "source_offsets": {
+      "columns": [
+        "source_id",
+        "next_offset",
+        "generation",
+        "search_cursor"
+      ],
+      "rows": [
+        [
+          "dou",
+          3,
+          1,
+          "{\"page\": 2}"
+        ]
+      ]
+    },
+    "source_runs": {
+      "columns": [
+        "id",
+        "source_id",
+        "status",
+        "checked_at",
+        "result"
+      ],
+      "rows": [
+        [
+          7,
+          "dou",
+          "partial",
+          "2026-01-01T00:00:00Z",
+          "{}"
+        ],
+        [
+          11,
+          "dou",
+          "partial",
+          "2026-10-31T12:00:00Z",
+          "{}"
+        ]
+      ]
+    },
+    "source_observations": {
+      "columns": [
+        "rowid",
+        "run_id",
+        "payload"
+      ],
+      "rows": [
+        [
+          17,
+          7,
+          "{\"url\": \"https://example.org\", \"title\": \"Notice\"}"
+        ],
+        [
+          23,
+          11,
+          "{\"url\": \"https://example.org\", \"linked_document_batch\": {\"next_offset\": 8}, \"discovery_cursor\": {\"pending\": [\"https://example.org/banca\"]}, \"document_errors\": [{\"url\": \"https://example.org/unavailable.pdf\", \"error\": \"HTTP 503\"}]}"
+        ]
+      ]
+    },
+    "source_document_retries": {
+      "columns": [
+        "source_id",
+        "url",
+        "attempts",
+        "next_retry_at",
+        "last_failed_at",
+        "last_error",
+        "run_id"
+      ],
+      "rows": [
+        [
+          "dou",
+          "https://example.org/unavailable.pdf",
+          2,
+          "2026-10-31T12:10:00+00:00",
+          "2026-10-31T12:00:00+00:00",
+          "HTTP 503",
+          11
+        ]
+      ]
+    },
+    "source_linked_offsets": {
+      "columns": [
+        "source_id",
+        "parent_url",
+        "next_offset",
+        "discovery_cursor",
+        "updated_run_id"
+      ],
+      "rows": [
+        [
+          "dou",
+          "https://example.org",
+          8,
+          "{\"pending\": [\"https://example.org/banca\"]}",
+          11
+        ]
+      ]
+    },
+    "documents": {
+      "columns": [
+        "id",
+        "user_id",
+        "title",
+        "path",
+        "pages",
+        "extraction_status"
+      ],
+      "rows": [
+        [
+          "doc",
+          5,
+          "PDF",
+          "/legacy/documents/doc.pdf",
+          "[]",
+          "awaiting_extraction"
+        ]
+      ]
+    }
+  },
+  "expected": {
+    "user_id": 5,
+    "session_token": "legacy-migration-session-token",
+    "opportunity_id": "first",
+    "observation_ids": [
+      17,
+      23
+    ],
+    "source_checkpoint": {
+      "offset": 3,
+      "generation": 1,
+      "search_cursor": {
+        "page": 2
+      }
+    },
+    "linked_document_offsets": {
+      "https://example.org": 8
+    },
+    "discovery_cursors": {
+      "https://example.org": {
+        "pending": [
+          "https://example.org/banca"
+        ]
+      }
+    },
+    "document_retry_after": {
+      "https://example.org/unavailable.pdf": "2026-10-31T12:10:00+00:00"
+    }
+  }
+}

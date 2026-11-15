@@ -1,0 +1,181 @@
+{
+  "meaning": "Synthetic saved inline SQLite rows; no SQLite ingestion or classification is executed.",
+  "tables": {
+    "users": {
+      "columns": [
+        "id",
+        "username",
+        "password_hash",
+        "role",
+        "profile_text"
+      ],
+      "rows": [
+        [
+          5,
+          "subscriber",
+          "666978747572652d73616c742d303031:c995d9928396343575ae705defbfc18629e36fd90d9e4b31a2306afd63dfc2f5bd660a688291e45fd03cbf5597017da58e529448be895d779693f718a18ccfe1",
+          "user",
+          "private profile"
+        ]
+      ]
+    },
+    "opportunities": {
+      "columns": [
+        "id",
+        "payload",
+        "category"
+      ],
+      "rows": [
+        [
+          "legacy-opening",
+          "{\"id\": \"legacy-opening\", \"title\": \"Revisão humana\", \"institution\": \"Prefeitura de Belo Horizonte\", \"jurisdiction\": \"municipal\", \"status\": \"published\", \"role_status\": \"confirmed_it\", \"workplace\": \"MG\", \"regime\": \"clt\", \"selection_kind\": \"concurso\", \"source_url\": \"https://prefeitura.pbh.gov.br/opening.pdf\", \"observation_id\": 17, \"registration_deadline\": null, \"verification\": \"reviewed\", \"evidence\": null, \"requires_review\": false, \"details\": {\"notice_id\": \"01/2026\", \"notice_url\": \"https://prefeitura.pbh.gov.br/opening.pdf\", \"notice_sha256\": \"verified-opening\"}, \"lifecycle\": null}",
+          "confirmed"
+        ]
+      ]
+    },
+    "opportunity_versions": {
+      "columns": [
+        "id",
+        "opportunity_id",
+        "payload",
+        "category",
+        "recorded_at"
+      ],
+      "rows": [
+        [
+          31,
+          "legacy-opening",
+          "{\"id\": \"legacy-opening\", \"title\": \"Edital TI\", \"institution\": \"Prefeitura de Belo Horizonte\", \"jurisdiction\": \"municipal\", \"status\": \"published\", \"role_status\": \"confirmed_it\", \"workplace\": \"MG\", \"regime\": \"clt\", \"selection_kind\": \"concurso\", \"source_url\": \"https://prefeitura.pbh.gov.br/opening.pdf\", \"observation_id\": 17, \"registration_deadline\": null, \"verification\": \"automatic_evidence\", \"evidence\": null, \"requires_review\": false, \"details\": {\"notice_id\": \"01/2026\", \"notice_url\": \"https://prefeitura.pbh.gov.br/opening.pdf\", \"notice_sha256\": \"verified-opening\"}, \"lifecycle\": null}",
+          "confirmed",
+          "2026-10-31T12:00:00Z"
+        ],
+        [
+          37,
+          "legacy-opening",
+          "{\"id\": \"legacy-opening\", \"title\": \"Revisão humana\", \"institution\": \"Prefeitura de Belo Horizonte\", \"jurisdiction\": \"municipal\", \"status\": \"published\", \"role_status\": \"confirmed_it\", \"workplace\": \"MG\", \"regime\": \"clt\", \"selection_kind\": \"concurso\", \"source_url\": \"https://prefeitura.pbh.gov.br/opening.pdf\", \"observation_id\": 17, \"registration_deadline\": null, \"verification\": \"reviewed\", \"evidence\": null, \"requires_review\": false, \"details\": {\"notice_id\": \"01/2026\", \"notice_url\": \"https://prefeitura.pbh.gov.br/opening.pdf\", \"notice_sha256\": \"verified-opening\"}, \"lifecycle\": null}",
+          "confirmed",
+          "2026-10-31T12:00:01Z"
+        ]
+      ]
+    },
+    "saved": {
+      "columns": [
+        "user_id",
+        "opportunity_id"
+      ],
+      "rows": [
+        [
+          5,
+          "legacy-opening"
+        ]
+      ]
+    },
+    "source_runs": {
+      "columns": [
+        "id",
+        "source_id",
+        "status",
+        "checked_at",
+        "result"
+      ],
+      "rows": [
+        [
+          7,
+          "bh",
+          "partial",
+          "2026-10-31T12:00:00Z",
+          "{}"
+        ],
+        [
+          11,
+          "bh_dom",
+          "partial",
+          "2026-10-31T12:00:00Z",
+          "{}"
+        ]
+      ]
+    },
+    "source_observations": {
+      "columns": [
+        "rowid",
+        "run_id",
+        "payload"
+      ],
+      "rows": [
+        [
+          17,
+          7,
+          "{\"title\": \"Edital TI\", \"institution\": \"Prefeitura de Belo Horizonte\", \"url\": \"https://prefeitura.pbh.gov.br/concurso\", \"documents\": [{\"url\": \"https://prefeitura.pbh.gov.br/opening.pdf\", \"sha256\": \"verified-opening\", \"status\": \"extracted\", \"kind\": \"edital\", \"media_type\": \"application/pdf\", \"act_isolated\": true, \"pages\": [{\"page\": 1, \"text\": \"EDITAL Nº 01/2026 — ABERTURA DO CONCURSO PÚBLICO. Cargo: Analista de Tecnologia da Informação. Regime celetista.\"}]}], \"research_context\": {\"role_terms\": [\"Analista de Sistemas\", \"Tecnologia da Informação\", \"Informática\", \"Técnico de TI\", \"Analista de TI\", \"Sistemas de Informação\", \"Ciências da Computação\"], \"search_terms\": [\"concurso público\"], \"states\": [{\"code\": \"MG\", \"name\": \"Minas Gerais\", \"cities\": [{\"id\": \"3106200\", \"name\": \"Belo Horizonte\"}]}, {\"code\": \"DF\", \"name\": \"Distrito Federal\", \"cities\": []}, {\"code\": \"SP\", \"name\": \"São Paulo\", \"cities\": []}, {\"code\": \"PR\", \"name\": \"Paraná\", \"cities\": []}, {\"code\": \"PA\", \"name\": \"Pará\", \"cities\": []}, {\"code\": \"PE\", \"name\": \"Pernambuco\", \"cities\": []}]}, \"source_definition\": {\"jurisdiction\": \"municipal\", \"role\": \"institution\", \"geography\": {\"jurisdiction\": \"municipal\"}}}"
+        ],
+        [
+          23,
+          11,
+          "{\"title\": \"Edital TI\", \"institution\": \"Prefeitura de Belo Horizonte\", \"url\": \"https://dom-web.pbh.gov.br/edition#act-1\", \"documents\": [{\"url\": \"https://prefeitura.pbh.gov.br/opening.pdf\", \"sha256\": \"verified-opening\", \"status\": \"extracted\", \"kind\": \"edital\", \"media_type\": \"application/pdf\", \"act_isolated\": true, \"pages\": [{\"page\": 1, \"text\": \"EDITAL Nº 01/2026 — ABERTURA DO CONCURSO PÚBLICO. Cargo: Analista de Tecnologia da Informação. Regime celetista.\"}]}], \"research_context\": {\"role_terms\": [\"Analista de Sistemas\", \"Tecnologia da Informação\", \"Informática\", \"Técnico de TI\", \"Analista de TI\", \"Sistemas de Informação\", \"Ciências da Computação\"], \"search_terms\": [\"concurso público\"], \"states\": [{\"code\": \"MG\", \"name\": \"Minas Gerais\", \"cities\": [{\"id\": \"3106200\", \"name\": \"Belo Horizonte\"}]}, {\"code\": \"DF\", \"name\": \"Distrito Federal\", \"cities\": []}, {\"code\": \"SP\", \"name\": \"São Paulo\", \"cities\": []}, {\"code\": \"PR\", \"name\": \"Paraná\", \"cities\": []}, {\"code\": \"PA\", \"name\": \"Pará\", \"cities\": []}, {\"code\": \"PE\", \"name\": \"Pernambuco\", \"cities\": []}]}, \"source_definition\": {\"jurisdiction\": \"municipal\", \"role\": \"institution\", \"geography\": {\"jurisdiction\": \"municipal\"}}}"
+        ]
+      ]
+    },
+    "opportunity_evidence": {
+      "columns": [
+        "opportunity_id",
+        "observation_id",
+        "relationship",
+        "notice_id",
+        "notice_url",
+        "notice_sha256",
+        "institution",
+        "document_kind",
+        "notice_text_sha256"
+      ],
+      "rows": [
+        [
+          "legacy-opening",
+          17,
+          "primary",
+          "01/2026",
+          "https://prefeitura.pbh.gov.br/opening.pdf",
+          "verified-opening",
+          "prefeitura de belo horizonte",
+          "edital",
+          null
+        ],
+        [
+          "legacy-opening",
+          23,
+          "primary",
+          "01/2026",
+          "https://prefeitura.pbh.gov.br/opening.pdf",
+          "verified-opening",
+          "prefeitura de belo horizonte",
+          "edital",
+          null
+        ]
+      ]
+    }
+  },
+  "expected": {
+    "opportunity_id": "legacy-opening",
+    "observation_ids": [
+      17,
+      23
+    ],
+    "version_ids": [
+      31,
+      37
+    ],
+    "saved_user_id": 5,
+    "document": {
+      "url": "https://prefeitura.pbh.gov.br/opening.pdf",
+      "sha256": "verified-opening",
+      "status": "extracted",
+      "kind": "edital",
+      "media_type": "application/pdf",
+      "act_isolated": true,
+      "pages": [
+        {
+          "page": 1,
+          "text": "EDITAL Nº 01/2026 — ABERTURA DO CONCURSO PÚBLICO. Cargo: Analista de Tecnologia da Informação. Regime celetista."
+        }
+      ]
+    }
+  }
+}
