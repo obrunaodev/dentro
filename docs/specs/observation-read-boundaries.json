@@ -142,36 +142,6 @@
       "review": "existing audited boundary; see ST07 receipt"
     },
     {
-      "path": "backend/app/ingestion_discovery.py",
-      "scope": "_bind_observation",
-      "sha256": "a187fd24292388792da9a780dd457f9861c3c801f8c9edcd13915b9d54c75570",
-      "review": "existing audited boundary; see ST07 receipt"
-    },
-    {
-      "path": "backend/app/ingestion_discovery.py",
-      "scope": "_bind_observation",
-      "sha256": "04eadd0c5f7ddd892857ecd0d885ca1efb74a51a63e85df73f5856dc3eda3b75",
-      "review": "existing audited boundary; see ST07 receipt"
-    },
-    {
-      "path": "backend/app/ingestion_discovery.py",
-      "scope": "_bind_observation",
-      "sha256": "a996fd67d947fdcfac9580673e36af28fe5891d3bffad93f101d43619c48363b",
-      "review": "existing audited boundary; see ST07 receipt"
-    },
-    {
-      "path": "backend/app/ingestion_discovery.py",
-      "scope": "retain_derived_record",
-      "sha256": "4a62e982c500d18ed2c0cacaf67bcf3b6bad6a88da0c9fb54e22d364105960f7",
-      "review": "existing audited boundary; see ST07 receipt"
-    },
-    {
-      "path": "backend/app/ingestion_discovery.py",
-      "scope": "retain_derived_record",
-      "sha256": "7d4eca9d407b6c02b99c7deb60177d00529a3cf5fa4ed9251e80fc9d2ef545dc",
-      "review": "existing audited boundary; see ST07 receipt"
-    },
-    {
       "path": "backend/app/ingestion_inventory_ledger.py",
       "scope": "_direct_inventory",
       "sha256": "8841807b8e0aceb04bfc54a81099a0632e12f846f933e6efde777f58ad6286c5",
@@ -182,18 +152,6 @@
       "scope": "_direct_inventory",
       "sha256": "1fc6eabf7b58ad0082ee23a903bea3aa69678b5833a34d131eed3925faa8229e",
       "review": "existing audited boundary; see ST07 receipt"
-    },
-    {
-      "path": "backend/app/ingestion_listing.py",
-      "scope": "_commit_page",
-      "sha256": "3763ff085f22ca5bcaa1ebe8fff4fdb1b83cf65921ae474015b44cee46e87faf",
-      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
-    },
-    {
-      "path": "backend/app/ingestion_listing.py",
-      "scope": "_commit_page",
-      "sha256": "6297d91ffb64a12a325ca6d3eebb64c1e3f2ced03c675fbe4067a6ae8fb4e4ba",
-      "review": "producer boundary remains assigned to ST08/ST09; normalized production writes disabled"
     },
     {
       "path": "backend/app/ingestion_migrate.py",

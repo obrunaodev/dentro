@@ -12,6 +12,8 @@ from .ingestion_registry import bind_observed_channel, reader_status, retain_lis
 from .ingestion_routes import RouteChanged, capture_routes, guard_routes
 from .ingestion_storage import encode, identifier, transaction
 from .job_queue import Acknowledged, JobQueue, verify_lease
+from .observation_storage import store_observation
+from .publication_storage import prepare_encoded_observation
 
 
 class ListingInputAdvanced(RuntimeError):
@@ -186,14 +188,17 @@ def _commit_page(repo, job, pinned, target, result, started):
     observations = result['observations']
     if any(not isinstance(item, dict) or 'record_type' not in item for item in observations):
         raise ValueError('Untyped observations cannot bypass listing admission')
+    prepared = [(item, prepare_encoded_observation(encode(item)))
+                for item in sorted(observations, key=lambda item: item['record_key'])]
     with transaction(repo) as db:
         current, desired = _context(db, job)
         publisher = require_authority(db, target['registry_id'])
         authority = publisher.get('authority_evidence', {})
         if authority.get('method') == 'archived_gazette_portal_edition':
             match = authority['match']
-            observations = [item for item in observations if item['record_key'] == match['record_key']
-                            and item['url'] == match['detail_url']]
+            prepared = [(item, storage) for item, storage in prepared
+                        if item['record_key'] == match['record_key'] and item['url'] == match['detail_url']]
+            observations = [item for item, _ in prepared]
         from .ingestion_hierarchy_context import retain_hierarchy_page
         retain_hierarchy_page(db, current, target, result)
         # Retain the old evidence if another force request arrived; it cannot satisfy that newer generation.
@@ -215,10 +220,9 @@ def _commit_page(repo, job, pinned, target, result, started):
             (current['source_id'], result['status'], result['checked_at'], encode(summary)))
         records = []
         # Acquire record/channel locks before any candidate job row, consistently across listing runs.
-        for item in sorted(observations, key=lambda item: item['record_key']):
-            observation = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING rowid AS id',
-                (run.lastrowid, encode(item))).fetchone()
-            revision = retain_record(db, current['source_id'], item, observation['id'])
+        for item, storage in prepared:
+            observation = store_observation(db, storage, run.lastrowid)
+            revision = retain_record(db, current['source_id'], item, observation.observation_id)
             records.append((item['record_key'], revision))
         retain_listing_coverage(db, {**result, 'source': current['source_id']})
         for key, revision in records:

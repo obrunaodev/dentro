@@ -1,5 +1,7 @@
 """Prevent unaudited raw observation reads without banning reviewed metadata access."""
+import ast
 import json
+import re
 from pathlib import Path
 import unittest
 
@@ -66,3 +68,23 @@ def duplicate(db):
 '''
         found = observation_accesses(source, 'backend/app/repository.py')
         self.assertEqual(len(unaudited_accesses(found, approved)), 1)
+
+    def test_runtime_direct_observation_writes_belong_to_the_canonical_store(self):
+        direct = re.compile(r'\b(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM|COPY)\s+source_observations\b', re.I)
+        owners = set()
+        # Legacy schema/import tooling is explicit offline input, never a runtime adapter.
+        offline = {'legacy_sqlite.py', 'migrate_sqlite.py'}
+        for path in (ROOT/'backend/app').rglob('*.py'):
+            if path.name in offline:
+                continue
+            tree = ast.parse(path.read_text())
+            for call in ast.walk(tree):
+                if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Attribute):
+                    continue
+                if call.func.attr not in ('execute', 'executemany', 'copy', 'executescript') or not call.args:
+                    continue
+                sql = ''.join(node.value for node in ast.walk(call.args[0])
+                              if isinstance(node, ast.Constant) and isinstance(node.value, str))
+                if direct.search(sql):
+                    owners.add(path.name)
+        self.assertEqual(owners, {'observation_storage.py'})

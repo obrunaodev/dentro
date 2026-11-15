@@ -7,6 +7,9 @@ from collectors.banks import public_url
 from .ingestion_routes import RouteChanged, guard_routes
 from .ingestion_storage import encode, identifier, transaction
 from .job_queue import verify_lease
+from .observation_inputs import observation_input, recheck_input
+from .observation_storage import store_observation
+from .publication_storage import prepare_encoded_observation
 
 SEMANTIC_FIELDS = ('record_key', 'record_type', 'record_locator', 'title', 'url', 'institution',
                    'published_at', 'excerpt', 'contest_metadata', 'observed_links', 'field_evidence', 'authority_claim',
@@ -68,10 +71,10 @@ def lock_record_keys(db, source_id, keys):
 
 
 def _bind_observation(db, source, key, revision, observation_id, semantic):
-    row = db.execute('''SELECT r.source_id,o.payload FROM source_observations o
-        JOIN source_runs r ON r.id=o.run_id WHERE o.rowid=?''', (observation_id,)).fetchone()
-    if row is None or row['source_id'] != source:
+    row = observation_input(db, observation_id, source)
+    if row is None:
         raise ValueError('Discovery observation belongs to another source')
+    recheck_input(db, row['storage_token'], observation_id, source)
     observed = json.loads(row['payload'])
     if _semantic_record(observed) != _semantic_record(semantic):
         raise ValueError('Discovery observation does not match its semantic record revision')
@@ -114,10 +117,10 @@ def retain_derived_record(db, source_id, run_id, item):
     row = db.execute('SELECT 1 FROM discovery_record_observations WHERE source_id=? AND record_key=? AND revision=? LIMIT 1',
                      (source_id, item['record_key'], revision)).fetchone()
     if row is None:
-        observation = db.execute('INSERT INTO source_observations(run_id,payload) VALUES (?,?) RETURNING rowid AS id',
-                                 (run_id, encode(item))).fetchone()
+        prepared = prepare_encoded_observation(encode(item))
+        observation = store_observation(db, prepared, run_id)
         semantic = {name: item[name] for name in SEMANTIC_FIELDS if name in item}
-        _bind_observation(db, source_id, item['record_key'], revision, observation['id'], semantic)
+        _bind_observation(db, source_id, item['record_key'], revision, observation.observation_id, semantic)
     return revision
 
 

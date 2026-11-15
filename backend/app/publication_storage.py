@@ -31,6 +31,16 @@ def encode_source_record(record):
     return encoded
 
 
+def prepare_encoded_observation(raw):
+    """Prepare existing serialized observation bytes without changing producer-specific encoding limits."""
+    if not isinstance(raw, (str, bytes)):
+        raise ValueError('Encoded observation must be text or bytes')
+    storage = prepare_storage(raw)
+    if isinstance(storage, UnresolvedObservation):
+        raise StorageCodecError(storage.code, storage.reason)
+    return storage
+
+
 def prepare_source_observations(observations):
     """Prepare lossless storage and existing discovery deduplication semantics outside locks."""
     if not isinstance(observations, list) or any(not isinstance(item, dict) for item in observations):
@@ -40,9 +50,7 @@ def prepare_source_observations(observations):
         metadata = {key: value for key, value in item.items() if key not in _DERIVED}
         fingerprint = hashlib.sha256(json.dumps(metadata, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         record = {**item, 'discovery_fingerprint': fingerprint}
-        storage = prepare_storage(encode_source_record(record))
-        if isinstance(storage, UnresolvedObservation):
-            raise StorageCodecError(storage.code, storage.reason)
+        storage = prepare_encoded_observation(encode_source_record(record))
         # Presence is meaningful for cleared progress/error fields; empty documents
         # and our own stored fingerprint alone still represent repeated metadata.
         enriched = bool(item.get('documents')) or any(key in item for key in

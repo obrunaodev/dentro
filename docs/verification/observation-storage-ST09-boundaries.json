@@ -1,0 +1,114 @@
+{
+  "phase": "ST09",
+  "baseline_commit": "830e89c",
+  "runtime_deployed": false,
+  "source_inventory": "observation-storage-baseline-matrix.json",
+  "boundaries": [
+    {
+      "path": "backend/app/contest_workspaces.py",
+      "scope": "merge_workspace_aliases",
+      "owner": "ST09",
+      "status": "closed_for_runtime_storage_adoption",
+      "reason": "Copies publication IDs and ownership metadata; no observation body write. Canonical event IDs remain stable.",
+      "source_sha256": "638b41b5d7868c6c70704b51d3e46df339f38a36142e51424fb772b8eee0fc45"
+    },
+    {
+      "path": "backend/app/contest_workspaces.py",
+      "scope": "record_workspace",
+      "owner": "ST09",
+      "status": "closed_for_runtime_storage_adoption",
+      "reason": "Consumes the persisted ID and original in-memory metadata from the generic writer; its handoffs remain fenced and use reference IDs.",
+      "source_sha256": "638b41b5d7868c6c70704b51d3e46df339f38a36142e51424fb772b8eee0fc45"
+    },
+    {
+      "path": "backend/app/extraction_jobs.py",
+      "scope": "dispatch_extraction",
+      "owner": "ST09",
+      "status": "closed_for_runtime_storage_adoption",
+      "reason": "Selects observation IDs and reads through existing verified input/token paths. Reclassification persists through the ST08 common writer.",
+      "source_sha256": "bbff62a576c6578cac2be5760d53f5dc829c88e53989561674bed58b475e99cc"
+    },
+    {
+      "path": "backend/app/ingestion_admission.py",
+      "scope": "_bind_workspace_record",
+      "owner": "ST09",
+      "status": "closed_for_runtime_storage_adoption",
+      "reason": "Uses source/key/revision-scoped discovery binding IDs. Original observation/source identity is now verified by _bind_observation.",
+      "source_sha256": "bf372ffe1130dd5e4f291d9851fbc002275924b50e6a80f16e9879c390fa679e"
+    },
+    {
+      "path": "backend/app/ingestion_discovery.py",
+      "scope": "_bind_observation",
+      "owner": "ST09",
+      "status": "closed_for_runtime_storage_adoption",
+      "reason": "Loads original source-scoped bytes and rechecks the storage token before semantic comparison and binding.",
+      "source_sha256": "638e31d5f67343a33710ac1e7c07e02cb0cfbf494dc627798d43437ad69dc309"
+    },
+    {
+      "path": "backend/app/ingestion_discovery.py",
+      "scope": "retain_derived_record",
+      "owner": "ST09",
+      "status": "closed_for_runtime_storage_adoption",
+      "reason": "Uses canonical prepared storage for a new derived observation; unchanged existing semantic bindings retain their original IDs and budgets.",
+      "source_sha256": "638e31d5f67343a33710ac1e7c07e02cb0cfbf494dc627798d43437ad69dc309"
+    },
+    {
+      "path": "backend/app/ingestion_discovery.py",
+      "scope": "retain_record",
+      "owner": "ST09",
+      "status": "closed_for_runtime_storage_adoption",
+      "reason": "Stores the existing bounded semantic metadata fields and links the verified original observation; eligible document/act text is not duplicated into semantic history.",
+      "source_sha256": "638e31d5f67343a33710ac1e7c07e02cb0cfbf494dc627798d43437ad69dc309"
+    },
+    {
+      "path": "backend/app/ingestion_gazette.py",
+      "scope": "_derived_run",
+      "owner": "ST09",
+      "status": "closed_for_runtime_storage_adoption",
+      "reason": "Stores index/raw/context generations, page numbers and archive digests only; unchanged source-run audit semantics. Actual PDF/grant regression passed.",
+      "source_sha256": "35386eda0a6c92b936424b89f7d98e56f1cfaeb74040704e124be6df41f31122"
+    },
+    {
+      "path": "backend/app/ingestion_listing.py",
+      "scope": "_commit_page",
+      "owner": "ST09",
+      "status": "closed_for_runtime_storage_adoption",
+      "reason": "Preserves producer encoding, atomically stores observations through canonical storage and commits discovery/admission/checkpoint effects under existing leases/routes.",
+      "source_sha256": "2038e3e319245e80d3473038439da5e7b355cbe54159b719c0debe2f1250f073"
+    },
+    {
+      "path": "backend/app/ingestion_schema.py",
+      "scope": "<module/schema>",
+      "owner": "ST09",
+      "status": "closed_for_runtime_storage_adoption",
+      "reason": "Schema-only metadata remains unchanged; no migration allocation or startup history rewrite.",
+      "source_sha256": "c22447208cdc44987dd3c454c9658f857eb0da09175d6e3d5d56701e1bf69b97"
+    },
+    {
+      "path": "backend/app/ingestion_source_owner.py",
+      "scope": "_fresh_portal_owner",
+      "owner": "ST09",
+      "status": "closed_for_runtime_storage_adoption",
+      "reason": "Source-run existence/route ownership metadata only. Existing source-owner and revoked/paused publisher tests passed.",
+      "source_sha256": "04ddefefe8b64fad28d0293bbae43aac24bda71c7cc8f210c9e4a638e6f30a53"
+    },
+    {
+      "path": "backend/app/platform_schema.py",
+      "scope": "<module/schema>",
+      "owner": "ST09",
+      "status": "closed_for_runtime_storage_adoption",
+      "reason": "Observation run index only; schema unchanged and no body copy.",
+      "source_sha256": "a17f0456b5528173bbc2e93070918a406ccc6c34add856554b2353b4093d2cec"
+    }
+  ],
+  "canonical_runtime_mutation_owner": "backend/app/observation_storage.py",
+  "explicit_offline_exceptions": {
+    "backend/app/legacy_sqlite.py": "Offline schema/artifact compatibility, not a runtime repository fallback.",
+    "backend/app/migrate_sqlite.py": "Legacy inline artifact import only; normalized source transfer remains blocked under ST07.",
+    "tools/recover_database.py": "Inline-only repair; normalized data rewrite remains blocked under ST07."
+  },
+  "remaining_release_gates": [
+    "ST10: operation receipts and database enforcement against unaware/obsolete clients.",
+    "Later migration/restore/deployment gates; normalization is not activated in production."
+  ]
+}
