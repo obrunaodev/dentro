@@ -340,6 +340,47 @@ _BINDING_COLUMNS = ('payload_storage_version','payload_storage_generation','payl
                     'original_payload_sha256','payload_projection_sha256','payload_snapshot_id')
 
 
+def restore_inline_observation(db, prepared, expected, migration_id):
+    """Restore verified original bytes only from the unchanged, migration-pinned referenced binding."""
+    _connection(db, writing=True)
+    _token(expected)
+    if not isinstance(migration_id, str) or not 1 <= len(migration_id) <= 240:
+        raise ValueError('An explicit rollback pin owner is required')
+    if not isinstance(prepared, PreparedStorage) or prepared.seal is not _SEAL:
+        raise ValueError('Use prepare_storage before rollback locks')
+    c = prepared.content
+    if (expected.binding[0] != 2 or c.storage_version != 2 or expected.binding[5] != c.snapshot_id
+            or expected.original_sha256 != c.original_sha256 or expected.original_bytes != c.original_bytes):
+        raise ValueError('Rollback must retain the exact pinned snapshot and original event bytes')
+    try:
+        timeout = db.execute('''SELECT current_setting('lock_timeout') AS previous,
+            (SELECT setting::integer FROM pg_settings WHERE name='lock_timeout') AS milliseconds''').fetchone()
+        ceiling = 100 if timeout['milliseconds'] == 0 else min(100, timeout['milliseconds'])
+        db.execute("SELECT set_config('lock_timeout',?,true)", (str(ceiling),))
+        _try_lock(db, _CONTROL_KEY, shared=True)
+        if _read_control(db)['mode'] != 'rollback_compatible':
+            _error('storage_unsupported_format', 'Reverse conversion requires rollback-compatible mode')
+        _recheck(db, expected, update=True)
+        if db.execute('''SELECT 1 FROM observation_storage_pins WHERE snapshot_id=?
+            AND owner_kind='migration' AND owner_id=? FOR SHARE NOWAIT''', (c.snapshot_id, migration_id)).fetchone() is None:
+            _error('storage_unavailable', 'Rollback snapshot is not pinned by this migration')
+        # An existing referenced binding prevents this verifier from recreating
+        # missing content; corrupted shared bytes must remain an explicit error.
+        _intern_snapshot(db, prepared)
+        row = db.execute('''UPDATE source_observations SET payload=?,payload_storage_version=1,
+            payload_storage_policy_id=NULL,original_payload_sha256=NULL,payload_projection_sha256=NULL,
+            payload_snapshot_id=NULL WHERE id=? RETURNING id,payload_storage_version,payload_storage_generation''',
+            (prepared.original_text, expected.observation_id)).fetchone()
+        if row is None:
+            _error('storage_changed', 'Rollback observation disappeared')
+        stored = StoredObservation(row['id'], row['payload_storage_version'], row['payload_storage_generation'])
+        _listing_key(db, prepared, stored)
+        db.execute("SELECT set_config('lock_timeout',?,true)", (timeout['previous'],))
+        return stored
+    except Exception as exc:
+        _abort(db, exc)
+
+
 def _row(db, observation_id, source_id):
     row = db.execute('''SELECT o.id AS observation_id,o.run_id,r.source_id,r.checked_at,r.status AS source_status,
         o.payload_storage_version,o.payload_storage_generation,o.payload_storage_policy_id,

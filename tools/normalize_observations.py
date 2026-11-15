@@ -17,6 +17,9 @@ from app.postgres import Connection, require_database_url, row_factory
 from app.observation_storage_conversion import (
     commit_conversion, conversion_status, prepare_conversion, start_conversion,
 )
+from app.observation_storage_reverse import (
+    READER_CAPABILITY, commit_reverse, prepare_reverse, reverse_status, start_reverse,
+)
 
 
 class MigrationRepository:
@@ -83,6 +86,26 @@ def run_conversion(repo, args):
         args.source, args.policy, cursor, args.issues_after)}
 
 
+def run_reverse(repo, args):
+    """Run at most twenty reverse turns without resetting persisted rollback attempts."""
+    if type(args.batches) is not int or not 1 <= args.batches <= MAX_BATCHES:
+        raise ValueError('Rollback batch limit must be between 1 and 20')
+    cursor, turns = args.cursor, []
+    deadline = time.monotonic() + MAX_SECONDS
+    for _ in range(args.batches):
+        remaining = deadline - time.monotonic() - 5
+        if remaining <= 0:
+            break
+        turn = prepare_reverse(repo, args.migration_id, args.candidate, args.source, args.policy, cursor, remaining)
+        report = commit_reverse(repo, turn)
+        turns.append(report)
+        cursor = report['cursor']
+        if not turn.items:
+            break
+    return {'turns': turns, **reverse_status(repo, args.migration_id, args.candidate,
+        args.source, args.policy, cursor, args.issues_after)}
+
+
 def main():
     """Require explicit candidate/source identities and retain completed work on a bounded stop."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -93,19 +116,25 @@ def main():
     start = actions.add_parser('start')
     start.add_argument('--rows', type=int, default=MAX_ROWS)
     start.add_argument('--bytes', type=int, default=MAX_BYTES)
-    for name in ('plan', 'status', 'convert-start', 'convert', 'conversion-status'):
+    for name in ('plan', 'status', 'convert-start', 'convert', 'conversion-status', 'reverse-start', 'reverse', 'reverse-status'):
         action = actions.add_parser(name)
         action.add_argument('--migration-id', required=True)
         action.add_argument('--policy', required=True)
-        action.add_argument('--cursor', type=int, required=name in ('plan', 'convert'))
+        action.add_argument('--cursor', type=int, required=name in ('plan', 'convert', 'reverse'))
         action.add_argument('--issues-after', type=int, default=0)
         if name == 'plan':
             action.add_argument('--batches', type=int, default=1)
             action.add_argument('--dry-run', action='store_true')
-        elif name == 'convert':
+        elif name in ('convert', 'reverse'):
             action.add_argument('--batches', type=int, default=1)
         elif name == 'convert-start':
             action.add_argument('--attempts', type=int, default=3)
+        elif name == 'reverse-start':
+            action.add_argument('--attempts', type=int, default=3)
+            action.add_argument('--control-revision', type=int, required=True)
+            action.add_argument('--actor', required=True)
+            action.add_argument('--receipt-json', required=True)
+            action.add_argument('--reader-capability', default=READER_CAPABILITY)
     args = parser.parse_args()
     signal.signal(signal.SIGALRM, _expired)
     signal.alarm(MAX_SECONDS)
@@ -123,6 +152,14 @@ def main():
         elif args.action == 'conversion-status':
             result = conversion_status(repo, args.migration_id, args.candidate, args.source,
                                        args.policy, args.cursor, args.issues_after)
+        elif args.action == 'reverse-start':
+            result = start_reverse(repo, args.migration_id, args.candidate, args.source, args.policy,
+                args.control_revision, args.actor, json.loads(args.receipt_json), args.attempts, args.reader_capability)
+        elif args.action == 'reverse':
+            result = run_reverse(repo, args)
+        elif args.action == 'reverse-status':
+            result = reverse_status(repo, args.migration_id, args.candidate, args.source,
+                                    args.policy, args.cursor, args.issues_after)
         else:
             result = migration_status(repo, args.migration_id, args.candidate, args.source,
                                       args.policy, args.cursor, args.issues_after)

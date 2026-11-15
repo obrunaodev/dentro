@@ -914,6 +914,78 @@
       "scope": "conversion_status",
       "sha256": "88a11aa3a96b6dc53e756cffd3debb312375c4983a4315d72d525350cee087f3",
       "review": "ST12: indexed remaining-count and conversion-ledger queries only; actual content uses verified loader/store"
+    },
+    {
+      "path": "backend/app/observation_storage_reverse.py",
+      "scope": "_capability",
+      "sha256": "74b7c59c7a0fdbf1d0bd9b62cb76ccb2b67c234ac7f8b138d5ccf946d47e9138",
+      "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
+    },
+    {
+      "path": "backend/app/observation_storage_reverse.py",
+      "scope": "reverse_status",
+      "sha256": "ecc481ef62ef7ab250d3a5ab8f76ddd644d72e89973d806cb830cb0a05e22677",
+      "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
+    },
+    {
+      "path": "backend/app/observation_storage_reverse.py",
+      "scope": "reverse_status",
+      "sha256": "692ab10c6e4d6e8cadf1a28aa2aa8987af5d6605a20441560b0bcba0dcd40a46",
+      "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
+    },
+    {
+      "path": "backend/app/observation_storage_reverse.py",
+      "scope": "reverse_status",
+      "sha256": "7f40ea1b66b295b9f94fa07a5298f25a620d308ff992f0db85f4832afabe96cd",
+      "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
+    },
+    {
+      "path": "backend/app/observation_storage_reverse.py",
+      "scope": "reverse_status",
+      "sha256": "a00ed591da6b8514a0a776d863ffacd372f8385b7a525541a2733f4b10c4d10a",
+      "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
+    },
+    {
+      "path": "backend/app/observation_storage_reverse.py",
+      "scope": "reverse_status",
+      "sha256": "88a11aa3a96b6dc53e756cffd3debb312375c4983a4315d72d525350cee087f3",
+      "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
+    },
+    {
+      "path": "backend/app/observation_storage_reverse.py",
+      "scope": "reverse_status",
+      "sha256": "9f8d3e109e5059eb5484e6b694bdb92ea3535ebe80f0b876f81e06f3d958ec15",
+      "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "restore_inline_observation",
+      "sha256": "ec4b9e95714b249e10882eb91562cf230b10b89ba62bc297d04f425cea518eb0",
+      "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "restore_inline_observation",
+      "sha256": "14599b307268493a3857d4044b70063ca1944e62776fef89b80265389ad0e5a5",
+      "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "restore_inline_observation",
+      "sha256": "7c8cf535422c4f6508e6c550b442f5f5188210ec0f321b60a184ae680e8ec41b",
+      "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "restore_inline_observation",
+      "sha256": "3bf34c927cc99c9d33408b9bfb5776877ac7cf96aac3894e0902e546ab1cb5b1",
+      "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
+    },
+    {
+      "path": "backend/app/observation_storage.py",
+      "scope": "restore_inline_observation",
+      "sha256": "8d4dcd6941dbe469af1462f9740326e020411b754325a9d54a3dfde8a7c50e2a",
+      "review": "ST13: canonical pinned reverse binding or metadata-only rollback compatibility/status; no template-as-evidence path"
     }
   ]
 }
