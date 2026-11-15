@@ -36,7 +36,12 @@ REVOKE INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER ON observation_storage_p
  observation_snapshots,observation_snapshot_strings,observation_storage_pins,observation_storage_control
  FROM dentro_storage_runtime,dentro_storage_migrator;
 GRANT INSERT ON observation_storage_pins TO dentro_storage_migrator;
-GRANT INSERT(run_id,payload),UPDATE(payload) ON source_observations TO dentro_application;
+DO $legacy_inline$ BEGIN
+ IF NOT EXISTS(SELECT FROM pg_namespace WHERE nspname=current_schema()
+    AND nspowner=to_regrole('dentro_candidate_owner_v1')) THEN
+  GRANT INSERT(run_id,payload),UPDATE(payload) ON source_observations TO dentro_application;
+ END IF;
+END $legacy_inline$;
 -- The definer has no login, memberships, schema ownership, validation authority
 -- or content UPDATE/DELETE rights. Callers receive EXECUTE, never this role.
 GRANT SELECT ON source_runs,source_observations,observation_storage_policies,observation_storage_control,
