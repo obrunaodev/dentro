@@ -16,6 +16,8 @@
 
 **C3.2 implementation:** [Overlapping-date verification](../../verification/dentro-rebuild/c32-overlapping-dates.md) covers bounded daily windows and durable edition-version deduplication. Ten tests on isolated PostgreSQL verify a late extra edition, interrupted overlap, unchanged checks and source isolation. Live polling and extraction scheduling remain unimplemented. C3.3 route recovery remains open.
 
+**C3.3 implementation:** [Verified route recovery](../../verification/dentro-rebuild/c33-route-recovery.md) preserves immutable authority configuration and historical routes, verifies replacement links and reader capability, and fences stale work. Sixteen tests and a normal CLI fixture passed on isolated PostgreSQL. URL moves are simulated. Actual publisher moves and independent release acceptance remain unverified.
+
 ## Decision and delivery roles
 
 | Role | Mandate |

@@ -18,23 +18,38 @@ def boundary(connection):
         raise ValueError('iaia application authority required')
 
 
-def open_scan(connection, source_key, listing_key, inputs):
+def open_scan(connection, source_key, listing_key, inputs, *, route_generation=None):
     """Create or recover one stable source/listing/input-revision scan."""
     boundary(connection)
     validate_inputs(inputs)
     if any(not isinstance(key, str) or not 1 <= len(key) <= 120 for key in (source_key, listing_key)):
         raise ValueError('Bounded source and listing identities required')
     revision = digest(canonical(inputs))
-    scan_id = digest(canonical([source_key, listing_key, revision]))
+    if route_generation is not None and (type(route_generation) is not int or route_generation < 1):
+        raise ValueError('Invalid route generation')
+    scan_id = digest(canonical([source_key, listing_key, revision] + ([] if route_generation is None else [route_generation])))
     with connection.transaction():
+        route_fence(connection, source_key, listing_key, route_generation, inputs)
         connection.execute('''INSERT INTO public.dentro_iaia_listing_scan
-            (scan_id,source_key,listing_key,input_revision,inputs) VALUES (%s,%s,%s,%s,%s)
-            ON CONFLICT DO NOTHING''', (scan_id, source_key, listing_key, revision, Jsonb(inputs)))
+            (scan_id,source_key,listing_key,input_revision,inputs,route_generation) VALUES (%s,%s,%s,%s,%s,%s)
+            ON CONFLICT DO NOTHING''', (scan_id, source_key, listing_key, revision, Jsonb(inputs), route_generation))
         stored = connection.execute('''SELECT source_key,listing_key,input_revision,inputs
             FROM public.dentro_iaia_listing_scan WHERE scan_id=%s''', (scan_id,)).fetchone()
         if stored != (source_key, listing_key, revision, inputs):
             raise ValueError('Scan identity conflict')
     return scan_id
+
+
+def route_fence(connection, source, listing, generation, inputs):
+    """Serialize route changes against commits and reject stale or bypassed bindings."""
+    row = connection.execute('''SELECT generation,active_inputs FROM public.dentro_iaia_listing_route
+        WHERE source_key=%s AND listing_key=%s FOR UPDATE''', (source, listing)).fetchone()
+    if row is None and generation is None:
+        return
+    # Fresh observations may change scan identity, never the verified URLs or reader protocol.
+    route = lambda value: {key: item for key, item in value.items() if key not in ('revision', 'observation')}
+    if row is None or row[0] != generation or row[1] is None or route(row[1]) != route(inputs):
+        raise StalePage('Listing route changed, revoked or lacks its current binding')
 
 
 def snapshot(connection, scan_id):
@@ -58,6 +73,9 @@ def commit_page(connection, scan_id, page, raw):
     boundary(connection)
     with connection.transaction():
         connection.execute("SET LOCAL lock_timeout = '3s'")
+        binding = connection.execute('''SELECT source_key,listing_key,route_generation FROM public.dentro_iaia_listing_scan
+            WHERE scan_id=%s''', (scan_id,)).fetchone()
+        route_fence(connection, *binding, inputs)
         cursor = connection.execute('''SELECT next_page,terminal,source_key,listing_key FROM public.dentro_iaia_listing_scan
             WHERE scan_id=%s FOR UPDATE''', (scan_id,)).fetchone()
         previous = connection.execute('''SELECT body_digest,items_digest,terminal FROM public.dentro_iaia_listing_page

@@ -8,9 +8,9 @@ DOM = 'https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data='
 
 def validate_inputs(inputs):
     """Validate immutable scan inputs, including an explicit adapter revision."""
-    if not isinstance(inputs, dict) or set(inputs) not in ({'adapter', 'revision', 'pages'}, {'adapter', 'revision', 'pages', 'observation'}):
+    if not isinstance(inputs, dict) or not {'adapter', 'revision', 'pages'} <= set(inputs) or set(inputs) - {'adapter', 'revision', 'pages', 'observation', 'date_template'}:
         raise ValueError('Exact listing input fields required')
-    if inputs['adapter'] not in ('fixture-v1', 'dom-date-v1') or type(inputs['revision']) is not int or inputs['revision'] < 1:
+    if inputs['adapter'] not in ('fixture-v1', 'dom-date-v1', 'date-json-v1') or type(inputs['revision']) is not int or inputs['revision'] < 1:
         raise ValueError('Unsupported listing adapter revision')
     if 'observation' in inputs:
         validate_observation(inputs)
@@ -22,8 +22,24 @@ def validate_inputs(inputs):
         if inputs['adapter'] == 'dom-date-v1':
             if not url.startswith(DOM) or url != DOM + date.fromisoformat(url[len(DOM):]).isoformat():
                 raise ValueError('Unreviewed DOM listing route')
+        if inputs['adapter'] == 'date-json-v1':
+            publication_date(inputs, url)
+    if ('date_template' in inputs) != (inputs['adapter'] == 'date-json-v1'):
+        raise ValueError('Date template belongs only to date-json-v1')
     if len(set(pages)) != len(pages):
         raise ValueError('Repeated input page')
+
+
+def publication_date(inputs, url):
+    """Read one canonical date from an explicit protocol URL template."""
+    template = inputs.get('date_template')
+    if not isinstance(template, str) or template.count('{date}') != 1:
+        raise ValueError('Exact date protocol template required')
+    prefix, suffix = template.split('{date}')
+    value = url[len(prefix):len(url)-len(suffix) if suffix else None]
+    if url != template.replace('{date}', value) or date.fromisoformat(value).isoformat() != value:
+        raise ValueError('Page differs from date protocol template')
+    return value
 
 
 def validate_observation(inputs):
@@ -77,9 +93,11 @@ def parse(raw, inputs, page):
     for item in items:
         if not isinstance(item, dict):
             raise ValueError('Invalid listing item')
-        if inputs['adapter'] == 'dom-date-v1':
+        if inputs['adapter'] in ('dom-date-v1', 'date-json-v1'):
             native = item.get('id')
-            if type(native) is not int or native <= 0 or item.get('dt_publicacao') != inputs['pages'][page][len(DOM):]:
+            expected = (inputs['pages'][page][len(DOM):] if inputs['adapter'] == 'dom-date-v1'
+                        else publication_date(inputs, inputs['pages'][page]))
+            if type(native) is not int or native <= 0 or item.get('dt_publicacao') != expected:
                 raise ValueError('DOM edition identity or publication date missing')
             identity = str(native)
         else:

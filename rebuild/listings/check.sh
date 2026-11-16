@@ -11,4 +11,4 @@ docker run --rm --pull never --platform linux/amd64 \
  -e DATABASE_PASSWORD_FILE=/run/secrets/app_password -e PYTHONDONTWRITEBYTECODE=1 \
  --workdir /repo --entrypoint python \
  sha256:088ccd1c558b4c72e255a3e8b548255f71a4561ab9207cabc29ec827821dd9d8 \
- -m unittest rebuild.listings.test_listings -v
+ -m unittest rebuild.listings.test_listings rebuild.listings.test_routes -v

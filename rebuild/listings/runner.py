@@ -11,13 +11,13 @@ from rebuild.listings.protocol import fetch_page
 from rebuild.listings.store import open_scan, snapshot, commit_page
 
 
-def run(connection, source_key, listing_key, inputs, *, max_pages=10, seconds=60, fetcher=fetch_page):
+def run(connection, source_key, listing_key, inputs, *, max_pages=10, seconds=60, fetcher=fetch_page, route_generation=None):
     """Fetch outside transactions and advance only after atomic complete-page commit."""
     if type(max_pages) is not int or not 1 <= max_pages <= 366 or type(seconds) is not int or not 1 <= seconds <= 150:
         raise ValueError('Bounded page and time budgets required')
     if not callable(fetcher):
         raise ValueError('Source fetch boundary required')
-    scan_id = open_scan(connection, source_key, listing_key, inputs)
+    scan_id = open_scan(connection, source_key, listing_key, inputs, route_generation=route_generation)
     deadline, receipts = time.monotonic() + seconds, []
     for _ in range(max_pages):
         stored, page, terminal = snapshot(connection, scan_id)
@@ -33,13 +33,16 @@ def run(connection, source_key, listing_key, inputs, *, max_pages=10, seconds=60
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('inputs', type=Path)
+    parser.add_argument('inputs', type=Path, nargs='?')
+    parser.add_argument('--active-route', action='store_true', help='Use the stored independently verified route')
     parser.add_argument('--source', required=True)
     parser.add_argument('--listing', required=True)
     parser.add_argument('--max-pages', type=int, default=10)
     parser.add_argument('--replay-directory', type=Path, help='Read page-N.json source bytes instead of HTTP')
     args = parser.parse_args()
-    inputs = decode(args.inputs.read_bytes())
+    if args.active_route == (args.inputs is not None):
+        parser.error('Choose an input file or --active-route')
+    inputs = decode(args.inputs.read_bytes()) if args.inputs else None
     fetcher = fetch_page
     if args.replay_directory is not None:
         def replay(inputs, page, deadline):
@@ -49,8 +52,14 @@ def main():
             return path.read_bytes()
         fetcher = replay
     with connect() as connection:
+        generation = None
+        if args.active_route:
+            from rebuild.listings.routes import current
+            generation, _, inputs = current(connection, args.source, args.listing)
+            if inputs is None:
+                raise ValueError('Listing route revoked')
         print(json.dumps(run(connection, args.source, args.listing, inputs,
-                             max_pages=args.max_pages, fetcher=fetcher)))
+                             max_pages=args.max_pages, fetcher=fetcher, route_generation=generation)))
 
 
 if __name__ == '__main__':

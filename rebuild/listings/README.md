@@ -1,6 +1,6 @@
 # Complete-page listing checkpoints and overlapping dates (C3.1–C3.2)
 
-This backend-only module stores public listing scans in iaia PostgreSQL; it has no browser interface and is not deployed. It does not create extraction jobs, infer publisher authority, or repair source aliases.
+This backend-only module stores public listing scans and verified route history in iaia PostgreSQL; it has no browser interface and is not deployed. It does not create extraction jobs or infer publisher authority.
 
 A scan identity hashes `(source_key, listing_key, input_revision)`. The input revision hashes the explicit adapter, operator revision and finite ordered URL sequence. Increment `revision` to start an intentional new observation of the same routes. Resuming the same revision preserves the original complete-page checkpoints; it does not refetch already committed pages. A changed source under an old revision fails conflicting replay rather than replacing evidence.
 
@@ -37,3 +37,29 @@ Migration 0026 adds `dentro_iaia_listing_edition_version`. Durable edition ident
 Page observations, ordered items and raw bytes are still retained on every fresh check, including unchanged checks. Each durable version points to its first scan/page/ordinal; every subsequent occurrence remains traceable in the scan items. Version insertion and the existing raw-page/item/cursor writes commit together. `new_versions` in a page receipt is the number inserted by that commit; identical replay always returns zero. It is a discovery result, not an extraction-job count. No queue exists in this module, so no extraction is scheduled by either changed or unchanged observations. Historical C3.1 item rows are not backfilled: their first C3.2 recheck enrolls durable versions, after which unchanged checks reuse them.
 
 The real PostgreSQL suite includes synthetic DOM-shaped daily responses showing a late extra edition on a previously scanned date, interruption/restart during the overlap, lost acknowledgment, a further unchanged observation, distinct same-date edition IDs, metadata revision history, source isolation and invalid date configurations. These fixture results do not establish live upstream discovery, automatic daily execution or production deployment. C3.3 route replacement and aliases remain outside this module.
+
+## Independently verified route replacement (C3.3)
+
+`routes.register` is explicit trusted configuration enrollment, not automatic authority discovery. Before enrollment an operator must independently establish that the exact `authority_url` is firstparty for this source/listing, and configure the exact anchor text naming its effective institutional scope, the supported adapter, and inclusive authority dates. The code cannot infer institutional authority from a hostname. Registration permanently binds that policy and the original inputs to `(source_key, listing_key)`; conflicting registration fails. No proposal can supply a replacement authority policy. The initial registered route is an explicitly trusted baseline, not a newly proven move.
+
+`routes.recover` snapshots that policy and generation, closes its read transaction, then uses the existing public HTTPS guard to fetch the independent authority HTML and every explicit candidate page. Each candidate must appear as an exact resolved anchor URL with the configured exact whitespace-normalized scope text. The authority URL cannot prove itself. Shared hosting, redirects, unrelated links, a candidate's self-asserted JSON, and successful parsing alone are insufficient. The verification day and all date-reader archive dates must fit the configured effective interval. Supported protocols are explicit complete-page fixture envelopes and the known `success/data/id/dt_publicacao` date-JSON protocol. `date-json-v1` uses an explicit `{date}` URL template, with no location or host branch; changing URL shape does not invent another response schema. Every complete replacement body is reparsed before activation. Unsupported schemas remain unresolved.
+
+Activation takes one short row lock, compares the expected generation, archives exact evidence bytes in the existing content-addressed `dentro_iaia_institution_document` store, appends digest/URL references to history and changes the active inputs atomically. Raw bodies are not copied into history. Each body is limited to 3 MiB and a complete verification to 24 MiB. The original route, all earlier activations, revocations, raw evidence and scan pages remain traceable; aliases are historical references, not automatically followed URLs. No candidate search, retry scheduler or browser interface is implemented.
+
+Route-bound scans include the generation in their identity. Both scan opening and page commits lock/check the current route before accepting writes. Replacing or revoking a route fences old workers and old-page replay; an input file without the binding cannot bypass an enrolled route. Fresh observation/revision metadata may change while the verified exact URL sequence and reader configuration stay fixed, creating another scan but reusing durable edition versions. Changing URLs requires another verification. A delayed proposal cannot undo revocation or another activation. A lost activation receipt replays only against the immediately succeeding identical proposal, without another history entry. A caller starting a later intentional transition must supply the current generation.
+
+The CLI is backend-only:
+
+```sh
+python -m rebuild.listings.routes register --source SOURCE --listing LISTING --policy REVIEWED_POLICY.json --inputs ORIGINAL_INPUTS.json
+python -m rebuild.listings.routes recover --source SOURCE --listing LISTING --generation 1 --inputs REPLACEMENT_INPUTS.json --day 2026-11-16
+python -m rebuild.listings.runner --source SOURCE --listing LISTING --active-route
+python -m rebuild.listings.routes revoke --source SOURCE --listing LISTING --generation 2 --reason 'Explicit withdrawal reason'
+sh rebuild/listings/check.sh
+sh rebuild/listings/route-replay.sh --fresh
+sh rebuild/listings/route-replay.sh
+```
+
+`--active-route` reads the stored inputs and generation. Programmatic `run(..., route_generation=...)` also supports a fresh observation of the same verified routes. `--replay-directory` explicitly substitutes retained source bytes at the transport boundary; it does not bypass authority-link or body parsing. The normal CLI fixture uses only reserved `example.org` hosts and synthetic HTML/JSON, retains `c33-cli-fixture/moved`, and proves old/new routes, lost-receipt replay and one durable edition. `--fresh` resets only that named synthetic fixture; ordinary replay retains it. No actual official URL move, live-source qualification, deployment, extraction scheduling or C4 coverage is claimed.
+
+Strongest alternative considered: accepting a redirect or same-host JSON response as a replacement. Rejected because transport reachability and a parseable envelope do not prove institutional scope or authority. This implementation requires a separately configured firstparty page explicitly linking the replacement, and a supported complete reader before atomic activation.
