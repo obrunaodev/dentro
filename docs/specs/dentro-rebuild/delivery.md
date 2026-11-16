@@ -1,6 +1,6 @@
 # Within-phase ownership and release ledger
 
-**Current status:** planning for user review. All implementation cards are **unstarted**. Approval of the plan opens A1 only. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
+**Current status:** Bruno approved the rebuild plan on 2026-11-16. A1.1 passed independent verification. Phase A is in progress; answer labelling and all subsequent cards remain unstarted. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
 
 ## Decision and delivery roles
 
@@ -27,7 +27,7 @@ The default sequence is A → B → C → D → E → F → G → H → I. Only 
 
 | Phase and cards | Sol High must independently demonstrate | Current verdict |
 |---|---|---|
-| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | Unstarted |
+| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | A1.1 verified in isolation; A1 and A2 gates open |
 | B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | Unstarted |
 | C · C1–C4 · coverage | Directory-only discovery proves institution/Diário/banca scope and reader period. Distinguish a truly empty listing from a broken, partial or irrelevant one. | Unstarted |
 | D · D1–D4 · extraction | Replay a mixed PDF plus image and interrupted worker. Correct table row and rejected model candidate; only unresolved units escalate. No duplicate current facts. | Unstarted |
@@ -93,3 +93,15 @@ Every slash-separated item below is an individual card. Its ID is the parent plu
 Astra Low challenged selection/cleanup ordering, access during a partition, upload capabilities, out-of-order catalog withdrawals, shared-gazette cursors and host budgets. These cases are captured in the architecture and corresponding acceptance cards. No Astra High invocation was needed.
 
 Sol 6.1 High independently reviewed all three documents. The first review returned the packet for corrections to the registration/homologação distinction, work sizing, missing admission fixtures, account deletion, credentials and national coverage reporting. After the corrections, the manager re-read the packet and issued the planning verdict **ready for Bruno’s planning review**. All implementation gates remain open. On Bruno’s approval, the first assignment is A1.1 (freeze source roots and dates); Sol must verify the resulting receipt before accepting it.
+
+## A1.1 receipt · 2026-11-16 · verified in isolation
+
+**Artifact.** [Pilot roots v1.0.0](fixtures/a1-pilot-roots.json), SHA-256 `cbae41bc480576bd55cd34b8766596bb7d6bc8557facd3ff31dee2761b86d011`. Freeze applies to this manifest and calendar bounds. Historical editions and directory response bodies were not snapshotted. Changes require a new fixture revision and separate results.
+
+**Decision.** Use the same last completed ISO week for all three scopes: official publications from 9 through 15 November 2026, São Paulo calendar time, with the upper bound excluded at 00:00 on 16 November. Federal candidates require evidence of MG or DF workplaces. State MG and municipal BH are separate jurisdictions. The operational four-year acquisition lookback is independent of the seven-day scoring window. Unknowable, partial or blocked routes cannot produce a verified negative. No expected concurso URLs or answer labels entered the discovery inputs.
+
+**Developer and review.** Sol 6.1 Low created the manifest using public read-only requests. A correction added a neutral TCE-MG oversight directory and identified the MG gazette shell explicitly. Sol 6.1 High independently checked the final bytes, geographical IDs, bounds, blindness and every seed. Its final fetch returned 12 HTTP 200 and two HTTP 403 (PBH homepage and BH DOM); it also inspected the TCE directory and the first-party DOU service link. The direct DOU target separately failed with curl exit 92 and no HTTP response. Jornal Minas Gerais returned an application shell. These are observations about access from this run; edition coverage and historical readers still require qualification. No service was started, queried on iaia or changed.
+
+**Integrity replay.** From the repository root, use `shasum -a 256 docs/specs/dentro-rebuild/fixtures/a1-pilot-roots.json` and `python3 -m json.tool docs/specs/dentro-rebuild/fixtures/a1-pilot-roots.json` to verify the frozen bytes and JSON syntax. Structural/date checks during review returned: `PASS: 14 unique HTTPS roots with evidence; seven-day ISO week and four-year policy independently checked in local time and UTC.` The file checksum identifies the precise revision the reviewer inspected.
+
+**Handoff.** A1.1 accepted within its 45-minute cap. Next ready assignment is A1.2a, independent federal labelling for this exact week. Preserve the frozen seeds even if no positive match can be established. Report inaccessible periods separately and keep expected documents outside the discovery input.

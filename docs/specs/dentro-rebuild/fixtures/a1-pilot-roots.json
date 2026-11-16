@@ -1,0 +1,310 @@
+{
+  "manifest_version": "1.0.0",
+  "card": "A1.1",
+  "retrieval_date": "2026-11-16",
+  "status": "source_roots_and_dates_frozen_for_independent_review",
+  "purpose": "Small blind discovery pilot; no expected concurso identities, acts, documents, role answers or answer URLs are supplied.",
+  "scope": {
+    "federal": "Only federal roles with evidenced workplaces in MG or DF; issuer headquarters, national relevance and banca address do not prove workplace.",
+    "state": "Minas Gerais state institutions.",
+    "municipal": "Belo Horizonte municipal institutions, including eligible indirect employers when evidenced.",
+    "admission": "Estatutário or celetista concursos; PSS excluded at later labelling, without answer labels here.",
+    "coverage_claim": "Small non-exhaustive starting sample; neither national coverage nor complete pilot institutional coverage is claimed."
+  },
+  "publication_window": {
+    "selection_rule": "Last fully completed ISO calendar week before retrieval-date week in America/Sao_Paulo; fixed before any event/answer search. Do not widen or shift to procure positive examples.",
+    "timezone": "America/Sao_Paulo",
+    "start_inclusive": "2026-11-09T00:00:00-03:00",
+    "end_exclusive": "2026-11-16T00:00:00-03:00",
+    "utc_start_inclusive": "2026-11-09T03:00:00Z",
+    "utc_end_exclusive": "2026-11-16T03:00:00Z",
+    "rationale": "Seven completed calendar days keep independent hand labelling bounded and comparable across three geographies; common dates avoid selecting a favorable interval per issuer.",
+    "date_semantics": "Use official publication date, separately preserve effective date. Date-only editions use publisher local calendar date. Unknown or ambiguous publication date is unresolved; never silently use retrieval or effective date.",
+    "historical_mutability": "Frozen URLs and bounds are reproducible inputs; remote directories and backdated editions may evolve. Later acquisition must preserve retrieval time and downloaded evidence; this manifest is not an archived snapshot."
+  },
+  "initial_search_policy": {
+    "separate_from_blind_week": true,
+    "duration": "Four calendar years preceding the pilot upper bound.",
+    "start_inclusive": "2022-11-16T00:00:00-03:00",
+    "end_exclusive": "2026-11-16T00:00:00-03:00",
+    "utc_start_inclusive": "2022-11-16T03:00:00Z",
+    "utc_end_exclusive": "2026-11-16T03:00:00Z",
+    "purpose": "Product initial-acquisition policy, not an instruction to label four years for this small blind sample.",
+    "older_ongoing": "An in-window official act may lead backward before the four-year floor to establish an older ongoing identity or relevant linked evidence. Follow evidenced official references; do not infer closure from age or turn backward evidence into extra expected in-week events.",
+    "empty_result_scope": "An empty result can describe only the checked issuer/publisher routes and exact publication interval with completed pagination. A blocked, partial, JS-shell-only or unqualified historical route is unresolved, not a negative or proof that the geography has no concurso."
+  },
+  "roots": [
+    {
+      "id": "geo-uf",
+      "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados",
+      "kind": "geographic_directory",
+      "scope": "pilot",
+      "branch": "geography",
+      "qualification": "Decoded JSON confirms MG=31 and DF=53; DF is a federal district, not an invented municipality.",
+      "http_evidence": {
+        "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados",
+        "curl_exit": 0,
+        "http_result": "200 https://servicodados.ibge.gov.br/api/v1/localidades/estados",
+        "error": null,
+        "retrieved_at": "2026-11-16T04:54:18.754381+00:00",
+        "title": null
+      }
+    },
+    {
+      "id": "geo-mg-municipalities",
+      "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados/31/municipios",
+      "kind": "geographic_directory",
+      "scope": "pilot",
+      "branch": "geography",
+      "qualification": "Decoded JSON confirms Belo Horizonte=3106200 in MG=31; other municipalities returned are not activated by this sample.",
+      "http_evidence": {
+        "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados/31/municipios",
+        "curl_exit": 0,
+        "http_result": "200 https://servicodados.ibge.gov.br/api/v1/localidades/estados/31/municipios",
+        "error": null,
+        "retrieved_at": "2026-11-16T04:54:18.785395+00:00",
+        "title": null
+      }
+    },
+    {
+      "id": "federal-executive",
+      "url": "https://www.gov.br/pt-br/orgaos-do-governo",
+      "kind": "institution_directory",
+      "scope": "federal",
+      "branch": "executive",
+      "qualification": "Title verified as Órgãos do Governo; directory scope does not establish all indirect employers or vacancy locations. urllib connection reset; curl GET succeeded.",
+      "http_evidence": {
+        "url": "https://www.gov.br/pt-br/orgaos-do-governo",
+        "curl_exit": 0,
+        "http_result": "200 https://www.gov.br/pt-br/orgaos-do-governo",
+        "error": null,
+        "retrieved_at": "2026-11-16T04:54:18.713869+00:00",
+        "title": "Órgãos do Governo"
+      }
+    },
+    {
+      "id": "federal-legislative",
+      "url": "https://www.camara.leg.br/",
+      "kind": "institution_portal",
+      "scope": "federal",
+      "branch": "legislative",
+      "qualification": "Neutral Câmara portal only; Senate and other legislative employers are outside this starting sample.",
+      "http_evidence": {
+        "url": "https://www.camara.leg.br/",
+        "status": 200,
+        "final_url": "https://www.camara.leg.br/",
+        "title": "Portal da Câmara dos Deputados",
+        "bytes": 87633,
+        "retrieved_at": "2026-11-16T04:53:32.155869+00:00"
+      }
+    },
+    {
+      "id": "judiciary-directory",
+      "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+      "kind": "institution_directory",
+      "scope": "federal_and_mg",
+      "branch": "judiciary",
+      "qualification": "Title verified as Tribunais - Portal CNJ; directory links require jurisdiction and publisher qualification before acquisition.",
+      "http_evidence": {
+        "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+        "status": 200,
+        "final_url": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+        "title": "Tribunais - Portal CNJ",
+        "bytes": 290001,
+        "retrieved_at": "2026-11-16T04:53:32.107206+00:00"
+      }
+    },
+    {
+      "id": "mg-executive",
+      "url": "https://www.mg.gov.br/estrutura-governamental",
+      "kind": "institution_directory",
+      "scope": "mg_state",
+      "branch": "executive",
+      "qualification": "Linked by the Portal MG homepage as Órgãos do Governo; body includes secretarias, fundações, empresas and autarquias. Inclusion in this directory does not establish hiring regime.",
+      "http_evidence": {
+        "url": "https://www.mg.gov.br/estrutura-governamental",
+        "curl_exit": 0,
+        "http_result": "200 https://www.mg.gov.br/estrutura-governamental",
+        "error": null,
+        "retrieved_at": "2026-11-16T04:54:18.726670+00:00",
+        "title": "Estrutura Governamental | Portal MG -",
+        "terms": [
+          "Secretarias",
+          "Fundações",
+          "Empresas",
+          "Autarquias",
+          "Órgãos"
+        ]
+      }
+    },
+    {
+      "id": "mg-legislative",
+      "url": "https://www.almg.gov.br/",
+      "kind": "institution_portal",
+      "scope": "mg_state",
+      "branch": "legislative",
+      "qualification": "Neutral Assembleia Legislativa portal; no event page supplied.",
+      "http_evidence": {
+        "url": "https://www.almg.gov.br/",
+        "status": 200,
+        "final_url": "https://www.almg.gov.br/",
+        "title": "Portal da Assembleia Legislativa de Minas Gerais",
+        "bytes": 290217,
+        "retrieved_at": "2026-11-16T04:53:32.138423+00:00"
+      }
+    },
+    {
+      "id": "mg-judiciary",
+      "url": "https://www.tjmg.jus.br/",
+      "kind": "institution_portal",
+      "scope": "mg_state",
+      "branch": "judiciary",
+      "qualification": "Redirect to official portal-tjmg observed; neutral institution entry, not a publication archive qualification.",
+      "http_evidence": {
+        "url": "https://www.tjmg.jus.br/",
+        "status": 200,
+        "final_url": "https://www.tjmg.jus.br:443/portal-tjmg/",
+        "title": "Home | Portal TJMG",
+        "bytes": 329205,
+        "retrieved_at": "2026-11-16T04:53:34.151968+00:00"
+      }
+    },
+    {
+      "id": "bh-executive",
+      "url": "https://prefeitura.pbh.gov.br/",
+      "kind": "institution_directory_portal",
+      "scope": "bh_municipal",
+      "branch": "executive",
+      "qualification": "Public homepage GET returned 200 and its directory tabs included Secretarias, Fundações, Empresas e Autarquias; linked /estrutura-de-governo returned 403 and a subsequent homepage request also returned 403. Treat as intermittently blocked, not complete institutional coverage.",
+      "http_evidence": {
+        "method": "GET via Python urllib with Mozilla/5.0",
+        "status": 200,
+        "final_url": "https://prefeitura.pbh.gov.br/",
+        "retrieved_date": "2026-11-16",
+        "observed_directory_terms": [
+          "Secretarias",
+          "Fundações",
+          "Empresas e Autarquias"
+        ],
+        "official_directory_link": "https://prefeitura.pbh.gov.br/estrutura-de-governo",
+        "directory_link_status": 403,
+        "later_homepage_status": 403
+      }
+    },
+    {
+      "id": "bh-legislative",
+      "url": "https://www.cmbh.mg.gov.br/",
+      "kind": "institution_portal",
+      "scope": "bh_municipal",
+      "branch": "legislative",
+      "qualification": "Neutral Câmara Municipal portal; municipal judiciary is inapplicable, not missing.",
+      "http_evidence": {
+        "url": "https://www.cmbh.mg.gov.br/",
+        "status": 200,
+        "final_url": "https://www.cmbh.mg.gov.br/",
+        "title": "Portal CMBH |",
+        "bytes": 156007,
+        "retrieved_at": "2026-11-16T04:53:32.361895+00:00"
+      }
+    },
+    {
+      "id": "mg-publication",
+      "url": "https://www.jornalminasgerais.mg.gov.br/",
+      "kind": "publication_directory",
+      "scope": "mg_state",
+      "branch": "publisher",
+      "qualification": "Title verified as Jornal Minas Gerais via curl with normal TLS verification; Python TLS chain failed. Readable response is a client application shell, not edition access; edition history, institution coverage and date filters remain unqualified.",
+      "http_evidence": {
+        "url": "https://www.jornalminasgerais.mg.gov.br/",
+        "curl_exit": 0,
+        "http_result": "200 https://www.jornalminasgerais.mg.gov.br/",
+        "error": null,
+        "retrieved_at": "2026-11-16T04:54:18.797309+00:00",
+        "title": "Jornal Minas Gerais"
+      }
+    },
+    {
+      "id": "bh-publication",
+      "url": "https://dom-web.pbh.gov.br/",
+      "kind": "publication_directory",
+      "scope": "bh_municipal",
+      "branch": "publisher",
+      "qualification": "Title verified as DOM - Diário Oficial do Município; homepage links this exact host. Small HTML application shell, not verified edition contents or historical completeness.",
+      "http_evidence": {
+        "url": "https://dom-web.pbh.gov.br/",
+        "status": 200,
+        "final_url": "https://dom-web.pbh.gov.br/",
+        "title": "DOM - Diário Oficial do Município",
+        "bytes": 1299,
+        "retrieved_at": "2026-11-16T04:53:33.104097+00:00"
+      }
+    },
+    {
+      "id": "federal-publication-discovery",
+      "url": "https://www.gov.br/pt-br/servicos/acessar-o-diario-oficial-da-uniao",
+      "kind": "publication_discovery_service",
+      "scope": "federal",
+      "branch": "publisher",
+      "qualification": "First-party service title Acessar o Diário Oficial da União and outgoing link https://www.in.gov.br/ verified; service description is readable, actual edition route remains blocked.",
+      "http_evidence": {
+        "method": "curl --compressed -L --max-time 30; normal TLS verification",
+        "status": 200,
+        "final_url": "https://www.gov.br/pt-br/servicos/acessar-o-diario-oficial-da-uniao",
+        "title": "Acessar o Diário Oficial da União",
+        "retrieved_at": "2026-11-16T04:55:41.379303+00:00",
+        "official_publication_link": "https://www.in.gov.br/"
+      }
+    },
+    {
+      "id": "oversight-directory",
+      "url": "https://www.tce.mg.gov.br/Noticia/Detalhe/37",
+      "kind": "institution_directory",
+      "scope": "federal_and_mg_oversight",
+      "branch": "independent_oversight",
+      "qualification": "Official TCE-MG page, linked from its homepage under Tribunais de Contas; despite generic /Noticia/ route this is an institutional directory, not an event or concurso seed. Lists TCU, TCDF and state/municipal audit-court institutional home links. Nationwide list is discovery only: legacy HTTP links and historical institutions require current tribunal confirmation; no national completeness or publication qualification.",
+      "http_evidence": {
+        "method": "curl --compressed -L --max-time 30; normal TLS verification; page body decoded Latin-1",
+        "status": 200,
+        "final_url": "https://www.tce.mg.gov.br/Noticia/Detalhe/37",
+        "title": "Tribunais de Contas - Tribunal de Contas do Estado de Minas Gerais / TCE-MG",
+        "retrieved_at": "2026-11-16T04:57:09.427181+00:00",
+        "official_parent": "https://www.tce.mg.gov.br/",
+        "official_parent_status": 200,
+        "directory_examples": [
+          "Tribunal de Contas da União",
+          "Tribunal de Contas do Distrito Federal",
+          "Tribunal de Contas do Estado do Acre"
+        ]
+      },
+      "scope_limit": "TCU workplace must still be evidenced in MG/DF; TCDF district hiring is outside activated scope; TCE-MG is discoverable through this official parent. Municipal courts listed elsewhere do not imply a BH municipal tribunal."
+    }
+  ],
+  "unrepresented_or_unqualified": [
+    "Federal Senate; federal and state Ministério Público and defensorias are not represented by dedicated roots. Audit courts now have an official TCE-MG institutional directory lead, with current links, jurisdiction, employers and publication relationships still requiring confirmation.",
+    "No exhaustive list of universities, public companies, foundations, autarquias or other indirect employers is frozen; executive directories require reconciliation.",
+    "DF state/district and municipal scope are not activated; DF appears only as an allowed federal workplace.",
+    "Municipal judiciary is inapplicable; BH independent/indirect employer completeness remains unqualified.",
+    "No event-specific banca route, edition archive, historical publication reader, workplace evidence or download is qualified by this HTTP check.",
+    "Federal Diário Oficial route is blocked in this environment; federal publication coverage remains unresolved."
+  ],
+  "blocked_publication_candidate": {
+    "url": "https://www.in.gov.br/",
+    "scope": "federal",
+    "status": "blocked_unqualified",
+    "retrieval_date": "2026-11-16",
+    "observations": [
+      "urllib GET: HTTP 403 Forbidden",
+      "curl default HTTP/2: exit 92, status 000, PROTOCOL_ERROR",
+      "curl --http1.1: exit 52, status 000, Empty reply from server"
+    ],
+    "consequence": "Not a verified readable discovery root and not an empty publication result; qualify an official publication relationship independently before claiming federal coverage.",
+    "official_link_proof": "https://www.gov.br/pt-br/servicos/acessar-o-diario-oficial-da-uniao"
+  },
+  "verification": {
+    "method": "Read-only public HTTP GET only; inspected page titles, directory text/links and decoded geographic JSON; no edition crawl or expected-event search.",
+    "environment": "Local workstation; no application service, database, GPU service or deployment used.",
+    "limits": "HTTP 200 and official host demonstrate reachable starting material only; no source-completeness or release assertion.",
+    "alternative_considered": "A common four-year blind labelling window was rejected as too large for this small independently labelled sample; retain four years only as the separate initial-search policy."
+  },
+  "discovery_input_contract": "Blind discovery consumes only roots[].url together with scope, publication_window and initial_search_policy. HTTP evidence, qualification notes, directory examples and blocked candidate observations are audit metadata, not additional URL seeds or answer inputs. Read live directories to discover official descendants; do not extract seeded answers from this manifest."
+}
