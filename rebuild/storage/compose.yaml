@@ -1,0 +1,65 @@
+name: dentro-rebuild-b31
+x-storage: &storage
+  image: chrislusf/seaweedfs@sha256:6f6fc8c7586c6c8f97ed4f9ab4c5a19d11dd97beecf20486e02155bcef7f0fd2
+  platform: linux/arm64
+  user: "${STORAGE_UID:?}:${STORAGE_GID:?}"
+  entrypoint: [weed]
+  cpus: 0.5
+  mem_limit: 512m
+  pids_limit: 64
+  read_only: true
+  tmpfs: [/tmp:size=32m]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+services:
+  initialize:
+    <<: *storage
+    user: "0:0"
+    entrypoint: [sh, -c]
+    command: ['mkdir -p /data/bodies /metadata/master /metadata/filer; chown -R "$$TARGET_UID:$$TARGET_GID" /data /metadata']
+    environment:
+      TARGET_UID: ${STORAGE_UID}
+      TARGET_GID: ${STORAGE_GID}
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    network_mode: none
+    volumes: [bodies:/data, metadata:/metadata]
+  backend:
+    <<: *storage
+    command: [server, -ip=backend, -ip.bind=0.0.0.0, -dir=/data/bodies, -master.dir=/metadata/master, -master.volumeSizeLimitMB=64, -master.telemetry=false, -volume.max=8, -filer, -filer.disableHttp=true]
+    depends_on:
+      initialize: {condition: service_completed_successfully}
+    volumes:
+      - bodies:/data
+      - metadata:/metadata
+      - ./filer.toml:/etc/seaweedfs/filer.toml:ro
+      - ./master.toml:/etc/seaweedfs/master.toml:ro
+    networks: [control]
+  s3:
+    <<: *storage
+    command: [s3, -filer=backend:8888, -ip.bind=0.0.0.0, -config=/run/secrets/s3.json, -iam=false, -autoCreateBucket=false, -port.iceberg=0, -port.lance=0]
+    depends_on: [backend]
+    volumes:
+      - ${STORAGE_SECRETS:?}/s3.json:/run/secrets/s3.json:ro
+    networks: [control, clients]
+  client:
+    image: sha256:4c0a730a069f4df9bbc09721a06a547dda8622788125c461687d3e45f0135be7
+    pull_policy: never
+    profiles: [tools]
+    user: "${STORAGE_UID}:${STORAGE_GID}"
+    entrypoint: [python, /work/verify.py]
+    cpus: 0.25
+    mem_limit: 128m
+    pids_limit: 32
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - .:/work:ro
+      - ${STORAGE_SECRETS}/clients:/run/identities:ro
+    networks: [clients]
+networks:
+  control: {internal: true}
+  clients: {internal: true}
+volumes:
+  bodies:
+  metadata:
