@@ -1,0 +1,9 @@
+{
+  "url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=31%2F07%2F2025&jornal=530&pagina=212",
+  "final": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=31%2F07%2F2025&jornal=530&pagina=212",
+  "status": 200,
+  "content_type": "application/pdf",
+  "bytes": 196335,
+  "sha256": "120aba06f79735b4faf114d0122041aeb86f8ead7755a064d53b65e943a7f0f3",
+  "retrieved": "2026-11-16T20:26:00.635205+00:00"
+}

@@ -1,0 +1,20 @@
+{
+  "url": "https://portal.trf1.jus.br/dspace/handle/123/396355",
+  "final": "https://portal.trf1.jus.br/dspace/handle/123/396355",
+  "status": 200,
+  "headers": {
+    "Date": "Mon, 16 Nov 2026 20:20:46 GMT",
+    "Content-Type": "text/html;charset=UTF-8",
+    "Transfer-Encoding": "chunked",
+    "Connection": "close",
+    "Set-Cookie": "Qr1B4j3mrGeQRUEGtUfr4SbKHrcm07lvQ+nlmKS3iCC2Yyj9VLWKv2u4swo_=v12tE+Ja+jHcL; Expires=Thu, 13-Nov-2036 20:20:46 GMT; Path=/",
+    "Last-Modified": "Fri, 17 Apr 2026 04:51:37 GMT",
+    "Content-Language": "pt-BR",
+    "cf-cache-status": "DYNAMIC",
+    "Server-Timing": "cfEdge;dur=3,cfOrigin;dur=78",
+    "Server": "cloudflare",
+    "CF-RAY": "a5b932bece4df199-GRU"
+  },
+  "sha256": "794b21719ca39ede9d0c2c4499bb2595dfa931e3f8d161bd6bb198e90960040e",
+  "retrieved": "2026-11-16T20:20:46.694232+00:00"
+}

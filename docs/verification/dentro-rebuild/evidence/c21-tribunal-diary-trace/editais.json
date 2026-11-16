@@ -1,0 +1,19 @@
+{
+  "url": "https://portal.trf6.jus.br/institucional/publicacoes/editais/",
+  "final": "https://portal.trf6.jus.br/institucional/publicacoes/editais/",
+  "status": 200,
+  "headers": {
+    "Server": "nginx",
+    "Date": "Mon, 16 Nov 2026 20:20:11 GMT",
+    "Content-Type": "text/html; charset=UTF-8",
+    "Transfer-Encoding": "chunked",
+    "Connection": "close",
+    "Permissions-Policy": "private-state-token-redemption=(self \"https://www.google.com\" \"https://www.gstatic.com\" \"https://recaptcha.net\" \"https://challenges.cloudflare.com\" \"https://hcaptcha.com\"), private-state-token-issuance=(self \"https://www.google.com\" \"https://www.gstatic.com\" \"https://recaptcha.net\" \"https://challenges.cloudflare.com\" \"https://hcaptcha.com\")",
+    "Link": "<https://portal.trf6.jus.br/?p=51203>; rel=shortlink",
+    "Strict-Transport-Security": "max-age=31536000",
+    "X-XSS-Protection": "1; mode=block",
+    "X-Content-Type-Options": "nosniff"
+  },
+  "sha256": "585d1cc400adf00e4bec731fa998c23e7cefda73d81c770a019ce097ab2e18b4",
+  "retrieved": "2026-11-16T20:20:11.468282+00:00"
+}

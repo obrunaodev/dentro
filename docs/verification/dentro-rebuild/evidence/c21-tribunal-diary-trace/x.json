@@ -1,0 +1,21 @@
+{
+  "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+  "final": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+  "status": 200,
+  "headers": {
+    "Content-Type": "text/html; charset=UTF-8",
+    "Transfer-Encoding": "chunked",
+    "Connection": "close",
+    "Date": "Mon, 16 Nov 2026 20:24:58 GMT",
+    "Last-Modified": "Mon, 16 Nov 2026 20:23:46 GMT",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Set-Cookie": "AWSALBCORS=xn9Rgzd/si5FHmSogm6iO7OrE9akit9h8CYN2G8XVT4/MZeFngkImYuQMcJylgnwa7SeO56jOGXPTIYIxpN7IFzARBJdTBWpxofjTGW/7VOJDU4ikQgXWZPfqhbn; Expires=Mon, 23 Nov 2026 20:24:58 GMT; Path=/; SameSite=None; Secure",
+    "Vary": "Accept-Encoding",
+    "X-Cache": "Miss from cloudfront",
+    "Via": "1.1 b9a702fc49da97320feb4e6766f54828.cloudfront.net (CloudFront)",
+    "X-Amz-Cf-Pop": "GRU1-P7",
+    "X-Amz-Cf-Id": "NrH4ScC39sm4yIYclJmop_HyoI8YVG7YSrS_XBbGklJp-d_U5ZEiGQ=="
+  },
+  "sha256": "2cbcf64cc3e6e59d47a94fa986329be58194e5c401c250ffd50cbf8c4a43c788",
+  "retrieved": "2026-11-16T20:24:58.746024+00:00"
+}

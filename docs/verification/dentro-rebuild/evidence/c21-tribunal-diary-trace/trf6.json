@@ -1,0 +1,21 @@
+{
+  "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-regional-federal-da-6a-regiao-trf6/",
+  "final": "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-regional-federal-da-6a-regiao-trf6/",
+  "status": 200,
+  "headers": {
+    "Content-Type": "text/html; charset=UTF-8",
+    "Transfer-Encoding": "chunked",
+    "Connection": "close",
+    "Date": "Mon, 16 Nov 2026 20:19:46 GMT",
+    "Last-Modified": "Mon, 16 Nov 2026 17:46:33 GMT",
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+    "Set-Cookie": "AWSALBCORS=tVVs2UXO0UMs0GjvSiv3/tNHq2d8lx6vENv72nvK7Mjs9imyZbaeh7N3lUCQl+8MjSKkt0GbCrxWBx++1vaWTRB8rwxPnJ93LrzXBdtLNdiHGmV/uxSY5pkNjLxB; Expires=Mon, 23 Nov 2026 20:19:46 GMT; Path=/; SameSite=None; Secure",
+    "Vary": "Accept-Encoding",
+    "X-Cache": "Miss from cloudfront",
+    "Via": "1.1 2d5b477941a8a0241997b0e5c2de592c.cloudfront.net (CloudFront)",
+    "X-Amz-Cf-Pop": "GRU1-P7",
+    "X-Amz-Cf-Id": "eAXTG45NUE_YPlCpq6xmSaoQONIeix_ab2le3hmXcndcU_0-3DWYYA=="
+  },
+  "sha256": "0eeda53dbb92c75d7fb11e59d7d69cc7b46954ca85bb8594879a03619f6442b1",
+  "retrieved": "2026-11-16T20:19:46.833192+00:00"
+}

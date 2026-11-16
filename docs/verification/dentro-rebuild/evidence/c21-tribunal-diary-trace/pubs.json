@@ -1,0 +1,19 @@
+{
+  "url": "https://portal.trf6.jus.br/publicacoes/",
+  "final": "https://portal.trf6.jus.br/institucional/publicacoes/",
+  "status": 200,
+  "headers": {
+    "Server": "nginx",
+    "Date": "Mon, 16 Nov 2026 20:20:02 GMT",
+    "Content-Type": "text/html; charset=UTF-8",
+    "Transfer-Encoding": "chunked",
+    "Connection": "close",
+    "Permissions-Policy": "private-state-token-redemption=(self \"https://www.google.com\" \"https://www.gstatic.com\" \"https://recaptcha.net\" \"https://challenges.cloudflare.com\" \"https://hcaptcha.com\"), private-state-token-issuance=(self \"https://www.google.com\" \"https://www.gstatic.com\" \"https://recaptcha.net\" \"https://challenges.cloudflare.com\" \"https://hcaptcha.com\")",
+    "Link": "<https://portal.trf6.jus.br/?p=51190>; rel=shortlink",
+    "Strict-Transport-Security": "max-age=31536000",
+    "X-XSS-Protection": "1; mode=block",
+    "X-Content-Type-Options": "nosniff"
+  },
+  "sha256": "59a2c599e7af2ba774982a43f66a01410404ad840ad8eb0fa19cf2a68ca1142d",
+  "retrieved": "2026-11-16T20:20:02.843151+00:00"
+}

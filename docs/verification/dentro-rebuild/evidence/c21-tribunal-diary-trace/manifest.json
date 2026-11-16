@@ -1,0 +1,90 @@
+{
+  "captured_at": "2026-11-16T20:24:00Z",
+  "files": [
+    {
+      "file": "atos.json",
+      "bytes": 1119,
+      "sha256": "14e718728b85b25fe4d0168866c6b3bb8aa072c102c4058c47987e82bc199386"
+    },
+    {
+      "file": "cnj-directory.html",
+      "bytes": 290001,
+      "sha256": "2cbcf64cc3e6e59d47a94fa986329be58194e5c401c250ffd50cbf8c4a43c788"
+    },
+    {
+      "file": "cnj-trf6-profile.html",
+      "bytes": 301303,
+      "sha256": "0eeda53dbb92c75d7fb11e59d7d69cc7b46954ca85bb8594879a03619f6442b1"
+    },
+    {
+      "file": "dou-2025-07-31-section-3-page-212.pdf",
+      "bytes": 196335,
+      "sha256": "120aba06f79735b4faf114d0122041aeb86f8ead7755a064d53b65e943a7f0f3"
+    },
+    {
+      "file": "dou-page-212-extracted.txt",
+      "bytes": 10821,
+      "sha256": "ae08401a15fa9a2e837672b9935e9d7d718704ad60ae8814047fba9f3e31e6e7"
+    },
+    {
+      "file": "dou-page-212.json",
+      "bytes": 478,
+      "sha256": "1ef3f5e4252ea26f62e88992553c8313960d0ceb2eccd2fa6c6e45108da4271a"
+    },
+    {
+      "file": "editais.json",
+      "bytes": 1093,
+      "sha256": "e73c7d0b97b1fdc663cf0f3ad9fb0a450754ab92395e21b631f9c8631e127f0b"
+    },
+    {
+      "file": "pubs.json",
+      "bytes": 1063,
+      "sha256": "5966a4203bafd265674b9c257299ba324dbe09f2c57737c7a8f57c252bbd4e6e"
+    },
+    {
+      "file": "trf6-administrative-acts.html",
+      "bytes": 53822,
+      "sha256": "ec2b0a9cf50c92700fa2d2c08614b88e34e225721f86aa1419e98f7e91be2964"
+    },
+    {
+      "file": "trf6-editais.html",
+      "bytes": 204506,
+      "sha256": "585d1cc400adf00e4bec731fa998c23e7cefda73d81c770a019ce097ab2e18b4"
+    },
+    {
+      "file": "trf6-edital-14-dspace.html",
+      "bytes": 14294,
+      "sha256": "794b21719ca39ede9d0c2c4499bb2595dfa931e3f8d161bd6bb198e90960040e"
+    },
+    {
+      "file": "trf6-home.html",
+      "bytes": 106629,
+      "sha256": "9107fa20e2e36cf6275aad6087a73f0785aee9a7f1a81aaf1187e886cc51dc2b"
+    },
+    {
+      "file": "trf6-publications.html",
+      "bytes": 54497,
+      "sha256": "59a2c599e7af2ba774982a43f66a01410404ad840ad8eb0fa19cf2a68ca1142d"
+    },
+    {
+      "file": "trf6.json",
+      "bytes": 1153,
+      "sha256": "3e9d2ea3b70667f5a22d86841980cdc603d899621d3279afafc15053b353735b"
+    },
+    {
+      "file": "trf6home.json",
+      "bytes": 1017,
+      "sha256": "5185d51f597c9920177f94887cba96a3e9a851ac8186de3ca84286380dbee0f5"
+    },
+    {
+      "file": "trfhomologa.json",
+      "bytes": 837,
+      "sha256": "801ed15bb7cbe16bb48355357130574ea15f48b57647bd027ef583a9296bcdce"
+    },
+    {
+      "file": "x.json",
+      "bytes": 1065,
+      "sha256": "2c065e4c287bea7925d6776b3a4571358b7e518d6335e4c7260e65d089ee1aad"
+    }
+  ]
+}
