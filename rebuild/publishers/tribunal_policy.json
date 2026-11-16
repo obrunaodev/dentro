@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "institution": {
+    "institution_id": "institution:2fd06473c298fc49ec83e2c51c3a6cd8bad2853352a0598e863792bc6dd0f136",
+    "name": "Tribunal Regional Federal da 6ª Região (TRF6)",
+    "directory_scope_key": "cnj-federal-regional-courts",
+    "directory_provider": "cnj-directory",
+    "directory_policy_digest": "39817b67d84693e07104eefe02be24789c71662b238f10584d74907148ab08a9",
+    "directory_native_id": "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-regional-federal-da-6a-regiao-trf6/"
+  },
+  "relationship": {
+    "publisher_key": "diario-oficial-da-uniao",
+    "publisher_name": "Diário Oficial da União",
+    "publisher_url": "https://pesquisa.in.gov.br/",
+    "act_scope": "TRF6 administrative acts evidenced in the DOU; no judicial DJEN scope",
+    "effective_from": "2025-07-31",
+    "effective_until": "2025-07-31",
+    "authority_evidence": {
+      "source_urls": [
+        "https://portal.trf6.jus.br/institucional/publicacoes/editais/",
+        "https://portal.trf1.jus.br/dspace/handle/123/396355",
+        "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=31%2F07%2F2025&jornal=530&pagina=212"
+      ],
+      "basis": "One linked TRF6 administrative edital record cites DOU section 3 page 212; the exact DOU page contains the act. This establishes the observed relationship on that publication date only."
+    }
+  },
+  "reader": {
+    "issuing_authority": "Tribunal Regional Federal da 6ª Região",
+    "act_identifier": "EDITAL Nº 14 TRF DA 6ª REGIÃO",
+    "act_date": "2025-07-30",
+    "publication_date": "2025-07-31",
+    "gazette_name": "Diário Oficial da União",
+    "section": "3",
+    "page": 212,
+    "page_digest": "120aba06f79735b4faf114d0122041aeb86f8ead7755a064d53b65e943a7f0f3",
+    "source_locator": {"page_query_key": "pagina", "date_query_key": "data"},
+    "section_assertion": "Seção 3",
+    "publication_assertion": "Nº 143, quinta-feira, 31 de julho de 2025",
+    "required_text": [
+      "EDITAL Nº 14 TRF DA 6ª REGIÃO, DE 30 DE JULHO DE 2025",
+      "O PRESIDENTE DO TRIBUNAL REGIONAL FEDERAL DA 6ª REGIÃO torna público"
+    ],
+    "source_url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=31%2F07%2F2025&jornal=530&pagina=212"
+  }
+}

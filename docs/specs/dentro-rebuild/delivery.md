@@ -8,6 +8,8 @@
 
 **C1.3:** [Directory reconciliation](../../verification/dentro-rebuild/c13-directory-reconciliation.md) is accepted on the isolated iaia PostgreSQL candidate. Astra Ultra implemented the card and a separate Astra Ultra reviewer independently matched all 153 listed entries across four official source sections. The operator CLI displays missing types, ambiguous classifications and unassessed or inapplicable families per directory. Fresh repeat imports created zero new membership revisions. A failed check keeps the last evidence available with its historical status. C1 is complete for this bounded pilot. Publisher relationships, acquisition readers and wider coverage remain C2–C4 work.
 
+**C2.1 implementation:** [TRF6-to-DOU data and database integration](../../verification/dentro-rebuild/c21-database-integration.md) records one reviewed administrative publisher relationship and one exact DOU issue/page qualification. The implementation and rollback-only checks are single-worker work; independent Astra review and acceptance are deferred. No date-range reader coverage, broad directory completeness, live service, API or browser interface is claimed.
+
 ## Decision and delivery roles
 
 | Role | Mandate |
