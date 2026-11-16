@@ -1,0 +1,1092 @@
+{
+  "answer_key_version": "0.1.0",
+  "card": "A1.2b",
+  "status": "bounded_partial_answer_key_for_independent_review",
+  "retrieved_at": "2026-11-16T05:14:34.327087+00:00",
+  "discovery_inputs_modified": false,
+  "manifest": {
+    "path": "docs/specs/dentro-rebuild/fixtures/a1-pilot-roots.json",
+    "sha256": "cbae41bc480576bd55cd34b8766596bb7d6bc8557facd3ff31dee2761b86d011"
+  },
+  "publication_window": {
+    "timezone": "America/Sao_Paulo",
+    "start_inclusive": "2026-11-09T00:00:00-03:00",
+    "end_exclusive": "2026-11-16T00:00:00-03:00"
+  },
+  "scope": "Minas Gerais state institutions and state indirect employers; statutory or CLT concursos. Federal and municipal issuers are outside this file. PSS excluded under frozen pilot admission rule, even where CLT employment is stated.",
+  "authenticity": "Live official evidence only; no simulated acts or dates. No candidate names, registration numbers, classifications or individual health information transcribed.",
+  "counting_rule": "A publication key denotes one act. Accessibility-reader links, listing/PDF origins and official republication mirrors do not add acts. A preliminary registration or reservation result is not final contest homologation.",
+  "coverage_claim": "Targeted, non-random answer-key research. Complete visible Emater publication list and complete Edital 16 subgroup of Unimontes recent-editais page; MGS exclusion slice covers only its official-publications tab. The eight other in-week Unimontes amendments are additional presence-only expectations. No statewide recall estimate, whole gazette enumeration or complete institutional coverage.",
+  "bounded_listings": [
+    {
+      "id": "emater-01-2026-documents",
+      "url": "https://fundep.selecao.net.br/informacoes/71",
+      "selection": "Named contest slice fixed after official state news and search lead; all16 public document links enumerated, ignoring16 accessibility-reader alternatives. No visible pagination.",
+      "locator": "Publicações, first reservation-list row through opening edital; Vagas table is separate.",
+      "entries": [
+        {
+          "index": 1,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/00669dd0-9b38-42e2-9d7d-83135884a8b2.pdf",
+          "title": "LISTA PRELIMINAR DOS PEDIDOS DE RESERVA DE VAGA - Negros (Pretos e Pardos) e Pessoas com Deficiência - 10.11.2026 10/11/2026",
+          "publication_date": "2026-11-10",
+          "in_window": true
+        },
+        {
+          "index": 2,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/441ad62b-92cb-4b28-97e9-8ec3eb7823d5.pdf",
+          "title": "LISTA PRELIMINAR DOS PEDIDOS DE CONDIÇÃO ESPECIAL PARA REALIZAÇÃO DAS PROVAS - 10.11.2026 10/11/2026",
+          "publication_date": "2026-11-10",
+          "in_window": true
+        },
+        {
+          "index": 3,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/ceeecbe5-0452-479f-ab19-a98fd1f46ded.pdf",
+          "title": "LISTA PRELIMINAR DAS INSCRIÇÕES DEFERIDAS - 10.11.2026 10/11/2026",
+          "publication_date": "2026-11-10",
+          "in_window": true
+        },
+        {
+          "index": 4,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/1707516e-ea27-4cea-8cd8-13bb4ce1e481.pdf",
+          "title": "COMUNICADO - ALTERAÇÃO NO CRONOGRAMA 06/11/2026",
+          "publication_date": "2026-11-06",
+          "in_window": false
+        },
+        {
+          "index": 5,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/033db791-d978-4697-a342-d7e63303da00.pdf",
+          "title": "DECISÃO DOS RECURSOS CONTRA O INDEFERIMENTO DO PEDIDO DE ISENÇÃO DA TAXA DE INSCRIÇÃO - DIVULGADO EM 26/10/2026 26/10/2026",
+          "publication_date": "2026-10-26",
+          "in_window": false
+        },
+        {
+          "index": 6,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/0c0e9412-904e-4be8-b7f0-6211b3327968.pdf",
+          "title": "RESULTADO PRELIMINAR DOS PEDIDOS DE ISENÇÃO DA TAXA DE INSCRIÇÃO - divulgado em 13/10/2026 13/10/2026",
+          "publication_date": "2026-10-13",
+          "in_window": false
+        },
+        {
+          "index": 7,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/926ff5bb-951b-4145-be85-731498c4ab32.pdf",
+          "title": "RETIFICAÇÃO II EDITAL - 10/09/2026 10/09/2026",
+          "publication_date": "2026-09-10",
+          "in_window": false
+        },
+        {
+          "index": 8,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/88b3a8b1-678f-47df-9b07-982d98bcd36d.pdf",
+          "title": "RETIFICAÇÃO I EDITAL - 25/08/2026 25/08/2026",
+          "publication_date": "2026-08-25",
+          "in_window": false
+        },
+        {
+          "index": 9,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/5552a0a7-51fc-4dc8-8b7d-e7bd29ca1d37.pdf",
+          "title": "ANEXO VI - Conteúdo Programático e Referências 17/08/2026",
+          "publication_date": "2026-08-17",
+          "in_window": false
+        },
+        {
+          "index": 10,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/a310e0b5-5c17-4aed-8b3c-f42c29a0c7b5.pdf",
+          "title": "ANEXO VII - Cronograma previsto - DIVULGADO EM 29/07/2026 (Trata-se de cronograma previsto e, portanto, as datas podem ser antecipadas ou postergadas, conforme necessidade da EMATER-MG) 29/07/2026",
+          "publication_date": "2026-07-29",
+          "in_window": false
+        },
+        {
+          "index": 11,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/99dcad07-c68c-4bd1-a0c7-d592685b8c2f.pdf",
+          "title": "ANEXO V - Modelo de laudo médico PCD - DIVULGADO EM 29/07/2026 29/07/2026",
+          "publication_date": "2026-07-29",
+          "in_window": false
+        },
+        {
+          "index": 12,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/ea6388dd-0776-4f1d-b319-6f826c1d3e75.pdf",
+          "title": "ANEXO IV - Modelo de declaração para pedido de isenção da taxa de inscrição - DIVULGADO EM 29/07/2026 29/07/2026",
+          "publication_date": "2026-07-29",
+          "in_window": false
+        },
+        {
+          "index": 13,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/b92f002f-72cf-4a1f-9b9f-82c8d95999e4.pdf",
+          "title": "ANEXO III - Quadro de provas - DIVULGADO EM 29/07/2026 29/07/2026",
+          "publication_date": "2026-07-29",
+          "in_window": false
+        },
+        {
+          "index": 14,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/14de0a6a-f200-4560-9c6a-cf708edbc823.pdf",
+          "title": "ANEXO II - Empregos públicos e locais das vagas - DIVULGADO EM 29/07/2026 29/07/2026",
+          "publication_date": "2026-07-29",
+          "in_window": false
+        },
+        {
+          "index": 15,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/fdf51203-43e5-44dc-9a88-658480df48fb.pdf",
+          "title": "ANEXO I - Atribuições sumárias dos empregos públicos - DIVULGADO EM 29/07/2026 29/07/2026",
+          "publication_date": "2026-07-29",
+          "in_window": false
+        },
+        {
+          "index": 16,
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/7f2b78b6-e84c-406f-bbee-2d4962e9c979.pdf",
+          "title": "Edital nº 01/2026 - EMATER 2026 - DIVULGADO EM 29/07/2026 29/07/2026",
+          "publication_date": "2026-07-29",
+          "in_window": false
+        }
+      ],
+      "expected_publication_keys": [
+        "emater-01-2026-reserva-preliminar",
+        "emater-01-2026-condicao-especial-preliminar",
+        "emater-01-2026-inscricoes-preliminar"
+      ],
+      "limit": "Visible current list, not all gazette or company acts; remote index can change."
+    },
+    {
+      "id": "unimontes-16-2026-recent-subgroup",
+      "url": "https://concurso.unimontes.br/editais-recentes/",
+      "selection": "Only Edital16 subgroup, five consecutive documents (4th retification through opening); other edital groups not in denominator. Selected after official-list lead.",
+      "locator": "Between Departamento de Comunicação e Letras/Edital17 and Departamento de Biologia Geral/Edital15.",
+      "entries": [
+        {
+          "index": 1,
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-16-2026-%E2%80%93-4a-RETIFICACAO.pdf",
+          "title": "4ª Retificação – Edital 16 – Publicada em 13 de novembro de 2026",
+          "publication_date": "2026-11-13",
+          "in_window": true
+        },
+        {
+          "index": 2,
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-16-2026-%E2%80%93-3a-RETIFICACAO.pdf",
+          "title": "3ª Retificação – Edital 16 – Publicada em 06 de novembro de 2026",
+          "publication_date": "2026-11-06",
+          "in_window": false
+        },
+        {
+          "index": 3,
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/10/2o-Retificacao-Edital-16.pdf",
+          "title": "2ª Retificação – Edital 16 – Publicada em 14 de outubro de 2026",
+          "publication_date": "2026-10-14",
+          "in_window": false
+        },
+        {
+          "index": 4,
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/09/Edital-16-Educacao_1a-retificacao.pdf",
+          "title": "1ª Retificação – Edital 16 – Publicada em 03 de setembro de 2026",
+          "publication_date": "2026-09-03",
+          "in_window": false
+        },
+        {
+          "index": 5,
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-16-Educacao.pdf",
+          "title": "Edital 16 – Departamento de Educação – Publicado em 3 de julho de 2026",
+          "publication_date": "2026-07-03",
+          "in_window": false
+        }
+      ],
+      "expected_publication_keys": [
+        "unimontes-16-2026-ret4"
+      ],
+      "limit": "Full subgroup, not complete Unimontes contest detail page or complete recent-edital page. Eight other in-week retification links observed on page remain unscored without complete dossiers."
+    },
+    {
+      "id": "mgs-05-2026-official-tab",
+      "url": "https://ibfc.selecao.net.br/informacoes/498/",
+      "selection": "Both rows in Editais e Publicações Oficiais; other results, candidate and appeal tabs outside this bounded slice.",
+      "entries": [
+        {
+          "index": 1,
+          "url": "https://servidor-arquivos.ibfc.org.br/arquivos-publicos/retificacao-01-mgs-05-2026.pdf",
+          "title": "Edital de Prorrogação das Inscrições",
+          "publication_date": "2026-11-09",
+          "in_window": true
+        },
+        {
+          "index": 2,
+          "url": "https://servidor-arquivos.ibfc.org.br/arquivos-publicos/edital-mgs-05.2026-16.10-vs4.pdf",
+          "title": "Edital de Abertura nº05/2026",
+          "publication_date": "2026-10-16",
+          "in_window": false
+        }
+      ],
+      "expected_publication_keys": [],
+      "excluded_in_window_keys": [
+        "mgs-05-2026-prorrogacao"
+      ],
+      "limit": "Excluded PSS case; no scored positive contest."
+    }
+  ],
+  "expected_contests": [
+    {
+      "id": "mg-emater-01-2026",
+      "issuer": "Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais (Emater-MG)",
+      "employer": "Emater-MG",
+      "jurisdiction": "mg_state",
+      "opening": "01/2026 de29Jul2026",
+      "admission": "celetista",
+      "admission_evidence": {
+        "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/7f2b78b6-e84c-406f-bbee-2d4962e9c979.pdf",
+        "locator": "PDF p1 preamble and1.1; p4 item2.2: public employment under CLT; Fundep executes through final homologation."
+      },
+      "publication_relationship": {
+        "issuer_url": "https://www.mg.gov.br/agricultura/noticias/emater-mg-esta-com-inscricoes-abertas-para-concurso-com-120-vagas",
+        "locator": "07Oct2026 institutional news links Fundep Concursos; opening1.1 and1.10 confirm Fundep and institutional publication channels.",
+        "listing_url": "https://fundep.selecao.net.br/informacoes/71"
+      },
+      "roles": [
+        {
+          "code": "301",
+          "title": "Assistente Administrativo II",
+          "specialty": null,
+          "workplaces": [
+            {
+              "city": "Almenara",
+              "uf": "MG"
+            }
+          ],
+          "vacancies": 1,
+          "evidence": {
+            "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/14de0a6a-f200-4560-9c6a-cf708edbc823.pdf",
+            "locator": "PDF p1 rows301–302; opening QuadroII p2, unchanged location under RetificaçãoII p5."
+          },
+          "career_groups_confirmed": [],
+          "career_groups_provisional": [
+            "Administrativa"
+          ],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "code": "302",
+          "title": "Assistente Administrativo II",
+          "specialty": null,
+          "workplaces": [
+            {
+              "city": "Belo Horizonte",
+              "uf": "MG"
+            }
+          ],
+          "vacancies": 1,
+          "evidence": {
+            "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/14de0a6a-f200-4560-9c6a-cf708edbc823.pdf",
+            "locator": "PDF p1 row302 belongs to preceding Assistente AdministrativoII merged title; opening QuadroII p2 and RetificaçãoII p5 same table confirm."
+          },
+          "career_groups_confirmed": [],
+          "career_groups_provisional": [
+            "Administrativa"
+          ],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "code": "401",
+          "title": "Extensionista Agropecuário I",
+          "specialty": null,
+          "workplaces": [
+            {
+              "city": null,
+              "uf": "MG",
+              "location_precision": "any municipality; assigned at convocacao"
+            }
+          ],
+          "vacancies": 86,
+          "evidence": {
+            "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/14de0a6a-f200-4560-9c6a-cf708edbc823.pdf",
+            "locator": "PDF p1 row401: any MG city defined upon summons; opening2.5–2.6 distinguish fixed/undetermined locality."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        }
+      ],
+      "same_role_geography_control": "301/302 share title but distinct codes/localities; company/Fundep BH address and exam-city column are not vacancy evidence for301 or401. BH workplace here is state employment, not municipal jurisdiction.",
+      "lifecycle_at_window_end": "ativo_em_andamento_inscricoes_encerradas_resultados_preliminares",
+      "active_catalog_expected": true,
+      "lifecycle_evidence": {
+        "url": "https://fundep.selecao.net.br/informacoes/71",
+        "locator": "Situação Em andamento; three10Nov preliminary lists;06Nov schedule notice sets11–13Nov appeals. No sampled final homologation."
+      },
+      "expected_publication_keys": [
+        "emater-01-2026-reserva-preliminar",
+        "emater-01-2026-condicao-especial-preliminar",
+        "emater-01-2026-inscricoes-preliminar"
+      ],
+      "role_scope": "Three sampled codes only; remaining codes unscored. No whole-role/career completeness."
+    },
+    {
+      "id": "mg-unimontes-16-2026",
+      "issuer": "Universidade Estadual de Montes Claros (Unimontes)",
+      "employer": "Unimontes",
+      "jurisdiction": "mg_state",
+      "opening": "16/2026 Departamento de Educação",
+      "admission": "estatutario",
+      "admission_evidence": {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-16-Educacao.pdf",
+        "locator": "PDF p4 item2.4 explicitly Regime Jurídico Estatutário do Estado de Minas Gerais; p1 item1.2 designates official contest domain."
+      },
+      "roles": [
+        {
+          "code": "01",
+          "title": "Professor de Educação Superior",
+          "specialty": "Ciências Humanas / Educação; nívelIV Mestre",
+          "workplaces": [
+            {
+              "city": "Janaúba",
+              "uf": "MG"
+            }
+          ],
+          "vacancies": 3,
+          "evidence": {
+            "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-16-2026-%E2%80%93-3a-RETIFICACAO.pdf",
+            "locator": "PDF p3 AnexoA, code01, Local de atuação Janaúba/MG; same row gives degree,40h and3 total."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "code": "03",
+          "title": "Professor de Educação Superior",
+          "specialty": "Ciências Humanas / Educação; nívelIV Mestre",
+          "workplaces": [
+            {
+              "city": "Januária",
+              "uf": "MG"
+            }
+          ],
+          "vacancies": 2,
+          "evidence": {
+            "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-16-2026-%E2%80%93-3a-RETIFICACAO.pdf",
+            "locator": "PDF p3 AnexoA, code03, Local de atuação Januária/MG; same row40h and2 total."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        }
+      ],
+      "same_role_geography_control": "Codes01/03 have same professor career and master-level profile but distinct workplaces. Montes Claros is institution/signature/exam location, not these vacancy locations.",
+      "lifecycle_at_window_end": "ativo_pre_inscricao_impugnacao_programada_16nov",
+      "active_catalog_expected": true,
+      "lifecycle_evidence": {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-16-2026-%E2%80%93-3a-RETIFICACAO.pdf",
+        "locator": "Ret3p1 registration04Jan–05Mar2027, knowledge test25Apr2027; ret4 schedules impugnation16Nov08h–23Nov23h59, after interval ends16Nov00h. No final homologation."
+      },
+      "expected_publication_keys": [
+        "unimontes-16-2026-ret4"
+      ],
+      "role_scope": "Two sampled codes from eight; reservations definitively distributed in ret3 are not homologation of final contest result.",
+      "as_of_limit": "At-window label uses official currently displayed06Nov revised ret3 plus13Nov ret4; exact earlier ret3 bytes not frozen.13Nov ret4 independently establishes active impugnation process."
+    },
+    {
+      "id": "mg-sejusp-01-2025",
+      "issuer": "Secretaria de Estado de Justiça e Segurança Pública (SEJUSP)",
+      "employer": "Estado de Minas Gerais / SEJUSP",
+      "jurisdiction": "mg_state",
+      "opening": "SEJUSP01/2025",
+      "admission": "estatutario",
+      "admission_evidence": {
+        "url": "https://www.mg.gov.br/system/files/media/planejamento/documento_detalhado/2026/gestao-de-pessoas/concursos-publicos/sejusp-01-2025-retificado.pdf",
+        "locator": "PDF p1 item1.2 explicitly regime estatutário and MG state server quadro;1.1 appoints Instituto AOCP."
+      },
+      "roles": [
+        {
+          "code": "401",
+          "title": "Policial Penal",
+          "specialty": "feminino",
+          "workplaces": [
+            {
+              "city": null,
+              "uf": "MG",
+              "location_precision": "prison unit determined upon posse"
+            }
+          ],
+          "evidence": {
+            "url": "https://www.mg.gov.br/system/files/media/planejamento/documento_detalhado/2026/gestao-de-pessoas/concursos-publicos/sejusp-01-2025-retificado.pdf",
+            "locator": "PDF p2 table2.1 code401;2.3 local assignment upon posse;22.1.1 any MG prison unit. No city inferred from test cities or banca."
+          },
+          "career_groups_confirmed": [],
+          "career_groups_provisional": [
+            "Policial"
+          ],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "code": "402",
+          "title": "Policial Penal",
+          "specialty": "masculino",
+          "workplaces": [
+            {
+              "city": null,
+              "uf": "MG",
+              "location_precision": "prison unit determined upon posse"
+            }
+          ],
+          "evidence": {
+            "url": "https://www.mg.gov.br/system/files/media/planejamento/documento_detalhado/2026/gestao-de-pessoas/concursos-publicos/sejusp-01-2025-retificado.pdf",
+            "locator": "PDF p2 table2.1 code402;2.3 and22.1.1 as for401."
+          },
+          "career_groups_confirmed": [],
+          "career_groups_provisional": [
+            "Policial"
+          ],
+          "career_scoring_status": "unscored_until_A1.3"
+        }
+      ],
+      "lifecycle_at_window_end": "ativo_formacao_cutoff_alterado",
+      "active_catalog_expected": true,
+      "lifecycle_evidence": {
+        "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+        "locator": "Diário Executivo13Nov2026 printed p54, Nona Retificação art1; changes cutoff for convocação to CFTP, not final contest homologation."
+      },
+      "expected_publication_keys": [
+        "sejusp-01-2025-ret9"
+      ],
+      "role_scope": "401/402 geography only at UF level; original vacancy quantities not relabelled from training cutoff. AOCP Maringá/PR address is organizer address."
+    }
+  ],
+  "expected_publications": [
+    {
+      "key": "emater-01-2026-reserva-preliminar",
+      "contest_id": "mg-emater-01-2026",
+      "publication_date": "2026-11-10",
+      "act_date": null,
+      "kind": "reservation_requests_preliminary",
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/00669dd0-9b38-42e2-9d7d-83135884a8b2.pdf",
+      "origin_listing": "https://fundep.selecao.net.br/informacoes/71",
+      "locator": "Publicações row1, dated10/11/2026.",
+      "evidence_scope": "Listed existence, identity, type and date only; no individual candidate outcomes scored.",
+      "lifecycle_effect": "Preliminary phase result; does not close contest.",
+      "effective_date": null,
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331306",
+          "locator": "Diário Executivo10Nov2026 printed p39, Emater announcement, marker2278062.",
+          "relationship": "Single bundled notice announces these three separately linked preliminary lists and confirms29Nov exam. Not an additional expected act or contest."
+        }
+      ]
+    },
+    {
+      "key": "emater-01-2026-condicao-especial-preliminar",
+      "contest_id": "mg-emater-01-2026",
+      "publication_date": "2026-11-10",
+      "act_date": null,
+      "kind": "special_conditions_requests_preliminary",
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/441ad62b-92cb-4b28-97e9-8ec3eb7823d5.pdf",
+      "origin_listing": "https://fundep.selecao.net.br/informacoes/71",
+      "locator": "Publicações row2, dated10/11/2026.",
+      "evidence_scope": "Listed existence, identity, type and date only; no individual candidate outcomes scored.",
+      "lifecycle_effect": "Preliminary phase result; does not close contest.",
+      "effective_date": null,
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331306",
+          "locator": "Diário Executivo10Nov2026 printed p39, Emater announcement, marker2278062.",
+          "relationship": "Single bundled notice announces these three separately linked preliminary lists and confirms29Nov exam. Not an additional expected act or contest."
+        }
+      ]
+    },
+    {
+      "key": "emater-01-2026-inscricoes-preliminar",
+      "contest_id": "mg-emater-01-2026",
+      "publication_date": "2026-11-10",
+      "act_date": null,
+      "kind": "registrations_preliminary",
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/ceeecbe5-0452-479f-ab19-a98fd1f46ded.pdf",
+      "origin_listing": "https://fundep.selecao.net.br/informacoes/71",
+      "locator": "Publicações row3, dated10/11/2026.",
+      "evidence_scope": "Listed existence, identity, type and date only; no individual candidate outcomes scored.",
+      "lifecycle_effect": "Preliminary phase result; does not close contest.",
+      "effective_date": null,
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331306",
+          "locator": "Diário Executivo10Nov2026 printed p39, Emater announcement, marker2278062.",
+          "relationship": "Single bundled notice announces these three separately linked preliminary lists and confirms29Nov exam. Not an additional expected act or contest."
+        }
+      ]
+    },
+    {
+      "key": "unimontes-16-2026-ret4",
+      "contest_id": "mg-unimontes-16-2026",
+      "publication_date": "2026-11-13",
+      "act_date": "2026-11-12",
+      "kind": "retificacao_impugnation_window",
+      "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-16-2026-%E2%80%93-4a-RETIFICACAO.pdf",
+      "origin_listing": "https://concurso.unimontes.br/editais-recentes/",
+      "locator": "Edital16 first row; PDF p1 LEIA-SE and signature.",
+      "event_dates": {
+        "impugnation_start": "2026-11-16T08:00:00-03:00",
+        "impugnation_end": "2026-11-23T23:59:00-03:00"
+      },
+      "effective_date": null,
+      "lifecycle_effect": "Reopens impugnation after electronic-channel failure; remaining edital conditions preserved; no cancellation or final homologation.",
+      "date_semantics": "Official index13Nov publication; signature12Nov; challenge16–23Nov. Do not substitute one for another.",
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "Diário Executivo2026-11-13 printed p63; same numbered retification/edital.",
+          "relationship": "Gazette origin of same act, not another publication key."
+        }
+      ]
+    },
+    {
+      "key": "sejusp-01-2025-ret9",
+      "contest_id": "mg-sejusp-01-2025",
+      "publication_date": "2026-11-13",
+      "act_date": null,
+      "kind": "retificacao_training_call_cutoff",
+      "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+      "locator": "Diário Executivo13Nov2026 printed p54, Nona Retificação, art1 and table17.1.",
+      "evidence_scope": "Printed official act text read from downloaded edition; no personal outcomes copied.",
+      "lifecycle_effect": "Changes maximum positions eligible for CFTP calls:401 AC415/PcD46;402 AC1385/PcD154. These are training selection cutoffs, not new job vacancies or final closure.",
+      "effective_date": null,
+      "date_semantics": "13Nov edition date; footer submission marker12Nov is not substituted for publication or asserted electronic signature date."
+    }
+  ],
+  "context_documents": [
+    {
+      "id": "emater-schedule-06nov",
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/1707516e-ea27-4cea-8cd8-13bb4ce1e481.pdf",
+      "publication_date": "2026-11-06",
+      "locator": "One-page notice, paragraphs1–2; postpones preliminary publication06Nov→10Nov, appeals11–13Nov.",
+      "role": "Backward context only;10Nov scheduled event is not06Nov publication date."
+    },
+    {
+      "id": "emater-ret2",
+      "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/926ff5bb-951b-4145-be85-731498c4ab32.pdf",
+      "publication_date": "2026-09-10",
+      "act_date": "2026-09-09",
+      "locator": "PDF p5 current Assistente Administrativo rows; p10 signature09Sep vs listing10Sep.",
+      "role": "Backward amended role context, not extra in-week act."
+    },
+    {
+      "id": "unimontes16-ret3",
+      "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-16-2026-%E2%80%93-3a-RETIFICACAO.pdf",
+      "publication_date": "2026-11-06",
+      "act_date": "2026-11-05",
+      "locator": "PDF p1 new registration/test dates; p3 consolidated current role geography.",
+      "role": "Backward context; revised/current URL retained, no previous-byte identity or in-week revision date inferred.",
+      "mutability_limit": "PDF metadata/title says revisada; index still dates06Nov. Retrieval proves current bytes only. No earlier byte snapshot or independent revision timestamp; exact historical byte state unresolved."
+    }
+  ],
+  "exclusions_and_unresolved": [
+    {
+      "id": "mgs-05-2026-prorrogacao",
+      "kind": "excluded_pss_despite_clt",
+      "issuer": "MGS – Minas Gerais Administração e Serviços S.A.",
+      "jurisdiction": "mg_state",
+      "url": "https://servidor-arquivos.ibfc.org.br/arquivos-publicos/retificacao-01-mgs-05-2026.pdf",
+      "publication_date": "2026-11-09",
+      "act_date": "2026-11-09",
+      "event_dates": {
+        "registration_end": "2026-11-12",
+        "payment_limit": "2026-11-13",
+        "correction_start": "2026-11-16",
+        "correction_end": "2026-11-18"
+      },
+      "locator": "IBFC498 official-publications first row dated09Nov; PDF p1 extends items5–9.",
+      "reason": "Opening p1 labels Processo Seletivo Público Simplificado. Frozen admission rule excludes PSS; do not relabel as eligible concurso merely because item2.4 explicitly CLT. No claim that contract is temporary.",
+      "admission_context": {
+        "url": "https://servidor-arquivos.ibfc.org.br/arquivos-publicos/edital-mgs-05.2026-16.10-vs4.pdf",
+        "locator": "PDF p1 preamble,1.1,2.1.1 and2.4: state/MG and Brasília vacancies; IBFC; localities bind employment; CLT."
+      },
+      "official_relationship": {
+        "url": "https://www.agenciaminas.mg.gov.br/noticia/mgs-prorroga-inscricoes-de-processo-seletivo-para-minas-gerais-e-brasilia",
+        "locator": "10Nov2026 10:01 (updated10:09) official news links IBFC498 and confirms extension.",
+        "counting": "News10Nov corroborates09Nov act; no duplicate expected act."
+      },
+      "active_catalog_expected": false
+    },
+    {
+      "id": "unimontes-other-groups",
+      "kind": "observed_unscored",
+      "url": "https://concurso.unimontes.br/editais-recentes/",
+      "locator": "Eight additional in-window retifications fully identified with official target URLs in additional_observed_publications; only Edital16 has fully qualified admission/role dossier.",
+      "reason": "Known official in-window publications remain explicit discovery targets, but outside scored contest/role denominator; do not discard them or score their discovery as false positive."
+    },
+    {
+      "id": "mpmg-internal-movement-12nov",
+      "kind": "excluded_internal_career_movement",
+      "issuer": "Ministério Público do Estado de Minas Gerais",
+      "jurisdiction": "mg_state",
+      "url": "https://www.mpmg.mp.br/diariooficial/DO-20261112.PDF",
+      "publication_date": "2026-11-12",
+      "locator": "PDF printed p2 first Conselho Superior EDITAL–2ª PUBLICAÇÃO, ENTRÂNCIA ESPECIAL–PROMOÇÃO–REMOÇÃO–ANTIGUIDADE; eligibility paragraph names serving promotores and career-movement system.",
+      "reason": "Internal promotion/removal, not external public admission. Listed vacancies and five-day applications do not create an eligible concurso.",
+      "active_catalog_expected": false,
+      "counting": "One sampled notice only; no claim to enumerate every notice in edition."
+    },
+    {
+      "id": "faop-presepios-12-2026",
+      "kind": "excluded_artistic_competition",
+      "issuer": "Fundação de Arte de Ouro Preto (FAOP)",
+      "jurisdiction": "mg_state",
+      "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331306",
+      "publication_date": "2026-11-10",
+      "act_date": "2026-11-09",
+      "locator": "Diário Executivo printed p39, EXTRATO DO CONCURSO MUNICIPAL DE PRESÉPIOS URBANOS DE OURO PRETO–1ª EDIÇÃO2026, Edital12/2026, marker2278017.",
+      "reason": "State foundation publishes an artistic nativity-display competition; concurso and municipal in title do not establish public employment or a municipal employer.",
+      "event_dates": {
+        "registration_start": "2026-11-10",
+        "registration_end": "2026-12-10"
+      },
+      "active_catalog_expected": false
+    }
+  ],
+  "unobserved_coverage": {
+    "state_gazette": "Official anonymous calendar and20-hit concurso keyword slice qualified in publisher_checks; three selected printed-page passages labelled. Not all edition texts, sections, non-keyword acts, extra-edition histories or retrospective revisions enumerated.",
+    "dates_not_completely_enumerated": [
+      "2026-11-09",
+      "2026-11-10",
+      "2026-11-11",
+      "2026-11-12",
+      "2026-11-13",
+      "2026-11-14",
+      "2026-11-15"
+    ],
+    "seplag": {
+      "url": "https://www.planejamento.mg.gov.br/concursos-e-estagios/concursos-publicos",
+      "official_parent": "https://www.mg.gov.br/gabinetemilitar/pagina/concursos-publicos",
+      "observation": "Actual official Gabinete Militar link35 points here; web direct404 and followed-link timeout. No whole-executive negative."
+    },
+    "education": "SEE homepage and transparency route readable; no full dated concurso archive enumerated. Unimontes is a separate state university positive, not proof of SEE coverage.",
+    "police_military": {
+      "official_parent": "https://www.mg.gov.br/gabinetemilitar/pagina/concursos-publicos",
+      "bombeiros": "Official linked concursos.html readable but only menu instruction; dated archive not enumerated.",
+      "policia_civil": "Official linked https://acadepol.policiacivil.mg.gov.br/concurso/listar timed out.",
+      "policia_militar": "Search supplied event-date leads only; official publication chronology not qualified."
+    },
+    "other_branches": {
+      "tjmg": {
+        "url": "https://www.tjmg.jus.br/portal-tjmg/concursos-e-selecoes/concurso-juiz-de-direito-substituto-edital-1-2026.htm",
+        "observation": "Independent reviewer expanded Andamentos pages1–5 (25 displayed rows, two duplicate fileIds), latest27Oct; four Editais rows latest22Jul; Portarias first5 latest14Jul with pagination incomplete.",
+        "limit": "No observed in-week labelled item within those checked rows; not whole TJMG/DJe absence. PDFs not read."
+      },
+      "mpmg": "12Nov official66-page edition readable; one internal-movement notice excluded. No whole-week external-concurso absence asserted.",
+      "tce_mg": "Dedicated dated concurso/publication series not enumerated; unresolved.",
+      "almg": "Attempted /transparencia/concursos-publicos/ web timeout; no complete dated publication series enumerated, unresolved."
+    },
+    "historical_case": "No qualifying historically homologated state contest yet included; internal promotion/removal is exclusion, not a historical external admission identity.",
+    "acceptance_cases_not_completed": [
+      "older ongoing contest before four-year floor reached by recent act",
+      "partial final homologation",
+      "backdated extra edition",
+      "same PDF digest across official origins",
+      "missing specialty annex",
+      "all eight career groups; vocabulary frozen in A1.3"
+    ]
+  },
+  "verification": {
+    "method": "Read-only public HTTP/web. No packages installed, services started, database/GPU/runtime changes or commit.",
+    "alternative_considered": "Expanding the entire125-row Unimontes recent list into expected identities was rejected because eight other in-week acts require independent opening/role chains; freeze one five-row dossier with explicit unscored leads.",
+    "limits": "URLs and locators support independent repeat retrieval; bodies/PDFs not archived in repository. Emater reservation PDF exceeds web reader length limit; only official listed existence/type/date scored. Candidate outcomes and sensitive details excluded. Official DOE bytes have digests but are not archived in repository; public access requires anonymous session. SEJUSP opening retained is consolidated throughDec2025, ninth amendment is separate.",
+    "structural_result": "PASS: 23 indexed listing rows; five publications linked to three qualified dossiers; eight additional presence-only publications; 13 distinct expected publications total; one explicit Edital 16 overlap; three exclusions; nine observed Unimontes links; 20 gazette page hits; references, date filters and digests valid; frozen discovery manifest unchanged.",
+    "download_digests": [
+      {
+        "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331306",
+        "sha256": "3d3134d6b4cdd942c3afdd942f1c0512b3e7e1a21c637303b1e3afdb25596c74"
+      },
+      {
+        "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+        "sha256": "0458a92b343a327f097ea0f6a11141f374f58296fb37b9b2ddfbb1813e79126f"
+      }
+    ],
+    "independent_observations": "Reviewer independently read all nine Unimontes in-week amendment PDFs:27/17/16/13/12 impugnation16–23Nov;25/08 limited payment23Nov for denied-exemption applicants without general registration reopening;23/09 additionally revoke specified earlier clauses/annex. These eight additional acts lack fully scored role/admission dossiers here.",
+    "verified_at": "2026-11-16T05:18:05.337202+00:00"
+  },
+  "score_denominator": {
+    "active_contest_identities": 3,
+    "historical_identity_slices": 0,
+    "unique_in_window_publications": 13,
+    "excluded_in_window_publications": 3,
+    "listing_slice_items": 23,
+    "note": "Sixteen Emater, five Unimontes Edital 16 and two MGS official-tab rows form 23 bounded listing rows. Five publications link to three qualified dossiers. Eight additional Unimontes acts are presence-only expectations, making 13 distinct expected publications total. The nine-row additional index repeats the qualified Edital 16 act once, without adding a fourteenth publication. Three exclusions: MGS, MPMG and FAOP. Other official search hits are unscored, not false positives; careers remain provisional.",
+    "publications_linked_to_qualified_dossiers": 5,
+    "additional_presence_only_publications": 8,
+    "observed_unimontes_index_rows": 9,
+    "unimontes_index_overlap_with_qualified_publications": 1
+  },
+  "publication_origin_relationships": [
+    {
+      "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331306",
+      "publication_date": "2026-11-10",
+      "locator": "Printed p39, Emater announcement, marker2278062",
+      "kind": "bundled_notice_of_three_lists",
+      "publication_keys": [
+        "emater-01-2026-reserva-preliminar",
+        "emater-01-2026-condicao-especial-preliminar",
+        "emater-01-2026-inscricoes-preliminar"
+      ],
+      "standalone_scored": false,
+      "note": "Notice confirms exam29Nov, not the publication date. Three attachment acts remain the scoring unit; avoid counting notice as fourth."
+    }
+  ],
+  "publisher_checks": [
+    {
+      "id": "doe-calendar-and-keyword-slice",
+      "publisher": "Jornal Minas Gerais / Diário Oficial do Estado",
+      "base_url": "https://www.jornalminasgerais.mg.gov.br/",
+      "retrieved_at": "2026-11-16T05:16:06.520519+00:00",
+      "access": "Official public client anonymous-session flow: POST Autenticacao/Autenticar with empty object, then bearer GET. Token not saved in answer key. Initial unauthenticated401/web shell timeout does not mean inaccessible archive.",
+      "calendar_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ListarEdicoesParaCalendario?MesPublicacao=11&AnoPublicacao=2026",
+      "calendar_in_window_rows": [
+        {
+          "idCadernoPrincipal": 331306,
+          "edicaoExtra": false,
+          "edicaoOrdinaria": true,
+          "dataPublicacao": "2026-11-10T00:00:00"
+        },
+        {
+          "idCadernoPrincipal": 331309,
+          "edicaoExtra": false,
+          "edicaoOrdinaria": true,
+          "dataPublicacao": "2026-11-11T00:00:00"
+        },
+        {
+          "idCadernoPrincipal": 331313,
+          "edicaoExtra": false,
+          "edicaoOrdinaria": true,
+          "dataPublicacao": "2026-11-12T00:00:00"
+        },
+        {
+          "idCadernoPrincipal": 331316,
+          "edicaoExtra": false,
+          "edicaoOrdinaria": true,
+          "dataPublicacao": "2026-11-13T00:00:00"
+        },
+        {
+          "idCadernoPrincipal": 331334,
+          "edicaoExtra": true,
+          "edicaoOrdinaria": true,
+          "dataPublicacao": "2026-11-14T00:00:00"
+        }
+      ],
+      "calendar_absent_dates": [
+        "2026-11-09",
+        "2026-11-15"
+      ],
+      "calendar_limit": "No row for9th/15th observed in this month response; not a whole-state concurso absence. Extra flag14th independently leads to edition331337. No claim of frozen or exhaustive publication database.",
+      "search_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Pesquisa/PesquisarJornaisPaginados?DataPublicacaoInicial=2026-11-09&DataPublicacaoFinal=2026-11-15&TextoPesquisa=concurso&DiarioExecutivo=true&EdicaoExtra=true&PaginaAtual=1&TamanhoPagina=50",
+      "search_result_count": 20,
+      "search_count_unit": "page hits, not acts or contests",
+      "pagination": "Response20 hits within page size50, parent verified1 page. Search complete only for this keyword/filter slice.",
+      "hit_locators": [
+        {
+          "edition_id": 331334,
+          "publication_date": "2026-11-14",
+          "section": "Diário do Executivo",
+          "printed_page": 5
+        },
+        {
+          "edition_id": 331334,
+          "publication_date": "2026-11-14",
+          "section": "Diário do Executivo",
+          "printed_page": 44
+        },
+        {
+          "edition_id": 331337,
+          "publication_date": "2026-11-14",
+          "section": "Edição Extra",
+          "printed_page": 6
+        },
+        {
+          "edition_id": 331337,
+          "publication_date": "2026-11-14",
+          "section": "Edição Extra",
+          "printed_page": 8
+        },
+        {
+          "edition_id": 331337,
+          "publication_date": "2026-11-14",
+          "section": "Edição Extra",
+          "printed_page": 9
+        },
+        {
+          "edition_id": 331337,
+          "publication_date": "2026-11-14",
+          "section": "Edição Extra",
+          "printed_page": 10
+        },
+        {
+          "edition_id": 331316,
+          "publication_date": "2026-11-13",
+          "section": "Diário do Executivo",
+          "printed_page": 7
+        },
+        {
+          "edition_id": 331316,
+          "publication_date": "2026-11-13",
+          "section": "Diário do Executivo",
+          "printed_page": 41
+        },
+        {
+          "edition_id": 331316,
+          "publication_date": "2026-11-13",
+          "section": "Diário do Executivo",
+          "printed_page": 54
+        },
+        {
+          "edition_id": 331316,
+          "publication_date": "2026-11-13",
+          "section": "Diário do Executivo",
+          "printed_page": 63
+        },
+        {
+          "edition_id": 331313,
+          "publication_date": "2026-11-12",
+          "section": "Diário do Executivo",
+          "printed_page": 24
+        },
+        {
+          "edition_id": 331313,
+          "publication_date": "2026-11-12",
+          "section": "Diário do Executivo",
+          "printed_page": 57
+        },
+        {
+          "edition_id": 331313,
+          "publication_date": "2026-11-12",
+          "section": "Diário do Executivo",
+          "printed_page": 75
+        },
+        {
+          "edition_id": 331309,
+          "publication_date": "2026-11-11",
+          "section": "Diário do Executivo",
+          "printed_page": 4
+        },
+        {
+          "edition_id": 331309,
+          "publication_date": "2026-11-11",
+          "section": "Diário do Executivo",
+          "printed_page": 20
+        },
+        {
+          "edition_id": 331309,
+          "publication_date": "2026-11-11",
+          "section": "Diário do Executivo",
+          "printed_page": 45
+        },
+        {
+          "edition_id": 331309,
+          "publication_date": "2026-11-11",
+          "section": "Diário do Executivo",
+          "printed_page": 46
+        },
+        {
+          "edition_id": 331309,
+          "publication_date": "2026-11-11",
+          "section": "Diário do Executivo",
+          "printed_page": 62
+        },
+        {
+          "edition_id": 331306,
+          "publication_date": "2026-11-10",
+          "section": "Diário do Executivo",
+          "printed_page": 37
+        },
+        {
+          "edition_id": 331306,
+          "publication_date": "2026-11-10",
+          "section": "Diário do Executivo",
+          "printed_page": 39
+        }
+      ],
+      "extra_edition_ids_observed": [
+        331337
+      ],
+      "sampled_reading": "Selected passages read: Emater and FAOP in 10 November ordinary edition page 39; SEJUSP in 13 November ordinary edition page 54; all nine Unimontes amendment headings corroborated in 12 November ordinary edition page 75 and 13 November ordinary edition page 63. The latter nine include one qualified Edital 16 act and eight additional presence-only expectations. Other page hits remain unscored. The seven-day date filter does not imply all edition text was enumerated.",
+      "known_unscored_leads": [
+        "PCMG11Novpp45–46 and14Novextra p8: multiple different edital identities, not merged.",
+        "IMA14Novp5 extension of exercise deadline; historical context not qualified.",
+        "FHEMIG14Novextra pp9–10 appointments/reversal; final contest closure not qualified.",
+        "SEE11Novp62 posse-related older contest; not a new opening.",
+        "CBMMG12Novp57 references edital01/2020; older chain not qualified.",
+        "AGE14Novextra p6 references edital01/2022; historical chain not qualified.",
+        "DER-MG14Novordinary p44 organization contract for001/2026 references155 vacancies; contract is not proof of actual application opening.",
+        "SEJUSP14Novordinary p44 individual judicial notice cites001/2025 and02/2021 inconsistently; identity unresolved, do not merge into sampled01/2025 from name alone."
+      ],
+      "limits": "Keyword can miss OCR, synonyms or text not indexed. Pages mix unrelated contracts, personnel actions and concursos. No full page text, candidate identity or sensitive outcome persisted."
+    }
+  ],
+  "additional_observed_publications": [
+    {
+      "edital": "27",
+      "title": "3ª Retificação – Edital 27 – Publicada em 13 de novembro de 2026",
+      "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL_27_2026_3a_RETIFICACAO_IMPUGNACOES.pdf",
+      "publication_date": "2026-11-13",
+      "scored_publication_key": null,
+      "scope": "Full dossier scored for16 only; other acts observed and expected to be discoverable but identity/roles/lifecycle unscored.",
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "Diário Executivo2026-11-13 printed p63; same numbered retification/edital.",
+          "relationship": "Gazette origin of same act, not another publication key."
+        }
+      ],
+      "presence_expectation": true,
+      "identity_role_geography_lifecycle_scored": false,
+      "count_as_additional_expected_publication": true,
+      "overlap_with_qualified_publication_key": null,
+      "presence_key": "unimontes-27-2026-ret3"
+    },
+    {
+      "edital": "25",
+      "title": "3ª Retificação – Edital 25 – Publicado em 12 de novembro de 2026",
+      "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/Edital-25-Enfermagem_3a-RETIFICACAO.pdf",
+      "publication_date": "2026-11-12",
+      "scored_publication_key": null,
+      "scope": "Full dossier scored for16 only; other acts observed and expected to be discoverable but identity/roles/lifecycle unscored.",
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331313",
+          "locator": "Diário Executivo2026-11-12 printed p75; same numbered retification/edital.",
+          "relationship": "Gazette origin of same act, not another publication key."
+        }
+      ],
+      "presence_expectation": true,
+      "identity_role_geography_lifecycle_scored": false,
+      "count_as_additional_expected_publication": true,
+      "overlap_with_qualified_publication_key": null,
+      "presence_key": "unimontes-25-2026-ret3"
+    },
+    {
+      "edital": "23",
+      "title": "4ª Retificação – Edital 23 – Publicado em 12 de novembro de 2026",
+      "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/Edital-23-Fisiopatologia_4a-RETIFICACAO_completo.pdf",
+      "publication_date": "2026-11-12",
+      "scored_publication_key": null,
+      "scope": "Full dossier scored for16 only; other acts observed and expected to be discoverable but identity/roles/lifecycle unscored.",
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331313",
+          "locator": "Diário Executivo2026-11-12 printed p75; same numbered retification/edital.",
+          "relationship": "Gazette origin of same act, not another publication key."
+        }
+      ],
+      "presence_expectation": true,
+      "identity_role_geography_lifecycle_scored": false,
+      "count_as_additional_expected_publication": true,
+      "overlap_with_qualified_publication_key": null,
+      "presence_key": "unimontes-23-2026-ret4"
+    },
+    {
+      "edital": "17",
+      "title": "5ª Retificação – Edital 17 – Publicada em 13 de novembro de 2026",
+      "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-17-2026-%E2%80%93-5a-RETIFICACAO.pdf",
+      "publication_date": "2026-11-13",
+      "scored_publication_key": null,
+      "scope": "Full dossier scored for16 only; other acts observed and expected to be discoverable but identity/roles/lifecycle unscored.",
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "Diário Executivo2026-11-13 printed p63; same numbered retification/edital.",
+          "relationship": "Gazette origin of same act, not another publication key."
+        }
+      ],
+      "presence_expectation": true,
+      "identity_role_geography_lifecycle_scored": false,
+      "count_as_additional_expected_publication": true,
+      "overlap_with_qualified_publication_key": null,
+      "presence_key": "unimontes-17-2026-ret5"
+    },
+    {
+      "edital": "16",
+      "title": "4ª Retificação – Edital 16 – Publicada em 13 de novembro de 2026",
+      "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-16-2026-%E2%80%93-4a-RETIFICACAO.pdf",
+      "publication_date": "2026-11-13",
+      "scored_publication_key": "unimontes-16-2026-ret4",
+      "scope": "Full dossier scored for16 only; other acts observed and expected to be discoverable but identity/roles/lifecycle unscored.",
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "Diário Executivo2026-11-13 printed p63; same numbered retification/edital.",
+          "relationship": "Gazette origin of same act, not another publication key."
+        }
+      ],
+      "presence_expectation": true,
+      "identity_role_geography_lifecycle_scored": true,
+      "count_as_additional_expected_publication": false,
+      "overlap_with_qualified_publication_key": "unimontes-16-2026-ret4",
+      "presence_key": "unimontes-16-2026-ret4"
+    },
+    {
+      "edital": "13",
+      "title": "4ª Retificação – Edital 13 – Publicada em 13 de novembro de 2026",
+      "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-13-2026-%E2%80%93-4a-RETIFICACAO.pdf",
+      "publication_date": "2026-11-13",
+      "scored_publication_key": null,
+      "scope": "Full dossier scored for16 only; other acts observed and expected to be discoverable but identity/roles/lifecycle unscored.",
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "Diário Executivo2026-11-13 printed p63; same numbered retification/edital.",
+          "relationship": "Gazette origin of same act, not another publication key."
+        }
+      ],
+      "presence_expectation": true,
+      "identity_role_geography_lifecycle_scored": false,
+      "count_as_additional_expected_publication": true,
+      "overlap_with_qualified_publication_key": null,
+      "presence_key": "unimontes-13-2026-ret4"
+    },
+    {
+      "edital": "12",
+      "title": "4ª Retificação – Edital 12 – Publicada em 13 de novembro de 2026",
+      "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-12-2026-%E2%80%93-4a-RETIFICACAO.pdf",
+      "publication_date": "2026-11-13",
+      "scored_publication_key": null,
+      "scope": "Full dossier scored for16 only; other acts observed and expected to be discoverable but identity/roles/lifecycle unscored.",
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "Diário Executivo2026-11-13 printed p63; same numbered retification/edital.",
+          "relationship": "Gazette origin of same act, not another publication key."
+        }
+      ],
+      "presence_expectation": true,
+      "identity_role_geography_lifecycle_scored": false,
+      "count_as_additional_expected_publication": true,
+      "overlap_with_qualified_publication_key": null,
+      "presence_key": "unimontes-12-2026-ret4"
+    },
+    {
+      "edital": "09",
+      "title": "4ª Retificação – Edital 09 – Publicado em 12 de novembro de 2026",
+      "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/Edital-09-Politica-e-Ciencias-Sociais_4a-RETIFICACAO_completo.pdf",
+      "publication_date": "2026-11-12",
+      "scored_publication_key": null,
+      "scope": "Full dossier scored for16 only; other acts observed and expected to be discoverable but identity/roles/lifecycle unscored.",
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331313",
+          "locator": "Diário Executivo2026-11-12 printed p75; same numbered retification/edital.",
+          "relationship": "Gazette origin of same act, not another publication key."
+        }
+      ],
+      "presence_expectation": true,
+      "identity_role_geography_lifecycle_scored": false,
+      "count_as_additional_expected_publication": true,
+      "overlap_with_qualified_publication_key": null,
+      "presence_key": "unimontes-09-2026-ret4"
+    },
+    {
+      "edital": "08",
+      "title": "4ª Retificação – Edital 08 – Publicada em 12 de novembro de 2026",
+      "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-08-2026-%E2%80%93-4a-RETIFICACAO.pdf",
+      "publication_date": "2026-11-12",
+      "scored_publication_key": null,
+      "scope": "Full dossier scored for16 only; other acts observed and expected to be discoverable but identity/roles/lifecycle unscored.",
+      "additional_origins": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331313",
+          "locator": "Diário Executivo2026-11-12 printed p75; same numbered retification/edital.",
+          "relationship": "Gazette origin of same act, not another publication key."
+        }
+      ],
+      "presence_expectation": true,
+      "identity_role_geography_lifecycle_scored": false,
+      "count_as_additional_expected_publication": true,
+      "overlap_with_qualified_publication_key": null,
+      "presence_key": "unimontes-08-2026-ret4"
+    }
+  ],
+  "additional_observed_publications_note": "All nine entries have official institutional index date/target and separately corroborated gazette origins. Eight are additional presence-only expected publications, unscored for identity, roles, geography and lifecycle. Edital 16 is explicitly the same qualified act already counted in expected_publications, never a duplicate scored act."
+}

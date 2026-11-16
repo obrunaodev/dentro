@@ -1,6 +1,6 @@
 # Within-phase ownership and release ledger
 
-**Current status:** Bruno approved the rebuild plan on 2026-11-16. A1.1 and the bounded federal A1.2a answer key passed independent verification. MG state and BH municipal labelling remain unstarted; Phase A is in progress. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
+**Current status:** Bruno approved the rebuild plan on 2026-11-16. A1.1 and the federal and MG state answer keys (A1.2a–b) passed independent verification. BH municipal labelling (A1.2c) remains open. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
 
 ## Decision and delivery roles
 
@@ -27,7 +27,7 @@ The default sequence is A → B → C → D → E → F → G → H → I. Only 
 
 | Phase and cards | Sol High must independently demonstrate | Current verdict |
 |---|---|---|
-| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | A1.1 and A1.2a verified in isolation; remaining A1 and A2 gates open |
+| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | A1.1 and A1.2a–b verified in isolation; remaining A1 and A2 gates open |
 | B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | Unstarted |
 | C · C1–C4 · coverage | Directory-only discovery proves institution/Diário/banca scope and reader period. Distinguish a truly empty listing from a broken, partial or irrelevant one. | Unstarted |
 | D · D1–D4 · extraction | Replay a mixed PDF plus image and interrupted worker. Correct table row and rejected model candidate; only unresolved units escalate. No duplicate current facts. | Unstarted |
@@ -115,3 +115,13 @@ Sol 6.1 High independently reviewed all three documents. The first review return
 **Independent review.** Sol 6.1 Low authored the key. Sol 6.1 High checked all four dossiers, the role-specific locations, in-window publication dates, historical status, preserved PDF digests and the unmodified seed manifest. The developer corrected the scope of a judicial update and downgraded an inferred schedule amendment to unknown. The final review accepted the bounded child; provisional career labels remain unscored pending A1.3.
 
 **Replay.** From the repository root, validate syntax with `python3 -m json.tool docs/verification/dentro-rebuild/answer-key/a1-federal-20261109-15.json` and use `shasum -a 256` on that file and the A1.1 manifest to identify the reviewed inputs. The local date, reference and integrity checks returned: `PASS: 35 indexed listing rows; 10 unique in-window publication references; frozen discovery manifest unchanged.` This was a read-only public-source research run within the 45-minute limit. No application, database, GPU or deployment was exercised. Next ready assignment: A1.2b, the MG state answer key for the same week.
+
+## A1.2b receipt · 2026-11-16 · MG state answer key verified in isolation
+
+The [evaluation-only MG state answer key](../../verification/dentro-rebuild/answer-key/a1-mg-state-20261109-15.json) covers official publications from 9 through 15 November 2026, São Paulo time. Sol Low labelled the sample. Sol High independently verified SHA-256 `1f6346e1cd2aa9a52887b4222a2dec9438d761e831a8f52c2e27bc371aad60fd`. The federal key and frozen crawler inputs retain their previously recorded hashes.
+
+**What to score.** Expect 13 distinct publications. Five link to three concursos with verified employer, roles and workplaces: three preliminary EMATER lists, one Unimontes amendment and one SEJUSP amendment. For eight more Unimontes amendments, score discovery and publication identity only. Edital 16 appears on both the university list and in the Diário and counts once. Three exclusion examples cover an MGS simplified selection under CLT, an internal MPMG career move and a FAOP artistic competition. Other finds outside the sample require their own evidence before counting them as errors.
+
+**What was checked.** The three bounded document lists contained 23 rows. The state gazette calendar showed five regular editions and a Saturday extra. The dated search for *concurso* returned 20 matching pages. Sol High repeated the publisher query, compared every page reference, and checked the underlying gazette pages and role documents. The November 10 EMATER notice corroborates the three preliminary lists. The November 13 SEJUSP amendment changes cutoffs for admission to the training course. For Unimontes the reviewer checked the nine institutional amendments against the November 12 and 13 gazettes. Only Edital 16 has a fully checked role dossier in this sample. Other state publishers and terms outside that query have incomplete coverage.
+
+**Verification.** Recompute the frozen revision with `shasum -a 256 docs/verification/dentro-rebuild/answer-key/a1-mg-state-20261109-15.json` and check syntax with `python3 -m json.tool` on that file. The independent structural and source checks were followed by this local integrity result: `PASS: 13 distinct expected publications (5 dossier-backed, 8 presence-only); 3 exclusions; 23 listing rows; 20 gazette page hits across 6 editions; frozen roots and federal key unchanged.` Accepted within the 45-minute cap using read-only access to public sources. The next geographic key is A1.2c, Belo Horizonte municipal.
