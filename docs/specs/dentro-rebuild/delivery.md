@@ -1,6 +1,6 @@
 # Within-phase ownership and release ledger
 
-**Current status:** Bruno approved the rebuild plan on 2026-11-16. A1 is verified in isolation. The source directories, three geographic answer keys and cross-geography scoring rules are frozen. A2.1 has an independently reviewed [data ownership map](data-ownership.md). A2.2 and A2.3 remain open. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
+**Current status:** Bruno approved the rebuild plan on 2026-11-16. A1 is verified in isolation. A2.1 has an independently reviewed [data ownership map](data-ownership.md). A2.2 has a frozen [durable transfer contract](transfer-contracts.md) with an independently tested reference model. A2.3 remains open. Consumer wire schemas and real transport, database and storage integration retain their later acceptance gates. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
 
 ## Decision and delivery roles
 
@@ -27,7 +27,7 @@ The default sequence is A → B → C → D → E → F → G → H → I. Only 
 
 | Phase and cards | Sol High must independently demonstrate | Current verdict |
 |---|---|---|
-| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | A1 verified in isolation. A2.1 ownership design accepted. Transfer contracts and cutoff examples remain open. |
+| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | A1 verified in isolation. A2.1 ownership and A2.2 durable transfer designs accepted. A2.3 cutoff examples remain open. |
 | B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | Unstarted |
 | C · C1–C4 · coverage | Directory-only discovery proves institution/Diário/banca scope and reader period. Distinguish a truly empty listing from a broken, partial or irrelevant one. | Unstarted |
 | D · D1–D4 · extraction | Replay a mixed PDF plus image and interrupted worker. Correct table row and rejected model candidate; only unresolved units escalate. No duplicate current facts. | Unstarted |
@@ -162,3 +162,20 @@ The [ownership map](data-ownership.md) assigns each durable decision to one host
 In the inspected implementation a private document has both a database record and a separate file. Recovering the record alone does not recover the upload. The map specifies how a future inventory will reconcile both, retain aliases and citation dependencies, and flag missing files or unresolved ownership. Existing saved links and recovered session records each retain their own meaning when assessing current rights.
 
 Final reviewed SHA-256 is `84b320d524a74acdc1ac1dfc3f036104ca74c0a1fabfa3ef66b615ec7a057a9e`. Independent verification returned `PASS: final reviewed SHA-256 matches; 16 local links resolve; no trailing whitespace.` This was a repository and design review within 45 minutes. Live row counts, object availability, access isolation and backup recovery require separate checks. A2.2 owns versioned transfers and replay. A2.3 owns the selection, closure and retention examples.
+
+## A2.2 receipt · 2026-11-16 · durable transfer contract verified in isolation
+
+The [v1.0.0 transfer guide](transfer-contracts.md) freezes exact durable message and acknowledgment fields, directions, size/type limits, digest encoding, identity, sequence and revision rules. Its payload register covers refresh, private ingest, revocation, erasure, retention grants/fences, public catalog revisions and processing receipts. Unknown versions and conflicting ID reuse fail before any receipt or processing effect. Duplicate committed delivery returns the stored receipt. A normal delivery acknowledgment leaves physical erasure pending.
+
+Sol Low wrote the guide, [reference model](../../verification/dentro-rebuild/contracts/transfer_contract.py), [synthetic payloads](../../verification/dentro-rebuild/contracts/fixtures.json) and [regression tests](../../verification/dentro-rebuild/contracts/test_transfer_contract.py). Sol High independently reviewed the final bytes and exercised replay, rollback, gaps, withdrawals, lost acknowledgments, account deletion, late private work and restore. Corrections added current-authority checks, acceptance of matching cleanup receipts for deleted owners, immutable object-generation checks on both host models, malformed Unicode/type rejection and upload denial during unreconciled restore.
+
+Final independent output was `Ran 23 tests in 0.266s`, followed by `OK`. Additional probes returned `PASS: 1029 boundary substitutions; no unexpected exceptions.` and `PASS: 15 rejection/rollback checks; same-ID cross-owner isolation; partial erasure, owner reuse, invalid marker and restored upload denial.` Parent reran all 23 tests successfully. All six guide links resolved. The review used Python 3.14.3 and stdlib-only synthetic, in-memory states with no application imports.
+
+| Artifact | Reviewed SHA-256 |
+|---|---|
+| Guide | `9122286633190f0caec978682cb670768625433a2382be8113a8022815366a78` |
+| Reference model | `d11fbbc04030000d1aaaceae999fcc32b9f70bb3862097dbd1c172dda0209f06` |
+| Tests | `09930f769725dd47eb3b3570ee7c2e46451db556950768c7b7c2c68f1749cf1d` |
+| Fixtures | `59571873891656d6e1949170fb68c556330366d5ab3751a83bcaa69ce563ba98` |
+
+A2.2 accepts the durable control-plane base and reference replay/deletion behavior within the 45-minute cap. The guide reserves full E1/E3 domain fields, registry replication and exact transient upload/retrieval/inference wire schemas for review before their consumers integrate. Actual HTTPS credentials, PostgreSQL atomicity, storage cleanup, authoritative checkpoint acquisition and staged public restore remain B/F/G/H gates. A2.3 still owns selection and closure races. No deployment or running service was exercised.
