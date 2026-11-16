@@ -59,8 +59,8 @@
     ]
   },
   "reader_status": {
-    "state": "act_records_verified_page_reader_unqualified",
-    "reason": "Official API act JSON bodies are retained for acts 494237 and 493974 and bind issuer, act text, dates and edition IDs. Their containing issue PDFs or exact page bytes were not obtained, so the C2.1 exact issue/page reader invariant cannot yet be met.",
+    "state": "page_reader_qualified",
+    "reason": "Official DOM date lookup and issue summaries bind acts 494237 and 493974 to editions 7807 and 7803. Retained full issue PDFs were rehashed, exact pages 11 and 55 were re-extracted and compared with the page receipts, and the page proofs are persisted separately from C2.1 exact_issue qualifications.",
     "period_limit": "These are two publication observations only: 10 November 2026 (CMBH) and 13 November 2026 (SMFA). No continuous date range, archive completeness, pagination, nor period beyond the two source records is qualified."
   }
 }

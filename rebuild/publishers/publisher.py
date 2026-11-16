@@ -405,6 +405,120 @@ def municipal_record_report(connection, policy):
     return _municipal_record_report(connection, policy)
 
 
+def load_municipal_page_proofs(policy_path, evidence_dir=None):
+    """Verify retained DOM edition PDFs, exact-page receipts and act summaries."""
+    policy, records = load_municipal_artifacts(policy_path)
+    evidence = evidence_dir or policy_path.parent.parent.parent / 'docs/verification/dentro-rebuild/evidence/c22-shared-municipal-publisher'
+    proofs = []
+    for institution, source_raw, body, _, source_url in records:
+        act_id = str(body['id'])
+        receipt_path = evidence / f'act-{act_id}-page-receipt.json'
+        receipt = json.loads(receipt_path.read_text())
+        issue_path = evidence / f"edition-{institution['edition_id']}.pdf"
+        issue_raw = issue_path.read_bytes()
+        page_path = evidence / receipt['page_pdf']
+        page_raw = page_path.read_bytes()
+        if (receipt.get('state') != 'page_text_match' or receipt.get('issuer') != institution['issuer_name']
+                or str(receipt.get('act_id')) != act_id or receipt.get('act_identifier') != institution['act_identifier']
+                or receipt.get('publication_date') != institution['publication_date']
+                or receipt.get('edition_id') != institution['edition_id']
+                or receipt.get('edition_pdf_size') != len(issue_raw)
+                or receipt.get('edition_pdf_digest') != digest(issue_raw)
+                or receipt.get('page_digest') != digest(page_raw)):
+            raise ValueError('DOM page receipt metadata does not match its retained source bytes')
+        summary = json.loads((evidence / f"edition-{institution['edition_id']}-summary.json").read_text())
+        lookup = json.loads((evidence / f"edition-{institution['edition_id']}-date-lookup.json").read_text())
+        expected_urls = [f"https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data={institution['publication_date']}",
+            f"https://api-dom.pbh.gov.br/api/v1/edicoes/{institution['edition_id']}/sumario"]
+        metadata = lookup.get('data', [{}])[0].get('documento_jornal', {})
+        expected_document_url = f"https://api-dom.pbh.gov.br/api/v1/documentos/{metadata.get('nome_minio')}?prefix={metadata.get('prefix')}"
+        act_source = json.loads((evidence / f'act-{act_id}.json').read_text())
+        if (act_source.get('data', {}).get('edicao_id') != institution['edition_id'] or not isinstance(receipt.get('source_urls'),list)
+                or len(receipt['source_urls']) != 3 or receipt['source_urls'][:2] != expected_urls
+                or receipt['source_urls'][2] != expected_document_url
+                or receipt.get('edition_pdf_digest') != metadata.get('hash_arquivo')
+                or receipt.get('edition_pdf_size') != int(metadata.get('size', 0))
+                or receipt.get('edition_pdf_name') != metadata.get('nome_original')):
+            raise ValueError('DOM page receipt source URLs do not match the reviewed issue and act')
+        if not lookup.get('success') or not any(item.get('id') == institution['edition_id'] and
+                item.get('dt_publicacao') == institution['publication_date'] for item in lookup.get('data', [])):
+            raise ValueError('DOM issue date lookup does not bind the reviewed edition')
+        nodes = list(_flatten_dom_nodes(summary.get('data', []))) if summary.get('success') is True else []
+        matching = [item for item in nodes if str(item.get('id')) == act_id
+                    and item.get('descricao') == institution['act_identifier']
+                    and item.get('orgao', {}).get('nome_orgao') == institution['issuer_name']]
+        if len(matching) != 1 or int(body['edicao_id']) != institution['edition_id']:
+            raise ValueError('DOM issue summary does not bind this act and issuer to the edition')
+        issue = PdfReader(BytesIO(issue_raw), strict=True)
+        if len(issue.pages) < receipt['page_number']:
+            raise ValueError('DOM page receipt points beyond the retained issue')
+        page_text = normalized(issue.pages[receipt['page_number'] - 1].extract_text() or '')
+        if not page_text or page_digest_from_issue(issue, receipt['page_number']) != digest(page_raw):
+            raise ValueError('Retained page PDF does not match the cited full issue page')
+        def contains_phrase(phrase):
+            words, expected = re.findall(r'[^\W_]+', page_text.casefold()), re.findall(r'[^\W_]+', phrase.casefold())
+            return any(words[index:index + len(expected)] == expected for index in range(len(words)))
+        if not all(contains_phrase(phrase) for phrase in (institution['issuer_name'],institution['act_identifier'])):
+            raise ValueError('Retained issue page does not establish issuer and act text')
+        proofs.append({'institution':institution,'receipt':receipt,'source_url':source_url,'source_raw':source_raw,
+                       'page_raw':page_raw,'page_text':page_text})
+    return policy, proofs
+
+
+def _flatten_dom_nodes(nodes):
+    for node in nodes:
+        yield node
+        yield from _flatten_dom_nodes(node.get('filhos', []))
+
+
+def page_digest_from_issue(issue, page_number):
+    writer = __import__('pypdf').PdfWriter()
+    writer.add_page(issue.pages[page_number - 1])
+    output = BytesIO()
+    writer.write(output)
+    return digest(output.getvalue())
+
+
+def qualify_municipal_page_proofs(connection, policy, proofs):
+    """Persist verified page proofs without asserting C1.3 directory membership."""
+    if not isinstance(connection, psycopg.Connection):
+        raise ValueError('An iaia PostgreSQL connection is required')
+    policy_digest = digest(canonical(policy))
+    result = []
+    with connection.transaction():
+        identity = connection.execute("SELECT current_database(),current_user,current_setting('server_version_num')::int").fetchone()
+        if identity[:2] != ('dentro_iaia', 'dentro_iaia_app') or not 160000 <= identity[2] < 170000:
+            raise ValueError('Isolated iaia PostgreSQL 16 application role required')
+        for proof in proofs:
+            institution, receipt = proof['institution'], proof['receipt']
+            act_observation = connection.execute('''SELECT observation_id,reviewed_policy_digest FROM public.dentro_iaia_municipal_act_reader
+                WHERE institution_id=%s AND act_identifier=%s AND publication_date=%s ORDER BY checked_at DESC LIMIT 1''',
+                (institution['institution_id'],institution['act_identifier'],institution['publication_date'])).fetchone()
+            if not act_observation or act_observation[1].strip() != policy_digest:
+                raise ValueError('Current municipal act observation is unavailable under this policy')
+            for raw in (proof['source_raw'], proof['page_raw']):
+                content_digest = digest(raw)
+                connection.execute('''INSERT INTO public.dentro_iaia_institution_document(document_digest,raw_body)
+                    VALUES (%s,%s) ON CONFLICT (document_digest) DO NOTHING''',(content_digest,raw))
+                stored = connection.execute('SELECT raw_body FROM public.dentro_iaia_institution_document WHERE document_digest=%s',
+                                            (content_digest,)).fetchone()
+                if not stored or bytes(stored[0]) != raw:
+                    raise ValueError('Stored municipal page evidence fails content digest verification')
+            proof_id = digest(canonical({'observation_id':act_observation[0],'policy_digest':policy_digest,
+                'source_digest':digest(proof['source_raw']),'edition_pdf_digest':receipt['edition_pdf_digest'],
+                'page_digest':receipt['page_digest'],'page':receipt['page_number']}))
+            connection.execute('''INSERT INTO public.dentro_iaia_municipal_page_proof
+                (proof_id,observation_id,institution_id,act_identifier,issuing_authority,publication_date,edition_id,
+                 edition_pdf_digest,edition_pdf_size,page_number,page_digest,page_text,evidence,reviewed_policy_digest,source_digest)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING''',
+                (proof_id,act_observation[0],institution['institution_id'],institution['act_identifier'],institution['issuer_name'],
+                 institution['publication_date'],institution['edition_id'],receipt['edition_pdf_digest'],receipt['edition_pdf_size'],
+                 receipt['page_number'],receipt['page_digest'],proof['page_text'],Jsonb({'receipt':receipt,'source_url':proof['source_url']}),
+                 policy_digest,digest(proof['source_raw'])))
+            result.append(proof_id)
+    return {'proofs':result,'reader_medium':'official_exact_issue_page','page_reader_qualified':True}
+
+
 def _municipal_record_report(connection, policy):
     expected = digest(canonical(policy))
     gap_path = Path(__file__).with_name('municipal_access_gap.json')
@@ -428,6 +542,30 @@ def _municipal_record_report(connection, policy):
             'reader_medium':'official_act_record','page_reader_qualified':False,
             'completion_state':'partial' if reader_status.get('state') != 'page_reader_qualified' or access_gap else 'complete',
             'policy_digest':expected,'access_gap':access_gap,'observations':result}
+
+
+def municipal_page_proof_report(connection, policy):
+    """Expose exact-page proofs only while their reviewed act observations remain current."""
+    base = _municipal_record_report(connection, policy)
+    expected = digest(canonical(policy))
+    rows = connection.execute('''SELECT p.proof_id,p.observation_id,p.institution_id,p.act_identifier,p.issuing_authority,
+        p.publication_date,p.edition_id,p.edition_pdf_digest,p.page_number,p.page_digest,p.page_text,
+        p.reviewed_policy_digest,p.source_digest,a.checked_at
+        FROM public.dentro_iaia_municipal_page_proof p JOIN public.dentro_iaia_municipal_act_reader a USING(observation_id)
+        ORDER BY p.publication_date,p.institution_id,p.checked_at''').fetchall()
+    current_act = {(row['institution_id'],row['act_identifier'],row['publication_date'],row['source_digest'])
+                   for row in base['observations'] if row['policy_state']=='current'}
+    proofs = []
+    for row in rows:
+        values = dict(zip(('proof_id','observation_id','institution_id','act_identifier','issuing_authority','publication_date',
+            'edition_id','edition_pdf_digest','page_number','page_digest','page_text','reviewed_policy_digest','source_digest','act_checked_at'),row))
+        anchor = (values['institution_id'],values['act_identifier'],values['publication_date'],values['source_digest'])
+        values['proof_state'] = 'current_exact_issue_page' if values['reviewed_policy_digest'].strip()==expected and anchor in current_act else 'historical_withheld'
+        proofs.append(values)
+    current_ids = {row['observation_id'] for row in proofs if row['proof_state']=='current_exact_issue_page'}
+    return {'state':'qualified' if len(current_ids)==2 else 'withheld','page_reader_qualified':len(current_ids)==2,
+            'reason':None if len(current_ids)==2 else 'Current policy or source act observation does not validate both exact-page proofs',
+            'act_reader':base,'proofs':proofs}
 
 
 def _qualification_report(connection, policy):
@@ -473,11 +611,22 @@ def main():
     parser.add_argument('--pdf', type=Path)
     parser.add_argument('--municipal-records', action='store_true')
     parser.add_argument('--municipal-page-act', type=int)
+    parser.add_argument('--municipal-page-proofs', action='store_true')
     parser.add_argument('--report', action='store_true')
     args = parser.parse_args()
     try:
         policy = json.loads(args.policy.read_text())
-        if args.municipal_page_act is not None:
+        if args.municipal_page_proofs:
+            if not args.municipal_records or args.municipal_page_act is not None:
+                parser.error('--municipal-page-proofs requires --municipal-records')
+            if args.report:
+                with connect() as connection:
+                    result = municipal_page_proof_report(connection,policy)
+            else:
+                policy, proofs = load_municipal_page_proofs(args.policy)
+                with connect() as connection:
+                    result = qualify_municipal_page_proofs(connection, policy, proofs)
+        elif args.municipal_page_act is not None:
             if not args.municipal_records or args.municipal_page_act not in {493974,494237}:
                 parser.error('--municipal-page-act is limited to reviewed DOM acts 493974 and 494237')
             institution = next(item for item in policy['publisher']['observed_institutions']
@@ -488,7 +637,8 @@ def main():
         else:
             with connect() as connection:
                 if args.report:
-                    result = municipal_record_report(connection,policy) if args.municipal_records else qualification_report(connection,policy)
+                    result = (municipal_page_proof_report(connection,policy) if args.municipal_records and args.municipal_page_proofs
+                              else municipal_record_report(connection,policy) if args.municipal_records else qualification_report(connection,policy))
                 elif args.municipal_records:
                     policy, records = load_municipal_artifacts(args.policy)
                     result = qualify_municipal_records(connection, policy, records)

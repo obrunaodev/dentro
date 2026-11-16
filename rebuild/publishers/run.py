@@ -28,6 +28,7 @@ def main():
     mode.add_argument('--report', action='store_true')
     mode.add_argument('--verify', action='store_true')
     parser.add_argument('--municipal-records', action='store_true')
+    parser.add_argument('--municipal-page-proofs', action='store_true')
     args = parser.parse_args()
     secret = args.password_file.resolve()
     if not re.fullmatch('[a-z0-9][a-z0-9-]*', args.instance):
@@ -59,6 +60,10 @@ def main():
             command.append('--report')
             if args.municipal_records:
                 command.append('--municipal-records')
+                if args.municipal_page_proofs:
+                    command.append('--municipal-page-proofs')
+        elif args.municipal_page_proofs:
+            command.extend(['--municipal-records','--municipal-page-proofs'])
         elif args.municipal_records:
             command.append('--municipal-records')
         else:
