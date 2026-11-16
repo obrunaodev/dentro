@@ -1,0 +1,22 @@
+CREATE TABLE public.dentro_iaia_institution (
+ institution_id text PRIMARY KEY CHECK (institution_id ~ '^institution:[a-f0-9]{64}$'),
+ provider text NOT NULL CHECK (length(provider) BETWEEN 1 AND 400),
+ native_id text NOT NULL CHECK (length(native_id) BETWEEN 1 AND 400),
+ name text NOT NULL CHECK (length(name) BETWEEN 1 AND 400),
+ government_level text NOT NULL CHECK (government_level IN ('federal','state','federal_district','municipal','unknown')),
+ power text NOT NULL CHECK (power IN ('executive','legislative','judiciary','not_applicable','unknown')),
+ institution_type text NOT NULL CHECK (institution_type IN ('presidency','prefeitura','legislative_house','court','accounts_court','public_prosecutor','indirect_employer','unknown')),
+ autonomy text NOT NULL CHECK (autonomy IN ('constitutional','administrative','unknown')),
+ administration text NOT NULL CHECK (administration IN ('direct','indirect','not_applicable','unknown')),
+ jurisdiction_id text REFERENCES public.dentro_iaia_geography(geography_id),
+ jurisdiction_basis text NOT NULL CHECK (jurisdiction_basis IN ('not_asserted','directory_scope','institution_statement')),
+ provenance_kind text NOT NULL CHECK (provenance_kind IN ('directory_member','first_party_self_description','website_branding')),
+ discovery_status text NOT NULL CHECK (discovery_status IN ('unqualified_seed','site_owner_candidate')),
+ evidence jsonb NOT NULL CHECK (jsonb_typeof(evidence) = 'object'),
+ first_snapshot char(64) NOT NULL REFERENCES public.dentro_iaia_institution_snapshot(snapshot_digest),
+ last_snapshot char(64) NOT NULL REFERENCES public.dentro_iaia_institution_snapshot(snapshot_digest),
+ UNIQUE (provider, native_id),
+ CHECK (NOT (government_level='municipal' AND power='judiciary')),
+ CHECK ((jurisdiction_id IS NULL) = (jurisdiction_basis='not_asserted')),
+ CHECK (provenance_kind <> 'website_branding' OR discovery_status='site_owner_candidate')
+)

@@ -1,0 +1,665 @@
+{
+  "schema_version": 1,
+  "scope": "C1.2 bounded representative institutional seeds; not an exhaustive directory, publisher qualification, or source coverage claim. Registry shared across accounts; no contest or career inputs.",
+  "identity_policy": "Provider-native numeric IDs, supplied full record URIs, or explicit legal CNPJ; no name/domain/acronym merges. URI route changes require future reviewed aliases. CNPJ identifies legal body, not all its units.",
+  "provider_authority": [
+    {
+      "provider": "cnj",
+      "basis": "National Council of Justice official court-family directory and native institution pages",
+      "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/"
+    },
+    {
+      "provider": "siorg",
+      "basis": "Federal executive official organizational registry; unit response contains native codes and explicit legal axes",
+      "url": "https://www.gov.br/conecta/catalogo/apis/estrutura-organizacional"
+    },
+    {
+      "provider": "cnmp",
+      "basis": "National Council of Public Prosecution official MP-family transparency directory",
+      "url": "https://www.cnmp.mp.br/portaldatransparencia/gestao-de-pessoas/14-transparencia-mp-brasileiro"
+    },
+    {
+      "provider": "pbh",
+      "basis": "Official municipal government organization directory; root branding retained only as candidate",
+      "url": "https://prefeitura.pbh.gov.br/estrutura-de-governo"
+    },
+    {
+      "provider": "cmbh",
+      "basis": "Municipal legislative body official institutional self-description",
+      "url": "https://www.cmbh.mg.gov.br/A-C%C3%A2mara/entenda-a-camara"
+    },
+    {
+      "provider": "tcemg",
+      "basis": "Accounts court official legal-name/CNPJ self-description",
+      "url": "https://www.tce.mg.gov.br/"
+    }
+  ],
+  "gaps": [
+    "Nationwide and pilot institution completeness not reconciled (C1.3).",
+    "Federal/state legislative directories, additional independent institutions and indirect employers remain unsurveyed.",
+    "SIOM selected institution body is a JS shell; direct PBH detail routes returned 403 during research. Accessible government-directory links are seeds only.",
+    "No publisher/Diário, event-specific banca, workplace, source capability, reading-period, or coverage assertions (C2–C4).",
+    "TCE raw response declares UTF-8 but contains Windows-1252 bytes: exact raw bytes retained; reviewed source decoding is Windows-1252, without changing raw hash.",
+    "Null jurisdiction means competence not established; institutional names and addresses do not assign legal territorial competence or job workplace. Explicit competence retained only for the evidenced TRF6 MG row and Câmara BH institutional article."
+  ],
+  "sources": [
+    {
+      "key": "cnj-directory",
+      "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+      "provider": "cnj",
+      "decoding": "utf-8",
+      "format": "html"
+    },
+    {
+      "key": "cnj-trf6",
+      "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-regional-federal-da-6a-regiao-trf6/",
+      "provider": "cnj",
+      "decoding": "utf-8",
+      "format": "html"
+    },
+    {
+      "key": "cnj-tjmg",
+      "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-de-justica-de-minas-gerais-tjmg/",
+      "provider": "cnj",
+      "decoding": "utf-8",
+      "format": "html"
+    },
+    {
+      "key": "cnj-tjdft",
+      "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-de-justica-do-distrito-federal-e-territorios-tjdft/",
+      "provider": "cnj",
+      "decoding": "utf-8",
+      "format": "html"
+    },
+    {
+      "key": "siorg26",
+      "url": "https://estruturaorganizacional.dados.gov.br/doc/unidade-organizacional/26",
+      "provider": "siorg",
+      "decoding": "utf-8",
+      "format": "json"
+    },
+    {
+      "key": "cnmp-directory",
+      "url": "https://www.cnmp.mp.br/portaldatransparencia/gestao-de-pessoas/14-transparencia-mp-brasileiro",
+      "provider": "cnmp",
+      "decoding": "utf-8",
+      "format": "html"
+    },
+    {
+      "key": "pbh-government",
+      "url": "https://prefeitura.pbh.gov.br/estrutura-de-governo",
+      "provider": "pbh",
+      "decoding": "utf-8",
+      "format": "html"
+    },
+    {
+      "key": "cmbh-institution",
+      "url": "https://www.cmbh.mg.gov.br/A-C%C3%A2mara/entenda-a-camara",
+      "provider": "cmbh",
+      "decoding": "utf-8",
+      "format": "html"
+    },
+    {
+      "key": "tce-mg-institution",
+      "url": "https://www.tce.mg.gov.br/",
+      "provider": "tcemg",
+      "decoding": "windows-1252",
+      "format": "html"
+    }
+  ],
+  "records": [
+    {
+      "provider": "cnj",
+      "native_id": "193802",
+      "identity_kind": "native_code",
+      "source_key": "cnj-trf6",
+      "locator": {
+        "format": "html",
+        "name": {
+          "tag": "h1",
+          "attrs": {},
+          "value": "text",
+          "occurrence": 0
+        },
+        "identity": {
+          "tag": "body",
+          "attrs": {},
+          "value": "class",
+          "occurrence": 0
+        },
+        "identity_pattern": "(?:^|\\s)page-id-([0-9]+)(?:\\s|$)",
+        "proofs": [],
+        "membership": [
+          {
+            "source_key": "cnj-directory",
+            "selector": {
+              "tag": "a",
+              "attrs": {
+                "href": "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-regional-federal-da-6a-regiao-trf6/"
+              },
+              "value": "text",
+              "occurrence": 0
+            }
+          }
+        ]
+      },
+      "attributes": {
+        "government_level": "federal",
+        "power": "judiciary",
+        "institution_type": "court",
+        "autonomy": "unknown",
+        "administration": "unknown"
+      },
+      "jurisdiction_id": "ibge:uf:31",
+      "classification_evidence": [
+        {
+          "source_key": "cnj-directory",
+          "exact_fragment": "Tribunal Regional Federal da 6ª Região (TRF6)</a> <span style=\"color: #0a243b;\">(MG)</span>",
+          "fields": [
+            "power",
+            "institution_type",
+            "jurisdiction_id",
+            "government_level"
+          ],
+          "interpretation": "Official CNJ directory categorizes this court under (MG); directory_scope is not an assertion of exclusive legal territorial competence, headquarters or a job workplace."
+        }
+      ],
+      "provenance_kind": "directory_member",
+      "discovery_status": "unqualified_seed",
+      "jurisdiction_basis": "directory_scope"
+    },
+    {
+      "provider": "cnj",
+      "native_id": "116364",
+      "identity_kind": "native_code",
+      "source_key": "cnj-tjmg",
+      "locator": {
+        "format": "html",
+        "name": {
+          "tag": "h1",
+          "attrs": {},
+          "value": "text",
+          "occurrence": 0
+        },
+        "identity": {
+          "tag": "body",
+          "attrs": {},
+          "value": "class",
+          "occurrence": 0
+        },
+        "identity_pattern": "(?:^|\\s)page-id-([0-9]+)(?:\\s|$)",
+        "proofs": [],
+        "membership": [
+          {
+            "source_key": "cnj-directory",
+            "selector": {
+              "tag": "a",
+              "attrs": {
+                "href": "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-de-justica-de-minas-gerais-tjmg/"
+              },
+              "value": "text",
+              "occurrence": 0
+            }
+          }
+        ]
+      },
+      "attributes": {
+        "government_level": "state",
+        "power": "judiciary",
+        "institution_type": "court",
+        "autonomy": "unknown",
+        "administration": "unknown"
+      },
+      "jurisdiction_id": null,
+      "classification_evidence": [
+        {
+          "source_key": "cnj-directory",
+          "exact_fragment": "Tribunal de Justiça de Minas Gerais (TJMG)</a>",
+          "fields": [
+            "power",
+            "institution_type",
+            "government_level"
+          ],
+          "interpretation": "Reviewed CNJ judicial-family directory label and jurisdiction; TRF6 row explicitly has (MG). DF jurisdiction does not establish DF government ownership. No workplace inferred."
+        }
+      ],
+      "provenance_kind": "directory_member",
+      "discovery_status": "unqualified_seed",
+      "jurisdiction_basis": "not_asserted"
+    },
+    {
+      "provider": "cnj",
+      "native_id": "115375",
+      "identity_kind": "native_code",
+      "source_key": "cnj-tjdft",
+      "locator": {
+        "format": "html",
+        "name": {
+          "tag": "h1",
+          "attrs": {},
+          "value": "text",
+          "occurrence": 0
+        },
+        "identity": {
+          "tag": "body",
+          "attrs": {},
+          "value": "class",
+          "occurrence": 0
+        },
+        "identity_pattern": "(?:^|\\s)page-id-([0-9]+)(?:\\s|$)",
+        "proofs": [],
+        "membership": [
+          {
+            "source_key": "cnj-directory",
+            "selector": {
+              "tag": "a",
+              "attrs": {
+                "href": "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-de-justica-do-distrito-federal-e-territorios-tjdft/"
+              },
+              "value": "text",
+              "occurrence": 0
+            }
+          }
+        ]
+      },
+      "attributes": {
+        "government_level": "unknown",
+        "power": "judiciary",
+        "institution_type": "court",
+        "autonomy": "unknown",
+        "administration": "unknown"
+      },
+      "jurisdiction_id": null,
+      "classification_evidence": [
+        {
+          "source_key": "cnj-directory",
+          "exact_fragment": "Tribunal de Justiça do Distrito Federal e Territórios (TJDFT)</a>",
+          "fields": [
+            "power",
+            "institution_type"
+          ],
+          "interpretation": "Reviewed CNJ judicial-family directory label and jurisdiction; TRF6 row explicitly has (MG). DF jurisdiction does not establish DF government ownership. No workplace inferred."
+        }
+      ],
+      "provenance_kind": "directory_member",
+      "discovery_status": "unqualified_seed",
+      "jurisdiction_basis": "not_asserted"
+    },
+    {
+      "provider": "siorg",
+      "native_id": "https://estruturaorganizacional.dados.gov.br/id/unidade-organizacional/26",
+      "identity_kind": "native_code",
+      "source_key": "siorg26",
+      "locator": {
+        "format": "json",
+        "name": [
+          "unidade",
+          "nome"
+        ],
+        "identity": [
+          "unidade",
+          "codigoUnidade"
+        ],
+        "proofs": [
+          [
+            [
+              "servico",
+              "codigoErro"
+            ],
+            0
+          ],
+          [
+            [
+              "unidade",
+              "codigoEsfera"
+            ],
+            "https://estruturaorganizacional.dados.gov.br/id/esfera/federal"
+          ],
+          [
+            [
+              "unidade",
+              "codigoPoder"
+            ],
+            "https://estruturaorganizacional.dados.gov.br/id/poder/executivo"
+          ],
+          [
+            [
+              "unidade",
+              "codigoNaturezaJuridica"
+            ],
+            "https://estruturaorganizacional.dados.gov.br/id/natureza-juridica/administracao-direta"
+          ]
+        ]
+      },
+      "attributes": {
+        "government_level": "federal",
+        "power": "executive",
+        "institution_type": "presidency",
+        "autonomy": "unknown",
+        "administration": "direct"
+      },
+      "jurisdiction_id": null,
+      "classification_evidence": [
+        {
+          "source_key": "siorg26",
+          "exact_fragment": "\"nome\":\"Presidência da República\"",
+          "fields": [
+            "government_level",
+            "power",
+            "institution_type",
+            "administration"
+          ],
+          "interpretation": "SIORG structured codigoEsfera/codigoPoder/codigoNaturezaJuridica fields independently checked; versaoConsulta is source version, not retrieval time."
+        }
+      ],
+      "provenance_kind": "directory_member",
+      "discovery_status": "unqualified_seed",
+      "jurisdiction_basis": "not_asserted"
+    },
+    {
+      "provider": "cnmp",
+      "native_id": "http://transparencia.mpmg.mp.br",
+      "identity_kind": "record_uri",
+      "source_key": "cnmp-directory",
+      "locator": {
+        "format": "html",
+        "name": {
+          "tag": "a",
+          "attrs": {
+            "href": "http://transparencia.mpmg.mp.br"
+          },
+          "value": "text",
+          "occurrence": 0
+        },
+        "identity_attribute": "href",
+        "proofs": []
+      },
+      "attributes": {
+        "government_level": "state",
+        "power": "unknown",
+        "institution_type": "public_prosecutor",
+        "autonomy": "unknown",
+        "administration": "unknown"
+      },
+      "jurisdiction_id": null,
+      "classification_evidence": [
+        {
+          "source_key": "cnmp-directory",
+          "exact_fragment": "Ministério Público do Estado de Minas Gerais</a>",
+          "fields": [
+            "institution_type",
+            "government_level"
+          ],
+          "interpretation": "Directory label establishes MP family and named territorial competence; power, constitutional autonomy and administration remain unknown. HTTP target retained as supplied and never fetched."
+        }
+      ],
+      "provenance_kind": "directory_member",
+      "discovery_status": "unqualified_seed",
+      "jurisdiction_basis": "not_asserted"
+    },
+    {
+      "provider": "cnmp",
+      "native_id": "http://www.mpdft.mp.br/transparencia",
+      "identity_kind": "record_uri",
+      "source_key": "cnmp-directory",
+      "locator": {
+        "format": "html",
+        "name": {
+          "tag": "a",
+          "attrs": {
+            "href": "http://www.mpdft.mp.br/transparencia"
+          },
+          "value": "text",
+          "occurrence": 0
+        },
+        "identity_attribute": "href",
+        "proofs": []
+      },
+      "attributes": {
+        "government_level": "unknown",
+        "power": "unknown",
+        "institution_type": "public_prosecutor",
+        "autonomy": "unknown",
+        "administration": "unknown"
+      },
+      "jurisdiction_id": null,
+      "classification_evidence": [
+        {
+          "source_key": "cnmp-directory",
+          "exact_fragment": "Ministério Público do Distrito Federal e Territórios</a>",
+          "fields": [
+            "institution_type"
+          ],
+          "interpretation": "Directory label establishes MP family and named territorial competence; power, constitutional autonomy and administration remain unknown. HTTP target retained as supplied and never fetched."
+        }
+      ],
+      "provenance_kind": "directory_member",
+      "discovery_status": "unqualified_seed",
+      "jurisdiction_basis": "not_asserted"
+    },
+    {
+      "provider": "pbh",
+      "native_id": "https://prefeitura.pbh.gov.br/prodabel",
+      "identity_kind": "record_uri",
+      "source_key": "pbh-government",
+      "locator": {
+        "format": "html",
+        "name": {
+          "tag": "a",
+          "attrs": {
+            "href": "/prodabel"
+          },
+          "value": "text",
+          "occurrence": -1
+        },
+        "identity_attribute": "href",
+        "proofs": []
+      },
+      "attributes": {
+        "government_level": "municipal",
+        "power": "executive",
+        "institution_type": "indirect_employer",
+        "autonomy": "unknown",
+        "administration": "indirect"
+      },
+      "jurisdiction_id": null,
+      "classification_evidence": [
+        {
+          "source_key": "pbh-government",
+          "exact_fragment": "EMPRESA DE INFORMÁTICA E INFORMAÇÃO DE BELO HORIZONTE",
+          "fields": [
+            "government_level",
+            "power",
+            "institution_type",
+            "administration"
+          ],
+          "interpretation": "Reviewed official municipal executive organization directory, Empresas e Autarquias section. Exact legal nature and autonomy unknown; no publisher coverage or workplaces inferred."
+        }
+      ],
+      "provenance_kind": "directory_member",
+      "discovery_status": "unqualified_seed",
+      "jurisdiction_basis": "not_asserted"
+    },
+    {
+      "provider": "pbh",
+      "native_id": "https://prefeitura.pbh.gov.br/sumob",
+      "identity_kind": "record_uri",
+      "source_key": "pbh-government",
+      "locator": {
+        "format": "html",
+        "name": {
+          "tag": "a",
+          "attrs": {
+            "href": "/sumob"
+          },
+          "value": "text",
+          "occurrence": -1
+        },
+        "identity_attribute": "href",
+        "proofs": []
+      },
+      "attributes": {
+        "government_level": "municipal",
+        "power": "executive",
+        "institution_type": "indirect_employer",
+        "autonomy": "unknown",
+        "administration": "indirect"
+      },
+      "jurisdiction_id": null,
+      "classification_evidence": [
+        {
+          "source_key": "pbh-government",
+          "exact_fragment": "Superintendência de Mobilidade do Município de Belo Horizonte",
+          "fields": [
+            "government_level",
+            "power",
+            "institution_type",
+            "administration"
+          ],
+          "interpretation": "Reviewed official municipal executive organization directory, Empresas e Autarquias section. Exact legal nature and autonomy unknown; no publisher coverage or workplaces inferred."
+        }
+      ],
+      "provenance_kind": "directory_member",
+      "discovery_status": "unqualified_seed",
+      "jurisdiction_basis": "not_asserted"
+    },
+    {
+      "provider": "pbh",
+      "native_id": "https://prefeitura.pbh.gov.br/",
+      "identity_kind": "record_uri",
+      "source_key": "pbh-government",
+      "locator": {
+        "format": "html",
+        "name": {
+          "tag": "a",
+          "attrs": {
+            "rel": "home"
+          },
+          "value": "title",
+          "occurrence": 0
+        },
+        "identity_attribute": "href",
+        "proofs": []
+      },
+      "attributes": {
+        "government_level": "unknown",
+        "power": "unknown",
+        "institution_type": "prefeitura",
+        "autonomy": "unknown",
+        "administration": "unknown"
+      },
+      "jurisdiction_id": null,
+      "classification_evidence": [
+        {
+          "source_key": "pbh-government",
+          "exact_fragment": "title=\"Prefeitura de Belo Horizonte\" rel=\"home\"",
+          "fields": [
+            "institution_type"
+          ],
+          "interpretation": "Website owner branding only: candidate Prefeitura identity, not directory membership or qualified issuer."
+        }
+      ],
+      "provenance_kind": "website_branding",
+      "discovery_status": "site_owner_candidate",
+      "jurisdiction_basis": "not_asserted"
+    },
+    {
+      "provider": "cmbh",
+      "native_id": "92",
+      "identity_kind": "native_code",
+      "source_key": "cmbh-institution",
+      "locator": {
+        "format": "html",
+        "name": {
+          "tag": "img",
+          "attrs": {
+            "src": "/sites/all/themes/bootstrap_cmbh/images/logo_cmbh.png"
+          },
+          "value": "alt",
+          "occurrence": 0
+        },
+        "identity": {
+          "tag": "link",
+          "attrs": {
+            "rel": "shortlink"
+          },
+          "value": "href",
+          "occurrence": 0
+        },
+        "identity_pattern": "https://www\\.cmbh\\.mg\\.gov\\.br/node/([0-9]+)",
+        "proofs": []
+      },
+      "attributes": {
+        "government_level": "municipal",
+        "power": "legislative",
+        "institution_type": "legislative_house",
+        "autonomy": "unknown",
+        "administration": "unknown"
+      },
+      "jurisdiction_id": "ibge:locality:3106200",
+      "classification_evidence": [
+        {
+          "source_key": "cmbh-institution",
+          "exact_fragment": "A Câmara Municipal é o Poder Legislativo de Belo Horizonte",
+          "fields": [
+            "government_level",
+            "power",
+            "institution_type",
+            "jurisdiction_id"
+          ],
+          "interpretation": "Institutional article node92 explicitly states municipal legislative role; no publisher relationship proved."
+        }
+      ],
+      "provenance_kind": "first_party_self_description",
+      "discovery_status": "unqualified_seed",
+      "jurisdiction_basis": "institution_statement"
+    },
+    {
+      "provider": "tcemg",
+      "native_id": "21.154.877/0001-07",
+      "identity_kind": "native_code",
+      "source_key": "tce-mg-institution",
+      "locator": {
+        "format": "html",
+        "name": {
+          "tag": "title",
+          "attrs": {},
+          "value": "text",
+          "occurrence": 0
+        },
+        "identity": {
+          "tag": "p",
+          "attrs": {
+            "style": "margin-bottom:8px"
+          },
+          "value": "text",
+          "occurrence": 0
+        },
+        "identity_pattern": "CNPJ: ([0-9]{2}\\.[0-9]{3}\\.[0-9]{3}/[0-9]{4}-[0-9]{2})",
+        "proofs": []
+      },
+      "attributes": {
+        "government_level": "state",
+        "power": "unknown",
+        "institution_type": "accounts_court",
+        "autonomy": "unknown",
+        "administration": "unknown"
+      },
+      "jurisdiction_id": null,
+      "classification_evidence": [
+        {
+          "source_key": "tce-mg-institution",
+          "exact_fragment": "TRIBUNAL DE CONTAS DO ESTADO DE MINAS GERAIS",
+          "fields": [
+            "government_level",
+            "institution_type"
+          ],
+          "interpretation": "First-party legal-name/CNPJ footer and matching page title. Legislative auxiliary status, autonomy and administration not established by this record; remain unknown."
+        }
+      ],
+      "provenance_kind": "first_party_self_description",
+      "discovery_status": "unqualified_seed",
+      "jurisdiction_basis": "not_asserted"
+    }
+  ]
+}
