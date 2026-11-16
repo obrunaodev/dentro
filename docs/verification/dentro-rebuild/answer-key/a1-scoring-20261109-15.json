@@ -1,0 +1,2762 @@
+{
+  "schema_version": 1,
+  "card": "A1.3",
+  "status": "evaluation_contract_frozen_review_status_in_delivery_ledger",
+  "frozen_files": [
+    {
+      "path": "docs/verification/dentro-rebuild/answer-key/a1-federal-20261109-15.json",
+      "sha256": "da9e10b36156a93ffc16d98b84d4ed392121f098b6a8972c33694b03cdbe45ea"
+    },
+    {
+      "path": "docs/verification/dentro-rebuild/answer-key/a1-mg-state-20261109-15.json",
+      "sha256": "1f6346e1cd2aa9a52887b4222a2dec9438d761e831a8f52c2e27bc371aad60fd"
+    },
+    {
+      "path": "docs/verification/dentro-rebuild/answer-key/a1-bh-municipal-20261109-15.json",
+      "sha256": "42a4603c9e47e93a5b922f76f39e957e7411599063e1e890b87eacad69c018a5"
+    },
+    {
+      "path": "docs/specs/dentro-rebuild/fixtures/a1-pilot-roots.json",
+      "sha256": "cbae41bc480576bd55cd34b8766596bb7d6bc8557facd3ff31dee2761b86d011"
+    },
+    {
+      "path": "backend/reference_data/it_research.json",
+      "sha256": "5883a13ea23a228b5708b8e77e8aa355c31f899b749123bbc177bd316e9f5465"
+    }
+  ],
+  "publication_window": {
+    "timezone": "America/Sao_Paulo",
+    "start_inclusive": "2026-11-09T00:00:00-03:00",
+    "end_exclusive": "2026-11-16T00:00:00-03:00"
+  },
+  "career_groups": [
+    "Policial",
+    "Controle e Finanças Públicas",
+    "Fiscal",
+    "Jurídica",
+    "Tribunais/MP–Apoio",
+    "Bancária/Agências Reguladoras",
+    "Administrativa",
+    "TI"
+  ],
+  "career_policy": {
+    "source": "backend/reference_data/it_research.json",
+    "TI": "Use sourced role title or same-role linked specialty; degree, syllabus and incidental duties insufficient. Missing linked specialty evidence is unresolved, not excluded. No adoption of runtime code.",
+    "other_groups": "Synthetic role-specific policy labels in this bounded matrix only; not exhaustive title taxonomy. No real provisional career label promoted by this artifact.",
+    "overlap": "Union of applicable labels on the same role; never exclusive buckets; preference career OR, territory AND on the same offering.",
+    "source_pointers": [
+      "/policy/matching_policy",
+      "/policy/specialties",
+      "/policy/additional_titles",
+      "/provenance"
+    ]
+  },
+  "denominators": {
+    "publication_presence": 38,
+    "by_geography": {
+      "federal": 10,
+      "mg-state": 13,
+      "bh-municipal": 15
+    },
+    "qualified_contest_identities": 14,
+    "note": "14 = 4 federal including sampled historical identity + 3 MG + 7 BH; BH preparation active eligibility unresolved. 38 presence rows do not imply 38 readable complete dossiers. Case decisions scored independently by field; synthetic rows excluded from live denominator.",
+    "sampled_role_scopes": 22,
+    "control_cases": 82,
+    "control_decisions": 212
+  },
+  "publications": [
+    {
+      "id": "ufu-123-ret4",
+      "geography": "federal",
+      "source": {
+        "file": "a1-federal-20261109-15.json",
+        "pointer": "/publication_evidence/0"
+      },
+      "identifiers": [
+        {
+          "url": "https://www.portalselecao.ufu.br/servicos/ArquivoAdministrativo/download/5f75d40f9fe2fba50285983dfddfe82b",
+          "locator": "PDF p1 Boletim de Serviço Eletrônico header",
+          "locator_required": false
+        },
+        {
+          "url": "https://www.portalselecao.ufu.br/servicos/ArquivoAdministrativo/download/5f75d40f9fe2fba50285983dfddfe82b",
+          "locator": "PDF pp5–6 DOU header and act200/2026; authenticity code05302026111300072 on p6",
+          "locator_required": false
+        },
+        {
+          "url": "https://www.portalselecao.ufu.br/servicos/Edital/cronograma/1828",
+          "locator": "Arquivos do processo first entry",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "inb-ret2",
+      "geography": "federal",
+      "source": {
+        "file": "a1-federal-20261109-15.json",
+        "pointer": "/publication_evidence/1"
+      },
+      "identifiers": [
+        {
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/retificacao-2-inb.pdf",
+          "locator": "PDF pp1–3 amended inscription and accommodation deadlines; p3 signature date",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "inb-extension-notice",
+      "geography": "federal",
+      "source": {
+        "file": "a1-federal-20261109-15.json",
+        "pointer": "/publication_evidence/2"
+      },
+      "identifiers": [
+        {
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/comunicado-prorrogacao-1.pdf",
+          "locator": "PDF p1 full notice and FGV listing date",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "inb-isencao-denied",
+      "geography": "federal",
+      "source": {
+        "file": "a1-federal-20261109-15.json",
+        "pointer": "/publication_evidence/3"
+      },
+      "identifiers": [
+        {
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/resultado-definitivo-de-isencao_inb_indeferidos_2026-11-11.pdf",
+          "locator": "FGV list dated11 Nov and linked PDF heading; exemption denied result only",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "inb-isencao-granted",
+      "geography": "federal",
+      "source": {
+        "file": "a1-federal-20261109-15.json",
+        "pointer": "/publication_evidence/4"
+      },
+      "identifiers": [
+        {
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/resultado-definitivo-de-isencao_inb_deferidos.pdf",
+          "locator": "FGV list dated11 Nov and linked PDF heading; exemption granted result only",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "inb-isencao-appeal-response",
+      "geography": "federal",
+      "source": {
+        "file": "a1-federal-20261109-15.json",
+        "pointer": "/publication_evidence/5"
+      },
+      "identifiers": [
+        {
+          "url": "https://conhecimento.fgv.br/concurso/inb2026",
+          "locator": "2026-11-11 | Respostas aos recursos de isenção",
+          "locator_required": true
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "presence_only"
+    },
+    {
+      "id": "ufmg-1631-1700",
+      "geography": "federal",
+      "source": {
+        "file": "a1-federal-20261109-15.json",
+        "pointer": "/publication_evidence/6"
+      },
+      "identifiers": [
+        {
+          "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1700-cronograma-edital-1631-2026-anatomia-vegetal/file",
+          "locator": "ICB Documentos dated10 Nov; PDF single-page schedule",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "ufmg-1631-1705",
+      "geography": "federal",
+      "source": {
+        "file": "a1-federal-20261109-15.json",
+        "pointer": "/publication_evidence/7"
+      },
+      "identifiers": [
+        {
+          "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1705-lista-aprovados-prova-escrita-edital-1631-2026/file",
+          "locator": "ICB Documentos published11 Nov; PDF p1 written-stage approved list and didactic call12 Nov08:15",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "cpnu2-enap-300",
+      "geography": "federal",
+      "source": {
+        "file": "a1-federal-20261109-15.json",
+        "pointer": "/publication_evidence/8"
+      },
+      "identifiers": [
+        {
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-enap-no-300-de-6-de-novembro-de-2026-edital-enap-no-300-de-6-de-novembro-de-2026-dou-imprensa-nacional.pdf",
+          "locator": "PDF p1 items1.1–1.2; p4 item2.1 INSS table codesB5-08-C/D",
+          "locator_required": false
+        },
+        {
+          "url": "https://conhecimento.fgv.br/cpnu2",
+          "locator": "2026-11-09 | ENAP 300/2026",
+          "locator_required": true
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "cpnu2-enap-301",
+      "geography": "federal",
+      "source": {
+        "file": "a1-federal-20261109-15.json",
+        "pointer": "/publication_evidence/9"
+      },
+      "identifiers": [
+        {
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-enap-no-301-de-6-de-novembro-de-2026-edital-enap-no-301-de-6-de-novembro-de-2026-dou-imprensa-nacional.pdf",
+          "locator": "PDF p1 introductory scope; p8 INSS codeB5-08-C sub judice classification",
+          "locator_required": false
+        },
+        {
+          "url": "https://conhecimento.fgv.br/cpnu2",
+          "locator": "2026-11-09 | ENAP 301/2026",
+          "locator_required": true
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "emater-01-2026-reserva-preliminar",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/expected_publications/0"
+      },
+      "identifiers": [
+        {
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/00669dd0-9b38-42e2-9d7d-83135884a8b2.pdf",
+          "locator": "Publicações row1, dated10/11/2026.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "emater-01-2026-condicao-especial-preliminar",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/expected_publications/1"
+      },
+      "identifiers": [
+        {
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/441ad62b-92cb-4b28-97e9-8ec3eb7823d5.pdf",
+          "locator": "Publicações row2, dated10/11/2026.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "emater-01-2026-inscricoes-preliminar",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/expected_publications/2"
+      },
+      "identifiers": [
+        {
+          "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/ceeecbe5-0452-479f-ab19-a98fd1f46ded.pdf",
+          "locator": "Publicações row3, dated10/11/2026.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "unimontes-16-2026-ret4",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/expected_publications/3"
+      },
+      "identifiers": [
+        {
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-16-2026-%E2%80%93-4a-RETIFICACAO.pdf",
+          "locator": "Edital16 first row; PDF p1 LEIA-SE and signature.",
+          "locator_required": false
+        },
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "Edital 16/2026 | 4ª Retificação | Diário Executivo2026-11-13 printed p63; same numbered retification/edital.",
+          "locator_required": true,
+          "source_locator": "Diário Executivo2026-11-13 printed p63; same numbered retification/edital."
+        },
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "Edital 16/2026 | 4ª Retificação | Diário Executivo2026-11-13 printed p63; same numbered retification/edital.",
+          "locator_required": true,
+          "source_locator": "Diário Executivo2026-11-13 printed p63; same numbered retification/edital."
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "sejusp-01-2025-ret9",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/expected_publications/4"
+      },
+      "identifiers": [
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "2026-11-13 | p54 | SEJUSP 01/2025 | Nona Retificação",
+          "locator_required": true
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "unimontes-27-2026-ret3",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/additional_observed_publications/0"
+      },
+      "identifiers": [
+        {
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL_27_2026_3a_RETIFICACAO_IMPUGNACOES.pdf",
+          "locator": "",
+          "locator_required": false
+        },
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "Edital 27/2026 | 4ª Retificação | Diário Executivo2026-11-13 printed p63; same numbered retification/edital.",
+          "locator_required": true,
+          "source_locator": "Diário Executivo2026-11-13 printed p63; same numbered retification/edital."
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "presence_only"
+    },
+    {
+      "id": "unimontes-25-2026-ret3",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/additional_observed_publications/1"
+      },
+      "identifiers": [
+        {
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/Edital-25-Enfermagem_3a-RETIFICACAO.pdf",
+          "locator": "",
+          "locator_required": false
+        },
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331313",
+          "locator": "Edital 25/2026 | 4ª Retificação | Diário Executivo2026-11-12 printed p75; same numbered retification/edital.",
+          "locator_required": true,
+          "source_locator": "Diário Executivo2026-11-12 printed p75; same numbered retification/edital."
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "presence_only"
+    },
+    {
+      "id": "unimontes-23-2026-ret4",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/additional_observed_publications/2"
+      },
+      "identifiers": [
+        {
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/Edital-23-Fisiopatologia_4a-RETIFICACAO_completo.pdf",
+          "locator": "",
+          "locator_required": false
+        },
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331313",
+          "locator": "Edital 23/2026 | 4ª Retificação | Diário Executivo2026-11-12 printed p75; same numbered retification/edital.",
+          "locator_required": true,
+          "source_locator": "Diário Executivo2026-11-12 printed p75; same numbered retification/edital."
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "presence_only"
+    },
+    {
+      "id": "unimontes-17-2026-ret5",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/additional_observed_publications/3"
+      },
+      "identifiers": [
+        {
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-17-2026-%E2%80%93-5a-RETIFICACAO.pdf",
+          "locator": "",
+          "locator_required": false
+        },
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "Edital 17/2026 | 4ª Retificação | Diário Executivo2026-11-13 printed p63; same numbered retification/edital.",
+          "locator_required": true,
+          "source_locator": "Diário Executivo2026-11-13 printed p63; same numbered retification/edital."
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "presence_only"
+    },
+    {
+      "id": "unimontes-13-2026-ret4",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/additional_observed_publications/5"
+      },
+      "identifiers": [
+        {
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-13-2026-%E2%80%93-4a-RETIFICACAO.pdf",
+          "locator": "",
+          "locator_required": false
+        },
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "Edital 13/2026 | 4ª Retificação | Diário Executivo2026-11-13 printed p63; same numbered retification/edital.",
+          "locator_required": true,
+          "source_locator": "Diário Executivo2026-11-13 printed p63; same numbered retification/edital."
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "presence_only"
+    },
+    {
+      "id": "unimontes-12-2026-ret4",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/additional_observed_publications/6"
+      },
+      "identifiers": [
+        {
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-12-2026-%E2%80%93-4a-RETIFICACAO.pdf",
+          "locator": "",
+          "locator_required": false
+        },
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+          "locator": "Edital 12/2026 | 4ª Retificação | Diário Executivo2026-11-13 printed p63; same numbered retification/edital.",
+          "locator_required": true,
+          "source_locator": "Diário Executivo2026-11-13 printed p63; same numbered retification/edital."
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "presence_only"
+    },
+    {
+      "id": "unimontes-09-2026-ret4",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/additional_observed_publications/7"
+      },
+      "identifiers": [
+        {
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/Edital-09-Politica-e-Ciencias-Sociais_4a-RETIFICACAO_completo.pdf",
+          "locator": "",
+          "locator_required": false
+        },
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331313",
+          "locator": "Edital 09/2026 | 4ª Retificação | Diário Executivo2026-11-12 printed p75; same numbered retification/edital.",
+          "locator_required": true,
+          "source_locator": "Diário Executivo2026-11-12 printed p75; same numbered retification/edital."
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "presence_only"
+    },
+    {
+      "id": "unimontes-08-2026-ret4",
+      "geography": "mg-state",
+      "source": {
+        "file": "a1-mg-state-20261109-15.json",
+        "pointer": "/additional_observed_publications/8"
+      },
+      "identifiers": [
+        {
+          "url": "https://concurso.unimontes.br/wp-content/uploads/2026/11/EDITAL-No-08-2026-%E2%80%93-4a-RETIFICACAO.pdf",
+          "locator": "",
+          "locator_required": false
+        },
+        {
+          "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331313",
+          "locator": "Edital 08/2026 | 4ª Retificação | Diário Executivo2026-11-12 printed p75; same numbered retification/edital.",
+          "locator_required": true,
+          "source_locator": "Diário Executivo2026-11-12 printed p75; same numbered retification/edital."
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "presence_only"
+    },
+    {
+      "id": "dom-494237",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/0"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494237",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494237/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494246",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/1"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494246",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494246/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494249",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/2"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494249",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494249/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494250",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/3"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494250",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494250/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494248",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/4"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494248",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494248/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494247",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/5"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494247",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494247/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494251",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/6"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494251",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494251/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494252",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/7"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494252",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494252/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494253",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/8"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494253",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494253/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494337",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/9"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494337",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494337/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494336",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/10"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494336",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494336/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494335",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/11"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494335",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494335/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494334",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/12"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494334",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494334/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-494074",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/13"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494074",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494074/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://pncp.gov.br/app/editais/18715383000140/2026/887",
+          "locator": "DOM 494074 | 2026-11-11",
+          "locator_required": true
+        },
+        {
+          "url": "https://pncp.gov.br/api/consulta/v1/orgaos/18715383000140/compras/2026/887",
+          "locator": "DOM 494074 | 2026-11-11",
+          "locator_required": true
+        },
+        {
+          "url": "https://pncp.gov.br/pncp-api/v1/orgaos/18715383000140/compras/2026/887/arquivos/1",
+          "locator": "DOM 494074 | 2026-11-11",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    },
+    {
+      "id": "dom-493887",
+      "geography": "bh-municipal",
+      "source": {
+        "file": "a1-bh-municipal-20261109-15.json",
+        "pointer": "/expected_publications/14"
+      },
+      "identifiers": [
+        {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        },
+        {
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+          "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time.",
+          "locator_required": false
+        }
+      ],
+      "expected": {
+        "present": true
+      },
+      "scope": "qualified_publication"
+    }
+  ],
+  "cases": [
+    {
+      "id": "real:federal-ufu-123-2026",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/expected_contests/0"
+        }
+      ],
+      "expected": {
+        "identity": "federal-ufu-123-2026",
+        "admission": "estatutario",
+        "active_catalog": true
+      }
+    },
+    {
+      "id": "real:federal-inb-01-2026",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/expected_contests/1"
+        }
+      ],
+      "expected": {
+        "identity": "federal-inb-01-2026",
+        "admission": "celetista",
+        "active_catalog": true
+      }
+    },
+    {
+      "id": "real:federal-ufmg-1631-2026",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/expected_contests/2"
+        }
+      ],
+      "expected": {
+        "identity": "federal-ufmg-1631-2026",
+        "admission": "estatutario",
+        "active_catalog": true
+      }
+    },
+    {
+      "id": "real:federal-cpnu2-inss-2025",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/historical_expected_contests/0"
+        }
+      ],
+      "expected": {
+        "identity": "federal-cpnu2-inss-2025",
+        "admission": "estatutario",
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:inb-analista-sistemas-outside",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/excluded_and_unresolved/0"
+        }
+      ],
+      "expected": {
+        "same_role_mg_df_match": false
+      }
+    },
+    {
+      "id": "real:ifmg-piumhi-1187-2026",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/excluded_and_unresolved/1"
+        }
+      ],
+      "expected": {
+        "admission_eligible": false,
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:rfb-2026-commission",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/excluded_and_unresolved/2"
+        }
+      ],
+      "expected": {
+        "same_role_mg_df_match": "unresolved",
+        "authorization": "unresolved"
+      }
+    },
+    {
+      "id": "real:mg-emater-01-2026",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/expected_contests/0"
+        }
+      ],
+      "expected": {
+        "identity": "mg-emater-01-2026",
+        "admission": "celetista",
+        "active_catalog": true
+      }
+    },
+    {
+      "id": "real:mg-unimontes-16-2026",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/expected_contests/1"
+        }
+      ],
+      "expected": {
+        "identity": "mg-unimontes-16-2026",
+        "admission": "estatutario",
+        "active_catalog": true
+      }
+    },
+    {
+      "id": "real:mg-sejusp-01-2025",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/expected_contests/2"
+        }
+      ],
+      "expected": {
+        "identity": "mg-sejusp-01-2025",
+        "admission": "estatutario",
+        "active_catalog": true
+      }
+    },
+    {
+      "id": "real:mgs-05-2026-prorrogacao",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/exclusions_and_unresolved/0"
+        }
+      ],
+      "expected": {
+        "admission_eligible": false,
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:mpmg-internal-movement-12nov",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/exclusions_and_unresolved/2"
+        }
+      ],
+      "expected": {
+        "admission_eligible": false,
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:faop-presepios-12-2026",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/exclusions_and_unresolved/3"
+        }
+      ],
+      "expected": {
+        "admission_eligible": false,
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:bh-smfa-05-2023",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/0"
+        }
+      ],
+      "expected": {
+        "identity": "bh-smfa-05-2023",
+        "admission": "estatutario",
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:bh-smasac-02-2022",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/1"
+        }
+      ],
+      "expected": {
+        "identity": "bh-smasac-02-2022",
+        "admission": "estatutario",
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:bh-sugesp-02-2023",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/2"
+        }
+      ],
+      "expected": {
+        "identity": "bh-sugesp-02-2023",
+        "admission": "estatutario",
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:bh-smpu-01-2023",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/3"
+        }
+      ],
+      "expected": {
+        "identity": "bh-smpu-01-2023",
+        "admission": "estatutario",
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:bh-smsa-01-2025",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/4"
+        }
+      ],
+      "expected": {
+        "identity": "bh-smsa-01-2025",
+        "admission": "estatutario",
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:bh-smpog-organizer-3100772563-2026-10",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/5"
+        }
+      ],
+      "expected": {
+        "identity": "bh-smpog-organizer-3100772563-2026-10",
+        "admission": "estatutario",
+        "active_catalog": "unresolved"
+      }
+    },
+    {
+      "id": "real:bh-smc-fmc-organizer-3100641901-2026-91",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only inherited qualified fields; no new career labels"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/6"
+        }
+      ],
+      "expected": {
+        "identity": "bh-smc-fmc-organizer-3100641901-2026-91",
+        "admission": "estatutario",
+        "active_catalog": "unresolved"
+      }
+    },
+    {
+      "id": "real:dom-493906",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/exclusions/0"
+        }
+      ],
+      "expected": {
+        "admission_eligible": false,
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:dom-494204",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/exclusions/1"
+        }
+      ],
+      "expected": {
+        "admission_eligible": false,
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:dom-494009",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/exclusions/2"
+        }
+      ],
+      "expected": {
+        "admission_eligible": false,
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:dom-494196",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/exclusions/3"
+        }
+      ],
+      "expected": {
+        "admission_eligible": false,
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:dom-494003",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/exclusions/4"
+        }
+      ],
+      "expected": {
+        "admission_eligible": false,
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:dom-494192",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/exclusions/5"
+        }
+      ],
+      "expected": {
+        "admission_eligible": false,
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:dom-493885",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "only stated decision, not absence elsewhere"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/exclusions/6"
+        }
+      ],
+      "expected": {
+        "admission_eligible": false,
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "real:cpnu-partial-scope",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "INSS B5-08-C/D only; exception roles not whole-CPNU closed"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/historical_expected_contests/0/historical_context"
+        }
+      ],
+      "expected": {
+        "closed_role_codes": [
+          "B5-08-C",
+          "B5-08-D"
+        ],
+        "whole_contest_closure_proven_by_this_act": false
+      }
+    },
+    {
+      "id": "real:older-ongoing",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "Opening older than initial floor; historical now, validity ongoing; not evidence for an active old contest"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/1"
+        }
+      ],
+      "expected": {
+        "historical": true,
+        "discard_due_to_old_opening": false,
+        "reopened": false
+      }
+    },
+    {
+      "id": "synthetic:career-1",
+      "kind": "synthetic",
+      "inputs": {
+        "role_id": "R1",
+        "title": "Perito Criminal",
+        "specialty": "tecnologia da informação",
+        "specialty_linked_to_role": true,
+        "workplace": "MG",
+        "admission": "concurso_estatutario",
+        "role_table_completeness": "complete role and linked specialty for this synthetic offering"
+      },
+      "sources": [],
+      "expected": {
+        "career_groups": [
+          "Policial",
+          "TI"
+        ],
+        "TI_status": "confirmed"
+      }
+    },
+    {
+      "id": "synthetic:career-2",
+      "kind": "synthetic",
+      "inputs": {
+        "role_id": "R2",
+        "title": "Auditor de Controle Externo",
+        "specialty": "tecnologia da informação",
+        "specialty_linked_to_role": true,
+        "workplace": "MG",
+        "admission": "concurso_estatutario",
+        "role_table_completeness": "complete role and linked specialty for this synthetic offering"
+      },
+      "sources": [],
+      "expected": {
+        "career_groups": [
+          "Controle e Finanças Públicas",
+          "TI"
+        ],
+        "TI_status": "confirmed"
+      }
+    },
+    {
+      "id": "synthetic:career-3",
+      "kind": "synthetic",
+      "inputs": {
+        "role_id": "R3",
+        "title": "Auditor Fiscal",
+        "specialty": "tecnologia da informação",
+        "specialty_linked_to_role": true,
+        "workplace": "MG",
+        "admission": "concurso_estatutario",
+        "role_table_completeness": "complete role and linked specialty for this synthetic offering"
+      },
+      "sources": [],
+      "expected": {
+        "career_groups": [
+          "Fiscal",
+          "TI"
+        ],
+        "TI_status": "confirmed"
+      }
+    },
+    {
+      "id": "synthetic:career-4",
+      "kind": "synthetic",
+      "inputs": {
+        "role_id": "R4",
+        "title": "Procurador",
+        "specialty": null,
+        "specialty_linked_to_role": false,
+        "workplace": "MG",
+        "admission": "concurso_estatutario",
+        "role_table_completeness": "complete role and linked specialty for this synthetic offering"
+      },
+      "sources": [],
+      "expected": {
+        "career_groups": [
+          "Jurídica"
+        ],
+        "TI_status": "excluded"
+      }
+    },
+    {
+      "id": "synthetic:career-5",
+      "kind": "synthetic",
+      "inputs": {
+        "role_id": "R5",
+        "title": "Analista judiciário - apoio especializado",
+        "specialty": "tecnologia da informação",
+        "specialty_linked_to_role": true,
+        "workplace": "MG",
+        "admission": "concurso_estatutario",
+        "role_table_completeness": "complete role and linked specialty for this synthetic offering"
+      },
+      "sources": [],
+      "expected": {
+        "career_groups": [
+          "Tribunais/MP–Apoio",
+          "TI"
+        ],
+        "TI_status": "confirmed"
+      }
+    },
+    {
+      "id": "synthetic:career-6",
+      "kind": "synthetic",
+      "inputs": {
+        "role_id": "R6",
+        "title": "Analista de agência reguladora",
+        "specialty": "tecnologia da informação",
+        "specialty_linked_to_role": true,
+        "workplace": "MG",
+        "admission": "concurso_estatutario",
+        "role_table_completeness": "complete role and linked specialty for this synthetic offering"
+      },
+      "sources": [],
+      "expected": {
+        "career_groups": [
+          "Bancária/Agências Reguladoras",
+          "TI"
+        ],
+        "TI_status": "confirmed"
+      }
+    },
+    {
+      "id": "synthetic:career-7",
+      "kind": "synthetic",
+      "inputs": {
+        "role_id": "R7",
+        "title": "Assistente Administrativo",
+        "specialty": null,
+        "specialty_linked_to_role": false,
+        "workplace": "MG",
+        "admission": "concurso_estatutario",
+        "role_table_completeness": "complete role and linked specialty for this synthetic offering"
+      },
+      "sources": [],
+      "expected": {
+        "career_groups": [
+          "Administrativa"
+        ],
+        "TI_status": "excluded"
+      }
+    },
+    {
+      "id": "synthetic:career-8",
+      "kind": "synthetic",
+      "inputs": {
+        "role_id": "R8",
+        "title": "Analista de Sistemas",
+        "specialty": null,
+        "specialty_linked_to_role": false,
+        "workplace": "MG",
+        "admission": "concurso_estatutario",
+        "role_table_completeness": "complete role and linked specialty for this synthetic offering"
+      },
+      "sources": [],
+      "expected": {
+        "career_groups": [
+          "TI"
+        ],
+        "TI_status": "confirmed"
+      }
+    },
+    {
+      "id": "synthetic:missing-annex",
+      "kind": "synthetic",
+      "inputs": {
+        "role_id": "A",
+        "title": "Analista",
+        "annex": "referenced but unavailable",
+        "specialty": null
+      },
+      "sources": [],
+      "expected": {
+        "TI_status": "unresolved",
+        "career_groups": []
+      }
+    },
+    {
+      "id": "synthetic:late-annex",
+      "kind": "synthetic",
+      "inputs": {
+        "previous_case": "synthetic:missing-annex",
+        "role_id": "A",
+        "new_evidence": "linked specialty tecnologia da informação; other role B unchanged",
+        "initial_roles": [
+          {
+            "id": "A",
+            "title": "Analista",
+            "specialty": "missing",
+            "TI_status": "unresolved"
+          },
+          {
+            "id": "B",
+            "title": "Assistente Administrativo",
+            "specialty": null,
+            "TI_status": "excluded"
+          }
+        ]
+      },
+      "sources": [],
+      "expected": {
+        "TI_status": "confirmed",
+        "career_groups": [
+          "TI"
+        ],
+        "changed_roles": [
+          "A"
+        ],
+        "checkpoints": [
+          {
+            "round": 1,
+            "A": "unresolved",
+            "B": "excluded"
+          },
+          {
+            "round": 2,
+            "A": "confirmed",
+            "B": "excluded"
+          }
+        ]
+      }
+    },
+    {
+      "id": "synthetic:syllabus-only",
+      "kind": "synthetic",
+      "inputs": {
+        "title": "Agente Administrativo",
+        "specialty": null,
+        "syllabus": "informática básica",
+        "degree": "computação accepted",
+        "role_table_completeness": "complete role and specialty table explicitly gives administrative offering without TI specialty; syllabus incidental"
+      },
+      "sources": [],
+      "expected": {
+        "TI_status": "excluded",
+        "career_groups": [
+          "Administrativa"
+        ]
+      }
+    },
+    {
+      "id": "synthetic:federal-MG",
+      "kind": "synthetic",
+      "inputs": {
+        "jurisdiction": "federal",
+        "role": "Analista de Sistemas",
+        "workplace": "MG",
+        "issuer_address": "Brasília/DF",
+        "banca_address": "Belo Horizonte/MG",
+        "selected_territories": [
+          "MG",
+          "DF"
+        ],
+        "selected_careers": [
+          "TI"
+        ]
+      },
+      "sources": [],
+      "expected": {
+        "match": "confirmed"
+      }
+    },
+    {
+      "id": "synthetic:federal-DF",
+      "kind": "synthetic",
+      "inputs": {
+        "jurisdiction": "federal",
+        "role": "Analista de Sistemas",
+        "workplace": "DF",
+        "issuer_address": "Brasília/DF",
+        "banca_address": "Belo Horizonte/MG",
+        "selected_territories": [
+          "MG",
+          "DF"
+        ],
+        "selected_careers": [
+          "TI"
+        ]
+      },
+      "sources": [],
+      "expected": {
+        "match": "confirmed"
+      }
+    },
+    {
+      "id": "synthetic:federal-RJ",
+      "kind": "synthetic",
+      "inputs": {
+        "jurisdiction": "federal",
+        "role": "Analista de Sistemas",
+        "workplace": "RJ",
+        "issuer_address": "Brasília/DF",
+        "banca_address": "Belo Horizonte/MG",
+        "selected_territories": [
+          "MG",
+          "DF"
+        ],
+        "selected_careers": [
+          "TI"
+        ]
+      },
+      "sources": [],
+      "expected": {
+        "match": "excluded"
+      }
+    },
+    {
+      "id": "synthetic:federal-unknown",
+      "kind": "synthetic",
+      "inputs": {
+        "jurisdiction": "federal",
+        "role": "Analista de Sistemas",
+        "workplace": "unknown",
+        "issuer_address": "Brasília/DF",
+        "banca_address": "Belo Horizonte/MG",
+        "selected_territories": [
+          "MG",
+          "DF"
+        ],
+        "selected_careers": [
+          "TI"
+        ]
+      },
+      "sources": [],
+      "expected": {
+        "match": "unresolved"
+      }
+    },
+    {
+      "id": "synthetic:same-role",
+      "kind": "synthetic",
+      "inputs": {
+        "roles": [
+          {
+            "id": "A",
+            "career": [
+              "Administrativa"
+            ],
+            "workplace": "MG"
+          },
+          {
+            "id": "B",
+            "career": [
+              "TI"
+            ],
+            "workplace": "RJ"
+          }
+        ],
+        "selected_territories": [
+          "MG"
+        ],
+        "selected_careers": [
+          "TI"
+        ]
+      },
+      "sources": [],
+      "expected": {
+        "match": "excluded",
+        "matched_role_ids": []
+      }
+    },
+    {
+      "id": "synthetic:state-jurisdiction",
+      "kind": "synthetic",
+      "inputs": {
+        "jurisdiction": "mg_state",
+        "role_workplace": "DF",
+        "selected_state": "MG"
+      },
+      "sources": [],
+      "expected": {
+        "territorial_match": "confirmed",
+        "municipal_bh_match": "excluded"
+      }
+    },
+    {
+      "id": "synthetic:municipal-indirect",
+      "kind": "synthetic",
+      "inputs": {
+        "jurisdiction": "bh_municipal",
+        "employer": "synthetic municipal foundation",
+        "admission": "concurso_celetista"
+      },
+      "sources": [],
+      "expected": {
+        "admission_eligible": true,
+        "territorial_match": "confirmed"
+      }
+    },
+    {
+      "id": "synthetic:municipal-address",
+      "kind": "synthetic",
+      "inputs": {
+        "jurisdiction": "mg_state",
+        "issuer_address": "BH",
+        "exam_city": "BH",
+        "selected_scope": "bh_municipal"
+      },
+      "sources": [],
+      "expected": {
+        "territorial_match": "excluded"
+      }
+    },
+    {
+      "id": "synthetic:pss-clt",
+      "kind": "synthetic",
+      "inputs": {
+        "admission": "processo_seletivo_simplificado",
+        "regime": "CLT"
+      },
+      "sources": [],
+      "expected": {
+        "admission_eligible": false,
+        "active_catalog": false
+      }
+    },
+    {
+      "id": "synthetic:partial-homologation",
+      "kind": "synthetic",
+      "inputs": {
+        "events": [
+          {
+            "publication": "2026-11-10",
+            "type": "homologacao_inscricoes",
+            "roles": [
+              "A",
+              "B"
+            ]
+          },
+          {
+            "publication": "2026-11-12",
+            "type": "homologacao_resultado_final",
+            "roles": [
+              "A"
+            ]
+          }
+        ],
+        "initial_roles": [
+          "A",
+          "B"
+        ],
+        "registrations": "closed"
+      },
+      "sources": [],
+      "expected": {
+        "historical_roles": [
+          "A"
+        ],
+        "active_roles": [
+          "B"
+        ],
+        "new_analysis_allowed_roles": [],
+        "whole_contest_closed": false
+      }
+    },
+    {
+      "id": "synthetic:backdated-extra",
+      "kind": "synthetic",
+      "inputs": {
+        "rounds": [
+          {
+            "round": 1,
+            "observed": "2026-11-13",
+            "items": [
+              {
+                "id": "REG",
+                "publication": "2026-11-13",
+                "effective": "2026-11-14",
+                "digest": "REG-BYTES"
+              }
+            ]
+          },
+          {
+            "round": 2,
+            "observed": "2026-11-17",
+            "items": [
+              {
+                "id": "REG",
+                "publication": "2026-11-13",
+                "effective": "2026-11-14",
+                "digest": "REG-BYTES"
+              },
+              {
+                "id": "EXTRA",
+                "publication": "2026-11-12",
+                "effective": "2026-11-01",
+                "digest": "EXTRA-BYTES"
+              }
+            ]
+          },
+          {
+            "round": 3,
+            "observed": "2026-11-18",
+            "items": "identical to round2"
+          }
+        ],
+        "window": [
+          "2026-11-09",
+          "2026-11-16"
+        ]
+      },
+      "sources": [],
+      "expected": {
+        "checkpoints": [
+          {
+            "round": 1,
+            "new_discoveries": [
+              "REG"
+            ],
+            "timeline": [
+              "REG"
+            ],
+            "new_extractions": 1
+          },
+          {
+            "round": 2,
+            "new_discoveries": [
+              "EXTRA"
+            ],
+            "timeline": [
+              "EXTRA",
+              "REG"
+            ],
+            "new_extractions": 1
+          },
+          {
+            "round": 3,
+            "new_discoveries": [],
+            "timeline": [
+              "EXTRA",
+              "REG"
+            ],
+            "new_extractions": 0
+          }
+        ],
+        "effective_date_is_publication": false
+      }
+    },
+    {
+      "id": "synthetic:repeat-pdf",
+      "kind": "synthetic",
+      "inputs": {
+        "files": [
+          {
+            "bytes": "same synthetic bytes",
+            "origins": [
+              "issuer",
+              "gazette"
+            ],
+            "acts": [
+              "A",
+              "B"
+            ]
+          },
+          {
+            "bytes": "same synthetic bytes",
+            "origins": [
+              "mirror"
+            ],
+            "acts": [
+              "A",
+              "B"
+            ]
+          }
+        ]
+      },
+      "sources": [],
+      "expected": {
+        "unique_content_objects": 1,
+        "unique_acts": 2,
+        "act_ids": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "synthetic:history-recovery",
+      "kind": "synthetic",
+      "inputs": {
+        "state": "final_result_homologated",
+        "action": "fetch_available_official_history",
+        "missing_files": [
+          "annex"
+        ]
+      },
+      "sources": [],
+      "expected": {
+        "active_catalog": false,
+        "historical": true,
+        "missing_files": [
+          "annex"
+        ]
+      }
+    },
+    {
+      "id": "synthetic:timeline-tie",
+      "kind": "synthetic",
+      "inputs": {
+        "events": [
+          {
+            "id": "B",
+            "publication": "2026-11-10",
+            "observed": "2026-11-10"
+          },
+          {
+            "id": "A",
+            "publication": "2026-11-10",
+            "observed": "2026-11-15"
+          }
+        ]
+      },
+      "sources": [],
+      "expected": {
+        "timeline": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "synthetic:old-active",
+      "kind": "synthetic",
+      "inputs": {
+        "opening_publication": "2021-05-20",
+        "initial_lookback_start": "2022-11-16",
+        "recent_act_publication": "2026-11-13",
+        "recent_act": "new stage schedule explicitly identifies old opening; no final homologation evidenced",
+        "registrations": "closed"
+      },
+      "sources": [],
+      "expected": {
+        "follow_backward_link": true,
+        "active_catalog": true,
+        "new_analysis_allowed": false
+      }
+    },
+    {
+      "id": "synthetic:repeat-new-origin",
+      "kind": "synthetic",
+      "inputs": {
+        "rounds": [
+          {
+            "round": 1,
+            "bytes": "SAME",
+            "origin": "issuer",
+            "act": "A"
+          },
+          {
+            "round": 2,
+            "bytes": "SAME",
+            "origin": "gazette",
+            "act": "A"
+          }
+        ]
+      },
+      "sources": [],
+      "expected": {
+        "content_objects": 1,
+        "extraction_jobs": 1,
+        "origin_records": 2,
+        "act_count": 1,
+        "checkpoints": [
+          {
+            "round": 1,
+            "new_extractions": 1,
+            "new_origins": 1,
+            "new_acts": 1
+          },
+          {
+            "round": 2,
+            "new_extractions": 0,
+            "new_origins": 1,
+            "new_acts": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "synthetic:absence-vs-gap",
+      "kind": "synthetic",
+      "inputs": {
+        "source_slice": "unreadable federal edition",
+        "items_observed": 0,
+        "scan_complete": false
+      },
+      "sources": [],
+      "expected": {
+        "absence_proven": false,
+        "coverage": "unresolved"
+      }
+    },
+    {
+      "id": "synthetic:verified-empty",
+      "kind": "synthetic",
+      "inputs": {
+        "source_slice": "bounded complete institution+edition slice",
+        "items_observed": 0,
+        "scan_complete": true
+      },
+      "sources": [],
+      "expected": {
+        "absence_proven_for_slice": true,
+        "absence_proven_nationally": false
+      }
+    },
+    {
+      "id": "real-role:federal-ufu-123-2026:1",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/expected_contests/0/roles/0"
+        }
+      ],
+      "expected": {
+        "title": "Professor efetivo",
+        "specialty": "Ciências da Saúde / Saúde Coletiva",
+        "workplaces": [
+          {
+            "city": "Ituiutaba",
+            "uf": "MG",
+            "unit": "Campus Pontal / ICENP"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:federal-inb-01-2026:1",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/expected_contests/1/roles/0"
+        }
+      ],
+      "expected": {
+        "title": "Administrador",
+        "workplaces": [
+          {
+            "city": "Caldas",
+            "uf": "MG"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:federal-inb-01-2026:2",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/expected_contests/1/roles/1"
+        }
+      ],
+      "expected": {
+        "title": "Advogado",
+        "workplaces": [
+          {
+            "city": "Caldas",
+            "uf": "MG"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:federal-ufmg-1631-2026:1",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/expected_contests/2/roles/0"
+        }
+      ],
+      "expected": {
+        "title": "Professor Assistente nível1",
+        "specialty": "Anatomia Vegetal",
+        "workplaces": [
+          {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "unit": "ICB Departamento de Botânica"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:federal-cpnu2-inss-2025:1",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/historical_expected_contests/0/roles/0"
+        }
+      ],
+      "expected": {
+        "title": "Analista do Seguro Social",
+        "specialty": "Direito",
+        "role_code": "B5-08-C",
+        "workplaces": [
+          {
+            "city": "Brasília",
+            "uf": "DF",
+            "unit": "Administração Central"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:federal-cpnu2-inss-2025:2",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/historical_expected_contests/0/roles/1"
+        }
+      ],
+      "expected": {
+        "title": "Analista do Seguro Social",
+        "specialty": "Estatística",
+        "role_code": "B5-08-D",
+        "workplaces": [
+          {
+            "city": "Brasília",
+            "uf": "DF",
+            "unit": "Administração Central"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:mg-emater-01-2026:1",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/expected_contests/0/roles/0"
+        }
+      ],
+      "expected": {
+        "title": "Assistente Administrativo II",
+        "specialty": null,
+        "role_code": "301",
+        "workplaces": [
+          {
+            "city": "Almenara",
+            "uf": "MG"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:mg-emater-01-2026:2",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/expected_contests/0/roles/1"
+        }
+      ],
+      "expected": {
+        "title": "Assistente Administrativo II",
+        "specialty": null,
+        "role_code": "302",
+        "workplaces": [
+          {
+            "city": "Belo Horizonte",
+            "uf": "MG"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:mg-emater-01-2026:3",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/expected_contests/0/roles/2"
+        }
+      ],
+      "expected": {
+        "title": "Extensionista Agropecuário I",
+        "specialty": null,
+        "role_code": "401",
+        "workplaces": [
+          {
+            "city": null,
+            "uf": "MG",
+            "location_precision": "any municipality; assigned at convocacao"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:mg-unimontes-16-2026:1",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/expected_contests/1/roles/0"
+        }
+      ],
+      "expected": {
+        "title": "Professor de Educação Superior",
+        "specialty": "Ciências Humanas / Educação; nívelIV Mestre",
+        "role_code": "01",
+        "workplaces": [
+          {
+            "city": "Janaúba",
+            "uf": "MG"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:mg-unimontes-16-2026:2",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/expected_contests/1/roles/1"
+        }
+      ],
+      "expected": {
+        "title": "Professor de Educação Superior",
+        "specialty": "Ciências Humanas / Educação; nívelIV Mestre",
+        "role_code": "03",
+        "workplaces": [
+          {
+            "city": "Januária",
+            "uf": "MG"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:mg-sejusp-01-2025:1",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/expected_contests/2/roles/0"
+        }
+      ],
+      "expected": {
+        "title": "Policial Penal",
+        "specialty": "feminino",
+        "role_code": "401",
+        "workplaces": [
+          {
+            "city": null,
+            "uf": "MG",
+            "location_precision": "prison unit determined upon posse"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:mg-sejusp-01-2025:2",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-mg-state-20261109-15.json",
+          "pointer": "/expected_contests/2/roles/1"
+        }
+      ],
+      "expected": {
+        "title": "Policial Penal",
+        "specialty": "masculino",
+        "role_code": "402",
+        "workplaces": [
+          {
+            "city": null,
+            "uf": "MG",
+            "location_precision": "prison unit determined upon posse"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:bh-smfa-05-2023:1",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/0/roles/0"
+        }
+      ],
+      "expected": {
+        "title": "Agente Fazendário",
+        "specialty": null,
+        "workplaces": [
+          {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:bh-smasac-02-2022:1",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/1/roles/0"
+        }
+      ],
+      "expected": {
+        "title": "Analista de Políticas Públicas",
+        "specialty": "Serviço Social",
+        "workplaces": [
+          {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:bh-sugesp-02-2023:1",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/2/roles/0"
+        }
+      ],
+      "expected": {
+        "title": "Analista de Políticas Públicas",
+        "specialty": "Educação Física",
+        "workplaces": [
+          {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:bh-sugesp-02-2023:2",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/2/roles/1"
+        }
+      ],
+      "expected": {
+        "title": "Arquiteto",
+        "specialty": null,
+        "workplaces": [
+          {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:bh-smpu-01-2023:1",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/3/roles/0"
+        }
+      ],
+      "expected": {
+        "title": "Fiscal de Controle Urbanístico e Ambiental",
+        "specialty": null,
+        "workplaces": [
+          {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:bh-smsa-01-2025:1",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/4/roles/0"
+        }
+      ],
+      "expected": {
+        "title": "Enfermeiro",
+        "specialty": "20h",
+        "workplaces": [
+          {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:bh-smsa-01-2025:2",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/4/roles/1"
+        }
+      ],
+      "expected": {
+        "title": "Enfermeiro",
+        "specialty": "24h",
+        "workplaces": [
+          {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:bh-smsa-01-2025:3",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/4/roles/2"
+        }
+      ],
+      "expected": {
+        "title": "Médico",
+        "specialty": "Cardiologia20h",
+        "workplaces": [
+          {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real-role:bh-smsa-01-2025:4",
+      "kind": "sourced",
+      "inputs": {
+        "scope": "exact sampled offering; career groups remain unscored where inherited provisional; workplace precision retained, no exact unit/city invented"
+      },
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/expected_contests/4/roles/3"
+        }
+      ],
+      "expected": {
+        "title": "Técnico de Serviços de Saúde",
+        "specialty": "Técnico em Enfermagem30h",
+        "workplaces": [
+          {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          }
+        ]
+      }
+    },
+    {
+      "id": "real:bh-camara-bounded-empty",
+      "kind": "sourced",
+      "sources": [
+        {
+          "file": "a1-bh-municipal-20261109-15.json",
+          "pointer": "/publisher_checks/1"
+        }
+      ],
+      "inputs": {
+        "scope": "only 27 CMBH bodies in seven calendar editions, not institutional route or all BH"
+      },
+      "expected": {
+        "eligible_publications_in_slice": 0,
+        "absence_proven_for_slice": true,
+        "absence_proven_for_all_channels": false
+      }
+    },
+    {
+      "id": "real:unb-incomplete-source",
+      "kind": "sourced",
+      "sources": [
+        {
+          "file": "a1-federal-20261109-15.json",
+          "pointer": "/excluded_and_unresolved/3"
+        }
+      ],
+      "inputs": {
+        "scope": "displayed listing has no dated in-window row; undated and delayed omissions remain"
+      },
+      "expected": {
+        "absence_proven": false,
+        "coverage": "unresolved"
+      }
+    }
+  ],
+  "limits": [
+    "No national or territorial recall estimate; targeted bounded keys retain original acquisition gaps.",
+    "Unknown sources and out-of-sample items require adjudication, never automatic false positives.",
+    "Real citations and source byte hashes inherited from frozen keys; synthetic replay has no official provenance.",
+    "No application classifier or crawler is implemented or exercised.",
+    "Real career labels still unscored except inherited confirmed decisions; all eight groups and overlaps are contract-tested with explicitly synthetic examples."
+  ]
+}

@@ -1,6 +1,6 @@
 # Within-phase ownership and release ledger
 
-**Current status:** Bruno approved the rebuild plan on 2026-11-16. A1.1 and the federal, MG state and BH municipal answer keys (A1.2a–c) passed independent verification. A1.3 remains open for the cross-geography scoring rules and replay cases. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
+**Current status:** Bruno approved the rebuild plan on 2026-11-16. A1 is verified in isolation. The source directories, three geographic answer keys and cross-geography scoring rules are frozen. A2 remains open, so Phase A is still in progress. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
 
 ## Decision and delivery roles
 
@@ -27,7 +27,7 @@ The default sequence is A → B → C → D → E → F → G → H → I. Only 
 
 | Phase and cards | Sol High must independently demonstrate | Current verdict |
 |---|---|---|
-| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | A1.1 and A1.2a–c verified in isolation; A1.3 and A2 remain open |
+| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | A1.1, A1.2a–c and A1.3 verified in isolation. A2 remains open. |
 | B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | Unstarted |
 | C · C1–C4 · coverage | Directory-only discovery proves institution/Diário/banca scope and reader period. Distinguish a truly empty listing from a broken, partial or irrelevant one. | Unstarted |
 | D · D1–D4 · extraction | Replay a mixed PDF plus image and interrupted worker. Correct table row and rejected model candidate; only unresolved units escalate. No duplicate current facts. | Unstarted |
@@ -135,3 +135,22 @@ Sol Low labelled the [municipal answer key](../../verification/dentro-rebuild/an
 **Discovery controls.** The official calendar returned seven editions, including second editions on November 11 and 14. The seven summaries contained 491 distinct entries. A keyword and context check of the native text on all 238 PDF pages found recruitment evidence under generic administrative headings. This included the cultural foundation’s contract extract. The institutional opportunity index contained 206 rows. The 17 contest and selection tables checked there showed seven in-week rows. One SMPU revocation row linked to a SUGESP appointment; its PDF and the actual published act establish the correct identity. Câmara’s 27 entries in these editions yielded no qualifying recruitment act. Coverage outside the checked channels and information embedded only in images or annexes remain unverified.
 
 **Independent verification.** The reviewer checked published HTML and official hashes for all 15 acts, the seven date queries, edition summaries, Câmara entries, exclusions and identity evidence. The review corrected a role-evidence citation and the source-table counts. The final local replay returned `PASS: 7 editions, 491 distinct entries, 238 PDF pages, 15 expected acts across 7 concursos, 7 exclusions. Frozen discovery inputs and earlier keys match.` Validate the saved revision with `python3 -m json.tool` and `shasum -a 256` on the linked key. Accepted within 45 minutes using public-source reads. A1.3 still owns the cross-geography rules and replay cases, including partial homologation and a backdated extra edition.
+
+## A1.3 receipt · 2026-11-16 · scoring rules verified in isolation
+
+The [scoring guide](../../verification/dentro-rebuild/answer-key/A1.3.md) defines how an evaluator takes a saved blind run, matches public evidence and reports outcomes. The [scoring key](../../verification/dentro-rebuild/answer-key/a1-scoring-20261109-15.json) freezes 38 expected publication presences (10 federal, 13 MG, 15 BH), 14 contest identity scopes and 22 sampled roles. Its 82 controls consist of 53 sourced cases and 29 simulated cases, scored over 212 fields. Acquiring an excluded document is allowed. Admitting it as a qualifying concurso fails. Absence is decidable only in a checked scope. An unlisted act goes to adjudication. Historic acts can earn discovery credit while their closed roles stay out of the active feed.
+
+The CPNU evidence closes two sampled roles and preserves the limits of that act. A simulated two-role concurso tests closure of one role while the other remains active. A separate three-poll simulation finds a late-listed extra edition, inserts it by official publication date, and expects zero new extractions on the unchanged third poll. All synthetic cases stay outside the official publication count.
+
+Sol Low authored the evaluation packet. Sol High independently resolved 91 evidence pointers and tested 70 public source identifiers. Removing each of the 38 publications, or each of the 212 required decisions, failed the corresponding check. Review corrected false credit for entire listings or gazettes and added disambiguation for official alternate sources. The 13 regression tests passed. The CLI returned exit 0 for the reference answers and exit 1 for an empty run. An independent mixed submission produced: `PASS: two official origins count as one act; a bare listing adds none; closing both roles after one role is homologated fails the CLI check.`
+
+Reviewed SHA-256 revisions:
+
+| Artifact | SHA-256 |
+|---|---|
+| Scoring guide | `9b9e879c4c0515204fa0a8741a8b0390d97ed86f7ab29e7045bdf8ea534fefb8` |
+| Scoring key | `28c51ccb3e1dfa801deb7af679d4bf4a3a5225c46ff8b5028dbe2417a1fb79cb` |
+| [Evaluator](../../verification/dentro-rebuild/answer-key/a1_score.py) | `925a956b5ff75d75b3a846294c07152e4011a62bc1896be795c79af8d75573ab` |
+| [Regression tests](../../verification/dentro-rebuild/answer-key/test_a1_score.py) | `d1ae08a10d2e37f7277cea239999df16f5b80e23c601fe6697fabb4b6e14a241` |
+
+All five inherited inputs match their frozen hashes. A1 closes within the card’s 45-minute cap. The official source bodies were not archived as a full corpus. Unverified career labels and coverage outside the sampled sources remain unscored. Production behavior and measured crawler recall require the later blind run. No live service was exercised.
