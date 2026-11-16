@@ -1,0 +1,19 @@
+{
+  "state": "page_text_match",
+  "issuer": "Câmara Municipal de Belo Horizonte",
+  "act_id": 493974,
+  "act_identifier": "AVISO DE LICITAÇÃO - PREGÃO ELETRÔNICO Nº 35/2026",
+  "publication_date": "2026-11-10",
+  "edition_id": 7803,
+  "edition_pdf_name": "Dom7620.pdf",
+  "edition_pdf_size": 13889178,
+  "edition_pdf_digest": "9d50248998a2d895124c1d6c7e0fc17207c6939b94dd15208e03ae5b3b93566d",
+  "page_number": 55,
+  "page_pdf": "act-493974-page-55.pdf",
+  "page_digest": "a597f89fddfcb98699bbd2e12a15a8fa7dbfdef7d5c610ecf1428c4554edfdb6",
+  "source_urls": [
+    "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-10",
+    "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario",
+    "https://api-dom.pbh.gov.br/api/v1/documentos/6000f51e1794152c5d6253e22e2f91f65c411455dbbb18a36f5b56b9068da244?prefix=20261109"
+  ]
+}

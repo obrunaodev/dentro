@@ -1,0 +1,19 @@
+{
+  "state": "page_text_match",
+  "issuer": "Secretaria Municipal de Fazenda",
+  "act_id": 494237,
+  "act_identifier": "CONCURSO PÚBLICO - EDITAL SMFA Nº 05/2023 - PRORROGAÇÃO DO PRAZO DE VALIDADE",
+  "publication_date": "2026-11-13",
+  "edition_id": 7807,
+  "edition_pdf_name": "Dom7623.pdf",
+  "edition_pdf_size": 4675914,
+  "edition_pdf_digest": "560e5265f795af5c8107841b1ebd507049540f4762b7f11d2c51ad7aada39632",
+  "page_number": 11,
+  "page_pdf": "act-494237-page-11.pdf",
+  "page_digest": "2f5f0e0562842ff441f506e647e08814dddd6a454f31edbc86f0c3752fb81763",
+  "source_urls": [
+    "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-13",
+    "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario",
+    "https://api-dom.pbh.gov.br/api/v1/documentos/f817736f990f74903e73b3fcd116abd5610c00510ae2797150ac8019bdd10ccc?prefix=20261112"
+  ]
+}

@@ -1,8 +1,16 @@
 {
   "schema_version": 1,
-  "state": "upstream_access_blocked",
-  "checked_at": "2026-11-16T21:28:41Z",
-  "attempts": [
+  "state": "public_issue_retrieval_available_act_record_protected",
+  "checked_at": "2026-11-16T21:51:10Z",
+  "diagnosis": {
+    "official_homepage": {"status": 200, "server": "gocache", "retrieval": "Official CMBH referrer; ordinary public SPA request"},
+    "official_api_unauthed_routes": {"edition_by_id_status": 401, "response": "Token ausente.", "edition_lookup_by_date_status": 200, "document_download_status": 200},
+    "official_env_json": {"status": 200, "url": "https://dom-web.pbh.gov.br/env.json", "api_base": "https://api-dom.pbh.gov.br", "authentication_url": "https://acesso.pbh.gov.br/auth/"},
+    "official_api_act": {"status": 401, "response": "Token ausente.", "checked_with": "Browser User-Agent, official Referer and Origin, Accept JSON, and ordinary session cookies"},
+    "official_api_edition": {"status": 401, "response": "Token ausente.", "checked_with": "Browser User-Agent, official Referer and Origin, Accept JSON, and ordinary session cookies"},
+    "conclusion": "The public SPA exposes supported anonymous paths: GET /api/v1/edicoes/buscarpublicacaopordata?data=YYYY-MM-DD returns edition metadata; GET /api/v1/edicoes/{id}/sumario returns issuer and act summaries; GET /api/v1/documentos/{documento_jornal.nome_minio}?prefix={documento_jornal.prefix} returns the issue PDF. Protected edition-by-ID and act-record detail endpoints still require a bearer token. Both reviewed act records match exactly one native-text page in their issue PDFs."
+  },
+  "initial_blocked_attempts": [
     {"url": "https://dom-web.pbh.gov.br/", "status": 403, "response": "Acesso Bloqueado"},
     {"url": "https://dom-web.pbh.gov.br/env.json", "status": 403, "response": "Acesso Bloqueado"},
     {"url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803", "status": 403, "response": "Acesso Bloqueado"},
@@ -10,7 +18,7 @@
     {"url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494237/publicado", "status": 403, "response": "Acesso Bloqueado"}
   ],
   "retry_policy": {
-    "proposal": "At most one retry per day for the blocked official app/configuration and edition routes. Stop page retrieval for that run if any route returns 403; attempt edition or page retrieval only after the official route succeeds.",
+    "proposal": "Use only SPA-observed public date lookup, public edition summaries, and metadata-derived PDF URLs. Do not retry protected edition-by-ID or act-record detail routes without an authorized bearer token.",
     "scheduler_implemented": false,
     "scheduler_owner": "root/configuration"
   }

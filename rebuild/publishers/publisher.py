@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 from urllib.parse import parse_qs, urljoin, urlparse
+from urllib.request import Request, urlopen
 
 import psycopg
 from psycopg.pq import TransactionStatus
@@ -51,6 +52,113 @@ def extract_page(raw):
     if not isinstance(text, str) or not text.strip():
         raise ValueError('Publication page has no extractable native text')
     return normalized(text)
+
+
+def fetch_dom_issue(issue_date, act_id, act_title, issuer, *, opener=urlopen):
+    """Fetch one issue through the public DOM SPA route and require one matching page."""
+    publication = date.fromisoformat(issue_date)
+    api = 'https://api-dom.pbh.gov.br/api/v1'
+    headers = {'User-Agent':'Mozilla/5.0 Dentro public publication verifier/1.0',
+               'Referer':'https://dom-web.pbh.gov.br/', 'Accept':'application/json, application/pdf'}
+    def get(url, limit):
+        parsed = urlparse(url)
+        if parsed.scheme != 'https' or parsed.hostname != 'api-dom.pbh.gov.br':
+            raise ValueError('Unreviewed DOM request destination')
+        with opener(Request(url, headers=headers), timeout=15) as response:
+            if response.status != 200:
+                raise ValueError('Official DOM public route did not return 200')
+            body = response.read(limit + 1)
+        if len(body) > limit:
+            raise ValueError('Official DOM response exceeds the reviewed size bound')
+        return body
+    lookup = json.loads(get(f'{api}/edicoes/buscarpublicacaopordata?data={publication.isoformat()}', 64_000))
+    editions = lookup.get('data') if lookup.get('success') is True else None
+    matches = [item for item in editions or [] if item.get('dt_publicacao') == publication.isoformat()]
+    if len(matches) != 1:
+        raise ValueError('Official DOM date lookup did not return one exact edition')
+    edition = matches[0]
+    summary = json.loads(get(f"{api}/edicoes/{edition['id']}/sumario", 2_000_000))
+    def flatten(nodes):
+        for node in nodes:
+            yield node
+            yield from flatten(node.get('filhos', []))
+    acts = list(flatten(summary.get('data', []))) if summary.get('success') is True else []
+    hits = [item for item in acts if str(item.get('id')) == str(act_id)
+            and item.get('descricao') == act_title
+            and item.get('orgao', {}).get('nome_orgao') == issuer]
+    if len(hits) != 1:
+        raise ValueError('Official DOM issue summary does not bind the act to this issuer')
+    document = edition.get('documento_jornal', {})
+    if document.get('extensao') != 'pdf' or document.get('mimetype') != 'application/pdf':
+        raise ValueError('Official DOM issue document is not a PDF')
+    if not re.fullmatch('[a-f0-9]{64}', document.get('hash_arquivo', '')):
+        raise ValueError('Official DOM issue PDF metadata has no valid SHA-256')
+    pdf_url = f"{api}/documentos/{document['nome_minio']}?prefix={document['prefix']}"
+    pdf = get(pdf_url, 20_000_000)
+    if len(pdf) != int(document['size']) or digest(pdf) != document['hash_arquivo']:
+        raise ValueError('Official DOM issue PDF fails metadata size or digest validation')
+    reader = PdfReader(BytesIO(pdf), strict=True)
+    pages = [(index + 1, page.extract_text() or '') for index, page in enumerate(reader.pages)]
+    def tokens(value):
+        return re.findall(r'[^\W_]+', value.casefold())
+    required = [tokens(act_title), tokens(issuer)]
+    def contains_tokens(text, phrase):
+        words = tokens(text)
+        return any(words[index:index + len(phrase)] == phrase for index in range(len(words)))
+    matching = [(index, text) for index, text in pages
+                if all(contains_tokens(text, phrase) for phrase in required)]
+    if len(matching) != 1:
+        raise ValueError('Official DOM issue text does not contain one unique issuer-and-act page')
+    page_number, text = matching[0]
+    page_bytes = reader.pages[page_number - 1]
+    writer = __import__('pypdf').PdfWriter()
+    writer.add_page(page_bytes)
+    output = BytesIO()
+    writer.write(output)
+    return {'edition':edition,'summary_act':hits[0],'edition_pdf_digest':digest(pdf),
+            'edition_pdf_size':len(pdf),'page':page_number,'page_pdf':output.getvalue(),
+            'page_text':normalized(text)}
+
+
+def municipal_page_receipt(issue_date, act_id, act_title, issuer, evidence_dir, *, opener=urlopen):
+    """Write a bounded, provenance-bearing C2.2 exact-page receipt from public DOM routes."""
+    result = fetch_dom_issue(issue_date, act_id, act_title, issuer, opener=opener)
+    output_dir = Path(evidence_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"act-{act_id}-page-{result['page']}.pdf"
+    path = output_dir / filename
+    path.write_bytes(result['page_pdf'])
+    metadata = result['edition']['documento_jornal']
+    receipt = {'state':'page_text_match','issuer':issuer,'act_id':act_id,'act_identifier':act_title,
+               'publication_date':issue_date,'edition_id':result['edition']['id'],
+               'edition_pdf_name':metadata['nome_original'],'edition_pdf_size':result['edition_pdf_size'],
+               'edition_pdf_digest':result['edition_pdf_digest'],'page_number':result['page'],
+               'page_pdf':filename,'page_digest':digest(result['page_pdf']),
+               'source_urls':[f"https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data={issue_date}",
+                   f"https://api-dom.pbh.gov.br/api/v1/edicoes/{result['edition']['id']}/sumario",
+                   f"https://api-dom.pbh.gov.br/api/v1/documentos/{metadata['nome_minio']}?prefix={metadata['prefix']}"]}
+    (output_dir / f'act-{act_id}-page-receipt.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n')
+    return receipt
+
+
+def municipal_page_receipt(issue_date, act_id, act_title, issuer, evidence_dir, *, opener=urlopen):
+    """Write a bounded, provenance-bearing C2.2 exact-page receipt from public DOM routes."""
+    result = fetch_dom_issue(issue_date, act_id, act_title, issuer, opener=opener)
+    output_dir = Path(evidence_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"act-{act_id}-page-{result['page']}.pdf"
+    path = output_dir / filename
+    path.write_bytes(result['page_pdf'])
+    receipt = {'state':'page_text_match','issuer':issuer,'act_id':act_id,'act_identifier':act_title,
+               'publication_date':issue_date,'edition_id':result['edition']['id'],
+               'edition_pdf_name':result['edition']['documento_jornal']['nome_original'],
+               'edition_pdf_size':result['edition_pdf_size'],'edition_pdf_digest':result['edition_pdf_digest'],
+               'page_number':result['page'],'page_pdf':filename,'page_digest':digest(result['page_pdf']),
+               'source_urls':[f"https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data={issue_date}",
+                   f"https://api-dom.pbh.gov.br/api/v1/edicoes/{result['edition']['id']}/sumario",
+                   f"https://api-dom.pbh.gov.br/api/v1/documentos/{result['edition']['documento_jornal']['nome_minio']}?prefix={result['edition']['documento_jornal']['prefix']}"]}
+    (output_dir / f'act-{act_id}-page-receipt.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2)+'\n')
+    return receipt
 
 
 def validate(policy, raw, text):
@@ -364,22 +472,32 @@ def main():
     parser.add_argument('--policy', type=Path, required=True)
     parser.add_argument('--pdf', type=Path)
     parser.add_argument('--municipal-records', action='store_true')
+    parser.add_argument('--municipal-page-act', type=int)
     parser.add_argument('--report', action='store_true')
     args = parser.parse_args()
     try:
         policy = json.loads(args.policy.read_text())
-        with connect() as connection:
-            if args.report:
-                result = municipal_record_report(connection,policy) if args.municipal_records else qualification_report(connection,policy)
-            elif args.municipal_records:
-                policy, records = load_municipal_artifacts(args.policy)
-                result = qualify_municipal_records(connection, policy, records)
-            else:
-                if args.pdf is None:
-                    parser.error('--pdf is required unless --report is selected')
-                _, raw, text = load_artifacts(args.policy,args.pdf)
-                result = qualify(connection,policy,raw,text)
-            print(json.dumps(result,sort_keys=True,default=str))
+        if args.municipal_page_act is not None:
+            if not args.municipal_records or args.municipal_page_act not in {493974,494237}:
+                parser.error('--municipal-page-act is limited to reviewed DOM acts 493974 and 494237')
+            institution = next(item for item in policy['publisher']['observed_institutions']
+                               if str(args.municipal_page_act) in item['acts'])
+            result = municipal_page_receipt(institution['publication_date'],args.municipal_page_act,
+                institution['act_identifier'],institution['issuer_name'],
+                Path(__file__).resolve().parents[2] / 'docs/verification/dentro-rebuild/evidence/c22-shared-municipal-publisher')
+        else:
+            with connect() as connection:
+                if args.report:
+                    result = municipal_record_report(connection,policy) if args.municipal_records else qualification_report(connection,policy)
+                elif args.municipal_records:
+                    policy, records = load_municipal_artifacts(args.policy)
+                    result = qualify_municipal_records(connection, policy, records)
+                else:
+                    if args.pdf is None:
+                        parser.error('--pdf is required unless --report is selected')
+                    _, raw, text = load_artifacts(args.policy,args.pdf)
+                    result = qualify(connection,policy,raw,text)
+        print(json.dumps(result,sort_keys=True,default=str))
         return 0
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError, psycopg.Error) as error:
         print(f'Publisher qualification rejected: {type(error).__name__}')
