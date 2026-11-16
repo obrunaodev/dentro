@@ -1,6 +1,6 @@
 # Within-phase ownership and release ledger
 
-**Current status:** Bruno approved the rebuild plan on 2026-11-16. Phase A's baseline design and isolated examples are accepted. B1.1 passed independent verification on two isolated local PostgreSQL 16.16 containers, including credential isolation and restart persistence. The [PG16 receipt](../../verification/dentro-rebuild/b11-postgresql16-verification.md) resolves the earlier storage checkpoint. B1.2 and B1.3 remain unstarted. These local candidates have not been deployed to the VPS or iaia.
+**Current status:** Bruno approved the rebuild plan on 2026-11-16. Phase A's baseline design and isolated examples are accepted. B1.1's two local PostgreSQL 16.16 services and B1.2's [backend/frontend shell](../../verification/dentro-rebuild/b12-shell-verification.md) passed independent verification. The shell is available at http://127.0.0.1:18122. B1.3 migrations remain unstarted. These local candidates have not been deployed to the VPS or iaia.
 
 ## Decision and delivery roles
 
@@ -28,7 +28,7 @@ The default sequence is A → B → C → D → E → F → G → H → I. Only 
 | Phase and cards | Sol High must independently demonstrate | Current verdict |
 |---|---|---|
 | A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | Baseline design accepted. A1–A2.3 examples verified in isolation. Actual private inventory, source qualification and implementation proofs retain their later gates. |
-| B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | B1.1 verified on local PG16 containers. B1.2, B1.3, B2 and B3 remain open. |
+| B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | B1.1 and B1.2 verified locally. B1.3, B2 and B3 remain open. |
 | C · C1–C4 · coverage | Directory-only discovery proves institution/Diário/banca scope and reader period. Distinguish a truly empty listing from a broken, partial or irrelevant one. | Unstarted |
 | D · D1–D4 · extraction | Replay a mixed PDF plus image and interrupted worker. Correct table row and rejected model candidate; only unresolved units escalate. No duplicate current facts. | Unstarted |
 | E · E1–E3 · catalog decisions | Integrate identity, careers, scope and lifecycle against A1. Exercise new annex, scoped homologação, suspected amended fact, reopening and late revision. | Unstarted |
