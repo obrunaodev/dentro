@@ -17,6 +17,15 @@ class MunicipalPublisherEvidenceTests(unittest.TestCase):
         self.assertEqual(len(records), 2)
         self.assertEqual(policy['reader_status']['state'], 'act_records_verified_page_reader_unqualified')
         self.assertEqual({record[2]['orgao']['poder'] for record in records}, {'E', 'L'})
+        executive, legislative = policy['publisher']['observed_institutions']
+        self.assertIn('C1.3 bh-structure', executive['directory_anchor_status'])
+        self.assertIn('distinct identity', executive['directory_anchor_status'])
+        self.assertIn('not a member of the BH executive directory', legislative['directory_anchor_status'])
+        self.assertEqual(executive['directory_membership']['native_id'], 'https://prefeitura.pbh.gov.br/fazenda')
+        self.assertEqual(executive['directory_membership']['families'], ['executive_unit'])
+        self.assertIsNone(legislative['directory_membership'])
+        self.assertIn('https://prefeitura.pbh.gov.br/fazenda', policy['publisher']['authority_sources'])
+        self.assertIn('https://www.cmbh.mg.gov.br/', policy['publisher']['authority_sources'])
 
     def test_two_distinct_issuers_share_dom_but_reader_is_not_overstated(self):
         policy = json.loads(POLICY.read_text())

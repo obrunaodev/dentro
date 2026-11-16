@@ -1,0 +1,4 @@
+ALTER TABLE public.dentro_iaia_municipal_act_reader
+ DROP CONSTRAINT dentro_iaia_municipal_act_rea_institution_id_publisher_key__key,
+ ADD CONSTRAINT dentro_iaia_municipal_act_reader_policy_observation_key
+ UNIQUE (institution_id,publisher_key,act_identifier,publication_date,source_digest,reviewed_policy_digest)

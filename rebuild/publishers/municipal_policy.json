@@ -7,9 +7,11 @@
     "api_url": "https://api-dom.pbh.gov.br/api/v1",
     "observed_from": "2026-11-10",
     "observed_until": "2026-11-13",
-    "authority_basis": "The official PBH organizational directory and C1.2 institutional seed establish the municipal executive; the Câmara Municipal's official homepage directly links the DOM host. Official DOM API responses expose distinct act records with issuer, power, edition and publication metadata for SMFA and CMBH. The retained bodies support a shared publisher identity and observed municipal use, not an exhaustive publisher mandate or continuous coverage.",
+    "authority_basis": "The PBH government structure lists the Secretaria Municipal de Fazenda as an executive unit, and its linked first-party page identifies that secretary; this anchors the observed SMFA issuer without treating the Prefeitura website-owner seed as the same native directory identity. The Câmara has a separate C1.2 first-party institutional seed, is absent from the BH executive directory, and its official homepage directly links the DOM host. Official DOM API responses expose distinct act records with issuer, power, edition and publication metadata for SMFA and CMBH. The retained bodies support a shared publisher identity and observed municipal use, not an exhaustive publisher mandate or continuous coverage.",
     "authority_sources": [
       "https://prefeitura.pbh.gov.br/estrutura-de-governo",
+      "https://prefeitura.pbh.gov.br/fazenda",
+      "https://www.cmbh.mg.gov.br/",
       "https://www.cmbh.mg.gov.br/A-C%C3%A2mara/entenda-a-camara",
       "https://dom-web.pbh.gov.br/env.json",
       "https://api-dom.pbh.gov.br/api/v1"
@@ -24,7 +26,17 @@
         "act_scope": "One observed DOM act from the executive Secretary of Municipal Finance: Edital SMFA 05/2023 validity extension. This establishes that act's publication only; no department-wide or continuous executive coverage is claimed.",
         "acts": ["494237"],
         "act_identifier": "CONCURSO PÚBLICO - EDITAL SMFA Nº 05/2023 - PRORROGAÇÃO DO PRAZO DE VALIDADE",
-        "directory_anchor_status": "directory row exists as C1.2 seed; no C1.3 issuer-to-directory membership proof retained",
+        "directory_anchor_status": "SMFA is listed as an executive unit in C1.3 bh-structure and its official /fazenda page identifies the issuer; PBH website-owner seed is a distinct identity, not a proved alias",
+        "directory_membership": {
+          "scope_key": "bh-structure",
+          "revision": "48f47b8811fa8ef5646dffed845bfabcc62a74601183f3a114616515cbe91fcf",
+          "document_digest": "3885fac4c59aa269a336cb96c43a33980ebd2f2fa7e815a968226068cd6ec03a",
+          "institution_id": "institution:83b08cd9c5a4baab9578448d1be94167a20de3c433117d37d0565da359fc223a",
+          "native_id": "https://prefeitura.pbh.gov.br/fazenda",
+          "name": "Secretaria Municipal de Fazenda",
+          "source_group": "Secretarias",
+          "families": ["executive_unit"]
+        },
         "publication_date": "2026-11-13",
         "edition_id": 7807,
         "act_date": "2026-11-12"
@@ -38,7 +50,8 @@
         "act_scope": "One observed DOM procurement notice issued by the Câmara Municipal de Belo Horizonte: Pregão Eletrônico 35/2026. This establishes that act's publication only; no Câmara-wide or continuous coverage is claimed.",
         "acts": ["493974"],
         "act_identifier": "AVISO DE LICITAÇÃO - PREGÃO ELETRÔNICO Nº 35/2026",
-        "directory_anchor_status": "Câmara is separately seeded in C1.2; no C1.3 directory roster membership proof retained",
+        "directory_anchor_status": "Câmara is a separate C1.2 first-party seed and is not a member of the BH executive directory; no C1.3 Câmara roster membership is claimed",
+        "directory_membership": null,
         "publication_date": "2026-11-10",
         "edition_id": 7803,
         "act_date": "2026-11-09"

@@ -308,7 +308,12 @@ def _municipal_record_report(connection, policy):
             'publisher_body_digest','directory_anchor_status','reviewed_policy_digest','checked_at'),row)) for row in rows]
     for row in result:
         row['policy_state'] = 'current' if row['reviewed_policy_digest'].strip() == expected else 'historical_policy'
-    return {'state':'qualified' if result and all(r['policy_state']=='current' for r in result) else 'pending_recheck',
+    latest = {}
+    for row in result:
+        key = (row['institution_id'], row['publisher_key'], row['act_identifier'], row['publication_date'], row['source_digest'])
+        if key not in latest or row['checked_at'] > latest[key]['checked_at']:
+            latest[key] = row
+    return {'state':'qualified' if latest and all(r['policy_state']=='current' for r in latest.values()) else 'pending_recheck',
             'reader_medium':'official_act_record','page_reader_qualified':False,'observations':result}
 
 

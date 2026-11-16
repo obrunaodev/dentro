@@ -49,7 +49,8 @@ def main():
                 assert first == second and len(first['observations']) == 2
                 report = municipal_record_report(connection, policy)
                 assert report['state'] == 'qualified' and report['page_reader_qualified'] is False
-                assert len(report['observations']) >= 2
+                assert len(report['observations']) >= 4
+                assert {row['policy_state'] for row in report['observations']} == {'current', 'historical_policy'}
                 assert {row['reader_medium'] for row in report['observations']} == {'official_act_record'}
             assert snapshot(connection) == before
             print('PASS: two DOM issuer records replay idempotently; report limits reader to official act records; transaction rolled back')
