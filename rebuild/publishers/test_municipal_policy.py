@@ -4,14 +4,20 @@ from pathlib import Path
 import unittest
 
 from publisher import load_municipal_artifacts
+from run import default_policy_for
 
 
 ROOT = Path(__file__).resolve().parents[2]
 POLICY = ROOT / 'rebuild/publishers/municipal_policy.json'
 EVIDENCE = ROOT / 'docs/verification/dentro-rebuild/evidence/c22-shared-municipal-publisher'
+ACCESS_GAP = ROOT / 'rebuild/publishers/municipal_access_gap.json'
 
 
 class MunicipalPublisherEvidenceTests(unittest.TestCase):
+    def test_runner_selects_policy_for_requested_reader(self):
+        self.assertEqual(default_policy_for(True), POLICY)
+        self.assertEqual(default_policy_for(False), ROOT / 'rebuild/publishers/tribunal_policy.json')
+
     def test_official_records_bind_act_issuer_and_exact_publication_date(self):
         policy, records = load_municipal_artifacts(POLICY)
         self.assertEqual(len(records), 2)
@@ -46,6 +52,18 @@ class MunicipalPublisherEvidenceTests(unittest.TestCase):
             self.assertTrue(body['conteudo_html'].strip())
         self.assertEqual(issuers, ['Secretaria Municipal de Fazenda', 'Câmara Municipal de Belo Horizonte'])
         self.assertEqual(len({item['directory_native_id'] for item in publisher['observed_institutions']}), 2)
+
+    def test_blocked_page_reader_is_machine_readable_and_bounded(self):
+        policy = json.loads(POLICY.read_text())
+        gap = json.loads(ACCESS_GAP.read_text())
+        self.assertEqual(policy['reader_status']['state'], 'act_records_verified_page_reader_unqualified')
+        self.assertEqual(gap['state'], 'upstream_access_blocked')
+        self.assertEqual(gap['checked_at'], '2026-11-16T21:28:41Z')
+        self.assertTrue(gap['attempts'])
+        self.assertTrue(all(attempt['status'] == 403 for attempt in gap['attempts']))
+        self.assertEqual(gap['retry_policy']['scheduler_implemented'], False)
+        self.assertIn('At most one retry per day', gap['retry_policy']['proposal'])
+        self.assertIn('Stop page retrieval', gap['retry_policy']['proposal'])
 
 
 if __name__ == '__main__':

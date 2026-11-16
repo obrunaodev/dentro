@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "state": "upstream_access_blocked",
+  "checked_at": "2026-11-16T21:28:41Z",
+  "attempts": [
+    {"url": "https://dom-web.pbh.gov.br/", "status": 403, "response": "Acesso Bloqueado"},
+    {"url": "https://dom-web.pbh.gov.br/env.json", "status": 403, "response": "Acesso Bloqueado"},
+    {"url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803", "status": 403, "response": "Acesso Bloqueado"},
+    {"url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807", "status": 403, "response": "Acesso Bloqueado"},
+    {"url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494237/publicado", "status": 403, "response": "Acesso Bloqueado"}
+  ],
+  "retry_policy": {
+    "proposal": "At most one retry per day for the blocked official app/configuration and edition routes. Stop page retrieval for that run if any route returns 403; attempt edition or page retrieval only after the official route succeeds.",
+    "scheduler_implemented": false,
+    "scheduler_owner": "root/configuration"
+  }
+}

@@ -13,11 +13,16 @@ DEFAULT_POLICY = ROOT / 'rebuild/publishers/tribunal_policy.json'
 DEFAULT_PDF = ROOT / 'docs/verification/dentro-rebuild/evidence/c21-tribunal-diary-trace/dou-2025-07-31-section-3-page-212.pdf'
 
 
+def default_policy_for(municipal_records):
+    return ROOT / ('rebuild/publishers/municipal_policy.json' if municipal_records
+                   else 'rebuild/publishers/tribunal_policy.json')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--password-file', type=Path, required=True)
     parser.add_argument('--instance', default='review20261116b')
-    parser.add_argument('--policy', type=Path, default=DEFAULT_POLICY)
+    parser.add_argument('--policy', type=Path)
     parser.add_argument('--pdf', type=Path, default=DEFAULT_PDF)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--report', action='store_true')
@@ -29,7 +34,7 @@ def main():
         parser.error('Invalid candidate instance')
     if not secret.is_file() or secret.stat().st_mode & 0o077:
         parser.error('An owner-only iaia application secret file is required')
-    policy, pdf = args.policy.resolve(), args.pdf.resolve()
+    policy, pdf = (args.policy or default_policy_for(args.municipal_records)).resolve(), args.pdf.resolve()
     try:
         policy_arg, pdf_arg = policy.relative_to(ROOT), pdf.relative_to(ROOT)
     except ValueError:

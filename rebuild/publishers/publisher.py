@@ -299,6 +299,9 @@ def municipal_record_report(connection, policy):
 
 def _municipal_record_report(connection, policy):
     expected = digest(canonical(policy))
+    gap_path = Path(__file__).with_name('municipal_access_gap.json')
+    access_gap = json.loads(gap_path.read_text()) if gap_path.is_file() else None
+    reader_status = policy.get('reader_status', {})
     rows = connection.execute('''SELECT observation_id,institution_id,publisher_key,publisher_name,act_identifier,
             issuing_authority,act_date,publication_date,edition_id,reader_medium,source_digest,publisher_body_digest,
             directory_anchor_status,reviewed_policy_digest,checked_at
@@ -314,7 +317,9 @@ def _municipal_record_report(connection, policy):
         if key not in latest or row['checked_at'] > latest[key]['checked_at']:
             latest[key] = row
     return {'state':'qualified' if latest and all(r['policy_state']=='current' for r in latest.values()) else 'pending_recheck',
-            'reader_medium':'official_act_record','page_reader_qualified':False,'observations':result}
+            'reader_medium':'official_act_record','page_reader_qualified':False,
+            'completion_state':'partial' if reader_status.get('state') != 'page_reader_qualified' or access_gap else 'complete',
+            'policy_digest':expected,'access_gap':access_gap,'observations':result}
 
 
 def _qualification_report(connection, policy):
