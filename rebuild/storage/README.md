@@ -1,10 +1,10 @@
-# B3.1 isolated storage foundation
+# B3 isolated storage qualification
 
 This local candidate implements only S3 fixture upload/read and machine credential
 scope qualification. It has no browser interface, user login, upload capability
 gateway, immutable object policy, deletion lifecycle, or production deployment.
-B3.2 single-request interruption is qualified below; B3.3 independent restore
-remains untested here.
+B3.2 single-request interruption and B3.3 independent logical restore are
+qualified below for this exact local fixture profile.
 
 ## Exact build
 
@@ -107,10 +107,10 @@ error XML may echo a caller-supplied resource path, which is not an undisclosed
 object fact. Owner B's root listing must contain exactly its own bucket.
 The final owner-A read confirms denied writes did not change the bytes.
 
-This proves two namespace paths and tested access separation. It does not prove
+These B3.1 checks prove two namespace paths and tested access separation. They do not prove
 private deduplication, independent erasure, process/host interruption recovery, backups,
 encryption at rest, HTTPS, account-level authorization or application CUDA.
-Bodies and metadata remain on this local host; they are not an independent backup.
+The live named volumes alone are not an independent backup.
 
 ## B3.2 interrupted single-request PUT qualification
 
@@ -162,3 +162,137 @@ immutable writes and owner-aware finalization remain later gates. This small
 fixture does not qualify large uploads, multipart completion, process/host failure,
 long-term orphan reclamation, or independent restore. No storage configuration,
 runtime image, existing container state or shared GPU service is changed.
+
+## B3.3 independent encrypted logical restore
+
+`backup.py` exports a bounded logical checkpoint through authenticated S3 reads;
+it never copies a live LevelDB directory. The accepted source had three buckets,
+18 objects and 188625 logical bytes, including the 131072-byte independent B3.2
+probe and the empty owner-B bucket. Counts are discovered from complete listings,
+not fixed at the original two B3.1 objects. Two complete exports, conditional GETs,
+final HEAD passes and before/after read-only native metadata observations must
+agree. The source fixture had no active application writer; this is a stable
+quiescent-fixture observation, not an atomic snapshot protocol for concurrent
+production writers.
+
+The encrypted checkpoint includes all object bytes, keys, scope, SHA-256, original
+ETag/timestamp provenance, supported HTTP headers, bucket configuration, all native
+bucket/object metadata, the sealed account registry and three scoped credentials,
+the revoked original bootstrap credential for denial tests, and exact hashed
+Compose/configuration/client files. Object bodies are keyed by digest inside JSON;
+object keys never become host filenames or unvalidated native shell commands.
+The current profile requires private bootstrap-owned buckets/objects with one
+bootstrap `FULL_CONTROL` object grant, no custom native tags/encryption/retention,
+empty location, disabled versioning, no pending multipart uploads and no bucket
+policy/lifecycle/CORS configuration. Unsupported profiles fail before backup or
+restore rather than silently dropping those fields.
+
+Bounds are 1000 objects, 8 MiB per object, 16 MiB total logical bytes and 32 MiB
+encoded input. This fixture tool accepts ASCII key components containing letters,
+digits, `_`, `.`, `-` and `/`, with no empty, `.` or `..` components. Restorable
+headers are content type/encoding/disposition/language, cache control, expiry and
+`x-amz-meta-[a-z0-9-]+`, with at most 32 headers and 8192 printable ASCII characters
+per value. Profiles outside those limits need a separately qualified procedure.
+
+The existing host OpenSSL encrypts the in-memory JSON with AES-256-CBC and
+PBKDF2-SHA256 at 200000 iterations, using a random private passphrase file.
+An independent random HMAC-SHA256 key authenticates the versioned envelope and
+ciphertext before decryption. Every runtime-file and body hash plus the entire
+manifest is validated before creating destination resources. Artifact and key
+directories must be separate, mode 0700, with mode 0600 files; there is no retained
+plaintext body archive. Credentials are never included in console receipts.
+The artifact lives outside Docker volumes on this Mac. It is independent of those
+volumes, but the same physical machine remains a shared failure domain: this does
+not qualify offsite backup, machine-loss recovery or separately administered keys.
+
+Example commands run from repository root; use fresh absolute directories and a
+fresh project name for every restore. `inspect` authenticates and validates without
+contacting either storage deployment.
+
+```sh
+python3 -B rebuild/storage/backup.py capture \
+  --source-env /Users/bruno/.config/dentro-b31-storage-20261116/runtime.env \
+  --artifact-dir /PRIVATE/backup --key-dir /SEPARATE/keys
+python3 -B rebuild/storage/backup.py inspect \
+  --artifact-dir /PRIVATE/backup --key-dir /SEPARATE/keys
+python3 -B rebuild/storage/backup.py restore \
+  --artifact-dir /PRIVATE/backup --key-dir /SEPARATE/keys \
+  --target-dir /PRIVATE/fresh-runtime --project dentro-rebuild-b33-fresh
+python3 -B -m unittest discover -s rebuild/storage -p 'test_*.py' -v
+```
+
+Restore reads bodies, metadata and credentials only from that authenticated
+artifact. It refuses an existing target directory/project, labelled resources,
+colliding unlabelled resource names or a nonempty target inventory. Before any
+bucket/body write it checks rendered routes/mounts/image pins, prohibits external
+resources and driver redirection, then inspects the running target's fresh volume
+names, network IDs, internal routes, mounts and actual image ID. The target uses
+the same pinned 4.54 image and a distinct project, body/metadata volumes and two
+internal networks. Its client receives only restored target files and the target
+client network; no source volumes or source gateway/network are available.
+
+A new temporary bootstrap identity creates the three fresh buckets under the
+original `bootstrap` creator ID. The driver replaces its server configuration with
+the exact restored sealed JSON data and restarts only the new S3 service before
+restoring bodies with the original scoped credentials. JSON whitespace is
+normalized; account IDs, credentials and grants are unchanged. The restored
+native owner/ACL, logical size/type, UID/GID and file mode must equal the artifact.
+Native timestamps, inode/chunk IDs and write IDs are regenerated. Original
+Last-Modified values remain provenance inside the checkpoint, not restored S3
+Last-Modified values. This is a logical object/ownership restore, not a physical
+SeaweedFS volume or LevelDB restore.
+
+Cold-start qualification exposed a real readiness race: HTTP availability alone
+did not mean S3 had received its distributed lock ring. A timed-out first PUT
+eventually committed one 81-byte object, so the driver preserved that partial
+target and stopped its S3 service; it never retried the ambiguous write. The
+corrected driver waits at most 45 seconds for the latest nonempty lock-ring event
+from the **current S3 start**, then probes the target master's leader-aware
+`/readyz` for HTTP 200. It checks this before bootstrap and again after sealing and
+restarting S3. The successful developer restore observed 11 initial polls and two
+post-seal polls. The pinned S3 `/readyz` only reports HTTP liveness and is not used
+as proof that coordinated writes are ready.
+
+Preserved test networks exhausted this workstation's default Docker address pool.
+An optional paired `--control-subnet CIDR --client-subnet CIDR` adds explicit IPAM
+only to the fresh target networks. Each must be a distinct RFC1918 IPv4 `/24`,
+without overlap with any existing Docker subnet or IPv4 host route; rendered and
+running network configuration must match that exact pair. The independent final
+run used `10.253.0.0/24` and `10.253.1.0/24` after those live checks. This changes no
+Docker daemon setting or existing network and does not remove preserved networks.
+
+Each successful fresh restore verifies every exact downloaded body and SHA-256,
+HEAD metadata, all three complete scoped listings and native logical metadata.
+For every object, cross-scope, anonymous, unknown-key, wrong-secret and both
+revoked bootstrap identities must receive GET/HEAD 403; the same identities must
+also receive bucket LIST 403. Owner B still lists exactly its own empty bucket.
+The retained 18-object inventory yields 273 such denials. DNS and direct-IP native
+interface probes plus actual Docker attachment inspection qualify client isolation.
+All checks are diagnostics, with no browser interface, application authorization
+gateway, database `ready` flag or publication action.
+
+`restore-receipt.json` is written mode 0600 inside the new runtime directory only
+after all checks pass; it records counts, hashes and measured runtime isolation.
+If a launched restore fails, the driver stops only that new candidate S3 service,
+preserves its backend/volumes and writes `restore-failure.json` for the operator.
+It does not retry mutations, erase failure evidence or reuse a partial target.
+No application traffic is opened by either outcome.
+
+The final encrypted artifact is
+`/Users/bruno/.local/share/dentro-b33-backup-20261116-final`; its separately stored
+key directory is `/Users/bruno/.config/dentro-b33-backup-key-20261116-final`.
+The developer restored that artifact into `dentro-rebuild-b33-ready20261116` and
+the independent reviewer restored it into `dentro-rebuild-b33-reviewpass20261116`.
+Both normal runs verified all 18 objects, 188625 bytes, 273 denied reads/listings
+and 21 native logical metadata records. The developer receipt is
+`/tmp/dentro-b33-ready-restore.json`; the verification receipt records the
+independent evidence paths and retained service states.
+Earlier B3.3 target services were stopped after verification without deleting
+their volumes, objects, runtime files or evidence. Existing B3.1 and unrelated
+containers were not restarted or reconfigured.
+
+The strongest alternative was a physical body/metadata snapshot. A live LevelDB
+copy would not establish consistency, and stopping the source was outside this
+qualification. The logical checkpoint proves recovery of the measured fixture's
+bytes, ownership and supported metadata while keeping those physical-restore,
+concurrent-writer, cross-host and production recovery limits explicit.
