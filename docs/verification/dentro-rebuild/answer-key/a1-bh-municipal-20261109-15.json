@@ -1,0 +1,2541 @@
+{
+  "answer_key_version": "0.1.0",
+  "card": "A1.2c",
+  "status": "bounded_partial_answer_key_for_independent_review",
+  "retrieved_at": "2026-11-16T05:30:52.476146+00:00",
+  "manifest": {
+    "path": "docs/specs/dentro-rebuild/fixtures/a1-pilot-roots.json",
+    "sha256": "cbae41bc480576bd55cd34b8766596bb7d6bc8557facd3ff31dee2761b86d011"
+  },
+  "discovery_inputs_modified": false,
+  "publication_window": {
+    "timezone": "America/Sao_Paulo",
+    "start_inclusive": "2026-11-09T00:00:00-03:00",
+    "end_exclusive": "2026-11-16T00:00:00-03:00"
+  },
+  "scope": "Belo Horizonte municipal institutions including indirect employers; concurso for statutory/CLT employment; PSS excluded. MG/federal employers located in BH do not become municipal. Municipal judiciary inapplicable.",
+  "authenticity": "Actual official HTTP evidence only; no simulated dates or acts. Candidate names, classifications, registration IDs and individual health information not persisted in this answer key. Expected URLs remain evaluation-only, outside discovery inputs.",
+  "counting_rule": "One DOM act id and independently matching content defines one publication. Same-title acts249/250 and252/253 are distinct; portal PDF, DOM reader/API and PNCP mirrors do not add acts. Publication date comes from publisher edition, not signing, file prefix, creation, update, effective date or retrieval.",
+  "coverage_claim": "Bounded targeted sample, not municipal recall or exhaustive institution coverage. All7 visible DOM edition summaries enumerated491 headings; selected act bodies verified. All206 PBH opportunity index rows paginated and17 visible concurso/seleção attachment tables date-screened, but portal omissions/mislinks prevent absence claims. Generic summary headings can hide eligible organizer acts;493887 and494074 demonstrate why category48 alone is insufficient. Parent investigator additionally screened native text extracted from all238 pages of these7 edition PDFs with normalized employment/organizer keywords and reviewed hit context. No OCR or claim every line, image or linked annex was read.",
+  "expected_contests": [
+    {
+      "id": "bh-smfa-05-2023",
+      "issuer": "Secretaria Municipal de Fazenda (SMFA)",
+      "employer": "Município de Belo Horizonte; Administração Direta",
+      "jurisdiction": "bh_municipal",
+      "edital": "05/2023",
+      "admission": "estatutario",
+      "admission_evidence": {
+        "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/edital-05-2023-concurso-publico-agente-fazendario.pdf",
+        "locator": "Opening item1.5 explicitly Municipal Lei7.169/1996, Estatuto dos Servidores Públicos Municipais; body preamble identifies effective municipal workforce."
+      },
+      "roles": [
+        {
+          "title": "Agente Fazendário",
+          "specialty": null,
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/edital-05-2023-concurso-publico-agente-fazendario.pdf",
+            "locator": "Opening preamble, item1.5 and municipal-role duties; sampled role labels corroborated by in-window appointment/extension body. No exact workplace unit established."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        }
+      ],
+      "role_scope": "Only listed sampled roles scored; unlisted roles, vacancies and exact unit allocation unscored. Municipal employment is evidenced by hiring workforce/duties; issuer/banca street address and examination city are not workplace proof.",
+      "final_homologation": {
+        "publication_date": "2024-11-19",
+        "evidence": {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/451530",
+          "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/451530/publicado",
+          "locator": "Body expressly homologates Resultado Final for these cargo scopes; date corroborated in official PBH dossier and later in-window act."
+        }
+      },
+      "lifecycle_at_window_end": "historico_resultado_final_homologado_nomeacoes_ou_validade_em_curso",
+      "active_catalog_expected": false,
+      "lifecycle_reason": "Final result homologation retires sampled role scope from current feed under pilot design; subsequent appointments, individual revocations and validity extensions preserve history and do not reopen applications. This does not assert that hiring validity expired.",
+      "expected_publication_keys": [
+        "dom-494237"
+      ],
+      "validity_extension": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494237",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494237/publicado",
+        "locator": "Extends validity by2years; original final homologation19Nov2024. This is an enacted extension, unlike3/4Nov Câmara discussion."
+      }
+    },
+    {
+      "id": "bh-smasac-02-2022",
+      "issuer": "Secretaria Municipal de Assistência Social, Segurança Alimentar e Cidadania (SMASAC)",
+      "employer": "Município de Belo Horizonte; Administração Direta",
+      "jurisdiction": "bh_municipal",
+      "edital": "02/2022",
+      "admission": "estatutario",
+      "admission_evidence": {
+        "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/CP-EDITAL-SMASAC-02.2022-APP.SSP/1.Edital.pdf",
+        "locator": "Opening item1.5 explicitly Municipal Lei7.169/1996, Estatuto dos Servidores Públicos Municipais; body preamble identifies effective municipal workforce."
+      },
+      "roles": [
+        {
+          "title": "Analista de Políticas Públicas",
+          "specialty": "Serviço Social",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/CP-EDITAL-SMASAC-02.2022-APP.SSP/1.Edital.pdf",
+            "locator": "Opening preamble, item1.5 and municipal-role duties; sampled role labels corroborated by in-window appointment/extension body. No exact workplace unit established."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        }
+      ],
+      "role_scope": "Only listed sampled roles scored; unlisted roles, vacancies and exact unit allocation unscored. Municipal employment is evidenced by hiring workforce/duties; issuer/banca street address and examination city are not workplace proof.",
+      "final_homologation": {
+        "publication_date": "2023-05-19",
+        "evidence": {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/417980",
+          "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/417980/publicado",
+          "locator": "Body expressly homologates Resultado Final for these cargo scopes; date corroborated in official PBH dossier and later in-window act."
+        }
+      },
+      "lifecycle_at_window_end": "historico_resultado_final_homologado_nomeacoes_ou_validade_em_curso",
+      "active_catalog_expected": false,
+      "lifecycle_reason": "Final result homologation retires sampled role scope from current feed under pilot design; subsequent appointments, individual revocations and validity extensions preserve history and do not reopen applications. This does not assert that hiring validity expired.",
+      "expected_publication_keys": [
+        "dom-494246"
+      ],
+      "older_ongoing_control": "Opening20May2022 predates four-year initial-search floor16Nov2022; recent13Nov2026 appointment establishes legitimate backward link. Hiring validity is ongoing; final-homologated examination is historical in product.",
+      "hiring_validity_evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/461664",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/461664/publicado",
+        "locator": "Published17May2025 in official dossier; body extends validity by2years from previously homologated19May2023 contest."
+      }
+    },
+    {
+      "id": "bh-sugesp-02-2023",
+      "issuer": "Subsecretaria de Gestão de Pessoas (SUGESP)",
+      "employer": "Município de Belo Horizonte; Administração Direta",
+      "jurisdiction": "bh_municipal",
+      "edital": "02/2023",
+      "admission": "estatutario",
+      "admission_evidence": {
+        "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/Edital-02-2023-CONCURSO-SUGESP/28.editalcompiladoate7retificacao.pdf",
+        "locator": "Opening item1.5 explicitly Municipal Lei7.169/1996, Estatuto dos Servidores Públicos Municipais; body preamble identifies effective municipal workforce."
+      },
+      "roles": [
+        {
+          "title": "Analista de Políticas Públicas",
+          "specialty": "Educação Física",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/Edital-02-2023-CONCURSO-SUGESP/28.editalcompiladoate7retificacao.pdf",
+            "locator": "Opening preamble, item1.5 and municipal-role duties; sampled role labels corroborated by in-window appointment/extension body. No exact workplace unit established."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Arquiteto",
+          "specialty": null,
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/Edital-02-2023-CONCURSO-SUGESP/28.editalcompiladoate7retificacao.pdf",
+            "locator": "Opening preamble, item1.5 and municipal-role duties; sampled role labels corroborated by in-window appointment/extension body. No exact workplace unit established."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        }
+      ],
+      "role_scope": "Only listed sampled roles scored; unlisted roles, vacancies and exact unit allocation unscored. Municipal employment is evidenced by hiring workforce/duties; issuer/banca street address and examination city are not workplace proof.",
+      "final_homologation": {
+        "publication_date": "2024-06-28",
+        "evidence": {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/442723",
+          "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/442723/publicado",
+          "locator": "Body expressly homologates Resultado Final for these cargo scopes; date corroborated in official PBH dossier and later in-window act."
+        }
+      },
+      "lifecycle_at_window_end": "historico_resultado_final_homologado_nomeacoes_ou_validade_em_curso",
+      "active_catalog_expected": false,
+      "lifecycle_reason": "Final result homologation retires sampled role scope from current feed under pilot design; subsequent appointments, individual revocations and validity extensions preserve history and do not reopen applications. This does not assert that hiring validity expired.",
+      "expected_publication_keys": [
+        "dom-494249",
+        "dom-494250",
+        "dom-494248",
+        "dom-494247"
+      ],
+      "hiring_validity_evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/484446",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/484446/publicado",
+        "locator": "Published9Jun2026; body extends validity by2years for all listed cargos after28Jun2024 final homologation."
+      }
+    },
+    {
+      "id": "bh-smpu-01-2023",
+      "issuer": "Secretaria Municipal de Política Urbana (SMPU)",
+      "employer": "Município de Belo Horizonte; Administração Direta",
+      "jurisdiction": "bh_municipal",
+      "edital": "01/2023",
+      "admission": "estatutario",
+      "admission_evidence": {
+        "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/Edital-01.2023-SMPU/01.Edital01.pdf",
+        "locator": "Opening item1.5 explicitly Municipal Lei7.169/1996, Estatuto dos Servidores Públicos Municipais; body preamble identifies effective municipal workforce."
+      },
+      "roles": [
+        {
+          "title": "Fiscal de Controle Urbanístico e Ambiental",
+          "specialty": null,
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/Edital-01.2023-SMPU/01.Edital01.pdf",
+            "locator": "Opening preamble, item1.5 and municipal-role duties; sampled role labels corroborated by in-window appointment/extension body. No exact workplace unit established."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        }
+      ],
+      "role_scope": "Only listed sampled roles scored; unlisted roles, vacancies and exact unit allocation unscored. Municipal employment is evidenced by hiring workforce/duties; issuer/banca street address and examination city are not workplace proof.",
+      "final_homologation": {
+        "publication_date": "2023-12-22",
+        "evidence": {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/431645",
+          "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/431645/publicado",
+          "locator": "Body expressly homologates Resultado Final for these cargo scopes; date corroborated in official PBH dossier and later in-window act."
+        }
+      },
+      "lifecycle_at_window_end": "historico_resultado_final_homologado_nomeacoes_ou_validade_em_curso",
+      "active_catalog_expected": false,
+      "lifecycle_reason": "Final result homologation retires sampled role scope from current feed under pilot design; subsequent appointments, individual revocations and validity extensions preserve history and do not reopen applications. This does not assert that hiring validity expired.",
+      "expected_publication_keys": [
+        "dom-494251",
+        "dom-494252",
+        "dom-494253"
+      ]
+    },
+    {
+      "id": "bh-smsa-01-2025",
+      "issuer": "Secretaria Municipal de Saúde (SMSA)",
+      "employer": "Município de Belo Horizonte; Administração Direta",
+      "jurisdiction": "bh_municipal",
+      "edital": "01/2025",
+      "admission": "estatutario",
+      "admission_evidence": {
+        "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/saude/oportunidadesdetrabalho/Edital-SMSA-01-2025-Concurso-Publico/edital-concurso-smsa-01-2025.pdf",
+        "locator": "Opening item1.5 explicitly Municipal Lei7.169/1996, Estatuto dos Servidores Públicos Municipais; body preamble identifies effective municipal workforce."
+      },
+      "roles": [
+        {
+          "title": "Enfermeiro",
+          "specialty": "20h",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/saude/oportunidadesdetrabalho/Edital-SMSA-01-2025-Concurso-Publico/edital-concurso-smsa-01-2025.pdf",
+            "locator": "Opening preamble, item1.5 and municipal-role duties; sampled role labels corroborated by in-window appointment/extension body. SMSA1.5.1 explicitly permits any relevant municipal network unit."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Enfermeiro",
+          "specialty": "24h",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/saude/oportunidadesdetrabalho/Edital-SMSA-01-2025-Concurso-Publico/edital-concurso-smsa-01-2025.pdf",
+            "locator": "Opening preamble, item1.5 and municipal-role duties; sampled role labels corroborated by in-window appointment/extension body. SMSA1.5.1 explicitly permits any relevant municipal network unit."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Médico",
+          "specialty": "Cardiologia20h",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/saude/oportunidadesdetrabalho/Edital-SMSA-01-2025-Concurso-Publico/edital-concurso-smsa-01-2025.pdf",
+            "locator": "Opening preamble, item1.5 and municipal-role duties; sampled role labels corroborated by in-window appointment/extension body. SMSA1.5.1 explicitly permits any relevant municipal network unit."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Técnico de Serviços de Saúde",
+          "specialty": "Técnico em Enfermagem30h",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/saude/oportunidadesdetrabalho/Edital-SMSA-01-2025-Concurso-Publico/edital-concurso-smsa-01-2025.pdf",
+            "locator": "Opening preamble, item1.5 and municipal-role duties; sampled role labels corroborated by in-window appointment/extension body. SMSA1.5.1 explicitly permits any relevant municipal network unit."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        }
+      ],
+      "role_scope": "Only listed sampled roles scored; unlisted roles, vacancies and exact unit allocation unscored. Municipal employment is evidenced by hiring workforce/duties; issuer/banca street address and examination city are not workplace proof.",
+      "final_homologation": {
+        "publication_date": "2026-01-22",
+        "evidence": {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/476430",
+          "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/476430/publicado",
+          "locator": "Body expressly homologates Resultado Final for these cargo scopes; date corroborated in official PBH dossier and later in-window act."
+        }
+      },
+      "lifecycle_at_window_end": "historico_resultado_final_homologado_nomeacoes_ou_validade_em_curso",
+      "active_catalog_expected": false,
+      "lifecycle_reason": "Final result homologation retires sampled role scope from current feed under pilot design; subsequent appointments, individual revocations and validity extensions preserve history and do not reopen applications. This does not assert that hiring validity expired.",
+      "expected_publication_keys": [
+        "dom-494337",
+        "dom-494336",
+        "dom-494335",
+        "dom-494334"
+      ]
+    },
+    {
+      "id": "bh-smpog-organizer-3100772563-2026-10",
+      "issuer": "Secretaria Municipal de Planejamento, Orçamento e Gestão / Subsecretaria de Gestão de Pessoas",
+      "employer": "Município de Belo Horizonte; Administração Direta",
+      "jurisdiction": "bh_municipal",
+      "edital": null,
+      "identity_basis": "Processo Administrativo31.00772563/2026-10; Dispensa0600.051/2026; no numbered opening edital established. Distinct from SUGESP02/2023 despite shared role names.",
+      "admission": "estatutario",
+      "admission_expected_eligible": true,
+      "admission_evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494074",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494074/publicado",
+        "locator": "In-week object expressly concurso público for cargos públicos efetivos of city workforce; earlier organizing committee connects these same careers to statutory Municipal Lei7.169/1996.",
+        "context": {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/475684",
+          "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/475684/publicado",
+          "locator": "Earlier committee Portaria preamble cites Municipal Lei7.169/1996 for these effective municipal cargos; art1 identifies same role set. Municipal statutory framework identified in verified opening1.5 of other city contests. Context only, not an extra in-week act."
+        }
+      },
+      "roles": [
+        {
+          "title": "Analista de Planejamento e Gestão Governamental",
+          "specialty": null,
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494074",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494074/publicado",
+            "locator": "Object paragraph names three careers and city Executive workforce; specialties, quantities and precise units absent."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Engenheiro",
+          "specialty": null,
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494074",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494074/publicado",
+            "locator": "Object paragraph names three careers and city Executive workforce; specialties, quantities and precise units absent."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Arquiteto",
+          "specialty": null,
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494074",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494074/publicado",
+            "locator": "Object paragraph names three careers and city Executive workforce; specialties, quantities and precise units absent."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        }
+      ],
+      "specialty_control": "Ciência da Computação in PNCP complementary description refers to prior02/2023 only. Present TI specialty remains unknown; do not borrow prior contest, organizer address or exam geography.",
+      "lifecycle_at_window_end": "autorizacao_contratacao_organizadora_pre_edital",
+      "active_catalog_expected": null,
+      "lifecycle_evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494074",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494074/publicado",
+        "locator": "Ratifies recognition and authorizes waiver to hire CEBRASPE; not evidence that contract was signed, opening edital issued or registrations opened."
+      },
+      "expected_publication_keys": [
+        "dom-494074"
+      ],
+      "active_catalog_scoring_status": "unresolved_formal_concurso_authorization_not_established",
+      "formal_opening_authorization_expected": null,
+      "formal_authorization_limit": "Confirmed preparatory hiring publication and prior committee; neither independently proves formal authorization to open concurso, a numbered opening edital or registration dates. Preserve as evidenced preparatory identity; do not score as current active card until catalog admission policy or authorization evidence resolves this."
+    },
+    {
+      "id": "bh-smc-fmc-organizer-3100641901-2026-91",
+      "issuer": "Fundação Municipal de Cultura (FMC)",
+      "employer": [
+        "Secretaria Municipal de Cultura (SMC)",
+        "Fundação Municipal de Cultura (FMC)"
+      ],
+      "jurisdiction": "bh_municipal",
+      "administration": "joint direct and indirect municipal workforce",
+      "edital": null,
+      "identity_basis": "Processo31.00641901/2026-91; GRP contract002630; Dispensa004/2026. Procurements are identity context, not concurso edital numbering.",
+      "admission": "estatutario",
+      "admission_expected_eligible": true,
+      "admission_evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+        "locator": "In-week object expressly concurso público for cargos públicos efetivos of city workforce; earlier organizing committee connects these same careers to statutory Municipal Lei7.169/1996.",
+        "context": {
+          "url": "https://dom-web.pbh.gov.br/visualizacao/ato/489377",
+          "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/489377/publicado",
+          "locator": "Earlier committee Portaria preamble cites Municipal Lei7.169/1996 for these effective municipal cargos; art1 identifies same role set. Municipal statutory framework identified in verified opening1.5 of other city contests. Context only, not an extra in-week act."
+        }
+      },
+      "roles": [
+        {
+          "title": "Técnico Cultural",
+          "specialty": "Arte Educação",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+            "locator": "Object lists all12 specialties and expressly binds cultural workforce to SMC and FMC; no exact unit assignment or specialty-to-employer split."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Técnico Cultural",
+          "specialty": "Artes Cênicas",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+            "locator": "Object lists all12 specialties and expressly binds cultural workforce to SMC and FMC; no exact unit assignment or specialty-to-employer split."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Técnico Cultural",
+          "specialty": "Artes Visuais",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+            "locator": "Object lists all12 specialties and expressly binds cultural workforce to SMC and FMC; no exact unit assignment or specialty-to-employer split."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Técnico Cultural",
+          "specialty": "Audiovisual",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+            "locator": "Object lists all12 specialties and expressly binds cultural workforce to SMC and FMC; no exact unit assignment or specialty-to-employer split."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Técnico Cultural",
+          "specialty": "Conservação e Restauração",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+            "locator": "Object lists all12 specialties and expressly binds cultural workforce to SMC and FMC; no exact unit assignment or specialty-to-employer split."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Técnico Cultural",
+          "specialty": "Museologia",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+            "locator": "Object lists all12 specialties and expressly binds cultural workforce to SMC and FMC; no exact unit assignment or specialty-to-employer split."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Técnico Cultural",
+          "specialty": "Música",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+            "locator": "Object lists all12 specialties and expressly binds cultural workforce to SMC and FMC; no exact unit assignment or specialty-to-employer split."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Técnico Cultural",
+          "specialty": "Patrimônio Cultural",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+            "locator": "Object lists all12 specialties and expressly binds cultural workforce to SMC and FMC; no exact unit assignment or specialty-to-employer split."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Técnico Cultural",
+          "specialty": "Produtor Cultural",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+            "locator": "Object lists all12 specialties and expressly binds cultural workforce to SMC and FMC; no exact unit assignment or specialty-to-employer split."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Analista de Políticas Públicas",
+          "specialty": "Arquivologia",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+            "locator": "Object lists all12 specialties and expressly binds cultural workforce to SMC and FMC; no exact unit assignment or specialty-to-employer split."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Analista de Políticas Públicas",
+          "specialty": "Biblioteconomia",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+            "locator": "Object lists all12 specialties and expressly binds cultural workforce to SMC and FMC; no exact unit assignment or specialty-to-employer split."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        },
+        {
+          "title": "Analista de Políticas Públicas",
+          "specialty": "Literatura",
+          "workplace": {
+            "city": "Belo Horizonte",
+            "uf": "MG",
+            "ibge_code": "3106200",
+            "precision": "municipal employer workforce; exact unit unscored"
+          },
+          "evidence": {
+            "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+            "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+            "locator": "Object lists all12 specialties and expressly binds cultural workforce to SMC and FMC; no exact unit assignment or specialty-to-employer split."
+          },
+          "career_groups_confirmed": [],
+          "career_scoring_status": "unscored_until_A1.3"
+        }
+      ],
+      "role_geography_limit": "Municipal cultural workforce establishes employer jurisdiction; exact geographic lotação not stated. Citywide workplace is an employer-level expectation, not a proven post address.",
+      "lifecycle_at_window_end": "contrato_organizadora_existente_apostila_erro_material",
+      "active_catalog_expected": null,
+      "lifecycle_evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+        "locator": "Existing Sep2026 IBGP organizing contract; November apostila corrects material error and explicitly leaves value/duration unchanged. No evidence of application opening/closure or final homologation in this act."
+      },
+      "expected_publication_keys": [
+        "dom-493887"
+      ],
+      "active_catalog_scoring_status": "unresolved_formal_concurso_authorization_not_established",
+      "formal_opening_authorization_expected": null,
+      "formal_authorization_limit": "Confirmed preparatory hiring publication and prior committee; neither independently proves formal authorization to open concurso, a numbered opening edital or registration dates. Preserve as evidenced preparatory identity; do not score as current active card until catalog admission policy or authorization evidence resolves this."
+    }
+  ],
+  "expected_publications": [
+    {
+      "key": "dom-494237",
+      "contest_id": "bh-smfa-05-2023",
+      "title": "CONCURSO PÚBLICO - EDITAL SMFA Nº 05/2023 - PRORROGAÇÃO DO PRAZO DE VALIDADE",
+      "act_kind": "validity_extension",
+      "publication_date": "2026-11-13",
+      "edition_id": 7807,
+      "official_orgao": "Secretaria Municipal de Fazenda",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494237",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494237/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "867eb8bba95847215867208cc058e2abed11664945c2b5dc5331ac9e28a028ac",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "signature_date": "2026-11-12",
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494246",
+      "contest_id": "bh-smasac-02-2022",
+      "title": "CONCURSO PÚBLICO - EDITAL SMASAC Nº 02/2022 - ATO DE NOMEAÇÃO - CONVOCAÇÃO PARA POSSE",
+      "act_kind": "appointment_and_posse_notice",
+      "publication_date": "2026-11-13",
+      "edition_id": 7807,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494246",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494246/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "dc504e00b3688103daff8aeb7ba03ed44001ba37ff7e22db220bf5e26a305d91",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "signature_date": "2026-11-10",
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494249",
+      "contest_id": "bh-sugesp-02-2023",
+      "title": "CONCURSO PÚBLICO - EDITAL SUGESP Nº 02/2023 - ATO DE NOMEAÇÃO - CONVOCAÇÃO PARA POSSE",
+      "act_kind": "appointment_and_posse_notice",
+      "publication_date": "2026-11-13",
+      "edition_id": 7807,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494249",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494249/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "11e62c3a88450ef3414d894be623930879760e7ad988d9a2cb1005d4ac53d253",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "signature_date": "2026-11-10",
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494250",
+      "contest_id": "bh-sugesp-02-2023",
+      "title": "CONCURSO PÚBLICO - EDITAL SUGESP Nº 02/2023 - ATO DE NOMEAÇÃO - CONVOCAÇÃO PARA POSSE",
+      "act_kind": "replacement_appointment_and_posse_notice",
+      "publication_date": "2026-11-13",
+      "edition_id": 7807,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494250",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494250/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "d20388573577de3db689dc5ffa4c90626e501d6aef15402723e4d2dd2e23121f",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "signature_date": "2026-11-10",
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494248",
+      "contest_id": "bh-sugesp-02-2023",
+      "title": "CONCURSO PÚBLICO - EDITAL SUGESP Nº 02/2023 - ATO DE RECLASSIFICAÇÃO",
+      "act_kind": "individual_reclassification",
+      "publication_date": "2026-11-13",
+      "edition_id": 7807,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494248",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494248/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "096af89642ecd140e5e42fbd827a76674343ad05f3b6eb3a83856d17a43eaa48",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "signature_date": "2026-10-21",
+      "date_control": "October signature is not publication; publication13Nov is in the fixed interval.",
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494247",
+      "contest_id": "bh-sugesp-02-2023",
+      "title": "CONCURSO PÚBLICO - EDITAL SUGESP Nº 02/2023 - ATO DE REVOGAÇÃO",
+      "act_kind": "individual_appointment_revocation",
+      "publication_date": "2026-11-13",
+      "edition_id": 7807,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494247",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494247/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "6b1a3907355827bdb03afa4bd0e849b06fd00118f3c0fea585c77b83ac30c192",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "signature_date": "2026-11-10",
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494251",
+      "contest_id": "bh-smpu-01-2023",
+      "title": "CONCURSO PÚBLICO - SMPU - EDITAL Nº 01/2023 - ATO DE REVOGAÇÃO",
+      "act_kind": "individual_appointment_revocation",
+      "publication_date": "2026-11-13",
+      "edition_id": 7807,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494251",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494251/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "da24f9a54266da55b243e2ab593459e336ecb1badaec3e879699333d0a88c6eb",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "signature_date": "2026-11-10",
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494252",
+      "contest_id": "bh-smpu-01-2023",
+      "title": "CONCURSO PÚBLICO – SMPU - EDITAL Nº 01/2023 - ATO DE NOMEAÇÃO - CONVOCAÇÃO PARA POSSE",
+      "act_kind": "appointment_and_posse_notice",
+      "publication_date": "2026-11-13",
+      "edition_id": 7807,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494252",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494252/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "a65baac8bc258aaeae74ef56df719789f990e99a412b7d388d9da666964553eb",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "signature_date": "2026-11-10",
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494253",
+      "contest_id": "bh-smpu-01-2023",
+      "title": "CONCURSO PÚBLICO – SMPU - EDITAL Nº 01/2023 - ATO DE NOMEAÇÃO - CONVOCAÇÃO PARA POSSE",
+      "act_kind": "replacement_appointment_and_posse_notice",
+      "publication_date": "2026-11-13",
+      "edition_id": 7807,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494253",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494253/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "8b7f07a144d780dc1559722c0339acd1c5c6d4267b99339c63a4d891a4948bf4",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "signature_date": "2026-11-10",
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494337",
+      "contest_id": "bh-smsa-01-2025",
+      "title": "CONCURSO PÚBLICO - EDITAL SMSA Nº 01/2025 - ATO DE NOMEAÇÃO - CONVOCAÇÃO PARA POSSE",
+      "act_kind": "appointment_and_posse_notice",
+      "publication_date": "2026-11-14",
+      "edition_id": 7808,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494337",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494337/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "23ae623addd3cc7505563e921871a3c7dfcafd25516dfa8de80d9a8e4efd3d03",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494336",
+      "contest_id": "bh-smsa-01-2025",
+      "title": "CONCURSO PÚBLICO - EDITAL SMSA Nº 01/2025 - ATO DE RECLASSIFICAÇÃO",
+      "act_kind": "individual_reclassification",
+      "publication_date": "2026-11-14",
+      "edition_id": 7808,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494336",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494336/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "e1d2db08c5a3f3c1e4bb2f3455084ebb1a019d7f47b5c62913c1d553ed7c0c84",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494335",
+      "contest_id": "bh-smsa-01-2025",
+      "title": "CONCURSO PÚBLICO - EDITAL SMSA Nº 01/2025 - ATO DE REVOGAÇÃO",
+      "act_kind": "individual_appointment_revocation",
+      "publication_date": "2026-11-14",
+      "edition_id": 7808,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494335",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494335/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "69722051fdaa890ef8718c5eac2d28beb9c5e8bea8efe00c70bb8309c46ea7a9",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494334",
+      "contest_id": "bh-smsa-01-2025",
+      "title": "CONCURSO PÚBLICO - EDITAL SMSA Nº 01/2025 - TORNA SEM EFEITO",
+      "act_kind": "individual_appointment_publication_made_ineffective",
+      "publication_date": "2026-11-14",
+      "edition_id": 7808,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "CONCURSO PÚBLICO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494334",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494334/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "07477ba75931248557b751c405b1cfe13abb77fbb32399cc0aee8f49db8e1317",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "signature_date": "2026-11-10",
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-494074",
+      "contest_id": "bh-smpog-organizer-3100772563-2026-10",
+      "title": "TERMO DE AUTORIZAÇÃO",
+      "act_kind": "organizer_procurement_authorization",
+      "publication_date": "2026-11-11",
+      "edition_id": 7804,
+      "official_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão",
+      "official_category": "ATO ADMINISTRATIVO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494074",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494074/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "a67c530f095b24697b2d162cfadf2adbc258054db2483dccee41b61ff40a84c7",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "signature_date": "2026-11-10",
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    },
+    {
+      "key": "dom-493887",
+      "contest_id": "bh-smc-fmc-organizer-3100641901-2026-91",
+      "title": "EXTRATO",
+      "act_kind": "organizer_contract_material_error_correction",
+      "publication_date": "2026-11-10",
+      "edition_id": 7803,
+      "official_orgao": "Fundação Municipal de Cultura",
+      "official_category": "EXTRATO",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493887/publicado",
+        "locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+      },
+      "official_content_html_sha256": "96d6f4cefca67a09c5330a9db4cbbd9cdd8bcd66c52f412fa7b078f87b0218ed",
+      "contents_verified": true,
+      "authentic": true,
+      "count_as_distinct_publication": true,
+      "signature_date": "2026-11-05",
+      "body_dated": "2026-11-06",
+      "date_control": "Signing5Nov and body6Nov precede interval; DOM publication10Nov admits the act. Contract correction keeps value and duration unchanged.",
+      "effective_date": null,
+      "effective_date_note": "No independent effective date normalized; cited appointment/reclassification dates describe earlier acts, not this publication date."
+    }
+  ],
+  "exclusions": [
+    {
+      "id": "dom-493906",
+      "title": "PROCESSO SELETIVO SIMPLIFICADO - HOSPITAL METROPOLITANO ODILON BEHRENS - EDITAL Nº 055/2026 – MÉDICOS",
+      "publication_date": "2026-11-10",
+      "jurisdiction": "bh_municipal",
+      "expected_admission": false,
+      "reason": "PSS055/2026: municipal autarquia HOB, temporary medical coverage under CF37IX/Lei11.175; not eligible concurso.",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493906",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493906/publicado",
+        "locator": "Body object/preliminary provisions and named selection modality; publication date from edition calendar."
+      }
+    },
+    {
+      "id": "dom-494204",
+      "title": "PROCESSO SELETIVO SIMPLIFICADO - HOSPITAL METROPOLITANO ODILON BEHRENS - EDITAL Nº 056/2026",
+      "publication_date": "2026-11-13",
+      "jurisdiction": "bh_municipal",
+      "expected_admission": false,
+      "reason": "PSS056/2026: municipal autarquia HOB, temporary Analista de Planejamento e Gestão Governamental / Área de Sistemas; TI wording does not override PSS exclusion.",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494204",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494204/publicado",
+        "locator": "Body object/preliminary provisions and named selection modality; publication date from edition calendar."
+      }
+    },
+    {
+      "id": "dom-494009",
+      "title": "RESULTADO PARCIAL DO PROCESSO SELETIVO SIMPLIFICADO - EDITAL 053/2026",
+      "publication_date": "2026-11-11",
+      "jurisdiction": "bh_municipal",
+      "expected_admission": false,
+      "reason": "Partial result of HOB PSS053/2026 for Fonoaudiólogo; not a partial homologation of eligible concurso.",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494009",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494009/publicado",
+        "locator": "Body object/preliminary provisions and named selection modality; publication date from edition calendar."
+      }
+    },
+    {
+      "id": "dom-494196",
+      "title": "RESULTADO FINAL DO PROCESSO SELETIVO SIMPLIFICADO - EDITAL 052/2026",
+      "publication_date": "2026-11-13",
+      "jurisdiction": "bh_municipal",
+      "expected_admission": false,
+      "reason": "Final result of HOB PSS052/2026 Área de Sistemas; final title does not convert temporary process into eligible concurso.",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494196",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494196/publicado",
+        "locator": "Body object/preliminary provisions and named selection modality; publication date from edition calendar."
+      }
+    },
+    {
+      "id": "dom-494003",
+      "title": "COMUNICADO - RESULTADO DA ETAPA 2 - HABILITAÇÃO - CONCURSO NACIONAL DE LITERATURA PRÊMIO CIDADE DE BELO HORIZONTE - 2025 - EDITAL CONCURSO FMC Nº 003/2025 - EDITAL RETIFICADO",
+      "publication_date": "2026-11-11",
+      "jurisdiction": "bh_municipal",
+      "expected_admission": false,
+      "reason": "FMC003/2025 literature award habilitation; evaluates literary works, not admission to public employment.",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494003",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494003/publicado",
+        "locator": "Body object/preliminary provisions and named selection modality; publication date from edition calendar."
+      }
+    },
+    {
+      "id": "dom-494192",
+      "title": "REUNIÃO PARA ABERTURA DA DOCUMENTAÇÃO DE HABILITAÇÃO DOS PROPONENTES DAS OBRAS SELECIONADAS - EDITAL CONCURSO FMC 004/2025 - CONCURSO NACIONAL DE LITERATURA JOÃO-DE-BARRO 2025",
+      "publication_date": "2026-11-13",
+      "jurisdiction": "bh_municipal",
+      "expected_admission": false,
+      "reason": "FMC004/2025 João-de-Barro literature award meeting; future meeting16Nov is distinct from publication13Nov.",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494192",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494192/publicado",
+        "locator": "Body object/preliminary provisions and named selection modality; publication date from edition calendar."
+      }
+    },
+    {
+      "id": "dom-493885",
+      "title": "EXTRATOS",
+      "publication_date": "2026-11-10",
+      "jurisdiction": "bh_municipal",
+      "expected_admission": false,
+      "reason": "FMC001/2026 Novas Dramaturgias em Cena cultural production proposals; no effective employee hiring, despite Concurso modality.",
+      "evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/493885",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493885/publicado",
+        "locator": "Body object/preliminary provisions and named selection modality; publication date from edition calendar."
+      }
+    }
+  ],
+  "bounded_listings": {
+    "neutral_pbh_route": {
+      "from": "https://prefeitura.pbh.gov.br/planejamento/perguntas-frequentes",
+      "via": [
+        "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/recrutamento-selecao",
+        "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/recrutamento-selecao/concursos-publicos"
+      ],
+      "qualification": "Official guide expressly links opportunity index and says it excludes public-company and mixed-capital-company employee selections, with separate PBH Ativos link. A company such as Prodabel nevertheless appears in observed index; do not infer completeness from that appearance.",
+      "pages": [
+        {
+          "url": "https://prefeitura.pbh.gov.br/oportunidades-de-trabalho",
+          "rows": 30,
+          "next_page_present": true,
+          "listing_rows": [
+            {
+              "title": "SUDECAP -Edital Nº 04/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-04-2026"
+            },
+            {
+              "title": "Segurança e Prevenção -Edital Nº 01/2019 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/seguranca/oportunidades-de-trabalho/concurso-publico-01-2019"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 01/2025 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/saude/oportunidades-de-trabalho/concurso-publico-01-2025"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 02/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-02-2026"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 001/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/obras-e-infraestrutura/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2023"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 03/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-03-2026"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 02/2022 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/smasac/oportunidades-de-trabalho/concurso-publico-02-2022"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 001/2023 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/concurso-publico-001-2023"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 02/2023 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/concurso-publico-02-2023"
+            },
+            {
+              "title": "Planejamento, Orçamento e Gestão -Edital Nº 02/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/oportunidades-de-trabalho/processo-seletivo-simplificado-02-2026"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 048/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-048"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 051/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-051"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 050/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-050"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 049/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-049"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 047/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-047"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 046/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-046"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 045/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-67"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 044/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-66"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 043/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-65"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 042/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-64"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 03/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/processo-seletivo-simplificado-03-2026"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 041/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-63"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 040/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-62"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 039/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-61"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 038/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-60"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 037/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-59"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 036/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-58"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 035/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-57"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 034/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-56"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 01/2026 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/concurso-publico-01-2026"
+            }
+          ]
+        },
+        {
+          "url": "https://prefeitura.pbh.gov.br/oportunidades-de-trabalho?page=1",
+          "rows": 30,
+          "next_page_present": true,
+          "listing_rows": [
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 033/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-53"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 032/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-55"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 031/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-54"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 030/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-52"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 029/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-50"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 028/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-51"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 027/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-48"
+            },
+            {
+              "title": "Educação -Edital Nº 001/2026 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/educacao/oportunidades-de-trabalho/concurso-publico-001-2026"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 026/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-49"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 025/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-47"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 024/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-46"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 023/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-45"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 022/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-44"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 021/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-43"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 020/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-020"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 019/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-019"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 018/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-018"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 017/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-017"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 016/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-016"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 015/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-015"
+            },
+            {
+              "title": "Planejamento, Orçamento e Gestão -Edital Nº 01/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2026"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 07/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-07"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 006/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-42"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 013/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-41"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 013/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-40"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 012/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-39"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 011/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-38"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 002/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-37"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 010/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-36"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 008/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-008"
+            }
+          ]
+        },
+        {
+          "url": "https://prefeitura.pbh.gov.br/oportunidades-de-trabalho?page=2",
+          "rows": 30,
+          "next_page_present": true,
+          "listing_rows": [
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 007/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-35"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 009/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-33"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 001/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-32"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 005/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-30"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 004/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-29"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 003/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-28"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 01/2026 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2026"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 044/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-27"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 043/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-25"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 042/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-24"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 041/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-23"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 040/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-22"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 039/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-21"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 033/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-13"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 032/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-12"
+            },
+            {
+              "title": "Fundação Municipal de Cultura -Edital Nº 01/20/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/fundacao-municipal-de-cultura/oportunidades-de-trabalho/processo-seletivo-simplificado-0120-2025"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 038/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-11"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 037/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-10"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 036/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-9"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 035/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-8"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 034/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-34"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 26/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-26"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 31/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-31"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 023/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-7"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 030/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-6"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 029/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-5"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 025/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-4"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 024/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-024"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 022/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-3"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 028/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-2"
+            }
+          ]
+        },
+        {
+          "url": "https://prefeitura.pbh.gov.br/oportunidades-de-trabalho?page=3",
+          "rows": 30,
+          "next_page_present": true,
+          "listing_rows": [
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 027/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-1"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 021/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-0"
+            },
+            {
+              "title": "SUMOB -Edital Nº 01/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sumob/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2025"
+            },
+            {
+              "title": "Planejamento, Orçamento e Gestão -Edital Nº 01/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2025"
+            },
+            {
+              "title": "Assistência Social e Direitos Humanos -Edital Nº 01/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/assistencia-social-e-direitos-humanos/oportunidades-de-trabalho/processo-seletivo-simplificado-01"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 18/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-18"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 17/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-17"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 16/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-16"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 015/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-15"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 14/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-14"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 20/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-20"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 19/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-19"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 013/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-013"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 012/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-012"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 011/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-011"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 010/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-010"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 009/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-009"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 08/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-08"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 007/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-007"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 006/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-006"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 005/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-005"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 004/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-004"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 003/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-003"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 002/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-002"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 001/2025 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-001"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 045/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-045"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 044/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-044"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 043/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-043"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 042/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-042"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 041/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-041"
+            }
+          ]
+        },
+        {
+          "url": "https://prefeitura.pbh.gov.br/oportunidades-de-trabalho?page=4",
+          "rows": 30,
+          "next_page_present": true,
+          "listing_rows": [
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 040/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-040"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 039/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-039"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 038/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-038"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 01/2024 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/concurso-publico-01-2024"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 037/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-037"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 036/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-036"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 035/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-035"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 034/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-034"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 033/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-033"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 032/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-032"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 031/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-031"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 030/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-030"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 029/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-029"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 028/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-028"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 027/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-027"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 026/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-026"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 025/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-025"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 023/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-023"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 002/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/processo-seletivo-simplificado-002-2024"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 022/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-022"
+            },
+            {
+              "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 021/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-021"
+            },
+            {
+              "title": "Saúde -Edital Nº 001/2019 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/saude/oportunidades-de-trabalho/concurso-publico-001-2019"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 01/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2024"
+            },
+            {
+              "title": "SLU -Edital Nº 01/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/slu/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2024"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 001/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/esportes-e-lazer/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2024"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 02/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-02-2024"
+            },
+            {
+              "title": "Prodabel -Edital Nº 1/2024 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/prodabel/oportunidades-de-trabalho/concurso-publico-1-2024"
+            },
+            {
+              "title": "Procuradoria-Geral do Município -Edital Nº 002/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/procuradoria/oportunidades-de-trabalho/processo-seletivo-simplificado-002-2024"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 01/2024 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2024"
+            },
+            {
+              "title": "Fundação Municipal de Cultura -Edital Nº 001/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/fundacao-municipal-de-cultura/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2023"
+            }
+          ]
+        },
+        {
+          "url": "https://prefeitura.pbh.gov.br/oportunidades-de-trabalho?page=5",
+          "rows": 30,
+          "next_page_present": true,
+          "listing_rows": [
+            {
+              "title": "SUDECAP -Edital Nº 001/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2022"
+            },
+            {
+              "title": "Planejamento, Orçamento e Gestão -Edital Nº 04/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/oportunidades-de-trabalho/processo-seletivo-simplificado-04-2023"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 001/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/politica-urbana/planejamento-urbano/oportunidades-de-trabalho/processo-seletivo-simplificado-001"
+            },
+            {
+              "title": "Fazenda -Edital Nº 05/2023 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/fazenda/oportunidades-de-trabalho/concurso-publico-05-2023"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 03/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/processo-seletivo-simplificado-03-2023"
+            },
+            {
+              "title": "Controladoria-Geral do Município -Edital Nº 04/2023 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/controladoria/oportunidades-de-trabalho/concurso-publico-04-2023"
+            },
+            {
+              "title": "Prodabel -Edital Nº 01/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/prodabel/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2023"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 08/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/educacao/oportunidades-de-trabalho/processo-seletivo-simplificado-08-2023"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 003/2023 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/educacao/oportunidades-de-trabalho/concurso-publico-003-2023"
+            },
+            {
+              "title": "Saúde -Edital Nº 148/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/saude/oportunidades-de-trabalho/processo-seletivo-simplificado-148-2023"
+            },
+            {
+              "title": "Educação -Edital Nº 007/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/educacao/oportunidades-de-trabalho/processo-seletivo-simplificado-007-2023"
+            },
+            {
+              "title": "Esportes e Lazer -Edital Nº 001/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/esportes-e-lazer/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2023"
+            },
+            {
+              "title": "Desenvolvimento Econômico e Trabalho -Edital Nº 01/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/desenvolvimento/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2023"
+            },
+            {
+              "title": "Meio Ambiente -Edital Nº 001/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/meio-ambiente/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2023"
+            },
+            {
+              "title": "Assistência Social e Direitos Humanos -Edital Nº 01/2023 -Seleção Interna",
+              "url": "https://prefeitura.pbh.gov.br/smasac/oportunidades-de-trabalho/selecao-interna-01-2023"
+            },
+            {
+              "title": "SLU -Edital Nº 001/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/slu/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2023"
+            },
+            {
+              "title": "Fazenda -Edital Nº 01/2023 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/fazenda/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2023"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 04/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-04-2022"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 03/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/processo-seletivo-simplificado-03-2022"
+            },
+            {
+              "title": "Educação -Edital Nº 005/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/educacao/oportunidades-de-trabalho/processo-seletivo-simplificado-005-2022"
+            },
+            {
+              "title": "Educação -Edital Nº 006/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/educacao/oportunidades-de-trabalho/processo-seletivo-simplificado-006-2022"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 02/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/processo-seletivo-simplificado-02-2022"
+            },
+            {
+              "title": "Obras e Infraestrutura -Edital Nº 001/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/obras-e-infraestrutura/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2022"
+            },
+            {
+              "title": "Assistência Social e Direitos Humanos -Edital Nº 03/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/smasac/oportunidades-de-trabalho/processo-seletivo-simplificado-03-2022"
+            },
+            {
+              "title": "Saúde -Edital Nº 02/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/saude/oportunidades-de-trabalho/processo-seletivo-simplificado-02-2022"
+            },
+            {
+              "title": "Assistência Social e Direitos Humanos -Edital Nº 001/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/assistencia-social-e-direitos-humanos/oportunidades-de-trabalho/processo-seletivo-simplificado-001"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 03/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-03-2022"
+            },
+            {
+              "title": "Assistência Social e Direitos Humanos -Edital Nº 01/2022 -Seleção Interna",
+              "url": "https://prefeitura.pbh.gov.br/smasac/oportunidades-de-trabalho/selecao-interna-01-2022"
+            },
+            {
+              "title": "Saúde -Edital Nº 01/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/saude/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2022"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 02/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/node/65812"
+            }
+          ]
+        },
+        {
+          "url": "https://prefeitura.pbh.gov.br/oportunidades-de-trabalho?page=6",
+          "rows": 26,
+          "next_page_present": false,
+          "listing_rows": [
+            {
+              "title": "Fazenda -Edital Nº 001/2022 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/fazenda/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2022"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 03/2021 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-03-2021"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 02/2021 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-02-2021"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 05/2021 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/fazenda/oportunidades-de-trabalho/concurso-publico-05-2021"
+            },
+            {
+              "title": "Educação -Edital Nº 001/2021 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/educacao/oportunidades-de-trabalho/concurso-publico-001-2021"
+            },
+            {
+              "title": "Procuradoria-Geral do Município -Edital Nº 003/2021 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/procuradoria/oportunidades-de-trabalho/processo-seletivo-simplificado-003-2021"
+            },
+            {
+              "title": "Fazenda -Edital Nº 04/2021 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/fazenda/oportunidades-de-trabalho/processo-seletivo-simplificado-04-2021"
+            },
+            {
+              "title": "Fazenda -Edital Nº 03/2021 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/fazenda/oportunidades-de-trabalho/processo-seletivo-simplificado-03-2021"
+            },
+            {
+              "title": "Fazenda -Edital Nº 001/2021 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/fazenda/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2021"
+            },
+            {
+              "title": "Planejamento/Gestão Previdenciária -Edital Nº 001/2021 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-previdenciaria/oportunidades-de-trabalho/processo-seletivo-simplificado-001"
+            },
+            {
+              "title": "Procuradoria-Geral do Município -Edital Nº 002/2021 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/procuradoria/oportunidades-de-trabalho/processo-seletivo-simplificado-002-2021"
+            },
+            {
+              "title": "Fazenda -Edital Nº 02/2021 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/fazenda/oportunidades-de-trabalho/processo-seletivo-simplificado-02-2021"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 001/2021 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2021"
+            },
+            {
+              "title": "Procuradoria-Geral do Município -Edital Nº 001/2021 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/procuradoria/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2021"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 02/2020 -Seleção Pública",
+              "url": "https://prefeitura.pbh.gov.br/saude/oportunidades-de-trabalho/selecao-publica-02-2020"
+            },
+            {
+              "title": "Planejamento/Gestão de Pessoas -Edital Nº 01/2020 -Concurso Público",
+              "url": "https://prefeitura.pbh.gov.br/saude/oportunidades-de-trabalho/concurso-publico-01-2020"
+            },
+            {
+              "title": "Procuradoria-Geral do Município -Edital Nº 001/2020 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/procuradoria/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2020"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 02/2020 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-02-2020"
+            },
+            {
+              "title": "Urbel -Edital Nº 001/2020 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/urbel/oportunidades-de-trabalho/processo-seletivo-simplificado-001-2020"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 01/2020 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2020"
+            },
+            {
+              "title": "Meio Ambiente -Edital Nº 01/20/2020 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/meio-ambiente/oportunidades-de-trabalho/processo-seletivo-simplificado-0120-2020"
+            },
+            {
+              "title": "Assistência Social e Direitos Humanos -Edital Nº 01/2020 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/smasac/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2020"
+            },
+            {
+              "title": "SUDECAP -Edital Nº 01/2019 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/sudecap/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2019"
+            },
+            {
+              "title": "Desenvolvimento Urbano -Edital Nº 02/2019 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/politica-urbana/oportunidades-de-trabalho/processo-seletivo-simplificado-02-2019"
+            },
+            {
+              "title": "Desenvolvimento Urbano -Edital Nº 01/2019 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/politica-urbana/oportunidades-de-trabalho/processo-seletivo-simplificado-01-2019"
+            },
+            {
+              "title": "Assistência Social e Direitos Humanos -Edital Nº 02/2018 -Processo Seletivo Simplificado",
+              "url": "https://prefeitura.pbh.gov.br/smasac/oportunidades-de-trabalho/processo-seletivo-simplificado-02-2018"
+            }
+          ]
+        }
+      ],
+      "total_rows": 206,
+      "complete_for_visible_listing": true,
+      "date_filter_limit": "Index date refers opening/publication metadata, not necessarily every later attachment; unfiltered history was used to find later acts. Four-year floor does not truncate older linked identities."
+    },
+    "dossier_tables": [
+      {
+        "url": "https://prefeitura.pbh.gov.br/seguranca/oportunidades-de-trabalho/concurso-publico-01-2019",
+        "title": "Segurança e Prevenção -Edital Nº 01/2019 -Concurso Público",
+        "document_row_count": 668,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/saude/oportunidades-de-trabalho/concurso-publico-01-2025",
+        "title": "Planejamento/Gestão de Pessoas -Edital Nº 01/2025 -Concurso Público",
+        "document_row_count": 62,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/smasac/oportunidades-de-trabalho/concurso-publico-02-2022",
+        "title": "Planejamento/Gestão de Pessoas -Edital Nº 02/2022 -Concurso Público",
+        "document_row_count": 101,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/concurso-publico-001-2023",
+        "title": "Planejamento/Gestão de Pessoas -Edital Nº 001/2023 -Concurso Público",
+        "document_row_count": 72,
+        "in_window_rows": [
+          {
+            "row": 1,
+            "title_and_date": "Ato de Nomeação ÍCONE DO LINK ÍCONE PDF 13/11/2026",
+            "origins": [
+              "https://dom-web.pbh.gov.br/visualizacao/ato/494252",
+              "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/Edital-01.2023-SMPU/atodenomeacaosmpu4autorizacao.pdf"
+            ]
+          },
+          {
+            "row": 2,
+            "title_and_date": "Ato de Nomeação ÍCONE DO LINK ÍCONE PDF 13/11/2026",
+            "origins": [
+              "https://dom-web.pbh.gov.br/visualizacao/ato/494253",
+              "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/Edital-01.2023-SMPU/atodenomeacaosmpu3.pdf"
+            ]
+          },
+          {
+            "row": 3,
+            "title_and_date": "Ato de Revogação ÍCONE DO LINK ÍCONE PDF 13/11/2026",
+            "origins": [
+              "https://dom-web.pbh.gov.br/visualizacao/ato/494249",
+              "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/Edital-01.2023-SMPU/atoderevogacaosmpu1.pdf"
+            ]
+          }
+        ],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/concurso-publico-02-2023",
+        "title": "Planejamento/Gestão de Pessoas -Edital Nº 02/2023 -Concurso Público",
+        "document_row_count": 129,
+        "in_window_rows": [
+          {
+            "row": 1,
+            "title_and_date": "Ato de Nomeação ÍCONE DO LINK ÍCONE PDF 13/11/2026",
+            "origins": [
+              "https://dom-web.pbh.gov.br/visualizacao/ato/494249",
+              "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/Edital-02-2023-CONCURSO-SUGESP/atodenoemacaosugespautorizacao.pdf"
+            ]
+          },
+          {
+            "row": 2,
+            "title_and_date": "Ato de Nomeação ÍCONE DO LINK ÍCONE PDF 13/11/2026",
+            "origins": [
+              "https://dom-web.pbh.gov.br/visualizacao/ato/494250",
+              "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/Edital-02-2023-CONCURSO-SUGESP/atodenomeacaosugesp.pdf"
+            ]
+          },
+          {
+            "row": 3,
+            "title_and_date": "Ato de Reclassificação ÍCONE DO LINK ÍCONE PDF 13/11/2026",
+            "origins": [
+              "https://dom-web.pbh.gov.br/visualizacao/ato/494248",
+              "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/Edital-02-2023-CONCURSO-SUGESP/atodereclassificacaosugesp.pdf"
+            ]
+          },
+          {
+            "row": 4,
+            "title_and_date": "Ato de Revogação ÍCONE DO LINK ÍCONE PDF 13/11/2026",
+            "origins": [
+              "https://dom-web.pbh.gov.br/visualizacao/ato/494247",
+              "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/planejamento/gestao-de-pessoas/Edital-02-2023-CONCURSO-SUGESP/atoderevogacaosugesp.pdf"
+            ]
+          }
+        ],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/concurso-publico-01-2026",
+        "title": "Hospital Metropolitano Odilon Behrens -Edital Nº 01/2026 -Concurso Público",
+        "document_row_count": 10,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/educacao/oportunidades-de-trabalho/concurso-publico-001-2026",
+        "title": "Educação -Edital Nº 001/2026 -Concurso Público",
+        "document_row_count": 3,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/concurso-publico-01-2024",
+        "title": "Planejamento/Gestão de Pessoas -Edital Nº 01/2024 -Concurso Público",
+        "document_row_count": 8,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/saude/oportunidades-de-trabalho/concurso-publico-001-2019",
+        "title": "Saúde -Edital Nº 001/2019 -Concurso Público",
+        "document_row_count": 158,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/prodabel/oportunidades-de-trabalho/concurso-publico-1-2024",
+        "title": "Prodabel -Edital Nº 1/2024 -Concurso Público",
+        "document_row_count": 147,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/fazenda/oportunidades-de-trabalho/concurso-publico-05-2023",
+        "title": "Fazenda -Edital Nº 05/2023 -Concurso Público",
+        "document_row_count": 70,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/controladoria/oportunidades-de-trabalho/concurso-publico-04-2023",
+        "title": "Controladoria-Geral do Município -Edital Nº 04/2023 -Concurso Público",
+        "document_row_count": 63,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/educacao/oportunidades-de-trabalho/concurso-publico-003-2023",
+        "title": "Planejamento/Gestão de Pessoas -Edital Nº 003/2023 -Concurso Público",
+        "document_row_count": 100,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/fazenda/oportunidades-de-trabalho/concurso-publico-05-2021",
+        "title": "Planejamento/Gestão de Pessoas -Edital Nº 05/2021 -Concurso Público",
+        "document_row_count": 64,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/educacao/oportunidades-de-trabalho/concurso-publico-001-2021",
+        "title": "Educação -Edital Nº 001/2021 -Concurso Público",
+        "document_row_count": 104,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/saude/oportunidades-de-trabalho/selecao-publica-02-2020",
+        "title": "Planejamento/Gestão de Pessoas -Edital Nº 02/2020 -Seleção Pública",
+        "document_row_count": 45,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      },
+      {
+        "url": "https://prefeitura.pbh.gov.br/saude/oportunidades-de-trabalho/concurso-publico-01-2020",
+        "title": "Planejamento/Gestão de Pessoas -Edital Nº 01/2020 -Concurso Público",
+        "document_row_count": 189,
+        "in_window_rows": [],
+        "limit": "Complete visible attachment table date-screened; no pagination observed; stale/mislinked rows possible, no claim all issuer publications are represented."
+      }
+    ]
+  },
+  "publisher_checks": [
+    {
+      "publisher": "DOM Belo Horizonte",
+      "root": "https://dom-web.pbh.gov.br/",
+      "api_origin_qualification": {
+        "env_url": "https://dom-web.pbh.gov.br/env.json",
+        "app_script": "https://dom-web.pbh.gov.br/js/app.1523fc98.js",
+        "api_base": "https://api-dom.pbh.gov.br/api/v1",
+        "access": "Anonymous public GET with User-Agent Mozilla/5.0, Origin and Referer DOM. Initial urllib403 and HTML JS shell are access observations, not archive absence; curl/browser-source routes and published JSON succeeded."
+      },
+      "calendar": [
+        {
+          "date": "2026-11-09",
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-09",
+          "editions": []
+        },
+        {
+          "date": "2026-11-10",
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-10",
+          "editions": [
+            {
+              "id": 7803,
+              "numero_edicao": 7620,
+              "tipo_edicao": "P",
+              "dt_publicacao": "2026-11-10",
+              "hr_publicacao": "00:01:00"
+            }
+          ]
+        },
+        {
+          "date": "2026-11-11",
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-11",
+          "editions": [
+            {
+              "id": 7806,
+              "numero_edicao": 7621,
+              "tipo_edicao": "S",
+              "dt_publicacao": "2026-11-11",
+              "hr_publicacao": "18:07:00"
+            },
+            {
+              "id": 7804,
+              "numero_edicao": 7621,
+              "tipo_edicao": "P",
+              "dt_publicacao": "2026-11-11",
+              "hr_publicacao": "00:01:00"
+            }
+          ]
+        },
+        {
+          "date": "2026-11-12",
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-12",
+          "editions": [
+            {
+              "id": 7805,
+              "numero_edicao": 7622,
+              "tipo_edicao": "P",
+              "dt_publicacao": "2026-11-12",
+              "hr_publicacao": "00:01:00"
+            }
+          ]
+        },
+        {
+          "date": "2026-11-13",
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-13",
+          "editions": [
+            {
+              "id": 7807,
+              "numero_edicao": 7623,
+              "tipo_edicao": "P",
+              "dt_publicacao": "2026-11-13",
+              "hr_publicacao": "00:01:00"
+            }
+          ]
+        },
+        {
+          "date": "2026-11-14",
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-14",
+          "editions": [
+            {
+              "id": 7809,
+              "numero_edicao": 7624,
+              "tipo_edicao": "S",
+              "dt_publicacao": "2026-11-14",
+              "hr_publicacao": "11:57:00"
+            },
+            {
+              "id": 7808,
+              "numero_edicao": 7624,
+              "tipo_edicao": "P",
+              "dt_publicacao": "2026-11-14",
+              "hr_publicacao": "00:01:00"
+            }
+          ]
+        },
+        {
+          "date": "2026-11-15",
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-15",
+          "editions": []
+        }
+      ],
+      "calendar_limit": "No returned edition9Nov/15Nov on this route; neither date is a whole-geography concurso negative. Types P=1ª, S=2ª; no E row returned, not proof no later/backdated extra exists.",
+      "summaries": [
+        {
+          "edition_id": 7803,
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario",
+          "act_count": 109,
+          "concurso_category_ids": []
+        },
+        {
+          "edition_id": 7804,
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario",
+          "act_count": 114,
+          "concurso_category_ids": []
+        },
+        {
+          "edition_id": 7805,
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7805/sumario",
+          "act_count": 74,
+          "concurso_category_ids": []
+        },
+        {
+          "edition_id": 7806,
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7806/sumario",
+          "act_count": 5,
+          "concurso_category_ids": []
+        },
+        {
+          "edition_id": 7807,
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario",
+          "act_count": 91,
+          "concurso_category_ids": [
+            494237,
+            494246,
+            494250,
+            494249,
+            494248,
+            494247,
+            494251,
+            494253,
+            494252
+          ]
+        },
+        {
+          "edition_id": 7808,
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario",
+          "act_count": 97,
+          "concurso_category_ids": [
+            494337,
+            494336,
+            494335,
+            494334
+          ]
+        },
+        {
+          "edition_id": 7809,
+          "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7809/sumario",
+          "act_count": 1,
+          "concurso_category_ids": []
+        }
+      ],
+      "summary_method": "Unpaginated recursive filhos trees; inspect tipo=A descricao/title, categoria and orgao. All491 headings enumerated; all491 bodies not independently read by author. Read13 category48 bodies plus organizer074/887 and selected exclusions. Generic EXTRATO/TERMO DE AUTORIZAÇÃO can conceal concurso relationships.",
+      "scored_body_ids": [
+        493887,
+        494074,
+        494237,
+        494246,
+        494247,
+        494248,
+        494249,
+        494250,
+        494251,
+        494252,
+        494253,
+        494334,
+        494335,
+        494336,
+        494337
+      ],
+      "limit": "Only frozen positive denominator scored. Unread or unqualified publications are unresolved/unscored, not false positives or negative geography evidence.",
+      "edition_pdf_screening": {
+        "records": [
+          {
+            "edition_id": 7803,
+            "publication_date": "2026-11-10",
+            "url": "https://api-dom.pbh.gov.br/api/v1/documentos/6000f51e1794152c5d6253e22e2f91f65c411455dbbb18a36f5b56b9068da244/download?prefix=20261109",
+            "pdf_sha256": "9d50248998a2d895124c1d6c7e0fc17207c6939b94dd15208e03ae5b3b93566d",
+            "native_text_pages": 55
+          },
+          {
+            "edition_id": 7806,
+            "publication_date": "2026-11-11",
+            "url": "https://api-dom.pbh.gov.br/api/v1/documentos/da41a3357e312525b3782afe08aadfcd0bd21b141020da35d315f3ea3847098d/download?prefix=20261111",
+            "pdf_sha256": "6361e494a217983bdf444094b62faef3867d6ed8fef96dda15e10e6aab1ea644",
+            "native_text_pages": 5
+          },
+          {
+            "edition_id": 7804,
+            "publication_date": "2026-11-11",
+            "url": "https://api-dom.pbh.gov.br/api/v1/documentos/6797f18481833a4a5d9e2fc9ef526107fc5ec5a1003c75969c9f0e76cd674ca1/download?prefix=20261110",
+            "pdf_sha256": "bc99314f2d1aa665ddc2534e67586ee2d4e663707978265a7fee32f98942f591",
+            "native_text_pages": 82
+          },
+          {
+            "edition_id": 7805,
+            "publication_date": "2026-11-12",
+            "url": "https://api-dom.pbh.gov.br/api/v1/documentos/2d2f4f650f7fda18d04d516cb4c71f8ce33207dacbb7ca5ab4672d8dfbf77c5b/download?prefix=20261111",
+            "pdf_sha256": "d1dcf92cf5cb7d048ed24eb12cd44bfc3058eaadd5cf9987e42f905f08028433",
+            "native_text_pages": 29
+          },
+          {
+            "edition_id": 7807,
+            "publication_date": "2026-11-13",
+            "url": "https://api-dom.pbh.gov.br/api/v1/documentos/f817736f990f74903e73b3fcd116abd5610c00510ae2797150ac8019bdd10ccc/download?prefix=20261112",
+            "pdf_sha256": "560e5265f795af5c8107841b1ebd507049540f4762b7f11d2c51ad7aada39632",
+            "native_text_pages": 33
+          },
+          {
+            "edition_id": 7809,
+            "publication_date": "2026-11-14",
+            "url": "https://api-dom.pbh.gov.br/api/v1/documentos/ce4fe27714fb089a355d7826a4c7310e8b9c08ce52407f6bf8088fde925e5baf/download?prefix=20261114",
+            "pdf_sha256": "ffae484cc0ccf104f6e77664cf3cced5127f8208acf5d4165482e0f0c49664cd",
+            "native_text_pages": 1
+          },
+          {
+            "edition_id": 7808,
+            "publication_date": "2026-11-14",
+            "url": "https://api-dom.pbh.gov.br/api/v1/documentos/5730cbbc7d63b8e4f7b3c6b309bdcb19283c15eb8b5980560245c45accfaa0af/download?prefix=20261113",
+            "pdf_sha256": "cc2cb0f63bd15a4b7b1eb01a67a1a1049852c8670dc603664304053b3cce397c",
+            "native_text_pages": 33
+          }
+        ],
+        "total_native_text_pages": 238,
+        "method": "Parent investigator downloaded7 complete official PDFs and extracted native text from all238 pages. Case/accent/hyphenation-normalized screening for concurso, banca organizadora, cargo(s) efetivo(s), quadro de reserva, edital, provas/classificação, convocação para posse, IBGP and Cebraspe; hit context reviewed, including10Nov p22 FMC and11Nov p4 SMPOG.",
+        "limit": "No OCR; no claim all lines, images, annexes or all employer-specific channels fully reviewed. This supports these bounded labels, not geography-wide exhaustive absence."
+      }
+    },
+    {
+      "publisher": "Câmara Municipal via DOM",
+      "relationship": "Câmara homepage directly links exact DOM host; CMBH orgao in summary.",
+      "calendar_edition_ids": [
+        7803,
+        7804,
+        7805,
+        7806,
+        7807,
+        7808,
+        7809
+      ],
+      "checked_body_ids": [
+        493974,
+        493875,
+        493978,
+        493976,
+        493977,
+        494098,
+        494099,
+        493995,
+        494068,
+        494065,
+        494066,
+        494067,
+        494164,
+        494105,
+        494163,
+        494167,
+        494168,
+        494166,
+        494165,
+        494268,
+        494269,
+        494369,
+        494275,
+        494274,
+        494366,
+        494368,
+        494367
+      ],
+      "result": "Independent reviewer read all27 published CMBH act bodies; no eligible concurso publication in this exact publisher/orgao/calendar slice. Commissioned/assessoria appointments, leave, disposition, progression, procurements and project team do not establish concurso hiring.",
+      "notable_controls": {
+        "494269": "Effective Consultor municipal role mentioned only for leave extension.",
+        "494098,494167": "Employee disposition.",
+        "494168": "Course progression.",
+        "494369": "Strategic project team."
+      },
+      "institutional_route": {
+        "url": "https://www.cmbh.mg.gov.br/transparencia/concursos",
+        "observations": "Homepage link verified; concurso2023 edital/results/decisions pages readable to independent reviewer; nomeacoes route repeatedly timed out.",
+        "status": "institutional_appointments_history_unresolved"
+      },
+      "negative_limit": "No eligible act in27 DOM CMBH bodies; not a negative for all Câmara channels or all BH employers."
+    }
+  ],
+  "official_open_data_check": {
+    "url": "https://dados.pbh.gov.br/api/3/action/package_search?q=concurso",
+    "method": "curl anonymous GET User-Agent Mozilla/5.0; urllib initially403, curl decoded success=true.",
+    "result_count": 2,
+    "datasets": [
+      {
+        "title": "Resultado Concurso PBH Ativos 001/2018",
+        "name": "resultado-concurso-pbh-ativos-001-2018",
+        "notes": "Lista com o nome e a classificação final dos candidatos ao concurso público para provimento de cargos do quadro de pessoal da PBH Ativos - empresa estatal da administração indireta para apoio da Prefeitura de Belo Horizonte em projetos de parcerias público-privadas. Edital nº 001/2018.Homologado e publicado no DOM (Diário Oficial do Município de Belo Horizonte) em 10 de janeiro de 2019.\r\nEste conjunto de dados tem publicação única.\r\n",
+        "url": "https://dados.pbh.gov.br/dataset/resultado-concurso-pbh-ativos-001-2018"
+      },
+      {
+        "title": "Licitações publicadas - SUCONT-SMALOG",
+        "name": "licitacoes-sualog-smfa",
+        "notes": "Divulgação dos certames licitatórios realizados pela Diretoria Central de Compras SUCONT/SMALOG tais como, pregões eletrônicos, pregões presenciais, Concorrência, Concurso, Leilão e Diálogo Competitivo abertos para aquisição de bens e/ou serviços, publicados no Diário Oficial do Município. A publicação dos recursos segue a periodicidade semanal ",
+        "url": "https://dados.pbh.gov.br/dataset/licitacoes-sualog-smfa"
+      }
+    ],
+    "interpretation": "PBH Ativos001/2018 result dataset explicitly one-off homologation10Jan2019, outside window. Licitações keyword concurso includes procurement modalities and does not itself identify employee concursos. No open-data employment-publication coverage claim; query terms can miss other datasets."
+  },
+  "integrity_controls": [
+    {
+      "id": "duplicate-title-distinct-content",
+      "expectation": "Do not merge distinct DOM494249/250 or494252/253 merely because titles match."
+    },
+    {
+      "id": "portal-mislink",
+      "source": "https://prefeitura.pbh.gov.br/planejamento/gestao-de-pessoas/oportunidades-de-trabalho/concurso-publico-001-2023",
+      "expectation": "13Nov SMPU revocation row links DOM494249 (SUGESP nomination), while its PDF body points to actual SMPU494251. Preserve discrepancy; do not assign SUGESP act to SMPU or count duplicate.",
+      "correct_evidence": {
+        "url": "https://dom-web.pbh.gov.br/visualizacao/ato/494251",
+        "api_url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494251/publicado",
+        "locator": "Body expressly SMPU01/2023 and Fiscal; authoritative correction of portal hyperlink association."
+      }
+    },
+    {
+      "id": "stale-institutional-index",
+      "expectation": "SMSA table newest observed row28Oct2026, SMASAC andSMFA tables omit current-week acts; DOM publications still expected. Website last-update is not act publication date."
+    },
+    {
+      "id": "federal-state-workplace-control",
+      "expectation": "BH office, banca address and BH exam site do not make federal/state concurso municipal."
+    },
+    {
+      "id": "historical-and-active",
+      "expectation": "Five final-homologated identities remain historical; two organizer-stage identities are confirmed preparations with active-card eligibility unresolved. Individual revocation does not cancel entire contest; validity extension does not reopen registrations."
+    }
+  ],
+  "scoring": {
+    "distinct_expected_publications": 15,
+    "category48_publications": 13,
+    "organizer_publications_other_categories": 2,
+    "expected_contest_identities": 7,
+    "historical_identities": 5,
+    "excluded_in_window_publications": 7,
+    "pb_hopportunity_rows": 206,
+    "dossier_tables": 17,
+    "dossier_in_window_rows": 7,
+    "dom_summary_acts": 491,
+    "dom_editions": 7,
+    "cmbh_body_negative_slice": 27,
+    "career_labels": "A1.3 unscored; no claim all eight groups, multi-label roles or whole-career completeness.",
+    "partial_and_simulated_controls": "No authentic partial final-concurso homologation or backdated extra-edition case established here; do not relabel PSS partial result or old signature as either. Required replay controls remain A1.3 responsibility.",
+    "preparatory_identities": 2,
+    "active_catalog_eligibility_unresolved": 2
+  },
+  "verification": {
+    "method": "Read-only public HTTP; HTML index pagination, JSON publication/calendar/summaries, selected act bodies and existing official PDFs extracted locally. No service/database/deployment/GPU action.",
+    "alternative_considered": "Use only category48 or opportunity pages to assert complete municipal coverage; rejected because generic organizer extracts074/887 and stale/mislinked portal rows demonstrably evade those shortcuts.",
+    "limits": [
+      "Remote records mutable; no archived official corpus included; content hashes identify retrieved act HTML, not a cryptographic publisher authenticity guarantee.",
+      "Organizer publications and earlier committee Portarias establish effective public positions under Municipal Lei7.169/1996; formal opening authorization/active-card admission, specialties for three SMPOG cargos, opening dates and registrations remain unresolved.",
+      "Open-data and institutional directories do not establish exhaustive indirect-employer coverage.",
+      "Official raw documents may include personal data; only aggregate role and document evidence stored here."
+    ]
+  },
+  "publication_origin_relationships": [
+    {
+      "publication_key": "dom-494074",
+      "additional_origins": [
+        "https://pncp.gov.br/app/editais/18715383000140/2026/887",
+        "https://pncp.gov.br/api/consulta/v1/orgaos/18715383000140/compras/2026/887",
+        "https://pncp.gov.br/pncp-api/v1/orgaos/18715383000140/compras/2026/887/arquivos/1"
+      ],
+      "relationship": "Parent independently verified official PNCP procurement metadata and one-page DOM494074 PDF mirror; same authorization, not additional concurso/opening/publication.",
+      "mirror_pdf_sha256": "b7ebdfc1e3bfc929853bbfd382d3b8cbbb80f850911868051e80ea5cf46c97fe",
+      "pncp_publication_date": "2026-11-11",
+      "limit": "Complementary prior-concurso02/2023 IT specialty must not be reused for present identity."
+    }
+  ]
+}
