@@ -143,10 +143,10 @@ A missing previously imported institution is held for explicit future withdrawal
 reconciliation; no deletion or retirement is inferred.
 The command currently owns the whole managed bootstrap cohort, comparing every
 existing institution ID against the incoming registry.
-It safely rejects a partial-provider import once another managed cohort exists;
-it does not yet support independently refreshed provider feeds.
-C1.3 must add source-scoped completeness and reconciliation before enabling those
-independent feeds.
+It safely rejects partial-provider input to this bootstrap. The separate
+[C1.3 directory command](DIRECTORIES.md) independently refreshes reviewed source
+listings, preserves their membership history and reports absent institution
+families without changing this bootstrap cohort.
 SQL failures roll back preceding row/provenance writes and the receipt.
 Rolled-back identity-sequence increments are normal PostgreSQL behavior.
 
@@ -174,8 +174,9 @@ DF distinction, ownership versus competence and a late injected SQL failure.
 It compares every public table before/after, including unrelated retained fixtures.
 
 This is a bounded bootstrap, not a complete institutional inventory.
-Federal/state legislative directories, further independent bodies, indirect
-employers and other national/pilot institutions remain unreconciled under C1.3.
+See the [C1.3 scoped directory report](DIRECTORIES.md) for federal legislative
+examples, the CNJ federal regional roster, and state/municipal family comparisons.
+Its bounded listings also do not establish complete national or pilot inventory.
 The inspected SIOM route returned a JavaScript shell and direct PBH detail pages
 returned 403; accessible government-directory rows are seed evidence only.
 No Diário, banca, workplace, reader capability, historical period or verified

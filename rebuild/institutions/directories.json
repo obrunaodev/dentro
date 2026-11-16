@@ -1,0 +1,79 @@
+{
+  "bh-structure": {
+    "key": "bh-structure", "provider": "pbh", "url": "https://prefeitura.pbh.gov.br/estrutura-de-governo",
+    "title": "Estrutura de Governo | Prefeitura de Belo Horizonte", "layout": "linked_panels",
+    "territory": "ibge:locality:3106200", "territory_kind": "municipality",
+    "scope": "PBH municipal executive organizational directory: the named rows of its main six panels. Units, offices and separately evidenced employers are not interchangeable.",
+    "root": {"id": "accordion_eg"},
+    "member_url_pattern": "https://prefeitura[.]pbh[.]gov[.]br/[A-Za-z0-9_%/-]+",
+    "uncertain_subtypes":{"company":["Empresas e Autarquias"]},
+    "groups": {
+      "Prefeito": ["mayor_office"], "Gabinete do Prefeito": ["executive_unit"],
+      "Secretarias": ["executive_unit"], "Subprefeituras": ["executive_unit"],
+      "Fundações": ["foundation", "indirect_employer"], "Empresas e Autarquias": ["indirect_employer"]
+    },
+    "name_rules": [
+      ["Empresas e Autarquias", "^(Empresa|Companhia) ", "company"],
+      ["*", "^Câmara Municipal", "legislative_house"],
+      ["*", "^Prefeitura (de |Municipal)", "prefeitura"]
+    ],
+    "compare": ["prefeitura", "legislative_house", "executive_unit", "indirect_employer", "company", "foundation"],
+    "unassessed": {"accounts_court": "This executive directory does not determine which accounts court exercises oversight."},
+    "inapplicable": {"court": "Municipal judiciary is not an institution class of municipal government (Federal Constitution, art. 92). A state court may have local jurisdiction."},
+    "basis_url": "https://www2.camara.leg.br/legin/fed/consti/1988/constituicao-1988-5-outubro-1988-322142-normaatualizada-pl.html",
+    "comparison_seeds": [["prefeitura","pbh","https://prefeitura.pbh.gov.br/"],["legislative_house","cmbh","92"]]
+  },
+  "mg-structure": {
+    "key": "mg-structure", "provider": "portal-mg", "url": "https://www.mg.gov.br/estrutura-governamental",
+    "title": "Estrutura Governamental | Portal MG -", "layout": "grouped_rows",
+    "territory": "ibge:uf:31", "territory_kind": "state",
+    "scope": "Minas Gerais government portal: all grouped organizational records in its government structure view. A portal category is not a determination of constitutional power, autonomy or eligibility to hire.",
+    "root": {"class": "view-id-estrutura_do_governo"},
+    "member_url_pattern": "https://www[.]mg[.]gov[.]br/instituicao_unidade/[A-Za-z0-9_%/-]+",
+    "groups": {
+      "Autarquias": ["autarchy","indirect_employer"], "Conselhos Estaduais": ["council"],
+      "Defensoria Pública": ["public_defender"], "Empresas Estatais": ["company","indirect_employer"],
+      "Fundações": ["foundation","indirect_employer"], "Judiciário": [],
+      "Legislativo": [], "Ministério Público": ["public_prosecutor"], "Órgãos Autônomos": ["listed_unit"],
+      "Secretaria-Geral": ["executive_unit"], "Secretarias de Estado": ["executive_unit"], "Vice-Governadoria": ["executive_unit"]
+    },
+    "name_rules": [
+      ["Legislativo", "^Assembl[eé]ia Legislativa", "legislative_house"],
+      ["Legislativo", "^Tribunal de Contas", "accounts_court"],
+      ["Judiciário", "^Tribunal de Justiça", "court"]
+    ],
+    "compare": ["executive_unit","legislative_house","court","accounts_court","public_prosecutor","public_defender","indirect_employer","company","foundation","autarchy"],
+    "unassessed": {}, "inapplicable": {}, "comparison_seeds": []
+  },
+  "interlegis-federal-examples": {
+    "key": "interlegis-federal-examples", "provider": "interlegis",
+    "url": "https://www12.senado.leg.br/interlegis/produtos/o-legislativo-na-internet",
+    "title": "O Legislativo na Internet — Interlegis Portal", "layout": "labelled_examples",
+    "territory": null, "territory_kind": "national_mixed",
+    "scope": "Senate Interlegis national guide: named examples under Quem pode usar o .leg? may belong to different government levels. Examples do not constitute a federal roll or prove ownership or site availability.",
+    "root": {"id": "_mcePaste"},
+    "member_url_pattern": "https?://[A-Za-z0-9.-]+[.]leg[.]br/?",
+    "section_title": "Quem pode usar o .leg?",
+    "groups": {"Quem pode usar o .leg?": []},
+    "name_rules": [
+      ["*", "^(Senado Federal|Câmara dos Deputados|Câmara Municipal|Câmara Legislativa|Assembl[eé]ia Legislativa)( |$)", "legislative_house"], ["*", "^Tribunal de Contas ", "accounts_court"]
+    ],
+    "compare": ["legislative_house","accounts_court"],
+    "unassessed": {
+      "executive_unit": "Executive institutions are not assessed by these examples.",
+      "court": "Judiciary is outside this list.", "public_prosecutor": "MP is outside this list.",
+      "public_defender": "Defensoria is outside this list.", "indirect_employer": "Indirect administration is not enumerated."
+    },
+    "inapplicable": {}, "comparison_seeds": []
+  },
+  "cnj-federal-regional-courts": {
+    "key": "cnj-federal-regional-courts", "provider": "cnj-directory", "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+    "title": "Tribunais - Portal CNJ", "layout": "regional_courts",
+    "territory": null, "territory_kind": "federal",
+    "scope": "CNJ tribunal directory: only the named profiles under Tribunais Regionais Federais. Membership does not establish exclusive legal competence, workplaces or the full federal judiciary.",
+    "root": {"class":"elementor-element-022682c"}, "profile_path_pattern": "tribunal-regional-federal-[a-z0-9-]+/", "section_title":"Tribunais Regionais Federais:",
+    "groups":{"Tribunais Regionais Federais:":["court"]}, "name_rules":[], "compare":["court"],
+    "unassessed":{"legislative_house":"Outside this court-family section.","indirect_employer":"Outside this court-family section."},
+    "inapplicable":{}, "comparison_seeds":[]
+  }
+}
