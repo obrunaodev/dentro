@@ -1,5 +1,7 @@
 # B1.1 PostgreSQL checkpoint · 2026-11-16
 
+**Historical checkpoint, resolved.** The [subsequent PostgreSQL 16 verification](b11-postgresql16-verification.md) records authorized cache cleanup, the container bootstrap fix and successful acceptance. The original incomplete evidence below is retained.
+
 **Incomplete.** Sol Low implemented the [isolated database foundation](../../../rebuild/infra/README.md). Sol High verified its configuration and actual PostgreSQL 14.13 compatibility. The required PostgreSQL 16 Compose boot failed before the first container could be created, with `no space left on device` under Docker's overlay storage. The host itself reported 89 GiB free. Docker reported 7.133 GB of unused build cache. User approval for deleting that cache was requested and remains pending at this checkpoint.
 
 The two Compose projects each define a pinned PostgreSQL 16 image, independent application and administrator secrets, an internal network and a scoped volume. No host ports are published. Four random passwords are held in private external files. Missing configuration, cross-side secret references and unsafe file permissions fail validation. The root entrypoint copies only the current side's app secret into a postgres-owned private tmpfs file before handing control to the official entrypoint. Actual execution of that final wrapper remains unverified.

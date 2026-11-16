@@ -48,7 +48,10 @@ local administration requires the container's postgres OS identity.
 A root entrypoint copies only that side's application secret into a postgres-owned
 0600 file on a private RAM-backed mount before the official image drops root;
 this avoids relying on Compose changing host file ownership. No application
-process should receive the admin secret. The health check authenticates the app
+process should receive the admin secret. It also copies the bootstrap into a
+separate RAM-backed initialization directory with mode 0644, so the official
+entrypoint sources it reliably even when Desktop bind mounts report inconsistent
+execute permissions. The health check authenticates the app
 role over TCP and executes `SELECT 1`.
 
 ## Verification and retained fixtures
@@ -64,7 +67,9 @@ python3 rebuild/infra/verify_runtime.py --directory /tmp/dentro-b11-private --in
 ```
 
 The runtime verifier uses the candidate's normal password-authenticated TCP entry
-point. It proves own login, denied opposite password/identity/database,
+point. It checks actual PostgreSQL 16 execution, staged bootstrap permissions and
+private RAM-backed credential ownership before and after restart.
+It proves own login, denied opposite password/identity/database,
 maintenance/template denial and denied role/database creation. It retains one row
 in `public.b11_verification_fixture` per database. Repeated verification preserves
 that row, and `--after-restart` checks its exact value. Tests never remove volumes
@@ -98,9 +103,14 @@ approved host ownership split and permit independent lifecycle verification.
 
 ## Observed verification environment (2026-11-16)
 
-Docker 24.0.7 / Compose 2.23.3-desktop.2 could resolve both candidate configs,
-but creating the first PG16 container failed with `no space left on device`
-under `/var/lib/docker/overlay2/...-init/diff`. Only the new VPS candidate network
-and empty volume were created; no host cleanup was attempted. Native PostgreSQL
-14.13 passed the actual bootstrap, TCP credential/privilege checks and two
-independent candidate restarts. This is not a successful PG16 Compose boot.
+Docker 24.0.7 / Compose 2.23.3-desktop.2 initially failed with full Docker storage.
+After authorized unused build-cache cleanup, the actual pinned PostgreSQL 16.16
+container exposed a Desktop bind execution permission failure during bootstrap.
+The RAM-backed bootstrap copy fixes that failure; fresh instance
+`review20261116b` boots both candidates and passes authenticated TCP isolation and
+privilege checks. Both candidates were stopped and started through the normal
+launcher; the runtime verifier then checked their original fixture bytes and
+recreated private RAM-backed files successfully.
+The partial `review20261116` VPS volume is retained separately;
+never reuse it as a successfully bootstrapped database. Both instances use the
+retained private configuration at `/tmp/dentro-b11-review20261116-2`.

@@ -2,6 +2,7 @@
 import os
 from pathlib import Path
 import tempfile
+import subprocess
 import unittest
 
 import manage
@@ -68,6 +69,37 @@ class ConfigurationTests(unittest.TestCase):
     def test_other_host_config_not_required(self):
         (self.directory / "iaia" / "compose.env").unlink()
         self.assertTrue(manage.configuration(self.directory, "vps").is_file())
+
+    def test_entrypoint_stages_nonexecutable_bootstrap(self):
+        root = Path(self.temporary.name)
+        runtime = root / "runtime"
+        initdb = root / "initdb"
+        initdb.mkdir(mode=0o700)
+        source = root / "bootstrap-source.sh"
+        source.write_text("echo bootstrap-fixture\n")
+        source.chmod(0o755)
+        binaries = root / "bin"
+        binaries.mkdir()
+        # Ownership changes are a container-only I/O boundary.
+        (binaries / "chown").write_text("#!/bin/sh\nexit 0\n")
+        (binaries / "chown").chmod(0o755)
+        official = root / "official.sh"
+        official.write_text('#!/bin/sh\ntest "$APP_PASSWORD_FILE" = "$1"\n')
+        official.chmod(0o755)
+        script = Path(__file__).with_name("entrypoint.sh").read_text()
+        for original, replacement in (("/run/dentro", str(runtime)),
+                ("/run/secrets/app_password", str(self.directory / "vps" / "app_password")),
+                ("/bootstrap-source.sh", str(source)),
+                ("/docker-entrypoint-initdb.d", str(initdb)),
+                ("/usr/local/bin/docker-entrypoint.sh", str(official))):
+            script = script.replace(original, replacement)
+        environment = dict(os.environ, PATH=f"{binaries}:{os.environ['PATH']}")
+        subprocess.run(["sh", "-c", script, "entrypoint", str(runtime / "app_password")],
+                       env=environment, check=True)
+        staged = initdb / "10-bootstrap.sh"
+        self.assertEqual(staged.read_bytes(), source.read_bytes())
+        self.assertEqual(staged.stat().st_mode & 0o777, 0o644)
+        self.assertEqual((runtime / "app_password").stat().st_mode & 0o777, 0o600)
 
 
 if __name__ == "__main__":

@@ -34,10 +34,36 @@ def require(result, success, label):
     return result.stdout.strip()
 
 
+def verify_container(directory, side, instance):
+    """Check actual PG16 execution and the wrapper's private RAM-backed files."""
+    version = require(sql(directory, side, instance, "SHOW server_version_num"),
+                      True, f"{side} server version")
+    assert 160000 <= int(version) < 170000, "Candidate must execute PostgreSQL 16"
+    command = manage.compose_command(directory, side, instance) + ["exec", "-T", "db", "sh", "-ec", '''
+test "$(stat -c %a /docker-entrypoint-initdb.d/10-bootstrap.sh)" = 644
+test "$(stat -c %a /run/dentro)" = 700
+test "$(stat -c %a /run/dentro/app_password)" = 600
+for path in /docker-entrypoint-initdb.d /run/dentro; do
+    test "$(stat -f -c %T "$path")" = tmpfs
+    test "$(stat -c %u "$path")" = "$(id -u postgres)"
+done
+for path in /docker-entrypoint-initdb.d/10-bootstrap.sh /run/dentro/app_password; do
+    test "$(stat -c %u "$path")" = "$(id -u postgres)"
+done
+cmp /bootstrap-source.sh /docker-entrypoint-initdb.d/10-bootstrap.sh
+cmp /run/secrets/app_password /run/dentro/app_password
+''']
+    environment = {key: value for key, value in os.environ.items() if key not in manage.CONFIG_KEYS}
+    result = subprocess.run(command, env=environment, text=True, capture_output=True)
+    require(result, True, f"{side} staged bootstrap and private tmpfs credential")
+
+
 def verify(directory, instance, native=None):
     """Check both authorities using password-authenticated application connections."""
     for side in manage.SIDES:
         manage.configuration(directory, side)
+        if native is None:
+            verify_container(directory, side, instance)
         other = "iaia" if side == "vps" else "vps"
         run = lambda statement, **kwargs: sql(directory, side, instance, statement, native=native, **kwargs)
         identity = require(run("SELECT current_user || ':' || current_database()"), True, f"{side} own login")
@@ -58,6 +84,8 @@ def verify(directory, instance, native=None):
 def check_fixture(directory, instance, native=None):
     """Verify durable fixture bytes after a candidate-only restart."""
     for side in manage.SIDES:
+        if native is None:
+            verify_container(directory, side, instance)
         result = sql(directory, side, instance, "SELECT id || ':' || value FROM public.b11_verification_fixture ORDER BY id", native=native)
         value = require(result, True, f"{side} fixture survives restart")
         assert value == "1:durable-candidate-only"
