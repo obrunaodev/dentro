@@ -1,6 +1,6 @@
 # Within-phase ownership and release ledger
 
-**Current status:** Bruno approved the rebuild plan on 2026-11-16. Phase A's baseline design and isolated examples are accepted. A1's blind sample and scoring rules are frozen. A2's [ownership map](data-ownership.md), [durable transfers](transfer-contracts.md) and [selection/retention rules](selection-retention.md) passed independent review. Consumer wire schemas and real transport, database and storage integration retain their later acceptance gates. Phase B is unstarted. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
+**Current status:** Bruno approved the rebuild plan on 2026-11-16. Phase A's baseline design and isolated examples are accepted. A1's blind sample and scoring rules are frozen. A2's [ownership map](data-ownership.md), [durable transfers](transfer-contracts.md) and [selection/retention rules](selection-retention.md) passed independent review. B1.1 configuration and PostgreSQL 14 compatibility checks passed; its required PostgreSQL 16 Compose boot is blocked by full Docker storage. B1.1 remains unaccepted. Read the [checkpoint](../../verification/dentro-rebuild/b11-postgresql-checkpoint.md) before resuming. Later B1 children remain unstarted.
 
 ## Decision and delivery roles
 
@@ -28,7 +28,7 @@ The default sequence is A → B → C → D → E → F → G → H → I. Only 
 | Phase and cards | Sol High must independently demonstrate | Current verdict |
 |---|---|---|
 | A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | Baseline design accepted. A1–A2.3 examples verified in isolation. Actual private inventory, source qualification and implementation proofs retain their later gates. |
-| B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | Unstarted |
+| B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | B1.1 source and PG14 compatibility verified. Target PG16 Compose startup blocked by Docker storage; B1.1 remains open. |
 | C · C1–C4 · coverage | Directory-only discovery proves institution/Diário/banca scope and reader period. Distinguish a truly empty listing from a broken, partial or irrelevant one. | Unstarted |
 | D · D1–D4 · extraction | Replay a mixed PDF plus image and interrupted worker. Correct table row and rejected model candidate; only unresolved units escalate. No duplicate current facts. | Unstarted |
 | E · E1–E3 · catalog decisions | Integrate identity, careers, scope and lifecycle against A1. Exercise new annex, scoped homologação, suspected amended fact, reopening and late revision. | Unstarted |

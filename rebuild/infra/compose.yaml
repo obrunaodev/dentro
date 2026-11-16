@@ -1,0 +1,44 @@
+# Invoke through manage.py to validate private configuration and project identity.
+services:
+  db:
+    image: postgres:16-alpine@sha256:f377d590e5474681d4d7838635031a2b50647923b7abfa803ce9b5ff35d5c663
+    pull_policy: never
+    entrypoint: [sh, /bootstrap-entrypoint.sh]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: ${DB_NAME:?DB_NAME is required}
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_password
+      POSTGRES_INITDB_ARGS: --data-checksums --auth-host=scram-sha-256 --auth-local=peer
+      APP_ROLE: ${APP_ROLE:?APP_ROLE is required}
+    command: [postgres, -c, hba_file=/etc/postgresql/pg_hba.conf]
+    secrets:
+      - admin_password
+      - app_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./entrypoint.sh:/bootstrap-entrypoint.sh:ro
+      - ./bootstrap.sh:/docker-entrypoint-initdb.d/10-bootstrap.sh:ro
+      - ./pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    tmpfs:
+      - /run/dentro:mode=0700,size=4096
+    networks: [database]
+    healthcheck:
+      test: [CMD-SHELL, 'PGPASSWORD="$$(cat /run/dentro/app_password)" psql -h 127.0.0.1 -U "$$APP_ROLE" -d "$$POSTGRES_DB" -Atqc "SELECT 1" | grep -qx 1']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+    cpus: 1
+    mem_limit: 256m
+    shm_size: 64m
+    restart: "no"
+secrets:
+  admin_password:
+    file: ${ADMIN_PASSWORD_FILE:?ADMIN_PASSWORD_FILE is required}
+  app_password:
+    file: ${APP_PASSWORD_FILE:?APP_PASSWORD_FILE is required}
+volumes:
+  pgdata:
+networks:
+  database:
+    internal: true
