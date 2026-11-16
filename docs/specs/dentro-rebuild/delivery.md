@@ -1,6 +1,6 @@
 # Within-phase ownership and release ledger
 
-**Current status:** Bruno approved the rebuild plan on 2026-11-16. A1 is verified in isolation. A2.1 has an independently reviewed [data ownership map](data-ownership.md). A2.2 has a frozen [durable transfer contract](transfer-contracts.md) with an independently tested reference model. A2.3 remains open. Consumer wire schemas and real transport, database and storage integration retain their later acceptance gates. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
+**Current status:** Bruno approved the rebuild plan on 2026-11-16. Phase A's baseline design and isolated examples are accepted. A1's blind sample and scoring rules are frozen. A2's [ownership map](data-ownership.md), [durable transfers](transfer-contracts.md) and [selection/retention rules](selection-retention.md) passed independent review. Consumer wire schemas and real transport, database and storage integration retain their later acceptance gates. Phase B is unstarted. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
 
 ## Decision and delivery roles
 
@@ -27,7 +27,7 @@ The default sequence is A → B → C → D → E → F → G → H → I. Only 
 
 | Phase and cards | Sol High must independently demonstrate | Current verdict |
 |---|---|---|
-| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | A1 verified in isolation. A2.1 ownership and A2.2 durable transfer designs accepted. A2.3 cutoff examples remain open. |
+| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | Baseline design accepted. A1–A2.3 examples verified in isolation. Actual private inventory, source qualification and implementation proofs retain their later gates. |
 | B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | Unstarted |
 | C · C1–C4 · coverage | Directory-only discovery proves institution/Diário/banca scope and reader period. Distinguish a truly empty listing from a broken, partial or irrelevant one. | Unstarted |
 | D · D1–D4 · extraction | Replay a mixed PDF plus image and interrupted worker. Correct table row and rejected model candidate; only unresolved units escalate. No duplicate current facts. | Unstarted |
@@ -179,3 +179,21 @@ Final independent output was `Ran 23 tests in 0.266s`, followed by `OK`. Additio
 | Fixtures | `59571873891656d6e1949170fb68c556330366d5ab3751a83bcaa69ce563ba98` |
 
 A2.2 accepts the durable control-plane base and reference replay/deletion behavior within the 45-minute cap. The guide reserves full E1/E3 domain fields, registry replication and exact transient upload/retrieval/inference wire schemas for review before their consumers integrate. Actual HTTPS credentials, PostgreSQL atomicity, storage cleanup, authoritative checkpoint acquisition and staged public restore remain B/F/G/H gates. A2.3 still owns selection and closure races. No deployment or running service was exercised.
+
+## A2.3 receipt · 2026-11-16 · selection and retention examples verified in isolation
+
+Sol Low defined [selection, closure and retention](selection-retention.md), with a [synthetic decision model](../../verification/dentro-rebuild/selection/decision_model.py) and [regression tests](../../verification/dentro-rebuild/selection/test_decision_model.py). Sol High independently checked the approved contracts, final bytes and decision examples. A known preparatory stage permits selection; unknown consequential dates hold new admission. Registration closure blocks new analysis for its offering while preserving existing work and consultation. Final homologation retires only the proved role/specialty/workplace/cohort. Late changes re-evaluate original selection times while preserving notes, independent citations and ambiguous protections.
+
+The examples freeze conservative mechanics for open details in the approved design: one contest occupies one of three active slots across its offerings, archiving releases the slot while retaining dependencies, exact normalized cutoffs are exclusive, and a deletion claim that wins the reference race requires subsequent recovery into a separate generation. The guide records why. Production retention durations remain a policy decision before automated expiration.
+
+Review corrected incomplete cutoff comparisons, loss of independent references for one owner, unsupported deleted-owner references, incomplete membership proofs and a higher-source-revision/lower-selection-watermark race. That last case now invalidates old retirement proof while retaining the maximum selection watermark. A bare fence or delivery receipt cannot substitute for an immutable complete manifest and actually applied references.
+
+Final test output was `Ran 26 tests in 0.002s`, followed by `OK`. Sol High independently passed 271 probes, including all 24 orderings of four slot contenders and dependency release, delayed fence and generation cases. Parent repeated the suite and the targeted reopening case: `PASS: newer reopening invalidates old cleanup proof despite an older selection snapshot.` Six guide links resolved. Inherited architecture, plan, ownership and transfer documents retain their original bytes.
+
+| Artifact | Reviewed SHA-256 |
+|---|---|
+| Guide | `bbd4bc45b044feb9bf988052fc112f85bc146316d2db5d685c01348e21250cf8` |
+| Reference model | `5cc794f196a350a958fc9a5635a89344a9a5122fdc910ee8cc0cb2aacc75c884` |
+| Regression tests | `61181150e4d03a3416cbb87af11b2a4b01ab075849586c144492146c8e590b32` |
+
+A2.3 closes within its 45-minute cap. A2's refresh, withdrawal, erasure and pre-closure selection walkthroughs, authority assignments and inventory method are now reviewed baseline contracts, closing Phase A at design level. Real inventory, current-authority checks, complete domain schema and grant-manifest reconciliation, SQL serialization/crash recovery, host-to-host races, actual file recovery and browser behavior remain B/E/F/H acceptance work. The models receive trusted complete scope inventories/manifests and illustrate serialized transitions; they cannot establish those inputs or distributed guarantees. No service or live data was changed.
