@@ -16,7 +16,7 @@ from rebuild.events.transport import fetch
 class References(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.urls, self.text, self.hidden = [], [], 0
+        self.urls, self.anchors, self.text, self.hidden = [], [], [], 0
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
@@ -26,6 +26,7 @@ class References(HTMLParser):
             self.hidden += 1
         if tag == 'a' and attributes.get('href'):
             self.urls.append(attributes['href'])
+            self.anchors.append(attributes['href'])
         if tag == 'script' and attributes.get('src'):
             self.urls.append(attributes['src'])
 
@@ -87,6 +88,9 @@ def validate(policy):
         raise ValueError('Every endpoint must derive from official authority root')
     if not isinstance(policy['reader_limits'], dict) or not policy['reader_limits']['unqualified']:
         raise ValueError('Explicit reader gaps required')
+    if 'javascript_attachment' in policy:
+        from rebuild.events.script_attachment import validate_recipe
+        validate_recipe(policy['javascript_attachment'], documents)
 
 
 def native(raw, medium, pages=None):
@@ -218,11 +222,18 @@ def assess(policy, captures, failures=None):
             edges.append(edge_proof(edge, policy, bodies, texts, references))
         except (ValueError, KeyError, TypeError, UnicodeError) as error:
             gaps.append({'source': edge['from'], 'target': edge['to'], 'reason': str(error)})
+    javascript = {}
+    if 'javascript_attachment' in policy:
+        from rebuild.events.script_attachment import qualify
+        try:
+            javascript = {'javascript_attachment': qualify(policy, captures, texts)}
+        except (ValueError, KeyError, TypeError, UnicodeError) as error:
+            gaps.append({'source': policy['javascript_attachment']['page'], 'reason': str(error)})
     return {'state': 'qualified' if not gaps else 'unresolved', 'gaps': gaps,
             'observations': observations, 'edges': edges, 'active_admission': False,
             'lifecycle': policy['lifecycle'], 'reader_limits': policy['reader_limits'],
-            'qualification_kind': 'event_specific_route',
-            'act_correspondence': policy['act_correspondence']}
+            'qualification_kind': 'javascript_attachment' if 'javascript_attachment' in policy else 'event_specific_route',
+            'act_correspondence': policy['act_correspondence'], **javascript}
 
 
 def acquire(policy, *, fetcher=fetch, seconds=150):

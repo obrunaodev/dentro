@@ -20,6 +20,8 @@
 
 **C4.1 implementation:** [Historical event-specific route](../../verification/dentro-rebuild/c41-event-route.md) retains nine exact official sources for TRF6’s first staff concurso, including matching opening edital 1 dated 10 October 2024 from DOU, órgão and Cebraspe. Cross-domain authority, scoped event identity and bounded native/API reading are recorded separately. Homologation edital 14 has a disclosed one-day caption discrepancy between DOU and banca, so exact homologation mirror/date equivalence is withheld. The route is historical consultation only; active admission, continuous coverage, browser fallback and nationwide reporting remain unimplemented.
 
+**C4.2 implementation:** [JavaScript-only attachment qualification](../../verification/dentro-rebuild/c42-javascript-attachment.md) proves the unchanged initial HTML has no anchor links and follows its reviewed shipped-script/public-API construction to one exact official opening PDF. Native issuer, first-concurso scope, edital 1 and 10 October 2024 match the independent C4.1 sources. Twenty-two integrated tests and normal import/replay/report passed on isolated PostgreSQL. The reader pins the reviewed HTML and script, rejects unsupported changes, and discloses that no JavaScript or browser rendering ran. Active admission, continuous coverage, the other 23 listed attachments, C4.3 reporting and independent acceptance remain outside this card.
+
 
 ## Decision and delivery roles
 

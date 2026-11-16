@@ -1,0 +1,27 @@
+test_foreign_origin_cannot_write_a_check (rebuild.events.test_events.DatabaseTests.test_foreign_origin_cannot_write_a_check) ... ok
+test_late_sql_failure_rolls_back_check_and_sources (rebuild.events.test_events.DatabaseTests.test_late_sql_failure_rolls_back_check_and_sources) ... ok
+test_replay_wrong_event_wrong_issuer_and_latest_failure (rebuild.events.test_events.DatabaseTests.test_replay_wrong_event_wrong_issuer_and_latest_failure) ... ok
+test_failed_fetch_is_not_empty_or_qualified (rebuild.events.test_events.ProofTests.test_failed_fetch_is_not_empty_or_qualified) ... ok
+test_guarded_redirects_and_private_resolution (rebuild.events.test_events.ProofTests.test_guarded_redirects_and_private_resolution) ... ok
+test_official_api_other_event_is_not_accepted (rebuild.events.test_events.ProofTests.test_official_api_other_event_is_not_accepted) ... ok
+test_official_primary_sources_and_explicit_limits (rebuild.events.test_events.ProofTests.test_official_primary_sources_and_explicit_limits) ... ok
+test_untrusted_origin_or_modified_bytes_rejected (rebuild.events.test_events.ProofTests.test_untrusted_origin_or_modified_bytes_rejected) ... ok
+test_wrong_event_or_issuer_keeps_gaps (rebuild.events.test_events.ProofTests.test_wrong_event_or_issuer_keeps_gaps) ... ok
+test_late_failure_rolls_back_js_check_origins_and_new_body (rebuild.events.test_script_attachment.ScriptDatabaseTests.test_late_failure_rolls_back_js_check_origins_and_new_body) ... ok
+test_replay_preserves_origins_and_does_not_hide_later_failure (rebuild.events.test_script_attachment.ScriptDatabaseTests.test_replay_preserves_origins_and_does_not_hide_later_failure) ... ok
+test_unverified_attachment_origin_never_writes (rebuild.events.test_script_attachment.ScriptDatabaseTests.test_unverified_attachment_origin_never_writes) ... ok
+test_changed_script_or_disconnected_decoy_is_not_supported (rebuild.events.test_script_attachment.ScriptProofTests.test_changed_script_or_disconnected_decoy_is_not_supported) ... ok
+test_concat_supports_only_literal_strings_and_bound_operands (rebuild.events.test_script_attachment.ScriptProofTests.test_concat_supports_only_literal_strings_and_bound_operands) ... ok
+test_failed_api_or_attachment_acquisition_keeps_explicit_gap (rebuild.events.test_script_attachment.ScriptProofTests.test_failed_api_or_attachment_acquisition_keeps_explicit_gap) ... ok
+test_foreign_or_same_host_wrong_event_attachment_origin_rejected (rebuild.events.test_script_attachment.ScriptProofTests.test_foreign_or_same_host_wrong_event_attachment_origin_rejected) ... ok
+test_html_script_change_or_direct_attachment_is_rejected (rebuild.events.test_script_attachment.ScriptProofTests.test_html_script_change_or_direct_attachment_is_rejected) ... ok
+test_native_wrong_issuer_event_and_act_remain_unqualified (rebuild.events.test_script_attachment.ScriptProofTests.test_native_wrong_issuer_event_and_act_remain_unqualified) ... ok
+test_official_js_only_path_derives_one_native_attachment (rebuild.events.test_script_attachment.ScriptProofTests.test_official_js_only_path_derives_one_native_attachment) ... ok
+test_recipe_endpoint_mismatch_is_not_repaired_from_policy (rebuild.events.test_script_attachment.ScriptProofTests.test_recipe_endpoint_mismatch_is_not_repaired_from_policy) ... ok
+test_unlisted_or_ambiguous_attachment_cannot_be_qualified (rebuild.events.test_script_attachment.ScriptProofTests.test_unlisted_or_ambiguous_attachment_cannot_be_qualified) ... ok
+test_wrong_event_and_unsupported_file_branches_are_rejected (rebuild.events.test_script_attachment.ScriptProofTests.test_wrong_event_and_unsupported_file_branches_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 104.295s
+
+OK

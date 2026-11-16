@@ -13,10 +13,19 @@ def main():
     parser.add_argument('action', choices=('assess', 'import', 'report', 'verify'))
     parser.add_argument('--password-file', type=Path, required=True)
     parser.add_argument('--instance', default='review20261116b')
+    parser.add_argument('--policy', type=Path, default=ROOT / 'rebuild/events/trf6_policy.json')
+    parser.add_argument('--evidence', type=Path, default=ROOT / 'docs/verification/dentro-rebuild/evidence/c41-event-route')
     args = parser.parse_args()
     secret = args.password_file.resolve()
     if not re.fullmatch('[a-z0-9][a-z0-9-]*', args.instance) or not secret.is_file() or secret.stat().st_mode & 0o077:
         parser.error('Named isolated instance and owner-only iaia secret required')
+    try:
+        policy = args.policy.resolve().relative_to(ROOT)
+        evidence = args.evidence.resolve().relative_to(ROOT)
+    except ValueError:
+        parser.error('Policy and retained evidence must be inside this repository')
+    if not args.policy.is_file() or not args.evidence.is_dir():
+        parser.error('Existing event policy and evidence directory required')
     project = f'dentro-rebuild-b11-{args.instance}-iaia'
     command = ['docker','run','--rm','--pull','never','--platform','linux/amd64','--network',project+'_database',
         '--read-only','--cap-drop','ALL','--security-opt','no-new-privileges:true','--memory','384m','--cpus','1',
@@ -26,10 +35,9 @@ def main():
         '-e','DATABASE_PASSWORD_FILE=/run/secrets/app_password','--workdir','/workspace',
         '--entrypoint','python',RUNTIME,'-B']
     if args.action == 'verify':
-        command += ['-m','unittest','rebuild.events.test_events','-v']
+        command += ['-m','unittest','rebuild.events.test_events','rebuild.events.test_script_attachment','-v']
     else:
-        command += ['-m','rebuild.events.runner','--policy','rebuild/events/trf6_policy.json',
-                    '--evidence','docs/verification/dentro-rebuild/evidence/c41-event-route',args.action]
+        command += ['-m','rebuild.events.runner','--policy',str(policy), '--evidence',str(evidence),args.action]
     return subprocess.run(command, timeout=180).returncode
 
 

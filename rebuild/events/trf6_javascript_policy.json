@@ -1,0 +1,364 @@
+{
+  "version": 1,
+  "route_key": "trf6-servidores-2024-js-attachment",
+  "lifecycle": "historical_closed",
+  "active_admission": false,
+  "authority_roots": [
+    "diary",
+    "institution-index",
+    "diary-opening"
+  ],
+  "documents": {
+    "diary": {
+      "url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=31%2F07%2F2025&jornal=530&pagina=212",
+      "medium": "pdf",
+      "required": [
+        "EDITAL Nº 14 TRF DA 6ª REGIÃO, DE 30 DE JULHO DE 2025",
+        "O PRESIDENTE DO TRIBUNAL REGIONAL FEDERAL DA 6ª REGIÃO torna público"
+      ],
+      "scope": {
+        "start": "EDITAL Nº 14 TRF DA 6ª REGIÃO, DE 30 DE JULHO DE 2025",
+        "end": "Presidente do TRF da 6ª Região"
+      }
+    },
+    "institution-index": {
+      "url": "https://portal.trf6.jus.br/concursos-2/concursos-servidores/editaisedocumentos/",
+      "medium": "html",
+      "required": [
+        "Edital nº 14",
+        "Edital nº 1"
+      ]
+    },
+    "institution-opening": {
+      "url": "https://portal.trf6.jus.br/wp-content/uploads/2024/10/EDITAL-No-1-TRF-DA-6a-REGIAO-DE-10-DE-OUTUBRO-DE-2024-EDITAL-No-1-TRF-DA-6a-REGIAO-DE-10-DE-OUTUBRO-DE-2024-DOU-Imprensa-Nacional.pdf",
+      "medium": "pdf",
+      "required": [
+        "EDITAL Nº 1 - TRF DA 6ª REGIÃO, DE 10 DE OUTUBRO DE 2024",
+        "O concurso público será regido por este edital e executado pelo Centro Brasileiro de Pesquisa em Avaliação e Seleção e de Promoção de Eventos (Cebraspe)."
+      ]
+    },
+    "banca-event": {
+      "url": "https://www.cebraspe.org.br/concursos/trf6_24",
+      "medium": "html",
+      "required": []
+    },
+    "banca-script": {
+      "url": "https://www.cebraspe.org.br/concursos/static/js/main.ec8dbc70.chunk.js",
+      "medium": "script",
+      "required": []
+    },
+    "banca-api": {
+      "url": "https://apis.cebraspe.org.br/cebraspe/eventos/trf6_24",
+      "medium": "json",
+      "required": [
+        "Encerrado",
+        "TRF6_24",
+        "Ed_14_TRF6_24__Homologacao.pdf"
+      ],
+      "json_equals": {
+        "eventoURL": "TRF6_24",
+        "eventoStatus": "Encerrado",
+        "isInscricaoAberta": false
+      }
+    },
+    "banca-opening": {
+      "url": "https://cdn.cebraspe.org.br/concursos/trf6_24/arquivos/ED_1_TRF6_24_ABERTURA.PDF",
+      "medium": "pdf",
+      "required": [
+        "EDITAL Nº 1",
+        "DE 10 DE OUTUBRO DE 2024",
+        "EDITAL Nº 1"
+      ],
+      "pages": [
+        1
+      ]
+    },
+    "banca-homolog": {
+      "url": "https://cdn.cebraspe.org.br/concursos/trf6_24/arquivos/Ed_14_TRF6_24__Homologacao.pdf",
+      "medium": "pdf",
+      "required": [
+        "EDITAL Nº 14",
+        "DE 31 DE JULHO DE 2025",
+        "devidamente homologado nesta data"
+      ]
+    },
+    "diary-opening": {
+      "url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=11%2F10%2F2024&jornal=530&pagina=149",
+      "medium": "pdf",
+      "required": [
+        "EDITAL Nº 1 - TRF DA 6ª REGIÃO, DE 10 DE OUTUBRO DE 2024",
+        "Nº 198, sexta-feira, 11 de outubro de 2024",
+        "Seção 3",
+        "executado pelo Centro Brasileiro de Pesquisa em Avaliação e Seleção e de Promoção de Eventos (Cebraspe)."
+      ],
+      "scope": {
+        "start": "EDITAL Nº 1 - TRF DA 6ª REGIÃO, DE 10 DE OUTUBRO DE 2024",
+        "end": "2 DOS CARGOS"
+      }
+    }
+  },
+  "edges": [
+    {
+      "from": "institution-index",
+      "to": "institution-opening",
+      "kind": "reference"
+    },
+    {
+      "from": "institution-opening",
+      "to": "banca-event",
+      "kind": "text_url",
+      "cited_url": "http://www.cebraspe.org.br/concursos/trf6_24"
+    },
+    {
+      "from": "banca-event",
+      "to": "banca-script",
+      "kind": "reference"
+    },
+    {
+      "from": "banca-script",
+      "to": "banca-api",
+      "kind": "recipe",
+      "event_source": "banca-event",
+      "template": "https://apis.cebraspe.org.br/cebraspe/eventos/{event}",
+      "literals": [
+        "eventoURL:\"https://apis.cebraspe.org.br/cebraspe/eventos\"",
+        "url:\"\".concat(b.eventoURL,\"/\").concat(this.props.match.params.identificador)"
+      ]
+    },
+    {
+      "from": "banca-api",
+      "to": "banca-opening",
+      "kind": "json_file",
+      "event_field": "eventoURL",
+      "event_value": "TRF6_24",
+      "files_field": "arquivosEdital",
+      "filename_field": "nomeArquivo",
+      "filename": "ED_1_TRF6_24_ABERTURA.PDF",
+      "base_source": "banca-script",
+      "base": "https://cdn.cebraspe.org.br/",
+      "base_literal": "cdnLink:\"https://cdn.cebraspe.org.br/\"",
+      "type_field": "eventoTipo",
+      "path_template": "{type}/{event}/arquivos/{filename}",
+      "guid_field": "isGuid",
+      "literals": [
+        "concat(b.cdnLink).concat(this.props.tipoEvento,\"/\").concat(this.props.identificador,\"/arquivos/\").concat(e.nomeArquivo)"
+      ]
+    },
+    {
+      "from": "banca-api",
+      "to": "banca-homolog",
+      "kind": "json_file",
+      "event_field": "eventoURL",
+      "event_value": "TRF6_24",
+      "files_field": "arquivosEdital",
+      "filename_field": "nomeArquivo",
+      "filename": "Ed_14_TRF6_24__Homologacao.pdf",
+      "base_source": "banca-script",
+      "base": "https://cdn.cebraspe.org.br/",
+      "base_literal": "cdnLink:\"https://cdn.cebraspe.org.br/\"",
+      "type_field": "eventoTipo",
+      "path_template": "{type}/{event}/arquivos/{filename}",
+      "guid_field": "isGuid",
+      "literals": [
+        "concat(b.cdnLink).concat(this.props.tipoEvento,\"/\").concat(this.props.identificador,\"/arquivos/\").concat(e.nomeArquivo)"
+      ]
+    },
+    {
+      "from": "diary-opening",
+      "to": "institution-opening",
+      "kind": "identity",
+      "rules": [
+        "issuer",
+        "event_scope",
+        "act",
+        "opening_number"
+      ]
+    }
+  ],
+  "identity": {
+    "issuer": {
+      "text": "TRIBUNAL REGIONAL FEDERAL DA 6ª REGIÃO",
+      "documents": [
+        "diary",
+        "institution-opening",
+        "banca-opening",
+        "banca-homolog",
+        "diary-opening"
+      ]
+    },
+    "event_scope": {
+      "text": "1º CONCURSO PÚBLICO PARA A FORMAÇÃO DE CADASTRO DE RESERVA",
+      "documents": [
+        "diary",
+        "institution-opening",
+        "banca-opening",
+        "banca-homolog",
+        "diary-opening"
+      ]
+    },
+    "act": {
+      "text": "DE 10 DE OUTUBRO DE 2024",
+      "documents": [
+        "diary-opening",
+        "institution-opening",
+        "banca-opening"
+      ]
+    },
+    "opening_number": {
+      "text": "EDITAL Nº 1",
+      "documents": [
+        "diary-opening",
+        "institution-opening",
+        "banca-opening"
+      ]
+    }
+  },
+  "publisher_policy": {
+    "schema_version": 1,
+    "institution": {
+      "institution_id": "institution:2fd06473c298fc49ec83e2c51c3a6cd8bad2853352a0598e863792bc6dd0f136",
+      "name": "Tribunal Regional Federal da 6ª Região (TRF6)",
+      "directory_scope_key": "cnj-federal-regional-courts",
+      "directory_provider": "cnj-directory",
+      "directory_policy_digest": "39817b67d84693e07104eefe02be24789c71662b238f10584d74907148ab08a9",
+      "directory_native_id": "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-regional-federal-da-6a-regiao-trf6/"
+    },
+    "relationship": {
+      "publisher_key": "diario-oficial-da-uniao",
+      "publisher_name": "Diário Oficial da União",
+      "publisher_url": "https://pesquisa.in.gov.br/",
+      "act_scope": "TRF6 administrative acts evidenced in the DOU; no judicial DJEN scope",
+      "effective_from": "2025-07-31",
+      "effective_until": "2025-07-31",
+      "authority_evidence": {
+        "source_urls": [
+          "https://portal.trf6.jus.br/institucional/publicacoes/editais/",
+          "https://portal.trf1.jus.br/dspace/handle/123/396355",
+          "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=31%2F07%2F2025&jornal=530&pagina=212"
+        ],
+        "basis": "One linked TRF6 administrative edital record cites DOU section 3 page 212; the exact DOU page contains the act. This establishes the observed relationship on that publication date only."
+      }
+    },
+    "reader": {
+      "issuing_authority": "Tribunal Regional Federal da 6ª Região",
+      "act_identifier": "EDITAL Nº 14 TRF DA 6ª REGIÃO",
+      "act_date": "2025-07-30",
+      "publication_date": "2025-07-31",
+      "gazette_name": "Diário Oficial da União",
+      "section": "3",
+      "page": 212,
+      "page_digest": "120aba06f79735b4faf114d0122041aeb86f8ead7755a064d53b65e943a7f0f3",
+      "source_locator": {
+        "page_query_key": "pagina",
+        "date_query_key": "data"
+      },
+      "section_assertion": "Seção 3",
+      "publication_assertion": "Nº 143, quinta-feira, 31 de julho de 2025",
+      "required_text": [
+        "EDITAL Nº 14 TRF DA 6ª REGIÃO, DE 30 DE JULHO DE 2025",
+        "O PRESIDENTE DO TRIBUNAL REGIONAL FEDERAL DA 6ª REGIÃO torna público"
+      ],
+      "source_url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=31%2F07%2F2025&jornal=530&pagina=212"
+    }
+  },
+  "diary_qualification_id": "9ce965a9f67902058bae8e47267ecde3fd59ebac027b579b9db1c795d75f4e27",
+  "act_correspondence": {
+    "opening": {
+      "institution-opening": "10 October 2024, edital 1",
+      "banca-opening": "10 October 2024, edital 1",
+      "diary-opening": "10 October 2024, edital 1; DOU 11 October 2024, Section3 page149"
+    },
+    "homologation": {
+      "diary": "30 July 2025, edital 14; published 31 July 2025",
+      "banca-homolog": "31 July 2025, edital 14"
+    },
+    "date_conflict": "The homologation captions differ by one day; exact act-mirror equivalence is unqualified. Event correspondence uses the same issuer, first-concurso scope, edital number and homologation declaration, plus matching opening edital 1."
+  },
+  "reader_limits": {
+    "qualified": [
+      "exact retained native document bodies",
+      "supported public event JSON and explicitly listed attachments",
+      "one JS-only opening attachment through reviewed shipped-script/public-API correspondence"
+    ],
+    "unqualified": [
+      "continuous archive coverage",
+      "all event attachments",
+      "JS browser fallback",
+      "homologation exact act-date equivalence",
+      "active catalog admission",
+      "JavaScript execution and browser rendering",
+      "changed or unsupported HTML shells and application bundles"
+    ],
+    "historical_status": "Cebraspe event API reports Encerrado and isInscricaoAberta=false; no current registration claim."
+  },
+  "javascript_attachment": {
+    "version": 1,
+    "page": "banca-event",
+    "script": "banca-script",
+    "api": "banca-api",
+    "attachment": "banca-opening",
+    "script_sha256": "61ddb55e7dec0937c5532de80007d6f187a5b47bb1a2f4dad89ee0d4709b7fa6",
+    "sections": {
+      "config": {
+        "start": "b=(t(80),{",
+        "end": "}),w=t(7)",
+        "required": []
+      },
+      "event": {
+        "start": ",L=function(e){",
+        "end": ",R=function(e){",
+        "required": [
+          "N.a.ajax({url:\"\".concat(b.eventoURL,\"/\").concat(this.props.match.params.identificador),dataType:\"json\",cache:!1,success:function(a){",
+          "e.setState({eventoDetalhe:a,loading:!1})",
+          "var e=this.state.eventoDetalhe",
+          "r.a.createElement(I,{fullWidth:!0,itens:e.arquivosEdital,identificador:this.props.match.params.identificador,tipoEvento:e.eventoTipo})"
+        ]
+      },
+      "files": {
+        "start": ",I=function(e){",
+        "end": ",D=function(e){",
+        "required": [
+          "{key:\"renderLink\",value:function(e){return e.isGuid?r.a.createElement(\"a\",{href:\"\".concat(b.cdnLink).concat(e.nomeArquivo),target:\"_blank\"},e.descricaoArquivo):\"_explorer\"===e.tipoExtensaoArquivo?\"vestibulares\"===this.props.tipoEvento?r.a.createElement(\"a\",{href:\"http://www.cespe.unb.br/vestibular/\".concat(this.props.identificador,\"/arquivos/\").concat(e.nomeArquivo),target:\"_blank\"},e.descricaoArquivo):r.a.createElement(\"a\",{href:\"http://www.cespe.unb.br/\".concat(this.props.tipoEvento,\"/\").concat(this.props.identificador,\"/arquivos/\").concat(e.nomeArquivo),target:\"_blank\"},e.descricaoArquivo):\"vestibulares\"===this.props.tipoEvento?r.a.createElement(\"a\",{href:\"\".concat(b.cdnLink,\"vestibulares/\").concat(this.props.identificador,\"/arquivos/\").concat(e.nomeArquivo),target:\"_blank\"},e.descricaoArquivo):r.a.createElement(\"a\",{href:\"\".concat(b.cdnLink).concat(this.props.tipoEvento,\"/\").concat(this.props.identificador,\"/arquivos/\").concat(e.nomeArquivo),target:\"_blank\"},e.descricaoArquivo)",
+          "this.props.itens&&this.props.itens.map(function(a,t){",
+          "e.renderLink(a)"
+        ]
+      }
+    },
+    "router_fragments": [
+      "r.a.createElement(u.a,{basename:b.basename}",
+      "r.a.createElement(E.a,{path:\"/:identificador\",component:L})"
+    ],
+    "config_fields": {
+      "b.eventoURL": "eventoURL",
+      "b.cdnLink": "cdnLink",
+      "b.basename": "basename"
+    },
+    "route_base": "b.basename",
+    "route_binding": "this.props.match.params.identificador",
+    "api_expression": "\"\".concat(b.eventoURL,\"/\").concat(this.props.match.params.identificador)",
+    "file_expression": "\"\".concat(b.cdnLink).concat(this.props.tipoEvento,\"/\").concat(this.props.identificador,\"/arquivos/\").concat(e.nomeArquivo)",
+    "event_field": "eventoURL",
+    "files_field": "arquivosEdital",
+    "filename_field": "nomeArquivo",
+    "filename": "ED_1_TRF6_24_ABERTURA.PDF",
+    "api_equals": {
+      "eventoTipo": "concursos"
+    },
+    "file_equals": {
+      "isGuid": false,
+      "tipoExtensaoArquivo": "_pdf"
+    },
+    "file_bindings": {
+      "this.props.tipoEvento": "api:eventoTipo",
+      "this.props.identificador": "route:this.props.match.params.identificador",
+      "e.nomeArquivo": "file:nomeArquivo"
+    },
+    "native_identity": [
+      "issuer",
+      "event_scope",
+      "act",
+      "opening_number"
+    ],
+    "page_sha256": "13dc0655aa317fcf145352cdb03b82bffecdf7d81a9538ebb54b33c023f87d6c"
+  }
+}
