@@ -25,6 +25,14 @@ def log_valid(kind, entries, code, text):
     return code==0 and all(name in text for name in expected)
 
 
+def resume3_identity_valid(receipt, identity, plan, identity_sha, prior_sha):
+    return (receipt.get('identity_sha256') == identity_sha and
+            identity.get('prior_aggregate_sha256') == prior_sha and
+            identity.get('catalog_sha256') == plan['catalog_sha256'] and
+            identity.get('system_identifier') == plan['system_identifier'] and
+            identity.get('control_sha256') == '686e632eef934a883296cae0c357391984f455a7fd5740bdb10954b9f46acf19')
+
+
 def main(label):
     plan_path=ROOT/'amcheck-resume-plan.json'; plan=json.loads(plan_path.read_text())
     old_path=ROOT/'amcheck.json'; old=json.loads(old_path.read_text())
@@ -54,13 +62,18 @@ def main(label):
         for entry in batch['entries']:
             passed[(batch['kind'],entry['pattern'])]={'source':'original','log_sha256':sha(path)}
     paths=[ROOT/'resume-20261115T2232/checkpoint.json',ROOT/'resume-sidecar-20261115T2234/checkpoint.json',
-           ROOT/'resume-paused-object-0433.json',ROOT/'resume-paused-object-0418.json',ROOT/'resume-small-20261115T2244/checkpoint.json',
+           ROOT/'resume-paused-object-0433.json',ROOT/'resume-paused-object-0418.json',ROOT/'resume3-focus-result.json',ROOT/'resume-small-20261115T2244/checkpoint.json',
            ROOT/'resume-medium-20261115T2254/checkpoint.json']
     for path in paths:
         if not path.exists(): continue
         checkpoint,checkpoint_sha=load(path); inputs[str(path.relative_to(ROOT))]=checkpoint_sha
         if checkpoint.get('plan_sha256')!=sha(plan_path):
             errors.append(str(path)+' plan mismatch'); continue
+        if path.name == 'resume3-focus-result.json':
+            identity_path=ROOT/'resume3-identity.json'
+            identity=json.loads(identity_path.read_text())
+            if not resume3_identity_valid(checkpoint,identity,plan,sha(identity_path),sha(ROOT/'resume-aggregate-final.json')):
+                errors.append('resume3 focus identity mismatch'); continue
         for key,result in checkpoint['objects'].items():
             index=int(key)
             if index<0 or index>=len(pending):

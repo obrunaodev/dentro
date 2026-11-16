@@ -7,7 +7,7 @@ import os
 import time
 from psycopg import sql
 
-spec = importlib.util.spec_from_file_location('baseline', '/task/st16_full_baseline.py')
+spec = importlib.util.spec_from_file_location('baseline', Path(__file__).with_name('st16_full_baseline.py'))
 baseline = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(baseline)
 ROOT = Path('/task')
@@ -63,6 +63,10 @@ def xor_all(values):
     return value
 
 
+def range_bounds(lower, upper):
+    return [(lo, min(lo + WIDTH - 1, upper)) for lo in range(lower, upper + 1, WIDTH)]
+
+
 def main():
     with baseline.connect() as db:
         identity=db.execute("SELECT system_identifier::text,current_database(),inet_server_addr(),current_setting('data_directory') FROM pg_control_system()").fetchone()
@@ -90,30 +94,45 @@ def main():
     if list(bounds) != [before['bounds']['min'],before['bounds']['max'],before['bounds']['count']]: raise ValueError('Observation bounds changed')
     if lower is None or upper is None or count <= 0:
         raise ValueError('Expected nonempty observation data')
-    OUT.mkdir(exist_ok=False)
-    items=[{'lower_inclusive':lo,'upper_inclusive':min(lo+WIDTH-1,upper)} for lo in range(lower,upper+1,WIDTH)]
-    state={'complete':False,'system_identifier':identity[0], 'manifest_sha256':hashlib.sha256((ROOT/'clone-manifest.jsonl').read_bytes()).hexdigest(),
-        'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest(), 'types':types,'schema_versions':versions,
-        'bounds':{'min':lower,'max':upper,'count':count},'range_width':WIDTH,
-        'value_protocol':'PostgreSQL 16 sha256(record_send(ROW(id,run_id,payload))) for original typed columns; sum modulo 2^256 and XOR',
-        'origin_protocol':'SHA-256 of each COPY text row (o.id,o.run_id,r.source_id,missing-run flag), with LEFT JOIN; sum modulo 2^256 and XOR',
-        'before_sha256':hashlib.sha256((ROOT/'observation-ranges-20261115T2240/checkpoint.json').read_bytes()).hexdigest(), 'ranges':items}
-    save(state)
+    expected_ranges=range_bounds(lower,upper)
+    bindings={'before_sha256':hashlib.sha256((ROOT/'observation-ranges-20261115T2240/checkpoint.json').read_bytes()).hexdigest(),
+              'schema_result_sha256':hashlib.sha256((ROOT/'resume-schema-result.json').read_bytes()).hexdigest(),
+              'script_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    if OUT.exists():
+        state=json.loads((OUT/'checkpoint.json').read_text())
+        if (any(state.get(key)!=value for key,value in bindings.items()) or state['system_identifier']!=identity[0] or
+            state['manifest_sha256']!=manifest or state['schema_versions']!=[list(row) for row in versions] or
+            [(x['lower_inclusive'],x['upper_inclusive']) for x in state['ranges']]!=expected_ranges):
+            raise ValueError('Existing post-schema range checkpoint identity mismatch')
+        items=state['ranges']
+    else:
+        OUT.mkdir()
+        items=[{'lower_inclusive':lo,'upper_inclusive':hi} for lo,hi in expected_ranges]
+        state={'complete':False,'system_identifier':identity[0], 'manifest_sha256':manifest,
+            **bindings, 'types':types,'schema_versions':versions,
+            'bounds':{'min':lower,'max':upper,'count':count},'range_width':WIDTH,
+            'value_protocol':'PostgreSQL 16 sha256(record_send(ROW(id,run_id,payload))) for original typed columns; sum modulo 2^256 and XOR',
+            'origin_protocol':'SHA-256 of each COPY text row (o.id,o.run_id,r.source_id,missing-run flag), with LEFT JOIN; sum modulo 2^256 and XOR',
+            'ranges':items}
+        save(state)
     with baseline.connect() as db:
         for item in items:
             if time.time()>=DEADLINE-30: break
             lo,hi=item['lower_inclusive'],item['upper_inclusive']
-            values=sql.SQL('COPY (SELECT encode(sha256(record_send(ROW(id,run_id,payload))),\'hex\') FROM public.source_observations WHERE id >= {} AND id <= {}) TO STDOUT').format(sql.Literal(lo),sql.Literal(hi))
-            item['values']=scan(db,values); save(state)
+            if 'values' not in item:
+                values=sql.SQL('COPY (SELECT encode(sha256(record_send(ROW(id,run_id,payload))),\'hex\') FROM public.source_observations WHERE id >= {} AND id <= {}) TO STDOUT').format(sql.Literal(lo),sql.Literal(hi))
+                item['values']=scan(db,values); save(state)
             if time.time()>=DEADLINE-30: break
-            origins=sql.SQL('COPY (SELECT o.id,o.run_id,r.source_id,CASE WHEN r.id IS NULL THEN 1 ELSE 0 END FROM public.source_observations o LEFT JOIN public.source_runs r ON r.id=o.run_id WHERE o.id >= {} AND o.id <= {}) TO STDOUT').format(sql.Literal(lo),sql.Literal(hi))
-            item['origin']=scan(db,origins,True)
-            defaults=sql.SQL('SELECT count(*) FROM public.source_observations WHERE id >= {} AND id <= {} AND (payload_storage_version IS DISTINCT FROM 1 OR payload_storage_generation IS DISTINCT FROM 0 OR payload_storage_policy_id IS NOT NULL OR original_payload_sha256 IS NOT NULL OR payload_projection_sha256 IS NOT NULL OR payload_snapshot_id IS NOT NULL)').format(sql.Literal(lo),sql.Literal(hi))
-            item['unexpected_defaults']=db.execute(defaults).fetchone()[0]; save(state)
+            if 'origin' not in item:
+                origins=sql.SQL('COPY (SELECT o.id,o.run_id,r.source_id,CASE WHEN r.id IS NULL THEN 1 ELSE 0 END FROM public.source_observations o LEFT JOIN public.source_runs r ON r.id=o.run_id WHERE o.id >= {} AND o.id <= {}) TO STDOUT').format(sql.Literal(lo),sql.Literal(hi))
+                item['origin']=scan(db,origins,True); save(state)
+            if 'unexpected_defaults' not in item:
+                defaults=sql.SQL('SELECT count(*) FROM public.source_observations WHERE id >= {} AND id <= {} AND (payload_storage_version IS DISTINCT FROM 1 OR payload_storage_generation IS DISTINCT FROM 0 OR payload_storage_policy_id IS NOT NULL OR original_payload_sha256 IS NOT NULL OR payload_projection_sha256 IS NOT NULL OR payload_snapshot_id IS NOT NULL)').format(sql.Literal(lo),sql.Literal(hi))
+                item['unexpected_defaults']=db.execute(defaults).fetchone()[0]; save(state)
             if item['values']['rows'] != item['origin']['rows']:
                 raise ValueError('Range origin count mismatch')
             print(json.dumps({'lower':lo,'upper':hi,'rows':item['values']['rows']}),flush=True)
-        if all('values' in x and 'origin' in x for x in items):
+        if all('values' in x and 'origin' in x and 'unexpected_defaults' in x for x in items):
             after=db.execute('SELECT min(id),max(id),count(*) FROM public.source_observations').fetchone()
             after_versions=db.execute('SELECT version FROM ingestion_schema_versions ORDER BY version').fetchall()
             if after != bounds or after_versions != versions:

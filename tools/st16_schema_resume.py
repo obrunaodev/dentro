@@ -49,6 +49,14 @@ def main():
     if docs['aggregate'].get('inputs',{}).get('baseline')!=sha(ROOT/paths['baseline']) or docs['aggregate'].get('inputs',{}).get('ranges')!=sha(ROOT/paths['ranges']): errors.append('aggregate checkpoint binding mismatch')
     catalog_path=ROOT/'resume-catalog-before.json'
     if not catalog_path.exists() or sha(catalog_path)!='cf24147a8d626f67235bbae17a59990a9df6aab9ff8468a527a98d5a1f9168b5': errors.append('extended catalog receipt identity mismatch')
+    for name,expected in (('resume3-catalog-before.json','d685e10f145a6f815d1bc0ee4b03cee017ab255641ea3fb71d13a541cf7773ea'),
+                          ('resume3-acl-before.json','7250d43a73d3e5e74a0126fe26f5bad63024dc4eb43f972833e038b819a0ddc4')):
+        path=ROOT/name
+        if not path.exists() or sha(path)!=expected: errors.append(name+' identity mismatch')
+    for name,expected in (('st16_catalog_before.sql','26dd639d5a8b935fb97118d6fe62918afd2015085cc88ced76d869e1af3b5062'),
+                          ('st16_resume3_catalog.sql','117652e5dd6de3cf890322d75d978e7b15455ffc8e0839087565ef2033807dcd'),
+                          ('st16_resume3_acl.sql','8b35d992f9ecb5ed38aca96ae60f54b2a8791381852b57818acc2f690ddcac62')):
+        if not (ROOT/name).exists() or sha(ROOT/name)!=expected: errors.append(name+' query identity mismatch')
     for label,path in (('plan','amcheck-resume-plan.json'),('original_checkpoint','amcheck.json')):
         if docs['aggregate'].get('inputs',{}).get(label)!=sha(ROOT/path): errors.append(label+' binding mismatch')
     if errors: raise ValueError('; '.join(errors))
@@ -61,6 +69,10 @@ def main():
         active=db.execute("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND state<>'idle'").fetchone()[0]
         current_catalog=db.execute((ROOT/'st16_catalog_before.sql').read_text()).fetchone()[0]
         if current_catalog!=json.loads((ROOT/'resume-catalog-before.json').read_text()): raise ValueError('Pre-existing catalog changed')
+        for query,receipt in (('st16_resume3_catalog.sql','resume3-catalog-before.json'),
+                              ('st16_resume3_acl.sql','resume3-acl-before.json')):
+            if db.execute((ROOT/query).read_text()).fetchone()[0]!=json.loads((ROOT/receipt).read_text()):
+                raise ValueError('Pre-existing catalog or permissions changed')
         for name in docs['noop']['missing_singletons']:
             missing=db.execute(sql.SQL('SELECT NOT EXISTS(SELECT 1 FROM {} WHERE id=1)').format(sql.Identifier('public',name))).fetchone()[0]
             if missing: raise ValueError('Schema replay singleton is missing')
