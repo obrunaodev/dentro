@@ -32,9 +32,9 @@ A detected transport or entity revision gap records a separate durable hold;
 `/api/catalog` returns 503 while `blocked_through > cursor`. Delivering the full missing ordered transport range releases a transport hold.
 An entity revision gap at the current sequence can require staged source
 reconciliation; that staged recovery remains a later recovery gate. Manual cursor
-jumps, record rewriting and clearing an unreconciled hold are not permitted. The B2.2 committed lost-response
-drill is described below; B2.3 owns the live withdrawal/older-arrival drill. SQL regression
-covers their foundations without claiming those future live drills are complete.
+jumps, record rewriting and clearing an unreconciled hold are not permitted. The
+B2.2 committed lost-response and B2.3 withdrawal/older-arrival drills are described
+below. SQL regression separately exercises their transaction boundaries and floors.
 
 ## Credentials, topology and local transport
 
@@ -196,3 +196,79 @@ upstream ACK and drops the downstream connection. The explicit sender seam prove
 the same committed/pending boundary without extra routing, another service or API
 changes. Cross-host networking and abrupt process-crash recovery remain later
 qualification gates.
+
+## B2.3 committed withdrawal and older arrival
+
+The retained candidate's synthetic concurso is withdrawn after the B2.3 drill.
+Its earlier current revisions remain immutable history. `/api/catalog` excludes
+withdrawn projections, so the ordinary browser entry contains no current card.
+This is a local synthetic transfer demonstration, with no official withdrawal,
+production publication or new browser control for operators.
+
+`publisher.enqueue_revision(connection, contest_id, revision)` loads an existing
+classified source result, verifies its payload fingerprint and identity, and
+atomically appends a new UUID/outbox event with the next ordered sequence. It
+accepts no replacement payload and changes no source revision or earlier ACK.
+Each deliberate call creates a new event; retry an interrupted delivery with
+`send`, which reads the already saved immutable event. Ordinary `publish` retains
+its consecutive source-revision and identical-retry rules. The equivalent CLI is:
+
+```sh
+python publisher.py enqueue-revision --contest-id <retained-id> --revision <retained-revision>
+python publisher.py send
+```
+
+With the three external credential paths above exported, run the complete drill
+once against a retained **current** synthetic fixture and a new evidence directory:
+
+```sh
+sh rebuild/catalog/withdrawal_drill.sh /tmp/dentro-b23-new-evidence
+python3 -B rebuild/catalog/verify_withdrawal.py /tmp/dentro-b23-new-evidence
+```
+
+The driver refuses preparation if any transfer is pending. It appends the next
+source revision as `withdrawn`, with empty facts and retained synthetic evidence,
+and delivers it through actual authenticated HTTP to the unchanged API. It then
+re-envelops the immediately preceding stored current revision with a fresh
+message ID and next sequence. The receiver commits a new `stale` receipt/cursor
+advance while preserving the complete withdrawal projection, synchronization
+time and revision fingerprints. This differs from replaying an old transport
+record, which would return its original saved `applied` receipt.
+
+Fresh source-mounted transient containers use separate existing application
+credentials for each database. Each checkpoint validates stored envelope and
+source-result fingerprints and records identifiers, payload hashes, receipt/commit
+identities, creation/acknowledgment/synchronization timestamps and durability
+settings. It excludes raw payloads, signed headers and credentials. Normal public
+API snapshots must return HTTP success with an empty current catalog after
+withdrawal, while PostgreSQL retains the withdrawal floor. Two unauthorized
+requests and one authenticated changed-old-payload probe must return sanitized
+409 responses without changing either authority's checkpoint. The forged probe
+exists only as rejected HTTP input and is never stored as a source result/outbox.
+
+The final state intentionally stays withdrawn. Repeating the complete driver
+requires a separate validated current decision; it does not reopen the fixture,
+reset ACKs, rewrite history or clear a synchronization hold. Individual actions
+in `withdrawal.py` support bounded diagnosis without a background worker. This
+proves live local HTTP/PostgreSQL withdrawal ordering, not crash/restore recovery
+or cross-host HTTPS qualification.
+
+Strongest alternative considered: resend the original old outbox envelope.
+That proves transport deduplication but cannot exercise a new ordered event
+carrying an older entity revision, so the narrow immutable-source enqueue API
+is required for this drill.
+
+Check the evidence verifier against seven independently corrupted copies without
+altering the actual checkpoint files:
+
+```sh
+python3 -B rebuild/catalog/test_withdrawal_evidence.py /tmp/dentro-b23-new-evidence
+```
+
+Publisher/receiver regression tests run through the same source-mounted transient
+containers as the drill, invoking `python -B test_sql.py --side iaia` for publisher
+and `python -B test_sql.py --side vps` for receiver. The outer test transactions
+roll back their unique fixtures. They exercise missing/invalid historical input,
+fingerprint corruption, enqueue precommit rollback, contiguous allocation,
+unchanged normal publication rules, changed-old-revision rejection, exact saved
+stale ACK replay and unchanged withdrawal synchronization time.

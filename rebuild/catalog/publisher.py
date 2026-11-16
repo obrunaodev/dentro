@@ -7,7 +7,7 @@ import urllib.request
 import uuid
 
 from psycopg.types.json import Jsonb
-from wire import canonical, digest, load_wire, validate_ack, validate_envelope
+from wire import ID, REV, canonical, check, digest, load_wire, validate_ack, validate_envelope
 from auth import PATH, headers, verify
 from database import connect
 
@@ -40,6 +40,36 @@ def publish(connection, payload, provenance, fail_before_commit=False):
         connection.execute("UPDATE dentro_iaia_transfer_lane SET allocated=%s WHERE stream='iaia-events'", (sequence,))
         if fail_before_commit:
             raise RuntimeError('Injected publisher precommit failure')
+    return message
+
+
+def enqueue_revision(connection, contest_id, revision, *, fail_before_commit=False):
+    """Append a new transport event for an immutable, previously published source revision."""
+    check(contest_id, ID)
+    check(revision, REV)
+    if type(fail_before_commit) is not bool:
+        raise ValueError('Invalid precommit injection flag')
+    with connection.transaction():
+        connection.execute("INSERT INTO dentro_iaia_transfer_lane VALUES ('iaia-events',0) ON CONFLICT DO NOTHING")
+        sequence = connection.execute("SELECT allocated FROM dentro_iaia_transfer_lane WHERE stream='iaia-events' FOR UPDATE").fetchone()[0] + 1
+        row = connection.execute('SELECT payload,payload_digest,provenance FROM dentro_iaia_catalog_result WHERE contest_id=%s AND revision=%s',
+                                 (contest_id, revision)).fetchone()
+        if row is None:
+            raise ValueError('Unknown source catalog revision')
+        payload, fingerprint, provenance = row
+        if (provenance != 'SYNTHETIC' or digest(payload) != fingerprint
+                or payload['contest_id'] != contest_id or payload['revision'] != revision):
+            raise ValueError('Invalid stored synthetic result')
+        # A deliberate historical arrival gets a new identity; retry still uses send's stored envelope.
+        message = {'schema_version': '1.0.0', 'message_id': str(uuid.uuid4()),
+                   'kind': 'catalog_revision', 'subject': 'iaia-transfer', 'audience': 'vps-transfer',
+                   'stream': 'iaia-events', 'sequence': sequence, 'payload_digest': fingerprint, 'payload': payload}
+        validate_envelope(message)
+        connection.execute('INSERT INTO dentro_iaia_transfer_outbox (sequence,message_id,envelope,envelope_digest) VALUES (%s,%s,%s,%s)',
+                           (sequence, message['message_id'], Jsonb(message), digest(message)))
+        connection.execute("UPDATE dentro_iaia_transfer_lane SET allocated=%s WHERE stream='iaia-events'", (sequence,))
+        if fail_before_commit:
+            raise RuntimeError('Injected historical enqueue precommit failure')
     return message
 
 
@@ -81,8 +111,15 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('publish', 'send'))
+    parser.add_argument('action', choices=('publish', 'enqueue-revision', 'send'))
+    parser.add_argument('--contest-id')
+    parser.add_argument('--revision', type=int)
     args = parser.parse_args()
+    if args.action == 'enqueue-revision':
+        if args.contest_id is None or args.revision is None:
+            parser.error('enqueue-revision requires --contest-id and --revision')
+    elif args.contest_id is not None or args.revision is not None:
+        parser.error('--contest-id and --revision require enqueue-revision')
     with connect('iaia') as connection:
         if args.action == 'publish':
             fixture = json.loads(Path(__file__).with_name('synthetic.json').read_text())
@@ -90,6 +127,9 @@ def main():
                 raise ValueError('Invalid synthetic fixture')
             message = publish(connection, fixture['payload'], fixture['provenance'])
             print('SYNTHETIC result already committed' if message is None else 'SYNTHETIC result and outbox committed')
+        elif args.action == 'enqueue-revision':
+            enqueue_revision(connection, args.contest_id, args.revision)
+            print('Historical source revision appended as a new transport event')
         else:
             print('Authenticated ACK committed' if send(connection, 'http://api:8000') else 'No pending transfer')
 

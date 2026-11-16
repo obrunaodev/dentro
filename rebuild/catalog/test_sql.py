@@ -6,7 +6,7 @@ from pathlib import Path
 import uuid
 
 from database import connect
-from publisher import publish
+from publisher import enqueue_revision, publish
 from receiver import receive, SequenceGap
 from wire import ContractError, digest
 
@@ -51,7 +51,17 @@ def receiver_checks(connection, payload):
 
     withdrawn = {**payload, 'revision':2, 'state':'withdrawn', 'reason':'retired', 'facts':[]}
     receive(connection, envelope(withdrawn,sequence+2));
-    assert receive(connection,envelope(payload,sequence+3))['disposition']=='stale'
+    projection = connection.execute('SELECT * FROM dentro_app_catalog_projection WHERE contest_id=%s', (payload['contest_id'],)).fetchone()
+    stale_message = envelope(payload,sequence+3)
+    stale_ack = receive(connection,stale_message)
+    assert stale_ack['disposition']=='stale'
+    assert receive(connection,stale_message) == stale_ack
+    assert connection.execute('SELECT * FROM dentro_app_catalog_projection WHERE contest_id=%s', (payload['contest_id'],)).fetchone() == projection
+    assert connection.execute('SELECT count(*) FROM dentro_app_catalog_revision WHERE contest_id=%s', (payload['contest_id'],)).fetchone()[0] == 2
+    changed = {**payload, 'source_checked_at':payload['source_checked_at']+1}
+    rejected(lambda:receive(connection,envelope(changed,sequence+4)),ContractError)
+    assert connection.execute('SELECT cursor FROM dentro_app_transfer_lane').fetchone()[0] == sequence+3
+    assert connection.execute('SELECT count(*) FROM dentro_app_transfer_inbox').fetchone()[0] == inbox_before+3
 
     assert connection.execute('SELECT state,revision FROM dentro_app_catalog_projection WHERE contest_id=%s', (payload['contest_id'],)).fetchone()==('withdrawn',2)
 
@@ -75,7 +85,26 @@ def sender_checks(connection, payload):
 
     rejected(lambda:publish(connection,payload,'official'),ValueError)
     rejected(lambda:publish(connection,{**payload,'revision':3},'SYNTHETIC'),ValueError)
+    rejected(lambda:enqueue_revision(connection,payload['contest_id'],2),ValueError)
+    rejected(lambda:enqueue_revision(connection,payload['contest_id'],1,fail_before_commit=True),RuntimeError)
+    with connection.transaction(force_rollback=True):
+        connection.execute('UPDATE dentro_iaia_catalog_result SET payload_digest=%s WHERE contest_id=%s AND revision=1', ('0'*64,payload['contest_id']))
+        rejected(lambda:enqueue_revision(connection,payload['contest_id'],1),ValueError)
+    assert connection.execute('SELECT allocated FROM dentro_iaia_transfer_lane').fetchone()[0]==allocated+1
+    assert connection.execute('SELECT count(*) FROM dentro_iaia_transfer_outbox').fetchone()[0]==outbox_before+1
+    withdrawn = {**payload, 'revision':2, 'state':'withdrawn', 'reason':'retired', 'facts':[]}
+    withdrawal = publish(connection,withdrawn,'SYNTHETIC')
+    old = enqueue_revision(connection,payload['contest_id'],1)
+    assert old['message_id'] not in (message['message_id'],withdrawal['message_id'])
+    assert old['sequence']==allocated+3 and old['payload']==payload
+    assert old['payload_digest']==message['payload_digest']
+    assert connection.execute('SELECT count(*) FROM dentro_iaia_catalog_result').fetchone()[0]==before+2
+    assert publish(connection,payload,'SYNTHETIC') is None
+    rejected(lambda:publish(connection,{**payload,'source_checked_at':payload['source_checked_at']+1},'SYNTHETIC'),ValueError)
+    assert connection.execute('SELECT allocated FROM dentro_iaia_transfer_lane').fetchone()[0]==allocated+3
+    assert connection.execute('SELECT envelope FROM dentro_iaia_transfer_outbox WHERE message_id=%s',(message['message_id'],)).fetchone()[0]==message
     print('PASS: actual PostgreSQL result/outbox/sequence rollback, transaction effects and idempotent publication; non-synthetic input denied')
+    print('PASS: historical source revision gets a fresh contiguous event without changing source history or normal publication rules')
 
 
 def main():
