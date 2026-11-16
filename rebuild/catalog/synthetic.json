@@ -1,0 +1,34 @@
+{
+  "provenance": "SYNTHETIC",
+  "payload": {
+    "contest_id": "syn-c8f3d291",
+    "revision": 1,
+    "state": "current",
+    "reason": "verified",
+    "source_checked_at": 1794844800,
+    "facts": [
+      {
+        "fact_id": "syn-f-title",
+        "value": "Concurso demonstrativo SYNTHETIC",
+        "evidence_id": "syn-e19a604b"
+      },
+      {
+        "fact_id": "syn-f-role",
+        "value": "Cargo de demonstração: analista de TI",
+        "evidence_id": "syn-e19a604b"
+      },
+      {
+        "fact_id": "syn-f-proof",
+        "value": "SYNTHETIC · documento simulado, sem validade oficial; não verificado em fonte oficial.",
+        "evidence_id": "syn-e19a604b"
+      }
+    ],
+    "evidence": [
+      {
+        "evidence_id": "syn-e19a604b",
+        "document_digest": "6d0e50b9c9e37aae06c7e35c16c8d3b8d36580aff237569c17e7803d054c39d1",
+        "page": 1
+      }
+    ]
+  }
+}

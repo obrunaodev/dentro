@@ -1,0 +1,5 @@
+*
+!rebuild/
+!rebuild/catalog/
+!rebuild/catalog/*.py
+!rebuild/catalog/synthetic.json

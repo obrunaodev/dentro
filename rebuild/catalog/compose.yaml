@@ -1,0 +1,84 @@
+name: dentro-rebuild-b21-local
+services:
+  api:
+    platform: linux/amd64
+    build:
+      context: ../..
+      dockerfile: rebuild/catalog/Dockerfile
+    image: dentro-rebuild-b21-api:local
+    pull_policy: never
+    environment:
+      DATABASE_DSN: host=dentro-rebuild-b11-review20261116b-vps-db-1 port=5432 dbname=dentro_vps user=dentro_vps_app
+      DATABASE_PASSWORD_FILE: /run/secrets/database_password
+      TRANSFER_TOKEN_FILE: /run/secrets/transfer_token
+    secrets:
+      - source: vps_app_password
+        target: database_password
+      - transfer_token
+    networks: [application, transfer, vps_database]
+    read_only: true
+    tmpfs: [/tmp:size=8m]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.5
+    mem_limit: 192m
+    pids_limit: 64
+    restart: "no"
+  publisher:
+    platform: linux/amd64
+    image: dentro-rebuild-b21-api:local
+    pull_policy: never
+    command: [python, publisher.py, send]
+    environment:
+      DATABASE_DSN: host=dentro-rebuild-b11-review20261116b-iaia-db-1 port=5432 dbname=dentro_iaia user=dentro_iaia_app
+      DATABASE_PASSWORD_FILE: /run/secrets/database_password
+      TRANSFER_TOKEN_FILE: /run/secrets/transfer_token
+    secrets:
+      - source: iaia_app_password
+        target: database_password
+      - transfer_token
+    networks: [transfer, iaia_database]
+    read_only: true
+    tmpfs: [/tmp:size=8m]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.5
+    mem_limit: 192m
+    pids_limit: 64
+    restart: "no"
+    profiles: [commands]
+  web:
+    user: "101:101"
+    build: ./web
+    image: dentro-rebuild-b21-web:local
+    pull_policy: never
+    ports: ["127.0.0.1:18123:8080"]
+    depends_on: [api]
+    networks: [application, edge]
+    read_only: true
+    tmpfs: ["/var/cache/nginx:size=8m,uid=101,gid=101", "/var/run:size=1m,uid=101,gid=101"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.25
+    mem_limit: 32m
+    pids_limit: 32
+    restart: "no"
+secrets:
+  vps_app_password:
+    file: ${VPS_APP_PASSWORD_FILE:?required}
+  iaia_app_password:
+    file: ${IAIA_APP_PASSWORD_FILE:?required}
+  transfer_token:
+    file: ${TRANSFER_TOKEN_FILE:?required}
+networks:
+  edge:
+  application:
+    internal: true
+  transfer:
+    internal: true
+  vps_database:
+    external: true
+    name: dentro-rebuild-b11-review20261116b-vps_database
+  iaia_database:
+    external: true
+    name: dentro-rebuild-b11-review20261116b-iaia_database

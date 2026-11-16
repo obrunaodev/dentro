@@ -1,0 +1,94 @@
+"""Exercise real PG transactions on rolled-back unique fixtures; retain all existing rows."""
+import argparse
+import copy
+import json
+from pathlib import Path
+import uuid
+
+from database import connect
+from publisher import publish
+from receiver import receive, SequenceGap
+from wire import ContractError, digest
+
+
+
+
+def envelope(payload, sequence=1):
+    return {'schema_version':'1.0.0','message_id':str(uuid.uuid4()),'kind':'catalog_revision',
+            'subject':'iaia-transfer','audience':'vps-transfer','stream':'iaia-events',
+            'sequence':sequence,'payload_digest':digest(payload),'payload':payload}
+
+
+def rejected(operation, error):
+    try:
+        operation()
+    except error:
+        return
+    raise AssertionError('Expected rejection did not occur')
+
+
+def receiver_checks(connection, payload):
+    base = connection.execute("SELECT cursor FROM dentro_app_transfer_lane WHERE stream='iaia-events'").fetchone()
+    sequence = base[0] if base else 0
+    before = connection.execute('SELECT count(*) FROM dentro_app_catalog_projection').fetchone()[0]
+    inbox_before = connection.execute('SELECT count(*) FROM dentro_app_transfer_inbox').fetchone()[0]
+    message = envelope(payload,sequence+1)
+    rejected(lambda: receive(connection, message, fail_before_commit=True), RuntimeError)
+    assert connection.execute('SELECT count(*) FROM dentro_app_catalog_projection').fetchone()[0] == before
+
+    ack = receive(connection, message)
+
+    assert receive(connection, message) == ack
+
+    assert connection.execute('SELECT count(*) FROM dentro_app_transfer_inbox').fetchone()[0] == inbox_before+1
+
+    conflict = copy.deepcopy(message); conflict['payload']['source_checked_at'] += 1
+    conflict['payload_digest'] = digest(conflict['payload'])
+    rejected(lambda: receive(connection, conflict), ContractError)
+    gap = envelope({**payload,'revision':2}, sequence+3)
+    rejected(lambda: receive(connection, gap), SequenceGap)
+    assert connection.execute('SELECT cursor FROM dentro_app_transfer_lane').fetchone()[0] == sequence+1
+
+    withdrawn = {**payload, 'revision':2, 'state':'withdrawn', 'reason':'retired', 'facts':[]}
+    receive(connection, envelope(withdrawn,sequence+2));
+    assert receive(connection,envelope(payload,sequence+3))['disposition']=='stale'
+
+    assert connection.execute('SELECT state,revision FROM dentro_app_catalog_projection WHERE contest_id=%s', (payload['contest_id'],)).fetchone()==('withdrawn',2)
+
+    print('PASS: actual PostgreSQL receiver savepoint rollback, saved ACK replay, conflict/gap rejection and stale withdrawal floor')
+
+
+def sender_checks(connection, payload):
+    lane = connection.execute("SELECT allocated FROM dentro_iaia_transfer_lane WHERE stream='iaia-events'").fetchone()
+    allocated = lane[0] if lane else 0
+    before = connection.execute('SELECT count(*) FROM dentro_iaia_catalog_result').fetchone()[0]
+    outbox_before = connection.execute('SELECT count(*) FROM dentro_iaia_transfer_outbox').fetchone()[0]
+    rejected(lambda: publish(connection,payload,'SYNTHETIC',fail_before_commit=True),RuntimeError)
+    assert connection.execute('SELECT count(*) FROM dentro_iaia_catalog_result').fetchone()[0]==before
+
+    message=publish(connection,payload,'SYNTHETIC');
+    assert message['sequence']==allocated+1
+    assert publish(connection,payload,'SYNTHETIC') is None
+
+    assert connection.execute('SELECT allocated FROM dentro_iaia_transfer_lane').fetchone()[0]==allocated+1
+    assert connection.execute('SELECT count(*) FROM dentro_iaia_transfer_outbox').fetchone()[0]==outbox_before+1
+
+    rejected(lambda:publish(connection,payload,'official'),ValueError)
+    rejected(lambda:publish(connection,{**payload,'revision':3},'SYNTHETIC'),ValueError)
+    print('PASS: actual PostgreSQL result/outbox/sequence rollback, transaction effects and idempotent publication; non-synthetic input denied')
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--side',choices=('vps','iaia'),required=True)
+    args=parser.parse_args()
+    payload=json.loads(Path(__file__).with_name('synthetic.json').read_text())['payload']
+    with connect(args.side) as connection:
+        payload['contest_id'] = 'syn-test-' + uuid.uuid4().hex
+        with connection.transaction(force_rollback=True):
+            if args.side=='iaia': sender_checks(connection,payload)
+            else: receiver_checks(connection,payload)
+    print('PASS: unique test fixtures rolled back; persistent candidate fixtures unchanged')
+
+
+if __name__=='__main__': main()
