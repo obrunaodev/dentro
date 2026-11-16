@@ -1,6 +1,6 @@
 # Within-phase ownership and release ledger
 
-**Current status:** Bruno approved the rebuild plan on 2026-11-16. A1 is verified in isolation. The source directories, three geographic answer keys and cross-geography scoring rules are frozen. A2 remains open, so Phase A is still in progress. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
+**Current status:** Bruno approved the rebuild plan on 2026-11-16. A1 is verified in isolation. The source directories, three geographic answer keys and cross-geography scoring rules are frozen. A2.1 has an independently reviewed [data ownership map](data-ownership.md). A2.2 and A2.3 remain open. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
 
 ## Decision and delivery roles
 
@@ -27,7 +27,7 @@ The default sequence is A → B → C → D → E → F → G → H → I. Only 
 
 | Phase and cards | Sol High must independently demonstrate | Current verdict |
 |---|---|---|
-| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | A1.1, A1.2a–c and A1.3 verified in isolation. A2 remains open. |
+| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | A1 verified in isolation. A2.1 ownership design accepted. Transfer contracts and cutoff examples remain open. |
 | B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | Unstarted |
 | C · C1–C4 · coverage | Directory-only discovery proves institution/Diário/banca scope and reader period. Distinguish a truly empty listing from a broken, partial or irrelevant one. | Unstarted |
 | D · D1–D4 · extraction | Replay a mixed PDF plus image and interrupted worker. Correct table row and rejected model candidate; only unresolved units escalate. No duplicate current facts. | Unstarted |
@@ -154,3 +154,11 @@ Reviewed SHA-256 revisions:
 | [Regression tests](../../verification/dentro-rebuild/answer-key/test_a1_score.py) | `d1ae08a10d2e37f7277cea239999df16f5b80e23c601fe6697fabb4b6e14a241` |
 
 All five inherited inputs match their frozen hashes. A1 closes within the card’s 45-minute cap. The official source bodies were not archived as a full corpus. Unverified career labels and coverage outside the sampled sources remain unscored. Production behavior and measured crawler recall require the later blind run. No live service was exercised.
+
+## A2.1 receipt · 2026-11-16 · data ownership design accepted
+
+The [ownership map](data-ownership.md) assigns each durable decision to one host and names the copies allowed on the other. Sol Low mapped the target design and the legacy records that need preservation. Sol High independently checked the account, profile, saved-item, upload, chat, public archive, queue, Compose and backup paths, then traced two users uploading identical content, public evidence shared across concursos, account deletion, restore and loss of the connection between the hosts.
+
+In the inspected implementation a private document has both a database record and a separate file. Recovering the record alone does not recover the upload. The map specifies how a future inventory will reconcile both, retain aliases and citation dependencies, and flag missing files or unresolved ownership. Existing saved links and recovered session records each retain their own meaning when assessing current rights.
+
+Final reviewed SHA-256 is `84b320d524a74acdc1ac1dfc3f036104ca74c0a1fabfa3ef66b615ec7a057a9e`. Independent verification returned `PASS: final reviewed SHA-256 matches; 16 local links resolve; no trailing whitespace.` This was a repository and design review within 45 minutes. Live row counts, object availability, access isolation and backup recovery require separate checks. A2.2 owns versioned transfers and replay. A2.3 owns the selection, closure and retention examples.
