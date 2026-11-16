@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "publisher": {
+    "publisher_key": "diario-oficial-de-belo-horizonte",
+    "publisher_name": "Diário Oficial do Município de Belo Horizonte",
+    "publisher_url": "https://dom-web.pbh.gov.br/",
+    "api_url": "https://api-dom.pbh.gov.br/api/v1",
+    "observed_from": "2026-11-10",
+    "observed_until": "2026-11-13",
+    "authority_basis": "The official PBH organizational directory and C1.2 institutional seed establish the municipal executive; the Câmara Municipal's official homepage directly links the DOM host. Official DOM API responses expose distinct act records with issuer, power, edition and publication metadata for SMFA and CMBH. The retained bodies support a shared publisher identity and observed municipal use, not an exhaustive publisher mandate or continuous coverage.",
+    "authority_sources": [
+      "https://prefeitura.pbh.gov.br/estrutura-de-governo",
+      "https://www.cmbh.mg.gov.br/A-C%C3%A2mara/entenda-a-camara",
+      "https://dom-web.pbh.gov.br/env.json",
+      "https://api-dom.pbh.gov.br/api/v1"
+    ],
+    "observed_institutions": [
+      {
+        "institution_id": "institution:71a3b754ce5168d9e2c044a054e434cf3f88b203823e477c1ca7f818783a0e4e",
+        "name": "Prefeitura de Belo Horizonte",
+        "issuer_name": "Secretaria Municipal de Fazenda",
+        "directory_provider": "pbh",
+        "directory_native_id": "https://prefeitura.pbh.gov.br/",
+        "act_scope": "One observed DOM act from the executive Secretary of Municipal Finance: Edital SMFA 05/2023 validity extension. This establishes that act's publication only; no department-wide or continuous executive coverage is claimed.",
+        "acts": ["494237"],
+        "act_identifier": "CONCURSO PÚBLICO - EDITAL SMFA Nº 05/2023 - PRORROGAÇÃO DO PRAZO DE VALIDADE",
+        "directory_anchor_status": "directory row exists as C1.2 seed; no C1.3 issuer-to-directory membership proof retained",
+        "publication_date": "2026-11-13",
+        "edition_id": 7807,
+        "act_date": "2026-11-12"
+      },
+      {
+        "institution_id": "institution:312f93195f932c2416e9930de75f511fda818bd8c9b7cdc0f733b54e3bd21da3",
+        "name": "Câmara Municipal de Belo Horizonte",
+        "issuer_name": "Câmara Municipal de Belo Horizonte",
+        "directory_provider": "cmbh",
+        "directory_native_id": "92",
+        "act_scope": "One observed DOM procurement notice issued by the Câmara Municipal de Belo Horizonte: Pregão Eletrônico 35/2026. This establishes that act's publication only; no Câmara-wide or continuous coverage is claimed.",
+        "acts": ["493974"],
+        "act_identifier": "AVISO DE LICITAÇÃO - PREGÃO ELETRÔNICO Nº 35/2026",
+        "directory_anchor_status": "Câmara is separately seeded in C1.2; no C1.3 directory roster membership proof retained",
+        "publication_date": "2026-11-10",
+        "edition_id": 7803,
+        "act_date": "2026-11-09"
+      }
+    ]
+  },
+  "reader_status": {
+    "state": "act_records_verified_page_reader_unqualified",
+    "reason": "Official API act JSON bodies are retained for acts 494237 and 493974 and bind issuer, act text, dates and edition IDs. Their containing issue PDFs or exact page bytes were not obtained, so the C2.1 exact issue/page reader invariant cannot yet be met.",
+    "period_limit": "These are two publication observations only: 10 November 2026 (CMBH) and 13 November 2026 (SMFA). No continuous date range, archive completeness, pagination, nor period beyond the two source records is qualified."
+  }
+}

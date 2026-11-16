@@ -4,6 +4,7 @@ from datetime import timedelta
 import hashlib
 from pathlib import Path
 import sys
+import argparse
 
 import psycopg
 from psycopg import sql
@@ -12,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / 'docs/verification/dentro-rebuild/evidence/c21-tribunal-diary-trace'
 sys.path.insert(0, str(ROOT / 'rebuild/institutions'))
 from publisher import load_artifacts, qualify, qualification_report
+from publisher import load_municipal_artifacts, qualify_municipal_records, municipal_record_report
 from sync import connect
 
 
@@ -34,6 +36,26 @@ def rejected(policy, raw, text, mutate, reason):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--municipal-records', action='store_true')
+    args = parser.parse_args()
+    if args.municipal_records:
+        policy, records = load_municipal_artifacts(ROOT / 'rebuild/publishers/municipal_policy.json')
+        with connect() as connection:
+            before = snapshot(connection)
+            with connection.transaction(force_rollback=True):
+                first = qualify_municipal_records(connection, policy, records)
+                second = qualify_municipal_records(connection, policy, records)
+                assert first == second and len(first['observations']) == 2
+                report = municipal_record_report(connection, policy)
+                assert report['state'] == 'qualified' and report['page_reader_qualified'] is False
+                assert len(report['observations']) >= 2
+                assert {row['reader_medium'] for row in report['observations']} == {'official_act_record'}
+            assert snapshot(connection) == before
+            print('PASS: two DOM issuer records replay idempotently; report limits reader to official act records; transaction rolled back')
+            receipt = hashlib.sha256(repr(sorted(before.items())).encode()).hexdigest()
+            print(f'PASS: every iaia public table retained row snapshot SHA-256 {receipt}')
+        return 0
     policy, raw, text = load_artifacts(ROOT / 'rebuild/publishers/tribunal_policy.json',
         EVIDENCE / 'dou-2025-07-31-section-3-page-212.pdf')
     with connect() as connection:

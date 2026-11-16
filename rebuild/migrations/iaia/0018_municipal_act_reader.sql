@@ -1,0 +1,23 @@
+CREATE TABLE public.dentro_iaia_municipal_act_reader (
+ observation_id char(64) PRIMARY KEY CHECK (observation_id ~ '^[a-f0-9]{64}$'),
+ institution_id text NOT NULL REFERENCES public.dentro_iaia_institution(institution_id),
+ publisher_key text NOT NULL CHECK (publisher_key = 'diario-oficial-de-belo-horizonte'),
+ publisher_name text NOT NULL CHECK (length(publisher_name) BETWEEN 1 AND 200),
+ act_identifier text NOT NULL CHECK (length(act_identifier) BETWEEN 1 AND 240),
+ issuing_authority text NOT NULL CHECK (length(issuing_authority) BETWEEN 1 AND 200),
+ act_date date NOT NULL,
+ publication_date date NOT NULL,
+ edition_id integer NOT NULL CHECK (edition_id > 0),
+ reader_medium text NOT NULL CHECK (reader_medium = 'official_act_record'),
+ source_url text NOT NULL CHECK (length(source_url) BETWEEN 1 AND 2048),
+ source_digest char(64) NOT NULL REFERENCES public.dentro_iaia_institution_document(document_digest),
+ publisher_body_digest char(64) NOT NULL CHECK (publisher_body_digest ~ '^[a-f0-9]{64}$'),
+ authority_basis jsonb NOT NULL CHECK (jsonb_typeof(authority_basis) = 'object'),
+ directory_anchor_status text NOT NULL CHECK (length(directory_anchor_status) BETWEEN 1 AND 240),
+ reviewed_policy_digest char(64) NOT NULL CHECK (reviewed_policy_digest ~ '^[a-f0-9]{64}$'),
+ observed_from date NOT NULL,
+ observed_until date NOT NULL,
+ checked_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ CHECK (observed_from = publication_date AND observed_until = publication_date),
+ UNIQUE (institution_id,publisher_key,act_identifier,publication_date,source_digest)
+)

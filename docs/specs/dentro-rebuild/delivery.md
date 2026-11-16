@@ -10,6 +10,8 @@
 
 **C2.1 implementation:** [TRF6-to-DOU data and database integration](../../verification/dentro-rebuild/c21-database-integration.md) records one reviewed administrative publisher relationship and one exact DOU issue/page qualification. The implementation and rollback-only checks are single-worker work; independent Astra review and acceptance are deferred. No date-range reader coverage, broad directory completeness, live service, API or browser interface is claimed.
 
+**C2.2 implementation:** [Shared Belo Horizonte DOM publisher evidence](../../verification/dentro-rebuild/c22-shared-municipal-publisher.md) retains official act records for SMFA and CMBH and verifies one shared publisher across two issuer powers. The official act-record reader is verified for those two dates only; exact issue/page reader qualification and C1 directory-anchor database import remain open. No continuous publication range or exhaustive municipal coverage is claimed.
+
 ## Decision and delivery roles
 
 | Role | Mandate |

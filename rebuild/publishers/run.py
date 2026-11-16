@@ -22,6 +22,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--report', action='store_true')
     mode.add_argument('--verify', action='store_true')
+    parser.add_argument('--municipal-records', action='store_true')
     args = parser.parse_args()
     secret = args.password_file.resolve()
     if not re.fullmatch('[a-z0-9][a-z0-9-]*', args.instance):
@@ -33,8 +34,8 @@ def main():
         policy_arg, pdf_arg = policy.relative_to(ROOT), pdf.relative_to(ROOT)
     except ValueError:
         parser.error('Policy and retained source page must be inside this workspace')
-    if not policy.is_file() or (not args.verify and not args.report and not pdf.is_file()):
-        parser.error('Reviewed policy and retained source page are required')
+    if not policy.is_file() or (not args.verify and not args.report and not args.municipal_records and not pdf.is_file()):
+        parser.error('Reviewed policy and retained source evidence are required')
     project = f'dentro-rebuild-b11-{args.instance}-iaia'
     if args.verify:
         script = 'verify_runtime.py'
@@ -51,8 +52,14 @@ def main():
         command.extend(['--policy','/workspace/'+str(policy_arg)])
         if args.report:
             command.append('--report')
+            if args.municipal_records:
+                command.append('--municipal-records')
+        elif args.municipal_records:
+            command.append('--municipal-records')
         else:
             command.extend(['--pdf','/workspace/'+str(pdf_arg)])
+    elif args.municipal_records:
+        command.append('--municipal-records')
     return subprocess.run(command,timeout=120).returncode
 
 

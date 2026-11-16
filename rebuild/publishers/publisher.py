@@ -197,6 +197,121 @@ def qualification_report(connection, policy):
     return _qualification_report(connection,policy)
 
 
+def load_municipal_artifacts(policy_path):
+    """Load and validate retained official DOM act records for the bounded municipal policy."""
+    if not isinstance(policy_path, Path) or not policy_path.is_file() or policy_path.stat().st_size > 128_000:
+        raise ValueError('Invalid municipal publisher policy')
+    policy = json.loads(policy_path.read_text())
+    if policy.get('schema_version') != 1:
+        raise ValueError('Unsupported municipal publisher policy')
+    publisher = policy.get('publisher', {})
+    if (publisher.get('publisher_key') != 'diario-oficial-de-belo-horizonte'
+            or urlparse(publisher.get('publisher_url', '')).hostname != 'dom-web.pbh.gov.br'
+            or urlparse(publisher.get('api_url', '')).hostname != 'api-dom.pbh.gov.br'):
+        raise ValueError('Unreviewed municipal publisher endpoint')
+    results = []
+    for institution in publisher.get('observed_institutions', []):
+        if len(institution.get('acts', [])) != 1:
+            raise ValueError('Each municipal observation requires one reviewed act')
+        act_id = institution['acts'][0]
+        path = policy_path.parent.parent.parent / 'docs/verification/dentro-rebuild/evidence/c22-shared-municipal-publisher' / f'act-{act_id}.json'
+        raw = path.read_bytes()
+        if len(raw) > 128_000:
+            raise ValueError('DOM act body exceeds reviewed size bound')
+        payload = json.loads(raw)
+        body = payload.get('data', {})
+        body_digest = sha256(body.get('conteudo_html', '').encode()).hexdigest()
+        document = body.get('documento_ato', {})
+        issuer = body.get('orgao', {})
+        expected_name = institution['name']
+        act_date = date.fromisoformat(institution['act_date'])
+        publication_date = date.fromisoformat(institution['publication_date'])
+        if (publication_date.isoformat() > publisher['observed_until']
+                or publication_date.isoformat() < publisher['observed_from']
+                or act_date > publication_date
+                or body.get('dt_criacao', '')[:10] != act_date.isoformat()):
+            raise ValueError('DOM act and publication observation dates do not match reviewed policy')
+        if (payload.get('success') is not True or body.get('id') != int(act_id)
+                or body.get('edicao_id') != institution.get('edition_id')
+                or issuer.get('nome_orgao') != institution.get('issuer_name')
+                or (issuer.get('poder') == 'E') != (institution['directory_provider'] == 'pbh')
+                or body.get('titulo_ato') != institution.get('act_identifier')
+                or document.get('hash_arquivo') != body_digest):
+            raise ValueError('DOM act issuer, identity, scope or publisher body digest mismatch')
+        results.append((institution, raw, body, body_digest,
+                        f"{publisher['api_url']}/edicoes/atos/{act_id}/publicado"))
+    if len(results) != 2:
+        raise ValueError('Two distinct municipal institutions are required')
+    return policy, results
+
+
+def qualify_municipal_records(connection, policy, records):
+    """Atomically store exact DOM act-record observations without implying page-level reading."""
+    if not isinstance(connection, psycopg.Connection):
+        raise ValueError('An iaia PostgreSQL connection is required')
+    policy_digest = digest(canonical(policy))
+    stored_ids = []
+    with connection.transaction():
+        identity = connection.execute("SELECT current_database(),current_user,current_setting('server_version_num')::int").fetchone()
+        if identity[:2] != ('dentro_iaia', 'dentro_iaia_app') or not 160000 <= identity[2] < 170000:
+            raise ValueError('Isolated iaia PostgreSQL 16 application role required')
+        for institution, raw, body, body_digest, source_url in records:
+            identity_row = connection.execute('SELECT name FROM public.dentro_iaia_institution WHERE institution_id=%s',
+                                              (institution['institution_id'],)).fetchone()
+            if not identity_row or identity_row[0] != institution['name']:
+                raise ValueError('Reviewed issuer institution seed is missing or changed')
+            source_digest = digest(raw)
+            stored = connection.execute('''INSERT INTO public.dentro_iaia_institution_document(document_digest,raw_body)
+                VALUES (%s,%s) ON CONFLICT (document_digest) DO NOTHING RETURNING raw_body''',
+                (source_digest, raw)).fetchone()
+            if stored is None:
+                stored = connection.execute('SELECT raw_body FROM public.dentro_iaia_institution_document WHERE document_digest=%s',
+                                            (source_digest,)).fetchone()
+            if not stored or bytes(stored[0]) != raw:
+                raise ValueError('Stored official DOM act bytes fail digest address verification')
+            observation = {'policy_digest':policy_digest,'institution_id':institution['institution_id'],
+                           'act':body['id'],'source_digest':source_digest}
+            observation_id = digest(canonical(observation))
+            connection.execute('''INSERT INTO public.dentro_iaia_municipal_act_reader
+                (observation_id,institution_id,publisher_key,publisher_name,act_identifier,issuing_authority,
+                 act_date,publication_date,edition_id,reader_medium,source_url,source_digest,publisher_body_digest,
+                 authority_basis,directory_anchor_status,reviewed_policy_digest,observed_from,observed_until)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'official_act_record',%s,%s,%s,%s,%s,%s,%s,%s)
+                ON CONFLICT DO NOTHING''',
+                (observation_id,institution['institution_id'],policy['publisher']['publisher_key'],
+                 policy['publisher']['publisher_name'],body['titulo_ato'],body['orgao']['nome_orgao'],
+                 institution['act_date'],institution['publication_date'],institution['edition_id'],source_url,
+                 source_digest,body_digest,Jsonb({'authority_sources':policy['publisher']['authority_sources'],
+                     'basis':policy['publisher']['authority_basis'],'act_scope':institution['act_scope']}),
+                 institution['directory_anchor_status'],policy_digest,institution['publication_date'],institution['publication_date']))
+            stored_ids.append(observation_id)
+    return {'observations':stored_ids,'reader_medium':'official_act_record','page_reader_qualified':False}
+
+
+def municipal_record_report(connection, policy):
+    """Report retained DOM record proofs and current source-policy status."""
+    if connection.info.transaction_status == TransactionStatus.IDLE:
+        with connection.transaction():
+            connection.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+            return _municipal_record_report(connection, policy)
+    return _municipal_record_report(connection, policy)
+
+
+def _municipal_record_report(connection, policy):
+    expected = digest(canonical(policy))
+    rows = connection.execute('''SELECT observation_id,institution_id,publisher_key,publisher_name,act_identifier,
+            issuing_authority,act_date,publication_date,edition_id,reader_medium,source_digest,publisher_body_digest,
+            directory_anchor_status,reviewed_policy_digest,checked_at
+            FROM public.dentro_iaia_municipal_act_reader ORDER BY publication_date,institution_id''').fetchall()
+    result = [dict(zip(('observation_id','institution_id','publisher_key','publisher_name','act_identifier',
+            'issuing_authority','act_date','publication_date','edition_id','reader_medium','source_digest',
+            'publisher_body_digest','directory_anchor_status','reviewed_policy_digest','checked_at'),row)) for row in rows]
+    for row in result:
+        row['policy_state'] = 'current' if row['reviewed_policy_digest'].strip() == expected else 'historical_policy'
+    return {'state':'qualified' if result and all(r['policy_state']=='current' for r in result) else 'pending_recheck',
+            'reader_medium':'official_act_record','page_reader_qualified':False,'observations':result}
+
+
 def _qualification_report(connection, policy):
     fields = ('relationship_id','publisher_key','publisher_name','act_scope','effective_from','effective_until',
               'directory_revision','reviewed_policy_digest','qualification_id','issuing_authority','act_identifier',
@@ -238,13 +353,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--policy', type=Path, required=True)
     parser.add_argument('--pdf', type=Path)
+    parser.add_argument('--municipal-records', action='store_true')
     parser.add_argument('--report', action='store_true')
     args = parser.parse_args()
     try:
         policy = json.loads(args.policy.read_text())
         with connect() as connection:
             if args.report:
-                result = qualification_report(connection,policy)
+                result = municipal_record_report(connection,policy) if args.municipal_records else qualification_report(connection,policy)
+            elif args.municipal_records:
+                policy, records = load_municipal_artifacts(args.policy)
+                result = qualify_municipal_records(connection, policy, records)
             else:
                 if args.pdf is None:
                     parser.error('--pdf is required unless --report is selected')
