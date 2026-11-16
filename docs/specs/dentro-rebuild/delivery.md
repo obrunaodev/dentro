@@ -14,6 +14,8 @@
 
 **C3.1 implementation:** [Complete-page cursor verification](../../verification/dentro-rebuild/c31-complete-page-cursor.md) records atomic page, item and cursor persistence on isolated PostgreSQL. Seven regression tests and the interrupted CLI replay passed, including lost acknowledgment, late SQL failure and competing workers. The supported DOM date response is tested from retained official bytes. Live discovery coverage and independent acceptance remain pending. C3.2 overlapping-date discovery and C3.3 moved routes remain open.
 
+**C3.2 implementation:** [Overlapping-date verification](../../verification/dentro-rebuild/c32-overlapping-dates.md) covers bounded daily windows and durable edition-version deduplication. Ten tests on isolated PostgreSQL verify a late extra edition, interrupted overlap, unchanged checks and source isolation. Live polling and extraction scheduling remain unimplemented. C3.3 route recovery remains open.
+
 ## Decision and delivery roles
 
 | Role | Mandate |

@@ -58,24 +58,29 @@ def commit_page(connection, scan_id, page, raw):
     boundary(connection)
     with connection.transaction():
         connection.execute("SET LOCAL lock_timeout = '3s'")
-        cursor = connection.execute('''SELECT next_page,terminal FROM public.dentro_iaia_listing_scan
+        cursor = connection.execute('''SELECT next_page,terminal,source_key,listing_key FROM public.dentro_iaia_listing_scan
             WHERE scan_id=%s FOR UPDATE''', (scan_id,)).fetchone()
         previous = connection.execute('''SELECT body_digest,items_digest,terminal FROM public.dentro_iaia_listing_page
             WHERE scan_id=%s AND page_number=%s''', (scan_id, page)).fetchone()
         if previous:
             if previous != (body_hash, items_hash, terminal):
                 raise StalePage('Committed page differs; restart with a new input revision')
-            return {'page': page, 'items': len(items), 'replayed': True, 'terminal': terminal}
-        if cursor != (page, False):
+            return {'page': page, 'items': len(items), 'replayed': True, 'terminal': terminal, 'new_versions': 0}
+        if cursor[:2] != (page, False):
             raise StalePage('Cursor advanced or page is out of sequence')
         connection.execute('''INSERT INTO public.dentro_iaia_listing_page
             (scan_id,page_number,source_url,body_digest,raw_body,items_digest,item_count,terminal)
             VALUES (%s,%s,%s,%s,%s,%s,%s,%s)''',
             (scan_id, page, inputs['pages'][page], body_hash, raw, items_hash, len(items), terminal))
+        new_versions = 0
         for ordinal, (identity, item) in enumerate(items):
             connection.execute('''INSERT INTO public.dentro_iaia_listing_item
                 (scan_id,page_number,ordinal,native_id,item) VALUES (%s,%s,%s,%s,%s)''',
                 (scan_id, page, ordinal, identity, Jsonb(item)))
+            new_versions += connection.execute('''INSERT INTO public.dentro_iaia_listing_edition_version
+                (source_key,listing_key,native_id,item_digest,item,first_scan_id,first_page,first_ordinal)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING''',
+                (cursor[2], cursor[3], identity, digest(canonical(item)), Jsonb(item), scan_id, page, ordinal)).rowcount
         connection.execute('''UPDATE public.dentro_iaia_listing_scan SET next_page=%s,terminal=%s
             WHERE scan_id=%s''', (page + 1, terminal, scan_id))
-    return {'page': page, 'items': len(items), 'replayed': False, 'terminal': terminal}
+    return {'page': page, 'items': len(items), 'replayed': False, 'terminal': terminal, 'new_versions': new_versions}

@@ -1,5 +1,5 @@
 """Bounded listing adapters parse complete source bodies before checkpointing."""
-from datetime import date
+from datetime import date, timedelta
 import base64
 from rebuild.institutions.source import canonical, decode, digest, fetch, source_url
 
@@ -8,10 +8,12 @@ DOM = 'https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data='
 
 def validate_inputs(inputs):
     """Validate immutable scan inputs, including an explicit adapter revision."""
-    if not isinstance(inputs, dict) or set(inputs) != {'adapter', 'revision', 'pages'}:
+    if not isinstance(inputs, dict) or set(inputs) not in ({'adapter', 'revision', 'pages'}, {'adapter', 'revision', 'pages', 'observation'}):
         raise ValueError('Exact listing input fields required')
     if inputs['adapter'] not in ('fixture-v1', 'dom-date-v1') or type(inputs['revision']) is not int or inputs['revision'] < 1:
         raise ValueError('Unsupported listing adapter revision')
+    if 'observation' in inputs:
+        validate_observation(inputs)
     pages = inputs['pages']
     if not isinstance(pages, list) or not 1 <= len(pages) <= 366:
         raise ValueError('Bounded explicit page sequence required')
@@ -22,6 +24,32 @@ def validate_inputs(inputs):
                 raise ValueError('Unreviewed DOM listing route')
     if len(set(pages)) != len(pages):
         raise ValueError('Repeated input page')
+
+
+def validate_observation(inputs):
+    """Reject inconsistent or unbounded retained observation configurations."""
+    value = inputs['observation']
+    fields = {'key', 'day', 'earliest', 'latest', 'lookback_days', 'url_template'}
+    if not isinstance(value, dict) or set(value) != fields:
+        raise ValueError('Exact observation fields required')
+    if not isinstance(value['key'], str) or not 1 <= len(value['key']) <= 120:
+        raise ValueError('Bounded observation identity required')
+    days = value['lookback_days']
+    if type(days) is not int or not 1 <= days <= 366:
+        raise ValueError('Invalid observation lookback')
+    if any(type(value[key]) is not str for key in ('day', 'earliest', 'latest')):
+        raise ValueError('ISO calendar dates required')
+    observed, lower, upper = [date.fromisoformat(value[key]) for key in ('day', 'earliest', 'latest')]
+    if [item.isoformat() for item in (observed, lower, upper)] != [value[key] for key in ('day', 'earliest', 'latest')]:
+        raise ValueError('Canonical ISO calendar dates required')
+    start = max(lower, observed - timedelta(days=days - 1))
+    template = value['url_template']
+    if not lower <= start <= upper <= observed or not isinstance(template, str) or template.count('{date}') != 1:
+        raise ValueError('Invalid bounded observation window')
+    expected = [template.replace('{date}', (start + timedelta(days=index)).isoformat())
+                for index in range((upper-start).days+1)]
+    if inputs['pages'] != expected:
+        raise ValueError('Observation pages differ from declared date window')
 
 
 def parse(raw, inputs, page):
