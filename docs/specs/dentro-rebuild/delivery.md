@@ -12,6 +12,8 @@
 
 **C2.2 implementation:** [Shared Belo Horizonte DOM publisher evidence](../../verification/dentro-rebuild/c22-shared-municipal-publisher.md) retains official act records for SMFA and CMBH and verifies one shared publisher across two issuer powers. The official act-record reader is verified for those two dates only; exact issue/page reader qualification and C1 directory-anchor database import remain open. No continuous publication range or exhaustive municipal coverage is claimed.
 
+**C3.1 implementation:** [Complete-page cursor verification](../../verification/dentro-rebuild/c31-complete-page-cursor.md) records atomic page, item and cursor persistence on isolated PostgreSQL. Seven regression tests and the interrupted CLI replay passed, including lost acknowledgment, late SQL failure and competing workers. The supported DOM date response is tested from retained official bytes. Live discovery coverage and independent acceptance remain pending. C3.2 overlapping-date discovery and C3.3 moved routes remain open.
+
 ## Decision and delivery roles
 
 | Role | Mandate |
