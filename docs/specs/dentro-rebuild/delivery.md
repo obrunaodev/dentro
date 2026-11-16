@@ -1,0 +1,95 @@
+# Within-phase ownership and release ledger
+
+**Current status:** planning for user review. All implementation cards are **unstarted**. Approval of the plan opens A1 only. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
+
+## Decision and delivery roles
+
+| Role | Mandate |
+|---|---|
+| Bruno | Approves the build baseline and material product changes. Explicit approval required **before each Astra High invocation**, new package under the project dependency rule, live cutover or destructive data retirement. An earlier approval for a different task does not carry forward. |
+| Astra High, lead engineer | Use for a named high-impact unresolved design decision after describing the question, evidence and expected deliverable. Existing architecture review can proceed with Astra Low. |
+| Astra Low, architect | Can be invoked by Sol High without separate approval for a bounded challenge. Read interfaces and attempt to break an invariant. Return a counterexample, a recommended decision and a test. |
+| Sol 6.1 High, delivery manager | Own this ledger, contract versions, sequencing, engineering handoffs and independent evidence review. Mark a card and phase accepted only after independently examining the result. Track corrections until verified. Escalate a material change to the agreed contract. |
+| Sol 6.1 Low, developer | Own one end-to-end card in an isolated branch/worktree through tests and corrections. Same developer keeps adjacent cards involving the same state, schema or failure. Two concurrent developers maximum in the pilot. Sol Low is the minimum model. |
+| QA and defensive security | Assign to an independent Sol reviewer at sensitive boundaries. Sol High owns final approval. Test with a second user, expired credentials, hostile documents and lost connections through normal entry points. Implementation author cannot sign their own gate. |
+
+## How to dispatch a card
+
+1. Sol reads the preceding receipt and assigns a matching ready card. Name its developer, acceptance examples, allowed modules/schema, interface revision, test environment, time budget, exclusions and rollback boundary. Open issues have one owner.
+2. Developer uses focused inputs and an isolated PG/fixture. Freeze interface and fixture before parallel work. Use 30–45 minutes maximum per work block, including verification. Check any process with no visible progress at 10 minutes. One diagnosed retry is reasonable; repeat of the same failure requires an evidence handoff to Sol before another attempt.
+3. Developer commits one logical change with Conventional Commits; submits the diff, revision and reproducible evidence. Evidence includes actual command/output or browser steps, fixture IDs, data invariants, elapsed time, environment, failures/skips and residual uncertainty. No sensitive content in receipts. Keep token use and rework visible when model usage is available.
+4. Sol compares the diff to the card, reruns the critical case independently and evaluates the real caller or visible outcome. Mark **verified in isolation**, **returned for correction**, or **blocked**. A blocker must name the failed assertion, evidence, next experiment and owner. A timeout preserves completed work; completion requires the original acceptance conditions.
+5. To close a phase, Sol runs the integrated gate below, appends the receipt and identifies the next ready card. Maintain distinct **implemented**, **verified in isolation**, **verified on production copy**, **deployed** and **observed live** fields when applicable. A test stub, mock-only run, documentation review or source HTTP 200 cannot stand in for a release result.
+
+## Phase gates and current dispatch ledger
+
+The default sequence is A → B → C → D → E → F → G → H → I. Only the scheduling exceptions below permit earlier isolated work. All predecessor gates must pass before the successor phase can be accepted. The task list is the source of card scope; this table is the manager’s release checklist.
+
+| Phase and cards | Sol High must independently demonstrate | Current verdict |
+|---|---|---|
+| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | Unstarted |
+| B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | Unstarted |
+| C · C1–C4 · coverage | Directory-only discovery proves institution/Diário/banca scope and reader period. Distinguish a truly empty listing from a broken, partial or irrelevant one. | Unstarted |
+| D · D1–D4 · extraction | Replay a mixed PDF plus image and interrupted worker. Correct table row and rejected model candidate; only unresolved units escalate. No duplicate current facts. | Unstarted |
+| E · E1–E3 · catalog decisions | Integrate identity, careers, scope and lifecycle against A1. Exercise new annex, scoped homologação, suspected amended fact, reopening and late revision. | Unstarted |
+| F · F1–F5 · private use and web | Use two browsers. Check registration state, outcomes of four concurrent slot requests for one user, privacy, on-demand retrieval and cleanup while disconnected. | Unstarted |
+| G · G1–G2 · specialist consultation | Run citation/groundedness cases through browser and tools, including attempted cross-account retrieval and source withdrawal. Preserve verifiable remaining fields. | Unstarted |
+| H · H1–H3 · release qualification | Run isolated full workflow, hostile cases, VPS load and loss/recovery. Review live-source comparison separately from synthetic failure injection. No cutover with an owner mismatch, incorrect closed status, unexplained miss in a qualified sample or unproved restore. | Unstarted |
+| I · I1–I2 · deployment | Approved window, private migration and final delta, one cohort, reachable app, rollback readiness and two recorded daily checks. Release sign-off lists actual verified geography and gaps. | Unstarted |
+| J · J1–J5 · subsequent releases | Close each extension independently using history, private performance, consent or onboarding examples from its card. Schedule after pilot review. | Deferred |
+
+**Ownership and parallelism.** Keep one owner for C1–C4 registry/reader semantics, one for D1–D4 extraction semantics, and continuity for E1–E3 and F3 retention. A second developer can build F1 in a separate app schema after A and B, while registry/extraction work continues. F2 may prepare UI using the approved E3 contract and frozen HTTP fixtures while E3 is being implemented; acceptance needs the real backend. B3 storage qualification may run alongside B2 once B1 passes. Separate schemas, worktrees, sample copies and storage prefixes. Concurrent changes to the same migration sequence, publication protocol or retention fence need one owner. Sol integrates and runs both together. QA may inspect fixtures independently but cannot approve an integration that has not run.
+
+**Engineering standard.** Keep public functions documented and comments focused on non-obvious invariants. Keep functions cohesive, with ~40 lines prompting review. Avoid layers that merely pass fields through. Regression tests accompany logic changes. Proposed lint/type tools require approval if new dependencies. Freeze API/event versions with schema compatibility tests; CI should run real PostgreSQL, SDK/storage integration, type/lint checks and browser acceptance for changed surfaces. No live services used for development verification.
+
+## Receipt format
+
+For each card append one small row to the working ledger, linking larger sanitized logs if needed:
+
+`Card | owner | commit/build | fixture/host | expected result | actual command/result | independent Sol rerun | verdict | residual issue/owner`
+
+Phase receipts include predecessor sign-offs, actual browser/API/DB results as applicable, resource measurements, release/environment identity and decision (continue, correct, hold, rollback). Each handoff states the exact next card or blocker so a new context can resume without repeating completed tests. The manager role is executed in an active work session; this document does not create a background automation.
+
+## Dispatchable children
+
+Every slash-separated item below is an individual card. Its ID is the parent plus its ordinal (e.g. D3.2). The output after the arrow is its acceptance target. By default child 1 requires the parent prerequisites, child n requires the previous child; the scheduling exceptions above apply only with frozen contracts. Parent acceptance also requires the full outcome in the project plan. Each child gets its own ≤45-minute active budget, developer, allowed paths, environment and independent receipt. Split an oversized child into numbered grandchildren **before** authorizing edits. Sol can budget a smaller fixture or retain a checkpoint; it cannot silently narrow a parent gate.
+
+| Parent | Ordered children (action → observable result) |
+|---|---|
+| A1 | Freeze source roots and bounded dates → versioned fixture manifest / label one geography per child (A1.2a federal, .2b MG, .2c BH) → hidden answers with evidence / freeze negative, unresolved and historical cases → deterministic scoring outside discovery. |
+| A2 | Assign data owners → account and public data inventory / version transfer contracts → replay and deletion traces / reconcile cutoff and preservation rules → approved boundary examples. |
+| B1 | Boot private PG namespaces → distinct credentials / create minimal app/web shell → browser health and config isolation / rehearse migrations → twice-run counts and invalid DSN rejection. |
+| B2 | Deliver one synthetic revision → one visible item / resend after lost acknowledgment → one item / replay stale update after withdrawal → zero active items. |
+| B3 | Pin storage build → two authorized fixture uploads / break stream → no ready partial file / restore on clean target → both hashes and scope verified. |
+| C1 | Sync geography twice → stable IDs and DF / import institutional seeds → traceable issuer records / reconcile directories → missing institution types visible. |
+| C2 | Verify tribunal from directory → act and publication proof / qualify shared municipal publisher → separate issuer coverage and checked period. |
+| C3 | Persist complete-page cursor → interrupted run resumes / test overlapping date range → backdated extra edition appears / verify moved route → historical alias retained. |
+| C4 | Qualify one event route including external banca → provenance chain / qualify JS-only path → one verified attachment / produce nationwide inventory and pilot qualification report → expected, observed and unresolved denominators explicit. |
+| D1 | Hash and store official bytes → mirror paths coalesce / observe changed URL content → two versions and intact origins. |
+| D2 | Claim and checkpoint one native page → committed span / expire lease and resume → stale result rejected / assemble pages → persisted order despite reversed completion. |
+| D3 | Recover a digital table → correct salary row / recover a scan → verified text / join split header → scoped cross-page proof / replay mixed edition → no additional accepted rows. |
+| D4 | Detect unresolved relevant crop → bounded deterministic exhaustion / exercise Qwen fallback → candidate or explicit wait / review a disputed field → cited human decision / ingest independent correction → one review case resolves. |
+| E1 | Identify two acts in shared file → correct edition links / match mirrored edital → stable ID / reverse ambiguous merge/split → private anchor preserved. |
+| E2 | Evaluate lifecycle fixtures → registration, scoped closure and reopening / evaluate overlapping career/workplace matrix → eight group outcomes, negatives and unknowns / resolve late specialty annex → only affected offerings reclassified. |
+| E3 | Publish one current fact → catalog revision / withdraw suspected stale fact → old value unavailable / recover missing revision → reconciled projection. |
+| F1 | Create private sessions → login/logout/expiry denial / persist preferences → second account isolation and input caps / enforce environment guard → public build rejects development login. |
+| F2 | Implement catalog/filters → distinct paged results per account / detail and timeline → ordering and source links / manual refresh → coalesced pending status / inspect mobile and keyboard interaction → stable page focus and no reload loop. |
+| F3 | Enforce slots → fourth concurrent activation denied / close registrations → still listed, new enrollment denied, earlier workspace retained / deliver final scoped homologação out of order → retention fence holds / perform history fetch → available/missing components reported. |
+| F4 | Issue owner transfer capability → bounded permitted upload / reject interrupted or forged completion → pending/failed state / index and delete owner fixture → other owner and public copy preserved. |
+| F5 | Revoke user and retention grants → sessions and cached tokens denied / interrupt erasure on iaia → idempotent completion after reconnect / restore isolated backup → erasure marker prevents resurrection. |
+| G1 | Retrieve public facts by scope → cited verified passages / retrieve private passages → second user denied / expose scoped MCP tools → hostile document cannot expand access. |
+| G2 | Stream a short grounded answer → real browser citation / switch role/contest → correct workspace context / replay withdrawn evidence or timeout → no fabricated current answer, healthy catalog. |
+| H1 | Run blind acquisition per pilot scope (H1.1a federal, .1b MG, .1c BH) → independently scored misses/extras / replay amended and unchanged rounds → no incorrect active facts or duplicated heavy work. |
+| H2 | Measure 1 GiB baseline and loaded paging → recorded budgets / saturate and partition → bounded queues and working reads / rotate and revoke service credentials → unauthorized stale token rejected / exercise security and operator cases → recorded outcomes and redacted logs. |
+| H3 | Time a representative private export → measured resource envelope / restore consistent copy → owner, digest and reference reconciliation / roll back after new private write → new data preserved. |
+| I1 | Verify release window and restore points → explicit release decision / drain, reconcile and switch → one writer / run user smoke tests → accept or recover under the rehearsed bound. |
+| I2 | Observe daily run 1 → receipt / observe daily run 2 → receipt / decide expansion → coverage and budget verdict. |
+| J1–J5 | Dispatch each later release only after its prerequisites and a signed slice breakdown. First children: J1.1 pair one exam and answer key; J2.1 qualify one comparable exam; J3.1 import a question-only private fixture; J4.1 compute and verify one subject score; J5.1 preview one geography/interest suggestion. Subsequent children must close each parent’s published acceptance. |
+
+**Elapsed-time exceptions.** Long observations and copies have measured size, time budget, durable checkpoints and an owner. I1 cannot start unless its reserved live window fits switch and recovery. If needed request a larger window based on rehearsal. I2 takes at least two independent daily executions. Record each observation session separately; the 45-minute limit covers active work. Keep the live gate pending until both cycles occur.
+
+## Planning review receipt · 2026-11-16
+
+Astra Low challenged selection/cleanup ordering, access during a partition, upload capabilities, out-of-order catalog withdrawals, shared-gazette cursors and host budgets. These cases are captured in the architecture and corresponding acceptance cards. No Astra High invocation was needed.
+
+Sol 6.1 High independently reviewed all three documents. The first review returned the packet for corrections to the registration/homologação distinction, work sizing, missing admission fixtures, account deletion, credentials and national coverage reporting. After the corrections, the manager re-read the packet and issued the planning verdict **ready for Bruno’s planning review**. All implementation gates remain open. On Bruno’s approval, the first assignment is A1.1 (freeze source roots and dates); Sol must verify the resulting receipt before accepting it.
