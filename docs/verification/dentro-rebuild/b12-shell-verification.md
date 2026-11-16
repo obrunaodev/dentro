@@ -29,11 +29,13 @@ Follow the [README](../../../rebuild/app/README.md) for the offline build and la
 VPS_APP_PASSWORD_FILE=/tmp/dentro-b11-review20261116-2/vps/app_password python3 -B -m unittest discover -s rebuild/app -p 'test_*.py' -v
 ```
 
-The reviewed 16-file source manifest has SHA-256 `ccf933dd999afbed6ba2883b5bfc1e42cb651b8ad984c94368e2cde9aecff6fb`. To reproduce it, sort the tracked `rebuild/app` file paths lexicographically, construct one UTF-8 line per file as `<file SHA-256>  <repository-relative path>\n`, then hash the concatenated lines. Generated assets and the local node_modules link are excluded from git and container build contexts where applicable.
+The reviewed 16-file source manifest has SHA-256 `a7f3e03ee052c780468fcaaf906abe55595545dfa07e1ff5657acd0f0e457198`. To reproduce it, sort the tracked `rebuild/app` file paths lexicographically, construct one UTF-8 line per file as `<file SHA-256>  <repository-relative path>\n`, then hash the concatenated lines. Generated assets and the local node_modules link are excluded from git and container build contexts where applicable.
 
 | Built image | Image ID |
 |---|---|
 | API | `sha256:088ccd1c558b4c72e255a3e8b548255f71a4561ab9207cabc29ec827821dd9d8` |
-| Web | `sha256:1c5b15baf652126cde8bb4926ebec62278bbb3b52f54be3806ac1317084f204f` |
+| Web | `sha256:dfd23bdc45b870e6f45bdf3701d117a04f6d8d6f1296c95622c9e1a617471a8f` |
 
 Sol High accepted B1.2 within the 45-minute cap after correcting startup availability checks, the DSN allowlist and the checked offline build path. B1.3 application migrations, B2 catalog delivery, account controls and later private/research workflows remain open. This receipt covers local development and isolated integration only.
+
+Final source review expanded compressed CSS, HTML, JSON and JSX into readable source, and placed Inter/Geist at the start of the font stack without a font download. Sol High verified semantic equivalence apart from that font preference, byte equality between served assets and the rebuilt dist, and unchanged baseline services. Final independent regression output was `Ran 6 tests in 4.908s`, followed by `OK`. The source manifest and web image above identify this final revision.
