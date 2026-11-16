@@ -3,7 +3,8 @@
 This local candidate implements only S3 fixture upload/read and machine credential
 scope qualification. It has no browser interface, user login, upload capability
 gateway, immutable object policy, deletion lifecycle, or production deployment.
-B3.2 interruption and B3.3 independent restore remain untested here.
+B3.2 single-request interruption is qualified below; B3.3 independent restore
+remains untested here.
 
 ## Exact build
 
@@ -107,6 +108,57 @@ object fact. Owner B's root listing must contain exactly its own bucket.
 The final owner-A read confirms denied writes did not change the bytes.
 
 This proves two namespace paths and tested access separation. It does not prove
-private deduplication, independent erasure, interruption recovery, backups,
+private deduplication, independent erasure, process/host interruption recovery, backups,
 encryption at rest, HTTPS, account-level authorization or application CUDA.
 Bodies and metadata remain on this local host; they are not an independent backup.
+
+## B3.2 interrupted single-request PUT qualification
+
+Run the bounded drill against the retained profile without restarting services:
+
+```sh
+docker compose --env-file /Users/bruno/.config/dentro-b31-storage-20261116/runtime.env \
+  -f rebuild/storage/compose.yaml run -T --rm --no-deps --entrypoint python client /work/interrupt.py
+python3 -B -m unittest discover -s rebuild/storage -p 'test_*.py' -v
+```
+
+The drill uses only owner A's existing Read/Write/List permission and creates two
+new keys under `b32/<random run UUID>/sha256/<expected full digest>/`. It never
+rewrites the B3.1 keys or deletes objects. Each successful run retains two 4096-byte
+complete synthetic objects for later inventory and restore qualification. Repeated
+runs create additional pairs; B3.3 must enumerate them rather than assume only the
+two original B3.1 objects exist.
+
+A valid signed PUT declares the complete 4096-byte Content-Length and SHA-256,
+then sends only 1024 bytes. Separate authenticated GET, HEAD and exact-prefix LIST
+requests check visibility before the stream, while its socket remains open, and
+three times after a write-side socket shutdown. The server's rejection response
+is read, bounded and recorded; the observed pinned build returned
+`499 ClientDisconnected`. The new key must remain GET/HEAD 404 with a NoSuchKey GET
+error and no listing entry. A separate B3.2-owned key initially contains 46 complete
+bytes; its bytes and size must remain unchanged throughout an interrupted
+replacement. Each interrupted key then receives the identical full declared body,
+using a signed Content-Length, and must return PUT/GET/HEAD 200, appear in LIST with
+size 4096, and match exact downloaded bytes and SHA-256.
+
+A full-length wrong-secret PUT returns `403 SignatureDoesNotMatch` without creating
+the new key; this is a separate authorization control, never accepted as proof of
+interruption handling. Anonymous, owner-B and wrong-secret reads of the completed
+new object must also return 403. A full-length body changed after signing must
+return `400 XAmzContentSHA256Mismatch` and leave the previous complete object intact.
+The two original B3.1 objects are checked read-only before and after all mutations.
+
+Here **ready** means actual complete-object accessibility through the authorized
+S3 GET/HEAD/LIST namespace. No application database state, upload gateway, browser
+interface, finalization capability or application `ready` flag exists in this
+candidate. The JSON is evidence from real requests, not a publication control.
+The tests exercise a real local HTTP server at the I/O boundary; the pinned
+SeaweedFS drill remains the primary acceptance gate.
+
+The strongest alternative was an application staging-and-promote layer. It is
+unnecessary for this measured single-request PUT case: incomplete streams remain
+invisible and previous objects survive. Application validation, quarantine,
+immutable writes and owner-aware finalization remain later gates. This small
+fixture does not qualify large uploads, multipart completion, process/host failure,
+long-term orphan reclamation, or independent restore. No storage configuration,
+runtime image, existing container state or shared GPU service is changed.
