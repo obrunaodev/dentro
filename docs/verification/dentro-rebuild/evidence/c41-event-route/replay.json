@@ -1,0 +1,238 @@
+{
+  "check_id": "80b0f0dfba2ed586e86d56684660b2be6e6a4fef88dcfc5fcafb0c002676cabd",
+  "state": "qualified",
+  "gaps": [],
+  "observations": {
+    "diary": {
+      "content_type": "application/pdf",
+      "hops": [
+        {
+          "status": 200,
+          "url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=31%2F07%2F2025&jornal=530&pagina=212"
+        }
+      ],
+      "requested_url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=31%2F07%2F2025&jornal=530&pagina=212",
+      "retrieved_at": "2026-11-16T23:08:31.047652+00:00",
+      "sha256": "120aba06f79735b4faf114d0122041aeb86f8ead7755a064d53b65e943a7f0f3",
+      "url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=31%2F07%2F2025&jornal=530&pagina=212"
+    },
+    "institution-index": {
+      "content_type": "text/html",
+      "hops": [
+        {
+          "status": 200,
+          "url": "https://portal.trf6.jus.br/concursos-2/concursos-servidores/editaisedocumentos/"
+        }
+      ],
+      "requested_url": "https://portal.trf6.jus.br/concursos-2/concursos-servidores/editaisedocumentos/",
+      "retrieved_at": "2026-11-16T23:08:31.633988+00:00",
+      "sha256": "576281a247eb4cca67e3bbc0bca87a1d4483a698d613387dc053bc06bf1feea7",
+      "url": "https://portal.trf6.jus.br/concursos-2/concursos-servidores/editaisedocumentos/"
+    },
+    "institution-opening": {
+      "content_type": "application/pdf",
+      "hops": [
+        {
+          "status": 200,
+          "url": "https://portal.trf6.jus.br/wp-content/uploads/2024/10/EDITAL-No-1-TRF-DA-6a-REGIAO-DE-10-DE-OUTUBRO-DE-2024-EDITAL-No-1-TRF-DA-6a-REGIAO-DE-10-DE-OUTUBRO-DE-2024-DOU-Imprensa-Nacional.pdf"
+        }
+      ],
+      "requested_url": "https://portal.trf6.jus.br/wp-content/uploads/2024/10/EDITAL-No-1-TRF-DA-6a-REGIAO-DE-10-DE-OUTUBRO-DE-2024-EDITAL-No-1-TRF-DA-6a-REGIAO-DE-10-DE-OUTUBRO-DE-2024-DOU-Imprensa-Nacional.pdf",
+      "retrieved_at": "2026-11-16T23:08:41.338970+00:00",
+      "sha256": "51576e35efc683e0f9f39181071e99585af4af6427fc93455ad0cecddc821c91",
+      "url": "https://portal.trf6.jus.br/wp-content/uploads/2024/10/EDITAL-No-1-TRF-DA-6a-REGIAO-DE-10-DE-OUTUBRO-DE-2024-EDITAL-No-1-TRF-DA-6a-REGIAO-DE-10-DE-OUTUBRO-DE-2024-DOU-Imprensa-Nacional.pdf"
+    },
+    "banca-event": {
+      "content_type": "text/html",
+      "hops": [
+        {
+          "status": 200,
+          "url": "https://www.cebraspe.org.br/concursos/trf6_24"
+        }
+      ],
+      "requested_url": "https://www.cebraspe.org.br/concursos/trf6_24",
+      "retrieved_at": "2026-11-16T23:08:41.535487+00:00",
+      "sha256": "13dc0655aa317fcf145352cdb03b82bffecdf7d81a9538ebb54b33c023f87d6c",
+      "url": "https://www.cebraspe.org.br/concursos/trf6_24"
+    },
+    "banca-script": {
+      "content_type": "application/javascript",
+      "hops": [
+        {
+          "status": 200,
+          "url": "https://www.cebraspe.org.br/concursos/static/js/main.ec8dbc70.chunk.js"
+        }
+      ],
+      "requested_url": "https://www.cebraspe.org.br/concursos/static/js/main.ec8dbc70.chunk.js",
+      "retrieved_at": "2026-11-16T23:08:42.647854+00:00",
+      "sha256": "61ddb55e7dec0937c5532de80007d6f187a5b47bb1a2f4dad89ee0d4709b7fa6",
+      "url": "https://www.cebraspe.org.br/concursos/static/js/main.ec8dbc70.chunk.js"
+    },
+    "banca-api": {
+      "content_type": "application/json",
+      "hops": [
+        {
+          "status": 200,
+          "url": "https://apis.cebraspe.org.br/cebraspe/eventos/trf6_24"
+        }
+      ],
+      "requested_url": "https://apis.cebraspe.org.br/cebraspe/eventos/trf6_24",
+      "retrieved_at": "2026-11-16T23:08:42.998159+00:00",
+      "sha256": "2906f310b59713e6810868b9b1eb32f098e60b431663629f0a582a51db6e62cf",
+      "url": "https://apis.cebraspe.org.br/cebraspe/eventos/trf6_24"
+    },
+    "banca-opening": {
+      "content_type": "application/pdf",
+      "hops": [
+        {
+          "status": 200,
+          "url": "https://cdn.cebraspe.org.br/concursos/trf6_24/arquivos/ED_1_TRF6_24_ABERTURA.PDF"
+        }
+      ],
+      "requested_url": "https://cdn.cebraspe.org.br/concursos/trf6_24/arquivos/ED_1_TRF6_24_ABERTURA.PDF",
+      "retrieved_at": "2026-11-16T23:08:43.313135+00:00",
+      "sha256": "1cd8d694cd99fcb5099033d4440127dc482c5669927dd2c7e70ea839291fcecc",
+      "url": "https://cdn.cebraspe.org.br/concursos/trf6_24/arquivos/ED_1_TRF6_24_ABERTURA.PDF"
+    },
+    "banca-homolog": {
+      "content_type": "application/pdf",
+      "hops": [
+        {
+          "status": 200,
+          "url": "https://cdn.cebraspe.org.br/concursos/trf6_24/arquivos/Ed_14_TRF6_24__Homologacao.pdf"
+        }
+      ],
+      "requested_url": "https://cdn.cebraspe.org.br/concursos/trf6_24/arquivos/Ed_14_TRF6_24__Homologacao.pdf",
+      "retrieved_at": "2026-11-16T23:08:43.499677+00:00",
+      "sha256": "d41c7e98fa15fb2817fcd7647b283eba13a9b9a14411448b342bd527e18f1a2f",
+      "url": "https://cdn.cebraspe.org.br/concursos/trf6_24/arquivos/Ed_14_TRF6_24__Homologacao.pdf"
+    },
+    "diary-opening": {
+      "requested_url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=11%2F10%2F2024&jornal=530&pagina=149",
+      "url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=11%2F10%2F2024&jornal=530&pagina=149",
+      "hops": [
+        {
+          "url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=11%2F10%2F2024&jornal=530&pagina=149",
+          "status": 200
+        }
+      ],
+      "content_type": "application/pdf",
+      "retrieved_at": "2026-11-16T23:08:53.989165+00:00",
+      "sha256": "22e725a7ef36b45a1bba894caa8bb513f064a984cbd01ec638f025270cec621a"
+    }
+  },
+  "edges": [
+    {
+      "from": "institution-index",
+      "to": "institution-opening",
+      "kind": "reference",
+      "cross_domain": false
+    },
+    {
+      "from": "institution-opening",
+      "to": "banca-event",
+      "kind": "text_url",
+      "cited_url": "http://www.cebraspe.org.br/concursos/trf6_24",
+      "cross_domain": true
+    },
+    {
+      "from": "banca-event",
+      "to": "banca-script",
+      "kind": "reference",
+      "cross_domain": false
+    },
+    {
+      "from": "banca-script",
+      "to": "banca-api",
+      "kind": "recipe",
+      "event_source": "banca-event",
+      "template": "https://apis.cebraspe.org.br/cebraspe/eventos/{event}",
+      "literals": [
+        "eventoURL:\"https://apis.cebraspe.org.br/cebraspe/eventos\"",
+        "url:\"\".concat(b.eventoURL,\"/\").concat(this.props.match.params.identificador)"
+      ],
+      "cross_domain": true
+    },
+    {
+      "from": "banca-api",
+      "to": "banca-opening",
+      "kind": "json_file",
+      "event_field": "eventoURL",
+      "event_value": "TRF6_24",
+      "files_field": "arquivosEdital",
+      "filename_field": "nomeArquivo",
+      "filename": "ED_1_TRF6_24_ABERTURA.PDF",
+      "base_source": "banca-script",
+      "base": "https://cdn.cebraspe.org.br/",
+      "base_literal": "cdnLink:\"https://cdn.cebraspe.org.br/\"",
+      "type_field": "eventoTipo",
+      "path_template": "{type}/{event}/arquivos/{filename}",
+      "guid_field": "isGuid",
+      "literals": [
+        "concat(b.cdnLink).concat(this.props.tipoEvento,\"/\").concat(this.props.identificador,\"/arquivos/\").concat(e.nomeArquivo)"
+      ],
+      "cross_domain": true
+    },
+    {
+      "from": "banca-api",
+      "to": "banca-homolog",
+      "kind": "json_file",
+      "event_field": "eventoURL",
+      "event_value": "TRF6_24",
+      "files_field": "arquivosEdital",
+      "filename_field": "nomeArquivo",
+      "filename": "Ed_14_TRF6_24__Homologacao.pdf",
+      "base_source": "banca-script",
+      "base": "https://cdn.cebraspe.org.br/",
+      "base_literal": "cdnLink:\"https://cdn.cebraspe.org.br/\"",
+      "type_field": "eventoTipo",
+      "path_template": "{type}/{event}/arquivos/{filename}",
+      "guid_field": "isGuid",
+      "literals": [
+        "concat(b.cdnLink).concat(this.props.tipoEvento,\"/\").concat(this.props.identificador,\"/arquivos/\").concat(e.nomeArquivo)"
+      ],
+      "cross_domain": true
+    },
+    {
+      "from": "diary-opening",
+      "to": "institution-opening",
+      "kind": "identity",
+      "rules": [
+        "issuer",
+        "event_scope",
+        "act",
+        "opening_number"
+      ],
+      "cross_domain": true
+    }
+  ],
+  "active_admission": false,
+  "lifecycle": "historical_closed",
+  "reader_limits": {
+    "qualified": [
+      "exact retained native document bodies",
+      "supported public event JSON and explicitly listed attachments"
+    ],
+    "unqualified": [
+      "continuous archive coverage",
+      "all event attachments",
+      "JS browser fallback",
+      "homologation exact act-date equivalence",
+      "active catalog admission"
+    ],
+    "historical_status": "Cebraspe event API reports Encerrado and isInscricaoAberta=false; no current registration claim."
+  },
+  "qualification_kind": "event_specific_route",
+  "act_correspondence": {
+    "opening": {
+      "institution-opening": "10 October 2024, edital 1",
+      "banca-opening": "10 October 2024, edital 1",
+      "diary-opening": "10 October 2024, edital 1; DOU 11 October 2024, Section3 page149"
+    },
+    "homologation": {
+      "diary": "30 July 2025, edital 14; published 31 July 2025",
+      "banca-homolog": "31 July 2025, edital 14"
+    },
+    "date_conflict": "The homologation captions differ by one day; exact act-mirror equivalence is unqualified. Event correspondence uses the same issuer, first-concurso scope, edital number and homologation declaration, plus matching opening edital 1."
+  }
+}

@@ -18,6 +18,9 @@
 
 **C3.3 implementation:** [Verified route recovery](../../verification/dentro-rebuild/c33-route-recovery.md) preserves immutable authority configuration and historical routes, verifies replacement links and reader capability, and fences stale work. Sixteen tests and a normal CLI fixture passed on isolated PostgreSQL. URL moves are simulated. Actual publisher moves and independent release acceptance remain unverified.
 
+**C4.1 implementation:** [Historical event-specific route](../../verification/dentro-rebuild/c41-event-route.md) retains nine exact official sources for TRF6’s first staff concurso, including matching opening edital 1 dated 10 October 2024 from DOU, órgão and Cebraspe. Cross-domain authority, scoped event identity and bounded native/API reading are recorded separately. Homologation edital 14 has a disclosed one-day caption discrepancy between DOU and banca, so exact homologation mirror/date equivalence is withheld. The route is historical consultation only; active admission, continuous coverage, browser fallback and nationwide reporting remain unimplemented.
+
+
 ## Decision and delivery roles
 
 | Role | Mandate |
