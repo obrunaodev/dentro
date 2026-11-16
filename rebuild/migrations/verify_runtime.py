@@ -87,14 +87,15 @@ def main():
         assert all(after.get(name) == rows for name, rows in before.items())
         print('PASS: all existing public fixture and private-reference rows unchanged')
         manifest = {path.name: path.read_text() for path in (migrate.ROOT / namespace).iterdir()}
-        rejected(namespace, {**manifest, '0002_atomic_probe.sql': 'CREATE TABLE public.b13_failed_atomicity (id integer)', '0003_fail.sql': 'SELECT 1 / 0'}, 'failed pending batch rolls back prior DDL and ledger inserts')
+        pending = len(manifest) + 1
+        rejected(namespace, {**manifest, f'{pending:04d}_atomic_probe.sql': 'CREATE TABLE public.b13_failed_atomicity (id integer)', f'{pending + 1:04d}_fail.sql': 'SELECT 1 / 0'}, 'failed pending batch rolls back prior DDL and ledger inserts')
         assert connection.execute("SELECT to_regclass('public.b13_failed_atomicity')").fetchone()[0] is None
         name = next(iter(manifest))
         rejected(namespace, {name: manifest[name] + '\n-- drift\n'}, 'changed applied checksum rejected')
         rejected(namespace, {'0001_renamed.sql': manifest[name]}, 'changed applied filename rejected')
-        rejected(namespace, {**manifest, '0003_gap.sql': 'SELECT 1'}, 'missing pending version rejected')
-        rejected(namespace, {**manifest, '0002_commit.sql': 'COMMIT'}, 'explicit transaction control rejected')
-        rejected(namespace, {**manifest, '0002_escape.sql': 'SELECT 1; COMMIT; CREATE TABLE public.b13_escape (id int)'}, 'multiple-statement transaction escape rejected by PostgreSQL')
+        rejected(namespace, {**manifest, f'{pending + 1:04d}_gap.sql': 'SELECT 1'}, 'missing pending version rejected')
+        rejected(namespace, {**manifest, f'{pending:04d}_commit.sql': 'COMMIT'}, 'explicit transaction control rejected')
+        rejected(namespace, {**manifest, f'{pending:04d}_escape.sql': 'SELECT 1; COMMIT; CREATE TABLE public.b13_escape (id int)'}, 'multiple-statement transaction escape rejected by PostgreSQL')
         assert connection.execute("SELECT to_regclass('public.b13_escape')").fetchone()[0] is None
         assert snapshot(connection) == after
         concurrency(connect, namespace)
