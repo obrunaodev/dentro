@@ -1,6 +1,6 @@
 # Within-phase ownership and release ledger
 
-**Current status:** Bruno approved the rebuild plan on 2026-11-16. A1.1 passed independent verification. Phase A is in progress; answer labelling and all subsequent cards remain unstarted. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
+**Current status:** Bruno approved the rebuild plan on 2026-11-16. A1.1 and the bounded federal A1.2a answer key passed independent verification. MG state and BH municipal labelling remain unstarted; Phase A is in progress. Read this ledger with the [project plan and individual cards](project-plan.md) and [architecture](architecture.md). No application change, deployment, shutdown or migration is authorized by a planning receipt.
 
 ## Decision and delivery roles
 
@@ -27,7 +27,7 @@ The default sequence is A → B → C → D → E → F → G → H → I. Only 
 
 | Phase and cards | Sol High must independently demonstrate | Current verdict |
 |---|---|---|
-| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | A1.1 verified in isolation; A1 and A2 gates open |
+| A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | A1.1 and A1.2a verified in isolation; remaining A1 and A2 gates open |
 | B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | Unstarted |
 | C · C1–C4 · coverage | Directory-only discovery proves institution/Diário/banca scope and reader period. Distinguish a truly empty listing from a broken, partial or irrelevant one. | Unstarted |
 | D · D1–D4 · extraction | Replay a mixed PDF plus image and interrupted worker. Correct table row and rejected model candidate; only unresolved units escalate. No duplicate current facts. | Unstarted |
@@ -105,3 +105,13 @@ Sol 6.1 High independently reviewed all three documents. The first review return
 **Integrity replay.** From the repository root, use `shasum -a 256 docs/specs/dentro-rebuild/fixtures/a1-pilot-roots.json` and `python3 -m json.tool docs/specs/dentro-rebuild/fixtures/a1-pilot-roots.json` to verify the frozen bytes and JSON syntax. Structural/date checks during review returned: `PASS: 14 unique HTTPS roots with evidence; seven-day ISO week and four-year policy independently checked in local time and UTC.` The file checksum identifies the precise revision the reviewer inspected.
 
 **Handoff.** A1.1 accepted within its 45-minute cap. Next ready assignment is A1.2a, independent federal labelling for this exact week. Preserve the frozen seeds even if no positive match can be established. Report inaccessible periods separately and keep expected documents outside the discovery input.
+
+## A1.2a receipt · 2026-11-16 · bounded federal answer key verified in isolation
+
+**Scope and isolation.** The [evaluation-only federal answer key](../../verification/dentro-rebuild/answer-key/a1-federal-20261109-15.json) uses the A1.1 week (9–15 November 2026 inclusive) and its federal workplace rule. Its SHA-256 is `da9e10b36156a93ffc16d98b84d4ed392121f098b6a8972c33694b03cdbe45ea`. The file is outside the discovery fixture and runtime directories. Use it only on the scoring side of the blind pilot. The frozen root manifest remains byte-identical to commit `e97dd8e`.
+
+**Evidence and limits.** Three complete visible contest-document lists plus the dated top block of a fourth listing supplied 35 index rows; the scoring set has ten in-week publications. Three contest identities qualify for the active view, and two publications concern previously homologated DF roles in one historical contest. One of the ten is scored for its publicly listed existence only; the restricted consultation behind it was never used as evidence of its contents. Each label identifies its publication origin and the official passage supporting workplace or lifecycle. The listings were selected through targeted answer-key research. Use them to score known cases; they cannot estimate federal recall. No complete DOU section or extra-edition series was enumerated. All seven dates retain that limitation, including the weekend.
+
+**Independent review.** Sol 6.1 Low authored the key. Sol 6.1 High checked all four dossiers, the role-specific locations, in-window publication dates, historical status, preserved PDF digests and the unmodified seed manifest. The developer corrected the scope of a judicial update and downgraded an inferred schedule amendment to unknown. The final review accepted the bounded child; provisional career labels remain unscored pending A1.3.
+
+**Replay.** From the repository root, validate syntax with `python3 -m json.tool docs/verification/dentro-rebuild/answer-key/a1-federal-20261109-15.json` and use `shasum -a 256` on that file and the A1.1 manifest to identify the reviewed inputs. The local date, reference and integrity checks returned: `PASS: 35 indexed listing rows; 10 unique in-window publication references; frozen discovery manifest unchanged.` This was a read-only public-source research run within the 45-minute limit. No application, database, GPU or deployment was exercised. Next ready assignment: A1.2b, the MG state answer key for the same week.

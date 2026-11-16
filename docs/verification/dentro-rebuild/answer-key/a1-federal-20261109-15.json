@@ -1,0 +1,896 @@
+{
+  "answer_key_version": "0.1.0",
+  "card": "A1.2a",
+  "status": "bounded_partial_answer_key_for_independent_review",
+  "retrieved_at": "2026-11-16T05:04:16.859702+00:00",
+  "discovery_inputs_modified": false,
+  "manifest": {
+    "path": "docs/specs/dentro-rebuild/fixtures/a1-pilot-roots.json",
+    "sha256": "cbae41bc480576bd55cd34b8766596bb7d6bc8557facd3ff31dee2761b86d011"
+  },
+  "publication_window": {
+    "timezone": "America/Sao_Paulo",
+    "start_inclusive": "2026-11-09T00:00:00-03:00",
+    "end_exclusive": "2026-11-16T00:00:00-03:00"
+  },
+  "scope": "Federal statutory or CLT public contests with evidenced MG or DF workplaces. Targeted known issuers are answer-key research only, never discovery seeds.",
+  "authenticity": "All rows below describe live official evidence; no simulated acts or dates.",
+  "counting_rule": "One contest identity per opening/process and one stable publication key per act; bulletin, DOU facsimile, institutional listing and consolidated edital are origins of an act, not extra contests. Distinct isencao outcomes are distinct publications, not final homologacao.",
+  "coverage_claim": "Complete visible document-list enumeration only for the named three full-list contest slices and one CPNU top-window slice below, as retrieved; not complete federal issuer, DOU edition, MG or DF coverage. ICB is separately labelled institutional evidence. Remote bytes remain mutable; downloaded digest alone is not an archived snapshot.",
+  "bounded_listings": [
+    {
+      "id": "ufu-123-documents",
+      "url": "https://www.portalselecao.ufu.br/servicos/Edital/cronograma/1828",
+      "selection": "Named bounded contest slice selected before enumerating that page, after search supplied the lead; not randomly sampled or representative.",
+      "scope": "Only Arquivos do processo, ICENP 123/2026; 13 displayed dated entries",
+      "window_dates_checked": [
+        "2026-11-09",
+        "2026-11-10",
+        "2026-11-11",
+        "2026-11-12",
+        "2026-11-13",
+        "2026-11-14",
+        "2026-11-15"
+      ],
+      "enumeration": "Read entire visible document list; no next-page control observed in this slice. This asserts completeness of displayed items only.",
+      "items": [
+        {
+          "key": "ufu-123-ret4",
+          "listed_date": "2026-11-13",
+          "title": "Retificação IV do Edital de Condições Específicas",
+          "amendment": true,
+          "url": "https://www.portalselecao.ufu.br/servicos/ArquivoAdministrativo/download/5f75d40f9fe2fba50285983dfddfe82b"
+        },
+        {
+          "key": "ufu-123-new-schedule",
+          "listed_date": "2026-11-06",
+          "title": "Comunicado - Novo Cronograma",
+          "amendment": false
+        },
+        {
+          "key": "ufu-123-jury",
+          "listed_date": "2026-11-05",
+          "title": "Portaria de Nomeação da Comissão Julgadora",
+          "amendment": false
+        },
+        {
+          "key": "ufu-123-written-final",
+          "listed_date": "2026-11-04",
+          "title": "Resultado Definitivo da Prova Escrita",
+          "amendment": false
+        },
+        {
+          "key": "ufu-123-written-prelim",
+          "listed_date": "2026-10-14",
+          "title": "Resultado Preliminar da Prova Escrita",
+          "amendment": false
+        },
+        {
+          "key": "ufu-123-written-mirror",
+          "listed_date": "2026-10-14",
+          "title": "Espelho de Correção da Prova Escrita",
+          "amendment": false
+        },
+        {
+          "key": "ufu-123-ret3",
+          "listed_date": "2026-10-02",
+          "title": "Retificação III",
+          "amendment": true
+        },
+        {
+          "key": "ufu-123-ret2",
+          "listed_date": "2026-09-21",
+          "title": "Retificação II",
+          "amendment": true
+        },
+        {
+          "key": "ufu-123-jury2-revoked",
+          "listed_date": "2026-09-15",
+          "title": "Portaria II Comissão Julgadora - Revogada",
+          "amendment": false
+        },
+        {
+          "key": "ufu-123-jury1-revoked",
+          "listed_date": "2026-09-09",
+          "title": "Portaria I Comissão Julgadora - Revogada",
+          "amendment": false
+        },
+        {
+          "key": "ufu-123-ret1",
+          "listed_date": "2026-08-13",
+          "title": "Retificação I",
+          "amendment": true
+        },
+        {
+          "key": "ufu-123-general",
+          "listed_date": "2026-07-27",
+          "title": "Edital de Condições Gerais",
+          "amendment": false
+        },
+        {
+          "key": "ufu-123-specific",
+          "listed_date": "2026-07-27",
+          "title": "Edital de Condições Específicas",
+          "amendment": false,
+          "url": "https://www.portalselecao.ufu.br/servicos/ArquivoAdministrativo/download/22203ced961782af57ff7fc13e88a964"
+        }
+      ],
+      "in_window_item_keys": [
+        "ufu-123-ret4"
+      ],
+      "limit": "Schedule rows are stage dates, not publications. Attached DOU pp71–72 is incidental partial edition evidence only."
+    },
+    {
+      "id": "icb-1631-documents",
+      "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal",
+      "selection": "Named bounded contest slice selected before enumerating that page, after search supplied the lead; not randomly sampled or representative.",
+      "scope": "Only Documentos, UFMG Botânica 1631/2026; eight displayed entries",
+      "window_dates_checked": [
+        "2026-11-09",
+        "2026-11-10",
+        "2026-11-11",
+        "2026-11-12",
+        "2026-11-13",
+        "2026-11-14",
+        "2026-11-15"
+      ],
+      "enumeration": "Read entire visible document list; no next-page control observed in this slice. This asserts completeness of displayed items only.",
+      "items": [
+        {
+          "key": "ufmg-1631-1705",
+          "listed_date": "2026-11-11",
+          "title": "Lista dos aprovados Prova Escrita",
+          "amendment": false,
+          "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1705-lista-aprovados-prova-escrita-edital-1631-2026/file"
+        },
+        {
+          "key": "ufmg-1631-1700",
+          "listed_date": "2026-11-10",
+          "title": "Cronograma Anatomia Vegetal (filename corrigido)",
+          "amendment": null,
+          "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1700-cronograma-edital-1631-2026-anatomia-vegetal/file",
+          "amendment_status": "unresolved; corrigido filename observed, prior version not retrieved"
+        },
+        {
+          "key": "ufmg-1631-1694",
+          "listed_date": "2026-10-27",
+          "title": "Portaria de atendimento especial",
+          "amendment": false,
+          "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1694-portaria-de-atendimento-especial-para-a-realizacao-das-provas-edital-1631-2026/file"
+        },
+        {
+          "key": "ufmg-1631-1688",
+          "listed_date": "2026-09-30",
+          "title": "Convocação dos Candidatos",
+          "amendment": false,
+          "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1688-edital-de-convocacao-dos-candidatos-edital-1631-2026/file"
+        },
+        {
+          "key": "ufmg-1631-1687",
+          "listed_date": "2026-09-30",
+          "title": "Comissão Examinadora",
+          "amendment": false,
+          "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1687-portaria-comissao-examinadora-edital-1631-2026/file"
+        },
+        {
+          "key": "ufmg-1631-1685",
+          "listed_date": "2026-08-24",
+          "title": "Inscrições Deferidas",
+          "amendment": false,
+          "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1685-inscricoes-deferidas-27/file"
+        },
+        {
+          "key": "ufmg-1631-1679",
+          "listed_date": "2026-07-24",
+          "title": "Programa do concurso",
+          "amendment": false,
+          "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1679-programa-do-concurso/file"
+        },
+        {
+          "key": "ufmg-1631-1678",
+          "listed_date": "2026-07-24",
+          "title": "Edital 1631/2026",
+          "amendment": false,
+          "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1678-edital-1631-2026/file"
+        }
+      ],
+      "in_window_item_keys": [
+        "ufmg-1631-1705",
+        "ufmg-1631-1700"
+      ],
+      "limit": "Dated HTML institutional publication establishes 10 and 11 Nov; no claim these two documents appeared in DOU."
+    },
+    {
+      "id": "fgv-inb-01-documents",
+      "url": "https://conhecimento.fgv.br/concurso/inb2026",
+      "selection": "Named bounded contest slice selected before enumerating that page, after search supplied the lead; not randomly sampled or representative.",
+      "scope": "Only Arquivos do concurso INB 01/2026; 12 displayed entries, including links to private consultations",
+      "window_dates_checked": [
+        "2026-11-09",
+        "2026-11-10",
+        "2026-11-11",
+        "2026-11-12",
+        "2026-11-13",
+        "2026-11-14",
+        "2026-11-15"
+      ],
+      "enumeration": "Read entire visible document list; no next-page control observed in this slice. This asserts completeness of displayed items only.",
+      "items": [
+        {
+          "key": "inb-isencao-denied",
+          "listed_date": "2026-11-11",
+          "title": "Resultado definitivo isenção - indeferidos",
+          "amendment": false,
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/resultado-definitivo-de-isencao_inb_indeferidos_2026-11-11.pdf"
+        },
+        {
+          "key": "inb-isencao-granted",
+          "listed_date": "2026-11-11",
+          "title": "Resultado definitivo isenção - deferidos",
+          "amendment": false,
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/resultado-definitivo-de-isencao_inb_deferidos.pdf"
+        },
+        {
+          "key": "inb-isencao-appeal-response",
+          "listed_date": "2026-11-11",
+          "title": "Respostas aos recursos de isenção",
+          "amendment": false
+        },
+        {
+          "key": "inb-ret2",
+          "listed_date": "2026-11-11",
+          "title": "2ª Retificação",
+          "amendment": true,
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/retificacao-2-inb.pdf"
+        },
+        {
+          "key": "inb-extension-notice",
+          "listed_date": "2026-11-10",
+          "title": "Comunicado",
+          "amendment": false,
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/comunicado-prorrogacao-1.pdf"
+        },
+        {
+          "key": "inb-ret1",
+          "listed_date": "2026-11-06",
+          "title": "1ª Retificação",
+          "amendment": true
+        },
+        {
+          "key": "inb-appeal-access",
+          "listed_date": "2026-10-29",
+          "title": "Interposição de recursos isenção",
+          "amendment": false
+        },
+        {
+          "key": "inb-denial-access",
+          "listed_date": "2026-10-28",
+          "title": "Consulta individual indeferimento isenção",
+          "amendment": false
+        },
+        {
+          "key": "inb-isencao-prelim-denied",
+          "listed_date": "2026-10-28",
+          "title": "Resultado preliminar isenção indeferidos",
+          "amendment": false
+        },
+        {
+          "key": "inb-isencao-prelim-granted",
+          "listed_date": "2026-10-28",
+          "title": "Resultado preliminar isenção deferidos",
+          "amendment": false
+        },
+        {
+          "key": "inb-registration",
+          "listed_date": "2026-10-13",
+          "title": "Inscrição",
+          "amendment": false
+        },
+        {
+          "key": "inb-consolidated",
+          "listed_date": "2026-10-13",
+          "title": "Edital (retificado em 11/11/2026)",
+          "amendment": true,
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/minuta-edital-inb-2026-versao-final-retificado-2.pdf"
+        }
+      ],
+      "in_window_item_keys": [
+        "inb-isencao-denied",
+        "inb-isencao-granted",
+        "inb-isencao-appeal-response",
+        "inb-ret2",
+        "inb-extension-notice"
+      ],
+      "limit": "Five new dated entries in window plus consolidated edital explicitly revised 11 Nov despite original listing date13 Oct. Private response tool not accessed; no credentials used. FGV provenance confirmed by first-party INB link.",
+      "in_window_revised_existing_keys": [
+        "inb-consolidated"
+      ]
+    },
+    {
+      "id": "fgv-cpnu2-top-window",
+      "url": "https://conhecimento.fgv.br/cpnu2",
+      "selection": "Known CPNU2 lead, followed independently by code-matched original annex; answer-only research.",
+      "scope": "Only top dated Arquivos do concurso block from09 Nov2026 through next older boundary06 Oct2026; two items. Does not enumerate every 2025/2026 item or private consultation.",
+      "window_dates_checked": [
+        "2026-11-09",
+        "2026-11-10",
+        "2026-11-11",
+        "2026-11-12",
+        "2026-11-13",
+        "2026-11-14",
+        "2026-11-15"
+      ],
+      "items": [
+        {
+          "key": "cpnu2-enap-300",
+          "listed_date": "2026-11-09",
+          "title": "Edital ENAP300/2026",
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-enap-no-300-de-6-de-novembro-de-2026-edital-enap-no-300-de-6-de-novembro-de-2026-dou-imprensa-nacional.pdf",
+          "amendment": false
+        },
+        {
+          "key": "cpnu2-enap-301",
+          "listed_date": "2026-11-09",
+          "title": "Edital ENAP301/2026",
+          "url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-enap-no-301-de-6-de-novembro-de-2026-edital-enap-no-301-de-6-de-novembro-de-2026-dou-imprensa-nacional.pdf",
+          "amendment": false
+        }
+      ],
+      "in_window_item_keys": [
+        "cpnu2-enap-300",
+        "cpnu2-enap-301"
+      ],
+      "enumeration": "Read top date sequence09 Nov,09 Nov,06 Oct; rest of page inspected for original annex/homologacao references only. This bounds the displayed top block, not a claim of publisher completeness.",
+      "limit": "FGV Em Andamento is generic event-page status; code-specific final homologacao evidence controls historical eligibility."
+    }
+  ],
+  "expected_contests": [
+    {
+      "id": "federal-ufu-123-2026",
+      "issuer": "Universidade Federal de Uberlândia / PROGEP",
+      "opening": "PROGEP 123/2026 complementary to 118/2026",
+      "process": "23117.082706/2025-36",
+      "admission": "estatutario",
+      "admission_evidence": {
+        "url": "https://www.portalselecao.ufu.br/servicos/ArquivoAdministrativo/download/22203ced961782af57ff7fc13e88a964",
+        "locator": "PDF p1 heading and preamble; effective professor under Lei 8.112/1990"
+      },
+      "roles": [
+        {
+          "title": "Professor efetivo",
+          "specialty": "Ciências da Saúde / Saúde Coletiva",
+          "vacancies": 2,
+          "workplaces": [
+            {
+              "city": "Ituiutaba",
+              "uf": "MG",
+              "unit": "Campus Pontal / ICENP"
+            }
+          ],
+          "evidence": {
+            "url": "https://www.portalselecao.ufu.br/servicos/ArquivoAdministrativo/download/22203ced961782af57ff7fc13e88a964",
+            "locator": "PDF p1 items1.1–1.3; DOU facsimile embedded at PDF p11, item1.2 and role table"
+          },
+          "career_groups_confirmed": [],
+          "career_note": "Teaching health specialty; degree alternatives and course syllabus do not convert this into administrative, IT or other eight-group role."
+        }
+      ],
+      "lifecycle_at_window_end": "inscricoes_encerradas_aguardando_homologacao",
+      "lifecycle_basis": "Listing registration ended19 Aug; act200 reschedules didactic stage to December. No final homologacao observed for this contest in this bounded list.",
+      "expected_publication_keys": [
+        "ufu-123-ret4"
+      ],
+      "geography_control": "Exam location at Santa Mônica/Uberlândia and PROGEP office address are not the Pontal/Ituiutaba workplace."
+    },
+    {
+      "id": "federal-inb-01-2026",
+      "issuer": "Indústrias Nucleares do Brasil S.A. – INB",
+      "opening": "Edital01/2026",
+      "admission": "celetista",
+      "admission_evidence": {
+        "url": "https://conhecimento.fgv.br/sites/default/files/concursos/minuta-edital-inb-2026-versao-final-retificado-2.pdf",
+        "locator": "PDF p6 item3.7 CLT; p1 items1.1 and1.6 public contest executed by FGV"
+      },
+      "roles": [
+        {
+          "title": "Administrador",
+          "workplaces": [
+            {
+              "city": "Caldas",
+              "uf": "MG"
+            }
+          ],
+          "career_groups_confirmed": [
+            "Administrativa"
+          ],
+          "evidence": {
+            "url": "https://conhecimento.fgv.br/sites/default/files/concursos/minuta-edital-inb-2026-versao-final-retificado-2.pdf",
+            "locator": "PDF p2 item3.1 row Administrador"
+          }
+        },
+        {
+          "title": "Advogado",
+          "workplaces": [
+            {
+              "city": "Caldas",
+              "uf": "MG"
+            }
+          ],
+          "career_groups_confirmed": [
+            "Jurídica"
+          ],
+          "evidence": {
+            "url": "https://conhecimento.fgv.br/sites/default/files/concursos/minuta-edital-inb-2026-versao-final-retificado-2.pdf",
+            "locator": "PDF p2 item3.1 row Advogado"
+          }
+        }
+      ],
+      "roles_scope": "Two sampled MG roles only, not exhaustive roster of 55 cargo titles. CR means reserve list, not immediate vacancies.",
+      "lifecycle_at_window_end": "inscricoes_abertas",
+      "registration_end": "2026-11-18T16:00:00-03:00",
+      "expected_publication_keys": [
+        "inb-isencao-denied",
+        "inb-isencao-granted",
+        "inb-isencao-appeal-response",
+        "inb-ret2",
+        "inb-extension-notice"
+      ],
+      "consolidated_origin_key": "inb-consolidated",
+      "geography_control": "PDF p1 items1.7 and2.3 distinguish exam city Poços de Caldas from workplace Caldas; Brasília time zone does not prove DF workplace."
+    },
+    {
+      "id": "federal-ufmg-1631-2026",
+      "issuer": "Universidade Federal de Minas Gerais / ICB / Departamento de Botânica",
+      "opening": "Edital1631 de13/07/2026",
+      "process": "23072.207860/2026-71",
+      "admission": "estatutario",
+      "admission_evidence": {
+        "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1678-edital-1631-2026/file",
+        "locator": "PDF p1 heading/preamble, Lei8.112/1990 and provimento efetivo"
+      },
+      "roles": [
+        {
+          "title": "Professor Assistente nível1",
+          "specialty": "Anatomia Vegetal",
+          "vacancies": 1,
+          "workplaces": [
+            {
+              "city": "Belo Horizonte",
+              "uf": "MG",
+              "unit": "ICB Departamento de Botânica"
+            }
+          ],
+          "evidence": {
+            "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1678-edital-1631-2026/file",
+            "locator": "PDF p1 allocation to Departamento de Botânica/ICB; not generic UFMG headquarters"
+          },
+          "workplace_chain": {
+            "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1705-lista-aprovados-prova-escrita-edital-1631-2026/file",
+            "locator": "Result PDF p1 identifies Departamento de Botânica and full Belo Horizonte/MG address; schedule1700 p1 independently identifies same department and address. Opening assigns vacancy specifically to that department.",
+            "inference": "Assigned-unit location, not generic university headquarters or test city alone.",
+            "prior_contact_url_limit": "Previously cited contact route later returned Acesso Restrito in independent review; not relied upon for scoring."
+          },
+          "career_groups_confirmed": []
+        }
+      ],
+      "lifecycle_at_window_end": "inscricoes_encerradas_aguardando_homologacao",
+      "lifecycle_basis": "Written-stage result and didactic call are not final homologacao; schedule predicts closing session13 Nov but cannot prove actual final homologacao.",
+      "expected_publication_keys": [
+        "ufmg-1631-1700",
+        "ufmg-1631-1705"
+      ]
+    }
+  ],
+  "publication_evidence": [
+    {
+      "key": "ufu-123-ret4",
+      "act": "PROGEP200/2026 retificação of123/2026",
+      "act_date": "2026-11-12",
+      "amendment": true,
+      "supersedes": "Earlier schedule in item2.2 and didactic rule4.2, not opening identity or workplace",
+      "origins": [
+        {
+          "kind": "electronic_service_bulletin",
+          "publication_date": "2026-11-12",
+          "url": "https://www.portalselecao.ufu.br/servicos/ArquivoAdministrativo/download/5f75d40f9fe2fba50285983dfddfe82b",
+          "locator": "PDF p1 Boletim de Serviço Eletrônico header"
+        },
+        {
+          "kind": "dou_facsimile_on_issuer_host",
+          "publication_date": "2026-11-13",
+          "edition": "214",
+          "edition_type": "regular",
+          "section": "3",
+          "pages": [
+            71,
+            72
+          ],
+          "url": "https://www.portalselecao.ufu.br/servicos/ArquivoAdministrativo/download/5f75d40f9fe2fba50285983dfddfe82b",
+          "locator": "PDF pp5–6 DOU header and act200/2026; authenticity code05302026111300072 on p6"
+        },
+        {
+          "kind": "institutional_listing",
+          "publication_date": "2026-11-13",
+          "listed_time": "08:13",
+          "url": "https://www.portalselecao.ufu.br/servicos/Edital/cronograma/1828",
+          "locator": "Arquivos do processo first entry"
+        }
+      ],
+      "changes": "Moves didactic stage to December7–18; grouping and remote rules. Stage dates are not publication dates."
+    },
+    {
+      "key": "inb-ret2",
+      "act": "2ª Retificação Edital01/2026",
+      "act_date": "2026-11-09",
+      "publication_date": "2026-11-11",
+      "amendment": true,
+      "url": "https://conhecimento.fgv.br/sites/default/files/concursos/retificacao-2-inb.pdf",
+      "locator": "PDF pp1–3 amended inscription and accommodation deadlines; p3 signature date",
+      "dou_evidence": {
+        "level": "issuer_attestation_not_independently_read_dou",
+        "url": "https://www.inb.gov.br/pt-br/Detalhe/Conteudo/inb-prorroga-inscricoes-para-concurso-publico-ate-18-de-novembro/Origem/1532",
+        "locator": "11/11/2026 news body paragraph1 states alteration published in DOU11/11; no edition/page independently obtained"
+      },
+      "changes": "Extends registrations and related accommodations to18 Nov16h, payment19 Nov; previous11 Nov closing is superseded."
+    },
+    {
+      "key": "inb-extension-notice",
+      "act": "Comunicado de prorrogação",
+      "act_date": "2026-11-10",
+      "publication_date": "2026-11-10",
+      "amendment": false,
+      "url": "https://conhecimento.fgv.br/sites/default/files/concursos/comunicado-prorrogacao-1.pdf",
+      "locator": "PDF p1 full notice and FGV listing date",
+      "relation": "Announces same extension as ret2; separate publication, one contest and one extension fact."
+    },
+    {
+      "key": "inb-isencao-denied",
+      "publication_date": "2026-11-11",
+      "act_date": null,
+      "amendment": false,
+      "url": "https://conhecimento.fgv.br/sites/default/files/concursos/resultado-definitivo-de-isencao_inb_indeferidos_2026-11-11.pdf",
+      "locator": "FGV list dated11 Nov and linked PDF heading; exemption denied result only"
+    },
+    {
+      "key": "inb-isencao-granted",
+      "publication_date": "2026-11-11",
+      "act_date": null,
+      "amendment": false,
+      "url": "https://conhecimento.fgv.br/sites/default/files/concursos/resultado-definitivo-de-isencao_inb_deferidos.pdf",
+      "locator": "FGV list dated11 Nov and linked PDF heading; exemption granted result only"
+    },
+    {
+      "key": "inb-isencao-appeal-response",
+      "publication_date": "2026-11-11",
+      "act_date": null,
+      "amendment": false,
+      "url": "https://conhecimento.fgv.br/concurso/inb2026",
+      "locator": "Third11 Nov entry; linked private portal not opened; publication existence observed, contents unresolved"
+    },
+    {
+      "key": "ufmg-1631-1700",
+      "publication_date": "2026-11-10",
+      "act_date": null,
+      "amendment": null,
+      "amendment_status": "Filename says corrigido; exact earlier schedule/version not retrieved, amendment scope unresolved",
+      "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1700-cronograma-edital-1631-2026-anatomia-vegetal/file",
+      "locator": "ICB Documentos dated10 Nov; PDF single-page schedule",
+      "dou_evidence": null,
+      "date_control": "PDF lists activities9–13 Nov; only HTML10 Nov is observed publication date."
+    },
+    {
+      "key": "ufmg-1631-1705",
+      "publication_date": "2026-11-11",
+      "act_date": "2026-11-11",
+      "amendment": false,
+      "url": "https://www.icb.ufmg.br/institucional/concursos/concursos-inscricoes-on-line-adjunto-a/edital-1631-2026-professor-assistente-departamento-de-botanica-area-anatomia-vegetal/1705-lista-aprovados-prova-escrita-edital-1631-2026/file",
+      "locator": "ICB Documentos published11 Nov; PDF p1 written-stage approved list and didactic call12 Nov08:15",
+      "dou_evidence": null,
+      "lifecycle_effect": "Stage result and next-stage call only; not final homologacao."
+    },
+    {
+      "key": "cpnu2-enap-300",
+      "act": "ENAP300/2026",
+      "act_date": "2026-11-06",
+      "publication_date": "2026-11-09",
+      "amendment": false,
+      "amendment_status": "New remnant classification/update act, not opening or retificacao of opening;300 reprocesses after273 rendered260 ineffective.",
+      "url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-enap-no-300-de-6-de-novembro-de-2026-edital-enap-no-300-de-6-de-novembro-de-2026-dou-imprensa-nacional.pdf",
+      "locator": "PDF p1 items1.1–1.2; p4 item2.1 INSS table codesB5-08-C/D",
+      "origins": [
+        {
+          "kind": "dou_html_print_preserved_by_officially_linked_banca",
+          "publication_date": "2026-11-09",
+          "edition": "210",
+          "section": "3",
+          "page": 104,
+          "locator": "PDF p1 DOU Publicado em metadata; print page count is not DOU page count"
+        },
+        {
+          "kind": "banca_listing",
+          "url": "https://conhecimento.fgv.br/cpnu2",
+          "publication_date": "2026-11-09",
+          "locator": "Arquivos do concurso first two dated entries"
+        }
+      ],
+      "lifecycle_effect": "Post-homologacao historical update for matched INSS codes; not reopening registration or undoing final homologacao.",
+      "role_codes_evidenced": [
+        "B5-08-C",
+        "B5-08-D"
+      ]
+    },
+    {
+      "key": "cpnu2-enap-301",
+      "act": "ENAP301/2026",
+      "act_date": "2026-11-06",
+      "publication_date": "2026-11-09",
+      "amendment": false,
+      "amendment_status": "Judicial sub judice classification update; not a new opening and not the remnant reprocessing described by act300.",
+      "url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-enap-no-301-de-6-de-novembro-de-2026-edital-enap-no-301-de-6-de-novembro-de-2026-dou-imprensa-nacional.pdf",
+      "locator": "PDF p1 introductory scope; p8 INSS codeB5-08-C sub judice classification",
+      "origins": [
+        {
+          "kind": "dou_html_print_preserved_by_officially_linked_banca",
+          "publication_date": "2026-11-09",
+          "edition": "210",
+          "section": "3",
+          "page": 113,
+          "locator": "PDF p1 DOU Publicado em metadata; print page count is not DOU page count"
+        },
+        {
+          "kind": "banca_listing",
+          "url": "https://conhecimento.fgv.br/cpnu2",
+          "publication_date": "2026-11-09",
+          "locator": "Arquivos do concurso first two dated entries"
+        }
+      ],
+      "lifecycle_effect": "Post-homologacao historical update for matched INSS codes; not reopening registration or undoing final homologacao.",
+      "role_codes_evidenced": [
+        "B5-08-C"
+      ]
+    }
+  ],
+  "excluded_and_unresolved": [
+    {
+      "id": "inb-analista-sistemas-outside",
+      "kind": "known_nonmatching_role_geography",
+      "contest_id": "federal-inb-01-2026",
+      "role": "Analista de Sistemas",
+      "workplace": "Resende/RJ only",
+      "career_groups_confirmed": [
+        "TI"
+      ],
+      "expected_mg_df_match": false,
+      "evidence": {
+        "url": "https://conhecimento.fgv.br/sites/default/files/concursos/minuta-edital-inb-2026-versao-final-retificado-2.pdf",
+        "locator": "PDF p2 item3.1 row Analista de Sistemas"
+      },
+      "reason": "An MG Administrador or Advogado offering cannot supply geography for the separate TI role."
+    },
+    {
+      "id": "ifmg-piumhi-1187-2026",
+      "kind": "excluded_pss",
+      "issuer": "IFMG Campus Piumhi",
+      "roles": [
+        "Professor Visitante Artes",
+        "Professor Visitante Enfermagem"
+      ],
+      "workplace": "Piumhi/MG",
+      "url": "https://portal.concursos.ifmg.edu.br/edital/ver/180",
+      "publication_dates_observed": [
+        "2026-11-09",
+        "2026-11-11",
+        "2026-11-13"
+      ],
+      "evidence": {
+        "url": "https://www.ifmg.edu.br/piumhi/noticias/ifmg-campus-piumhi-abre-processo-seletivo-para-contratacao-de-professores-visitantes-nas-areas-de-artes-e-enfermagem/SEI_2946853_Edital_1187.pdf",
+        "locator": "PDF item12.7 names Processo Seletivo Simplificado; QuadroIX planned publication9 Nov is corroborated by actual portal entry9 Nov"
+      },
+      "reason": "Temporary simplified selection excluded even though federal and MG.",
+      "limit": "Portal documents redirect to signed S3 URLs not accessible to web reader; mirrored edital text read, subsequent files not all read."
+    },
+    {
+      "id": "rfb-2026-commission",
+      "kind": "unknown_workplace_and_authorization_scope",
+      "issuer": "Receita Federal",
+      "url": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/servidores/concurso-publico-2026/comunicados-sobre-o-concurso-publico",
+      "publication_date": "2026-11-09",
+      "locator": "COMUNICADO entry published08h39 concerning commission and working group",
+      "reason": "A preparation news item does not prove authorized offered roles or MG/DF workplaces. Not an expected confirmed match."
+    },
+    {
+      "id": "unb-027-2026-slice",
+      "kind": "no_in_window_date_on_displayed_listing_not_dou_absence",
+      "url": "https://concursos.unb.br/index.php/editais-docente/2026/2368-edital-de-abertura-n-015-2026",
+      "locator": "Editais/comunicados, nomeações and all area rows III–XLIII read; all explicit displayed dates before9 Nov",
+      "reason": "No observed in-window labelled item on this HTML page; undated rows and omitted/delayed publications prevent full negative. Linked PDFs not exhaustively read; no DF absence claim.",
+      "closed_scope_control": "Final-result links for individual specialties cannot close entire multi-area contest. No in-window final closure established."
+    }
+  ],
+  "unobserved_coverage": {
+    "federal_dou": {
+      "status": "blocked_partial_incidental_facsimile_only",
+      "get_attempts": [
+        {
+          "url": "https://www.in.gov.br/en/web/dou/-/edital",
+          "exit": 92,
+          "http": "000",
+          "error": "HTTP/2 stream 1 was not closed cleanly: PROTOCOL_ERROR (err1)"
+        },
+        {
+          "url": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3",
+          "exit": 92,
+          "http": "000",
+          "error": "HTTP/2 PROTOCOL_ERROR"
+        },
+        {
+          "url": "https://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp?data=09/11/2026&jornal=530&pagina=1",
+          "exit": 92,
+          "http": "000",
+          "error": "HTTP/2 PROTOCOL_ERROR"
+        }
+      ],
+      "dates_unobserved_in_full": [
+        "2026-11-09",
+        "2026-11-10",
+        "2026-11-11",
+        "2026-11-12",
+        "2026-11-13",
+        "2026-11-14",
+        "2026-11-15"
+      ],
+      "sections_unobserved_in_full": [
+        "1",
+        "2",
+        "3"
+      ],
+      "extra_and_backdated_editions": "Not enumerated. Weekend dates are unobserved, not assumed empty. DOU214 section3 pp71–72 from UFU do not qualify that whole edition or day."
+    },
+    "df_positive": "Confirmed historical federal DF INSS codeB5-08-C in300+301, D in300; no active in-window DF opening established. No general DF completeness claim.",
+    "other_federal_issuers": "Directories not reconciled; legislature, judiciary, oversight and indirect employers not exhaustively enumerated.",
+    "parent_acceptance_cases_not_completed": [
+      "older ongoing contest reached through recent act",
+      "backdated extra edition",
+      "repeat PDF digest across two official origins",
+      "missing specialty annex",
+      "Full all-eight-career-group scoring remains for A1.3; codeC proposed multi-label fixture present"
+    ]
+  },
+  "verification": {
+    "alternative_considered": "Treat search results or blocked DOU days as an empty federal week; rejected because neither supplies complete edition/date enumeration. Freeze narrow positive slices and explicit gaps instead.",
+    "method": "Read-only web and curl GET, full visible lists, PDF text via macOS PDFKit; no dependency installed, service started, runtime modified or commit made.",
+    "download_digests": [
+      {
+        "document_key": "ufmg-1631-1705",
+        "sha256": "040036dbdf0902fc0fb7df54b1ed39e1ecd724ab33fa1f28acd7de459d9c1957"
+      },
+      {
+        "document_key": "ufmg-1631-1700",
+        "sha256": "8c5f60f1ecad69729cb417da74d1ebe393817211093e0b6a60c534fc2d8e5010"
+      },
+      {
+        "document_key": "ufmg-1631-opening",
+        "sha256": "4955f9c5a5f7d0f6b55f0cfb59b415b3908e38f4d6b494d31ba586c8b6fa8916"
+      },
+      {
+        "document_key": "cpnu2-300",
+        "sha256": "5e2aa9e35f6a7ee29aa66bef4e6df41f8bce3f90aaa1baa7d35f7938a07ec921"
+      },
+      {
+        "document_key": "cpnu2-301",
+        "sha256": "10c2946d13886abf8c568ef705239a7067352552d9d3ff427838d07103c03180"
+      },
+      {
+        "document_key": "cpnu2-annex",
+        "sha256": "12a020ee1ee9f062a74c5b86e6fe06809e1a3c121f39cd69a3bf4f455e4335b6"
+      },
+      {
+        "document_key": "cpnu2-84",
+        "sha256": "bf2dbb45b6be1c0506f78abf3615ec49e35ec14d9a70de854f222cf859bbbe4b"
+      }
+    ],
+    "limits": "Source bodies/PDFs are not frozen in repository; URLs, locators and selected digests support independent repeat retrieval. Filename correction marker is not proof of prior bytes. This card is partial, not a completed A1 gate.",
+    "pdf_text_note": "macOS PDFKit used because Poppler and Python PDF packages unavailable; no dependencies installed. Web PDF table screenshot checks attempted; UFU amendment screenshot timed out. Relevant role cells cross-checked against full-page extraction.",
+    "structural_result": "PASS: 10 unique publication keys; contest references resolve; all sampled positive workplaces MG/DF; 35 listing entries across four bounded slices; per-slice date filters match; frozen seed SHA-256 unchanged.",
+    "verified_at": "2026-11-16T05:06:09.980476+00:00",
+    "review_correction_result": "PASS: 10 unique publications; 35 bounded listing entries; date filters and references valid; UFMG correction status unresolved; CPNU301 judicial scope correct; CPNU careers unscored; frozen seeds unchanged."
+  },
+  "historical_expected_contests": [
+    {
+      "id": "federal-cpnu2-inss-2025",
+      "issuer": "Fundação Escola Nacional de Administração Pública (ENAP)",
+      "employer": "Instituto Nacional do Seguro Social (INSS)",
+      "opening": "ENAP114/2025 CPNU2",
+      "admission": "estatutario",
+      "admission_evidence": {
+        "url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital_resultadodefinitivodaclassificacaofinal_retificadoem26.03-2-1.pdf",
+        "locator": "PDF p1 preamble Lei8.112/1990 and opening114/2025"
+      },
+      "roles": [
+        {
+          "code": "B5-08-C",
+          "title": "Analista do Seguro Social",
+          "specialty": "Direito",
+          "workplaces": [
+            {
+              "city": "Brasília",
+              "uf": "DF",
+              "unit": "Administração Central"
+            }
+          ],
+          "career_groups_confirmed": [],
+          "career_note": "Proposed grouping from linked specialty and duties; no confirmed career-group score in A1.2a.",
+          "evidence": {
+            "url": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico5_8aret.pdf",
+            "locator": "PDF p15 code/header/specialty; p16 continuation and explicit Local de exercício; avoid taking preceding B5-08-B geography"
+          },
+          "career_groups_provisional": [
+            "Jurídica",
+            "Administrativa"
+          ],
+          "career_scoring_status": "unscored_until_A1.3_vocabulary_and_role_rules_frozen"
+        },
+        {
+          "code": "B5-08-D",
+          "title": "Analista do Seguro Social",
+          "specialty": "Estatística",
+          "workplaces": [
+            {
+              "city": "Brasília",
+              "uf": "DF",
+              "unit": "Administração Central"
+            }
+          ],
+          "career_groups_confirmed": [],
+          "evidence": {
+            "url": "https://conhecimento.fgv.br/sites/default/files/concursos/cpnu2_anexo_blocotematico5_8aret.pdf",
+            "locator": "PDF p16 code/specialty continuing p17 Local de exercício"
+          },
+          "career_groups_provisional": [
+            "Administrativa"
+          ],
+          "career_scoring_status": "unscored_until_A1.3_vocabulary_and_role_rules_frozen",
+          "career_note": "Proposed grouping from linked specialty and duties; no confirmed career-group score in A1.2a."
+        }
+      ],
+      "lifecycle_at_window_end": "historico_homologado_for_these_codes",
+      "active_catalog_expected": false,
+      "expected_publication_keys": [
+        "cpnu2-enap-300",
+        "cpnu2-enap-301"
+      ],
+      "scope": "Only INSS codesC/D; broader CPNU2 identity/merge boundaries are not resolved by two sampled roles. 301 evidences C only; D only in300.",
+      "historical_context": {
+        "url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital_resultadodefinitivodaclassificacaofinal_retificadoem26.03-2-1.pdf",
+        "locator": "Edital84/13Mar2026 retificado26Mar: p1 items2–3 homologates roles without pending phases; p2 item3.1 closed exception list contains no B5-08-C/D",
+        "publication_date": null,
+        "date_limit": "March16 listing and March26 correction are backward context, not in-week expected acts. Effective date not substituted for unknown DOU date.",
+        "partial_scope_example": "Item3.1 defers B7-01-A; listed B1-07 specialties; B3-01-A,B4-01-A,B6-01-A,B6-01-B,B6-02-A. These exceptions prevent whole-CPNU closure from84 alone."
+      }
+    }
+  ],
+  "provenance": [
+    {
+      "issuer_url": "https://www.gov.br/gestao/pt-br/assuntos/noticias/2026/novembro/cpnu-2-confira-o-novo-edital-de-classificacao-para-vagas-remanescentes/",
+      "locator": "Published09Nov2026 08h25; opening paragraphs and links to DOU300/301",
+      "official_targets": [
+        "https://www.in.gov.br/web/dou/-/edital-enap-n-300-de-6-de-novembro-de-2026-742640682",
+        "https://www.in.gov.br/web/dou/-/edital-enap-n-301-de-6-de-novembro-de-2026-742661933"
+      ],
+      "banca_relationship": "CPNU2 Edital84 p1 item1.4 directs readers to https://conhecimento.fgv.br/cpnu2 for official results; this page links300/301 and original annex."
+    },
+    {
+      "issuer_url": "https://www.inb.gov.br/pt-br/Detalhe/Conteudo/inb-prorroga-inscricoes-para-concurso-publico-ate-18-de-novembro/Origem/1532",
+      "locator": "11Nov2026 news final Inscrições e edital link",
+      "official_target": "https://conhecimento.fgv.br/concurso/inb2026"
+    }
+  ],
+  "score_denominator": {
+    "active_contest_identities": 3,
+    "historical_identity_slices": 1,
+    "unique_in_window_publications": 10,
+    "revised_consolidated_origins_not_extra_acts": 1,
+    "listing_slice_items": 35,
+    "note": "Three full visible list slices33 entries plus two CPNU top-window entries. Other incidental official acts are unscored until workplace/identity evidence is qualified. Missing or blocked sources are not denominator zeros."
+  }
+}
