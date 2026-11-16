@@ -1,6 +1,6 @@
 # Within-phase ownership and release ledger
 
-**Current status:** Phase A and B1 are accepted locally. B2.1's [synthetic delivery](../../verification/dentro-rebuild/b21-synthetic-catalog-verification.md) is verified through both databases, authenticated transfer and the browser catalog at http://127.0.0.1:18123. The B1 shell remains at port 18122. B2.2 lost-response replay, B2.3 live withdrawal/older-arrival and B3 storage remain open. These are isolated local candidates, with no actual VPS or iaia deployment.
+**Current status:** Phase A and B1 are accepted locally. B2.1's [synthetic delivery](../../verification/dentro-rebuild/b21-synthetic-catalog-verification.md) and B2.2's [committed lost-ACK replay](../../verification/dentro-rebuild/b22-lost-ack-verification.md) passed independent verification. The catalog at http://127.0.0.1:18123 still contains one synthetic card; retained history is at revision 3. The B1 shell remains at port 18122. B2.3 live withdrawal/older-arrival and B3 storage remain open. These are isolated local candidates, with no actual VPS or iaia deployment.
 
 ## Decision and delivery roles
 
@@ -28,7 +28,7 @@ The default sequence is A → B → C → D → E → F → G → H → I. Only 
 | Phase and cards | Sol High must independently demonstrate | Current verdict |
 |---|---|---|
 | A · A1–A2 · baseline | Freeze the blind answer key and walk selection/closure, linked evidence, ownership and outage against the design. Resolve incompatible requirements before coding interfaces. | Baseline design accepted. A1–A2.3 examples verified in isolation. Actual private inventory, source qualification and implementation proofs retain their later gates. |
-| B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | B1 and B2.1 verified locally. B2.2, B2.3 and B3 remain open. |
+| B · B1–B3 · foundation | Two isolated DBs; browser reads one published synthetic item; redelivery, withdrawal and restore demonstrated. Real object bytes survive restore. | B1, B2.1 and B2.2 verified locally. B2.3 and B3 remain open. |
 | C · C1–C4 · coverage | Directory-only discovery proves institution/Diário/banca scope and reader period. Distinguish a truly empty listing from a broken, partial or irrelevant one. | Unstarted |
 | D · D1–D4 · extraction | Replay a mixed PDF plus image and interrupted worker. Correct table row and rejected model candidate; only unresolved units escalate. No duplicate current facts. | Unstarted |
 | E · E1–E3 · catalog decisions | Integrate identity, careers, scope and lifecycle against A1. Exercise new annex, scoped homologação, suspected amended fact, reopening and late revision. | Unstarted |

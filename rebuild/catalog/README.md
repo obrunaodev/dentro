@@ -31,9 +31,9 @@ Receiver replay returns the saved ACK; conflict/revision floors remain durable.
 A detected transport or entity revision gap records a separate durable hold;
 `/api/catalog` returns 503 while `blocked_through > cursor`. Delivering the full missing ordered transport range releases a transport hold.
 An entity revision gap at the current sequence can require staged source
-reconciliation; that recovery integration remains a B2.2/A2.2 gate. Manual cursor
-jumps, record rewriting and clearing an unreconciled hold are not permitted. B2.2 owns the live lost-response
-replay drill and B2.3 owns the live withdrawal/older-arrival drill. SQL regression
+reconciliation; that staged recovery remains a later recovery gate. Manual cursor
+jumps, record rewriting and clearing an unreconciled hold are not permitted. The B2.2 committed lost-response
+drill is described below; B2.3 owns the live withdrawal/older-arrival drill. SQL regression
 covers their foundations without claiming those future live drills are complete.
 
 ## Credentials, topology and local transport
@@ -136,3 +136,63 @@ Strongest alternative considered: add a richer browser-specific catalog envelope
 The unchanged strict v1 projection already expresses this explicit synthetic
 fixture; deferring domain expansion preserves compatibility and avoids inventing
 real institutions, publication proof, offering scope or source URLs.
+
+## B2.2 committed response-loss replay
+
+`replay_drill.sh` appends the next revision of the same retained synthetic contest,
+keeping its facts and evidence unchanged and advancing its source-check time by
+one second. It refuses to prepare while any outbox message is pending. Every run
+retains earlier revisions and ACKs; it adds one source result, outbox, inbox and
+revision fingerprint while keeping exactly one current catalog card. Run it only
+against this isolated retained local candidate, with the three external credential
+paths above exported, and give it a new evidence directory:
+
+```sh
+sh rebuild/catalog/replay_drill.sh /tmp/dentro-b22-new-run
+python3 rebuild/catalog/verify_replay.py /tmp/dentro-b22-new-run
+```
+
+The sender's keyword-only `lose_response=True` seam closes the actual HTTP
+response after receiving its status and headers, before reading any ACK body or
+opening the sender ACK transaction. It raises the explicit diagnostic
+`Injected lost response after receiver HTTP status`. The existing API returns
+that status only after the PostgreSQL commit. No HTTP fault endpoint, credential
+change, ACK reset or server restart is involved; ordinary `send` defaults to its
+original behavior. This is loss at the sender response boundary, not a process
+crash, host power loss or database-restore test.
+
+The runner starts a fresh restricted-role sender container for every step and
+mounts this source read-only over the existing candidate image. The unchanged
+running API supplies receiver code and configuration. Newly opened database
+sessions show the receiver's saved receipt and cursor while the sender is still
+pending. The next sender process signs the same immutable stored envelope afresh,
+validates the returned saved ACK and commits that exact ACK. Snapshot code
+recomputes every stored envelope digest before emitting metadata; envelope and
+projection bodies, keys and signed headers are never printed. Projection payload
+digests, receipt IDs, commit IDs, synchronization times and original ACK times
+permit equality checks without logging the signed body.
+
+Before retry, the runner sends the duplicate with a wrong signature and with an
+authentic but expired assertion. Both must return sanitized HTTP 409. The verifier
+requires identical complete receiver metadata across these probes and replay,
+including projection payload digest, saved ACK, revision rows, cursor and times.
+It also requires unchanged original sender rows and a formerly pending new row
+whose final ACK equals the receiver receipt. There are two delivery attempts and
+two deliberately unauthorized probes; no background retry loop is installed.
+
+Focused regression checks use only database/HTTP I/O mocks; authentication uses
+real signing with a temporary private test credential. The committed drill, not
+those mocks, provides the real HTTP/PostgreSQL evidence:
+
+```sh
+docker compose -f rebuild/catalog/compose.yaml run --rm --no-deps \
+  -v "$PWD:/work:ro" --workdir /work/rebuild/catalog \
+  -e PYTHONPATH=/work/rebuild/catalog publisher \
+  python -B -m unittest test_replay test_wire -v
+```
+
+Strongest alternative considered: a transient forwarding proxy that consumes the
+upstream ACK and drops the downstream connection. The explicit sender seam proves
+the same committed/pending boundary without extra routing, another service or API
+changes. Cross-host networking and abrupt process-crash recovery remain later
+qualification gates.

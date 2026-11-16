@@ -43,8 +43,10 @@ def publish(connection, payload, provenance, fail_before_commit=False):
     return message
 
 
-def send(connection, endpoint):
+def send(connection, endpoint, *, lose_response=False):
     """Send one immutable pending record and retire it only after authenticated ACK validation."""
+    if type(lose_response) is not bool:
+        raise ValueError('Invalid response-loss injection flag')
     if endpoint != 'http://api:8000' and endpoint != 'https://api:8000':
         raise ValueError('Unrecognized transfer endpoint')
     row = connection.execute('SELECT envelope FROM dentro_iaia_transfer_outbox WHERE ack IS NULL ORDER BY sequence LIMIT 1').fetchone()
@@ -57,6 +59,10 @@ def send(connection, endpoint):
     # No redirects or ambient proxy can leak the transfer credential to another destination.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     with opener.open(request, timeout=5) as response:
+        if lose_response:
+            # HTTP status is emitted only after receiver commit; discard ACK before reading it.
+            response.close()
+            raise ConnectionError('Injected lost response after receiver HTTP status')
         ack_raw = response.read(65537)
         ack = load_wire(ack_raw)
         context = verify(ack_raw, {key.lower(): value for key, value in response.headers.items()}, 'ack', message)
