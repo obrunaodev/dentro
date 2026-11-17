@@ -1,0 +1,73 @@
+"""Allocate durable contest IDs against current reviewed opening declarations."""
+
+from uuid import uuid4
+
+from psycopg.types.json import Jsonb
+
+from rebuild.extraction.queue import StaleWork
+from rebuild.institutions.source import canonical, digest
+from .act_identity_store import _with_current
+from .contest_opening import derive_opening, opening_key
+
+
+def _pending(proof_id, reason):
+    return {'status':'pending','review_proof_id':proof_id,'contest_id':None,'reason':reason}
+
+
+def _result(proof_id, contest_id, observation, association):
+    return {'status':'assigned','review_proof_id':proof_id,'contest_id':str(contest_id),
+            'association':association,'observation':observation,'fact_approval':False}
+
+
+def _checked_observation(key, observation, checksum):
+    if digest(canonical(observation)) != checksum or opening_key(observation) != key:
+        raise ValueError('Stored contest opening differs from its immutable observation')
+    return observation
+
+
+def _existing(connection, proof_id, observation):
+    row = connection.execute('''SELECT contest_id,opening_key,observation,observation_digest
+        FROM public.dentro_iaia_contest_opening WHERE review_proof_id=%s''',(proof_id,)).fetchone()
+    if row is None:
+        return None
+    contest_id,key,stored,checksum = row
+    if _checked_observation(key,stored,checksum) != observation:
+        raise StaleWork('An assigned contest proof no longer replays its exact opening declaration')
+    return _result(proof_id,contest_id,observation,'replayed')
+
+
+def _assign_locked(connection, proof_id, _proof, observation):
+    key = opening_key(observation)
+    connection.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,1313072))',(key,))
+    prior = _existing(connection,proof_id,observation)
+    if prior is not None:
+        return prior
+    anchor = connection.execute('''SELECT review_proof_id,contest_id,observation,observation_digest
+        FROM public.dentro_iaia_contest_opening WHERE anchor_key=%s''',(key,)).fetchone()
+    if anchor is None:
+        anchor_id,contest_id,association = proof_id,uuid4(),'new'
+    else:
+        anchor_id,contest_id,stored,checksum = anchor
+        original = _checked_observation(key,stored,checksum)
+        fields = ('scope_id','issuer','opening','subject','declaration_sha256')
+        # Exact declaration and physical scope allow another receipt to support the same UUID.
+        if any(original[field] != observation[field] for field in fields):
+            return _pending(proof_id,'conflicting_opening_proof')
+        association = 'same_scope'
+    connection.execute('''INSERT INTO public.dentro_iaia_contest_opening
+        (review_proof_id,contest_id,anchor_proof_id,opening_key,observation,observation_digest)
+        VALUES (%s,%s,%s,%s,%s,%s)''',(proof_id,contest_id,anchor_id,key,Jsonb(observation),digest(canonical(observation))))
+    return _result(proof_id,contest_id,observation,association)
+
+
+def assign_contest_identity(connection, proof_id):
+    """Allocate or reuse an opaque contest ID while holding the current reviewed opening authority."""
+    return _with_current(connection,proof_id,_assign_locked,derive=derive_opening,pending=_pending)
+
+
+def read_contest_identity(connection, proof_id):
+    """Read a stored contest ID through its current exact opening proof."""
+    def lookup(connection,proof_id,_proof,observation):
+        previous = _existing(connection,proof_id,observation)
+        return previous if previous is not None else _pending(proof_id,'contest_identity_unassigned')
+    return _with_current(connection,proof_id,lookup,derive=derive_opening,pending=_pending)

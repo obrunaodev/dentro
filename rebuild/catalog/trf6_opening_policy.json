@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "institution": {
+    "institution_id": "institution:2fd06473c298fc49ec83e2c51c3a6cd8bad2853352a0598e863792bc6dd0f136",
+    "name": "Tribunal Regional Federal da 6ª Região (TRF6)",
+    "directory_scope_key": "cnj-federal-regional-courts",
+    "directory_provider": "cnj-directory",
+    "directory_policy_digest": "39817b67d84693e07104eefe02be24789c71662b238f10584d74907148ab08a9",
+    "directory_native_id": "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-regional-federal-da-6a-regiao-trf6/"
+  },
+  "relationship": {
+    "publisher_key": "diario-oficial-da-uniao",
+    "publisher_name": "Diário Oficial da União",
+    "publisher_url": "https://pesquisa.in.gov.br/",
+    "act_scope": "TRF6 staff concurso opening declaration in the DOU issue of 11 October 2024",
+    "effective_from": "2024-10-11",
+    "effective_until": "2024-10-11",
+    "authority_evidence": {
+      "source_urls": [
+        "https://portal.trf6.jus.br/concursos-2/concursos-servidores/editaisedocumentos/",
+        "https://portal.trf6.jus.br/wp-content/uploads/2024/10/EDITAL-No-1-TRF-DA-6a-REGIAO-DE-10-DE-OUTUBRO-DE-2024-EDITAL-No-1-TRF-DA-6a-REGIAO-DE-10-DE-OUTUBRO-DE-2024-DOU-Imprensa-Nacional.pdf",
+        "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=11%2F10%2F2024&jornal=530&pagina=149"
+      ],
+      "basis": "The official TRF6 editais index links its opening notice. C4.1 retained and checked the concordant opening number, date and issuer on the institution's PDF and the exact DOU page."
+    }
+  },
+  "reader": {
+    "issuing_authority": "Tribunal Regional Federal da 6ª Região",
+    "act_identifier": "EDITAL Nº 1 - TRF DA 6ª REGIÃO",
+    "act_date": "2024-10-10",
+    "publication_date": "2024-10-11",
+    "gazette_name": "Diário Oficial da União",
+    "section": "3",
+    "page": 149,
+    "page_digest": "22e725a7ef36b45a1bba894caa8bb513f064a984cbd01ec638f025270cec621a",
+    "source_locator": {"page_query_key": "pagina", "date_query_key": "data"},
+    "section_assertion": "Seção 3",
+    "publication_assertion": "Nº 198, sexta-feira, 11 de outubro de 2024",
+    "required_text": [
+      "EDITAL Nº 1 - TRF DA 6ª REGIÃO, DE 10 DE OUTUBRO DE 2024",
+      "O PRESIDENTE DO TRIBUNAL REGIONAL FEDERAL DA 6ª REGIÃO, tendo em vista",
+      "torna pública a realização de concurso público para a formação de cadastro de reserva"
+    ],
+    "source_url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=11%2F10%2F2024&jornal=530&pagina=149"
+  }
+}

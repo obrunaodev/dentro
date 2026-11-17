@@ -31,17 +31,17 @@ def _result(proof_id, act_id, observation, association):
             'observation':observation,'contest_linkage':'pending','fact_approval':False}
 
 
-def _prepare(connection, proof_id):
+def _prepare(connection, proof_id, derive, pending):
     scope = read_scope(connection,proof_id)
     if scope['status'] != 'verified':
-        return None,_pending(proof_id,'reviewed_scope_unavailable')
+        return None,pending(proof_id,'reviewed_scope_unavailable')
     source = scope['proof']['source']
     direct = _source_configuration(connection,source['run_id'])
     if direct is None:
-        return None,_pending(proof_id,'unsupported_source_authority')
-    observation = derive_observation(direct['qualification_id'],direct['policy'],scope)
+        return None,pending(proof_id,'unsupported_source_authority')
+    observation = derive(direct['qualification_id'],direct['policy'],scope)
     if observation is None:
-        return None,_pending(proof_id,'unsupported_scoped_identity')
+        return None,pending(proof_id,'unsupported_scoped_identity')
     return scope['proof'],observation
 
 
@@ -159,20 +159,20 @@ def _assign_locked(connection, proof_id, proof, observation):
     return _result(proof_id,act_id,observation,association)
 
 
-def _with_current(connection, proof_id, operation):
+def _with_current(connection, proof_id, operation, *, derive=derive_observation, pending=_pending):
     boundary(connection)
     _identity(proof_id)
-    proof,observation = _prepare(connection,proof_id)
+    proof,observation = _prepare(connection,proof_id,derive,pending)
     if proof is None:
         return observation
     with connection.transaction():
         connection.execute('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')
         scoped = _current_review_locked(connection,proof_id,proof)
         if scoped['status'] != 'verified':
-            return _pending(proof_id,'reviewed_scope_unavailable')
+            return pending(proof_id,'reviewed_scope_unavailable')
         direct = _source_configuration(connection,observation['source']['run_id'])
         if direct is None or direct['qualification_id'] != observation['qualification_id']:
-            raise StaleWork('Act identity authority changed before commit')
+            raise StaleWork('Reviewed identity authority changed before commit')
         return operation(connection,proof_id,proof,observation)
 
 
