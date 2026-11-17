@@ -18,6 +18,12 @@ def run(connection, source_key, listing_key, inputs, *, max_pages=10, seconds=60
     if not callable(fetcher):
         raise ValueError('Source fetch boundary required')
     validate_inputs(inputs)
+    if inputs['adapter'] == 'qualified-direct-pdf-v1':
+        from rebuild.listings.direct import run as run_direct
+        if retry_deferred:
+            raise ValueError('Direct PDFs require fresh qualification rather than deferred retries')
+        options = {} if fetcher is fetch_page else {'fetcher': fetcher}
+        return run_direct(connection, source_key, listing_key, inputs, route_generation=route_generation, seconds=seconds, **options)
     if inputs['adapter'] == 'handoff-v1':
         from rebuild.blind.durable import run as run_handoff
         return run_handoff(connection, source_key, listing_key, inputs, max_tasks=max_pages,

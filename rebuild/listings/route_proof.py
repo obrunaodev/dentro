@@ -43,7 +43,7 @@ def validate_policy(policy):
             raise ValueError('Explicit authority scope and link text required')
     if policy['scope'] not in policy['link_text']:
         raise ValueError('Authority link must explicitly name the effective scope')
-    if policy['adapter'] not in ('fixture-v1', 'dom-date-v1', 'date-json-v1', 'handoff-v1'):
+    if policy['adapter'] not in ('fixture-v1', 'dom-date-v1', 'date-json-v1', 'handoff-v1', 'qualified-direct-pdf-v1'):
         raise ValueError('Unsupported replacement reader')
     lower = date.fromisoformat(policy['effective_from'])
     upper = date.fromisoformat(policy['effective_until'])

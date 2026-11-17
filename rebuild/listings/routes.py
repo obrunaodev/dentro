@@ -1,6 +1,7 @@
 """Versioned route activation with immutable old aliases and scoped evidence."""
 from psycopg.types.json import Jsonb
 from pathlib import Path
+from datetime import date
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))
 from rebuild.institutions.source import canonical, digest
@@ -24,6 +25,12 @@ def register(connection, source, listing, policy, inputs):
         raise ValueError('Original reader differs from authority policy')
     original = {'generation': 1, 'action': 'register', 'inputs': inputs, 'policy': policy}
     with connection.transaction():
+        if inputs['adapter'] == 'qualified-direct-pdf-v1':
+            from rebuild.listings.direct_authority import authority
+            authority(connection, inputs)
+            day = inputs['direct']['policy']['reader']['publication_date']
+            if (policy['effective_from'], policy['effective_until']) != (day, day):
+                raise ValueError('Direct route authority is limited to its qualified publication date')
         connection.execute('''INSERT INTO public.dentro_iaia_listing_route
             (source_key,listing_key,generation,policy,active_inputs,history)
             VALUES (%s,%s,1,%s,%s,%s) ON CONFLICT DO NOTHING''',
@@ -52,6 +59,18 @@ def recover(connection, source, listing, generation, inputs, day, **options):
     old_generation, policy, _ = current(connection, source, listing)
     if type(generation) is not int or generation < 1 or old_generation not in (generation, generation + 1):
         raise ValueError('Stale route proposal')
+    if inputs.get('adapter') == 'qualified-direct-pdf-v1':
+        validate_inputs(inputs)
+        if (policy['adapter'] != inputs['adapter'] or not isinstance(day, str)
+                or date.fromisoformat(day).isoformat() != day
+                or not policy['effective_from'] <= day <= policy['effective_until'] or options):
+            raise ValueError('Direct activation requires the exact dated reviewed route')
+        reader = inputs['direct']['policy']['reader']
+        evidence = {'qualification_id': inputs['direct']['qualification_id'], 'source_url': reader['source_url'],
+                    'page_digest': reader['page_digest'], 'day': day}
+        event = {'action': 'activate_direct', 'inputs': inputs, 'evidence': evidence,
+                 'proposal': digest(canonical([generation, inputs, day]))}
+        return _transition(connection, source, listing, generation, event)
     evidence = verify(policy, inputs, day, **options)
     event = {'action': 'activate', 'inputs': inputs, 'evidence': evidence,
              'proposal': digest(canonical([generation, inputs, day]))}
@@ -71,6 +90,9 @@ def _transition(connection, source, listing, generation, event):
     boundary(connection)
     with connection.transaction():
         connection.execute("SET LOCAL lock_timeout = '3s'")
+        if event['action'] == 'activate_direct':
+            from rebuild.listings.direct_authority import authority
+            authority(connection, event['inputs'])
         row = connection.execute('''SELECT generation,history FROM public.dentro_iaia_listing_route
             WHERE source_key=%s AND listing_key=%s FOR UPDATE''', (source, listing)).fetchone()
         if row is None:
@@ -78,7 +100,7 @@ def _transition(connection, source, listing, generation, event):
         if row[0] != generation:
             # Only the immediately preceding identical activation can acknowledge a lost receipt.
             previous = row[1][-1]
-            if (event['action'] == 'activate' and row[0] == generation + 1
+            if (event['action'] in ('activate', 'activate_direct') and row[0] == generation + 1
                     and previous.get('proposal') == event['proposal']):
                 return row[0]
             raise ValueError('Stale route proposal')
@@ -88,7 +110,15 @@ def _transition(connection, source, listing, generation, event):
             if original['adapter'] == 'handoff-v1' and event['inputs']['handoff']['policy'] != original['handoff']['policy']:
                 raise ValueError('Handoff scope expansion requires separately reviewed source enrollment')
             event['evidence'] = _archive_evidence(connection, event['evidence'])
-        active = event['inputs'] if event['action'] == 'activate' else None
+        if event['action'] == 'activate_direct':
+            original = row[1][0]['inputs']
+            if original['adapter'] != 'qualified-direct-pdf-v1':
+                raise ValueError('Direct activation requires separately enrolled direct authority')
+            old, new = original['direct']['policy'], event['inputs']['direct']['policy']
+            if (old['institution']['institution_id'], old['relationship']['publisher_key'], old['reader']['publication_date']) != (
+                    new['institution']['institution_id'], new['relationship']['publisher_key'], new['reader']['publication_date']):
+                raise ValueError('Direct issuer/publisher/date expansion requires new enrollment')
+        active = event['inputs'] if event['action'] in ('activate', 'activate_direct') else None
         connection.execute('''UPDATE public.dentro_iaia_listing_route
             SET generation=%s,active_inputs=%s,history=history || %s::jsonb
             WHERE source_key=%s AND listing_key=%s''',

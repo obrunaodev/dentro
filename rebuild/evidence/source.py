@@ -80,7 +80,14 @@ def _receipt_metadata(connection, scan, publication, attachment, policy):
         raise ValueError('No acquired C receipt backs this attachment')
     page, evidence = rows[0]
     receipt = evidence['receipt']
-    validate_hops(receipt, attachment['url'], policy)
+    if 'qualification_id' in policy:
+        from rebuild.listings.direct_authority import validate_receipt
+        if (evidence.get('qualification_id') != policy['qualification_id']
+                or evidence.get('task', {}).get('kind') != 'reviewed_direct_acquisition'):
+            raise ValueError('Direct receipt belongs to a different qualification or acquisition kind')
+        validate_receipt(receipt, policy)
+    else:
+        validate_hops(receipt, attachment['url'], policy)
     source_url(receipt['url'])
     if receipt.get('sha256') != attachment['sha256'] or receipt.get('content_type') != 'application/pdf':
         raise ValueError('C attachment receipt or acquired digest differs')
@@ -151,16 +158,23 @@ def _observation_record(connection, source, listing, publication, item_digest, h
     if row is None:
         raise StalePage('No matching acquired C observation exists for this route binding')
     item, scan, generation, inputs, revision, observed, native, document = row
-    if (type(generation) is not int or generation < 1 or inputs.get('adapter') != 'handoff-v1'
+    if (type(generation) is not int or generation < 1 or inputs.get('adapter') not in ('handoff-v1', 'qualified-direct-pdf-v1')
             or digest(canonical(inputs)) != revision or digest(canonical([source, listing, revision, generation])) != scan
             or digest(canonical(item)) != item_digest or observed != item or native != publication + ':' + item_digest):
         raise ValueError('C material version or route-bound scan identity differs')
+    if inputs['adapter'] == 'qualified-direct-pdf-v1':
+        from rebuild.listings.direct_authority import authority
+        from rebuild.listings.direct import material
+        authority(connection, inputs, historical=True)
+        if item != material(inputs) or document != item:
+            raise ValueError('Direct acquired material differs from its C2 source binding')
     return item, scan, generation, inputs, document
 
 
 def _observation(connection, source, listing, publication, item_digest, historical_scan=None):
     item, scan, generation, inputs, document = _observation_record(connection, source, listing, publication, item_digest, historical_scan)
-    attachments = _attachments(connection, scan, publication, item, document, inputs['handoff']['policy'])
+    policy = inputs['direct'] if inputs['adapter'] == 'qualified-direct-pdf-v1' else inputs['handoff']['policy']
+    attachments = _attachments(connection, scan, publication, item, document, policy)
     return Version(source, listing, publication, item_digest, scan, generation, attachments), inputs
 
 
@@ -168,22 +182,36 @@ def _load_locked(connection, source, listing, publication, item_digest):
     # C coalesces unchanged material across scans; first_scan_id remains history,
     # so current authority must come from a matching currently enrolled observation.
     version, inputs = _observation(connection, source, listing, publication, item_digest)
+    if inputs['adapter'] == 'qualified-direct-pdf-v1':
+        from rebuild.listings.direct_authority import authority
+        authority(connection, inputs)
     route_fence(connection, source, listing, version.generation, inputs)
     return version
 
 
-def _resolve_metadata_locked(connection, source, listing, publication, item_digest):
-    item, scan, generation, inputs, document = _observation_record(connection, source, listing, publication, item_digest)
+def _metadata_observation(connection, source, listing, publication, item_digest, historical_scan=None):
+    item, scan, generation, inputs, document = _observation_record(connection, source, listing, publication, item_digest, historical_scan)
     entries = _attachment_entries(publication, item, document)
-    attachments = tuple(_receipt_metadata(connection, scan, publication, entry, inputs['handoff']['policy']) for entry in entries)
-    route_fence(connection, source, listing, generation, inputs)
-    return VersionMetadata(source, listing, publication, item_digest, scan, generation, attachments)
+    policy = inputs['direct'] if inputs['adapter'] == 'qualified-direct-pdf-v1' else inputs['handoff']['policy']
+    attachments = tuple(_receipt_metadata(connection, scan, publication, entry, policy) for entry in entries)
+    return VersionMetadata(source, listing, publication, item_digest, scan, generation, attachments), inputs
+
+
+def _resolve_metadata_locked(connection, source, listing, publication, item_digest):
+    version, inputs = _metadata_observation(connection, source, listing, publication, item_digest)
+    if inputs['adapter'] == 'qualified-direct-pdf-v1':
+        from rebuild.listings.direct_authority import authority
+        authority(connection, inputs)
+    route_fence(connection, source, listing, version.generation, inputs)
+    return version
 
 
 def _verify_first_origin(connection, version, row):
     # This proves the immutable first origin only. It never grants current route
     # authority; promote() has independently fenced the newly resolved Version.
-    historical, _ = _observation(connection, version.source, version.listing,
+    # Current complete body verification precedes these locks; immutable first
+    # origin needs its exact historical receipt fields, not another PDF rehash.
+    historical, _ = _metadata_observation(connection, version.source, version.listing,
                                   version.publication, version.item_digest, historical_scan=row[7])
     matches = [attachment for attachment in historical.attachments
                if (attachment.source_url, attachment.content_digest) == (row[4], row[6])]

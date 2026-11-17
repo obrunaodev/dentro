@@ -12,6 +12,7 @@ import psycopg
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 from pypdf import PdfReader
+from rebuild.publishers.authority import lock as authority_lock
 
 
 def canonical(value):
@@ -260,6 +261,7 @@ def qualify(connection, policy, raw, text):
         identity = connection.execute("SELECT current_database(),current_user,current_setting('server_version_num')::int").fetchone()
         if identity[:2] != ('dentro_iaia', 'dentro_iaia_app') or not 160000 <= identity[2] < 170000:
             raise ValueError('Isolated iaia PostgreSQL 16 application role required')
+        authority_lock(connection, policy, write=True)
         revision = current_anchor(connection, policy)
         page_digest = digest(raw)
         stored = connection.execute('''INSERT INTO public.dentro_iaia_institution_document(document_digest,raw_body)

@@ -28,7 +28,7 @@ def eligible(connection, source, listing, limit):
                   AND i.native_id=v.native_id || ':' || v.item_digest AND i.item=v.item
                 JOIN public.dentro_iaia_discovery_candidate d ON d.scan_id=s.scan_id AND d.publication_id=v.native_id
                 WHERE s.source_key=v.source_key AND s.listing_key=v.listing_key
-                  AND s.inputs->>'adapter'='handoff-v1' AND d.document->>'download_status'='acquired')
+                  AND s.inputs->>'adapter' IN ('handoff-v1','qualified-direct-pdf-v1') AND d.document->>'download_status'='acquired')
             ORDER BY v.native_id,v.item_digest LIMIT %s''', (source, listing, limit)).fetchall()
 
 
