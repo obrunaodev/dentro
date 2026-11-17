@@ -1,0 +1,3 @@
+ALTER TABLE public.dentro_iaia_layout_qualification
+ DROP CONSTRAINT dentro_iaia_layout_qualification_rule_version_check,
+ ADD CONSTRAINT dentro_iaia_layout_qualification_rule_version_check CHECK (rule_version IN (1,2))

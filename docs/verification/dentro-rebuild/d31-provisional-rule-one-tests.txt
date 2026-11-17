@@ -1,0 +1,12 @@
+{"actual_layout_calls": 1, "native_candidate_id": "46a014ba53ea790f3babd2a161d43540f1a982c229058139f312d7c29ca5ba40", "layout_candidate_id": "fdb57bf8776f86145bb29f7ec61ea046b6e58f9c206abd53d6435cd4fd811be7", "source_fixture": "official EMATER bytes; synthetic C transport"}
+test_a_actual_role_salary_cells_have_exact_native_support_and_pair_geometry (rebuild.repair.test_runtime.RepairRuntimeTests.test_a_actual_role_salary_cells_have_exact_native_support_and_pair_geometry) ... ok
+test_b_cache_first_replay_invokes_no_layout_and_preserves_native_evidence (rebuild.repair.test_runtime.RepairRuntimeTests.test_b_cache_first_replay_invokes_no_layout_and_preserves_native_evidence) ... ok
+test_c_digit_mutation_is_pending_despite_original_value_elsewhere (rebuild.repair.test_runtime.RepairRuntimeTests.test_c_digit_mutation_is_pending_despite_original_value_elsewhere) ... ok
+test_d_wrong_geometry_with_same_model_row_cannot_link_salary (rebuild.repair.test_runtime.RepairRuntimeTests.test_d_wrong_geometry_with_same_model_row_cannot_link_salary) ... ok
+test_e_foreign_document_or_page_context_is_rejected (rebuild.repair.test_runtime.RepairRuntimeTests.test_e_foreign_document_or_page_context_is_rejected) ... ok
+test_z_revoked_current_source_cannot_select_cached_qualification (rebuild.repair.test_runtime.RepairRuntimeTests.test_z_revoked_current_source_cannot_select_cached_qualification) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 82.490s
+
+OK
