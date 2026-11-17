@@ -1,0 +1,15 @@
+# E3 iaia authority hold capture
+
+The iaia review writer records one cause when it actually withdraws a review. A route writer records one cause when it replaces or revokes an active generation. Each cause commits inside the existing authority transaction and lock. Review causes carry the exact proof ID. Route causes carry the source, listing and prior generation. The writers make one indexed insert per actual change and carry no copied payload or list of dependent references. Replayed changes and transitions from an inactive generation append no duplicate cause.
+
+`read_official_holds` reads the latest locally committed official revision and matches its exact opening proof, role proof and route generation in one PostgreSQL snapshot. A cause on an earlier revision's proof or route generation stays historical while the newer revision uses different evidence. `no_captured_hold` means only that this lookup found none of the captured causes. Current source authority and delivery state require their own checks. The lookup does not enqueue a withdrawal or update the VPS. [Iaia official producer](e3-official-producer-verification.md)
+
+Capture starts with migration 0077. Earlier changes, overlapping review registration, native policy, C2 publisher and reader authority, directory changes and scan or receipt changes still require reconciliation or writer integration. Generic SQL or admin mutations and future authority writers also require explicit integration or a narrow trigger before unattended release. Delivery, treatment of previously published references, and activation remain open.
+
+## Isolated verification
+
+- The PostgreSQL 16 clone `e3holds20261117` printed `PASS: iaia migrations applied=1 total=77`. Migration SHA-256 was `4fb6b7339beba901ff85c4c78f496599064cb8651429719e2935e41b2b8cbc84`.
+- The hold, producer, projection, current-scope, listing route, direct PDF and source metadata suite printed `Ran 42 tests in 40.137s` and `OK`. A second connection saw a review and its cause become visible together. A forced failure after either cause insert rolled back both the cause and its authority change. Revoking an older proof left the newer reference's lookup at `no_captured_hold`. The replacement route tests likewise moved the head past the prior generation's cause and held it only after revoking its own generation. The lane allocation and reference count stayed unchanged during hold capture.
+- On the small fixture with sequential scans disabled for the inspection, PostgreSQL used a backward contest/revision index scan for the head, the review proof unique index for both review lookups, and the source/listing/generation unique index for the route lookup.
+
+The strongest alternative was enumerating and updating every dependent reference during the authority write. That would put catalog reconciliation on the route and review lock paths. Independent cause records keep these transactions bounded and let the lookup evaluate the exact dependency of the latest revision.

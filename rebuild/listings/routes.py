@@ -93,7 +93,7 @@ def _transition(connection, source, listing, generation, event):
         if event['action'] == 'activate_direct':
             from rebuild.listings.direct_authority import authority
             authority(connection, event['inputs'])
-        row = connection.execute('''SELECT generation,history FROM public.dentro_iaia_listing_route
+        row = connection.execute('''SELECT generation,history,active_inputs IS NOT NULL FROM public.dentro_iaia_listing_route
             WHERE source_key=%s AND listing_key=%s FOR UPDATE''', (source, listing)).fetchone()
         if row is None:
             raise ValueError('Unknown source route')
@@ -123,6 +123,10 @@ def _transition(connection, source, listing, generation, event):
             SET generation=%s,active_inputs=%s,history=history || %s::jsonb
             WHERE source_key=%s AND listing_key=%s''',
             (generation + 1, Jsonb(active) if active is not None else None, Jsonb([event]), source, listing))
+        if row[2]:
+            kind = 'route_revoked' if active is None else 'route_replaced'
+            connection.execute('''INSERT INTO public.dentro_iaia_official_hold (kind,source_key,listing_key,route_generation)
+                VALUES (%s,%s,%s,%s)''',(kind,source,listing,generation))
     return generation + 1
 
 

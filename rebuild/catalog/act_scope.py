@@ -225,4 +225,7 @@ def withdraw_scope(connection, proof_id, actor, reason):
         _lock_document(connection,proof['source']['document_digest'])
         changed = connection.execute('''UPDATE public.dentro_iaia_act_scope SET revoked_at=clock_timestamp(),
             revoked_by=%s,revocation_reason=%s WHERE proof_id=%s AND revoked_at IS NULL''', (actor,reason,proof_id)).rowcount
+        if changed:
+            connection.execute('''INSERT INTO public.dentro_iaia_official_hold (kind,review_proof_id)
+                VALUES ('review_withdrawn',%s)''',(proof_id,))
     return {'proof_id':proof_id,'withdrawn':bool(changed)}
