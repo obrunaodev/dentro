@@ -1,0 +1,2 @@
+# Preserve captured publisher bytes, including CRLF and binary PDF payloads.
+[0-9a-f]* binary

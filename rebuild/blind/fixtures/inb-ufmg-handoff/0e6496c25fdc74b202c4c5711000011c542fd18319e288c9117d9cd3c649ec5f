@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>IEA</title>
+<meta charset="utf-8" />
+<base >
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- FAVICON -->
+<link rel="shortcut icon" href="img/favicon.ico" type="image/x-icon" />
+
+<!-- style sheets -->
+<link href="Content/bootstrap.min.css" rel="stylesheet" />
+<link href="Content/bootstrap-submenu.css" rel="stylesheet" />
+<link href="Content/bootstrap-custom.css" rel="stylesheet" />
+<link href="Content/font-awesome.min.css" rel="stylesheet" />
+<link href="Content/plusgallery.css" rel="stylesheet" />
+<link href="Content/menu-lateral.css" rel="stylesheet" />
+<link href="Content/estilos-portal.css" rel="stylesheet" />
+<link href="Content/toastr.css" rel="stylesheet" />
+
+<!-- HTML5 shim and Respond.js IE8 support of HTML5 elements and media queries -->
+<!--[if lt IE 9]>
+      <script src="https://oss.maxcdn.com/libs/html5shiv/3.7.0/html5shiv.js"></script>
+      <script src="https://oss.maxcdn.com/libs/respond.js/1.3.0/respond.min.js"></script>
+    <![endif]-->
+<!-- font -->
+<link href='https://fonts.googleapis.com/css?family=Open+Sans:400,600,700,300italic' rel='stylesheet' type='text/css'>
+</head>
+<toaster-container></toaster-container>
+<body>
+<div id="topo" class="container">
+  <div id="header" class="hidden-print">
+    <div class="row">
+      <div class="col-md-12">
+        <div id="contHeader" class="">
+          <ul>
+            <li><a href="http://www.saopaulo.sp.gov.br/" target="_blank">Portal do Governo</a></li>
+            <li>|</li>
+            <li><a href="http://www.investe.sp.gov.br/" target="_blank">Investe SP</a></li>
+            <li>|</li>
+            <li><a href="http://www.cidadao.sp.gov.br/" target="_blank">Cidadão SP</a></li>
+            <li>|</li>
+            <li><a href="http://www.saopaulo.sp.gov.br/en/conhecasp/" target="_blank">Internacional SP</a></li>
+          </ul>
+        </div>
+      </div>
+      <!-- fecha, links topo --> 
+    </div>
+    <div class="row">
+      <div class="col-md-12">
+        <div id="barraHeader">
+          <div class="bandeira"> <a href="index.html"> <img src="img/bandeira.png" /> </a> </div>
+          <div id="textos">
+            <p>Secretaria de Agricultura e Abastecimento</p>
+            <p class="h3"><strong>Instituto de Economia Agrícola (IEA)</strong></p>
+          </div>
+          <div class="logo_governo hidden-sm hidden-xs hidden-xxs"> <img src="img/logo-header-governo.png" /> </div>
+          <!-- <div class="border-header-xs visible-xs">&nbsp;</div> --> 
+        </div>
+      </div>
+      <!-- fecha titulo e logotipo --> 
+    </div>
+    <div class="row">
+      <div class="col-md-12">
+        <nav id="TopBar" class="navbar navbar-default" role="navigation">
+          <div class="">
+            <div class="navbar-header">
+              <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#bs-example-navbar-collapse-1"> <span class="sr-only">Menu</span> <span class="icon-bar"></span> <span class="icon-bar"></span> <span class="icon-bar"></span></button>
+            </div>
+           <!-- Menu  -->
+            <div class="collapse navbar-collapse "  id="bs-example-navbar-collapse-1">
+              <ul class="nav navbar-nav  text-resize">
+                <li><a class="text-resize active" title="Início" href="index.php">Início</a></li>
+                <li class="text-resize dropdown "> <a href="#" title="Institucional" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-expanded="false">Institucional<span class="caret"></span></a>
+                  <ul class="dropdown-menu" role="menu">
+                    <li><a class="text-resize" title="O IEA" href="instituto2.html">O IEA</a></li>
+                    <li><a class="text-resize" title="Organograma" href="Organograma.html">Organograma</a></li>
+                    <li><a class="text-resize" title="Expediente site" href="Expediente.html">Expediente site</a></li>
+                    <li><a class="text-resize" title="Fale Conosco" href="Faleconosco.php">Fale Conosco</a></li>
+                    <li><a class="text-resize" title="Corpo Funcional" href="Corpo.html">Corpo Funcional</a></li>
+                       <li><a class="text-resize" title="Manual da qualidade" href="manual.html">Manual da Qualidade</a></li>
+                        <li><a class="text-resize" title="Comissão de boas práticas da pesquisa científica" href="comissao.html">Comissão de Boas Práticas</a></li>
+                    <li><a class="text-resize" title="Direitos Autorais" href="Direitos.html">Direitos Autorais</a></li>
+                    <li><a class="text-resize" title="Relatório Anual" href="Relatorio.html">Relatório Anual</a></li>
+                       <li><a class="text-resize" title="Entrevista" href="Entrevista.html">Entrevistas</a></li>
+                    <li><a class="text-resize" title="Estágios" href="estagio.html">Estágios</a></li>
+                    <li><a class="text-resize" title="Legislação" href="http://infoiea.agricultura.sp.gov.br/nia1/legislacao/Legislacao.aspx">Legislação</a></li>
+                      
+                    <li><a class="text-resize" title="Licitações" href="edital.html">Licitações</a></li>
+                       
+                    
+                    
+                
+                     <li><a class="text-resize" title="SGP" href="http://201.55.42.147/sgp.apta/login.php">SGP-APTA</a></li>
+                    <li><a class="text-resize" title="Webmail" href="http://webmail.apta.sp.gov.br/">WEBMAIL IEA</a></li>
+                    
+                  </ul>
+                </li>
+                <li><a class="text-resize" title="Publicações" href="publicacao2.html">Publicações</a></li>
+                <li><a class="text-resize" title="Biblioteca" href="http://iea.contempory.com/scripts/bnportal/bnportal.exe/index#xsl=home">Biblioteca</a></li>
+                <li><a class="text-resize" title="Banco de Dados" href="Bancodedaos2.html">Banco de Dados</a></li>
+                <li><a href="#" class="dropdown-toggle" data-toggle="dropdown">Conjuntura <b class="caret"></b></a>
+                  <ul class="dropdown-menu multi-level">
+                    <li><a class="text-resize" title="Previsão de Safras" href="previsao2.html">Previsão de Safras</a></li>
+                    <li><a class="text-resize" title="Mercados Florestais" href="floresta.html">Mercados Florestais</a></li>
+                    <li><a class="text-resize" title="Quadrissemana" href="quadrissemana2.php?codTipo=1">Quadrissemana</a></li>
+                    <li><a class="text-resize" title="Comércio Exterior" href="comex2.php?codTipo=7">Comércio Exterior</a></li>
+					<li><a class="text-resize" title="Publicações" href="https://iea.agricultura.sp.gov.br/out/cadeias.html">Cadeias Produtivas</a></li>
+                  </ul>
+                </li>
+                <li class="text-resize dropdown "> <a href="#" title="Serviços" class="dropdown-toggle" data-toggle="dropdown" role="button" 							aria-expanded="false">Produtos & Serviços<span class="caret"></span></a>
+                  <ul class="dropdown-menu" role="menu">
+                    <li><a class="text-resize" title="Nossos Serviços" href="nossosprodutos.html">Nossos Serviços</a></li>
+                    <li><a class="text-resize" title="Banco de Dados" href="Bancodedaos2.html">Banco de Dados</a></li>
+                    <li><a class="text-resize" title="Banco de Links" href="BancodeLinks.html">Banco de Links</a></li>                     <li><a class="text-resize" title="LUPA" href="http://www.cati.sp.gov.br/projetolupa/">LUPA</a></li>  
+                     <li><a class="text-resize" title="Publicações" href="publicacao2.html">Publicações</a></li>                    
+                    <li><a class="text-resize" title="Softwares" href="softwares.html">Softwares</a></li>
+                    
+                 
+                  </ul>
+                </li>
+                <li><a class="text-resize" title="Boletim IEA" href="boletim.html">Boletim IEA</a></li>
+                <li class="text-resize dropdown "><a href="#" title="Cursos & Eventos & MBA" class="dropdown-toggle" data-toggle="dropdown" role="button" 	aria-expanded="false">Cursos & Eventos & MBA <span class="caret"></span></a>
+                  <ul class="dropdown-menu" role="menu">
+                    <li><a class="text-resize" title="Ciclo de Seminários" href="ciclo2.php?codTipo=27">Ciclo de Seminários</a></li>
+                    <li><a class="text-resize" title="Cursos" href="cursos.php?codTipo=46">Cursos</a></li>
+                    <li><a class="text-resize" title="MBA/USP-ESALQ" href="https://form.jotformz.com/50684232237655">MBA/USP-ESALQ</a></li>
+                  </ul>
+                
+                </li>
+              </ul>
+            </div>
+            <!--/.nav-collapse --> 
+          </div>
+        </nav>
+      </div>
+      <!-- fecha menu principal --> 
+    </div>
+    <div class="row">
+      <div id="barraAcessibilidade" class="">
+        <div class="col-md-3 col-sm-6 col-xs-12">
+          <select class="form-control" id="linksGoverno" name="linksGoverno">
+            <option value="">LINKS DO GOVERNO</option>
+            <option value="http://www.saopaulo.sp.gov.br/sis/noticias.php">SP Notícias</option>
+            <option value="http://www.poupatempo.sp.gov.br/">Poupatempo</option>
+            <option value="http://www.acessasaopaulo.sp.gov.br/">Acessa São Paulo</option>
+            <option value="http://www.e-negociospublicos.com.br/">Licitações</option>
+            <option value="">---------------------------------</option>
+            <option value="">SECRETARIAS:</option>
+            <option value="http://www.sap.sp.gov.br/">- Administração Penitenciária</option>
+            <option value="http://www.agricultura.sp.gov.br/">- Agricultura e Abastecimento</option>
+            <option value="http://www.casacivil.sp.gov.br/">- Casa Civil</option>
+            <option value="http://www.casamilitar.sp.gov.br/">- Casa Militar</option>
+            <option value="http://www.cultura.sp.gov.br/">- Cultura</option>
+            <option value="http://www.desenvolvimento.sp.gov.br/">- Desenvolvimento Econômico, Ciência e Tecnologia</option>
+            <option value="http://www.sdmetropolitano.sp.gov.br/">- Desenvolvimento Metropolitano</option>
+            <option value="http://www.desenvolvimentosocial.sp.gov.br/">- Desenvolvimento Social</option>
+            <option value="http://www.pessoacomdeficiencia.sp.gov.br/">- Direitos da Pessoa com Deficiência</option>
+            <option value="http://www.educacao.sp.gov.br/">- Educação</option>
+            <option value="http://www.emprego.sp.gov.br/">- Emprego e Relações do Trabalho</option>
+            <option value="http://www.energia.sp.gov.br/">- Energia</option>
+            <option value="http://www.selj.sp.gov.br/">- Esporte, Lazer e Juventude</option>
+            <option value="http://www.fazenda.sp.gov.br/">- Fazenda</option>
+            <option value="http://www.gestaopublica.sp.gov.br/">- Gestão Pública</option>
+            <option value="http://www.habitacao.sp.gov.br/">- Habitação</option>
+            <option value="http://www.justica.sp.gov.br/">- Justiça e Defesa da Cidadania</option>
+            <option value="http://www.transportes.sp.gov.br/">- Logística e Transportes</option>
+            <option value="http://www.ambiente.sp.gov.br/">- Meio Ambiente</option>
+            <option value="http://www.planejamento.sp.gov.br/">- Planejamento e Desenvolvimento Regional</option>
+            <option value="http://www.pge.sp.gov.br/">- Procuradoria Geral do Estado</option>
+            <option value="http://www.saneamento.sp.gov.br/">- Saneamento e Recursos Hídricos</option>
+            <option value="http://www.saude.sp.gov.br/">- Saúde</option>
+            <option value="http://www.ssp.sp.gov.br/">- Segurança Pública</option>
+            <option value="http://www.stm.sp.gov.br/">- Transportes Metropolitanos</option>
+            <option value="http://www.turismo.sp.gov.br/">- Turismo</option>
+            <option value="">---------------------------------</option>
+            <option value="">SUBSECRETARIAS:</option>
+            <option value="http://www.comunicacao.sp.gov.br/">- Comunicação</option>
+          </select>
+        </div>
+        <!-- fecha menu governo -->
+        <div id="divBusca" class="col-md-4 col-sm-6 col-xs-12">
+
+        </div>
+        <!-- fecha pesquisa -->
+        <div id="divFuncAcess" class="col-md-3 col-sm-7 col-xs-7"> <a class="toggle-contraste reset" href="#" id="reset_fonte"> <img src="img/a.jpg" alt="Texto Normal" title="Texto Normal" /> </a> <a class="toggle-contraste menos" href="#" id="reduz_fonte"> <img src="img/a_menos.jpg" alt="Diminuir Texto" title="Diminuir Texto" /> </a> <a class="toggle-contraste mais" href="#" id="aumenta_fonte"> <img src="img/a_mais.jpg" alt="Aumentar Texto" title="Aumentar Texto" /> </a> <a class="button-toggle-remove" href="#!"> <img src="img/c.jpg" alt="Contraste Normal" title="Constraste Normal" /> </a> <a class="button-toggle-highcontrast" href="#!"> <img src="img/c2.jpg" alt="Alto Contraste" title="Alto Contraste" /> </a> </div>
+        <!-- fecha icones acessibilidade -->
+        <div id="headerRedes" class="col-md-2 col-sm-5 col-xs-5"> <a target="_blank" href="https://www.facebook.com/agriculturasp" > <img src="img/header_icon_facebook.png" alt="Facebook" title="Facebook" /> </a> <a href="https://twitter.com/agriculturasp" target="_blank"> <img src="img/header_icon_twitter.png"  alt="Twitter" title="Twitter" /> </a> <a href="https://www.flickr.com/photos/agriculturasp/albums" target="_blank"> <img src="img/header_icon_flickr.png" alt="Flickr" title="Flickr" /> </a> </div>
+        <!-- fecha icones redes sociais --> 
+      </div>
+      <!-- fecha barra acessilibidade --> 
+    </div>
+  </div>
+  <div class="content">
+    <div ui-view="content" autoscroll="false"> <br>
+      <h5 class="line hidden-xs"> <span>PRODUTOS & SERVIÇOS
+
+</span></h5>
+      <h3 class="title">Links </h3>
+      <table width="908" cellpadding="0" cellspacing="20">
+        <tbody>
+          <tr>
+            <td width="643" align="left"><br>
+              Associação Brasileira das Indústrias de Queijo</td>
+            <td width="587" align="center"><a href="http://www.abiq.com.br/">http://www.abiq.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira das Indústrias Exportadoras de Carnes Industrializadas</td>
+            <td width="587" align="center"><a href="http://www.abiec.com.br/">http://www.abiec.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira das Indústrias Moageiras de Milho</td>
+            <td width="587" align="center"><a href="http://www.abimilho.com.br/">http://www.abimilho.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira das Instituições de Pesquisa Tecnológica</td>
+            <td width="587" align="center"><a href="http://www.abipti.org.br/">http://www.abipti.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Agribusiness - ABAG</td>
+            <td width="587" align="center"><a href="http://www.abag.com.br/">http://www.abag.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Cafés Especiais</td>
+            <td width="587" align="center"><a href="http://www.bsca.com.br/">http://www.bsca.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Celulose e Papel</td>
+            <td width="587" align="center"><a href="http://abtcp.org.br/">http://abtcp.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Comércio de Sementes e Mudas</td>
+            <td width="587" align="center"><a href="http://www.abcsem.com.br/">http://www.abcsem.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Companhias Armazenadoras Oficiais</td>
+            <td width="587" align="center"><a href="http://www.abcao.org.br/">http://www.abcao.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Criadores de Suínos</td>
+            <td width="587" align="center"><a href="http://www.abcs.com.br/">http://www.abcs.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Embalagem</td>
+            <td width="587" align="center"><a href="http://www.abre.org.br/">http://www.abre.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Inseminação Artificial</td>
+            <td width="587" align="center"><a href="http://www.asbia.org.br/">http://www.asbia.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Leite Longa Vida</td>
+            <td width="587" align="center"><a href="http://www.ablv.org.br/">http://www.ablv.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Milho e Sorgo</td>
+            <td width="587" align="center"><a href="http://www.abms.org.br/">http://www.abms.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Papelão Ondulado</td>
+            <td width="587" align="center"><a href="http://www.abpo.org.br/">http://www.abpo.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Preservadores de Madeira</td>
+            <td width="587" align="center"><a href="http://www.abpm.com.br/">http://www.abpm.com.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Produtores de Maçã</td>
+            <td width="587" align="center"><a href="http://www.abpm.org.br/">http://www.abpm.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Produtores e Exportadores de Frango</td>
+            <td width="587" align="center"><a href="http://www.abef.com.br/">http://www.abef.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira de Supermercados</td>
+            <td width="587" align="center"><a href="http://www.abrasnet.com.br/">http://www.abrasnet.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira do Vestuário</td>
+            <td width="587" align="center"><a href="http://www.abravest.org.br/">http://www.abravest.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira dos Criadores de Bovinos da Raça Holandesa</td>
+            <td width="587" align="center"><a href="http://www.gadoholandes.com.br/">http://www.gadoholandes.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira dos Defensivos Genéricos</td>
+            <td width="587" align="center"><a href="http://www.aenda.org.br/">http://www.aenda.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira dos Exportadores de Café - ABECAFÉ</td>
+            <td width="587" align="center"><a href="http://www.abecafe.com.br/">http://www.abecafe.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira dos Exportadores de Citrus</td>
+            <td width="587" align="center"><a href="http://www.citrusbr.com/">http://www.citrusbr.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira dos Transportadores de Cargas</td>
+            <td width="587" align="center"><a href="http://www.abtc.org.br/">http://www.abtc.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Brasileira Técnica de Celulose e Papel</td>
+            <td width="587" align="center"><a href="http://www.abtcp.org.br/">http://www.abtcp.org.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Comercial de Santos</td>
+            <td width="587" align="center"><a href="http://www.acs.org.br/">http://www.acs.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação das Indústrias Processadoras de Frutos Tropicais</td>
+            <td width="587" align="center"><a href="http://www.astn.org.br/">http://www.astn.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação de Agricultura Orgânica</td>
+            <td width="587" align="center"><a href="http://www.aao.org.br/">http://www.aao.org.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação de Assistência à Criança Defeituosa - AACD</td>
+            <td width="587" align="center"><a href="http://www.aacd.com.br/">http://www.aacd.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação de Comércio Exterior do Brasil - AEB</td>
+            <td width="587" align="center"><a href="http://www.aeb.org.br/">http://www.aeb.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação de Notícias dos Direitos da Infância - ANDI</td>
+            <td width="587" align="center"><a href="http://www.andi.org.br/">http://www.andi.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação de Turismo Rural do Circuito das Frutas</td>
+            <td width="587" align="center"><a href="http://www.circuitodasfrutas.com.br/">http://www.circuitodasfrutas.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação dos Criadores de Nelore do Brasil</td>
+            <td width="587" align="center"><a href="http://www.nelore.org.br/">http://www.nelore.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação dos Municípios Canavieiros do Estado de São Paulo</td>
+            <td width="587" align="center"><a href="http://www.orplana.com.br/">http://www.orplana.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação dos Pais e Amigos dos Excepcionais -APAE</td>
+            <td width="587" align="center"><a href="http://www.apaesp.org.br/">http://www.apaesp.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação dos Pesquisadores Científicos do Estado de São Paulo</td>
+            <td width="587" align="center"><a href="http://www.apqc.org.br/">http://www.apqc.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação dos Resinadores do Brasil</td>
+            <td width="587" align="center"><a href="http://www.aresb.com.br/">http://www.aresb.com.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Nacional de Defesa Vegetal</td>
+            <td width="587" align="center"><a href="http://www.andef.com.br/">http://www.andef.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Nacional de Entidades Promotoras de Empreendimentos de Tecnologias Avançadas</td>
+            <td width="587" align="center"><a href="http://www.anprotec.org.br/">http://www.anprotec.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Nacional de Pesquisa, Desenvolvimento e Engenharia das Empresas Inovadoras</td>
+            <td width="587" align="center"><a href="http://www.anpei.org.br/">http://www.anpei.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Nacional dos Exportadores de Cereais</td>
+            <td width="587" align="center"><a href="http://www.anec.com.br/">http://www.anec.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Nacional dos Fabricantes de Veículos Automotores</td>
+            <td width="587" align="center"><a href="http://www.anfavea.com.br/">http://www.anfavea.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Nacional dos Transportadores Ferroviários</td>
+            <td width="587" align="center"><a href="http://www.antf.org.br/">http://www.antf.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Nacional para Difusão de Adubos</td>
+            <td width="587" align="center"><a href="http://www.anda.org.br/">http://www.anda.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Paulista de Apicultores, Criadores de Abelhas Melíficas Européias</td>
+            <td width="587" align="center"><a href="http://www.apacame.org.br/">http://www.apacame.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Paulista de Avicultura</td>
+            <td width="587" align="center"><a href="http://www.apa.com.br/">http://www.apa.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Paulista de Supermercados</td>
+            <td width="587" align="center"><a href="http://www.apas.com.br/">http://www.apas.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Associação Paulista de Viveiros Certificados de Citrus</td>
+            <td width="587" align="center"><a href="http://www.vivecitrus.com.br/">http://www.vivecitrus.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Balde Branco Revista Técnica</td>
+            <td width="587" align="center"><a href="http://www.baldebranco.com.br/">http://www.baldebranco.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Banco Central do Brasil</td>
+            <td width="587" align="center"><a href="http://www.bcb.gov.br/">http://www.bcb.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Banco do Brasil</td>
+            <td width="587" align="center"><a href="http://www.bb.com.br/">http://www.bb.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Banco Mundial - BIRD</td>
+            <td width="587" align="center"><a href="http://www.worldbank.org/">http://www.worldbank.org/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Banco Nacional de Desenvolvimento Econômico e Social - BNDES</td>
+            <td width="587" align="center"><a href="http://www.bndes.gov.br/">http://www.bndes.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Bloomberg</td>
+            <td width="587" align="center"><a href="http://www.bloomberg.com/">http://www.bloomberg.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Boibão</td>
+            <td width="587" align="center"><a href="http://www.boibao.com.br/">http://www.boibao.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Bolsa Brasileira de Mercadorias</td>
+            <td width="587" align="center"><a href="http://www.bbmnet.com.br/">http://www.bbmnet.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Bolsa de Mercadorias &amp; Futuros</td>
+            <td width="587" align="center"><a href="http://www.bmf.com.br/">http://www.bmf.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Bolsa Eletrônica de Compras do Governo do Estado de São Paulo</td>
+            <td width="587" align="center"><a href="http://www.bec.sp.gov.br/">http://www.bec.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Botucatu Faculdade de Medicina Veterinária e Zootecnia - UNESP</td>
+            <td width="587" align="center"><a href="http://www.fmvz.unesp.br/">http://www.fmvz.unesp.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Brasil.Gov</td>
+            <td width="587" align="center"><a href="http://www.brasil.gov.br/">http://www.brasil.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Café do Cerrado</td>
+            <td width="587" align="center"><a href="http://www.cafedocerrado.com.br/">http://www.cafedocerrado.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Câmara Brasil-China de Desenvolvimento Econômico</td>
+            <td width="587" align="center"><a href="http://www.cbcde.org.br/">http://www.cbcde.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Câmara Brasileira de Comércio na Grã-Bretanha</td>
+            <td width="587" align="center"><a href="http://www.gra-bretanha.org.br/">http://www.gra-bretanha.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Câmara de Comércio Árabe Brasileira</td>
+            <td width="587" align="center"><a href="http://www.ccab.org.br/">http://www.ccab.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Câmara de Comércio Brasil Estados Unidos</td>
+            <td width="587" align="center"><a href="http://www.amcham.com.br/">http://www.amcham.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Câmara de Comércio e Indústria Brasil Alemanha</td>
+            <td width="587" align="center"><a href="http://www.ahkbrasil.com/">http://www.ahkbrasil.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Câmara de Comércio e Indústria Brasil China</td>
+            <td width="587" align="center"><a href="http://www.ccibc.com.br/">http://www.ccibc.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Câmara de Comércio e Indústria Luso Brasileira</td>
+            <td width="587" align="center"><a href="http://www.ccilb.net/">http://www.ccilb.net/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Câmara de Comércio França Brasil</td>
+            <td width="587" align="center"><a href="http://www.ccfb.com.br/">http://www.ccfb.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Câmara Setorial de Frutas da Secretaria de Agricultura e Abastecimento do Estado de São Paulo</td>
+            <td width="587" align="center"><a href="http://www.codeagro.sp.gov.br/">http://www.codeagro.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cargill</td>
+            <td width="587" align="center"><a href="http://www.cargill.com.br/">http://www.cargill.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Carol Cooperativa dos Agricultores da Região de Orlândia Ltda</td>
+            <td width="587" align="center"><a href="http://www.carol.com.br/">http://www.carol.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Ceagesp</td>
+            <td width="587" align="center"><a href="http://www.ceagesp.gov.br/">http://www.ceagesp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Ceasa - Campinas</td>
+            <td width="587" align="center"><a href="http://www.ceasacampinas.com.br/">http://www.ceasacampinas.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Centro Brasileiro de Relações Internacionais - CEBRI</td>
+            <td width="587" align="center"><a href="http://www.cebri.org.br/">http://www.cebri.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Centro de Ciências Agrárias/campus de Araras</td>
+            <td width="587" align="center"><a href="http://www.cca.ufscar.br/">http://www.cca.ufscar.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Centro de Citricultura Sylvio Moreira</td>
+            <td width="587" align="center"><a href="http://www.centrodecitricultura.br/">http://www.centrodecitricultura.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Centro de Estudos Avançados de Economia Aplicada - CEPEA</td>
+            <td width="587" align="center"><a href="http://www.cepea.esalq.usp.br/">http://www.cepea.esalq.usp.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Centro de Investigación y Extensión Forestal Andino Patagónico - CIEFAP</td>
+            <td width="587" align="center"><a href="http://www.ciefap.org.ar/">http://www.ciefap.org.ar/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Centro de Previsão de Tempo e Estudos Climáticos - CPTEC/INPE</td>
+            <td width="587" align="center"><a href="http://www.cptec.inpe.br/">http://www.cptec.inpe.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Centro de Tecnologia da Indústria Química e Têxtil - CETIQT/SENAI</td>
+            <td width="587" align="center"><a href="http://www.cetiqt.senai.br/">http://www.cetiqt.senai.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Centro Internacional de Melhoramento de Milho e Trigo (México) - CIMMYT</td>
+            <td width="587" align="center"><a href="http://www.cimmyt.org/">http://www.cimmyt.org/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Centro Nacional de Treinamento em Embalagem - CENTREINAR</td>
+            <td width="587" align="center"><a href="http://www.centreinar.org.br/">http://www.centreinar.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Chapecó</td>
+            <td width="587" align="center"><a href="http://www.chapeco.com.br/">http://www.chapeco.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Chicago Board of Trade - CBOT</td>
+            <td width="587" align="center"><a href="http://www.cbot.com/">http://www.cbot.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Clube do Fazendeiro</td>
+            <td width="587" align="center"><a href="http://www.fazendeiro.com.br/default.asp">http://www.fazendeiro.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Comércio Exterior</td>
+            <td width="587" align="center"><a href="http://aliceweb.mdic.gov.br/">http://aliceweb.mdic.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Comigo Cooperativa Mista dos Produtores Rurais do Sudoeste Goiano Ltda (Rio Verde, GO)</td>
+            <td width="587" align="center"><a href="http://www.comigo.com.br/">http://www.comigo.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Comitê Consultivo Internacional do Algodão - ICAC</td>
+            <td width="587" align="center"><a href="http://www.icac.org/">http://www.icac.org/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Companhia de Desenvolvimento Agrícola do Estado de São Paulo  - CODASP</td>
+            <td width="587" align="center"><a href="http://www.codasp.sp.gov.br/">http://www.codasp.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Companhia de Desenvolvimento dos Vales do São Francisco e do Parnaíba</td>
+            <td width="587" align="center"><a href="http://www.codevasf.gov.br/produtos/jua_petrolina.htm">http://www.codevasf.gov.br/produtos/jua_petrolina.htm</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Companhia de Processamento de Dados do Estado de São Paulo - PRODESP</td>
+            <td width="587" align="center"><a href="http://www.prodesp.sp.gov.br/">http://www.prodesp.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Companhia de Seguros Aliança do Brasil</td>
+            <td width="587" align="center"><a href="http://www.aliancadobrasil.com.br/">http://www.aliancadobrasil.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Companhia Energética de São Paulo - CESP</td>
+            <td width="587" align="center"><a href="http://www.cesp.com.br/">http://www.cesp.com.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Companhia Suzano de Papel e Celulose</td>
+            <td width="587" align="center"><a href="http://www.suzano.com.br/">http://www.suzano.com.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Comtexto Comunicação e Pesquisa</td>
+            <td width="587" align="center"><a href="http://www.comtexto.com.br/">http://www.comtexto.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Comunidade Virtual da Suinocultura Brasileira</td>
+            <td width="587" align="center"><a href="http://www.suino.com.br/">http://www.suino.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Conab</td>
+            <td width="587" align="center"><a href="http://www.conab.gov.br/">http://www.conab.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Confederação Nacional da Agricultura - CNA</td>
+            <td width="587" align="center"><a href="http://www.cna.org.br/">http://www.cna.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Confederação Nacional dos Trabalhadores na Agricultura - CONTAG</td>
+            <td width="587" align="center"><a href="http://www.contag.org.br/">http://www.contag.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Conselho de Informações Sobre Biotecnologia - CIB</td>
+            <td width="587" align="center"><a href="http://cib.org.br/">http://cib.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Conselho dos Exportadores de Café Verde do Brasil - CECAFÉ</td>
+            <td width="587" align="center"><a href="http://www.cecafe.com.br/">http://www.cecafe.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Conselho Empresarial Brasileiro para o Desenvolvimento Sustentável - CEBDS</td>
+            <td width="587" align="center"><a href="http://www.cebds.br/">http://www.cebds.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Conselho Nacional de Desenvolvimento Científico e Tecnológico - CNPQ</td>
+            <td width="587" align="center"><a href="http://www.cnpq.br/">http://www.cnpq.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Conselho Regional de Economia</td>
+            <td width="587" align="center"><a href="http://www.coreconsp.org.br/">http://www.coreconsp.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa Agrícola Consolata Ltda  (Cafelândia, PR) - COPACOL</td>
+            <td width="587" align="center"><a href="http://www.copacol.com.br/">http://www.copacol.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa Agroindustrial Holambra</td>
+            <td width="587" align="center"><a href="http://www.holambra.com.br/">http://www.holambra.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa Agropecuária Cascavel Ltda - COOPAVEL</td>
+            <td width="587" align="center"><a href="http://www.coopavel.com.br/">http://www.coopavel.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa Agropecuária Mourãoense Ltda (Campo Mourão, PR)</td>
+            <td width="587" align="center"><a href="http://www.coamo.com.br/">http://www.coamo.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa de Cafeicultores e Agropecuaristas de Maringá Ltda (Maringá, Pr)</td>
+            <td width="587" align="center"><a href="http://www.cocamar.com.br/">http://www.cocamar.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa de Laticínios do Médio Vale do Paraíba - COMEVAP</td>
+            <td width="587" align="center"><a href="http://www.comevap.com.br/">http://www.comevap.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa de Produtores de Cana, Açúcar e Álcool - Copersucar</td>
+            <td width="587" align="center"><a href="http://www.copersucar.com.br/">http://www.copersucar.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa dos Cafeicultores da Média Sorocabana (Cândido Mota, SP) - COOPERMOTA</td>
+            <td width="587" align="center"><a href="http://www.coopermota.com.br/">http://www.coopermota.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa dos Cafeicultores da Região de Garça - GARCAFE</td>
+            <td width="587" align="center"><a href="http://www.garcafe.com.br/">http://www.garcafe.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa dos Cafeicultores e Citricultores de São Paulo - COOPERCITRUS</td>
+            <td width="587" align="center"><a href="http://www.coopercitrus.com.br/">http://www.coopercitrus.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa Regional Alfa (Chapecó, SC) - COOPERALFA</td>
+            <td width="587" align="center"><a href="http://www.cooperalfa.com.br/">http://www.cooperalfa.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa Regional dos Cafeicultores em Guaxupé Ltda - COOXUPÉ</td>
+            <td width="587" align="center"><a href="http://www.cooxupe.com.br/">http://www.cooxupe.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Cooperativa Tritícola Mista Alto Jacuí Ltda (Não-Me-Toque, RS) - COTRIJAL</td>
+            <td width="587" align="center"><a href="http://www.cotrijal.com.br/">http://www.cotrijal.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Coordenadoria de Assistência Técnica Integral -  CATI</td>
+            <td width="587" align="center"><a href="http://www.cati.sp.gov.br/">http://www.cati.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Coordenadoria de Defesa Agropecuária - CDA</td>
+            <td width="587" align="center"><a href="http://www.cda.sp.gov.br/">http://www.cda.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Coordenadoria de Desenvolvimento dos Agronegócios - CODEAGRO </td>
+            <td width="587" align="center"><a href="http://www.codeagro.sp.gov.br/">http://www.codeagro.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">COSAN</td>
+            <td width="587" align="center"><a href="http://www.cosan.com.br/">http://www.cosan.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Czarnikow</td>
+            <td width="587" align="center"><a href="http://www.czarnikow.com/">http://www.czarnikow.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Dborural Revista Técnica</td>
+            <td width="587" align="center"><a href="http://www.revistadbo.com.br/">http://www.revistadbo.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Departamento de Engenharia da Produção</td>
+            <td width="587" align="center"><a href="http://www.dep.ufscar.br/">http://www.dep.ufscar.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Departamento de Política Científica e Tecnológica - DPCT/IGE/UNICAMP</td>
+            <td width="587" align="center"><a href="http://www.ige.unicamp.br/">http://www.ige.unicamp.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Economics Departments, Institutes and Research Centers in the World - EDIRC</td>
+            <td width="587" align="center"><a href="http://edirc.repec.org/">http://edirc.repec.org/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embral</td>
+            <td width="587" align="center"><a href="http://www.embral.com.br/">http://www.embral.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa</td>
+            <td width="587" align="center"><a href="http://www.embrapa.br/">http://www.embrapa.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa - Agropecuária Oeste</td>
+            <td width="587" align="center"><a href="http://www.cpao.embrapa.br/">http://www.cpao.embrapa.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa Agroindústria de Alimentos (Rio de Janeiro, RJ)</td>
+            <td width="587" align="center"><a href="http://www.ctaa.embrapa.br/">http://www.ctaa.embrapa.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa Agroindústria Tropical</td>
+            <td width="587" align="center"><a href="http://www.cnpat.embrapa.br/">http://www.cnpat.embrapa.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa Algodão</td>
+            <td width="587" align="center"><a href="http://www.cnpa.embrapa.br/">http://www.cnpa.embrapa.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa Café</td>
+            <td width="587" align="center"><a href="http://www.embrapa.br/cafe">http://www.embrapa.br/cafe</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa Florestas</td>
+            <td width="587" align="center"><a href="http://www.cnpf.embrapa.br/">http://www.cnpf.embrapa.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa Fruticultura</td>
+            <td width="587" align="center"><a href="http://www.cnpmf.embrapa.br/">http://www.cnpmf.embrapa.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa Gado de Corte</td>
+            <td width="587" align="center"><a href="http://www.cnpgc.embrapa.br/">http://www.cnpgc.embrapa.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa Meio Ambiente</td>
+            <td width="587" align="center"><a href="http://www.cnpma.embrapa.br/">http://www.cnpma.embrapa.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa Milho e Sorgo (Sete Lagoas, MG)</td>
+            <td width="587" align="center"><a href="http://www.cnpms.embrapa.br/">http://www.cnpms.embrapa.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa Sudeste</td>
+            <td width="587" align="center"><a href="http://www.cppse.embrapa.br/">http://www.cppse.embrapa.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa Suínos e Aves</td>
+            <td width="587" align="center"><a href="http://www.cnpsa.embrapa.br/">http://www.cnpsa.embrapa.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Embrapa Uva e Vinho</td>
+            <td width="587" align="center"><a href="http://www.cnpuv.embrapa.br/">http://www.cnpuv.embrapa.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Empresa de Pesquisa Agropecuária e Difusão de Tecnologia de Santa Catarina - EPAGRI</td>
+            <td width="587" align="center"><a href="http://www.epagri.sc.gov.br/">http://www.epagri.sc.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Eucatex S/A</td>
+            <td width="587" align="center"><a href="http://www.eucatex.com.br/">http://www.eucatex.com.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Export News</td>
+            <td width="587" align="center"><a href="http://www.exportnews.com.br/">http://www.exportnews.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">F. O. Licht</td>
+            <td width="587" align="center"><a href="http://www.fo-licht.com/">http://www.fo-licht.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fase Brasil</td>
+            <td width="587" align="center"><a href="http://www.fase.org.br/">http://www.fase.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fazenda Online</td>
+            <td width="587" align="center"><a href="http://www.fazonline.com.br/">http://www.fazonline.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Federação da Agricultura do Estado de São Paulo - FAESP</td>
+            <td width="587" align="center"><a href="http://www.faespsenar.com.br/">http://www.faespsenar.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Federação da Agricultura do Estado do Rio Grande do Sul</td>
+            <td width="587" align="center"><a href="http://www.farsul.org.br/">http://www.farsul.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Federação da Agricultura do Paraná</td>
+            <td width="587" align="center"><a href="http://www.faep.com.br/">http://www.faep.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Federação da Agricultura e Pecuária do Estado de Mato Grosso</td>
+            <td width="587" align="center"><a href="http://www.famato.org.br/">http://www.famato.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Federação dos Trabalhadores nas Indústrias Químicas e Farmacêuticas do Estado de São Paulo</td>
+            <td width="587" align="center"><a href="http://www.fequimfar.org.br/">http://www.fequimfar.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fetaesp - Federação dos Trabalhadores na Agricultura do Estado de São Paulo</td>
+            <td width="587" align="center"><a href="http://www.fetaesp.org.br/">http://www.fetaesp.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Filantropia.org</td>
+            <td width="587" align="center"><a href="http://www.filantropia.com.br/">http://www.filantropia.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Financiadora de Estudos e Projetos</td>
+            <td width="587" align="center"><a href="http://www.finep.gov.br/">http://www.finep.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">FNP - Consultoria &amp; Comércio</td>
+            <td width="587" align="center"><a href="http://www.fnp.com.br/">http://www.fnp.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundação Abrinq</td>
+            <td width="587" align="center"><a href="http://www.fundabrinq.org.br/">http://www.fundabrinq.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundação Banco do Brasil</td>
+            <td width="587" align="center"><a href="http://www.fbb.org.br/">http://www.fbb.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundação de Amparo à Pesquisa do Estado de São Paulo - FAPESP</td>
+            <td width="587" align="center"><a href="http://www.fapesp.br/">http://www.fapesp.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundação de Comércio Exterior - FUNCEX</td>
+            <td width="587" align="center"><a href="http://www.funcex.com.br/">http://www.funcex.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundação Florestal</td>
+            <td width="587" align="center"><a href="http://www.fflorestal.sp.gov.br/">http://www.fflorestal.sp.gov.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundação Getúlio Vargas</td>
+            <td width="587" align="center"><a href="http://www.fgv.br/">http://www.fgv.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundação Goiás</td>
+            <td width="587" align="center"><a href="http://www.fundacaogo.com.br/">http://www.fundacaogo.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundação Gol de Letra</td>
+            <td width="587" align="center"><a href="http://www.goldeletra.org.br/">http://www.goldeletra.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundação Instituto de Terras do Estado de São Paulo "José Gomes da Silva" - ITESP</td>
+            <td width="587" align="center"><a href="http://www.institutodeterras.sp.gov.br/">http://www.institutodeterras.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundação para o Desenvolvimento da Pesquisa Agropecuária</td>
+            <td width="587" align="center"><a href="http://www.fundepag.br/">http://www.fundepag.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundação Sistema Estadual de Análise de Dados - SEADE</td>
+            <td width="587" align="center"><a href="http://www.seade.gov.br/">http://www.seade.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundo das Nações Unidas para a Infância - UNICEF</td>
+            <td width="587" align="center"><a href="http://www.unicef.org.br/">http://www.unicef.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundo de Defesa Da Citricultura</td>
+            <td width="587" align="center"><a href="http://www.fundecitrus.com.br/">http://www.fundecitrus.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Fundo Monetário Internacional - FMI</td>
+            <td width="587" align="center"><a href="http://www.imf.org/">http://www.imf.org/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Gestão C&amp;T/Ministério da Ciência e Tecnologia</td>
+            <td width="587" align="center"><a href="http://www.gestaoct.org.br/">http://www.gestaoct.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Grupo de Consultores em Citrus - GCONCI</td>
+            <td width="587" align="center"><a href="http://www.gconci.com.br/">http://www.gconci.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Grupo de Estudos em Recursos Humanos na Agroindústria - GERHAI</td>
+            <td width="587" align="center"><a href="http://www.gerhai.org.br/">http://www.gerhai.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Grupo de Estudos sobre Organização da Pesquisa e da Inovação (GEOPI/DPCT/IGE/UNICAMP)</td>
+            <td width="587" align="center"><a href="http://www.ige.unicamp.br/geopi">http://www.ige.unicamp.br/geopi</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Grupo Maggi</td>
+            <td width="587" align="center"><a href="http://www.maggi.com.br/">http://www.maggi.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Imprensa Oficial do Estado de São Paulo</td>
+            <td width="587" align="center"><a href="http://www.imesp.com.br/">http://www.imesp.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Indicadores Econômicos - FGV</td>
+            <td width="587" align="center"><a href="http://www.fgv.br/">http://www.fgv.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Indústria de Laticínios revista técnica</td>
+            <td width="587" align="center"><a href="http://www.revistalaticinios.com.br/">http://www.revistalaticinios.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Indústria Klabin de Papel e Celulose</td>
+            <td width="587" align="center"><a href="http://www.klabin.com.br/">http://www.klabin.com.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Infoagro</td>
+            <td width="587" align="center"><a href="http://www.infoagro.com/">http://www.infoagro.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Informativo do Agronegócio do Café</td>
+            <td width="587" align="center"><a href="http://www.coffeebreak.com.br/">http://www.coffeebreak.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Insituto Brasileiro de Geografia e Estatística - IBGE</td>
+            <td width="587" align="center"><a href="http://www.ibge.gov.br/">http://www.ibge.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Agronômico de Campinas - IAC</td>
+            <td width="587" align="center"><a href="http://www.iac.sp.gov.br/">http://www.iac.sp.gov.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Ayrton Senna</td>
+            <td width="587" align="center"><a href="http://www.ias.com.br/">http://www.ias.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Biodinâmico de Desenvolvimento - IBD</td>
+            <td width="587" align="center"><a href="http://www.ibd.com.br/">http://www.ibd.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Biológico - IB</td>
+            <td width="587" align="center"><a href="http://www.biologico.sp.gov.br/">http://www.biologico.sp.gov.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Brasileiro de Meio Ambiente e Recursos Naturais - IBAMA</td>
+            <td width="587" align="center"><a href="http://www.ibama.gov.br/">http://www.ibama.gov.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Brasileiro de Qualidade em Horticultura - HORTIBRASIL</td>
+            <td width="587" align="center"><a href="http://www.hortibrasil.org.br/">http://www.hortibrasil.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Brasileiro do Meio Ambiente e Recursos Naturais - IBAMA</td>
+            <td width="587" align="center"><a href="http://www.ibama.gov.br/">http://www.ibama.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Capixaba de Pesquisa, Assistência Técnica e Extensão Rural - INCAPER</td>
+            <td width="587" align="center"><a href="http://www.incaper.es.gov.br/">http://www.incaper.es.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto de Botânica - IBT</td>
+            <td width="587" align="center"><a href="http://www.ibot.sp.gov.br/">http://www.ibot.sp.gov.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto de Economia Agrícola - IEA</td>
+            <td width="587" align="center"><a href="https://iea.agricultura.sp.gov.br/">https://iea.agricultura.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto de Estudos do Comércio e Negociações Internacionais - ICONE</td>
+            <td width="587" align="center"><a href="http://www.iconebrasil.org.br/">http://www.iconebrasil.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto de Pesca - IP</td>
+            <td width="587" align="center"><a href="http://www.pesca.sp.gov.br/">http://www.pesca.sp.gov.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto de Pesquisa e Estudos Florestais</td>
+            <td width="587" align="center"><a href="http://www.ipef.br/">http://www.ipef.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto de Pesquisa Econômica Aplicaca - IPEA</td>
+            <td width="587" align="center"><a href="http://www.ipea.gov.br/">http://www.ipea.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto de Pesquisas Tecnológicas</td>
+            <td width="587" align="center"><a href="http://www.ipt.br/">http://www.ipt.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto de Tecnologia de Alimentos - ITAL</td>
+            <td width="587" align="center"><a href="http://www.ital.org.br/">http://www.ital.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto de Zootecnia - IZ</td>
+            <td width="587" align="center"><a href="http://www.iz.sp.gov.br/">http://www.iz.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Ethos de Empresas e Responsabilidade Social</td>
+            <td width="587" align="center"><a href="http://www.ethos.org.br/">http://www.ethos.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Florestal - IF</td>
+            <td width="587" align="center"><a href="http://iflorestal.sp.gov.br/">http://iflorestal.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Nacional de Metrologia, Normalização e Qualidade Industrial</td>
+            <td width="587" align="center"><a href="http://www.inmetro.gov.br/">http://www.inmetro.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Nacional de Tecnologia Agropecuaria (Argentina)</td>
+            <td width="587" align="center"><a href="http://www.inta.gov.ar/">http://www.inta.gov.ar/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Instituto Nacional do Plástico</td>
+            <td width="587" align="center"><a href="http://www.inp.org.br/">http://www.inp.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">International Paper do Brasil Ltda</td>
+            <td width="587" align="center"><a href="http://www.internationalpaper.com/">http://www.internationalpaper.com</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Jobeconomia</td>
+            <td width="587" align="center"><a href="http://www.jobeconomia.com.br/">http://www.jobeconomia.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Jornais de Hoje</td>
+            <td width="587" align="center"><a href="http://www.jornaisdehoje.com.br/">http://www.jornaisdehoje.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Jornal da Cana/Informativo Setorial</td>
+            <td width="587" align="center"><a href="http://www.canaweb.com.br/">http://www.canaweb.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Jornalismo Científico</td>
+            <td width="587" align="center"><a href="http://www.jornalismocientifico.com.br/">http://www.jornalismocientifico.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Leite Brasil Associação Brasileira dos Produtores de Leite</td>
+            <td width="587" align="center"><a href="http://www.leitebrasil.org.br/">http://www.leitebrasil.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">LMC</td>
+            <td width="587" align="center"><a href="http://www.lmc.co.uk/">http://www.lmc.co.uk/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">London International Financial Futures &amp; Options Exchange</td>
+            <td width="587" align="center"><a href="http://www.liffe.com/">http://www.liffe.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Mercado Externo (certificado de origem, missões e rodadas, assessoria, relações internaciona</td>
+            <td width="587" align="center"><a href="http://www.fiesp.com.br/">http://www.fiesp.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Messe Frankfurt (calendário de feiras comerciais em 27 países)</td>
+            <td width="587" align="center"><a href="http://www.messefrankfurt.com/">http://www.messefrankfurt.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Mf Rural</td>
+            <td width="587" align="center"><a href="http://www.mfrural.com.br/">http://www.mfrural.com.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Milkpoint</td>
+            <td width="587" align="center"><a href="http://www.milkpoint.com.br/">http://www.milkpoint.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Ministério da Ciência e Tecnologia - MCT</td>
+            <td width="587" align="center"><a href="http://www.mctic.gov.br">http://www.mctic.gov.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Ministério da Fazenda</td>
+            <td width="587" align="center"><a href="http://www.fazenda.gov.br/">http://www.fazenda.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Ministério das Relações Exteriores/Departamento de Promoção Comercial</td>
+            <td width="587" align="center"><a href="http://www.mre.gov.br/">http://www.mre.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Ministério do Desenvovimento, Indústria e Comércio Exterior</td>
+            <td width="587" align="center"><a href="http://www.mdic.gov.br/">http://www.mdic.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Ministério do Meio Ambiente</td>
+            <td width="587" align="center"><a href="http://www.mma.gov.br/">http://www.mma.gov.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Ministério do Planejamento</td>
+            <td width="587" align="center"><a href="http://www.planejamento.gov.br/">http://www.planejamento.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">National Corn Growers Association (EUA) - INCGA</td>
+            <td width="587" align="center"><a href="http://www.ncga.com/">http://www.ncga.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">NetMarinha (notícias de comércio exterior e banco de dados de prestadores de serviços)</td>
+            <td width="587" align="center"><a href="https://netmarinha.wordpress.com/">https://netmarinha.wordpress.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">New York Board Of Trade</td>
+            <td width="587" align="center"><a href="http://www.nybot.com/">http://www.nybot.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">New York Mercantile Exchange</td>
+            <td width="587" align="center"><a href="http://www.nymex.com/">http://www.nymex.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Ntc Associação Nacional do Transporte de Cargas</td>
+            <td width="587" align="center"><a href="http://www.portalntc.org.br/">http://www.portalntc.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Oia Brasil</td>
+            <td width="587" align="center"><a href="http://www.oiabrasil.com.br/">http://www.oiabrasil.com.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Organisation for Economic Cooperation and Development - OECD</td>
+            <td width="587" align="center"><a href="http://www.oecd.org/">http://www.oecd.org/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Organização das Cooperativas Brasileiras - OCB</td>
+            <td width="587" align="center"><a href="http://www.ocb.org.br/">http://www.ocb.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Organização das Cooperativas de Santa Catarina - OCESC</td>
+            <td width="587" align="center"><a href="http://www.ocesc.org.br/">http://www.ocesc.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Organização Das Cooperativas do Paraná - OCEPAR</td>
+            <td width="587" align="center"><a href="http://www.ocepar.org.br/">http://www.ocepar.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Organização de Plantadores de Cana do Estado de São Paulo - ORPLANA</td>
+            <td width="587" align="center"><a href="http://www.orplana.com.br/">http://www.orplana.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Organização Internacional Agropecuária - OIA Brasil</td>
+            <td width="587" align="center"><a href="http://www.certificacionoia.com/">http://www.certificacionoia.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Organização Mundial do Comércio (World Trade Organization</td>
+            <td width="587" align="center"><a href="http://www.wto.org/">http://www.wto.org/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Perdigão Agroindustrial</td>
+            <td width="587" align="center"><a href="http://www.perdigao.com.br/">http://www.perdigao.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Pif Paf S/A Indústria e Comércio</td>
+            <td width="587" align="center"><a href="http://www.pifpaf.com.br/">http://www.pifpaf.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Planejar Brasil</td>
+            <td width="587" align="center"><a href="http://www.sirb.com.br/">http://www.sirb.com.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Planeta Orgânico</td>
+            <td width="587" align="center"><a href="http://www.planetaorganico.com.br/">http://www.planetaorganico.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Plano Consultoria Agropecuária</td>
+            <td width="587" align="center"><a href="http://www.planoconsultoria.com.br/">http://www.planoconsultoria.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Portal do Voluntário</td>
+            <td width="587" align="center"><a href="http://www.portaldovoluntariado.df.gov.br/">http://www.portaldovoluntariado.df.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Portal Orgânico</td>
+            <td width="587" align="center"><a href="http://www.portaldoorganico.com.br/">http://www.portaldoorganico.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Programa Globo Rural</td>
+            <td width="587" align="center"><a href="http://globoruraltv.globo.com/">http://globoruraltv.globo.com</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Projeto Aprendiz</td>
+            <td width="587" align="center"><a href="http://www.aprendiz.com.br/">http://www.aprendiz.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Pronaf</td>
+            <td width="587" align="center"><a href="http://www.mda.gov.br/sitemda/secretaria/saf-creditorural/sobre-o-programa">http://www.mda.gov.br/sitemda/secretaria/saf-creditorural/sobre-o-programa</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Pupio Leilões</td>
+            <td width="587" align="center"><a href="http://www.pupioleiloes.com.br/">http://www.pupioleiloes.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Red de Indicadores de Ciencia y Tecnologia Iberoamericana/Interamericana - RICYT</td>
+            <td width="587" align="center"><a href="http://www.ricyt.edu.ar/">http://www.ricyt.edu.ar/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Rede Brasileira Agroflorestal - REBRAF</td>
+            <td width="587" align="center"><a href="http://www.rebraf.org.br/">http://www.rebraf.org.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Revista A Granja</td>
+            <td width="587" align="center"><a href="http://www.agranja.com/">http://www.agranja.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Revista Agroecologia Hoje</td>
+            <td width="587" align="center"><a href="http://www.agroecologica.com.br/">http://www.agroecologica.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Revista Eletrônica de Jornalismo Científico Com Ciência</td>
+            <td width="587" align="center"><a href="http://portal.if.usp.br/imprensa/pt-br/node/1304">http://portal.if.usp.br/imprensa/pt-br/node/1304</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Revista Globo Rural</td>
+            <td width="587" align="center"><a href="http://globorural.globo.com/">http://globorural.globo.com/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Revista Rural</td>
+            <td width="587" align="center"><a href="http://www.revistarural.com.br/">http://www.revistarural.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Royal Tropical Institute - KIT</td>
+            <td width="587" align="center"><a href="http://www.kit.nl/">http://www.kit.nl/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sadia</td>
+            <td width="587" align="center"><a href="http://www.sadia.com.br/">http://www.sadia.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Safras &amp; Mercados</td>
+            <td width="587" align="center"><a href="http://www.safras.com.br/">http://www.safras.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Science and Development Network</td>
+            <td width="587" align="center"><a href="https://www.scidev.net/america-latina/">https://www.scidev.net/america-latina/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Scot Consultoria</td>
+            <td width="587" align="center"><a href="http://www.scotconsultoria.com.br/">http://www.scotconsultoria.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Seara Alimentos SA</td>
+            <td width="587" align="center"><a href="http://www.seara.com.br/">http://www.seara.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Secretaria da Ciência, Tecnologia e Desenvolvimento Econômico - SCTDE</td>
+            <td width="587" align="center"><a href="http://www.desenvolvimento.sp.gov.br/">http://www.desenvolvimento.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Secretaria da Receita Federal</td>
+            <td width="587" align="center"><a href="http://www.receita.fazenda.gov.br/">http://www.receita.fazenda.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Secretaria de Agricultura e Abastecimento do Estado de São Paulo</td>
+            <td width="587" align="center"><a href="http://www.agricultura.sp.gov.br/">http://www.agricultura.sp.gov.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Secretaria do Meio Ambiente do Estado de São Paulo</td>
+            <td width="587" align="center"><a href="http://www.ambiente.sp.gov.br/">http://www.ambiente.sp.gov.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Seja um Voluntários</td>
+            <td width="587" align="center"><a href="http://www.voluntarios.com.br/">http://www.voluntarios.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Serviço Brasileiro de Certificações</td>
+            <td width="587" align="center"><a href="http://www.sbcert.com.br/">http://www.sbcert.com.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Serviço de Apoio Às Micro e Pequenas Empresas de São Paulo - SEBRAE-SP </td>
+            <td width="587" align="center"><a href="http://www.sebrae.com.br/">http://www.sebrae.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Siacesp - Sindicato da Indústria de Adubos e Corretivos Agrícolas, no Estado de São Paulo</td>
+            <td width="587" align="center"><a href="http://www.siacesp.com.br/">http://www.siacesp.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sindag Sindicato Nacional Da Indústria de Produtos Para Defesa Agrícola</td>
+            <td width="587" align="center"><a href="http://sindag.org.br/">http://sindag.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sindicato da Indústria de Café do Estado de São Paulo- SINDICAFESP</td>
+            <td width="587" align="center"><a href="http://www.sindicafesp.com.br/">http://www.sindicafesp.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sindicato das Empresas Distribuidoras de Combustíveis e Lubrificantes - SINDICOM</td>
+            <td width="587" align="center"><a href="http://www.brasilcom.com.br/">http://www.brasilcom.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sindicato das Indústrias de Calcário e Derivados para uso Agrícola do Estado de São Paulo - SINDICAL</td>
+            <td width="587" align="center"><a href="http://www.sindical.com.br/">http://www.sindical.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sindicato do Comércio Varejista de Gêneros Alimentícios do Estado de São Paulo - SINCOVAGA</td>
+            <td width="587" align="center"><a href="http://www.sincovaga.com.br/">http://www.sincovaga.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sindicato Nacional da Indústria de Alimentação Animal - SINDIRAÇÕES</td>
+            <td width="587" align="center"><a href="http://www.sindiracoes.com.br/">http://www.sindiracoes.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sindicato Rural de Jundiaí</td>
+            <td width="587" align="center"><a href="http://www.srjundiai.com.br/">http://www.srjundiai.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">SINDIPAN/AIPAN</td>
+            <td width="587" align="center"><a href="http://www.sindipan.org.br/">http://www.sindipan.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sociedade Brasileira de Silvicultura</td>
+            <td width="587" align="center"><a href="http://www.sbs.org.br/">http://www.sbs.org.br</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sociedade Brasileira de Tecnologia de Embriões - SBEF</td>
+            <td width="587" align="center"><a href="http://www.sbte.org.br/">http://www.sbte.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sociedade dos Técnicos Açucareiros e Alcooleiros do Brasil - STAB</td>
+            <td width="587" align="center"><a href="http://www.stab.org.br/">http://www.stab.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sociedade Nacional de Agricultura - SNA</td>
+            <td width="587" align="center"><a href="http://www.snagricultura.org.br/">http://www.snagricultura.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sociedade Rural Brasileira</td>
+            <td width="587" align="center"><a href="http://www.srb.org.br/">http://www.srb.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Sucden do Brasil</td>
+            <td width="587" align="center"><a href="http://www.sucden.co.uk/">http://www.sucden.co.uk/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Tetrapak</td>
+            <td width="587" align="center"><a href="http://www.tetrapak.com.br/">http://www.tetrapak.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Toda Fruta</td>
+            <td width="587" align="center"><a href="http://www.todafruta.com.br/">http://www.todafruta.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">U.S. Grains Council - USGRAINS</td>
+            <td width="587" align="center"><a href="http://www.grains.org/">http://www.grains.org/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Uba União Brasileira de Avicultura</td>
+            <td width="587" align="center"><a href="http://www.uba.org.br/">http://www.uba.org.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">União da Agroindústria Canavieira de São Paulo - ÚNICA</td>
+            <td width="587" align="center"><a href="http://www.unica.com.br/">http://www.unica.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">União das Destilarias do Oeste Paulista - UDOP</td>
+            <td width="587" align="center"><a href="http://www.udop.com.br/">http://www.udop.com.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">United States Department Of Agriculture - USDA</td>
+            <td width="587" align="center"><a href="http://www.usda.gov/">http://www.usda.gov/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidaade Federal de São Carlos - UFSCar</td>
+            <td width="587" align="center"><a href="http://www.ufscar.br/">http://www.ufscar.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade de Brasília - UnB</td>
+            <td width="587" align="center"><a href="http://www.unb.br/">http://www.unb.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade de Campinas</td>
+            <td width="587" align="center"><a href="http://www.unicamp.br/">http://www.unicamp.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade de São Paulo</td>
+            <td width="587" align="center"><a href="http://www.usp.br/">http://www.usp.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade de São Paulo - Pirassununga Faculdade de Medicina Veterinária e Zootecnia</td>
+            <td width="587" align="center"><a href="http://www.fmvz.usp.br/">http://www.fmvz.usp.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade Estadual de Londrina</td>
+            <td width="587" align="center"><a href="http://www.uel.br/">http://www.uel.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade Estadual Paulista</td>
+            <td width="587" align="center"><a href="http://www.unesp.br/">http://www.unesp.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade Estadual Paulista - Jaboticabal - UNESP</td>
+            <td width="587" align="center"><a href="http://www.fcav.unesp.br/">http://www.fcav.unesp.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade Federal de Lavras</td>
+            <td width="587" align="center"><a href="http://www.ufla.br/">http://www.ufla.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade Federal de Minas Gerais - UFMG</td>
+            <td width="587" align="center"><a href="http://www.ufmg.br/">http://www.ufmg.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade Federal de Santa Catarina</td>
+            <td width="587" align="center"><a href="http://www.ufsc.br/">http://www.ufsc.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade Federal do Paraná</td>
+            <td width="587" align="center"><a href="http://www.ufpr.br/">http://www.ufpr.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade Federal do Rio de Janeiro</td>
+            <td width="587" align="center"><a href="http://www.ufrj.br/">http://www.ufrj.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade Federal do Rio Grande do Sul</td>
+            <td width="587" align="center"><a href="http://www.ufrgs.br/">http://www.ufrgs.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Universidade Federal Viçosa</td>
+            <td width="587" align="center"><a href="http://www.ufv.br/">http://www.ufv.br/</a></td>
+          </tr>
+          <tr>
+            <td width="643" align="left">Valor Econômico/Agronegócios</td>
+            <td width="587" align="center"><a href="http://www.valoronline.com.br/">http://www.valoronline.com.br/</a></td>
+          </tr>
+          <tr>
+            <td align="left">Webb Negócios Online</td>
+            <td align="center"><a href="http://www.webb.com.br/">http://www.webb.com.br/</a></td>
+          </tr>
+        </tbody>
+      </table>
+      <p>&nbsp;</p>
+      <p>&nbsp;</p>
+      <p>&nbsp;</p>
+    </div>
+  </div>
+  
+  <!-- Footer -->
+  <div id="footer-secretaria" class="hidden-print">
+    <div class="col-md-12 fundo-endereco margT10">
+      <div class="col-md-5">
+        <address itemprop="address" itemscope itemtype="http://data-vocabulary.org/Address">
+          <p itemprop="name" class="margB0"> <strong>IEA - lnstituto de Economia Agrícola</strong></p>
+          <span itemprop="street-address">Praça Ramos de Azevedo, 254 - 3° andar</span> <span itemprop="locality"> - Centro</span> <br>
+          <span itemprop="postal-code">01037-912 - São Paulo - SP</span> <br>
+        </address>
+      </div>
+      <!-- fecha, info secretaria -->
+ <div class="col-md-6 text-center margT10"> 
+      
+   
+      
+      <a href="https://iea.agricultura.sp.gov.br/out/faleconosco.php" title="Fale Conosco" target="_blank"><img src="img/sicculturasp.png" alt="Serviço Estadual de Informações ao Cidadão" /></a>
+      
+      <a href="https://www.ouvidoria.sp.gov.br/Portal/PossoAjudar.aspx" target="_blank"><img src="img/ouvidoria.jpg" alt="Portal da Transparência do Estado de São Paulo" /></a>
+      
+      <a href="http://www.transparencia.sp.gov.br/" title="Portal da Transparência do Estado de São Paulo" target="_blank"><img src="img/transparencia.png" alt="Portal da Transparência do Estado de São Paulo" /></a></div>
+      <!-- fecha, icones governo --> 
+      <!--<div class="col-md-2">
+                        <div class="col-md-12">
+                            <p class="margT30"><a href="/mapa-do-site" title="Mapa do Site">Mapa do Site</a></p>
+                        </div>
+                    </div>--> 
+      <!-- fecha, acesso rapido --> 
+    </div>
+  </div>
+  <div class="row hidden-print">
+    <div class="col-md-12"> 
+      
+      <!-- fecha footer --> 
+    </div>
+  </div>
+  <div id="footer">
+    <div id="barraAmarelaFooter">
+      <div class="bandeira"> <img src="img/bandeira.png" height="70"> </div>
+      <div class="logo_governo"> <a href='http://www.saopaulo.sp.gov.br/' title="Governo do Estado de São Paulo" target="_blank"> <img src="img/logo-footer-governo.png"> </a> </div>
+    </div>
+    <div class="clear"></div>
+  </div>
+</div>
+
+<!-- scripts --> 
+<script src="Scripts/jquery-1.11.3.min.js"></script> 
+<script src="Scripts/jcaption.min.js"></script> 
+<script src="Scripts/jquery.carouFredSel.js"></script> 
+<script src="Scripts/bootstrap.min.js"></script> 
+<script src="Scripts/plusgallery.js"></script> 
+<script src="Scripts/jquery.smartmenus.js"></script> 
+<script src="Scripts/scripts.js"></script> 
+<script src="Scripts/jquery.cookie.js"></script> 
+<script src="Scripts/jquery.mask.js"></script> 
+<script src="Scripts/underscore.js"></script> 
+
+
+
+</body>
+
+
+</html>

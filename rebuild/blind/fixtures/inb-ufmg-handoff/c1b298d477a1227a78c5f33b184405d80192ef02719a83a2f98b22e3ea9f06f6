@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="ICA &#8211; UFMG">
+	<meta name="keywords"
+		content="ICA, UFMG">
+
+	<link rel="stylesheet" href="https://www.ufmg.br/montesclaros/wp-content/themes/vertical/assets/dist/styles/vendor.css">
+	<link rel="stylesheet" href="https://www.ufmg.br/montesclaros/wp-content/themes/vertical/assets/dist/styles/main.css">
+	<link rel="alternate stylesheet" href="https://www.ufmg.br/montesclaros/wp-content/themes/vertical/assets/dist/styles/contrast.css"
+		title="contraste">
+	<script src="https://www.ufmg.br/montesclaros/wp-content/themes/vertical/assets/dist/scripts/vendor/modernizr.js"></script>
+
+	<title>CAMPUS MONTES CLAROS &#8211; ICA &#8211; UFMG</title>
+<meta name='robots' content='max-image-preview:large' />
+<link rel='dns-prefetch' href='//use.fontawesome.com' />
+<link rel="alternate" type="application/rss+xml" title="Feed para CAMPUS MONTES CLAROS &raquo;" href="https://www.ufmg.br/montesclaros/feed/" />
+<link rel="alternate" type="application/rss+xml" title="Feed de comentários para CAMPUS MONTES CLAROS &raquo;" href="https://www.ufmg.br/montesclaros/comments/feed/" />
+<style id="wp-img-auto-sizes-contain-inline-css">
+img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
+/*# sourceURL=wp-img-auto-sizes-contain-inline-css */
+</style>
+<style id="wp-emoji-styles-inline-css">
+
+	img.wp-smiley, img.emoji {
+		display: inline !important;
+		border: none !important;
+		box-shadow: none !important;
+		height: 1em !important;
+		width: 1em !important;
+		margin: 0 0.07em !important;
+		vertical-align: -0.1em !important;
+		background: none !important;
+		padding: 0 !important;
+	}
+/*# sourceURL=wp-emoji-styles-inline-css */
+</style>
+<style id="wp-block-library-inline-css">
+:root{--wp-block-synced-color:#7a00df;--wp-block-synced-color--rgb:122,0,223;--wp-bound-block-color:var(--wp-block-synced-color);--wp-editor-canvas-background:#ddd;--wp-admin-theme-color:#007cba;--wp-admin-theme-color--rgb:0,124,186;--wp-admin-theme-color-darker-10:#006ba1;--wp-admin-theme-color-darker-10--rgb:0,107,160.5;--wp-admin-theme-color-darker-20:#005a87;--wp-admin-theme-color-darker-20--rgb:0,90,135;--wp-admin-border-width-focus:2px}@media (min-resolution:192dpi){:root{--wp-admin-border-width-focus:1.5px}}.wp-element-button{cursor:pointer}:root .has-very-light-gray-background-color{background-color:#eee}:root .has-very-dark-gray-background-color{background-color:#313131}:root .has-very-light-gray-color{color:#eee}:root .has-very-dark-gray-color{color:#313131}:root .has-vivid-green-cyan-to-vivid-cyan-blue-gradient-background{background:linear-gradient(135deg,#00d084,#0693e3)}:root .has-purple-crush-gradient-background{background:linear-gradient(135deg,#34e2e4,#4721fb 50%,#ab1dfe)}:root .has-hazy-dawn-gradient-background{background:linear-gradient(135deg,#faaca8,#dad0ec)}:root .has-subdued-olive-gradient-background{background:linear-gradient(135deg,#fafae1,#67a671)}:root .has-atomic-cream-gradient-background{background:linear-gradient(135deg,#fdd79a,#004a59)}:root .has-nightshade-gradient-background{background:linear-gradient(135deg,#330968,#31cdcf)}:root .has-midnight-gradient-background{background:linear-gradient(135deg,#020381,#2874fc)}:root{--wp--preset--font-size--normal:16px;--wp--preset--font-size--huge:42px}.has-regular-font-size{font-size:1em}.has-larger-font-size{font-size:2.625em}.has-normal-font-size{font-size:var(--wp--preset--font-size--normal)}.has-huge-font-size{font-size:var(--wp--preset--font-size--huge)}:root .has-text-align-center{text-align:center}:root .has-text-align-left{text-align:left}:root .has-text-align-right{text-align:right}.has-fit-text{white-space:nowrap!important}#end-resizable-editor-section{display:none}.aligncenter{clear:both}.items-justified-left{justify-content:flex-start}.items-justified-center{justify-content:center}.items-justified-right{justify-content:flex-end}.items-justified-space-between{justify-content:space-between}.screen-reader-text{word-wrap:normal!important;border:0;clip-path:inset(50%);height:1px;margin:-1px;overflow:hidden;padding:0;position:absolute;width:1px;word-break:normal!important}.screen-reader-text:focus{background-color:#ddd;clip-path:none;color:#444;display:block;font-size:1em;height:auto;left:5px;line-height:normal;padding:15px 23px 14px;text-decoration:none;top:5px;width:auto;z-index:100000}html :where(.has-border-color){border-style:solid}html :where([style^=border-color],[style*=";border-color"],[style*="; border-color"]){border-style:solid}html :where([style^=border-top-color],[style*=";border-top-color"],[style*="; border-top-color"]){border-top-style:solid}html :where([style^=border-right-color],[style*=";border-right-color"],[style*="; border-right-color"]){border-right-style:solid}html :where([style^=border-bottom-color],[style*=";border-bottom-color"],[style*="; border-bottom-color"]){border-bottom-style:solid}html :where([style^=border-left-color],[style*=";border-left-color"],[style*="; border-left-color"]){border-left-style:solid}html :where([style^=border-width],[style*=";border-width"],[style*="; border-width"]){border-style:solid}html :where([style^=border-top-width],[style*=";border-top-width"],[style*="; border-top-width"]){border-top-style:solid}html :where([style^=border-right-width],[style*=";border-right-width"],[style*="; border-right-width"]){border-right-style:solid}html :where([style^=border-bottom-width],[style*=";border-bottom-width"],[style*="; border-bottom-width"]){border-bottom-style:solid}html :where([style^=border-left-width],[style*=";border-left-width"],[style*="; border-left-width"]){border-left-style:solid}html :where(img[class*=wp-image-]){height:auto;max-width:100%}:where(figure){margin:0 0 1em}html :where(.is-position-sticky){--wp-admin--admin-bar--position-offset:var(--wp-admin--admin-bar--height,0px)}@media screen and (max-width:600px){html :where(.is-position-sticky){--wp-admin--admin-bar--position-offset:0px}}
+
+/*# sourceURL=/wp-includes/css/dist/block-library/common.min.css */
+</style>
+<style id="classic-theme-styles-inline-css">
+/*! This file is auto-generated */
+.wp-block-button__link{color:#fff;background-color:#32373c;border-radius:9999px;box-shadow:none;text-decoration:none;padding:calc(.667em + 2px) calc(1.333em + 2px);font-size:1.125em}.wp-block-file__button{background:#32373c;color:#fff;text-decoration:none}
+/*# sourceURL=/wp-includes/css/classic-themes.min.css */
+</style>
+
+<style id="global-styles-inline-css">
+:root{--wp--preset--aspect-ratio--square: 1;--wp--preset--aspect-ratio--4-3: 4/3;--wp--preset--aspect-ratio--3-4: 3/4;--wp--preset--aspect-ratio--3-2: 3/2;--wp--preset--aspect-ratio--2-3: 2/3;--wp--preset--aspect-ratio--16-9: 16/9;--wp--preset--aspect-ratio--9-16: 9/16;--wp--preset--color--black: #000000;--wp--preset--color--cyan-bluish-gray: #abb8c3;--wp--preset--color--white: #ffffff;--wp--preset--color--pale-pink: #f78da7;--wp--preset--color--vivid-red: #cf2e2e;--wp--preset--color--luminous-vivid-orange: #ff6900;--wp--preset--color--luminous-vivid-amber: #fcb900;--wp--preset--color--light-green-cyan: #7bdcb5;--wp--preset--color--vivid-green-cyan: #00d084;--wp--preset--color--pale-cyan-blue: #8ed1fc;--wp--preset--color--vivid-cyan-blue: #0693e3;--wp--preset--color--vivid-purple: #9b51e0;--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple: linear-gradient(135deg,rgb(6,147,227) 0%,rgb(155,81,224) 100%);--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan: linear-gradient(135deg,rgb(122,220,180) 0%,rgb(0,208,130) 100%);--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange: linear-gradient(135deg,rgb(252,185,0) 0%,rgb(255,105,0) 100%);--wp--preset--gradient--luminous-vivid-orange-to-vivid-red: linear-gradient(135deg,rgb(255,105,0) 0%,rgb(207,46,46) 100%);--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray: linear-gradient(135deg,rgb(238,238,238) 0%,rgb(169,184,195) 100%);--wp--preset--gradient--cool-to-warm-spectrum: linear-gradient(135deg,rgb(74,234,220) 0%,rgb(151,120,209) 20%,rgb(207,42,186) 40%,rgb(238,44,130) 60%,rgb(251,105,98) 80%,rgb(254,248,76) 100%);--wp--preset--gradient--blush-light-purple: linear-gradient(135deg,rgb(255,206,236) 0%,rgb(152,150,240) 100%);--wp--preset--gradient--blush-bordeaux: linear-gradient(135deg,rgb(254,205,165) 0%,rgb(254,45,45) 50%,rgb(107,0,62) 100%);--wp--preset--gradient--luminous-dusk: linear-gradient(135deg,rgb(255,203,112) 0%,rgb(199,81,192) 50%,rgb(65,88,208) 100%);--wp--preset--gradient--pale-ocean: linear-gradient(135deg,rgb(255,245,203) 0%,rgb(182,227,212) 50%,rgb(51,167,181) 100%);--wp--preset--gradient--electric-grass: linear-gradient(135deg,rgb(202,248,128) 0%,rgb(113,206,126) 100%);--wp--preset--gradient--midnight: linear-gradient(135deg,rgb(2,3,129) 0%,rgb(40,116,252) 100%);--wp--preset--font-size--small: 13px;--wp--preset--font-size--medium: 20px;--wp--preset--font-size--large: 36px;--wp--preset--font-size--x-large: 42px;--wp--preset--spacing--20: 0.44rem;--wp--preset--spacing--30: 0.67rem;--wp--preset--spacing--40: 1rem;--wp--preset--spacing--50: 1.5rem;--wp--preset--spacing--60: 2.25rem;--wp--preset--spacing--70: 3.38rem;--wp--preset--spacing--80: 5.06rem;--wp--preset--shadow--natural: 6px 6px 9px rgba(0, 0, 0, 0.2);--wp--preset--shadow--deep: 12px 12px 50px rgba(0, 0, 0, 0.4);--wp--preset--shadow--sharp: 6px 6px 0px rgba(0, 0, 0, 0.2);--wp--preset--shadow--outlined: 6px 6px 0px -3px rgb(255, 255, 255), 6px 6px rgb(0, 0, 0);--wp--preset--shadow--crisp: 6px 6px 0px rgb(0, 0, 0);}.wp-block-button{--wp--preset--dimension--25: 25%;--wp--preset--dimension--50: 50%;--wp--preset--dimension--75: 75%;--wp--preset--dimension--100: 100%;}:where(body) { margin: 0; }:where(.is-layout-flex){gap: 0.5em;}:where(.is-layout-grid){gap: 0.5em;}body .is-layout-flex{display: flex;}.is-layout-flex{flex-wrap: wrap;align-items: center;}.is-layout-flex > :is(*, div){margin: 0;}body .is-layout-grid{display: grid;}.is-layout-grid > :is(*, div){margin: 0;}body{padding-top: 0px;padding-right: 0px;padding-bottom: 0px;padding-left: 0px;}:root :where(.wp-element-button, .wp-block-button__link){background-color: #32373c;border-width: 0;color: #fff;font-family: inherit;font-size: inherit;font-style: inherit;font-weight: inherit;letter-spacing: inherit;line-height: inherit;padding-top: calc(0.667em + 2px);padding-right: calc(1.333em + 2px);padding-bottom: calc(0.667em + 2px);padding-left: calc(1.333em + 2px);text-decoration: none;text-transform: inherit;}.has-black-color{color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-color{color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-color{color: var(--wp--preset--color--white) !important;}.has-pale-pink-color{color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-color{color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-color{color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-color{color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-color{color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-color{color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-color{color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-color{color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-color{color: var(--wp--preset--color--vivid-purple) !important;}.has-black-background-color{background-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-background-color{background-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-background-color{background-color: var(--wp--preset--color--white) !important;}.has-pale-pink-background-color{background-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-background-color{background-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-background-color{background-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-background-color{background-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-background-color{background-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-background-color{background-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-background-color{background-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-background-color{background-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-background-color{background-color: var(--wp--preset--color--vivid-purple) !important;}.has-black-border-color{border-color: var(--wp--preset--color--black) !important;}.has-cyan-bluish-gray-border-color{border-color: var(--wp--preset--color--cyan-bluish-gray) !important;}.has-white-border-color{border-color: var(--wp--preset--color--white) !important;}.has-pale-pink-border-color{border-color: var(--wp--preset--color--pale-pink) !important;}.has-vivid-red-border-color{border-color: var(--wp--preset--color--vivid-red) !important;}.has-luminous-vivid-orange-border-color{border-color: var(--wp--preset--color--luminous-vivid-orange) !important;}.has-luminous-vivid-amber-border-color{border-color: var(--wp--preset--color--luminous-vivid-amber) !important;}.has-light-green-cyan-border-color{border-color: var(--wp--preset--color--light-green-cyan) !important;}.has-vivid-green-cyan-border-color{border-color: var(--wp--preset--color--vivid-green-cyan) !important;}.has-pale-cyan-blue-border-color{border-color: var(--wp--preset--color--pale-cyan-blue) !important;}.has-vivid-cyan-blue-border-color{border-color: var(--wp--preset--color--vivid-cyan-blue) !important;}.has-vivid-purple-border-color{border-color: var(--wp--preset--color--vivid-purple) !important;}.has-vivid-cyan-blue-to-vivid-purple-gradient-background{background: var(--wp--preset--gradient--vivid-cyan-blue-to-vivid-purple) !important;}.has-light-green-cyan-to-vivid-green-cyan-gradient-background{background: var(--wp--preset--gradient--light-green-cyan-to-vivid-green-cyan) !important;}.has-luminous-vivid-amber-to-luminous-vivid-orange-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-amber-to-luminous-vivid-orange) !important;}.has-luminous-vivid-orange-to-vivid-red-gradient-background{background: var(--wp--preset--gradient--luminous-vivid-orange-to-vivid-red) !important;}.has-very-light-gray-to-cyan-bluish-gray-gradient-background{background: var(--wp--preset--gradient--very-light-gray-to-cyan-bluish-gray) !important;}.has-cool-to-warm-spectrum-gradient-background{background: var(--wp--preset--gradient--cool-to-warm-spectrum) !important;}.has-blush-light-purple-gradient-background{background: var(--wp--preset--gradient--blush-light-purple) !important;}.has-blush-bordeaux-gradient-background{background: var(--wp--preset--gradient--blush-bordeaux) !important;}.has-luminous-dusk-gradient-background{background: var(--wp--preset--gradient--luminous-dusk) !important;}.has-pale-ocean-gradient-background{background: var(--wp--preset--gradient--pale-ocean) !important;}.has-electric-grass-gradient-background{background: var(--wp--preset--gradient--electric-grass) !important;}.has-midnight-gradient-background{background: var(--wp--preset--gradient--midnight) !important;}.has-small-font-size{font-size: var(--wp--preset--font-size--small) !important;}.has-medium-font-size{font-size: var(--wp--preset--font-size--medium) !important;}.has-large-font-size{font-size: var(--wp--preset--font-size--large) !important;}.has-x-large-font-size{font-size: var(--wp--preset--font-size--x-large) !important;}
+/*# sourceURL=global-styles-inline-css */
+</style>
+
+<link rel='stylesheet' id='contact-form-7-css' href='https://www.ufmg.br/montesclaros/wp-content/plugins/contact-form-7/includes/css/styles.css?ver=5.7.7' media='all' />
+<link rel='stylesheet' id='vertical-style-css' href='https://www.ufmg.br/montesclaros/wp-content/themes/vertical/style.css?ver=1.0.0' media='all' />
+<link rel='stylesheet' id='font-awesome-official-css' href='https://use.fontawesome.com/releases/v6.5.1/css/all.css' media='all' integrity="sha384-t1nt8BQoYMLFN5p42tRAtuAAFQaCQODekUVeKKZrEnEyp4H2R0RHFz0KWpmj7i8g" crossorigin="anonymous" />
+<link rel='stylesheet' id='font-awesome-official-v4shim-css' href='https://use.fontawesome.com/releases/v6.5.1/css/v4-shims.css' media='all' integrity="sha384-5Jfdy0XO8+vjCRofsSnGmxGSYjLfsjjTOABKxVr8BkfvlaAm14bIJc7Jcjfq/xQI" crossorigin="anonymous" />
+<link rel="https://api.w.org/" href="https://www.ufmg.br/montesclaros/wp-json/" /><link rel="EditURI" type="application/rsd+xml" title="RSD" href="https://www.ufmg.br/montesclaros/xmlrpc.php?rsd" />
+<meta name="generator" content="WordPress 7.1.3" />
+	<style type="text/css">
+		/* Cabeçalho e Rodapé */
+		.header,
+		.footer-sign {
+			background:
+				#1F3748			;
+		}
+
+		/* Botão de Busca */
+		.header-search button {
+			color:
+				#1F3748			;
+		}
+
+		/* Texto de cabeçalho e rodapé  */
+		.header-brand a,
+		.header-accessibility a,
+		.header-accessibility li a,
+		.footer-sign p {
+			color:
+				#FFFFFF			;
+		}
+
+		/* Ícones do Cabeçalho */
+		.header-brand a i {
+			border-right-color:
+				#FFFFFF			;
+		}
+
+		/* Cor do Hamburguer */
+		.hamburger span {
+			background-color:
+				#FFFFFF			;
+		}
+
+		/* Menu Principal */
+		.menu a,
+		.header-mobilemenubtn {
+			background:
+				#0693E3			;
+		}
+
+		/* Active e Hover do Menu Principal */
+		.menu .current-menu-item a,
+		.menu .current-menu-parent a,
+		.menu a:hover,
+		.menu li.active a {
+			background:
+				#035888			;
+		}
+
+		/* Texto do Menu Principal */
+		.menu a {
+			color:
+				#FFFFFF			;
+		}
+
+		/* Submenu */
+		.menu ul.sub-menu {
+			background:
+				#0693E3			;
+		}
+
+		/* Texto do Submenu */
+		.menu ul.sub-menu li a {
+			color:
+				#FFFFFF			;
+		}
+
+		/* Menu de Acesso Rápido */
+		.quick-access ul a {
+			background:
+				#FBB731			;
+			color:
+				#000000			;
+		}
+
+		/* Hover do Menu de Acesso Rápido */
+		.quick-access ul a:hover {
+			background:
+				#966d1d			;
+		}
+
+		/* Texto do Menu de Acesso Rápido */
+		.quick-access ul a {
+			color:
+				#000000			;
+		}
+
+		/* Botões */
+		.btn,
+		input[type=submit] {
+			background-color:
+				#058EC7			;
+		}
+
+		/* Hover dos Botões */
+		.btn:hover,
+		input[type=submit]:hover {
+			background-color:
+				#035577			;
+		}
+
+		/* Texto dos Botões */
+		.btn,
+		input[type='submit'] {
+			color:
+				#FFFFFF			;
+		}
+
+		/* Máscara do Destaque Principal */
+		.home .gallery-gradient2 {
+			background: rgba(
+					255					,
+					255					,
+					255					,
+					0				);
+		}
+
+		/* Máscara do Destaque Principal */
+		.home .gallery-gradient {
+			background: linear-gradient(rgba(
+						255						,
+						255						,
+						255						,
+						0					),
+					rgba(
+						255						,
+						255						,
+						255						,
+						0					));
+		}
+
+		/* Máscara do item principal da Programação */
+		.prog-highlight .bgc2 {
+			background: rgba(
+					255					,
+					255					,
+					255					,
+					0				);
+		}
+
+		/* Máscara do item principal da Programação */
+		.prog-highlight .bgc1 {
+			background: linear-gradient(rgba(
+						255						,
+						255						,
+						255						,
+						0					),
+					rgba(
+						255						,
+						255						,
+						255						,
+						0					));
+		}
+
+		/* Itens da Programação (Dia, Horário, Local) */
+		.prog-day,
+		.prog-item time,
+		.prog-place {
+			color:
+				#000000			;
+		}
+
+		/* Borda da Programação */
+		.prog-right {
+			border-left: 1px solid
+				#000000			;
+		}
+
+		/** Cor em redes sociais */
+		.social-networks a {
+			color:
+				#000000			;
+		}
+
+		.social-networks a:hover {
+			background-color:
+				#000000			;
+			color: #FFFFFF;
+		}
+	</style>
+
+	<script src="https://analytics.dti.ufmg.br/swetrix.js" defer></script><script>document.addEventListener("DOMContentLoaded",function(){swetrix.init("Sr3nP3Ye2rDo",{apiURL:"https://analytics.dti.ufmg.br/backend/v1/log",respectDNT:true});swetrix.trackViews()})</script></head>
+
+<body class="home blog wp-theme-vertical hfeed no-sidebar">
+	
+	<a tabindex="0" href="#maincontent" class="emag-anchor" accesskey="1">Voltar para o Início</a>
+	<a tabindex="0" href="#mainmenu" class="emag-anchor" accesskey="2">Ir para o Menu</a>
+	<a tabindex="0" href="#term-to-search" class="emag-anchor" accesskey="3">Ir para a Busca</a>
+	<a tabindex="0" href="#footer" class="emag-anchor" accesskey="4">Ir para o rodapé</a>
+	<a tabindex="0" href="#contraste" class="emag-anchor" accesskey="5" title="Contraste">Contraste</a>
+
+	<header class="header">
+		<div class="container header-container">
+			<h1 class="header-brand">
+				<a href="https://www.ufmg.br/montesclaros">
+					<i class="icon-ufmg-m"></i>
+					<span>
+						CAMPUS MONTES CLAROS					</span>
+				</a>
+			</h1>
+			<ul class="header-accessibility">
+				<li>
+					<a href="https://www.ufmg.br/montesclaros/acessibilidade" aria-label="Recursos de acessibilidade">
+						<i class="icon-accessibility"></i>
+						<span>Acessibilidade</span>
+					</a>
+				</li>
+				<li>
+					<a class="contrast-toggle" href="#" accesskey="5" aria-label="Contraste">
+						<i class="icon-contrast"></i>
+						<span>Contraste</span>
+					</a>
+				</li>
+				<li class="only-desk">
+					<a href="https://www.ufmg.br/montesclaros/mapa-do-site">
+						<span>Mapa do<br>site</span>
+					</a>
+				</li>
+				<li class="only-mobile">
+					<a class="search-btn" href="">
+						<i class="icon-search"></i>
+					</a>
+				</li>
+			</ul>
+			<div class="header-search">
+				<form action="https://www.ufmg.br/montesclaros" method="get" role="search">
+					<label style="display: block; position: absolute; left: -999em" for="term-to-search">Buscar
+						por</label>
+					<input type="search" name="s" id="term-to-search" placeholder="Buscar por">
+					<button aria-label="Buscar" type="submit"><i class="icon-search"></i></button>
+				</form>
+			</div>
+		</div>
+		<div class="header-mobilemenubtn">
+			<div class="menu-btn" id="menu-btn">
+				<div class="hamburger">
+					<span></span>
+					<span></span>
+					<span></span>
+					<span></span>
+				</div>
+			</div>
+		</div>
+	</header><!-- .header -->
+
+			<section class="banner">
+			<div class="banner-items owl-carousel owl-theme">
+									<div class="item">
+												<a href="#">
+							<img src="https://www.ufmg.br/montesclaros/wp-content/uploads/2023/07/CAAD-UFMG-MOC-Ana-Claudia-MendesIUFMG-81-1-scaled.jpg"
+								alt="" />
+						</a>
+					</div>
+										<div class="item">
+												<a href="#">
+							<img src="https://www.ufmg.br/montesclaros/wp-content/uploads/2024/04/3.jpg"
+								alt="" />
+						</a>
+					</div>
+										<div class="item">
+												<a href="#">
+							<img src="https://www.ufmg.br/montesclaros/wp-content/uploads/2024/04/2-2.jpg"
+								alt="" />
+						</a>
+					</div>
+										<div class="item">
+												<a href="#">
+							<img src="https://www.ufmg.br/montesclaros/wp-content/uploads/2023/07/1-1.jpg"
+								alt="" />
+						</a>
+					</div>
+								</div>
+		</section>
+	
+	<div class="container menu-and-content">
+
+		<div class="navigation">
+			<!-- Menu -->
+			<nav class="menu">
+				<ul id="mainmenu" class=""><li id="menu-item-877" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-has-children menu-item-877"><a class="dropdown-toggle" data-toggle="dropdown"><span>A Universidade</span> <span class="submenu-link"><b class="caret"></b></span></a>
+<ul class="sub-menu">
+	<li id="menu-item-878" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-878"><a href="https://www.ufmg.br/montesclaros/a-universidade/"><span>Apresentação</span></a></li>
+	<li id="menu-item-879" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-879"><a href="https://www.ufmg.br/montesclaros/cursos/"><span>Cursos</span></a></li>
+	<li id="menu-item-880" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-880"><a href="https://www.ufmg.br/montesclaros/formas-de-ingresso/"><span>Formas de Ingresso</span></a></li>
+	<li id="menu-item-881" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-881"><a href="https://www.ufmg.br/montesclaros/vida-academica/"><span>Vida Acadêmica</span></a></li>
+	<li id="menu-item-1593" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-1593"><a href="https://www.ufmg.br/montesclaros/vida-em-montes-claros/"><span>Vida em Montes Claros</span></a></li>
+</ul>
+</li>
+<li id="menu-item-236" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-has-children menu-item-236"><a class="dropdown-toggle" data-toggle="dropdown"><span>O ICA</span> <span class="submenu-link"><b class="caret"></b></span></a>
+<ul class="sub-menu">
+	<li id="menu-item-882" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-882"><a href="https://www.ufmg.br/montesclaros/institucional/"><span>Institucional</span></a></li>
+	<li id="menu-item-883" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-883"><a href="https://www.ufmg.br/montesclaros/estrutura-e-espacos/"><span>Estrutura e espaços</span></a></li>
+	<li id="menu-item-1749" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-1749"><a href="https://www.ufmg.br/montesclaros/distribuicao-das-salas/"><span>Distribuição das Salas</span></a></li>
+	<li id="menu-item-884" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-884"><a href="https://www.ufmg.br/montesclaros/comunidade/"><span>Servidores</span></a></li>
+	<li id="menu-item-885" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-885"><a href="https://www.ufmg.br/montesclaros/contatos/"><span>Contatos</span></a></li>
+	<li id="menu-item-886" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-886"><a href="https://www.ufmg.br/montesclaros/transparencia/"><span>Transparência</span></a></li>
+</ul>
+</li>
+<li id="menu-item-239" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-has-children menu-item-239"><a class="dropdown-toggle" data-toggle="dropdown"><span>Ensino</span> <span class="submenu-link"><b class="caret"></b></span></a>
+<ul class="sub-menu">
+	<li id="menu-item-856" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-856"><a href="https://www.ufmg.br/montesclaros/graduacao/"><span>Graduação</span></a></li>
+	<li id="menu-item-406" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-406"><a href="https://www.ufmg.br/montesclaros/pos-graduacao/"><span>Pós-Graduação</span></a></li>
+</ul>
+</li>
+<li id="menu-item-240" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-has-children menu-item-240"><a class="dropdown-toggle" data-toggle="dropdown"><span>Pesquisa</span> <span class="submenu-link"><b class="caret"></b></span></a>
+<ul class="sub-menu">
+	<li id="menu-item-499" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-499"><a href="https://www.ufmg.br/montesclaros/grupos-de-pesquisa/"><span>Grupos de Pesquisa</span></a></li>
+	<li id="menu-item-496" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-496"><a href="https://www.ufmg.br/montesclaros/cpca/"><span>Centro de Pesquisas (CPCA)</span></a></li>
+	<li id="menu-item-493" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-493"><a href="https://www.ufmg.br/montesclaros/napq/"><span>Núcleo de Assessoramento à Pesquisa (NAPQ)</span></a></li>
+	<li id="menu-item-868" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-868"><a href="https://www.ufmg.br/montesclaros/revista-caderno-de-ciencias-agrarias/"><span>Revista Caderno de Ciências Agrárias</span></a></li>
+	<li id="menu-item-869" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-869"><a href="https://www.ufmg.br/prpq/"><span>Pró-reitoria de Pesquisa (PRPQ)</span></a></li>
+	<li id="menu-item-3887" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-3887"><a href="https://www.ufmg.br/montesclaros/ppgas/"><span>PPGAS</span></a></li>
+</ul>
+</li>
+<li id="menu-item-241" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-has-children menu-item-241"><a class="dropdown-toggle" data-toggle="dropdown"><span>Extensão</span> <span class="submenu-link"><b class="caret"></b></span></a>
+<ul class="sub-menu">
+	<li id="menu-item-509" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-509"><a href="https://www.ufmg.br/montesclaros/siex/"><span>Pró-reitoria de extensão (Proex)</span></a></li>
+	<li id="menu-item-506" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-506"><a href="https://www.ufmg.br/montesclaros/cenex/"><span>Centro de Extensão (Cenex)</span></a></li>
+	<li id="menu-item-875" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-875"><a href="https://www.ufmg.br/montesclaros/acoes-abertas-para-a-populacao/"><span>Ações abertas para a população</span></a></li>
+</ul>
+</li>
+<li id="menu-item-147" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-147"><a href="https://www.ufmg.br/montesclaros/noticias/"><span>Notícias</span></a></li>
+<li id="menu-item-142" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-142"><a href="https://www.ufmg.br/montesclaros/programacao/"><span>Eventos</span></a></li>
+<li id="menu-item-887" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-has-children menu-item-887"><a class="dropdown-toggle" data-toggle="dropdown"><span>Oportunidades</span> <span class="submenu-link"><b class="caret"></b></span></a>
+<ul class="sub-menu">
+	<li id="menu-item-585" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-585"><a href="https://www.ufmg.br/montesclaros/concursos/"><span>Concursos</span></a></li>
+	<li id="menu-item-890" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-890"><a href="https://www.ufmg.br/montesclaros/bolsas-e-estagios/"><span>Bolsas e estágios</span></a></li>
+	<li id="menu-item-919" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-919"><a href="https://www.ufmg.br/montesclaros/acoes-abertas-para-a-populacao/"><span>Ações abertas para a população</span></a></li>
+	<li id="menu-item-891" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-891"><a href="https://www.ufmg.br/montesclaros/editais/"><span>Editais</span></a></li>
+	<li id="menu-item-892" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-892"><a href="https://www.ufmg.br/montesclaros/secao-de-compras-e-licitacoes/"><span>Licitações</span></a></li>
+	<li id="menu-item-1688" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-1688"><a href="https://forms.gle/1Nm5c9nD6o7Rz2fw5"><span>Egressos</span></a></li>
+</ul>
+</li>
+<li id="menu-item-977" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-has-children menu-item-977"><a class="dropdown-toggle" data-toggle="dropdown"><span>Galeria</span> <span class="submenu-link"><b class="caret"></b></span></a>
+<ul class="sub-menu">
+	<li id="menu-item-976" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-976"><a href="https://www.ufmg.br/montesclaros/fotos/"><span>Fotos</span></a></li>
+	<li id="menu-item-975" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-975"><a href="https://www.ufmg.br/montesclaros/videos/"><span>Vídeos</span></a></li>
+</ul>
+</li>
+</ul>			</nav>
+
+							<hr class="gradient-line">
+				<nav class="quick-access">
+					<ul id="menu-menu-de-acesso-rapido" class=""><li id="menu-item-144" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-144"><a href="https://www.ufmg.br/sisu/"><span>Sisu UFMG</span></a></li>
+<li id="menu-item-143" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-143"><a href="https://ufmg.br"><span>Portal UFMG</span></a></li>
+<li id="menu-item-489" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-489"><a href="https://ufmg.br/a-universidade/calendario-academico"><span>Calendário Acadêmico</span></a></li>
+<li id="menu-item-956" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-956"><a href="https://www.ufmg.br/montesclaros/transparencia/"><span>Transparência</span></a></li>
+<li id="menu-item-1133" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-1133"><a href="https://minha.ufmg.br"><span>Minha UFMG</span></a></li>
+<li id="menu-item-1251" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-1251"><a href="https://www.ufmg.br/montesclaros/central-de-atendimento-a-graduacao-cegrad/"><span>CEGRAD</span></a></li>
+<li id="menu-item-3220" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-3220"><a href="https://www.ufmg.br/montesclaros/proica/"><span>PRO-ICA</span></a></li>
+<li id="menu-item-4357" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-4357"><a href="https://www.ufmg.br/montesclaros/saude"><span>Saúde UFMG Montes Claros</span></a></li>
+<li id="menu-item-4039" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-4039"><a href="https://www.ufmg.br/montesclaros/secao-de-compras-e-licitacoes/"><span>Licitações</span></a></li>
+<li id="menu-item-4336" class="menu-item menu-item-type-custom menu-item-object-custom menu-item-4336"><a href="https://sites.google.com/view/plad-ica-ufmg2026/p%C3%A1gina-inicial"><span>PLAD UFMG Montes Claros 2027</span></a></li>
+</ul>				</nav>
+			
+												<hr class="gradient-line">
+					<ul class="social-networks">
+													<li>
+								<a target="_blank" rel="external" href="https://www.ufmg.br/montesclaros/contatos/">
+									<i class="fa-brands fa-viber" aria-hidden="true"></i>								</a>
+							</li>
+														<li>
+								<a target="_blank" rel="external" href="https://www.tiktok.com/@ufmgbr">
+									<i class="fa-brands fa-tiktok" aria-hidden="true"></i>								</a>
+							</li>
+														<li>
+								<a target="_blank" rel="external" href="https://www.instagram.com/ica.ufmg/">
+									<i class="fa-brands fa-instagram" aria-hidden="true"></i>								</a>
+							</li>
+												</ul>
+											</div>
+
+		<main class="main" id="maincontent">
+
+				<section class="main-section intro">
+		<header>
+			<h1>
+				   Sobre o Campus Montes Claros			</h1>
+		</header>
+		<p>
+			A UFMG está presente em Montes Claros por meio do campus regional, onde funciona o Instituto de Ciências Agrárias (ICA). O campus atrai alunos de todo o país, com a oferta de cursos de pós-graduação e de graduação. A presença da instituição na cidade vai além das salas de aula e de laboratórios, com atividades de extensão, o resgate dos saberes tradicionais das populações locais e colaborando para o desenvolvimento social e educacional da comunidade da região.		</p>
+					<p class="btn-center">
+				<a class="btn" href="https://www.ufmg.br/montesclaros/conheca-o-instituto-de-ciencias-agrarias-da-ufmg/">
+					Saiba mais sobre o Campus Montes Claros				</a>
+			</p>
+			</section>
+		<section class="news main-section">
+			<header>
+				<h1>
+					Notícias				</h1>
+			</header>
+			<div class="news-items">
+									<article class="news-item">
+						<a class="news-link" href="https://www.ufmg.br/montesclaros/noticia/requerimento-a-colacao-de-grau-e-diploma-comeca-na-proxima-segunda-feira-2/">
+															<figure class="news-figure">
+																			<img src="https://www.ufmg.br/montesclaros/wp-content/uploads/2026/01/Colacao-de-grau-Agronomia-Eng.-Florestal-e-Zootecnia-30-01-Ana-Claudia-Mendes-I-UFMG-116-scaled.jpg" alt="" />
+																	</figure>
+														<header class="news-header">
+								<h1>
+									Requerimento à colação de grau e diploma começa nesta segunda-feira								</h1>
+								<time datetime="2026-11-16 10:47:59">
+									16/11/2026 - 10h47								</time>
+							</header>
+															<p class="news-excerpt">
+									Cerimônia de colação de grau será realizada no dia 18 de dezembro Acadêmicos com previsão de colação de grau para o segundo semestre de 2026 devem fazer o requerimento de colação de grau e diploma de 16 a 20 de novembro. No ato da inscrição à colação de grau, o aluno fará a solicitação da [&hellip;]								</p>
+													</a>
+					</article>
+										<article class="news-item">
+						<a class="news-link" href="https://www.ufmg.br/montesclaros/noticia/cultura-arte-e-conhecimento-marcam-programacao-do-novembro-negro-do-campus-montes-claros/">
+															<figure class="news-figure">
+																			<img src="https://www.ufmg.br/montesclaros/wp-content/uploads/2026/11/IMG_0218-scaled.jpg" alt="" />
+																	</figure>
+														<header class="news-header">
+								<h1>
+									Cultura, arte e conhecimento marcam programação do Novembro Negro do campus Montes Claros								</h1>
+								<time datetime="2026-11-13 14:36:39">
+									13/11/2026 - 14h36								</time>
+							</header>
+															<p class="news-excerpt">
+									Evento foi realizado nos dias 12 e 13 de novembro com conferência, oficinas e atividades artísticas e culturais &#8220;Nós estamos aqui realizando os sonhos dos nossos antepassados. Cada cotista, cada pessoa parda ou negra que ocupa um espaço dentro de uma escola pública, de uma universidade pública, está honrando a sua ancestralidade. E isso não [&hellip;]								</p>
+													</a>
+					</article>
+								</div>
+							<p class="btn-center">
+					<a href="https://www.ufmg.br/montesclaros/noticias/" class="btn">
+						Ver todas as notícias					</a>
+				</p>
+					</section>
+				<section class="gallery main-section">
+			<header>
+				<h1>
+					Acesso Rápido				</h1>
+			</header>
+			<div class="gallery-items">
+									<article class="gallery-item gallery-col-2">
+						<a class="gallery-link "
+							href="https://www.ufmg.br/montesclaros/graduacao/">
+															<header class="gallery-header">
+									<h1>
+										GRADUAÇÃO									</h1>
+								</header>
+								<div class="gallery-gradient"></div>
+								<div class="gallery-gradient2"></div>
+																	<div class="gallery-figure" style="background-image:url('https://www.ufmg.br/montesclaros/wp-content/uploads/2023/07/Eventos.jpg');">
+									</div>
+																					</a>
+											</article>
+										<article class="gallery-item gallery-col-2">
+						<a class="gallery-link "
+							href="https://www.ufmg.br/montesclaros/pos-graduacao/">
+															<header class="gallery-header">
+									<h1>
+										PÓS-GRADUAÇÃO									</h1>
+								</header>
+								<div class="gallery-gradient"></div>
+								<div class="gallery-gradient2"></div>
+																	<div class="gallery-figure" style="background-image:url('https://www.ufmg.br/montesclaros/wp-content/uploads/2023/07/Eventos.jpg');">
+									</div>
+																					</a>
+											</article>
+										<article class="gallery-item gallery-col-2">
+						<a class="gallery-link "
+							href="https://www.ufmg.br/montesclaros/editais/">
+															<header class="gallery-header">
+									<h1>
+										EDITAIS E BOLSAS									</h1>
+								</header>
+								<div class="gallery-gradient"></div>
+								<div class="gallery-gradient2"></div>
+																	<div class="gallery-figure" style="background-image:url('https://www.ufmg.br/montesclaros/wp-content/uploads/2023/07/Eventos.jpg');">
+									</div>
+																					</a>
+											</article>
+										<article class="gallery-item gallery-col-2">
+						<a class="gallery-link "
+							href="https://ufmg.br/vida-academica/apoio-a-permanencia/assistencia-estudantil">
+															<header class="gallery-header">
+									<h1>
+										ASSISTÊNCIA ESTUDANTIL									</h1>
+								</header>
+								<div class="gallery-gradient"></div>
+								<div class="gallery-gradient2"></div>
+																	<div class="gallery-figure" style="background-image:url('https://www.ufmg.br/montesclaros/wp-content/uploads/2023/07/Eventos.jpg');">
+									</div>
+																					</a>
+											</article>
+								</div>
+		</section>
+		
+			<section class="prog main-section">
+			<header>
+				<h1>
+					Eventos				</h1>
+			</header>
+			
+			<h2 class="prog-day">25 de novembro</h2><div class="prog-items">					<article class="prog-item">
+						<a class="prog-link" href="https://www.ufmg.br/montesclaros/programacao/5888/">
+							<div class="prog-left">
+								<div class="vertialcenter">
+									<time>
+										14:00<span>hs</span>
+									</time>
+								</div>
+							</div>
+							<div class="prog-right">
+								<header>
+									<h1>
+										Mestrado em Produção Animal &#8211; Produção e composição química da forragem do trigo MGS Brilhante em diferentes estádios de colheita									</h1>
+									<p class="desc">
+										Mestrando:Antonio Brito Neto Título: &#8220;Produção e composição química da forragem do trigo MGS Brilhante em diferentes estádios de colheita” Banca: Professores Thiago Gomes dos Santos Braz (Orientador – UFMG/ICA), Mário Henrique França Mourthé (Coorientador &#8211; UFMG/ICA), Rodrigo Castro Tavarese  (UFMG/ICA) e Lívia Vieira de Barros (UFMG/ICA). Data:25/11/2026 Horário: 14:00 A ser realizada por videoconferência:  https://meet.google.com/emp-rkbb-owd									</p>
+									<p class="prog-place"><i class="icon-pin"></i>
+										Instituto de Ciências Agrárias &#8211; UFMG									</p>
+								</header>
+							</div>
+						</a>
+					</article>
+					</div>
+							<p class="btn-center">
+					<a class="btn" href="https://sites-hml.dti.ufmg.br/ica/ica-novo/programacao/">
+						Ver todos os eventos					</a>
+				</p>
+					</section>
+	
+</main><!-- .main -->
+</div><!-- .menu-and-content -->
+
+<footer class="footer" id="footer">
+	<div class="footer-mobile">
+		<nav class="quick-access">
+			<ul id="menu-menu-de-acesso-rapido-1" class=""><li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-144"><a href="https://www.ufmg.br/sisu/"><span>Sisu UFMG</span></a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-143"><a href="https://ufmg.br"><span>Portal UFMG</span></a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-489"><a href="https://ufmg.br/a-universidade/calendario-academico"><span>Calendário Acadêmico</span></a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-956"><a href="https://www.ufmg.br/montesclaros/transparencia/"><span>Transparência</span></a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-1133"><a href="https://minha.ufmg.br"><span>Minha UFMG</span></a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-1251"><a href="https://www.ufmg.br/montesclaros/central-de-atendimento-a-graduacao-cegrad/"><span>CEGRAD</span></a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-3220"><a href="https://www.ufmg.br/montesclaros/proica/"><span>PRO-ICA</span></a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-4357"><a href="https://www.ufmg.br/montesclaros/saude"><span>Saúde UFMG Montes Claros</span></a></li>
+<li class="menu-item menu-item-type-post_type menu-item-object-page menu-item-4039"><a href="https://www.ufmg.br/montesclaros/secao-de-compras-e-licitacoes/"><span>Licitações</span></a></li>
+<li class="menu-item menu-item-type-custom menu-item-object-custom menu-item-4336"><a href="https://sites.google.com/view/plad-ica-ufmg2026/p%C3%A1gina-inicial"><span>PLAD UFMG Montes Claros 2027</span></a></li>
+</ul>		</nav>
+
+					<div class="container">
+									<hr class="gradient-line">
+					<ul class="social-networks">
+													<li>
+								<a target="_blank" rel="external" href="https://www.ufmg.br/montesclaros/contatos/">
+									<i class="fa-brands fa-viber" aria-hidden="true"></i>								</a>
+							</li>
+
+														<li>
+								<a target="_blank" rel="external" href="https://www.tiktok.com/@ufmgbr">
+									<i class="fa-brands fa-tiktok" aria-hidden="true"></i>								</a>
+							</li>
+
+														<li>
+								<a target="_blank" rel="external" href="https://www.instagram.com/ica.ufmg/">
+									<i class="fa-brands fa-instagram" aria-hidden="true"></i>								</a>
+							</li>
+
+												</ul>
+				</div>
+							
+	</div>
+
+			<div class="container">
+			<div class="footer-line"></div>
+		</div>
+		<div class="container">
+			<div class="footer-support">
+									<ul>
+													<li>
+																<a target="_blank" href="https://sites-hml.dti.ufmg.br/ica/ica-novo/">
+									<img src="https://www.ufmg.br/montesclaros/wp-content/uploads/2024/04/ICA_.png" alt="">
+																	</a>
+							</li>
+														<li>
+																<a target="_blank" href="https://sites-hml.dti.ufmg.br/ica/ica-novo/">
+									<img src="https://www.ufmg.br/montesclaros/wp-content/uploads/2024/04/CAMPUS_MOC.png" alt="">
+																	</a>
+							</li>
+														<li>
+																<a target="_blank" href="https://ufmg.br">
+									<img src="https://www.ufmg.br/montesclaros/wp-content/uploads/2023/07/logo-ufmg.png" alt="">
+																	</a>
+							</li>
+												</ul>
+							</div>
+		</div>
+	
+	<div class="footer-sign">
+		<div class="container">
+			<p>
+				<strong>
+					CAMPUS MONTES CLAROS				</strong>
+			</p>
+			<p>
+				<strong>Universidade Federal de Minas Gerais</strong>
+			</p>
+			<p>Avenida Universit&aacute;ria, 1.000 - Bairro Universit&aacute;rio - Montes Claros - MG | CEP: 39.404-547 |	<a href="https://www.ufmg.br/montesclaros/contatos/" style="color:#FFF">Contato</a>		+55 (38) 2101-7710 <br>
+				©
+				2026 Universidade Federal de Minas Gerais. Todos os direitos reservados. <br> Desenvolvido
+				no Núcleo de Tecnologia e Comunicação Digital do Cedecom UFMG.
+			</p>
+		</div>
+	</div>
+
+</footer>
+
+<script src="//ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js"></script>
+<script>window.jQuery || document.write('<script src="/bower_components/jquery/dist/jquery.min.js"><\/script>')</script>
+
+<script src="https://www.ufmg.br/montesclaros/wp-content/themes/vertical/assets/dist/scripts/vendor.js"></script>
+<script src="https://www.ufmg.br/montesclaros/wp-content/themes/vertical/assets/dist/scripts/main.js"></script>
+
+<script type="speculationrules">
+{"prefetch":[{"source":"document","where":{"and":[{"href_matches":"/montesclaros/*"},{"not":{"href_matches":["/montesclaros/wp-*.php","/montesclaros/wp-admin/*","/montesclaros/wp-content/uploads/*","/montesclaros/wp-content/*","/montesclaros/wp-content/plugins/*","/montesclaros/wp-content/themes/vertical/*","/montesclaros/*\\?(.+)"]}},{"not":{"selector_matches":"a[rel~=\"nofollow\"]"}},{"not":{"selector_matches":".no-prefetch, .no-prefetch a"}}]},"eagerness":"conservative"}]}
+</script>
+<script id="swv-js" src="https://www.ufmg.br/montesclaros/wp-content/plugins/contact-form-7/includes/swv/js/index.js?ver=5.7.7"></script>
+<script id="contact-form-7-js-extra">
+var wpcf7 = {"api":{"root":"https://www.ufmg.br/montesclaros/wp-json/","namespace":"contact-form-7/v1"}};
+//# sourceURL=contact-form-7-js-extra
+</script>
+<script id="contact-form-7-js" src="https://www.ufmg.br/montesclaros/wp-content/plugins/contact-form-7/includes/js/index.js?ver=5.7.7"></script>
+<script id="vertical-navigation-js" src="https://www.ufmg.br/montesclaros/wp-content/themes/vertical/js/navigation.js?ver=1.0.0"></script>
+<script id="wp-emoji-settings" type="application/json">
+{"baseUrl":"https://s.w.org/images/core/emoji/17.0.2/72x72/","ext":".png","svgUrl":"https://s.w.org/images/core/emoji/17.0.2/svg/","svgExt":".svg","source":{"concatemoji":"https://www.ufmg.br/montesclaros/wp-includes/js/wp-emoji-release.min.js?ver=7.1.3"}}
+</script>
+<script type="module">
+/*! This file is auto-generated */
+var e="script#wp-emoji-settings",t=document.querySelector(e);if(!(t instanceof HTMLScriptElement))throw new Error("Element missing: "+e);const r=JSON.parse(t.text),s=(window._wpemojiSettings=r,"wpEmojiSettingsSupports"),o=["flag","emoji"];function i(e){try{var t={supportTests:e,timestamp:(new Date).valueOf()};sessionStorage.setItem(s,JSON.stringify(t))}catch(e){}}function c(e,t,n){e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(t,0,0);t=new Uint32Array(e.getImageData(0,0,e.canvas.width,e.canvas.height).data);e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(n,0,0);const r=new Uint32Array(e.getImageData(0,0,e.canvas.width,e.canvas.height).data);return t.every((e,t)=>e===r[t])}function p(e,t){e.clearRect(0,0,e.canvas.width,e.canvas.height),e.fillText(t,0,0);var n=e.getImageData(16,16,1,1);for(let e=0;e<n.data.length;e++)if(0!==n.data[e])return!1;return!0}function u(e,t,n,r){switch(t){case"flag":return n(e,"\ud83c\udff3\ufe0f\u200d\u26a7\ufe0f","\ud83c\udff3\ufe0f\u200b\u26a7\ufe0f")?!1:!n(e,"\ud83c\udde8\ud83c\uddf6","\ud83c\udde8\u200b\ud83c\uddf6")&&!n(e,"\ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc65\udb40\udc6e\udb40\udc67\udb40\udc7f","\ud83c\udff4\u200b\udb40\udc67\u200b\udb40\udc62\u200b\udb40\udc65\u200b\udb40\udc6e\u200b\udb40\udc67\u200b\udb40\udc7f");case"emoji":return!r(e,"\ud83e\u1fac8")}return!1}function f(e,t,n,r){let a;const s=(a="undefined"!=typeof WorkerGlobalScope&&self instanceof WorkerGlobalScope?new OffscreenCanvas(300,150):document.createElement("canvas")).getContext("2d",{willReadFrequently:!0}),o=(s.textBaseline="top",s.font="600 32px Arial",{});return e.forEach(e=>{o[e]=t(s,e,n,r)}),o}function a(e){var t=document.createElement("script");t.src=e,t.defer=!0,document.head.appendChild(t)}r.supports={everything:!0,everythingExceptFlag:!0},new Promise(t=>{let n=function(){try{var e=JSON.parse(sessionStorage.getItem(s));if("object"==typeof e&&"number"==typeof e.timestamp&&(new Date).valueOf()<e.timestamp+604800&&"object"==typeof e.supportTests)return e.supportTests}catch(e){}return null}();if(!n){if("undefined"!=typeof Worker&&"undefined"!=typeof OffscreenCanvas&&"undefined"!=typeof URL&&URL.createObjectURL&&"undefined"!=typeof Blob)try{var e="postMessage("+f.toString()+"("+[JSON.stringify(o),u.toString(),c.toString(),p.toString()].join(",")+"));",r=new Blob([e],{type:"text/javascript"});const a=new Worker(URL.createObjectURL(r),{name:"wpTestEmojiSupports"});return void(a.onmessage=e=>{i(n=e.data),a.terminate(),t(n)})}catch(e){}i(n=f(o,u,c,p))}t(n)}).then(e=>{for(const n in e)r.supports[n]=e[n],r.supports.everything=r.supports.everything&&r.supports[n],"flag"!==n&&(r.supports.everythingExceptFlag=r.supports.everythingExceptFlag&&r.supports[n]);var t;r.supports.everythingExceptFlag=r.supports.everythingExceptFlag&&!r.supports.flag,r.supports.everything||((t=r.source||{}).concatemoji?a(t.concatemoji):t.wpemoji&&t.twemoji&&(a(t.twemoji),a(t.wpemoji)))});
+//# sourceURL=https://www.ufmg.br/montesclaros/wp-includes/js/wp-emoji-loader.min.js
+</script>
+
+</body>
+
+</html>

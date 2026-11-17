@@ -1,0 +1,62 @@
+{
+  "policy": {
+    "version": 1,
+    "scopes": [
+      {
+        "id": "inb-institution",
+        "url": "https://www.inb.gov.br/",
+        "kind": "institution"
+      },
+      {
+        "id": "fgv-organizer",
+        "url": "https://conhecimento.fgv.br/",
+        "kind": "organizer"
+      },
+      {
+        "id": "fgv-account",
+        "url": "https://portal.conhecimento.fgv.br/Solicitacao",
+        "kind": "restricted"
+      },
+      {
+        "id": "ufmg-institution",
+        "url": "https://www.ufmg.br/",
+        "kind": "institution"
+      },
+      {
+        "id": "icb-institution",
+        "url": "https://www.icb.ufmg.br/",
+        "kind": "institution"
+      }
+    ],
+    "edges": [
+      [
+        "inb-institution",
+        "fgv-organizer"
+      ],
+      [
+        "fgv-organizer",
+        "fgv-account"
+      ],
+      [
+        "ufmg-institution",
+        "icb-institution"
+      ]
+    ]
+  },
+  "roots": [
+    {
+      "url": "https://www.inb.gov.br/",
+      "provenance_url": "https://www.gov.br/gestao/pt-br/assuntos/gestao/outros/gestao-publica/arquivos-e-publicacoes/dados-ldo/links",
+      "reason": "Official institution homepage; root navigation links Trabalhe com a INB, which names the contracted organizer.",
+      "provenance_sha256": "0ea8bc99a323ee8d7c3f10771cf187e11ddbc8f9e1186dedad958d7058600b81",
+      "lane": "federal"
+    },
+    {
+      "url": "https://www.ufmg.br/",
+      "provenance_url": "https://iea.agricultura.sp.gov.br/out/BancodeLinks.html",
+      "reason": "Official university homepage; academic-unit directory links the ICB institution homepage. Other unit hosts remain outside this scoped pilot.",
+      "provenance_sha256": "0e6496c25fdc74b202c4c5711000011c542fd18319e288c9117d9cd3c649ec5f",
+      "lane": "federal"
+    }
+  ]
+}

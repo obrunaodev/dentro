@@ -3,6 +3,7 @@ from datetime import date
 from html.parser import HTMLParser
 import re
 import unicodedata
+from urllib.parse import urljoin
 
 
 def normalized(value):
@@ -14,7 +15,7 @@ def normalized(value):
 
 
 def dates(value):
-    """Read explicit numeric dates, rejecting invalid calendar dates."""
+    """Read numeric and Portuguese dates, rejecting invalid calendar dates."""
     if not isinstance(value, str) or len(value) > 100000:
         raise ValueError('Bounded date text required')
     found = set()
@@ -23,6 +24,10 @@ def dates(value):
         if '/' in text:
             text = '-'.join(reversed(text.split('/')))
         found.add(date.fromisoformat(text).isoformat())
+    months = 'janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro'.split()
+    for match in re.finditer(r'\b(\d{1,2})\s+(?:de\s+)?(' + '|'.join(months) + r')\s+(?:de\s+)?(\d{4})\b', normalized(value)):
+        day, month, year = match.groups()
+        found.add(date(int(year), months.index(month) + 1, int(day)).isoformat())
     return found
 
 
@@ -48,8 +53,8 @@ class ListingHTML(HTMLParser):
         if len(self.nodes) >= 20000 or len(self.stack) >= 80:
             raise ValueError('HTML element limit exceeded')
         attributes = dict(attrs)
-        if len(attributes) != len(attrs):
-            raise ValueError('Duplicate HTML attributes')
+        if any(len({value for name, value in attrs if name == key}) > 1 for key in attributes):
+            raise ValueError('Conflicting duplicate HTML attributes')
         self.unsupported_controls |= tag in ('button', 'form', 'iframe') or 'onclick' in attributes
         node = {'tag': tag, 'attrs': attributes, 'text': [], 'parents': list(self.stack)}
         self.nodes.append(node)
@@ -72,8 +77,50 @@ class ListingHTML(HTMLParser):
             for node in self.stack:
                 node['text'].append(data)
 
-    def rows(self):
+    def _component_evidence(self, link, base_url):
+        caption = ' '.join(' '.join(link['text']).split())
+        component = next((parent for parent in reversed(link['parents'])
+                          if parent['attrs'].get('itemtype', '').endswith('/CreativeWork')
+                          or parent['tag'] == 'div' and 'paragraph' in parent['attrs'].get('class', '').split()), None)
+        published, date_origin, provider_id = [], 'row_text', None
+        if component is None:
+            return {}
+        row = ' '.join(' '.join(component['text']).split())
+        children = [node for node in self.nodes if any(parent is component for parent in node['parents'])]
+        named = [node for node in children if node['attrs'].get('itemprop') == 'name']
+        title_links = [node for node in children if node['tag'] == 'a' and node['attrs'].get('href')
+                       and any(any(parent is node for parent in child['parents']) for child in named)]
+        if base_url is not None:
+            title_links = [node for node in title_links
+                           if urljoin(base_url, node['attrs']['href']).split('#')[0] != base_url]
+            if urljoin(base_url, link['attrs']['href']).split('#')[0] == base_url:
+                return None
+        if title_links and link is not title_links[0]:
+            return None
+        # Only the Docman document protocol gives data-id publisher identity.
+        identifiers = {node['attrs']['data-id'] for node in children
+                       if node['tag'] == 'a' and node['attrs'].get('data-id')}
+        if ('docman_document' in component['attrs'].get('class', '').split()
+                and len(identifiers) == 1 and re.fullmatch(r'[0-9]{1,20}', next(iter(identifiers)))):
+            provider_id = {'protocol': 'docman', 'id': next(iter(identifiers))}
+        if named:
+            caption = ' '.join(' '.join(named[0]['text']).split())
+        times = [node for node in children if node['tag'] == 'time']
+        # Explicit publication semantics outrank signing dates and dateModified.
+        published = [node['attrs'].get('datetime', '')[:10] for node in times
+                     if node['attrs'].get('itemprop') == 'datePublished']
+        if (not published and 'paragraph' in component['attrs'].get('class', '').split() and len(times) == 1
+                and not times[0]['attrs'].get('itemprop')):
+            published = [times[0]['attrs'].get('datetime', '')[:10]]
+        if published:
+            date_origin = 'component_publication_time'
+        return {'row': row, 'caption': caption, 'published': published, 'date_origin': date_origin, 'provider_id': provider_id,
+                'nonpublication_only': bool(times) and not published and any(node['attrs'].get('itemprop') for node in times)}
+
+    def rows(self, base_url=None):
         """Yield links with only a unique date in their own row or direct caption."""
+        if base_url is not None and not isinstance(base_url, str):
+            raise ValueError('Source base URL string required')
         for link in self.links:
             caption = ' '.join(' '.join(link['text']).split())
             row = caption
@@ -84,15 +131,28 @@ class ListingHTML(HTMLParser):
                             or any(re.match(r'(?:files?|documents?|publications?)(?:-|$)', name) for name in classes))):
                     row = ' '.join(' '.join(parent['text']).split())
                     break
-            try:
-                stamps, error = dates(row), None
-            except ValueError:
-                stamps, error = set(), 'Invalid calendar date in attachment row'
+            evidence = self._component_evidence(link, base_url)
+            if evidence is None:
+                continue
+            published, date_origin, provider_id = [], 'row_text', None
+            if evidence:
+                row, caption = evidence['row'], evidence['caption']
+                published, date_origin, provider_id = evidence['published'], evidence['date_origin'], evidence['provider_id']
+            if evidence and evidence['nonpublication_only']:
+                stamps, error = set(), 'Publication date unavailable; component supplies only non-publication time'
+            else:
+                try:
+                    stamps, error = ({date.fromisoformat(value).isoformat() for value in published} if published else dates(row)), None
+                except ValueError:
+                    stamps, error = set(), 'Invalid calendar date in attachment row'
             yield {'href': link['attrs']['href'], 'caption': caption, 'row': row[:4000],
                    'date': next(iter(stamps)) if len(stamps) == 1 else None,
                    'ambiguous_date': len(stamps) > 1,
-                   'date_error': error,
-                   'chrome': any(parent['tag'] in ('nav', 'header', 'footer') for parent in link['parents']),
+                   'date_error': error, 'date_origin': date_origin, 'provider_id': provider_id,
+                   'chrome': any(parent['tag'] in ('nav', 'header', 'footer')
+                                 or any(re.search(r'(?:^|-)(?:nav|menu|navbar|navigation|footer|header)(?:-|$)', value)
+                                        for value in parent['attrs'].get('class', '').split() + [parent['attrs'].get('id', '')])
+                                 for parent in link['parents']),
                    'next': 'next' in link['attrs'].get('rel', '').lower().split()
                            or normalized(caption) in ('proxima', 'proximo', 'seguinte', 'next', '>')
                            or (caption.isdigit() and any(set(parent['attrs'].get('class', '').split())

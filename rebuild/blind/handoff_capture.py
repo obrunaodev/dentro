@@ -13,7 +13,7 @@ def retained_fetcher(directory):
             or len(manifest['documents']) > 100 or not isinstance(manifest['failures'], list)
             or len(manifest['failures']) > 100):
         raise ValueError('Bounded capture documents and failures required')
-    documents = {record['url']: record for record in manifest['documents']}
+    documents = {record['requested_url']: record for record in manifest['documents']}
     failures = {record['url']: record for record in manifest['failures']}
     if len(documents) != len(manifest['documents']) or len(failures) != len(manifest['failures']):
         raise ValueError('Ambiguous retained capture URLs')

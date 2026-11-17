@@ -1,0 +1,247 @@
+"""Directory navigation, publication-date semantics and organizer isolation regressions."""
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from rebuild.blind.handoff import discover
+from rebuild.blind.handoff_capture import retained_fetcher
+from rebuild.blind.handoff_directory_week import run_directories
+from rebuild.blind.handoff_html import ListingHTML, dates
+from rebuild.blind.handoff_transport import scoped_fetcher, validate_hops
+from rebuild.blind.test_handoff import receipt
+
+ROOT = 'https://university.edu.br/'
+SCHOOL = 'https://school.university.edu.br/'
+BANK = 'https://organizer.org.br/'
+ACCOUNT = 'https://account.organizer.org.br/answers'
+POLICY = {'version': 1, 'scopes': [
+    {'id': 'institution', 'url': ROOT, 'kind': 'institution'},
+    {'id': 'school', 'url': SCHOOL, 'kind': 'institution'},
+    {'id': 'organizer', 'url': BANK, 'kind': 'organizer'},
+    {'id': 'account', 'url': ACCOUNT, 'kind': 'restricted'}],
+    'edges': [['institution', 'school'], ['school', 'organizer'], ['organizer', 'account']]}
+WINDOW = ('2032-11-09', '2032-11-15')
+
+
+def graph_run(pages):
+    requested = []
+    def boundary(url, allowed, deadline, *, max_bytes):
+        requested.append(url)
+        value = pages[url]
+        return receipt(url, value, 'application/pdf' if isinstance(value, bytes) else 'text/html')
+    notice = {'url': ROOT, 'sha256': receipt(ROOT, pages[ROOT])['sha256'], 'text': ROOT,
+              'locator': {'source_kind': 'institution_directory'}}
+    return discover(notice, POLICY, WINDOW, fetcher=boundary, directory=True)[0], requested
+
+
+class DirectoryTests(unittest.TestCase):
+    def test_another_institution_and_prior_year_event_with_current_updates(self):
+        pages = {ROOT: '<a href="units">Unidades de Ensino</a>',
+                 ROOT + 'units': f'<a href="{SCHOOL}">Instituto de Ciências</a>',
+                 SCHOOL: '<a href="jobs">Concursos Públicos</a>',
+                 SCHOOL + 'jobs': '<a href="old-event">Edital 42/2030</a>',
+                 SCHOOL + 'old-event': '<li>10 de novembro de 2032 <a href="a.pdf">Lista</a></li>',
+                 SCHOOL + 'a.pdf': b'%PDF-1.4 retained'}
+        report, requested = graph_run(pages)
+        self.assertEqual(report['acquired_documents'], 1)
+        self.assertEqual(report['documents'][0]['publication_date'], '2032-11-10')
+        self.assertEqual(requested, list(pages))
+
+    def test_shared_organizer_rejects_competing_event_and_never_requests_account(self):
+        pages = {ROOT: f'<a href="{SCHOOL}">Instituto de Ciências</a>',
+                 SCHOOL: f'<p>Concurso Público university 2030 <a href="{BANK}university2030">Concurso university2030</a></p>'}
+        # Institution identity is taken from the actual parent host, not the root's name.
+        pages[SCHOOL] = pages[SCHOOL].replace('university2030', 'school2030')
+        pages[BANK + 'school2030'] = (
+            '<li>10/11/2032 <a href="own.pdf">Anexo Edital 42/2030</a></li>'
+            '<li>10/11/2032 <a href="wrong">Concurso Público 43/2030</a></li>'
+            f'<li>11/11/2032 <a href="{ACCOUNT}">Respostas aos recursos</a></li>'
+            f'<li><a href="{ACCOUNT}?undated=1">Respostas aos recursos</a></li>')
+        # Bind by an explicit institutional edital identity instead of an organizer-only token.
+        pages[SCHOOL] = f'<a href="{BANK}school2030">Concurso Público Edital 42/2030</a>'
+        pages[BANK + 'own.pdf'] = b'%PDF-1.4 correct'
+        report, requested = graph_run(pages)
+        self.assertNotIn(BANK + 'wrong', requested)
+        self.assertTrue(all(not url.startswith(ACCOUNT) for url in requested))
+        self.assertEqual(len(report['documents']), 2)
+        restricted = next(row for row in report['documents'] if row['official_url'] == ACCOUNT)
+        self.assertEqual(restricted['access_status'], 'restricted_listing_only')
+        self.assertEqual(restricted['download_status'], 'discovered')
+        self.assertNotIn('evidence_sha256', restricted)
+        self.assertTrue(any('Restricted listing has no' in gap['reason'] for gap in report['gaps']))
+
+    def test_semantic_publication_time_overrides_signature_and_modified_dates(self):
+        html = ('<div itemscope itemtype="https://schema.org/CreativeWork">'
+                '<a href="a"><span itemprop="name">Edital de 6 de novembro de 2032</span></a>'
+                '<time itemprop="datePublished" datetime="2032-11-09T10:00:00">9 Novembro 2032</time>'
+                '<time itemprop="dateModified" datetime="2032-11-12">12 Novembro 2032</time></div>'
+                '<div itemscope itemtype="https://schema.org/CreativeWork">'
+                '<a href="b"><span itemprop="name">Outra lista</span></a>'
+                '<time itemprop="datePublished" datetime="2032-11-11">11 Novembro 2032</time></div>')
+        rows = list(ListingHTML(html).rows())
+        self.assertEqual([row['date'] for row in rows], ['2032-11-09', '2032-11-11'])
+        self.assertTrue(all(row['date_origin'] == 'component_publication_time' for row in rows))
+        self.assertEqual(dates('Publicado em 11 Novembro 2032'), {'2032-11-11'})
+        with self.assertRaises(ValueError):
+            dates('31 de fevereiro de 2032')
+
+    def test_cms_date_rows_are_isolated_and_ambiguous_text_stays_ambiguous(self):
+        html = ('<div class="paragraph"><time datetime="2032-11-10">10/11/2032</time>'
+                '<div><p><a href="a">Edital de 6 de novembro de 2032</a></p></div></div>'
+                '<div class="paragraph"><time datetime="2032-11-11">11/11/2032</time>'
+                '<div><p><a href="b">Lista</a></p></div></div>'
+                '<li>10/11/2032 e 11/11/2032 <a href="c">Ambíguo</a></li>')
+        rows = list(ListingHTML(html).rows())
+        self.assertEqual([row['date'] for row in rows], ['2032-11-10', '2032-11-11', None])
+        self.assertTrue(rows[2]['ambiguous_date'])
+
+    def test_modified_only_time_cannot_supply_a_publication_date(self):
+        rows = list(ListingHTML(
+            '<div class="paragraph"><time itemprop="dateModified" datetime="2032-11-10">10/11/2032</time>'
+            '<p><a href="modified">Edital de 6 de novembro de 2032</a></p></div>'
+            '<div class="paragraph"><time datetime="2032-11-11">11/11/2032</time>'
+            '<p><a href="published">Lista publicada</a></p></div>').rows())
+        self.assertIsNone(rows[0]['date'])
+        self.assertIn('only non-publication time', rows[0]['date_error'])
+        self.assertEqual(rows[1]['date'], '2032-11-11')
+
+    def test_duplicate_attribute_values_allowed_but_conflicts_rejected(self):
+        self.assertEqual(len(list(ListingHTML('<a href="a" target="_blank" target="_blank">A</a>').rows())), 1)
+        with self.assertRaises(ValueError):
+            ListingHTML('<a href="a" href="b">A</a>')
+
+    def test_scoped_redirect_receipts_reject_escape_loop_and_hop_overflow(self):
+        body = receipt(BANK + 'final', '<p>Official</p>')
+        body.update(requested_url=BANK + 'old', hops=[{'url': BANK + 'old', 'status': 301},
+                                                    {'url': BANK + 'final', 'status': 200}])
+        validate_hops(body, BANK + 'old', POLICY)
+        for target in [ROOT, 'https://evil.org.br/']:
+            invalid = {**body, 'url': target, 'hops': [body['hops'][0], {'url': target, 'status': 200}]}
+            with self.assertRaises(ValueError):
+                validate_hops(invalid, BANK + 'old', POLICY)
+        for hops in [[body['hops'][0], body['hops'][0]], body['hops'] * 3]:
+            with self.assertRaises(ValueError):
+                validate_hops({**body, 'hops': hops}, BANK + 'old', POLICY)
+
+
+    def test_docman_provider_identity_preserves_aliases_and_separates_other_ids(self):
+        def component(path, identity, protocol=True):
+            cls = 'docman_document' if protocol else 'custom_document'
+            return (f'<div class="{cls}" itemtype="https://schema.org/CreativeWork">'
+                    f'<a href="{path}" data-id="{identity}"><span itemprop="name">Same title</span></a>'
+                    '<time itemprop="datePublished" datetime="2032-11-10">10 Novembro 2032</time></div>')
+        pages = {ROOT: '<a href="event">Edital 42/2030</a>' + f'<a href="{SCHOOL}">Instituto de Ciências</a>',
+                 ROOT + 'event': component('alias-a', '100') + component('alias-b', '100')
+                                 + component('other', '101') + component('unscoped', '100', False)
+                                 ,
+                 SCHOOL: '<a href="event">Edital 42/2030</a>',
+                 SCHOOL + 'event': component('same-id', '100'),
+                 ROOT + 'alias-a': '<a href="a.pdf">Download</a>',
+                 ROOT + 'alias-b': '<a href="a.pdf">Download</a>',
+                 ROOT + 'other': '<a href="b.pdf">Download</a>',
+                 ROOT + 'unscoped': '<a href="c.pdf">Download</a>',
+                 SCHOOL + 'same-id': '<a href="d.pdf">Download</a>',
+                 ROOT + 'a.pdf': b'%PDF-1.4 a', ROOT + 'b.pdf': b'%PDF-1.4 b',
+                 ROOT + 'c.pdf': b'%PDF-1.4 c', SCHOOL + 'd.pdf': b'%PDF-1.4 d'}
+        report, requested = graph_run(pages)
+        self.assertEqual(len(report['documents']), 4)
+        self.assertEqual(report['acquired_documents'], 4)
+        alias = next(document for document in report['documents']
+                     if document['official_url'] == ROOT + 'alias-a')
+        self.assertEqual(alias['provider_id'], {'protocol': 'docman', 'id': '100'})
+        self.assertTrue({ROOT + 'alias-a', ROOT + 'alias-b'} <=
+                        {origin['official_url'] for origin in alias['listing_origins']})
+        self.assertEqual(requested.count(ROOT + 'a.pdf'), 1)
+
+    def test_live_redirect_boundary_checks_before_request_and_caps_hops(self):
+        class Response:
+            length = 0
+            def __init__(self, status, location):
+                self.status, self.location, self.consumed = status, location, False
+            def getheader(self, name, default=None):
+                return {'Location': self.location, 'Content-Type': 'text/html'}.get(name, default)
+            def read1(self, count):
+                if self.consumed:
+                    return b''
+                self.consumed = True
+                return b'<p>Official</p>'
+        calls, routes = [], {}
+        class Connection:
+            def __init__(self, host, timeout):
+                self.host = host
+            def request(self, method, path, headers):
+                self.url = 'https://' + self.host + path
+                calls.append(self.url)
+            def getresponse(self):
+                return Response(*routes[self.url])
+            def close(self):
+                pass
+        boundary = scoped_fetcher(POLICY, connection_factory=Connection)
+        import time
+        def read():
+            return boundary(BANK + 'old', [BANK + 'old'], time.monotonic() + 10, max_bytes=1000)
+        routes.update({BANK + 'old': (301, '/final'), BANK + 'final': (200, None)})
+        result = read()
+        self.assertEqual(result['url'], BANK + 'final')
+        self.assertEqual(calls, [BANK + 'old', BANK + 'final'])
+        for target in ['https://evil.org.br/', ACCOUNT]:
+            calls.clear()
+            routes[BANK + 'old'] = (302, target)
+            with self.assertRaises(ValueError):
+                read()
+            self.assertEqual(calls, [BANK + 'old'])
+        calls.clear()
+        routes[BANK + 'old'] = (301, '/old')
+        with self.assertRaisesRegex(ValueError, 'loop'):
+            read()
+        self.assertEqual(calls, [BANK + 'old'])
+        calls.clear()
+        routes.update({BANK + name: (301, '/' + following)
+                       for name, following in zip(['old', 'a', 'b', 'c'], ['a', 'b', 'c', 'd'])})
+        with self.assertRaisesRegex(ValueError, 'hop limit'):
+            read()
+        self.assertEqual(len(calls), 4)
+
+    def test_retained_official_replay_finds_six_required_identities_without_account_io(self):
+        from rebuild.institutions.source import digest
+        directory = Path(__file__).parent
+        capture = directory / 'fixtures/inb-ufmg-handoff'
+        configuration = json.loads((directory / 'handoff_directory_sources.json').read_bytes())
+        manifest = json.loads((capture / 'manifest.json').read_bytes())
+        for root in configuration['roots']:
+            authority = next(row for row in manifest['authorities'] if row['url'] == root['provenance_url'])
+            raw = (capture / authority['file']).read_bytes()
+            self.assertEqual(digest(raw), root['provenance_sha256'])
+            self.assertIn(root['url'].removeprefix('https://').rstrip('/').encode(), raw)
+        with tempfile.TemporaryDirectory() as scratch:
+            output = Path(scratch) / 'first'
+            result = run_directories(configuration, output, ('2026-11-09', '2026-11-15'),
+                                     fetcher=retained_fetcher(capture))
+            self.assertEqual(result, {'roots': 2, 'reports': 2, 'additional_candidates': 7, 'status': 'bounded'})
+            candidates = [json.loads(line) for line in (output / 'candidates.jsonl').read_bytes().splitlines()]
+            report = json.loads((output / 'handoff.json').read_bytes())
+            inb = [row for row in candidates if row['source_id'] == 'inb-institution']
+            icb = [row for row in candidates if row['source_id'] == 'ufmg-institution']
+            self.assertTrue(all(row['lane'] == 'federal' for row in candidates))
+            self.assertTrue(all(row['notice_locator']['source_kind'] == 'institution_directory' for row in candidates))
+            self.assertTrue(all(row['issuer'] is None for row in candidates))
+            self.assertEqual(len(inb), 5)
+            self.assertEqual(len(icb), 2)
+            self.assertTrue(all(row['download_status'] == 'acquired' for row in icb))
+            self.assertEqual({row['publication_date'] for row in icb}, {'2026-11-10', '2026-11-11'})
+            self.assertTrue(all(row['provider_id']['protocol'] == 'docman' for row in icb))
+            restricted = next(row for row in inb if row.get('access_status') == 'restricted_listing_only')
+            self.assertEqual(restricted['publication_date'], '2026-11-11')
+            self.assertEqual(restricted['inspection_level'], 'metadata')
+            self.assertIsNone(restricted['attachment_sha256'])
+            self.assertEqual(sum(row['download_status'] == 'acquired' for row in inb), 4)
+            self.assertTrue(any('COMUNICADO' == row['title'] and row['publication_date'] == '2026-11-10' for row in inb))
+            self.assertTrue(all('portal.conhecimento.fgv.br' not in url
+                                for item in report['reports'] for url in item['receipts']))
+            replay = Path(scratch) / 'second'
+            run_directories(configuration, replay, ('2026-11-09', '2026-11-15'), fetcher=retained_fetcher(capture))
+            self.assertEqual((output / 'candidates.jsonl').read_bytes(), (replay / 'candidates.jsonl').read_bytes())
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -31,6 +31,8 @@
 
 **Phase C notice handoff:** [Dynamic handoff and attachment discovery](../../verification/dentro-rebuild/c-handoff-discovery.md) now connects retained notice text to scoped official pages and dated attachment rows. The post-blind EMATER regression discovers all three previously missing list links: one PDF acquired, two transfers bounded by the existing response cap. Connected output preserves the original candidates, listing evidence, download state and origins. Generic organizer transitions are regression-tested, not qualified by this direct órgão replay. The isolated command is implemented; continuous production integration and unsupported dynamic readers remain open. No prior blind score is revised.
 
+**Phase C institutional discovery:** [INB and UFMG discovery regression](../../verification/dentro-rebuild/c-inb-ufmg-discovery.md) recovers all six remaining targeted publications from independently qualified institution roots. The retained official replay produces seven distinct records (including INB's second amendment), with six acquired PDFs and one restricted response listed without an account request. Scoped redirects, CMS publication dates, provider-ID aliases and bounded directory traversal are tested. An explicit system-curl transport passed a verified-TLS live ICB root check; Python remains the default. This is isolated implementation and targeted regression evidence, with partial directory coverage and no deployment or change to the blind-week score. Phase C remains open.
+
 
 ## Decision and delivery roles
 

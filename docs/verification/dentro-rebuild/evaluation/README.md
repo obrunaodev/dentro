@@ -45,3 +45,35 @@ presence**, not eligibility or active catalog decisions. The full inherited
 scorer consequently exits 1. Inspect its publication and decision fields
 separately; do not label an unlisted acquisition a false positive or publish it
 to a user's catalog solely because it appeared here.
+
+
+## Separate post-blind discovery regressions
+
+The notice and institution-directory handoff regressions run outside this frozen
+comparison. They do not modify its acquisition, denominator, translations or
+score. See the [EMATER notice report](../c-handoff-discovery.md) and the
+[INB/UFMG institutional discovery report](../c-inb-ufmg-discovery.md).
+
+To replay the independently qualified institution roots into a fresh output,
+without network or database writes:
+
+```sh
+python3 -m rebuild.blind.handoff_directory_week \
+  --policy rebuild/blind/handoff_directory_sources.json \
+  --replay-capture rebuild/blind/fixtures/inb-ufmg-handoff \
+  --output /private/tmp/dentro-inb-ufmg-regression-new \
+  --start 2026-11-09 --end 2026-11-15
+python3 -m unittest rebuild.blind.test_handoff_curl rebuild.blind.test_handoff_directory rebuild.blind.test_handoff rebuild.blind.test_handoff_week
+```
+
+The retained replay yields seven publication candidates, six with acquired PDFs
+and one restricted listing only. It covers the six remaining INB/ICB regression
+identities plus INB's separate second amendment. It remains bounded and is not a
+new blind score, complete territorial fanout or a live production-readiness claim.
+
+
+For explicitly selected live acquisition, the directory command supports
+`--transport system-curl` without `--replay-capture`. This uses verified system
+certificate trust with public-address pinning; default Python acquisition stays
+separate. The retained report documents a successful local ICB-root request and
+the default Python certificate-chain limitation.

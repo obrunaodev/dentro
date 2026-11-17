@@ -31,7 +31,7 @@ def validate_policy(policy):
     for scope in scopes:
         if (not isinstance(scope, dict) or set(scope) != {'id', 'url', 'kind'}
                 or not isinstance(scope['id'], str) or not re.fullmatch('[a-z][a-z0-9-]{0,50}', scope['id'])
-                or scope['id'] in keys or scope['kind'] not in ('notice', 'institution', 'organizer', 'attachment')):
+                or scope['id'] in keys or scope['kind'] not in ('notice', 'institution', 'organizer', 'attachment', 'restricted')):
             raise ValueError('Unique typed source scope required')
         if canonical_url(scope['url']) != scope['url'] or urlsplit(scope['url']).query:
             raise ValueError('Canonical origin/path scope required')
