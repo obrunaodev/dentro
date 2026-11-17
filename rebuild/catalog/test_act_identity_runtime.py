@@ -1,7 +1,7 @@
 """Test exact current-source act identity with isolated PostgreSQL and retained official bytes."""
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -23,12 +23,13 @@ from rebuild.listings.direct_authority import ADAPTER
 from rebuild.listings.routes import register, revoke
 from rebuild.listings.runner import connect, run
 from rebuild.migrations.migrate import apply, load_migrations
-from rebuild.publishers.publisher import extract_page, qualify
+from rebuild.publishers.publisher import extract_page, portuguese_date, qualify
 from rebuild.repair.test_native_copy import direct_native_run
 from rebuild.repair.test_scan_runtime import native_run
+from rebuild.repair.test_vision_review_runtime import _pdf
 from .act_evidence import read_native_window
 from .act_identity_store import assign_act_identity, read_act_identity
-from .act_scope import register_scope
+from .act_scope import register_scope, withdraw_scope
 from .test_act_evidence_runtime import FIXTURES, ROOT
 
 
@@ -62,14 +63,16 @@ class DurableActIdentityTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.connection.close()
 
-    def official_checkpoint(self, raw, *, institution=None):
-        policy = json.loads(POLICY.read_bytes())
+    def official_checkpoint(self, raw, *, institution=None, policy=None):
+        if policy is None:
+            policy = json.loads(POLICY.read_bytes())
         if institution is not None:
             policy['institution'] = institution
         policy['relationship']['publisher_key'] = 'e1-identity-test-'+uuid4().hex
         reader = policy['reader']
         reader['page_digest'] = digest(raw)
-        qid = qualify(self.connection,policy,raw,self.text)['qualification_id']
+        text = self.text if raw.startswith(self.raw) else extract_page(raw)
+        qid = qualify(self.connection,policy,raw,text)['qualification_id']
         inputs = {'adapter':ADAPTER,'revision':1,'pages':[reader['source_url']],
                   'direct':{'qualification_id':qid,'policy':policy}}
         source = 'e1-identity-test-'+uuid4().hex
@@ -107,8 +110,31 @@ class DurableActIdentityTests(unittest.TestCase):
         return chosen['proof_id']
 
     def altered_copy(self):
-        # Preserve actual visible words but create a separate body for the mirror mechanics test.
-        return self.raw+b'\n% synthetic mirror envelope '+uuid4().hex.encode()+b'\n'
+        return self.raw+b'\n% synthetic same-endpoint replacement '+uuid4().hex.encode()+b'\n'
+
+    def separate_issue(self, number, publication_day, *, trailing=False):
+        # Both C2 routes and issued bodies in this test are synthetic, with literal dated headers outside the act.
+        policy = json.loads(POLICY.read_bytes())
+        reader, relationship = policy['reader'],policy['relationship']
+        issuer = reader['issuing_authority']
+        title = f'EDITAL Nº {number}'
+        heading = f'{title}, DE 30 DE JULHO DE 2025'
+        body = [heading,'1º CONCURSO PÚBLICO PARA SERVIDORES',f'O PRESIDENTE DO {issuer}',
+                'torna público que o resultado final no concurso público para cadastro',
+                'dos quadros de pessoal da Justiça Federal fica devidamente homologado',
+                'nesta data pelo Presidente do TRF da 6ª Região.',
+                'DES. FEDERAL ANA DA COSTA','Presidente do TRF da 6ª Região']
+        appendix = ['TRIBUNAL REGIONAL ELEITORAL'] if trailing else []
+        day = publication_day.isoformat()
+        url = f'https://pesquisa.in.gov.br/isolated-e1-identity/{uuid4().hex}?data={publication_day:%d%%2F%m%%2F%Y}&pagina=1'
+        issue = f'Nº 9001, {portuguese_date(publication_day)}'
+        reader.update(act_identifier=title,act_date='2025-07-30',publication_date=day,page=1,source_url=url,
+                      required_text=[heading,issuer],publication_assertion=issue)
+        relationship.update(effective_from=day,effective_until=day,
+                            authority_evidence={'source_urls':[url],'basis':'Synthetic separate publication fixture only'})
+        raw = _pdf(body+appendix+['Seção 3',issue])
+        first,last = sum(len(line.split()) for line in body[:-2]),sum(len(line.split()) for line in body)
+        return self.official_checkpoint(raw,policy=policy), first, last, last+sum(len(line.split()) for line in appendix)
 
     def cli(self, *args):
         result = subprocess.run([sys.executable,'-m','rebuild.catalog.act_identity_cli',*args],
@@ -146,17 +172,14 @@ class DurableActIdentityTests(unittest.TestCase):
         self.assertNotIn('01/2025',json.dumps(evidence,ensure_ascii=False))
         self.assertEqual(assignment['contest_linkage'],'pending')
 
-    def test_b_distinct_body_mirror_requires_the_unchanged_full_literal(self):
+    def test_b_same_official_endpoint_with_changed_bytes_stays_pending(self):
         original = self.review(*self.official_checkpoint(self.raw))
         first = assign_act_identity(self.connection,original)
-        mirror = self.review(*self.official_checkpoint(self.altered_copy()))
-        matched = assign_act_identity(self.connection,mirror)
-        self.assertEqual((matched['association'],matched['act_id']),('mirror',first['act_id']))
-        self.assertNotEqual(matched['observation']['source']['document_digest'],first['observation']['source']['document_digest'])
-        shortened = self.review(*self.official_checkpoint(self.altered_copy()),((219,312),(361,372)))
-        held = assign_act_identity(self.connection,shortened)
-        self.assertEqual((held['status'],held['reason']),('pending','conflicting_act_identity'))
-        self.assertEqual(read_act_identity(self.connection,shortened)['reason'],'act_identity_unassigned')
+        self.assertEqual(first['status'],'assigned')
+        replacement = self.review(*self.official_checkpoint(self.altered_copy()))
+        held = assign_act_identity(self.connection,replacement)
+        self.assertEqual((held['status'],held['reason']),('pending','changed_body_same_publication'))
+        self.assertEqual(read_act_identity(self.connection,replacement)['reason'],'act_identity_unassigned')
 
     def test_c_unknown_authority_and_other_act_kinds_remain_pending(self):
         source,run_id,_ = native_run(self.connection,self.client,self.raw)
@@ -185,6 +208,23 @@ class DurableActIdentityTests(unittest.TestCase):
         self.assertEqual((held['status'],held['reason']),('pending','unsupported_scoped_identity'))
         self.assertIsNone(held['act_id'])
 
+    def test_f_bad_first_scope_cannot_allocate_and_complete_scope_can(self):
+        number = f'9{uuid4().int%100000000:08d}'
+        checkpoint, before_signature, complete, trailing = self.separate_issue(number,date(2025,7,31),trailing=True)
+        for stop in (before_signature,complete-1,trailing):
+            proof = self.review(*checkpoint,((0,stop),))
+            result = assign_act_identity(self.connection,proof)
+            self.assertEqual((result['status'],result['reason']),('pending','unsupported_scoped_identity'))
+            row = self.connection.execute('SELECT 1 FROM public.dentro_iaia_act_identity WHERE review_proof_id=%s',(proof,)).fetchone()
+            self.assertIsNone(row)
+            withdraw_scope(self.connection,proof,ACTOR,'Supersede incomplete synthetic review')
+        proof = self.review(*checkpoint,((0,complete),))
+        first = assign_act_identity(self.connection,proof)
+        self.assertEqual((first['association'],self.anchor_count(first['observation'])),('new',1))
+        mirror, _, mirror_end, _ = self.separate_issue(number,date(2025,8,1))
+        second = assign_act_identity(self.connection,self.review(*mirror,((0,mirror_end),)))
+        self.assertEqual((second['association'],second['act_id']),('mirror',first['act_id']))
+
     def test_z_same_scope_requalification_preserves_id_and_requires_current_mirror(self):
         source,run_id = self.official_checkpoint(self.raw)
         proof = self.review(source,run_id)
@@ -194,9 +234,9 @@ class DurableActIdentityTests(unittest.TestCase):
         with self.assertRaises(StaleWork):
             read_act_identity(self.connection,proof)
         mirror = self.review(*self.official_checkpoint(self.altered_copy()))
-        self.assertEqual(assign_act_identity(self.connection,mirror)['reason'],'current_independent_mirror_required')
+        self.assertEqual(assign_act_identity(self.connection,mirror)['reason'],'changed_body_same_publication')
         version = eligible(self.connection,source,'exact-page',1)[0]
         requalified = self.review(source,self.checkpoint(source,version,self.raw))
         state = assign_act_identity(self.connection,requalified)
         self.assertEqual((state['act_id'],state['association']),(first['act_id'],'same_scope'))
-        self.assertEqual(assign_act_identity(self.connection,mirror)['act_id'],first['act_id'])
+        self.assertEqual(assign_act_identity(self.connection,mirror)['reason'],'changed_body_same_publication')

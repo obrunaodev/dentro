@@ -8,7 +8,7 @@ from rebuild.extraction.queue import _identity, StaleWork
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.direct_authority import ADAPTER
 from rebuild.listings.store import boundary
-from .act_identity_policy import authority_key, derive_observation, exact_identity
+from .act_identity_policy import authority_key, derive_observation, exact_identity, independent_publication, publication_endpoint
 from .act_scope import _current_review_locked, read_scope
 
 
@@ -88,12 +88,30 @@ def _mirror_rows(connection, key, canonical_id, source, revision):
             source['document_digest'],source['receipt_binding'],_MAX_MIRROR_PROOFS+1)).fetchall()
 
 
+def _changed_publication(connection, key, canonical_id, observation):
+    rows = connection.execute('''SELECT DISTINCT observation#>>'{publication,source_url}' AS source_url
+        FROM public.dentro_iaia_act_identity WHERE authority_key=%s AND canonical_proof_id=%s
+        ORDER BY source_url LIMIT %s''',(key,canonical_id,_MAX_MIRROR_PROOFS+1)).fetchall()
+    try:
+        incoming = publication_endpoint(observation['publication']['source_url'])
+        if any(publication_endpoint(url)==incoming for (url,) in rows):
+            return 'changed_body_same_publication'
+    except ValueError:
+        return 'unverified_publication_provenance'
+    return 'mirror_proof_budget' if len(rows)>_MAX_MIRROR_PROOFS else None
+
+
 def _mirror_status(connection, key, canonical_id, proof, observation):
+    changed = _changed_publication(connection,key,canonical_id,observation)
+    if changed is not None:
+        return changed
     rows = _mirror_rows(connection,key,canonical_id,observation['source'],proof['native_policy_revision'])
     for other_id,other,checksum,other_proof in rows[:_MAX_MIRROR_PROOFS]:
         if (not exact_identity(observation,_checked_observation(key,other,checksum))
                 or other['source'] != other_proof['source']):
             return 'conflicting_act_identity'
+        if not independent_publication(observation,other):
+            continue
         try:
             current = _current_review_locked(connection,other_id,other_proof)
         except ValueError:

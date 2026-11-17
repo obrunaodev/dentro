@@ -3,15 +3,18 @@
 from datetime import date
 from itertools import groupby
 import re
+from urllib.parse import unquote, urlsplit
 
+from rebuild.blind.handoff_trust import canonical_url
 from rebuild.institutions.source import canonical, digest
 from .identity import MONTHS
 
 
 _NUMBER = re.compile(r'^edital n[º°.] ([0-9]{1,9}(?:/[0-9]{4})?)(?:\s|$)', re.I)
 _ORDINAL = re.compile(r'[1-9][0-9]{0,2}[º°]')
-_SUBJECT = re.compile(r'(dos quadros de pessoal (?:da|do|das|dos|de) [^.;:]{1,160}) fica devidamente homologado\b', re.I)
+_SUBJECT = re.compile(r'(dos quadros de pessoal (?:da|do|das|dos|de) [^.;:]{1,160}) fica devidamente homologado nesta data pelo (.+)$', re.I)
 _REGISTRY_ACRONYM = re.compile(r' \([A-Z][A-Z0-9-]{1,15}\)$')
+_PERSON_WORD = re.compile(r"[^\W\d_]+(?:[-’'][^\W\d_]+)*")
 
 
 def _heading(reader, words):
@@ -29,7 +32,37 @@ def _heading(reader, words):
     return (actual, number[1]) if number is not None else None
 
 
-def _homologation(reader, body):
+def _role_matches(issuer, role):
+    if role.casefold() == ('Presidente do '+issuer).casefold():
+        return True
+    expanded = 'Tribunal Regional Federal '
+    return (issuer.casefold().startswith(expanded.casefold())
+            and role.casefold() == ('Presidente do TRF '+issuer[len(expanded):]).casefold())
+
+
+def _printed_line(positions):
+    boxes = [word['bbox'] for _,word in positions]
+    tops, lefts = [box[1] for box in boxes], [box[0] for box in boxes]
+    return max(tops)-min(tops) <= 1 and lefts == sorted(lefts)
+
+
+def _complete_signature(role, signature, positions):
+    words, role_words = signature.split(), role.casefold().split()
+    role_start = len(words)-len(role_words)
+    name = words[2:role_start]
+    if (words[:2] != ['DES.','FEDERAL'] or [word.casefold() for word in words[role_start:]] != role_words
+            or not 2 <= len(name) <= 12 or any(not _PERSON_WORD.fullmatch(word) or not word.isupper() for word in name)):
+        return False
+    signed = positions[-len(words):]
+    page, first = signed[0]
+    if any(number != page or word['order'] != first['order']+index for index,(number,word) in enumerate(signed)):
+        return False
+    name_line, role_line = signed[:role_start], signed[role_start:]
+    return (_printed_line(name_line) and _printed_line(role_line)
+            and role_line[0][1]['bbox'][1] > name_line[0][1]['bbox'][1]+1)
+
+
+def _homologation(reader, body, positions):
     if (len(body) < 4 or _ORDINAL.fullmatch(body[0]) is None
             or tuple(word.casefold() for word in body[1:3]) != ('concurso','público')):
         return None
@@ -39,11 +72,14 @@ def _homologation(reader, body):
     issuances = list(prefix.finditer(literal))
     if len(issuances) != 1:
         return None
-    sentence = literal[issuances[0].end():].split('.',1)[0]
+    sentence, stop, signature = literal[issuances[0].end():].partition('. ')
     subjects = list(_SUBJECT.finditer(sentence))
-    if len(subjects) != 1:
+    if len(subjects) != 1 or not stop:
         return None
-    return subjects[0][1], ' '.join(body[:3])
+    subject, role = subjects[0].groups()
+    if not _role_matches(reader['issuing_authority'],role) or not _complete_signature(role,signature,positions):
+        return None
+    return subject, ' '.join(body[:3])
 
 
 def derive_observation(qualification_id, policy, scope):
@@ -56,12 +92,15 @@ def derive_observation(qualification_id, policy, scope):
         return None
     parts = [(part, tuple(word['text'] for item in fragments for word in item['words']))
              for part, fragments in groupby(scope['fragments'], key=lambda item:item['part'])]
+    if len(parts) != 1:
+        return None
     body = parts[0][1]
     heading = _heading(reader, body)
     if heading is None:
         return None
     title, number = heading
-    facts = _homologation(reader, body[len(title):])
+    positions = [(item['page'],word) for item in scope['fragments'] for word in item['words']]
+    facts = _homologation(reader, body[len(title):], positions)
     if facts is None:
         return None
     subject, edition = facts
@@ -84,3 +123,19 @@ def authority_key(observation):
 def exact_identity(left, right):
     """Require exact sourced act metadata and all reviewed literal words, including annex boundaries."""
     return (left['identity'],left['literal_sha256']) == (right['identity'],right['literal_sha256'])
+
+
+def independent_publication(left, right):
+    """Require distinct normalized endpoints and separately evidenced publication dates."""
+    first, second = left['publication'], right['publication']
+    try:
+        endpoint_a, endpoint_b = (publication_endpoint(item['source_url']) for item in (first,second))
+    except ValueError:
+        return False
+    return endpoint_a != endpoint_b and first['publication_date'] != second['publication_date']
+
+
+def publication_endpoint(url):
+    """Normalize a qualified publisher endpoint without using query spelling as independence evidence."""
+    parsed = urlsplit(canonical_url(url))
+    return parsed.hostname,unquote(parsed.path).rstrip('/')
