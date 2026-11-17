@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 
 from auth import credential, headers, verify
 from database import connect
-from receiver import receive, SequenceGap
+from receiver import receive
 from wire import ContractError, canonical, load_wire, validate_envelope
 from rebuild.accounts.router import router as account_router, verify_startup
 from rebuild.accounts.store import Denied
@@ -77,14 +77,8 @@ def catalog(request: Request):
 
 
 def commit_delivery(message):
-    try:
-        with connect('vps') as connection:
-            return receive(connection, message)
-    except SequenceGap:
-        # The rejected delivery rolls back; persist the observation in a separate transaction.
-        with connect('vps') as connection:
-            connection.execute("INSERT INTO dentro_app_transfer_lane VALUES ('iaia-events',0,%s) ON CONFLICT (stream) DO UPDATE SET blocked_through=greatest(dentro_app_transfer_lane.blocked_through,EXCLUDED.blocked_through)", (message['sequence'],))
-        raise
+    with connect('vps') as connection:
+        return receive(connection, message)
 
 
 @app.post('/transfer/v1/catalog')

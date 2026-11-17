@@ -7,8 +7,8 @@ import uuid
 
 from database import connect
 from publisher import enqueue_revision, publish
-from receiver import receive, SequenceGap
-from wire import ContractError, digest
+from receiver import SequenceGap, _apply_catalog, _commit_attempt
+from wire import ContractError, digest, validate_envelope
 
 
 
@@ -28,6 +28,11 @@ def rejected(operation, error):
 
 
 def receiver_checks(connection, payload):
+    def receive(connection, message, fail_before_commit=False):
+        # This drill deliberately rolls back persistent fixtures. Production delivery owns its transaction.
+        validate_envelope(message)
+        return _commit_attempt(connection, message, _apply_catalog, fail_before_commit)
+
     base = connection.execute("SELECT cursor FROM dentro_app_transfer_lane WHERE stream='iaia-events'").fetchone()
     sequence = base[0] if base else 0
     before = connection.execute('SELECT count(*) FROM dentro_app_catalog_projection').fetchone()[0]
