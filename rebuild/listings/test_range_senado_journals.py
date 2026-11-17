@@ -1,0 +1,157 @@
+"""Regress nominal dates, issue and supplement binding, and bounded summary evidence."""
+from datetime import date
+import json
+from pathlib import Path
+import shutil
+import tempfile
+import time
+from unittest import TestCase, skipUnless
+
+from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
+from rebuild.listings.range_senado_journals import read_senado_journal_index
+
+
+ORIGIN = 'https://journal.example.org'
+ROOT = ORIGIN + '/diarios/ver'
+CALENDAR_SCRIPT = ORIGIN + '/diarios/js/calendario-controller-' + '1' * 32 + '.js'
+VIEWER_SCRIPT = ORIGIN + '/diarios/js/pdf-viewer-facade-' + '2' * 32 + '.js'
+DSF = ORIGIN + '/diarios/resources/calendario-html?mes=11&ano=2026&veiculo=5&tipo=4'
+DCN = ORIGIN + '/diarios/resources/calendario-html?mes=11&ano=2026&veiculo=9&tipo=4'
+WINDOW = date(2026, 11, 2), date(2026, 11, 4)
+SUMMARY = ORIGIN + '/diarios/BuscaPaginasDiario?codDiario=71&seqPaginaInicial=3&seqPaginaFinal=4'
+SUPPLEMENT_SUMMARY = SUMMARY.replace('codDiario=71', 'codDiario=73')
+FIXTURE = Path(__file__).resolve().parents[2] / 'tests/fixtures/collectors/mg_two_pages.pdf'
+DAY_CLASS = 'sf-calendario--dia'
+AVAILABLE = DAY_CLASS + '--caderno-disponivel'
+SUPPLEMENT = DAY_CLASS + '--suplemento'
+PENDING = DAY_CLASS + '--caderno-em-elaboracao'
+
+
+def page(title, name, value):
+    return f'<input id="option_calendario_{title}" type="radio" name="option_calendario_{name}" value="{value}">'
+
+
+def calendar(day_three=None):
+    contents = {3: day_three} if day_three else {}
+    days = [contents.get(day, f'<td class="{DAY_CLASS}">{day if day < 31 else ""}</td>')
+            for day in range(1, 36)]
+    weeks = ['<tr>' + ''.join(days[index:index + 7]) + '</tr>' for index in range(0, len(days), 7)]
+    return '<table class="w-100"><tbody>' + ''.join(weeks) + '</tbody></table>'
+
+
+def edition(code, *, vehicle='DSF', primary=None, supplement=None, last=4):
+    caderno = {'codigo': code, 'sglVeiculo': vehicle, 'numero': 17, 'emElaboracao': False,
+               'classe': 'Suplemento' if primary else 'CadernoPrincipal', 'qtdPaginas': 2315,
+               'qtdBytesArquivo': 102813337, 'paginaSumarioInicio': 3, 'paginaSumarioFim': last,
+               'dataDiario': '2026-11-03T00:00:00', 'dataPublicacao': '2026-11-11T15:10:07'}
+    pagination = {'quantidadePaginas': 2315, 'limitePaginasDownload': 20,
+                  'sequenciaSumarioInicio': 3, 'sequenciaSumarioFim': last}
+    data = {'ano': 2026, 'caderno': caderno, 'paginacao': pagination, 'tituloLongo': 'Diário oficial',
+            'codigoCadernoPrincipal': primary, 'suplementos': [{'codigo': supplement}] if supplement else []}
+    menu = (f'<div class="dropdown-menu" aria-labelledby="dropdownMenu1">'
+            f'<a class="dropdown-item" href="/diarios/ver/{supplement}">Suplemento único</a></div>') if supplement else ''
+    return (f'<span id="dataPublicacao">03/11/2026</span>{menu}<button aria-label="Sumário" '
+            f'data-sequencia-pagina="3" data-sequencia-pagina-final="{last}"></button>'
+            f'<script>\nvar diario = {json.dumps(data)};\n</script>')
+
+
+class SenateJournalTests(TestCase):
+    def observe(self, overrides=None):
+        root = (page('veiculo_senado', 'veiculo', 5) + page('veiculo_congresso', 'veiculo', 9)
+                + page('data_publicacao', 'data', 4)
+                + ''.join(f'<script src="{url.removeprefix(ORIGIN)}"></script>' for url in (CALENDAR_SCRIPT, VIEWER_SCRIPT)))
+        listed = f'<td class="{DAY_CLASS} {AVAILABLE} {SUPPLEMENT}"><a href="/diarios/ver/71">3</a></td>'
+        pages = {
+            ROOT: root,
+            CALENDAR_SCRIPT: '/diarios/resources/calendario-html?mes= &ano= &veiculo= &tipo=',
+            VIEWER_SCRIPT: '/diarios/BuscaPaginasDiario?codDiario= &seqPaginaInicial= &seqPaginaFinal=',
+            DSF: calendar(listed), DCN: calendar(),
+            ROOT + '/71': edition(71, supplement=73),
+            ROOT + '/73': edition(73, primary=71),
+            SUMMARY: FIXTURE.read_bytes(), SUPPLEMENT_SUMMARY: FIXTURE.read_bytes(),
+        }
+        pages.update(overrides or {})
+
+        def network(url, method, body, headers, limit, deadline):
+            raw = pages[url]
+            content = 'application/pdf' if isinstance(raw, bytes) else 'text/html'
+            return Response(url, raw if isinstance(raw, bytes) else raw.encode(), 200, {'content-type': content})
+
+        with tempfile.TemporaryDirectory() as folder:
+            deadline = time.monotonic() + 10
+            fetch = OfficialFetch(ROOT, {'hosts': ['journal.example.org']}, Path(folder), deadline, network=network)
+            result = read_senado_journal_index(ROOT, WINDOW, fetch, deadline)
+            return result, {receipt['url']: receipt for receipt in fetch.receipts}
+
+    def test_reader_starts_only_from_the_qualified_root(self):
+        with tempfile.TemporaryDirectory() as folder:
+            other_origin = 'https://other.example.org'
+            profile = {'hosts': ['journal.example.org', 'other.example.org']}
+            deadline = time.monotonic() + 10
+            fetch = OfficialFetch(ROOT, profile, Path(folder), deadline)
+            with self.assertRaisesRegex(SourceFailure, 'unverified_source_edge'):
+                read_senado_journal_index(other_origin + '/diarios/ver', WINDOW, fetch, deadline)
+            with self.assertRaisesRegex(SourceFailure, 'senado_journal_root_unqualified'):
+                read_senado_journal_index(ROOT + '/71', WINDOW, fetch, deadline)
+            self.assertEqual(fetch.requests, 0)
+
+    @skipUnless(shutil.which('pdfinfo'), 'native PDF checker unavailable')
+    def test_calendar_dates_and_summary_receipts_remain_separate(self):
+        result, receipts = self.observe()
+        self.assertEqual(result['gaps'], [])
+        self.assertEqual([(item['journal'], item['nominal_date'], item['edition_ids']) for item in result['days']], [
+            ('DSF', '2026-11-02', []), ('DSF', '2026-11-03', [71, 73]), ('DSF', '2026-11-04', []),
+            ('DCN', '2026-11-02', []), ('DCN', '2026-11-03', []), ('DCN', '2026-11-04', []),
+        ])
+        issue, supplement = result['editions']
+        self.assertEqual(issue['nominal_date'], '2026-11-03')
+        self.assertEqual(issue['source_publication_timestamp'], '2026-11-11T15:10:07')
+        self.assertEqual(issue['edition_pages'], 2315)
+        self.assertEqual(issue['summary']['pages'], 2)
+        self.assertEqual(issue['summary']['sha256'], receipts[SUMMARY]['sha256'])
+        self.assertEqual(supplement['primary_id'], 71)
+        self.assertEqual(receipts[ROOT + '/73']['parent'], ROOT + '/71')
+        self.assertEqual(receipts[SUPPLEMENT_SUMMARY]['parent'], ROOT + '/73')
+        self.assertEqual(len(receipts), 9)
+
+    def test_failed_journal_month_preserves_other_journals(self):
+        result, _ = self.observe({DSF: '<table class="w-100"><tbody></tbody></table>'})
+        self.assertEqual({(gap['journal'], gap['stage']) for gap in result['gaps']}, {('DSF', 'calendar')})
+        self.assertEqual(len(result['gaps']), 3)
+        self.assertEqual({item['journal'] for item in result['days']}, {'DCN'})
+
+    def test_pending_and_mismatched_issues_cannot_support_absence(self):
+        pending = f'<td class="{DAY_CLASS} {PENDING}"><div>3</div></td>'
+        result, receipts = self.observe({DCN: calendar(pending), ROOT + '/73': edition(73, vehicle='DCN', primary=71)})
+        self.assertEqual([(gap['journal'], gap['reason']) for gap in result['gaps']], [
+            ('DSF', 'senado_journal_edition_identity_mismatch'),
+            ('DCN', 'senado_journal_day_inventory_unqualified'),
+        ])
+        self.assertEqual(len(result['days']), 4)
+        self.assertEqual(result['editions'], [])
+        self.assertNotIn(SUMMARY, receipts)
+
+    def test_calendar_cell_with_unreviewed_control_cannot_support_absence(self):
+        controlled = f'<td class="{DAY_CLASS}" onclick="ListSpecialEditions()">3</td>'
+        result, _ = self.observe({DSF: calendar(controlled)})
+        gap, = result['gaps']
+        self.assertEqual((gap['journal'], gap['stage']), ('DSF', 'edition_inventory'))
+        self.assertEqual(len(result['days']), 5)
+
+    def test_unadvertised_supplement_link_blocks_edition_inventory(self):
+        html = edition(71, supplement=73).replace('/diarios/ver/73', '/diarios/ver/79')
+        result, receipts = self.observe({ROOT + '/71': html})
+        self.assertEqual([gap['reason'] for gap in result['gaps']], ['senado_journal_supplement_links_mismatch'])
+        self.assertNotIn(ROOT + '/73', receipts)
+
+    @skipUnless(shutil.which('pdfinfo'), 'native PDF checker unavailable')
+    def test_wrong_summary_page_count_and_mime_keep_edition_inventory(self):
+        wider_summary = SUMMARY.replace('seqPaginaFinal=4', 'seqPaginaFinal=5')
+        result, _ = self.observe({ROOT + '/71': edition(71, supplement=73, last=5),
+                                  wider_summary: FIXTURE.read_bytes(), SUPPLEMENT_SUMMARY: '<p>unavailable</p>'})
+        self.assertEqual([gap['reason'] for gap in result['gaps']], [
+            'senado_journal_summary_page_count_mismatch', 'senado_journal_summary_not_pdf',
+        ])
+        self.assertEqual(len(result['days']), 6)
+        self.assertEqual([item['id'] for item in result['editions']], [71, 73])
+        self.assertTrue(all('summary' not in item for item in result['editions']))
