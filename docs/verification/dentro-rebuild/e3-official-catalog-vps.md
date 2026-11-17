@@ -44,3 +44,21 @@ python -B -m unittest rebuild.catalog.test_official_receiver rebuild.catalog.tes
 The real HTTP tests cover shared v1/v2 ordering, wrong version and raw routes with valid signatures, reused message identities, loss and replay of a committed ACK, gap reconciliation, unsupported identity corrections and the withdrawal floor. PostgreSQL checks cover precommit rollback and exact contest lock contention. The separate `python -B test_sql.py --side vps` command printed `PASS: actual PostgreSQL receiver savepoint rollback, saved ACK replay, conflict/gap rejection and stale withdrawal floor` and `PASS: unique test fixtures rolled back; persistent candidate fixtures unchanged`. [Runtime tests](../../../rebuild/catalog/test_official_receiver.py)
 
 A second version-specific sequence was the strongest alternative. It would isolate catalog delivery gaps but lose the ordering relationship with the existing v1 events. The receiver keeps one ordered sequence and separates the projection data by schema version.
+
+## Opening act ownership
+
+Each reviewed opening act UUID is bound to one contest in `dentro_app_official_opening_act`. Offerings in that contest can share the opening. The reference transaction checks the binding before updating its projection, and the projection's composite foreign key enforces the same relationship in PostgreSQL. A cross-contest attempt leaves the history, projection, cursor and inbox unchanged. The binding belongs to the typed opening reference, so a future shared authorization act needs its own scope rules. [Receiver](../../../rebuild/catalog/official_receiver.py) · [Opening table](../../../rebuild/migrations/app/0016_official_opening_act.sql) · [Backfill](../../../rebuild/migrations/app/0017_official_opening_act_backfill.sql) · [Foreign key](../../../rebuild/migrations/app/0018_official_opening_act_projection.sql)
+
+The isolated version-15 candidate supplied a withdrawn offering for a migration fault test. The pre-fix receiver accepted that opening in a different contest with a fresh offering UUID inside a rollback-only transaction. The upgrade rejected the duplicate key and rolled back its entire batch. The test compared every old table and ledger entry before and after the migration failure. Rolling back the outer transaction restored the original snapshot and removed the injected receipt. The normal migration command then applied versions 16–18 to the retained candidate and replayed with no changes.
+
+```text
+PASS: conflicting retained opening binding rejected and the entire migration batch rolled back
+PASS: the transient pre-fix conflict and its receipt rolled back to the exact v15 snapshot
+PASS: app migrations applied=3 total=18
+PASS: v15 rows and ledger entries preserved; 30 opening bindings recovered, including 9 withdrawn offering rows
+PASS: app migrations applied=0 total=18
+```
+
+The signed HTTP regression accepted two offerings for one opening in the same contest and rejected a fresh offering for that opening in another contest. It also checked that PostgreSQL rejects a direct cross-contest reassignment. The completed runtime rerun printed `Ran 26 tests in 18.492s` and `OK`. The first run passed the new regression, then hit Uvicorn startup and PostgreSQL connection timeouts in other tests. The rerun used the same image and command. The v1 SQL drill passed on version 18. [Runtime tests](../../../rebuild/catalog/test_official_receiver.py)
+
+An application-only ownership check was the strongest alternative. It could reject the conflict through the receipt endpoint but would leave direct writes able to create inconsistent projections. The composite foreign key makes the opening binding a database invariant.

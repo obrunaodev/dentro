@@ -34,6 +34,7 @@ async def lifespan(application):
         if _official_catalog_enabled():
             connection.execute('SELECT contest_id FROM dentro_app_official_catalog_revision LIMIT 0')
             connection.execute('SELECT offering_id FROM dentro_app_official_catalog_projection LIMIT 0')
+            connection.execute('SELECT act_id FROM dentro_app_official_opening_act LIMIT 0')
     verify_startup()
     yield
 

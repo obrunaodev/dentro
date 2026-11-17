@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import patch
 import uuid
 
-from psycopg.errors import LockNotAvailable
+from psycopg.errors import ForeignKeyViolation, LockNotAvailable
 
 import auth
 from database import connect
@@ -301,6 +301,32 @@ class OfficialReceiverTests(unittest.TestCase):
                 self.assertEqual(_lane(), before)
                 self.assertIsNone(_receipt(message['sequence']))
         self.assertEqual(_history(self.contest), [reference])
+
+    def test_opening_act_accepts_sibling_offerings_and_rejects_another_contest(self):
+        first = _reference_at(self.contest, 1)
+        first_scope = first['effective_scope']
+        act = first_scope['act_id']
+        sibling_scope = {**first_scope, 'offering_id': _id()}
+        sibling = _reference_at(self.contest, 2, sibling_scope)
+        second_contest = _id()
+        conflicting = _reference_at(second_contest, 1, {**first_scope, 'offering_id': _id()})
+        independent = _reference_at(second_contest, 1)
+        target_sequence = self.sequence + 2
+        with _running_api(self.directory, self.token, enable=True) as port:
+            self.assertEqual(_deliver(port, _envelope(first, self.sequence))[0], 200)
+            self.assertEqual(_deliver(port, _envelope(sibling, self.sequence + 1))[0], 200)
+            before = _lane()
+            self.assertEqual(_deliver(port, _envelope(conflicting, target_sequence))[0], 409)
+            self.assertEqual(_lane(), before)
+            self.assertIsNone(_receipt(target_sequence))
+            self.assertEqual(_history(second_contest), [])
+            self.assertEqual(_projected(second_contest), {})
+            self.assertEqual(_deliver(port, _envelope(independent, target_sequence))[0], 200)
+        self.assertEqual(_projected(self.contest), {first_scope['offering_id']: (act, 1, None),
+                         sibling_scope['offering_id']: (act, 2, None)})
+        with connect('vps') as connection, self.assertRaises(ForeignKeyViolation), connection.transaction():
+            connection.execute('UPDATE dentro_app_official_catalog_projection SET act_id=%s WHERE contest_id=%s',
+                               (act, second_contest))
 
     def test_sequence_and_revision_gaps_hold_until_reconciliation(self):
         first = _reference_at(self.contest, 1)

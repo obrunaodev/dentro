@@ -46,10 +46,21 @@ def _apply_revision(connection, message):
         (contest, revision, fingerprint, Jsonb(payload), message['message_id']))
     scope = payload['effective_scope']
     if payload['variant'] == 'reference':
+        _bind_opening_act(connection, scope['act_id'], contest)
         _project_reference(connection, contest, scope, revision)
     else:
         _withdraw(connection, contest, scope, revision)
     return 'applied'
+
+
+def _bind_opening_act(connection, act_id, contest):
+    # Only the validated opening reference claims this binding. Other act types may cover multiple contests.
+    connection.execute('''INSERT INTO dentro_app_official_opening_act (act_id,contest_id) VALUES (%s,%s)
+        ON CONFLICT (act_id) DO NOTHING''', (act_id, contest))
+    bound = connection.execute('''SELECT 1 FROM dentro_app_official_opening_act
+        WHERE act_id=%s AND contest_id=%s''', (act_id, contest)).fetchone()
+    if bound is None:
+        raise ContractError('Official opening act identity cannot be rebound')
 
 
 def _project_reference(connection, contest, scope, revision):
