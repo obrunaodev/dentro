@@ -6,7 +6,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from rebuild.native.adapter import extract_page, NativeExtractionError, MAX_PDF_BYTES, _run, _words, NS
+from rebuild.native.adapter import extract_page, inspect_document, NativeExtractionError, MAX_PDF_BYTES, _run, _words, NS
 
 FIXTURES = Path(__file__).resolve().parents[2] / 'tests/fixtures/collectors'
 
@@ -30,6 +30,13 @@ class NativeAdapterTests(unittest.TestCase):
         self.assertEqual(second['words'][0]['text'], 'SECOND')
         self.assertEqual(first['state'], 'native_candidate')
         self.assertNotIn('accepted', first)
+
+    def test_metadata_inspection_binds_page_enumeration_to_exact_body_and_tool(self):
+        metadata = inspect_document(self.raw)
+        self.assertEqual(metadata['document_sha256'], hashlib.sha256(self.raw).hexdigest())
+        self.assertEqual(metadata['page_count'], 2)
+        self.assertEqual(metadata['method'], extract_page(self.raw, 2)['method'])
+        self.assertEqual(set(metadata), {'document_sha256', 'page_count', 'method'})
 
     def test_actual_scan_returns_unresolved_native_empty_candidate(self):
         result = extract_page((FIXTURES / 'scanned_official_act.pdf').read_bytes(), 1)

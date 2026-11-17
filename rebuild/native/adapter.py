@@ -129,6 +129,22 @@ def _words(raw):
     return width, height, words, issues
 
 
+def inspect_document(raw_pdf):
+    """Inspect bounded PDF identity, page count and native tool version without acceptance."""
+    if not isinstance(raw_pdf, bytes) or not 0 < len(raw_pdf) <= MAX_PDF_BYTES:
+        raise NativeExtractionError('Bounded PDF bytes required')
+    if not raw_pdf.startswith(b'%PDF-') or b'%%EOF' not in raw_pdf[-1024:]:
+        raise NativeExtractionError('Complete PDF envelope required')
+    deadline = time.monotonic() + SECONDS
+    tools, version = _tools(deadline)
+    with tempfile.TemporaryDirectory(prefix='dentro-native-') as folder:
+        path = Path(folder) / 'source.pdf'
+        path.write_bytes(raw_pdf)
+        count = _page_count(path, tools['pdfinfo'], deadline)
+    return {'document_sha256': hashlib.sha256(raw_pdf).hexdigest(), 'page_count': count,
+            'method': {'name': 'poppler-bbox-layout', 'version': version}}
+
+
 def extract_page(raw_pdf, one_based_page):
     """Extract one bounded Poppler word/box candidate without accepting its facts."""
     if not isinstance(raw_pdf, bytes) or not 0 < len(raw_pdf) <= MAX_PDF_BYTES:
