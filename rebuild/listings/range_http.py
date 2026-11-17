@@ -23,6 +23,7 @@ MIB = 1024 * 1024
 MAX_RESPONSE = 48 * MIB
 MAX_SCOPE_BYTES = 384 * MIB
 MAX_SCOPE_REQUESTS = 95
+MAX_REQUEST_SECONDS = 45
 
 
 @dataclass(frozen=True)
@@ -98,10 +99,10 @@ def issuer_contexts(path, hosts):
     return contexts
 
 
-def _one_request(url, method, body, headers, limit, deadline, *, contexts):
+def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_timeout=8):
     parsed = urlsplit(url)
     connection = PublicHTTPS(parsed.hostname, context=contexts.get(parsed.hostname),
-                             timeout=min(8, max(0.1, deadline - time.monotonic())))
+                             timeout=min(idle_timeout, max(0.1, deadline - time.monotonic())))
     try:
         with transfer_deadline(connection, deadline) as remember:
             target = parsed.path + ('?' + parsed.query if parsed.query else '')
@@ -199,15 +200,17 @@ class OfficialFetch:
             raise RuntimeError('Retained range evidence bytes changed')
         return Response(url, raw, 200, headers)
 
-    def __call__(self, url, *, parent=None, method='GET', body=None, headers=None, limit=3 * MIB):
-        """Read one request and scoped redirects, retaining public bytes without tokens."""
+    def __call__(self, url, *, parent=None, method='GET', body=None, headers=None, limit=3 * MIB, timeout=None):
+        """Retain public bytes from one scoped request with an optional per-hop timeout in seconds."""
         url = canonical_url(url)
         parent = canonical_url(parent) if parent else None
         supplied = self._authorization(url, parent, method, body, headers)
         if type(limit) is not int or not 1 <= limit <= MAX_RESPONSE:
             raise SourceFailure('invalid_response_budget')
+        if timeout is not None and (type(timeout) is not int or not 1 <= timeout <= MAX_REQUEST_SECONDS):
+            raise SourceFailure('invalid_request_timeout')
         for _ in range(4):
-            result = self._fetch(url, parent, method, body, supplied, limit)
+            result = self._fetch(url, parent, method, body, supplied, limit, timeout)
             if result.status == 200:
                 self.seen.add(url)
                 return result
@@ -220,7 +223,7 @@ class OfficialFetch:
             self._authorization(url, parent, method, body, supplied)
         raise SourceFailure('redirect_hop_limit')
 
-    def _fetch(self, url, parent, method, body, headers, limit):
+    def _fetch(self, url, parent, method, body, headers, limit, timeout):
         cache_key = (url, method, 'authorization' in headers)
         if method == 'GET' and cache_key in self.cache:
             blob, retained_headers = self.cache[cache_key]
@@ -234,11 +237,14 @@ class OfficialFetch:
             self._record(response, parent, method, cached=True)
             return response
         allowance = min(limit, MAX_SCOPE_BYTES - self.transferred)
-        if self.requests >= MAX_SCOPE_REQUESTS or allowance <= 0 or time.monotonic() >= self.deadline:
+        now = time.monotonic()
+        if self.requests >= MAX_SCOPE_REQUESTS or allowance <= 0 or now >= self.deadline:
             raise SourceFailure('scope_budget_exhausted')
+        options = {} if timeout is None else {'idle_timeout': timeout}
+        deadline = min(self.deadline, now + (20 if timeout is None else timeout))
         self.requests += 1
         try:
-            response = self.network(url, method, body, headers, allowance, min(self.deadline, time.monotonic() + 20))
+            response = self.network(url, method, body, headers, allowance, deadline, **options)
         except SourceFailure as error:
             self.transferred += allowance
             self.receipts.append({'url': url, 'parent': parent, 'method': method, 'status': None,

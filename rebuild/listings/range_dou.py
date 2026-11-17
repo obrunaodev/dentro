@@ -12,12 +12,19 @@ from rebuild.institutions.source import decode
 
 PRIMARY = ('DO1', 'DO2', 'DO3')
 SECTION_BYTES = 8 * 1024 * 1024
+SLOW_SECTION_SECONDS = 45
+SECTION_TIMEOUTS = frozenset({'transport_TimeoutError', 'response_deadline'})
 TAGS_BYTES = 64 * 1024
 HTML_ACCEPT = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
 EXTRA_CODE = re.compile(r'DO[123][A-Z0-9_]{1,24}')
 MAX_EXTRA_CODES = 12
 SLUG = re.compile(r'[a-zA-Z0-9_.*/~!\-]+-(\d+)')
 PUBLISHER = 'https://www.in.gov.br'
+ALTERNATE_READER = PUBLISHER + '/web/guest/leiturajornal'
+PUBLISHER_HOME = 'https://www.gov.br/imprensanacional/pt-br'
+DOU_IFRAME = PUBLISHER + '/web/guest/iframe-gov.br'
+MAX_DISCOVERY_REQUESTS = 8
+HTML_BLOCK = re.compile(r'"@type"\s*:\s*"html"\s*,\s*"html"\s*:\s*("(?:[^"\\]|\\.)*")')
 
 
 class _Page(HTMLParser):
@@ -27,11 +34,14 @@ class _Page(HTMLParser):
         self.extra_codes = set()
         self.scripts = []
         self.params = []
+        self.dou_iframe = False
         self._script = None
         self.feed(raw.decode('utf-8'))
         self.close()
 
     def handle_starttag(self, tag, attrs):
+        if tag == 'iframe' and [value for name, value in attrs if name == 'src'] == [DOU_IFRAME]:
+            self.dou_iframe = True
         attrs = dict(attrs)
         href = attrs.get('href')
         if tag == 'a' and href:
@@ -62,6 +72,7 @@ class _Reader:
     tags: str
     articles: str
     extra_codes: frozenset
+    alternate: str | None
 
 
 def _site(url):
@@ -72,9 +83,10 @@ def _site(url):
     return parsed
 
 
-def _get(fetch, url, parent, limit, *, wants_json=False):
+def _get(fetch, url, parent, limit, *, wants_json=False, timeout=None):
     accept, expected = ('application/json', 'application/json') if wants_json else (HTML_ACCEPT, 'text/html')
-    response = fetch(url, parent=parent, limit=limit, headers={'Accept': accept})
+    options = {} if timeout is None else {'timeout': timeout}
+    response = fetch(url, parent=parent, limit=limit, headers={'Accept': accept}, **options)
     _site(response.url)
     if response.status != 200:
         raise ValueError(f'HTTP {response.status}')
@@ -94,7 +106,7 @@ def _navigation(url):
     return 2 if parsed.path.rstrip('/') == '/imprensanacional/pt-br/servicos/diario-oficial-da-uniao' else 0
 
 
-def _reader(page, url):
+def _reader(page, url, links):
     if _site(url).netloc != 'www.in.gov.br':
         return None
     scripts = '\n'.join(page.scripts)
@@ -108,31 +120,66 @@ def _reader(page, url):
         raise ValueError('Invalid official DOU reader paths')
     if any(not EXTRA_CODE.fullmatch(code) for code in page.extra_codes):
         raise ValueError('Malformed extra-edition controls in official DOU reader')
-    return _Reader(url, *(PUBLISHER + path for path in paths), frozenset(page.extra_codes))
+    listing_url, tags_url, articles_url = (PUBLISHER + path for path in paths)
+    alternate = ALTERNATE_READER if ALTERNATE_READER in links and ALTERNATE_READER != listing_url else None
+    return _Reader(url, listing_url, tags_url, articles_url, frozenset(page.extra_codes), alternate)
+
+
+def _publisher_iframe(page):
+    if page.dou_iframe:
+        return True
+    for script in page.scripts:
+        if not script.lstrip().startswith('window.__data='):
+            continue
+        # The Volto bootstrap includes JavaScript values. Decode only the inert HTML-block string.
+        for match in HTML_BLOCK.finditer(script):
+            try:
+                html = decode(match[1].encode('utf-8')).encode('utf-8')
+            except ValueError:
+                continue
+            if _Page(html).dou_iframe:
+                return True
+    return False
 
 
 def _discover(root, fetch):
     _site(root)
-    url, parent, visited = root, None, set()
-    for _ in range(4):
-        response = _get(fetch, url, parent, SECTION_BYTES)
-        page = _Page(response.raw)
-        reader = _reader(page, response.url)
-        if reader:
-            return reader
-        visited.update((url, response.url))
+    pending, visited, last_error = [(root, None)], set(), None
+    for _ in range(MAX_DISCOVERY_REQUESTS):
+        if not pending:
+            break
+        url, parent = pending.pop()
+        if url in visited:
+            continue
+        visited.add(url)
+        try:
+            response = _get(fetch, url, parent, SECTION_BYTES)
+            page = _Page(response.raw)
+        except ValueError as error:
+            last_error = error
+            continue
         links = set()
         for href in page.links:
             try:
                 target = urldefrag(urljoin(response.url, href)).url
-                if target not in visited and _navigation(target):
+                if _navigation(target):
                     links.add(target)
             except ValueError:
                 continue
-        choices = sorted(links, key=lambda link: (-_navigation(link), link))
-        if not choices:
-            break
-        url, parent = choices[0], response.url
+        try:
+            reader = _reader(page, response.url, links)
+        except ValueError as error:
+            last_error = error
+            continue
+        if reader:
+            return reader
+        visited.add(response.url)
+        if response.url in (PUBLISHER_HOME, PUBLISHER_HOME + '/') and _publisher_iframe(page):
+            links.add(DOU_IFRAME)
+        choices = sorted(links - visited, key=lambda link: (-_navigation(link), link))
+        pending.extend((target, response.url) for target in reversed(choices))
+    if last_error is not None:
+        raise last_error
     raise ValueError('Official DOU reader and date routes were not discovered')
 
 
@@ -175,8 +222,8 @@ def _publication(row, sections, reader, day, listing_url):
     return item
 
 
-def _read_section(reader, day, section, url, parent, fetch):
-    response = _get(fetch, url, parent, SECTION_BYTES)
+def _read_section(reader, day, section, url, parent, fetch, *, timeout=None):
+    response = _get(fetch, url, parent, SECTION_BYTES, timeout=timeout)
     actual, expected = urlsplit(response.url), urlsplit(url)
     params = parse_qs(actual.query, keep_blank_values=True)
     formatted = day.strftime('%d-%m-%Y')
@@ -203,13 +250,21 @@ def _read_section(reader, day, section, url, parent, fetch):
 
 
 def _section(reader, day, section, parent, fetch):
-    errors = []
-    for code in (section.lower(), section):
-        url = reader.listing + '?' + urlencode({'data': day.strftime('%d-%m-%Y'), 'secao': code})
+    attempts = [(reader.listing, code, parent, None) for code in (section.lower(), section)]
+    if reader.alternate:
+        attempts.append((reader.alternate, section.lower(), reader.url, None))
+    errors, extended = [], False
+    for index, (listing, code, request_parent, timeout) in enumerate(attempts):
+        url = listing + '?' + urlencode({'data': day.strftime('%d-%m-%Y'), 'secao': code})
         try:
-            return _read_section(reader, day, section, url, parent, fetch), None
+            return _read_section(reader, day, section, url, request_parent, fetch, timeout=timeout), None
         except ValueError as error:
-            errors.append({'url': url, 'reason': str(error)})
+            reason = str(error)
+            errors.append({'url': url, 'reason': reason})
+            if not extended and section == 'DO3' and listing == reader.listing and reason in SECTION_TIMEOUTS:
+                # The full Section 3 reader can take longer than the normal socket and transfer budgets.
+                attempts.insert(index + 1, (listing, code, request_parent, SLOW_SECTION_SECONDS))
+                extended = True
     return None, _gap(errors[0]['url'], 'section_listing', 'DOU section could not be validated',
                       section=section, attempts=errors)
 

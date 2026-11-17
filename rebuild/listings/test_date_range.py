@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import time
 from unittest import TestCase, skipUnless
+from unittest.mock import patch
 from uuid import uuid4
 
 from rebuild.listings.date_range import _tasks, run
@@ -51,6 +52,21 @@ class RangeHTTPTests(TestCase):
             self.assertNotIn(replies[token_url], [path.read_bytes() for path in directory.iterdir()])
             with self.assertRaisesRegex(SourceFailure, 'unverified_bearer_destination'):
                 fetch(ROOT, headers={'Authorization': secret})
+
+    def test_slow_request_timeout_cannot_extend_outer_scope(self):
+        calls = []
+
+        def network(url, method, body, headers, limit, deadline, **options):
+            calls.append((deadline, options))
+            return Response(url, b'official body', 200, {'content-type': 'text/html'})
+
+        with tempfile.TemporaryDirectory() as folder, patch('rebuild.listings.range_http.time.monotonic', return_value=100):
+            fetch = OfficialFetch(ROOT, PROFILE, Path(folder), 140, network=network)
+            fetch(ROOT)
+            fetch(ROOT + 'listing', parent=ROOT, timeout=45)
+            with self.assertRaisesRegex(SourceFailure, 'invalid_request_timeout'):
+                fetch(ROOT + 'invalid', parent=ROOT, timeout=46)
+        self.assertEqual(calls, [(120, {}), (140, {'idle_timeout': 45})])
 
     def test_date_range_schedules_every_publisher_day_and_one_portal_window(self):
         portal = {**GOVERNMENT, 'id': 'another-root'}
