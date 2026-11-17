@@ -1,6 +1,7 @@
 """Actual CPU Poppler regressions for deterministic page candidates and bounds."""
 import hashlib
 from pathlib import Path
+import subprocess
 import sys
 import time
 import unittest
@@ -66,6 +67,34 @@ class NativeAdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(NativeExtractionError, 'deadline'):
             _run([sys.executable, '-c', 'import time;time.sleep(3)'], time.monotonic() + .05, 1000)
         self.assertLess(time.monotonic() - started, 2)
+
+    def test_cancelled_tool_that_cannot_be_reaped_is_a_typed_failure(self):
+        launch = subprocess.Popen
+        children = []
+
+        def delayed_reap(*args, **kwargs):
+            child = launch(*args, **kwargs)
+            wait = child.wait
+            children.append((child, wait))
+
+            def expire(timeout=None):
+                if timeout == 1:
+                    raise subprocess.TimeoutExpired(child.args, timeout)
+                return wait(timeout=timeout)
+
+            child.wait = expire
+            return child
+
+        try:
+            with patch('rebuild.native.adapter.subprocess.Popen', side_effect=delayed_reap):
+                with self.assertRaisesRegex(NativeExtractionError, 'cleanup exceeded') as raised:
+                    _run([sys.executable, '-c', 'import time;time.sleep(3)'], time.monotonic() + .05, 1000)
+            self.assertIsInstance(raised.exception.__cause__, subprocess.TimeoutExpired)
+            child, _ = children[0]
+            self.assertTrue(child.stdout.closed and child.stderr.closed)
+        finally:
+            for child, wait in children:
+                wait(timeout=5)
 
     def test_malformed_native_output_and_coordinate_bounds(self):
         for raw in (b'<bad', b'<html/>', f'<html xmlns="{NS[1:-1]}"><page width="NaN" height="10"/></html>'.encode(),

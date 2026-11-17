@@ -33,7 +33,11 @@ def _stop(process):
             os.killpg(process.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-    process.wait(timeout=1)
+    try:
+        process.wait(timeout=1)
+    except subprocess.TimeoutExpired as error:
+        # Keep a stuck tool in the extraction failure contract so the caller releases its lease.
+        raise NativeExtractionError('Native tool cleanup exceeded its deadline') from error
 
 
 def _run(command, deadline, output_limit, *, serial_omp=False):
@@ -69,9 +73,11 @@ def _run(command, deadline, output_limit, *, serial_omp=False):
     finally:
         streams.close()
         if process is not None:
-            _stop(process)
-            process.stdout.close()
-            process.stderr.close()
+            try:
+                _stop(process)
+            finally:
+                process.stdout.close()
+                process.stderr.close()
 
 
 def _tools(deadline):
