@@ -40,7 +40,17 @@ class OCRAdapterTests(unittest.TestCase):
 
     def test_actual_scan_has_exact_hash_versions_and_unaccepted_words(self):
         raw = FIXTURE.read_bytes()
-        result = ocr_page(raw, 1)
+        launch = subprocess.Popen
+        limits = []
+
+        def observe(command, *args, **kwargs):
+            if Path(command[0]).name == 'tesseract' and command[-1] == 'tsv':
+                limits.append(kwargs['env'].get('OMP_THREAD_LIMIT'))
+            return launch(command, *args, **kwargs)
+
+        with patch('rebuild.native.adapter.subprocess.Popen', side_effect=observe):
+            result = ocr_page(raw, 1)
+        self.assertEqual(limits, ['1'])
         self.assertEqual(result['document_sha256'], hashlib.sha256(raw).hexdigest())
         self.assertEqual((result['page'], result['page_count']), (1, 1))
         self.assertEqual(result['configuration']['languages'], 'por+eng')

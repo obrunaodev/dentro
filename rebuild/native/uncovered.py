@@ -8,8 +8,8 @@ import tempfile
 import time
 
 from PIL import Image, ImageDraw
-from rebuild.native.adapter import MAX_PDF_BYTES, MAX_PAGES, NativeExtractionError, _page_count, _run
-from rebuild.native.ocr import DPI, _tools, _geometry, _crop, _render, _words, inspect_ocr
+from rebuild.native.adapter import MAX_PDF_BYTES, MAX_PAGES, NativeExtractionError, _page_count
+from rebuild.native.ocr import DPI, _tools, _geometry, _crop, _render, _recognize, _words, inspect_ocr
 
 MAX_MASKS, MAX_PIXELS, MAX_WORDS = 256, 4000000, 4096
 MAX_OUTPUT, MAX_TOKEN = 2 * 1024 * 1024, 512
@@ -140,7 +140,7 @@ def ocr_uncovered(raw_pdf, page, native, supported_word_refs, crop):
         derived, derivation = _mask(original, rendering, native, supported_word_refs)
         path = Path(folder) / 'derived.png'
         path.write_bytes(derived)
-        output, _ = _run([tools['tesseract'], str(path), 'stdout', '-l', 'por+eng', '--psm', '3', 'tsv'], min(deadline, time.monotonic() + 45), MAX_OUTPUT)
+        output = _recognize(tools['tesseract'], path, min(deadline, time.monotonic() + 45), MAX_OUTPUT)
         words, issues = _words(output, rendering, sx, sy)
     if len(words) > MAX_WORDS:
         raise NativeExtractionError('Uncovered OCR word count bound exceeded')

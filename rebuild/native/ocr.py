@@ -205,6 +205,13 @@ def _words(raw, rendering, sx, sy):
     return words, issues
 
 
+def _recognize(tool, raster, deadline, output_limit):
+    # Page workers supply concurrency. A multithreaded Tesseract process oversubscribes a one-core worker.
+    output, _ = _run([tool, str(raster), 'stdout', '-l', 'por+eng', '--psm', '3', 'tsv'],
+                     deadline, output_limit, serial_omp=True)
+    return output
+
+
 def ocr_page(raw_pdf, one_based_page, crop=None):
     """Render and OCR one bounded page/crop as unaccepted word/box candidates."""
     if not isinstance(raw_pdf, bytes) or not 0 < len(raw_pdf) <= MAX_PDF_BYTES:
@@ -226,7 +233,7 @@ def ocr_page(raw_pdf, one_based_page, crop=None):
         png, rendering, sx, sy = _render(path, one_based_page, (width, height), requested, tools, deadline)
         raster = Path(folder) / 'render.png'
         raster.write_bytes(png)
-        raw, _ = _run([tools['tesseract'], str(raster), 'stdout', '-l', 'por+eng', '--psm', '3', 'tsv'], deadline, MAX_TSV_BYTES)
+        raw = _recognize(tools['tesseract'], raster, deadline, MAX_TSV_BYTES)
         words, issues = _words(raw, rendering, sx, sy)
     if any(word['bbox'][0] < 0 or word['bbox'][1] < 0 or word['bbox'][2] > width or word['bbox'][3] > height for word in words):
         issues.append({'code': 'ocr_word_bbox_outside_page'})

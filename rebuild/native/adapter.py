@@ -36,14 +36,16 @@ def _stop(process):
     process.wait(timeout=1)
 
 
-def _run(command, deadline, output_limit):
+def _run(command, deadline, output_limit, *, serial_omp=False):
     process = None
     streams = selectors.DefaultSelector()
     output, errors = bytearray(), bytearray()
     try:
+        env = {'PATH': os.defpath, 'LC_ALL': 'C.UTF-8', 'TZ': 'UTC'}
+        if serial_omp:
+            env['OMP_THREAD_LIMIT'] = '1'
         process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                   stderr=subprocess.PIPE, start_new_session=True,
-                                   env={'PATH': os.defpath, 'LC_ALL': 'C.UTF-8', 'TZ': 'UTC'})
+                                   stderr=subprocess.PIPE, start_new_session=True, env=env)
         for stream, buffer, limit in ((process.stdout, output, output_limit), (process.stderr, errors, 65536)):
             streams.register(stream, selectors.EVENT_READ, (buffer, limit))
         while streams.get_map():
