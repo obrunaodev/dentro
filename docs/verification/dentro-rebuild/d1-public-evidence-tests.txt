@@ -1,0 +1,20 @@
+test_operator_endpoint_bucket_and_credentials_are_explicit (rebuild.evidence.test_storage.StorageConfigurationTests.test_operator_endpoint_bucket_and_credentials_are_explicit) ... ok
+test_a_mirrors_coalesce_one_body_and_keep_two_c_origins (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_a_mirrors_coalesce_one_body_and_keep_two_c_origins) ... ok
+test_b_same_url_changed_bytes_retains_both_material_versions (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_b_same_url_changed_bytes_retains_both_material_versions) ... ok
+test_c_replay_does_not_create_new_body_origin_or_version (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_c_replay_does_not_create_new_body_origin_or_version) ... ok
+test_d_concurrent_mirrors_commit_one_logical_body (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_d_concurrent_mirrors_commit_one_logical_body) ... ok
+test_e_pg_failure_leaves_no_committed_pointer_and_retry_reuses_object (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_e_pg_failure_leaves_no_committed_pointer_and_retry_reuses_object) ... ok
+test_f_route_revocation_after_s3_write_prevents_pointer_commit (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_f_route_revocation_after_s3_write_prevents_pointer_commit) ... ok
+test_g_candidate_hash_without_matching_receipt_cannot_publish (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_g_candidate_hash_without_matching_receipt_cannot_publish) ... ok
+test_h_every_reader_rehashes_actual_s3_bytes_and_refuses_overwrite (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_h_every_reader_rehashes_actual_s3_bytes_and_refuses_overwrite) ... ok
+test_i_partial_s3_put_has_no_pointer_and_full_retry_recovers (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_i_partial_s3_put_has_no_pointer_and_full_retry_recovers) ... ok
+test_j_normal_official_emater_c_pipeline_has_one_acquired_pdf (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_j_normal_official_emater_c_pipeline_has_one_acquired_pdf) ... ok
+test_k_first_promotion_uses_current_reacquisition_not_first_scan (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_k_first_promotion_uses_current_reacquisition_not_first_scan) ... ok
+test_l_reacquisition_preserves_first_origin_but_resolves_new_authority (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_l_reacquisition_preserves_first_origin_but_resolves_new_authority) ... ok
+test_m_replacement_and_reacquisition_still_fence_old_inflight_promotion (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_m_replacement_and_reacquisition_still_fence_old_inflight_promotion) ... ok
+test_n_normal_cli_after_replacement_and_changed_bytes_skips_old_material (rebuild.evidence.test_runtime.EvidenceRuntimeTests.test_n_normal_cli_after_replacement_and_changed_bytes_skips_old_material) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 4.101s
+
+OK

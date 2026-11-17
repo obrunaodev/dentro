@@ -58,6 +58,18 @@ class RequestTests(unittest.TestCase):
             modified[index] = changed
             self.assertNotEqual(signature, verify.signature(*modified)["authorization"])
 
+    def test_explicit_signing_authority_keeps_the_existing_default(self):
+        credential = {"accessKey": "synthetic-key", "secretKey": "synthetic-secret"}
+        args = ("PUT", "/bucket/key", "", b"fixture", credential, "20261116T160000Z")
+        self.assertEqual(verify.signature(*args), verify.signature(*args, authority=verify.HOST))
+        alternate = verify.signature(*args, authority='new-s3:9000')
+        self.assertEqual(alternate['host'], 'new-s3:9000')
+        self.assertNotEqual(alternate['authorization'], verify.signature(*args)['authorization'])
+        self.assertEqual(verify.HOST, 's3:8333')
+        for authority in ('bad/route', 'user:secret@host', 'host\nHeader: bad', ''):
+            with self.assertRaises(ValueError):
+                verify.signature(*args, authority=authority)
+
     def test_denial_rejects_metadata_or_unexpected_status(self):
         for response in [(200, b"", {}), (403, b"<Error><Code>AccessDenied</Code><Contents>x</Contents></Error>", {}),
                          (403, b"<Error><Code>AccessDenied</Code></Error>", {"ETag": "secret"})]:

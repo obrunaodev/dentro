@@ -5,6 +5,7 @@ import hmac
 import http.client
 import json
 from pathlib import Path
+import re
 import socket
 import sys
 import time
@@ -18,13 +19,14 @@ DIGEST = hashlib.sha256(FIXTURE).hexdigest()
 KEY = f"sha256/{DIGEST}"
 
 
-def signature(method, path, query, body, credential, timestamp, extra=None):
+def signature(method, path, query, body, credential, timestamp, extra=None, *, authority=HOST):
     """Sign a bounded path-style S3 request with AWS Signature Version 4."""
-    if method not in {"GET", "HEAD", "PUT"} or not path.startswith("/"):
+    if (method not in {"GET", "HEAD", "PUT"} or not path.startswith("/")
+            or not isinstance(authority, str) or not re.fullmatch(r'[A-Za-z0-9.-]{1,253}(?::[0-9]{1,5})?', authority)):
         raise ValueError("unsupported request")
     day = timestamp[:8]
     payload = hashlib.sha256(body).hexdigest()
-    headers = {"host": HOST, "x-amz-date": timestamp, "x-amz-content-sha256": payload}
+    headers = {"host": authority, "x-amz-date": timestamp, "x-amz-content-sha256": payload}
     if extra:
         headers.update(extra)
     names = ";".join(sorted(headers))
