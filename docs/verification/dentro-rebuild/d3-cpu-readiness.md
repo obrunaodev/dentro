@@ -6,6 +6,15 @@ Portuguese/English data, Docling 2.145.0, pypdf 6.21.4 and Pillow 13.0.0.
 Its exact image ID is
 `sha256:5d403422ca9aa52026eb2777d8ae5a1eb5a549cdfb6ecf59a5ab83fbb6c88550`.
 
+The candidate-only `rebuild.native.layout.layout_page` boundary is now
+implemented. Its five tests include one actual offline conversion; the author
+recorded `Ran 5 tests in 39.883s` / `OK`, and the independent parent rerun
+recorded `Ran 5 tests in 37.921s` / `OK`. The adapter validates the supplied model
+manifest, bounds its process/output, retains structured cells and coordinate
+origins, and maps the isolated page's provenance back to the original PDF page.
+It returns no approved text or facts. A requested crop retains full-page context
+with an explicit unresolved flag rather than pretending only the crop was read.
+
 The image had no `/models` content. A read-only inventory of iaia located the
 existing approved layout/table cache in the previous V12 rehearsal. Only the
 layout and table directories were copied to the new external candidate cache,
