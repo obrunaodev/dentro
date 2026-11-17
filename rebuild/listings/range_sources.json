@@ -4,6 +4,7 @@
     "federal-executive": {
       "adapter": "portal",
       "hosts": ["www.gov.br"],
+      "member_discovery": {"official_suffixes": ["gov.br"], "shared_hosts": ["www.gov.br", "gov.br"]},
       "directory": {
         "scope": "gov.br executive directory entries",
         "navigation": [],
@@ -16,16 +17,21 @@
     "federal-legislative": {
       "adapter": "portal",
       "protocol": "daily-bulletin-calendar",
-      "hosts": ["www.camara.leg.br"],
+      "hosts": ["www.camara.leg.br", "www.senado.leg.br", "www12.senado.leg.br"],
       "navigation": ["https://www.camara.leg.br/biblioteca-e-publicacoes/", "https://www.camara.leg.br/boletim-administrativo/"],
       "script": "/boletim-administrativo/boletim-administrativo.js",
       "index_path": "/boletim-administrativo/calendario",
       "archive_scope": "Câmara dos Deputados administrative bulletins and supplements",
-      "additional_scope_gap": "Senado and other federal legislative employer archives"
+      "supplements": [{"protocol": "senado-basf", "archive_scope": "Senado Federal administrative bulletins"}],
+      "additional_scope_gap": "Federal legislative publication channels beyond the verified administrative bulletin archives"
     },
     "judiciary-directory": {
       "adapter": "portal",
       "hosts": ["www.cnj.jus.br"],
+      "member_discovery": {
+        "official_suffixes": ["jus.br"],
+        "homepage": {"container": "ul.elementor-icon-list-items", "icon": "i.fa-atlas"}
+      },
       "directory": {
         "scope": "CNJ directory of Tribunais Regionais Federais",
         "navigation": [],
@@ -37,6 +43,12 @@
     "mg-executive": {
       "adapter": "portal",
       "hosts": ["www.mg.gov.br"],
+      "member_discovery": {
+        "official_suffixes": ["gov.br", "jus.br", "leg.br", "mp.br", "def.br"],
+        "official_hosts": ["www.cemig.com.br", "www.copasa.com.br", "www.mgs.srv.br", "www.bdmg.mg.gov.br"],
+        "homepage": {"container": "div.field--name-field-pagina-na-internet"},
+        "shared_hosts": ["www.gov.br", "gov.br", "www.mg.gov.br", "mg.gov.br"]
+      },
       "directory": {
         "scope": "MG organizational directory entries",
         "navigation": [],
@@ -60,15 +72,20 @@
     "mg-judiciary": {
       "adapter": "portal",
       "protocol": "tjmg-month-calendar",
-      "hosts": ["www.tjmg.jus.br", "dje.tjmg.jus.br"],
+      "hosts": ["www.tjmg.jus.br", "dje.tjmg.jus.br", "www8.tjmg.jus.br"],
       "landing_url": "https://www.tjmg.jus.br/portal-tjmg/",
       "journal_url": "https://www.tjmg.jus.br/portal-tjmg/diarios-de-justica-eletronicos-djen/",
       "date_url": "https://dje.tjmg.jus.br/diarioJudiciarioData.do",
-      "month_url": "https://dje.tjmg.jus.br/diarioJudiciarioMesAno.do"
+      "month_url": "https://dje.tjmg.jus.br/diarioJudiciarioMesAno.do",
+      "html_archive_url": "https://www8.tjmg.jus.br/juridico/diario/index.jsp"
     },
     "bh-legislative": {
       "adapter": "portal",
-      "hosts": ["www.cmbh.mg.gov.br", "dom-web.pbh.gov.br"],
+      "protocol": "cmbh-dom-archive",
+      "hosts": ["www.cmbh.mg.gov.br", "dom-web.pbh.gov.br", "api-dom.pbh.gov.br"],
+      "publisher_url": "https://dom-web.pbh.gov.br/",
+      "api_origin": "https://api-dom.pbh.gov.br",
+      "api_path": "/api/v1",
       "archives": [{
         "id": "municipal-legislative-appointments",
         "navigation": [
@@ -86,6 +103,8 @@
     "bh-executive": {
       "adapter": "portal",
       "hosts": ["prefeitura.pbh.gov.br"],
+      "supplements": [{"protocol": "pbh-recruitment", "archive_scope": "PBH formal recruitment listings and attachment histories"}],
+      "member_discovery": {"official_suffixes": ["gov.br"], "shared_hosts": ["prefeitura.pbh.gov.br"]},
       "directory": {
         "scope": "PBH government structure panels",
         "navigation": ["https://prefeitura.pbh.gov.br/estrutura-de-governo"],
@@ -98,14 +117,17 @@
     "oversight-directory": {
       "adapter": "portal",
       "protocol": "edition-month-calendar",
-      "hosts": ["www.tce.mg.gov.br", "doc.tce.mg.gov.br"],
+      "hosts": ["www.tce.mg.gov.br", "doc.tce.mg.gov.br", "www.tcu.gov.br", "portal.tcu.gov.br", "btcu.apps.tcu.gov.br"],
       "navigation": ["https://doc.tce.mg.gov.br/"],
       "index_path": "/Home/BuscaCalendario/",
       "day_path": "/Home/RetornaDiarios/",
       "archive_scope": "TCE-MG Diário Oficial de Contas editions",
+      "supplements": [{"protocol": "tcu-btcu", "archive_scope": "TCU public electronic bulletins"}],
+      "member_discovery": {"official_suffixes": ["gov.br", "leg.br"]},
       "directory": {
         "scope": "TCE-MG published accounts court directory",
         "navigation": [],
+        "charset": "iso-8859-1",
         "heading_class": "titulo-padrao",
         "heading": "Tribunais de Contas",
         "container": "table",

@@ -34,7 +34,7 @@ TCE-MG's DOC endpoint omitted its intermediate certificate. Its supplement is av
 | Evidence on iaia | SHA-256 |
 |---|---|
 | `unseen/checkpoints.jsonl` from the original run | `74ad09baac95b8fd9a7d5b7cb30460627b7114008b547d736b9e4416b3dc0e2c` |
-| `unseen/coverage-remediation/first-pass.jsonl` | `58012f54fc5a07ef32b10647a1d43b66b3f3d1ffc8c011c` |
+| `unseen/coverage-remediation/first-pass.jsonl` | `58012f54fc5a07ef32b10647a1a34ccf287388372a1d43b66b3f3d1ffc8c011c` |
 | `unseen/coverage-remediation/checkpoints.jsonl` after the federal-only retry | `ee24185e5e64ce2eae31ae5b48faa6d102a10253c432983d3c0cc2583f7a8f9c` |
 | `unseen/coverage-remediation/dou-discovery/checkpoints.jsonl` with retained HTTP 200 Section 3 responses | `ab03ddadf8754c7f421177cf7e6d50ca0283fda9984b39d8f6d43f81f16191b2` |
 | `unseen/coverage-remediation/final-week/first-pass.jsonl` | `2011476a063798299717156a3b433897cfc9998841586202dae106ce9e9f99e3` |

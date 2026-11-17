@@ -1,4 +1,4 @@
-"""Read the public TJMG DJe edition calendar without accessing gated PDFs."""
+"""Read the public TJMG DJe calendar and its administrative consultation copies."""
 from datetime import date, datetime
 from html.parser import HTMLParser
 import re
@@ -6,6 +6,7 @@ from urllib.parse import urlencode, urljoin, urlsplit
 
 from rebuild.blind.handoff_trust import canonical_url
 from rebuild.listings.range_http import SourceFailure
+from rebuild.listings.range_tjmg_consultation import _read_consultation
 
 
 DAY_LINK = re.compile(r"javascript:retornaValores\('(\d{2}/\d{2}/\d{4})'\)")
@@ -61,7 +62,8 @@ def _discover(root, fetch, profile):
         raise SourceFailure('tjmg_reviewed_archive_urls_required')
     landing, journal, day, month = urls
     _read(fetch, root, final_url=landing).expect_link(journal)
-    _read(fetch, journal, landing).expect_link(day)
+    journal_page = _read(fetch, journal, landing)
+    journal_page.expect_link(day)
     daily = _read(fetch, day, journal)
     popups = re.findall(r"function\s+exibirDiarios\(\)\s*\{\s*window\.open\('([^']+)'", '\n'.join(daily.text))
     if ('javascript:exibirDiarios()' not in daily.links or len(popups) != 1
@@ -75,7 +77,7 @@ def _discover(root, fetch, profile):
     action_url = action._replace(path=action.path.split(';', 1)[0]).geturl()
     if action_url != month or calendar.inputs.get('lista') != 'Pesquisar Diários':
         raise SourceFailure('tjmg_public_calendar_form_changed')
-    return month, day, 'captcha_text' in daily.inputs
+    return month, day, 'captcha_text' in daily.inputs, journal_page
 
 
 def _month_page(fetch, month_url, year, month, caderno):
@@ -101,14 +103,7 @@ def _month_page(fetch, month_url, year, month, caderno):
     return response.url, days
 
 
-def scan_tjmg(root, window, fetch, *, profile):
-    """Check both public DJe calendars by edition date and record the PDF-access gap."""
-    if (not isinstance(window, tuple) or len(window) != 2
-            or any(type(day) is not date for day in window) or not 0 <= (window[1] - window[0]).days <= 365
-            or not callable(fetch) or not isinstance(profile, dict) or not isinstance(profile.get('hosts'), list)):
-        raise SourceFailure('tjmg_invalid_archive_scan')
-    result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': []}
-    month_url, day_url, captcha = _discover(canonical_url(root), fetch, profile)
+def _scan_calendars(fetch, month_url, window, result):
     start, end = window
     first, last = (start.year * 12 + start.month - 1), (end.year * 12 + end.month - 1)
     for name, value in CADERNOS.items():
@@ -128,6 +123,26 @@ def scan_tjmg(root, window, fetch, *, profile):
                                                'date_basis': 'edition_date',
                                                'edition_dates': sorted(day.isoformat() for day in days
                                                                        if start <= day <= end)})
+
+
+def scan_tjmg(root, window, fetch, *, profile):
+    """Check both DJe calendars, public administrative copies and the signed-PDF gap."""
+    if (not isinstance(window, tuple) or len(window) != 2
+            or any(type(day) is not date for day in window) or not 0 <= (window[1] - window[0]).days <= 365
+            or not callable(fetch) or not isinstance(profile, dict) or not isinstance(profile.get('hosts'), list)):
+        raise SourceFailure('tjmg_invalid_archive_scan')
+    result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': []}
+    month_url, day_url, captcha, journal = _discover(canonical_url(root), fetch, profile)
+    _scan_calendars(fetch, month_url, window, result)
     reason = 'tjmg_signed_pdf_captcha' if captcha else 'tjmg_signed_pdf_access_unqualified'
     result['gaps'].append({'reason': reason, 'url': day_url, 'kind': 'edition_body'})
+    if 'html_archive_url' in profile:
+        url = profile['html_archive_url']
+        try:
+            if canonical_url(url) != url or urlsplit(url).hostname not in profile['hosts'] or urlsplit(url).query:
+                raise SourceFailure('tjmg_reviewed_consultation_url_required')
+            journal.expect_link(url)
+            _read_consultation(fetch, journal.url, url, window, result)
+        except (ValueError, OSError) as error:
+            result['gaps'].append({'reason': str(error)[:240], 'url': journal.url, 'kind': 'html_consultation'})
     return result

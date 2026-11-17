@@ -1,0 +1,165 @@
+"""Check the PBH recruitment receipt against retained forms, rows, and navigation."""
+from datetime import date
+import re
+from urllib.parse import parse_qs, urlsplit
+
+from range_supplement_receipt import _Markup, _linked_url, _require
+
+
+HOME = 'https://prefeitura.pbh.gov.br/'
+INDEX = HOME + 'oportunidades-de-trabalho'
+RECRUITMENT = HOME + 'planejamento/gestao-de-pessoas/recrutamento-selecao'
+MODES = {'pbh-executive-concurso': 'Concurso Público', 'pbh-executive-selecao': 'Seleção Pública'}
+COMPANIES = {'belotur', 'bhtrans', 'pbh-ativos', 'prodabel', 'urbel'}
+MODE = 'field_modalidade_value'
+DATE_FIELDS = [f'field_data_de_publicacao_value[{edge}]' for edge in ('min', 'max')]
+
+
+def _markup(url, parent, receipts, bodies, *, sha=None):
+    _require(url in receipts and receipts[url][0] == parent and (sha is None or receipts[url][1] == sha),
+             'PBH archive receipt has an unexpected URL, parent, or digest')
+    return _Markup(bodies.read(receipts[url][1]))
+
+
+def _classed(markup, value, inside=None):
+    return [node for node in markup.find(inside=inside) if 'class' not in markup.tags[node][4]
+            and value in (markup.attr(node, 'class') or '').split()]
+
+
+def _navigation(receipts, bodies):
+    home = _markup(HOME, None, receipts, bodies)
+    _require(INDEX in {_linked_url(home.attr(node, 'href'), HOME) for node in home.find('a')},
+             'PBH homepage has no recruitment index link')
+    urls = (HOME, HOME + 'planejamento', HOME + 'planejamento/gestao-de-pessoas', RECRUITMENT,
+            RECRUITMENT + '/concursos-publicos', INDEX)
+    for parent, url in zip(urls, urls[1:]):
+        prior = _Markup(bodies.read(receipts[parent][1]))
+        _require(url in {_linked_url(prior.attr(node, 'href'), parent) for node in prior.find('a')},
+                 'PBH recruitment navigation link is missing')
+        _markup(url, parent, receipts, bodies)
+
+
+def _inventory(claim, mode, window, receipts, bodies):
+    url = claim['url']
+    filters = {MODE: [mode]} | ({field: [stamp] for field, stamp in zip(DATE_FIELDS, window)} if window else {})
+    _require(url.partition('?')[0] == INDEX and parse_qs(urlsplit(url).query) == filters,
+             'PBH recruitment filter URL differs from its scope')
+    markup = _markup(url, INDEX, receipts, bodies, sha=claim['sha256'])
+    view, = _classed(markup, 'view-display-id-page_8')
+    form = markup.one('form', inside=view, action='/oportunidades-de-trabalho', method='get')
+    for key, value in ((MODE, mode), ('filtro_orgao', 'All'), ('field_situacao_processo_seletivo_value', 'All')):
+        select, = [n for n in markup.find('select', inside=form) if markup.attr(n, 'name') == key]
+        selected = [n for n in markup.find('option', inside=select) if 'selected' in markup.tags[n][1]]
+        _require(len(selected) == 1 and markup.attr(selected[0], 'value') == value, 'PBH filter selection mismatch')
+    for field, value in zip(DATE_FIELDS, window or ('', '')):
+        node, = [n for n in markup.find('input', inside=form, type='date') if markup.attr(n, 'name') == field]
+        _require(markup.attr(node, 'value') == value, 'PBH date filter did not echo the date')
+    empty = _classed(markup, 'view-empty', view)
+    content = _classed(markup, 'view-content', view)
+    footers = _classed(markup, 'view-footer', view)
+    if len(empty) == 1 and not content and not footers:
+        _require(markup.text(empty[0]) == 'Não há resultado para a pesquisa.' and claim['result_count'] == 0,
+                 'PBH empty inventory is unqualified')
+        return {}
+    _require(not empty and len(content) == len(footers) == 1 and not markup.find('a', inside=view, rel='next')
+             and not _classed(markup, 'pager', view), 'PBH inventory page boundaries are unverified')
+    rows = {}
+    for node in markup.find('a', inside=content[0]):
+        ref = _linked_url(markup.attr(node, 'href'), INDEX)
+        caption = markup.text(node)
+        _require(ref and re.fullmatch(re.escape(HOME) + r'[a-z0-9-]+(?:/[a-z0-9-]+)*/oportunidades-de-trabalho/[a-z0-9-]+', ref)
+                 and ref not in rows and caption.endswith(mode), 'Invalid PBH recruitment detail link')
+        rows[ref] = caption[:500]
+    _require(markup.text(footers[0]).replace('\u00a0', ' ') == f'Nº de Publicações: {len(rows)}'
+             and len(rows) == claim['result_count'] and rows, 'PBH recruitment inventory count differs')
+    return rows
+
+
+def _stamp(value):
+    if not re.fullmatch(r'\d{2}/\d{2}/\d{4}', value):
+        return None
+    try:
+        return date.fromisoformat('-'.join(reversed(value.split('/')))).isoformat()
+    except ValueError:
+        return None
+
+
+def _rows(page, mode, window, receipts, bodies, parent):
+    url = page['url']
+    markup = _markup(url, parent, receipts, bodies, sha=page['sha256'])
+    fields = [markup.text(node) for node in _classed(markup, 'lbl-licitacao')]
+    _require([s for s in fields if s.startswith('MODALIDADE:')] == ['MODALIDADE: ' + mode]
+             and [_stamp(s.removeprefix('DATA DA PUBLICAÇÃO: ')) for s in fields if s.startswith('DATA DA PUBLICAÇÃO: ')]
+             == [page['publication_date']], 'PBH detail date or modality differs')
+    field, = _classed(markup, 'views-field-field-historico-da-licitacao')
+    table = markup.one('table', inside=field, **{'data-striping': '1'})
+    _require([markup.text(node) for node in markup.find('th', inside=table)] == ['Título', 'Link', 'Arquivo', 'Data'],
+             'PBH attachment table has unexpected columns')
+    count, undated, attachments = 0, 0, set()
+    for row in markup.find('tr', inside=table):
+        cells = markup.find('td', inside=row)
+        if not cells:
+            continue
+        _require(len(cells) == 4 and markup.text(cells[0]), 'Invalid PBH attachment row')
+        count += 1
+        stamp = _stamp(markup.text(cells[-1]))
+        if stamp is None:
+            undated += 1
+        elif window[0] <= stamp <= window[1]:
+            links = {_linked_url(markup.attr(link, 'href'), url) for cell in cells[1:3]
+                     for link in markup.find('a', inside=cell, target='_blank')}
+            _require(None not in links, 'Invalid PBH attachment URL')
+            attachments.add((url, url, stamp, markup.text(cells[0])[:500], 'pbh_attachment_table', tuple(sorted(links))))
+    _require(count == page['attachment_rows'] and undated == page['undated_attachments'],
+             'PBH attachment inventory counts differ from retained rows')
+    return attachments
+
+
+def _cohort(coverage, window, gaps, receipts, bodies):
+    mode = MODES[coverage['id']]
+    _require(coverage['modality'] == mode, 'PBH modality differs from coverage identity')
+    dated = _inventory(coverage['query'], mode, window, receipts, bodies)
+    roster = _inventory(coverage['roster'], mode, None, receipts, bodies)
+    excluded = {url for url in roster if urlsplit(url).path.split('/')[1] in COMPANIES}
+    _require(dated.keys() <= roster.keys() and set(coverage['excluded_company_urls']) == excluded,
+             'PBH roster or municipal company exclusion differs')
+    pages = {p['url']: p for p in coverage['pages']}
+    missing = set(roster) - excluded - pages.keys()
+    _require(len(pages) == len(coverage['pages']) and pages.keys() <= roster.keys() - excluded
+             and all(any(gap['url'] == url for gap in gaps) for url in missing), 'PBH roster details missing without a gap')
+    leads = set()
+    for url, page in pages.items():
+        _require(urlsplit(url).path.split('/')[1] == page['issuer_route'], 'PBH issuer route differs')
+        _require((url in dated) == (window[0] <= page['publication_date'] <= window[1]), 'PBH dates contradict returned results')
+        leads.update(_rows(page, mode, window, receipts, bodies, coverage['roster']['url']))
+        if url in dated:
+            leads.add((url, coverage['query']['url'], page['publication_date'], roster[url], 'pbh_edital_publication_date', ()))
+        if page['undated_attachments']:
+            _require(any(g['url'] == url and g.get('undated_attachments') == page['undated_attachments'] for g in gaps),
+                     'PBH undated attachment rows require a coverage gap')
+    uncertain = missing or any(page['undated_attachments'] for page in pages.values())
+    state = ('partial' if pages else 'blocked') if uncertain else 'observed'
+    _require(coverage['state'] == state,
+             'PBH coverage state contradicts the retained inventory')
+    return leads
+
+
+def verify_pbh_recruitment(result, receipts, bodies):
+    """Recompute scoped date results from saved publisher pages and match the receipt."""
+    coverage = [c for c in result['archive_coverage'] if c.get('kind') == 'pbh-recruitment']
+    _require(result['root_url'] == HOME and len(coverage) == len(MODES) and {c['id'] for c in coverage} == MODES.keys(),
+             'Invalid PBH recruitment coverage identities')
+    _require(any(g['reason'] == 'pbh_recruitment_retention_and_other_channels_unverified' for g in result['gaps']),
+             'PBH recruitment claim omits retention and other channels gap')
+    _navigation(receipts, bodies)
+    wanted = set()
+    for cohort in coverage:
+        if 'query' not in cohort:
+            _require(cohort['state'] == 'blocked' and not cohort['pages'] and
+                     any(g.get('scope') == cohort['modality'] for g in result['gaps']), 'Incomplete PBH index has no gap')
+            continue
+        wanted.update(_cohort(cohort, result['window'], result['gaps'], receipts, bodies))
+    actual = {(p['url'], p['listing_url'], p['date'], p['title'], p['date_origin'], tuple(p.get('attachment_urls', ())))
+              for p in result['publications'] if p.get('date_origin') in {'pbh_attachment_table', 'pbh_edital_publication_date'}
+              and p.get('kind') == 'institution_archive_lead'}
+    _require(actual == wanted, 'Reported PBH archive leads differ from retained pages')

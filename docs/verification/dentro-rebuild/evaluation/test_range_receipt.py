@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from range_receipt import (ALMG_INDEX, CAMARA_INDEX, DOM, MG, TCE_ORIGIN, TJMG_INDEX, DatedListing, archive_pdf,
-                           assess, canonical, digest, historical_handoff_match)
+                           assess, canonical, daily_archive_window, digest, historical_handoff_match)
 
 
 DAY = '2026-10-04'
@@ -13,6 +13,20 @@ ROOT = 'https://dom-web.pbh.gov.br/'
 LOOKUP = f'{DOM}/edicoes/buscarpublicacaopordata?data={DAY}'
 SUMMARY = f'{DOM}/edicoes/1/sumario'
 ACT = f'{ROOT}visualizacao/ato/55'
+
+
+class SupplementPartitionTest(unittest.TestCase):
+    def test_each_archive_verifies_its_own_edition_rows(self):
+        from range_supplement_receipt import BASF, BASF_PATH, SENATE_HOME
+
+        main = f'{CAMARA_INDEX}?diaSelecionado={DAY}'
+        senate = f'{SENATE_HOME.rstrip("/")}{BASF_PATH}?datep=04%2F10%2F2026'
+        row = {'root': {'id': 'federal-legislative'}, 'window': [DAY, DAY], 'gaps': [],
+               'editions': [{'date': DAY, 'url': main}, {'date': DAY, 'url': senate}]}
+        daily_archive_window(row, {DAY: main})
+        daily_archive_window(row, {DAY: senate}, kind=BASF)
+        with self.assertRaisesRegex(ValueError, 'verified daily inventory'):
+            daily_archive_window(row, {DAY: main}, kind=BASF)
 
 
 class HistoricalHandoffTest(unittest.TestCase):

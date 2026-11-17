@@ -59,8 +59,8 @@ def _get(fetch, url, *, parent, limit, method='GET', body=None, headers=None):
     return response.raw
 
 
-def _bundle(fetch, root, pattern, markers):
-    shell = _get(fetch, root, parent=None, limit=JSON_LIMIT)
+def _bundle(fetch, root, pattern, markers, *, parent=None):
+    shell = _get(fetch, root, parent=parent, limit=JSON_LIMIT, headers={'Referer': parent} if parent else None)
     parser = _ScriptLinks()
     parser.feed(shell.decode('utf-8', errors='replace'))
     origin = urlsplit(root).netloc
@@ -316,7 +316,7 @@ def _bh_document(document, api):
             'pdf_encoding': 'pdf', 'pdf_size': int(size), 'pdf_sha256': digest}
 
 
-def _bh_summary(raw, edition, root_url, api):
+def _bh_summary(raw, edition, root_url, api, *, issuer=None):
     pending = list(reversed(_bh_rows(raw)))
     publications, seen = [], set()
     visited = 0
@@ -335,16 +335,34 @@ def _bh_summary(raw, edition, root_url, api):
                 or not org['nome_orgao'].strip()):
             raise ValueError('DOM edition summary contains a malformed or duplicate act')
         seen.add(identity)
+        issuer_id = _bh_issuer(org, issuer) if issuer else None
+        if issuer and issuer_id is None:
+            continue
         locator = {'edition_id': edition['id'], 'publication_id': str(identity), 'summary_url': edition['url']}
-        publications.append({'title': title, 'date': edition['date'], 'issuer': org['nome_orgao'],
-                             'edition_id': edition['id'], 'publication_id': str(identity), 'kind': 'act',
-                             'listing_url': edition['url'],
-                             'url': urljoin(root_url, f'visualizacao/ato/{identity}'), 'locator': locator,
-                             'body_url': f'{api}/edicoes/atos/{identity}/publicado'})
+        publication = {'title': title, 'date': edition['date'], 'issuer': org['nome_orgao'],
+                       'edition_id': edition['id'], 'publication_id': str(identity), 'kind': 'act',
+                       'listing_url': edition['url'],
+                       'url': urljoin(root_url, f'visualizacao/ato/{identity}'), 'locator': locator,
+                       'body_url': f'{api}/edicoes/atos/{identity}/publicado'}
+        if issuer_id is not None:
+            publication['issuer_id'] = issuer_id
+        publications.append(publication)
     return publications
 
 
-def _bh_protocol(root_url, day, fetch, profile):
+def _bh_issuer(org, issuer):
+    name, sigla = issuer
+    name_match, sigla_match = org['nome_orgao'] == name, org.get('sigla_orgao') == sigla
+    if name_match != sigla_match:
+        raise ValueError('DOM summary contains inconsistent issuer fields')
+    if name_match:
+        identity = org.get('id')
+        if type(identity) is not int or identity <= 0:
+            raise ValueError('DOM summary has no native issuer identity')
+        return identity
+
+
+def _bh_protocol(root_url, day, fetch, profile, *, parent=None, extra_markers=()):
     _validate_scan(root_url, day, fetch, profile)
     origin = profile.get('api_origin')
     parsed = source_url(origin)
@@ -353,11 +371,20 @@ def _bh_protocol(root_url, day, fetch, profile):
     api_path = _profile_path(profile.get('api_path')).rstrip('/')
     script = _bundle(fetch, root_url, r'(?:[A-Za-z0-9_-]+/)*js/app(?:[.-][A-Za-z0-9_-]+)?\.js',
                      (b'env.json', b'/v1/edicoes/buscarpublicacaopordata', b'/sumario',
-                      b'/v1/documentos/', b'visualizacao/ato/'))
+                      b'/v1/documentos/', b'visualizacao/ato/', *extra_markers), parent=parent)
     env = decode(_get(fetch, urljoin(root_url, 'env.json'), parent=script, limit=65_536))
     if not isinstance(env, dict) or env.get('VUE_APP_URL_API') != origin:
         raise _UnsupportedProtocol('The DOM browser app no longer advertises the reviewed API origin')
     return script, env['VUE_APP_URL_API'] + api_path
+
+
+def _bh_day(fetch, root_url, script, template, day):
+    listing_url = template.format(date=day.isoformat())
+    raw = _get(fetch, listing_url, parent=script, limit=JSON_LIMIT, headers={'Referer': root_url})
+    _bh_rows(raw)
+    inputs = {'adapter': 'date-json-v1', 'revision': 1, 'pages': [listing_url], 'date_template': template}
+    rows, _ = parse_listing(raw, inputs, 0)
+    return rows
 
 
 def scan_bh(root_url: str, day: date, fetch, *, profile: dict):
@@ -371,10 +398,7 @@ def scan_bh(root_url: str, day: date, fetch, *, profile: dict):
     template = f'{api}/edicoes/buscarpublicacaopordata?data={{date}}'
     listing_url = template.format(date=day.isoformat())
     try:
-        raw = _get(fetch, listing_url, parent=script, limit=JSON_LIMIT, headers={'Referer': root_url})
-        _bh_rows(raw)
-        inputs = {'adapter': 'date-json-v1', 'revision': 1, 'pages': [listing_url], 'date_template': template}
-        rows, _ = parse_listing(raw, inputs, 0)
+        rows = _bh_day(fetch, root_url, script, template, day)
     except ValueError as error:
         _gap(result, listing_url, 'edition_listing', error)
         return result

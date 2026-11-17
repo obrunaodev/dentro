@@ -94,6 +94,14 @@ def _scan_portal(root, window, fetch, profile, deadline):
         result = _portal_inventory(root, window, fetch, profile)
     except (ValueError, OSError) as error:
         result = {'editions': [], 'publications': [], 'gaps': [{'reason': str(error)[:240], 'url': root}]}
+    for supplement in profile.get('supplements', ()):
+        try:
+            found = _portal_inventory(root, window, fetch, {**profile, **supplement})
+        except (ValueError, OSError) as error:
+            result['gaps'].append({'reason': str(error)[:240], 'url': root, 'scope': supplement['archive_scope']})
+            continue
+        for key in ('editions', 'publications', 'gaps', 'archive_coverage'):
+            result.setdefault(key, []).extend(found.get(key, ()))
     if profile.get('additional_scope_gap'):
         result['gaps'].append({'reason': 'institution_publication_channels_unqualified', 'url': root,
                                'scope': profile['additional_scope_gap']})
@@ -113,6 +121,20 @@ def _portal_inventory(root, window, fetch, profile):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
+    if protocol == 'member-archive-discovery':
+        from rebuild.listings.range_member_archive import scan_member
+
+        return scan_member(root, window, fetch, profile)
+    if protocol in ('senado-basf', 'tcu-btcu'):
+        from rebuild.listings.range_senado import scan_senado
+        from rebuild.listings.range_tcu import scan_tcu
+
+        reader = scan_senado if protocol == 'senado-basf' else scan_tcu
+        return reader(root, window, fetch, profile)
+    if protocol == 'pbh-recruitment':
+        from rebuild.listings.range_pbh_recruitment import scan_pbh_recruitment
+
+        return scan_pbh_recruitment(root, window, fetch, profile)
     if protocol == 'openapi-gazette':
         from rebuild.listings.range_almg import scan_almg
 
@@ -125,6 +147,10 @@ def _portal_inventory(root, window, fetch, profile):
         from rebuild.listings.range_tjmg import scan_tjmg
 
         return scan_tjmg(root, window, fetch, profile=profile)
+    if protocol == 'cmbh-dom-archive':
+        from rebuild.listings.range_cmbh import scan_cmbh
+
+        return scan_cmbh(root, window, fetch, profile=profile)
     if 'archives' in profile:
         return inspect_archive(root, window, fetch, profile)
     if 'directory' not in profile:
@@ -173,12 +199,17 @@ def _export_attempt(connection, run_id, root_id, day, latest):
     return original, retry
 
 
+def run_identity(roots, window, observation):
+    """Bind an observation to its exact source plan and inclusive dates."""
+    return digest(canonical([1, roots, [day.isoformat() for day in window], observation]))
+
+
 def run(connection, roots, window, observation, work, *, max_tasks, seconds, retry_gaps=False,
         retry_roots=(), observer=observe):
     """Resume unchanged checkpoints and seal a local export with their exact digests."""
     directory = work / 'bodies'
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    identity = digest(canonical([1, roots, [day.isoformat() for day in window], observation]))
+    identity = run_identity(roots, window, observation)
     deadline = time.monotonic() + seconds
     cache, states = {}, Counter()
     new, total, retries = 0, 0, []

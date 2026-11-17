@@ -45,9 +45,8 @@ def _member_rows(reader, rule, response):
         yield url, name
 
 
-def scan_registry(root, fetch, rule):
-    """Inventory one reviewed member block and retain its provenance for later archive qualification."""
-    response = _navigate(fetch(root), rule['navigation'], fetch)
+def verified_members(response, rule):
+    """Read the reviewed membership block from one exact official response."""
     reader = read_archive_html(response)
     records = {}
     for url, name in _member_rows(reader, rule, response):
@@ -56,7 +55,14 @@ def scan_registry(root, fetch, rule):
         records[url] = name
     if not 1 <= len(records) <= 2000:
         raise SourceFailure('institution_roster_empty_or_over_budget')
+    return [{'url': url, 'name': name} for url, name in sorted(records.items())]
+
+
+def scan_registry(root, fetch, rule):
+    """Inventory one reviewed member block and retain its provenance for later archive qualification."""
+    response = _navigate(fetch(root), rule['navigation'], fetch)
+    records = verified_members(response, rule)
     return {'registry_rows': len(records), 'editions': [], 'publications': [], 'gaps': [
         {'reason': 'member_publication_archives_unqualified', 'url': response.url, 'scope': rule['scope']}
     ], 'directory_coverage': {'scope': rule['scope'], 'url': response.url, 'sha256': digest(response.raw),
-                              'members': [{'url': url, 'name': name} for url, name in sorted(records.items())]}}
+                              'members': records}}

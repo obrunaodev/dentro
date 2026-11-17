@@ -18,6 +18,16 @@ The DOU reader can reach the date interface through the publisher's linked ifram
 
 Institution profiles can enroll a directory, an archive, or both. Directory receipts record membership and its exact page digest. A member still needs its own verified publication channel before Dentro can claim archive coverage. Calendars prove the daily document inventory separately from PDF extraction. The calendar protocols accept windows of up to 31 days per run. Public indexes such as TJMG's retain verified edition dates even when the signed PDFs require CAPTCHA. A dated link caption stays a lead until the publisher confirms the identity.
 
+To check agency routes from a completed directory observation, use its run ID and exact retained body folder.
+
+```sh
+python -B -m rebuild.listings.range_members --roots /inputs/roots.json \
+  --directory-root mg-executive --roster-run "$ROSTER_RUN" --roster-work /evidence/rosters \
+  --start 2026-11-02 --end 2026-11-08 --work /evidence/members --seconds 780
+```
+
+Each member gets a separate PostgreSQL checkpoint. The worker re-reads the directory rows from the official body before building its plan. It follows an official site link from the directory's designated field and keeps shared portal paths scoped to that member. An archive heading qualifies a candidate route. The member still has a date-window gap until its publication inventory can be proved. `--retry-transient` retries one blocked attempt for a temporary failure and preserves the original receipt. The offline `range_member_receipt.py` evaluator reconstructs the configured rosters and verifies that every member has an outcome.
+
 For date-qualified notices, follow the scoped handoff only after exporting the range:
 
 ```sh

@@ -38,6 +38,10 @@ def _edition(day, listing, target, caption, pages=None):
     if (parts.hostname != urlsplit(listing).hostname or not parts.path.lower().endswith('.pdf')
             or parts.query or pdf == listing):
         raise SourceFailure('unqualified_calendar_attachment')
+    return _edition_record(day, listing, pdf, caption, pages)
+
+
+def _edition_record(day, listing, pdf, caption, pages=None):
     return {'id': digest(pdf.encode()), 'url': listing, 'date': day.isoformat(), 'title': caption,
             'pdf_url': pdf, 'pdf_parent': listing, 'pdf_expected_pages': pages}
 
@@ -159,6 +163,32 @@ def _month_response(entry, month, fetch, profile):
     if listing.url != url:
         raise SourceFailure('edition_calendar_month_redirected')
     return listing, _month_cells(listing, month)
+
+
+def scan_exact_days(window, fetch, parent, scope, day_url, parse_editions, *, kind):
+    """Record each explicitly returned daily inventory or its source failure."""
+    span = (window[1] - window[0]).days + 1
+    if not 1 <= span <= 31:
+        raise SourceFailure('edition_calendar_requires_window_of_at_most_31_days')
+    result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': []}
+    for offset in range(span):
+        day = window[0] + timedelta(days=offset)
+        url = day_url(day)
+        try:
+            response = fetch(url, parent=parent)
+            if response.url != url:
+                raise SourceFailure('daily_bulletin_index_redirected')
+            editions = parse_editions(response, day)
+            if len(editions) != len({edition['id'] for edition in editions}):
+                raise SourceFailure('duplicate_daily_bulletin_document')
+        except (ValueError, OSError) as error:
+            result['gaps'].append({'reason': str(error)[:240], 'date': day.isoformat(), 'url': url,
+                                   'scope': scope, 'kind': kind})
+            continue
+        result['editions'].extend(editions)
+        result['archive_coverage'].append({'kind': kind, 'scope': scope, 'date': day.isoformat(), 'url': response.url,
+                                           'sha256': digest(response.raw), 'edition_count': len(editions)})
+    return result
 
 
 def scan_calendar(root, window, fetch, profile):

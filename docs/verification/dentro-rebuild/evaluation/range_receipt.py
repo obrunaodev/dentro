@@ -422,6 +422,11 @@ def camara_documents(listing, query, raw, day):
 
 
 def portal_documents(root, listing, raw, day):
+    from range_supplement_receipt import supplement_documents, supplement_kind
+
+    supplement = supplement_kind(root, listing)
+    if supplement:
+        return supplement_documents(supplement, listing, raw, day)
     route = urlsplit(listing)
     query = parse_qs(route.query, keep_blank_values=True)
     if root == 'mg-legislative':
@@ -443,6 +448,8 @@ def portal_documents(root, listing, raw, day):
 
 
 def portal_editions(result, receipts, bodies):
+    from range_supplement_receipt import supplement_kind, supplement_pdf
+
     inventory, listings = {}, {}
     start, end = result['window']
     root = result['root']['id']
@@ -453,7 +460,9 @@ def portal_editions(result, receipts, bodies):
                           isinstance(identity, str) and re.fullmatch(r'[0-9a-f]{64}', identity))
         require(valid_identity and identity not in inventory, 'Invalid or duplicate portal edition identity')
         require(day == date.fromisoformat(day).isoformat() and start <= day <= end, 'Portal edition is outside its window')
-        require(listing in receipts and urlsplit(url).path.lower().endswith('.pdf') and not urlsplit(url).query,
+        kind = supplement_kind(root, listing)
+        is_pdf = supplement_pdf(kind, url) if kind else urlsplit(url).path.lower().endswith('.pdf') and not urlsplit(url).query
+        require(listing in receipts and is_pdf,
                 'Portal edition has no retained PDF index')
         if (listing, day) not in listings:
             listings[listing, day] = portal_documents(root, listing, bodies.read(receipts[listing][1]), day)
@@ -485,10 +494,13 @@ def tjmg_calendar(coverage, raw, window):
 
 
 def portal_archive_evidence(result, receipts, bodies, listings):
+    from range_supplement_receipt import supplement_kind, supplement_provenance
+    from tjmg_archive_evidence import verify_tjmg_consultation
+
     start, end = result['window']
     root = result['root']['id']
-    daily = {}
-    almg_verified = False
+    daily, supplemental = {}, {}
+    almg_verified = cmbh_verified = pbh_verified = False
     for coverage in result.get('archive_coverage', []):
         for page in coverage.get('pages', []):
             require(page['url'] in receipts and receipts[page['url']][1] == hex_digest(page['sha256']),
@@ -502,10 +514,30 @@ def portal_archive_evidence(result, receipts, bodies, listings):
         if coverage.get('kind') == 'official_gazette_edition_calendar':
             require(root == 'mg-judiciary' and listing_urls == [coverage['url']], 'TJMG calendar has no retained receipt')
             tjmg_calendar(coverage, bodies.read(receipts[coverage['url']][1]), result['window'])
+        if coverage.get('kind') == 'official_gazette_html_consultation':
+            require(root == 'mg-judiciary', 'Unexpected consultation archive issuer')
+            verify_tjmg_consultation(coverage, result, receipts, bodies)
+        if coverage.get('kind') == 'cmbh_dom_archive':
+            from range_cmbh_receipt import verify_cmbh_archive
+
+            require(root == 'bh-legislative' and not cmbh_verified, 'Unexpected or duplicate CMBH archive issuer')
+            verify_cmbh_archive(result, receipts, bodies, dom_inventory)
+            cmbh_verified = True
+        if coverage.get('kind') == 'pbh-recruitment' and not pbh_verified:
+            from range_pbh_recruitment_receipt import verify_pbh_recruitment
+
+            require(root == 'bh-executive', 'Unexpected PBH recruitment archive issuer')
+            verify_pbh_recruitment(result, receipts, bodies)
+            pbh_verified = True
         if 'sha256' not in coverage:
             continue
         day, listing, key = coverage['date'], coverage['url'], hex_digest(coverage['sha256'])
-        require(day == date.fromisoformat(day).isoformat() and start <= day <= end and day not in daily
+        kind = supplement_kind(root, listing)
+        dates = supplemental.setdefault(kind, {}) if kind else daily
+        if kind:
+            require(kind == coverage.get('kind'), 'Unexpected supplemental archive kind')
+            supplement_provenance(kind, result['root_url'], listing, receipts, bodies)
+        require(day == date.fromisoformat(day).isoformat() and start <= day <= end and day not in dates
                 and listing in receipts and receipts[listing][1] == key,
                 'Date index digest does not match a retained receipt')
         if (listing, day) not in listings:
@@ -514,21 +546,28 @@ def portal_archive_evidence(result, receipts, bodies, listings):
                     if edition['date'] == day and edition['url'] == listing}
         require(editions == listings[listing, day] and coverage['edition_count'] == len(editions),
                 'Reported portal editions differ from retained daily inventory')
-        daily[day] = listing
+        dates[day] = listing
+    for kind, dates in supplemental.items():
+        daily_archive_window(result, dates, kind=kind)
+    if root == 'bh-legislative' and any(row.get('kind') == 'act' for row in result['publications']):
+        require(cmbh_verified, 'CMBH act claims require verified coverage of the municipal Diário')
     if root == 'mg-legislative' and ('archive_coverage' in result or result['editions']):
         require(almg_verified or result['gaps'], 'ALMG archive completion has no retained index')
     if root in ('federal-legislative', 'oversight-directory') and ('archive_coverage' in result or result['editions']):
         daily_archive_window(result, daily)
 
 
-def daily_archive_window(result, daily):
+def daily_archive_window(result, daily, *, kind=None):
+    from range_supplement_receipt import supplement_kind
+
     start, end = map(date.fromisoformat, result['window'])
     expected = {(start + timedelta(days=offset)).isoformat() for offset in range((end - start).days + 1)}
-    gaps = [gap['date'] for gap in result['gaps'] if 'date' in gap]
+    gaps = [gap['date'] for gap in result['gaps'] if 'date' in gap and gap.get('kind') == kind]
     missing = set(gaps)
     require(len(gaps) == len(missing) and daily.keys().isdisjoint(missing) and (daily.keys() | missing) == expected,
             'Portal archive does not account for every requested date')
-    require(all(daily.get(edition['date']) == edition['url'] for edition in result['editions']),
+    require(all(daily.get(edition['date']) == edition['url'] for edition in result['editions']
+                if supplement_kind(result['root']['id'], edition['url']) == kind),
             'Portal edition does not belong to its verified daily inventory')
 
 

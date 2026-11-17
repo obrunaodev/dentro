@@ -298,6 +298,9 @@ def _observe_archive(origin, window, fetch, profile, rule, evidence, found):
             stamps.add(stamp)
             if window[0] <= stamp <= window[1]:
                 identity = (item['url'], item['date'])
+                if item['kind'] == 'institution_archive_lead':
+                    # One gazette record can publish several distinct numbered acts together.
+                    identity += (item['title'],)
                 previous = found.setdefault(identity, item)
                 if previous['title'] != item['title']:
                     title_conflicts.add(item['url'])

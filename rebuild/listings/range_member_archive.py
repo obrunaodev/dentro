@@ -1,0 +1,180 @@
+"""Discover member-owned archives without inferring completeness from a homepage."""
+from collections import deque
+from datetime import date
+import re
+import time
+from urllib.parse import unquote, urlsplit
+
+from rebuild.blind.handoff_html import normalized
+from rebuild.blind.handoff_trust import canonical_url
+from rebuild.institutions.source import digest
+from rebuild.listings.range_archive import _in_scope, _nodes, _selector, _url, read_archive_html
+from rebuild.listings.range_http import SourceFailure
+
+ARCHIVE = re.compile(r'\b(?:concursos? publicos?|concursos?|recrutamento e selecao|oportunidades de trabalho|'
+                     r'diario (?:oficial|eletronico|da justica|de contas)|boleti(?:m|ns) administrativos?)\b')
+EXCLUDE = re.compile(r'\b(?:licitacoes?|residencia|selecoes? internas?|concursos? de remo[cç][aã]o|premios?|'
+                     r'literatur[ae]|literarios?|videos?|presepios?|arte contemporanea)\b')
+COLLECTION = re.compile(r'^(?:todos os |portal de )?(?:concursos?(?: publicos?| e (?:selecoes|editais|estagios))?|'
+                        r'processos? seletivos?(?: publicos?)?|recrutamento e selecao|oportunidades de trabalho|'
+                        r'diario (?:oficial|eletronico|da justica|de contas)(?: (?:do|da|de) [\w ]+)?|'
+                        r'boleti(?:m|ns) administrativos?)$')
+MAX_PAGES = 4
+MAX_SECONDS = 14
+
+
+def permitted_host(url, rule):
+    """Require a public-sector namespace or an explicitly reviewed official organization domain."""
+    host = urlsplit(canonical_url(url)).hostname
+    return host in rule.get('official_hosts', ()) or any(host.endswith('.' + suffix)
+                                                        for suffix in rule['official_suffixes'])
+
+
+def host_aliases(url):
+    """Scope exact and www aliases to the institution's selected origin."""
+    host = urlsplit(url).hostname
+    return {host, host[4:] if host.startswith('www.') else 'www.' + host}
+
+
+def _owner_scope(url, rule):
+    parts = urlsplit(url)
+    if parts.hostname not in rule.get('shared_hosts', ()):
+        return parts._replace(path=parts.path.rstrip('/') or '/', query='').geturl()
+    segment = parts.path.strip('/').split('/', 1)[0]
+    if not segment:
+        raise SourceFailure('member_shared_origin_without_path')
+    return parts._replace(path='/' + segment, query='').geturl()
+
+
+def _listed_homepage(response, rule):
+    reader = read_archive_html(response)
+    spec = rule['homepage']
+    containers = _nodes(reader, _selector(spec['container']))
+    urls = set()
+    for container in containers:
+        for anchor in _nodes(reader, _selector('a[href]'), container):
+            if 'icon' in spec and not _nodes(reader, _selector(spec['icon']), anchor):
+                continue
+            try:
+                url = _url(anchor, response.url)
+            except ValueError:
+                continue
+            parts = urlsplit(url)
+            if (parts.hostname == urlsplit(response.url).hostname or parts.query or not permitted_host(url, rule)
+                    or spec.get('origin_only') and parts.path != '/'):
+                continue
+            urls.add(url)
+    if len(urls) != 1:
+        raise SourceFailure('member_profile_homepage_missing_or_ambiguous')
+    return urls.pop()
+
+
+def _member_homepage(seed, fetch, rule):
+    if not permitted_host(seed, rule):
+        raise SourceFailure('member_portal_host_unqualified')
+    profile = fetch(seed)
+    if 'homepage' not in rule:
+        return profile, seed
+    # Only the official directory's dedicated site field can authorize a new origin.
+    home = _listed_homepage(profile, rule)
+    fetch.hosts = fetch.hosts | host_aliases(home)
+    response = fetch(home, parent=profile.url)
+    if urlsplit(response.url).hostname not in host_aliases(home):
+        raise SourceFailure('member_homepage_redirect_unverified')
+    return response, home
+
+
+def _owned_url(raw, base, scope):
+    if not raw or raw.startswith('#'):
+        return None
+    try:
+        url = canonical_url(raw, base)
+    except ValueError:
+        return None
+    if _in_scope(url, scope):
+        return url
+    return None
+
+
+def _archive_edges(reader, response, scope):
+    candidates = set()
+    for node in reader.links:
+        caption = normalized(' '.join(node['text']))
+        url = _owned_url(node['attrs'].get('href'), response.url, scope)
+        if not url or url == response.url or urlsplit(url).query or re.search(r'\.pdf(?:/|$)', url, re.I):
+            continue
+        path_words = normalized(unquote(urlsplit(url).path).replace('-', ' ').replace('_', ' ')).replace('/', ' ')
+        if EXCLUDE.search(caption + ' ' + path_words):
+            continue
+        matched = ARCHIVE.search(caption)
+        if matched or ARCHIVE.search(path_words):
+            priority = 0 if ARCHIVE.fullmatch(caption) else 1 if matched else 2
+            candidates.add((priority, url))
+    return [url for _, url in sorted(candidates)]
+
+
+def _dated_leads(reader, response, scope, window):
+    for row in reader.rows(response.url):
+        if row.get('chrome') or row.get('date_origin') != 'component_publication_time' or not row.get('date'):
+            continue
+        if not window[0] <= date.fromisoformat(row['date']) <= window[1]:
+            continue
+        title = row['caption']
+        url = _owned_url(row['href'], response.url, scope)
+        if url and ARCHIVE.search(normalized(title)) and not EXCLUDE.search(normalized(title)):
+            yield {'url': url, 'listing_url': response.url, 'date': row['date'], 'title': title[:500],
+                   'kind': 'institution_archive_lead', 'date_origin': 'component_publication_time'}
+
+
+def _is_collection(reader):
+    for node in reader.nodes:
+        if node['tag'] not in ('h1', 'h2'):
+            continue
+        if any(parent['tag'] in ('nav', 'header', 'footer', 'aside') for parent in node['parents']):
+            continue
+        label = normalized(' '.join(node['text'])).partition(' | ')[0]
+        if COLLECTION.fullmatch(label):
+            return True
+    return False
+
+
+def scan_member(seed, window, fetch, profile):
+    """Follow scoped member links and preserve separate archive discovery and date gaps."""
+    fetch.deadline = min(fetch.deadline, time.monotonic() + MAX_SECONDS)
+    rule = profile['member_discovery']
+    result = {'editions': [], 'publications': [], 'gaps': [], 'member_source': profile['member_source'],
+              'archive_coverage': []}
+    try:
+        home, listed = _member_homepage(seed, fetch, rule)
+        authority = urlsplit(listed)._replace(netloc=urlsplit(home.url).netloc).geturl()
+        scope = _owner_scope(authority, rule)
+    except (ValueError, OSError) as error:
+        result['gaps'].append({'reason': str(error)[:240], 'url': seed, 'kind': 'member_homepage'})
+        return result
+    evidence = {'kind': 'member_archive_discovery', 'scope': scope, 'pages': [], 'archive_urls': []}
+    result['archive_coverage'].append(evidence)
+    pending, visited, leads = deque([(home.url, None, 0)]), set(), {}
+    while pending and len(visited) < MAX_PAGES:
+        url, parent, depth = pending.popleft()
+        if url in visited:
+            continue
+        visited.add(url)
+        try:
+            response = home if parent is None else fetch(url, parent=parent)
+            if not _in_scope(response.url, scope):
+                raise SourceFailure('member_archive_redirect_outside_scope')
+            reader = read_archive_html(response)
+            evidence['pages'].append({'url': response.url, 'sha256': digest(response.raw)})
+            if _is_collection(reader) and response.url not in evidence['archive_urls']:
+                evidence['archive_urls'].append(response.url)
+            for lead in _dated_leads(reader, response, scope, window):
+                leads[lead['url'], lead['date']] = lead
+            if depth < 2:
+                pending.extend((target, response.url, depth + 1)
+                               for target in _archive_edges(reader, response, scope)[:MAX_PAGES] if target not in visited)
+        except (ValueError, OSError) as error:
+            result['gaps'].append({'reason': str(error)[:240], 'url': url, 'kind': 'member_archive'})
+    reason = 'member_archive_window_unqualified' if evidence['archive_urls'] else 'member_archive_not_discovered'
+    result['gaps'].append({'reason': reason, 'url': home.url, 'kind': 'member_archive'})
+    result['publications'] = list(leads.values())
+    return result
