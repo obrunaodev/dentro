@@ -43,6 +43,21 @@ def storage():
                          endpoint=os.environ['S3_PUBLIC_ENDPOINT'], bucket=os.environ['S3_PUBLIC_BUCKET'])
 
 
+def replay_official_emater(connection, listing):
+    """Discover the retained official attachment in a new isolated source scope."""
+    policy = json.loads((REPO / 'rebuild/blind/handoff_sources.json').read_bytes())
+    acquisition = REPO / 'docs/verification/dentro-rebuild/evidence/c-blind-week/acquisition'
+    notice = next(row for row in retained_notices(acquisition, policy) if 'www.emater.mg.gov.br' in row['text'])
+    inputs = {'adapter': 'handoff-v1', 'revision': 1, 'pages': ['https://www.emater.mg.gov.br/'],
+              'handoff': {'notice': notice, 'policy': policy, 'window': list(WINDOW)}}
+    source = 'd1-official-emater-' + uuid4().hex
+    authority = {**AUTHORITY, 'authority_url': notice['url'], 'scope': 'EMATER', 'link_text': 'EMATER'}
+    register(connection, source, listing, authority, inputs)
+    result = run(connection, source, listing, inputs, route_generation=1,
+                 fetcher=retained_fetcher(REPO / 'rebuild/blind/fixtures/emater-handoff'))
+    return source, result
+
+
 class FailOriginInsert(psycopg.Connection):
     """Inject failure at the actual PostgreSQL I/O boundary after an origin insert."""
     def execute(self, query, *args, **kwargs):
@@ -287,17 +302,7 @@ class EvidenceRuntimeTests(unittest.TestCase):
             connection.close()
 
     def test_j_normal_official_emater_c_pipeline_has_one_acquired_pdf(self):
-        policy = json.loads((REPO / 'rebuild/blind/handoff_sources.json').read_bytes())
-        acquisition = REPO / 'docs/verification/dentro-rebuild/evidence/c-blind-week/acquisition'
-        notice = next(row for row in retained_notices(acquisition, policy) if 'www.emater.mg.gov.br' in row['text'])
-        root = 'https://www.emater.mg.gov.br/'
-        inputs = {'adapter': 'handoff-v1', 'revision': 1, 'pages': [root],
-                  'handoff': {'notice': notice, 'policy': policy, 'window': list(WINDOW)}}
-        source = 'd1-official-emater-' + uuid4().hex
-        authority = {**AUTHORITY, 'authority_url': notice['url'], 'scope': 'EMATER', 'link_text': 'EMATER'}
-        register(self.connection, source, self.listing, authority, inputs)
-        result = run(self.connection, source, self.listing, inputs, route_generation=1,
-                     fetcher=retained_fetcher(REPO / 'rebuild/blind/fixtures/emater-handoff'))
+        source, result = replay_official_emater(self.connection, self.listing)
         self.assertEqual((result['documents'], result['acquired_documents'], result['deferred_tasks']), (3, 1, 3))
         versions = eligible(self.connection, source, self.listing, 100)
         self.assertEqual(len(versions), 1)

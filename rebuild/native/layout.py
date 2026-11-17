@@ -145,8 +145,9 @@ def layout_page(raw_pdf, one_based_page, *, models_root, models_manifest, crop=N
 def _worker(path, models):
     # Set process-local offline/CPU controls before importing the model runtime;
     # the caller additionally owns the container's network and memory limits.
+    # Docling resolves Path.home() during import, even for an unmapped container UID.
     os.environ.update(HF_HUB_OFFLINE='1', TRANSFORMERS_OFFLINE='1', CUDA_VISIBLE_DEVICES='',
-                      HF_HOME='/tmp/dentro-layout-hf', OMP_NUM_THREADS='1')
+                      HOME=str(Path(path).parent), HF_HOME='/tmp/dentro-layout-hf', OMP_NUM_THREADS='1')
     from docling.datamodel.base_models import InputFormat
     from docling.datamodel.pipeline_options import PdfPipelineOptions, AcceleratorOptions
     from docling.document_converter import DocumentConverter, PdfFormatOption

@@ -17,7 +17,7 @@ from rebuild.blind.test_handoff import NOTICE,POLICY,ROOT,WINDOW,receipt
 from rebuild.evidence.cli import eligible
 from rebuild.evidence.source import load_version
 from rebuild.evidence.store import promote
-from rebuild.evidence.test_runtime import AUTHORITY
+from rebuild.evidence.test_runtime import AUTHORITY, replay_official_emater
 from rebuild.listings.routes import register
 from rebuild.listings.runner import connect,run
 from rebuild.migrations.migrate import apply,load_migrations
@@ -338,9 +338,11 @@ class ExtractionRuntimeTests(unittest.TestCase):
         self.assertEqual(self.connection.execute('SELECT state,failure->>\'next_step\' FROM public.dentro_iaia_native_page_work WHERE run_id=%s AND page=1',(self.run_id,)).fetchone(),('blocked','re_enroll'))
 
     def test_h_actual_retained_emater_d1_body_reaches_native_page(self):
-        source,listing = 'c-official-emater-54a51d2ef7e74f94b668b708d0a7f7fc','notice-to-files'
-        version = eligible(self.connection,source,listing,10)[0]
+        listing = 'notice-to-files'
+        source, _ = replay_official_emater(self.connection, listing)
+        (version,) = eligible(self.connection,source,listing,10)
         proof = load_version(self.connection,source,listing,*version)
+        self.assertEqual(promote(self.connection,self.storage,source,listing,*version)['new_origins'],1)
         enrolled = enroll(self.connection,self.storage,source,listing,*version,proof.attachments[0].content_digest)
         result = work_one(self.connection,self.storage,enrolled['run_id'],page=1)
         self.assertIn(result['status'],('checkpointed','idle'))

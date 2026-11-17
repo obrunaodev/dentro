@@ -18,19 +18,21 @@ from rebuild.institutions.source import digest, canonical
 from rebuild.listings.routes import register, revoke
 from rebuild.listings.runner import connect, run
 from rebuild.migrations.migrate import apply, load_migrations
+from rebuild.native.test_images import synthetic_mixed
+from rebuild.native.test_pixel_vision import PINS
 from rebuild.publishers.publisher import qualify, extract_page
 from .header_store import qualify_headers, review_boundary, revoke_boundary
 from .mixed import recover_region
-from .scan import recover
+from .mixed_read import read_region
 from .test_scan_runtime import native_run, REPO
 from .test_header_runtime import retained_run, split_pdf, synthetic_layout
-from .test_verification_binding import fixture_receipt
-from .test_vision_runtime import MetadataProvider, literal
-from .vision_dispatch import _publish
-from .vision_execution import reserve, defer, charge
+from .test_vision_dispatch import gateway
+from .test_vision_runtime import literal
+from .vision_dispatch import work
+from .vision_gateway import GuardedPixelVisionProvider
 from .vision_review import open_case, review_case, read_case, case_history
 from .vision_review_evidence import _correction_targets
-from .vision_store import _prepared_pixel, assess_gap, request_pixel
+from .vision_store import assess_gap, request_pixel
 
 
 CLAIMS = [{'claim_id': 'registration.deadline', 'label': ['PRAZO', 'DE', 'INSCRIÇÃO']}]
@@ -121,41 +123,45 @@ class ReviewRuntimeTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.connection.close()
 
-    def literal_intent(self):
-        raw = (REPO/'tests/fixtures/collectors/scanned_official_act.pdf').read_bytes()
-        raw += b'\n% synthetic D4-C literal ' + uuid4().hex.encode() + b'\n'
-        source, run_id, _ = native_run(self.connection, self.storage, raw)
-        ocr = recover(self.connection, self.storage, run_id, 1)['candidate_id']
-        provider = MetadataProvider()
-        gap = literal(ocr, 0, 2)
-        assessment = assess_gap(self.connection, run_id, 1, gap)
-        request = request_pixel(self.connection, assessment['assessment_id'], provider=provider)
-        current = _prepared_pixel(self.connection, request['intent_id'])
-        return raw, source, gap, current, provider
-
-    def test_wait_does_not_open_and_transcribed_candidate_can_be_rejected_through_alias(self):
-        raw, source, gap, (intent, assessment), provider = self.literal_intent()
+    def mixed_intent(self, raw, provider):
         own = self.connection
-        wait_token, token = uuid4(), uuid4()
-        with own.transaction():
-            reserve(own, intent['physical_key'], wait_token)
-            defer(own, intent, wait_token, 'waiting', {'reason': 'test_capacity_busy'}, 1)
-        with self.assertRaisesRegex(ValueError, 'charged dispatch attempt'):
-            open_case(own, intent['assessment_id'], CLAIMS, ACTOR, 'Busy alone', intent_id=intent['intent_id'], lease_token=str(wait_token))
-        with own.transaction():
+        _, run_id, _ = native_run(own, self.storage, raw)
+        region = recover_region(own, self.storage, run_id, 1, 'image', (80, 380, 470, 460), placement=0)
+        observation = read_region(own, run_id, 1, region['region_id'])
+        self.assertIn('2468', [word['text'] for word in observation['items']])
+        self.assertFalse(observation['literal_verified'])
+        gap = literal(region['candidate_id'], 0, 2, region['region_id'])
+        assessment = assess_gap(own, run_id, 1, gap)
+        self.assertEqual(assessment['state'], 'literal_unresolved')
+        return request_pixel(own, assessment['assessment_id'], provider=provider)
+
+    def test_mixed_bitmap_wait_and_transcribed_candidate_review_through_alias(self):
+        own = self.connection
+        raw = synthetic_mixed() + b'\n% synthetic D4-C literal ' + uuid4().hex.encode() + b'\n'
+        claims = [{'claim_id': 'recovery.reference', 'label': ['RECOVERY']}]
+        with gateway(admission='busy') as (url, server):
+            provider = GuardedPixelVisionProvider(url, PINS, admitted=True)
+            intent = self.mixed_intent(raw, provider)
+            waiting = work(own, self.storage, intent['intent_id'], provider=provider)
+            self.assertEqual((waiting['status'], waiting['lifetime_attempts']), ('waiting', 0))
+            wait_token = server.admissions[0]['binding']['lease_token']
+            with self.assertRaisesRegex(ValueError, 'charged dispatch attempt'):
+                open_case(own, intent['assessment_id'], claims, ACTOR, 'Busy alone',
+                          intent_id=intent['intent_id'], lease_token=wait_token)
             own.execute('''UPDATE public.dentro_iaia_vision_dispatch_record SET retry_at=clock_timestamp()
                 WHERE lease_token=%s''', (wait_token,))
-            self.assertEqual(reserve(own, intent['physical_key'], token)['status'], 'reserved')
-            counters = charge(own, intent, token, {'reason': 'explicit synthetic admission'})
-        pixel = intent['input']
-        reply = fixture_receipt(raw, 1, pixel['target'], pixel['context'], intent['profile'], 'TEST WRONG DIGIT')
-        published = _publish(own, intent, assessment, token, reply, counters)
-        _, alias_run, _ = native_run(own, self.storage, raw)
-        recover(own, self.storage, alias_run, 1)
-        alias_assessment = assess_gap(own, alias_run, 1, gap)['assessment_id']
-        alias = request_pixel(own, alias_assessment, provider=provider)
-        refs = {'intent_id': alias['intent_id'], 'lease_token': str(token)}
-        opened = open_case(own, alias_assessment, CLAIMS, ACTOR, 'Disputed claim', **refs)
+            server.admission, server.transcript = 'admitted', 'RECOVERY 2469'
+            published = work(own, self.storage, intent['intent_id'], provider=provider)
+            self.assertEqual((published['outcome'], published['lifetime_attempts']), ('transcribed', 1))
+            alias = self.mixed_intent(raw, provider)
+            self.assertNotEqual(alias['intent_id'], intent['intent_id'])
+            with connect() as restarted:
+                cached = work(restarted, self.storage, alias['intent_id'], provider=provider)
+            self.assertEqual((cached['status'], cached['candidate_id']), ('cached', published['candidate_id']))
+            self.assertEqual((len(server.admissions), len(server.chats)), (2, 1))
+        alias_assessment, token = alias['assessment_id'], published['dispatch_token']
+        refs = {'intent_id': alias['intent_id'], 'lease_token': token}
+        opened = open_case(own, alias_assessment, claims, ACTOR, 'Disputed recovery reference', **refs)
         receipt = opened['event']['attempt']
         self.assertEqual((receipt['candidate_id'], receipt['dispatch_intent_id'], receipt['intent_id']),
                          (published['candidate_id'], intent['intent_id'], alias['intent_id']))
@@ -164,8 +170,8 @@ class ReviewRuntimeTests(unittest.TestCase):
             review_case(own, opened['case_id'], 2, 'reject', alias_assessment, ACTOR, 'Stale operator', **refs)
         rejected = review_case(own, opened['case_id'], 1, 'reject', alias_assessment, ACTOR, 'Candidate disagrees with crop', **refs)
         self.assertEqual((rejected['revision'], rejected['event']['state'], rejected['event']['action']), (2, 'open', 'reject'))
-        replay = open_case(own, intent['assessment_id'], CLAIMS, ACTOR, 'Duplicate same physical case',
-                           intent_id=intent['intent_id'], lease_token=str(token))
+        replay = open_case(own, intent['assessment_id'], claims, ACTOR, 'Duplicate same physical case',
+                           intent_id=intent['intent_id'], lease_token=token)
         self.assertEqual((replay['case_id'], replay['new_case']), (opened['case_id'], False))
         history = case_history(own, opened['case_id'], limit=1)
         self.assertEqual((len(history['events']), history['next_cursor']), (1, 1))
@@ -174,6 +180,11 @@ class ReviewRuntimeTests(unittest.TestCase):
                                           '--case', opened['case_id']], timeout=20)
         self.assertEqual(json.loads(result)['event']['action'], 'reject')
         self.assertFalse(rejected['fact_approval'])
+        candidate = own.execute('''SELECT candidate->>'transcript' FROM public.dentro_iaia_pixel_verification_candidate
+            WHERE candidate_id=%s''', (published['candidate_id'],)).fetchone()
+        self.assertEqual(candidate, ('RECOVERY 2469',))
+        self.assertIsNone(own.execute('''SELECT 1 FROM public.dentro_iaia_pixel_span_decision
+            WHERE verification_candidate_id=%s''', (published['candidate_id'],)).fetchone())
 
     def test_later_distinct_reviewed_correction_and_revocation_leave_history(self):
         own = self.connection

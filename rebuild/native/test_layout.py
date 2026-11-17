@@ -3,8 +3,10 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from rebuild.native.adapter import NativeExtractionError
 from rebuild.native.layout import layout_page, _manifest, _structures, _candidate
@@ -58,10 +60,25 @@ class LayoutBoundaryTests(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get('DENTRO_LAYOUT_MODELS') and os.environ.get('DENTRO_LAYOUT_MANIFEST'), 'Explicit offline model mounts required')
 class ActualLayoutTests(unittest.TestCase):
-    def test_one_official_page_retains_original_provenance_and_unaccepted_table_structure(self):
+    def test_one_official_page_without_a_passwd_entry_retains_original_provenance(self):
         raw = FIXTURE.read_bytes()
-        result = layout_page(raw, 2, models_root=Path(os.environ['DENTRO_LAYOUT_MODELS']),
-                             models_manifest=json.loads(Path(os.environ['DENTRO_LAYOUT_MANIFEST']).read_bytes()))
+        original = subprocess.Popen
+        no_passwd_entry = ('import pwd\n'
+                           'def unmapped_user(uid): raise KeyError(uid)\n'
+                           'pwd.getpwuid = unmapped_user\n')
+        workers = []
+
+        def launch(command, *args, **kwargs):
+            if command[1:3] == ['-B', '-c'] and command[-3] == '--worker':
+                workers.append(command)
+                self.assertNotIn('HOME', kwargs['env'])
+                command = [*command[:3], no_passwd_entry + command[3], *command[4:]]
+            return original(command, *args, **kwargs)
+
+        with patch('rebuild.native.adapter.subprocess.Popen', side_effect=launch):
+            result = layout_page(raw, 2, models_root=Path(os.environ['DENTRO_LAYOUT_MODELS']),
+                                 models_manifest=json.loads(Path(os.environ['DENTRO_LAYOUT_MANIFEST']).read_bytes()))
+        self.assertEqual(len(workers), 1)
         self.assertEqual(result['document_sha256'], hashlib.sha256(raw).hexdigest())
         self.assertEqual(result['page'], 2)
         self.assertEqual(result['page_map'], {'1': 2})
