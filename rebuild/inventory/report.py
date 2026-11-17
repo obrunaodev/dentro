@@ -1,5 +1,6 @@
 """National source inventory and pilot qualification from one iaia snapshot."""
 from collections import Counter, defaultdict
+from rebuild.events.authorization_store import current_check as authorization_check
 from rebuild.inventory.config import REBUILD, denominator, policy_file, read_config, settings
 from rebuild.inventory.qualifications import event_check, exact_issue, municipal_issues
 from rebuild.inventory.sources import directories, geography_rows, geography_summary, seeds
@@ -24,6 +25,32 @@ def _source_evidence(conn, cohorts, scopes, seed_rows, member_rows):
         for name in cohort['event_policies']:
             events.append({'cohort': key, **event_check(conn, policy_file('events', name), prerequisites)})
     return issues, events
+
+
+def _authorization_examples(conn, cohorts):
+    rows = []
+    for cohort, config in cohorts.items():
+        for name in config['authorization_policies']:
+            policy = policy_file('events', name)
+            result = authorization_check(conn, policy)
+            rows.append({'cohort': cohort, 'route_key': policy['route_key'], **result})
+    return rows
+
+
+def _authorization_gate(examples):
+    # The criterion asks for one evidenced example, regardless of how many routes were tried.
+    qualified = set()
+    for row in examples:
+        if (row['state'] != 'qualified' or row.get('qualification_kind') != 'authorization_without_banca'
+                or row.get('active_admission') is not False):
+            continue
+        facts = row['authorization']
+        if (facts['banca_at_issuance'] == 'not_named_in_act'
+                and facts['external_banca_in_reviewed_sources'] == 'no_designation_evidenced'):
+            qualified.add(row['route_key'])
+    attempted = any(r.get('check_id') for r in examples)
+    return {'state': 'verified' if qualified else 'unresolved' if attempted else 'untested',
+            'required_route_example': denominator(1, int(bool(qualified))), 'verified_route_keys': sorted(qualified)}
 
 
 def _label_sources(scopes, seed_rows, member_rows, issues):
@@ -142,13 +169,12 @@ def _summary(conn, cohorts, manifest, scopes, seed_summary, seed_rows, member_ro
            for c in cohorts.values() if c['jurisdiction']):
         raise ValueError('A configured owner jurisdiction is unavailable')
     window = ('timezone', 'start_inclusive', 'end_exclusive')
-    return {'format_version': 1, 'database_snapshot_at': conn.execute('SELECT transaction_timestamp()').fetchone()[0].isoformat(), 'national_geography': geo, 'seed_cohort': seed_summary,
+    return {'format_version': 2, 'database_snapshot_at': conn.execute('SELECT transaction_timestamp()').fetchone()[0].isoformat(), 'national_geography': geo, 'seed_cohort': seed_summary,
             'source_inventory': _source_counts(seed_rows, member_rows),
             'configured_directory_checks': denominator(len(scopes), sum(s['state'] == 'observed' for s in scopes.values())),
             'institution_types': _type_counts(seed_rows, member_rows), 'pilots': pilots,
             'blind_week': {k: manifest['publication_window'][k] for k in window},
             'historical_search': {k: manifest['initial_search_policy'][k] for k in ('start_inclusive', 'end_exclusive')},
-            'authorization_without_banca': {'state': 'untested', 'required_route_example': denominator(1, 0)},
             'evaluation': 'No completed blind acquisition or download relevance audit. Misses, unrelated counts and bytes are unknown.',
             'period_qualification': 'Exact issues and historical event attachments do not establish a complete cohort window.',
             'inapplicability_bases': read_config(REBUILD / 'inventory/territorial_rules.json'),
@@ -165,11 +191,13 @@ def snapshot_records(conn, mode, page_size):
     issues, events = _source_evidence(conn, cohorts, scopes, seed_rows, members)
     _label_sources(scopes, seed_rows, members, issues)
     summary = _summary(conn, cohorts, manifest, scopes, seed_info, seed_rows, members, issues, events)
+    examples = _authorization_examples(conn, cohorts)
+    summary['authorization_without_banca'] = _authorization_gate(examples)
     yield {'record': 'summary', **summary}
     if mode == 'summary':
         return
     for kind, rows in [('directory', scopes.values()), ('seed', seed_rows), ('membership', members),
-                       ('publisher_act', issues), ('event_check', events)]:
+                       ('publisher_act', issues), ('event_check', events), ('authorization_check', examples)]:
         for row in rows:
             yield {'record': kind, **row}
     context = _territory_context(conn, scopes, seed_rows, members)

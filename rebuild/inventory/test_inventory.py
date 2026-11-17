@@ -6,7 +6,7 @@ from psycopg.types.json import Jsonb
 from rebuild.institutions.source import canonical, digest
 from rebuild.inventory.config import ROOT, denominator, policy_file
 from rebuild.inventory.qualifications import event_check, municipal_issues
-from rebuild.inventory.report import records, snapshot_records
+from rebuild.inventory.report import _authorization_gate, records, snapshot_records
 from rebuild.inventory.sources import directories, geography_rows, seeds
 from rebuild.institutions.sync import connect
 
@@ -124,7 +124,42 @@ class InventoryTests(unittest.TestCase):
             self.assertIsNone(row['unrelated_downloads'])
             self.assertIsNone(row['admitted_concursos'])
         self.assertEqual(self.sample[0]['blind_week']['start_inclusive'], '2026-11-09T00:00:00-03:00')
-        self.assertEqual(self.sample[0]['authorization_without_banca']['state'], 'untested')
+
+    def test_unnamed_banca_meets_one_route_requirement_without_catalog_admission(self):
+        self.assertEqual(self.sample[0]['format_version'], 2)
+        examples = self._items('authorization_check')
+        self.assertEqual(len(examples), 1)
+        example, = examples
+        self.assertEqual((example['cohort'], example['qualification_kind'], example['state']),
+                         (FED, 'authorization_without_banca', 'qualified'))
+        self.assertIs(example['active_admission'], False)
+        self.assertEqual(self.sample[0]['authorization_without_banca'],
+                         {'state': 'verified', 'required_route_example': denominator(1, 1),
+                          'verified_route_keys': [example['route_key']]})
+        fed = next(p for p in self.sample[0]['pilots'] if p['cohort'] == FED)
+        self.assertEqual(fed['configured_event_checks'], denominator(2, 2))
+        self.assertIsNone(fed['admitted_concursos'])
+
+    def test_authorization_missing_evidence_differs_from_never_checked(self):
+        example, = self._items('authorization_check')
+        with self.conn.transaction(force_rollback=True):
+            removed = self.conn.execute('''DELETE FROM public.dentro_iaia_event_route_source
+                WHERE check_id=%s AND source_key=(SELECT min(source_key) FROM public.dentro_iaia_event_route_source
+                WHERE check_id=%s)''', (example['check_id'], example['check_id']))
+            self.assertEqual(removed.rowcount, 1)
+            gate = self._summary()['authorization_without_banca']
+            self.assertEqual(gate, {'state': 'unresolved', 'required_route_example': denominator(1, 0),
+                                    'verified_route_keys': []})
+            self.conn.execute('UPDATE public.dentro_iaia_event_route_check SET route_key=%s WHERE route_key=%s',
+                              ('c4-inventory-hidden-example', example['route_key']))
+            self.assertEqual(self._summary()['authorization_without_banca']['state'], 'untested')
+
+    def test_bare_authorization_does_not_prove_later_organizer_status(self):
+        example, = self._items('authorization_check')
+        act_only = {**example, 'authorization': {**example['authorization'],
+                    'external_banca_in_reviewed_sources': 'unassessed_after_issuance'}}
+        self.assertEqual(_authorization_gate([act_only])['state'], 'unresolved')
+        self.assertEqual(_authorization_gate([act_only, example, example])['required_route_example'], denominator(1, 1))
 
     def test_historical_two_route_checks_one_script_attachment_no_browser(self):
         events = self._items('event_check')

@@ -1,0 +1,30 @@
+
+
+
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+
+
+
+<html>
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=ISO-8859-1">
+  <meta name="description" content="Sumário disponível no SGPUB">
+	 
+	   	<meta name="keywords" content="Página 11 do DOU - Seção 1 - Edição Extra F, número 123, de 03/07/2026 - Imprensa Nacional">
+	  	<title>Página 11 do DOU - Seção 1 - Edição Extra F, número 123, de 03/07/2026 - Imprensa Nacional</title>
+	  
+  <link rel="shortcut icon" href="../../img/favicon.ico" type="image/x-icon">
+<script type="text/javascript" src="../../js/INPDFViewer.js"></script>
+</head>
+	
+	
+					<frameset rows="58,*" framespacing="1" frameborder="no" border="1"   >
+                    
+						<frame name="controlador" src="../visualiza/navegaJornal.jsp?jornal=613&pagina=11&data=03/07/2026&totalArquivos=14" scrolling="no"  />
+                               
+						<frame name="visualizador" src="../../servlet/INPDFViewer?jornal=613&pagina=11&data=03/07/2026&captchafield=firstAccess"  />					
+					</frameset>
+					<noframes></noframes>
+			
+</html>

@@ -1,0 +1,2 @@
+# Even HTML receipts are original response bytes; checkout must preserve their digests.
+capture/*.bin binary

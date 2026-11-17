@@ -25,6 +25,7 @@
       "trf6_policy.json",
       "trf6_javascript_policy.json"
     ],
+    "authorization_policies": ["receita_authorization_policy.json"],
     "access_receipts": []
   },
   "state_institutions": {
@@ -43,6 +44,7 @@
     "exact_issue_policies": [],
     "municipal_policies": [],
     "event_policies": [],
+    "authorization_policies": [],
     "access_receipts": []
   },
   "municipal_institutions": {
@@ -61,6 +63,7 @@
       "municipal_policy.json"
     ],
     "event_policies": [],
+    "authorization_policies": [],
     "access_receipts": [
       "municipal_access_gap.json"
     ]

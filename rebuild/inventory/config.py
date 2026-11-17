@@ -38,7 +38,8 @@ def settings():
             valid = False
         if not valid:
             raise ValueError('Ownership and workplace selection must be distinct')
-        for k in ('directories', 'supplemental_directories', 'root_scopes', 'exact_issue_policies', 'municipal_policies', 'event_policies', 'access_receipts'):
+        for k in ('directories', 'supplemental_directories', 'root_scopes', 'exact_issue_policies', 'municipal_policies',
+                  'event_policies', 'authorization_policies', 'access_receipts'):
             names = cohort[k]
             if not isinstance(names, list) or len(names) > 32 or len(set(names)) != len(names):
                 raise ValueError('Expected distinct bounded configured inputs')

@@ -1,0 +1,42 @@
+{
+  "purpose": "Independent corroboration of the public sources checked; not an acquisition input or proof of no unpublished award.",
+  "procurement_identifier_source": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/servidores/concurso-publico-2026/termo-de-referencia-082_2026.pdf/view",
+  "procurement_identifier": "18220.000607/2026-16",
+  "contracting_unit": "170010",
+  "api_definition": "https://contratos.comprasnet.gov.br/api/docs",
+  "active_contracts_url": "https://contratos.comprasnet.gov.br/api/contrato/ug/170010",
+  "retrieved_at": "2026-11-17T00:14:22.528788+00:00",
+  "response_bytes": 999771,
+  "response_sha256": "fc7558a97ca6cd10f376e7408317b4155e00b16195db57e3c9dd5392c7a5e00e",
+  "active_contract_records_returned": 351,
+  "matching_procurement_identifier": 0,
+  "cross_check": "Also checked every objeto containing concurso (case-insensitive). The following five records refer to different processes.",
+  "other_matches": [
+    {
+      "numero": "00019/2022",
+      "processo": "18220.100985/2022-67",
+      "data_assinatura": "2022-09-09"
+    },
+    {
+      "numero": "00022/2022",
+      "processo": "10265.280123/2022-81",
+      "data_assinatura": "2022-10-14"
+    },
+    {
+      "numero": "00003/2024",
+      "processo": "10265.231043/2024-63",
+      "data_assinatura": "2024-09-16"
+    },
+    {
+      "numero": "2024NE000293",
+      "processo": "18220.002485/2024-22",
+      "data_assinatura": "2024-11-01"
+    },
+    {
+      "numero": "00003/2025",
+      "processo": "10265.279374/2025-65",
+      "data_assinatura": "2025-08-28"
+    }
+  ],
+  "limits": "Active records returned for the stated unit on the retrieval date. Does not cover other units, unposted contracts, adjudications or internal decisions; publication can lag. Raw register is mutable; the response digest identifies the reviewed representation."
+}

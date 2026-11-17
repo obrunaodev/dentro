@@ -5,13 +5,14 @@ from urllib.parse import urljoin
 from rebuild.institutions.source import PublicHTTPS, source_url, digest, MAX_RESPONSE
 
 
-def fetch(url, allowed, deadline, *, connection_factory=PublicHTTPS):
+def fetch(url, allowed, deadline, *, connection_factory=PublicHTTPS, max_bytes=MAX_RESPONSE):
     """Fetch an approved endpoint and revalidate every supported redirect hop."""
     if not isinstance(allowed, list) or not 1 <= len(allowed) <= 30:
         raise ValueError('Finite approved endpoint list required')
     for endpoint in allowed:
         source_url(endpoint)
-    if not isinstance(deadline, (float, int)) or not callable(connection_factory):
+    if (not isinstance(deadline, (float, int)) or not callable(connection_factory)
+            or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_RESPONSE):
         raise ValueError('Bounded transport required')
     requested, hops = url, []
     for _ in range(4):
@@ -42,16 +43,16 @@ def fetch(url, allowed, deadline, *, connection_factory=PublicHTTPS):
             if medium not in ('application/pdf', 'text/html', 'application/json', 'application/javascript', 'text/javascript'):
                 raise ValueError('Unsupported event source medium')
             chunks, size = [], 0
-            while size <= MAX_RESPONSE:
+            while size <= max_bytes:
                 if time.monotonic() >= deadline:
                     raise TimeoutError('Event capture deadline exceeded')
-                chunk = response.read1(min(65536, MAX_RESPONSE + 1 - size))
+                chunk = response.read1(min(65536, max_bytes + 1 - size))
                 if not chunk:
                     break
                 chunks.append(chunk)
                 size += len(chunk)
             raw = b''.join(chunks)
-            if not 0 < len(raw) <= MAX_RESPONSE or response.length not in (None, 0):
+            if not 0 < len(raw) <= max_bytes or response.length not in (None, 0):
                 raise ValueError('Event response byte limit exceeded')
             return {'requested_url': requested, 'url': url, 'hops': hops, 'content_type': medium,
                     'retrieved_at': datetime.now(timezone.utc).isoformat(), 'sha256': digest(raw), 'raw': raw}

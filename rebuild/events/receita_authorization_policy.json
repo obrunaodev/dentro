@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "route_key": "receita-federal-2026-authorization",
+  "qualification_kind": "authorization_without_banca",
+  "directory_root": "federal-executive",
+  "documents": {
+    "directory": {
+      "medium": "html"
+    },
+    "management": {
+      "parent": "directory",
+      "label": "Ministério da Gestão e da Inovação em Serviços Públicos",
+      "url_scope": "https://www.gov.br/gestao/pt-br",
+      "medium": "html"
+    },
+    "archive": {
+      "parent": "management",
+      "label": "Editoria – Defeso Eleitoral",
+      "url_scope": "https://www.gov.br/gestao/pt-br/assuntos/editoria-defeso-eleitoral",
+      "medium": "html"
+    },
+    "archive-next": {
+      "parent": "archive",
+      "label": "Próximo »",
+      "url_scope": "https://www.gov.br/gestao/pt-br/assuntos",
+      "medium": "html"
+    },
+    "release": {
+      "parent": "archive-next",
+      "label": "Publicadas portarias que autorizam concurso na Receita Federal e no Banco Central",
+      "url_scope": "https://www.gov.br/gestao/pt-br/assuntos",
+      "medium": "html"
+    },
+    "viewer": {
+      "parent": "release",
+      "label": "Portarias MGI nº 5.505 e nº 5.508 na íntegra",
+      "url_scope": "https://pesquisa.in.gov.br/imprensa/jsp/visualiza",
+      "medium": "frame"
+    },
+    "diary": {
+      "parent": "viewer",
+      "label": "visualizador",
+      "url_scope": "https://pesquisa.in.gov.br/imprensa/servlet",
+      "medium": "pdf"
+    },
+    "finance": {
+      "parent": "directory",
+      "label": "Ministério da Fazenda",
+      "url_scope": "https://www.gov.br/fazenda/pt-br",
+      "medium": "html"
+    },
+    "employer": {
+      "parent": "finance",
+      "label": "Secretaria Especial da Receita Federal do Brasil",
+      "url_scope": "https://www.gov.br/receitafederal/pt-br",
+      "medium": "html"
+    },
+    "personnel": {
+      "parent": "employer",
+      "label": "Servidores",
+      "url_scope": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao",
+      "medium": "html"
+    },
+    "event": {
+      "parent": "personnel",
+      "label": "Concurso Público 2026",
+      "url_scope": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/servidores",
+      "medium": "html"
+    },
+    "notices": {
+      "parent": "event",
+      "label": "Mais…",
+      "url_scope": "https://www.gov.br/receitafederal/pt-br/acesso-a-informacao/servidores",
+      "medium": "html"
+    },
+    "procurement": {
+      "parent": "event",
+      "label": "COMUNICADO",
+      "url_scope": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/setembro",
+      "medium": "html"
+    },
+    "governance": {
+      "parent": "event",
+      "label": "COMUNICADO",
+      "url_scope": "https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/novembro",
+      "medium": "html"
+    }
+  },
+  "authorization": {
+    "identifier": "PORTARIA/MGI Nº 5.505",
+    "act_date": "2026-07-03",
+    "publication_date": "2026-07-03",
+    "edition": "Nº 123-F",
+    "section": "Seção 1 - Edição Extra",
+    "page": 11,
+    "verification_code": "06132026070300011",
+    "issuer": "Ministério da Gestão e da Inovação em Serviços Públicos",
+    "issuer_unit": "Gabinete da Ministra",
+    "signatory": "Esther Dweck",
+    "beneficiary": "Secretaria Especial da Receita Federal do Brasil",
+    "process": "18220.000490/2025-81",
+    "next_heading": "PORTARIA MGI Nº 5.508, DE 3 DE JULHO DE 2026",
+    "operative_clause": "Art. 1º Fica autorizada a realização de concurso público para o provimento de cento e quarenta e seis cargos no quadro de pessoal da Secretaria Especial da Receita Federal do Brasil",
+    "responsibility_clause": "Art. 3º A responsabilidade pela realização do concurso público será do órgão ou da entidade de que trata o art. 1º",
+    "effective_clause": "Art. 6º Esta Portaria entra em vigor na data de sua publicação.",
+    "employer_act_citation": "Portaria MGI nº 5.505, de 3 de julho de 2026",
+    "roles": [
+      {
+        "name": "Analista Tributário da Receita Federal do Brasil",
+        "vacancies": 116,
+        "annex_numbers": ".NS .76 .29 .6 .3 .2 .116"
+      },
+      {
+        "name": "Auditor-Fiscal da Receita Federal do Brasil",
+        "vacancies": 30,
+        "annex_numbers": ".NS .18 .8 .2 .1 .1 .30"
+      }
+    ],
+    "reviewed_page_sha256": "e7c813c2da10a4ec3e22db95fd782d099bcf55059e894138bf7195782e16d7b5",
+    "reviewed_act_sha256": "9dc3957928bbf3fe870e60a2489e07ac94ca88d57d038466868358cb5a470f87",
+    "banca_review": "no_external_banca_named_in_complete_act_and_annex"
+  },
+  "html_reviews": {
+    "release": {
+      "region": "content-core",
+      "required": [
+        "Receita Federal (Portaria MGI nº 5.505/2026): Analista Tributário (116 vagas); Auditor Fiscal (30 vagas). Total: 146 vagas."
+      ]
+    },
+    "event": {
+      "region": "content",
+      "required": [
+        "Concurso Público para a Receita Federal 2026",
+        "116 cargos de Analista-Tributário da Receita Federal do Brasil e de 30 de Auditor-Fiscal da Receita Federal do Brasil"
+      ],
+      "reviewed_sha256": "3a435d2a534fa9941dcf09bac853cb79e9cbe7206315b5aae27e31e50e38b03f"
+    },
+    "notices": {
+      "region": "content-core",
+      "required": [
+        "Comissão e grupo de trabalho são criados",
+        "Receita Federal aperfeiçoa documento para contratação da organizadora do concurso público."
+      ],
+      "reviewed_sha256": "3a50117cf35c045d8db9070db30151482e7e81a39fa9e4c50bc4da098fffa329"
+    },
+    "procurement": {
+      "region": "content",
+      "required": [
+        "Termo de Referência relativo à contratação de instituição especializada",
+        "fase de pesquisa de mercado",
+        "proposta comercial"
+      ],
+      "reviewed_sha256": "d2b0cd4864daf6d6793e11f05cdebfdfbdc6d1caef4a799331e122a729a8af0b"
+    },
+    "governance": {
+      "region": "content",
+      "required": [
+        "duas instâncias administrativas",
+        "Comissão de Coordenação do Concurso Público",
+        "Grupo de Trabalho de Atualização dos Conteúdos Programáticos"
+      ],
+      "reviewed_sha256": "f7014a85ee13ed98109fc0a2da7b7c54deec4ba6a24794d80c50d7c0fe7b2dc6"
+    }
+  },
+  "publication_reader": "dou-single-page-mgi-authorization-v1",
+  "event_source": "event",
+  "publication_source": "diary",
+  "publication_link_source": "release",
+  "follow_up": {
+    "index": "notices",
+    "notices": [
+      {
+        "source": "procurement",
+        "statement": "a Receita Federal facultará às instituições que tenham apresentado proposta comercial dentro do prazo originalmente estabelecido, que já expirou, a possibilidade de promover ajustes pontuais"
+      },
+      {
+        "source": "governance",
+        "statement": "institui a Comissão de Coordenação do Concurso Público, responsável por promover a coordenação, a integração e o acompanhamento das atividades relacionadas ao planejamento, à organização, à execução e à avaliação do certame"
+      }
+    ],
+    "banca_review": "no_external_banca_designation_in_reviewed_sources"
+  }
+}

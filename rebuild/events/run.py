@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 from rebuild.institutions.run import RUNTIME
+from rebuild.institutions.source import decode
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -35,7 +36,10 @@ def main():
         '-e','DATABASE_PASSWORD_FILE=/run/secrets/app_password','--workdir','/workspace',
         '--entrypoint','python',RUNTIME,'-B']
     if args.action == 'verify':
-        command += ['-m','unittest','rebuild.events.test_events','rebuild.events.test_script_attachment','-v']
+        suites = (['rebuild.events.test_authorization']
+                  if decode(args.policy.read_bytes()).get('qualification_kind') == 'authorization_without_banca'
+                  else ['rebuild.events.test_events', 'rebuild.events.test_script_attachment'])
+        command += ['-m', 'unittest', '-v', *suites]
     else:
         command += ['-m','rebuild.events.runner','--policy',str(policy), '--evidence',str(evidence),args.action]
     return subprocess.run(command, timeout=180).returncode

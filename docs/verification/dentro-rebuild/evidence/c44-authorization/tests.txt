@@ -1,0 +1,18 @@
+test_distinct_total_outages_and_same_time_failure_take_precedence (rebuild.events.test_authorization.AuthorizationDatabaseTests.test_distinct_total_outages_and_same_time_failure_take_precedence) ... ok
+test_earlier_failure_cannot_lower_the_watermark (rebuild.events.test_authorization.AuthorizationDatabaseTests.test_earlier_failure_cannot_lower_the_watermark) ... ok
+test_idempotent_replay_and_atomic_origin_count (rebuild.events.test_authorization.AuthorizationDatabaseTests.test_idempotent_replay_and_atomic_origin_count) ... ok
+test_late_corrupt_body_rolls_back_the_new_check_and_all_edges (rebuild.events.test_authorization.AuthorizationDatabaseTests.test_late_corrupt_body_rolls_back_the_new_check_and_all_edges) ... ok
+test_policy_change_and_removed_origin_are_withheld (rebuild.events.test_authorization.AuthorizationDatabaseTests.test_policy_change_and_removed_origin_are_withheld) ... ok
+test_authorization_can_stand_alone_without_a_later_status (rebuild.events.test_authorization.AuthorizationTests.test_authorization_can_stand_alone_without_a_later_status) ... ok
+test_directory_to_exact_dou_and_employer_with_no_banca (rebuild.events.test_authorization.AuthorizationTests.test_directory_to_exact_dou_and_employer_with_no_banca) ... ok
+test_dynamic_link_move_inside_reviewed_source_scope (rebuild.events.test_authorization.AuthorizationTests.test_dynamic_link_move_inside_reviewed_source_scope) ... ok
+test_new_award_alongside_pending_text_invalidates_complete_review (rebuild.events.test_authorization.AuthorizationTests.test_new_award_alongside_pending_text_invalidates_complete_review) ... ok
+test_sibling_act_on_same_page_and_role_count_exchange (rebuild.events.test_authorization.AuthorizationTests.test_sibling_act_on_same_page_and_role_count_exchange) ... ok
+test_unchanged_notice_caption_cannot_substitute_another_document (rebuild.events.test_authorization.AuthorizationTests.test_unchanged_notice_caption_cannot_substitute_another_document) ... ok
+test_untrusted_destination_is_never_requested (rebuild.events.test_authorization.AuthorizationTests.test_untrusted_destination_is_never_requested) ... ok
+test_wrong_origin_missing_page_and_mix_of_capture_dates_withhold (rebuild.events.test_authorization.AuthorizationTests.test_wrong_origin_missing_page_and_mix_of_capture_dates_withhold) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 10.900s
+
+OK

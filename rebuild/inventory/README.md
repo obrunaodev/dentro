@@ -22,6 +22,7 @@ python3 -B -m rebuild.inventory.run verify --instance review20261116b --password
 | `membership` | One current C1.3 source membership, including its directory key, provider, native ID, source group, and all evidenced families. An exact identity match or documented profile link can connect it with a seed. |
 | `publisher_act` | One configured issuer/act observation. Authority and exact-page qualification have separate states. A verified page supplies its date, page, origin and digest. |
 | `event_check` | Latest stored check for one configured event route. Qualified checks expose exact origins, cross-origin edges, historical identity limits, and any bounded script attachment. |
+| `authorization_check` | Latest check for one configured authorization where an external banca has not been named in the reviewed sources. Its dates and evidence apply only to the stated concurso. |
 | `territory` | One IBGE ID, name, kind, parent and scoped institution counts. UF rows include statistical locality counts and ordinary municipalities with a current directory. Locality rows identify any structurally inapplicable municipal family. |
 | `end` | Records that all three geographic levels were emitted and checked against the source counts. |
 
@@ -30,6 +31,8 @@ A record's `verified` publication state requires proof for that issuer and its s
 `observed_provider_keys` counts distinct evidenced provider/native IDs. The expected nationwide number and the number still unidentified are null. `publisher_proof_for_observed_keys` has a finite denominator comprising only those known keys. A proved profile link can attach one issuer's evidence to two keys. `verified_publication_issuer_keys` counts each verified issuer once. Type totals overlap when a company is also an indirect employer. Territory summaries keep seeds with a different government owner in `other_ownership_jurisdiction_seeds`. Issuer geography carries no vacancy-location evidence.
 
 The configured denominator for a publisher act or event check comes from [pilot.json](pilot.json) and its referenced source policies. An empty configured set gives 0/0 for that set. The pilot's required full-week and four-year reader windows each remain separately visible. An eligible concurso total, missed-item count, unrelated download count and unrelated bytes require an acquisition run with a defensible comparison or audit. The report uses null when these measurements are unavailable.
+
+Format 2 adds `authorization_check` records. The frozen C4.3 export remains in format 1. `authorization_without_banca` in the summary answers a separate question: has at least one configured route proved this case? `verified` requires both the act and dated employer follow-up, with no external banca identified in the reviewed sources. A verified act by itself cannot establish what happened after issuance. `untested` means no configured example has a recorded check. `unresolved` means one was checked but none has the required proof. The detail identifies the route so an operator can see the evidence or the reason it was withheld. This count adds no eligible concurso, confirmed workplace or IT specialty to the catalog.
 
 ## Current evidence and limits
 
