@@ -10,7 +10,7 @@ import ipaddress
 import json
 from pathlib import Path
 import re
-from urllib.parse import parse_qs, unquote, urljoin, urlsplit
+from urllib.parse import parse_qs, unquote, urldefrag, urljoin, urlsplit
 
 PUBLISHERS = {'dou', 'mg-jornal', 'dom'}
 PRIMARY_SECTIONS = {'DO1', 'DO2', 'DO3'}
@@ -18,6 +18,11 @@ REDIRECTS = {301, 302, 303, 307, 308}
 HISTORICAL_WINDOW = ('2026-11-09', '2026-11-15')
 DOM = 'https://api-dom.pbh.gov.br/api/v1'
 MG = 'https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/'
+ALMG_INDEX = 'https://dadosabertos.almg.gov.br/api/v2/diario_legislativo/pesquisa'
+ALMG_PAGE_SIZE = 20
+CAMARA_INDEX = 'https://www.camara.leg.br/boletim-administrativo/calendario'
+TCE_ORIGIN = 'https://doc.tce.mg.gov.br'
+TJMG_INDEX = 'https://dje.tjmg.jus.br/diarioJudiciarioMesAno.do'
 
 
 def require(condition, message):
@@ -284,6 +289,261 @@ def attachment_evidence(adapter, attachments, receipts, bodies):
     return results
 
 
+class TCEIndex(HTMLParser):
+    """Bind exact PDF calls to a labeled calendar cell or a daily edition list."""
+
+    def __init__(self, raw):
+        super().__init__()
+        self.cells, self.daily, self.cell = [], [], None
+        self.previous = []
+        self.calendar = False
+        self.feed(raw.decode('utf-8'))
+        self.close()
+
+    def handle_starttag(self, tag, attributes):
+        attrs = dict(attributes)
+        classes = (attrs.get('class') or '').split()
+        if tag == 'table':
+            self.calendar = 'tabela_calendario' in classes
+        if tag == 'input' and 'btn_proximo' in classes:
+            self.previous.append(attrs.get('onclick'))
+        if tag == 'td' and self.calendar:
+            self.cell = {'text': [], 'calls': [], 'empty': False, 'single': 'diario_unico' in classes}
+        if tag == 'div' and self.cell is not None and 'data_vazia' in classes:
+            self.cell['empty'] = True
+        if tag != 'a':
+            return
+        values = [value for key, value in attributes if key == 'onclick']
+        call = values[0] if len(values) == 1 else None
+        if self.cell is not None:
+            self.cell['calls'].append(call)
+        if 'lista_diario' in classes:
+            self.daily.append(call)
+
+    def handle_endtag(self, tag):
+        if tag == 'td' and self.cell is not None:
+            self.cells.append(self.cell)
+            self.cell = None
+        if tag == 'table':
+            self.calendar = False
+
+    def handle_data(self, data):
+        if self.cell is not None:
+            self.cell['text'].append(data)
+
+
+def tce_documents(path, query, raw, day):
+    expected = {'mes': [str(day.month)], 'ano': [str(day.year)]}
+    index = TCEIndex(raw)
+    if path == '/Home/RetornaDiarios/':
+        require(query == {**expected, 'dia': [str(day.day)]} and len(index.daily) >= 2,
+                'TCE edition list does not establish the claimed day')
+        calls = index.daily
+    else:
+        previous = day.replace(day=1) - timedelta(days=1)
+        prior_call = f'BuscaCalendario({previous.month}, {previous.year});'
+        require(path == '/Home/BuscaCalendario/' and query == expected and index.previous == [prior_call],
+                'Unexpected TCE calendar route or month')
+        cells = [cell for cell in index.cells if ''.join(cell['text']).strip() == str(day.day)]
+        require(len(cells) == 1, 'TCE edition has no unique calendar day')
+        cell, = cells
+        calls = cell['calls']
+        require((cell['empty'] and not calls) or (cell['single'] and not cell['empty'] and len(calls) == 1),
+                'TCE calendar day does not establish an edition inventory')
+    documents = {}
+    for call in calls:
+        match = re.fullmatch(r"AbreDiario\('(/Home/ViewDiario/[^/?#']+\.[pP][dD][fF])'\);?", call or '')
+        require(match, 'TCE calendar has an invalid PDF link')
+        url = public_url(TCE_ORIGIN + match[1])
+        stamp = re.match(r'\d{4}_\d{2}_\d{2}', match[1].rsplit('/', 1)[-1])
+        require(stamp is None or stamp[0] == day.strftime('%Y_%m_%d'), 'TCE PDF date differs from its calendar day')
+        require(url not in documents, 'Duplicate TCE edition PDF')
+        documents[url] = digest(url.encode())
+    return documents
+
+
+def almg_page(listing, raw):
+    require(listing.partition('?')[0] == ALMG_INDEX, 'Unexpected ALMG archive index route')
+    page = decode(raw)['list']
+    require(isinstance(page, dict), 'Missing ALMG archive envelope')
+    rows = page.get('lista', [] if page.get('numeroOcorrencias') == 0 else None)
+    require(isinstance(rows, list), 'Missing ALMG archive rows')
+    return page, rows
+
+
+def almg_archive(coverage, window, editions, receipts, bodies):
+    listing_urls = coverage['listing_urls']
+    require(coverage['window'] == window and coverage['url'] == ALMG_INDEX
+            and coverage['status'] == 'complete' and 1 <= len(listing_urls) <= 20,
+            'ALMG archive coverage does not identify its retained window')
+    start, end = window
+    query = {'ini': [start.replace('-', '')], 'fim': [end.replace('-', '')],
+             'tipos': ['5533'], 'tp': [str(ALMG_PAGE_SIZE)]}
+    inventory, count = set(), 0
+    for number, url in enumerate(listing_urls, 1):
+        require(parse_qs(urlsplit(url).query, keep_blank_values=True) == {**query, 'p': [str(number)]},
+                'ALMG archive query differs from the requested window, document types or page')
+        page, rows = almg_page(url, bodies.read(receipts[url][1]))
+        total = page.get('numeroOcorrencias')
+        require(type(total) is int and 0 <= total <= ALMG_PAGE_SIZE * 20,
+                'Invalid ALMG archive document count')
+        pages = (total + ALMG_PAGE_SIZE - 1) // ALMG_PAGE_SIZE
+        expected = {'totalPaginas': pages, 'numeroPagina': number, 'tamanhoPagina': ALMG_PAGE_SIZE}
+        require(all(type(page.get(key)) is int and page[key] == value for key, value in expected.items())
+                and len(listing_urls) == max(1, pages)
+                and len(rows) == min(ALMG_PAGE_SIZE, total - (number - 1) * ALMG_PAGE_SIZE),
+                'ALMG archive pagination differs from retained inventory')
+        require(type(coverage['document_count']) is int and coverage['document_count'] == total,
+                'ALMG archive document count differs from retained inventory')
+        inventory.update((url, row['metadados']['data'], row['url'], row['id']) for row in rows)
+        count += len(rows)
+    reported = {(row['url'], row['date'], row['pdf_url'], row['id']) for row in editions}
+    require(count == len(inventory) == len(editions) and inventory == reported,
+            'ALMG archive documents differ from retained inventory')
+
+
+def camara_documents(listing, query, raw, day):
+    require(listing.partition('?')[0] == CAMARA_INDEX and query == {'diaSelecionado': [day]},
+            'Câmara index does not establish the claimed day')
+    value = decode(raw)
+    require(isinstance(value.get('resultado'), list), 'Câmara index does not contain edition rows')
+    documents, pages = {}, 0
+    for row in value['resultado']:
+        require(row['data'] == day and row['pagina'] == 1 and type(row['totalPaginas']) is int
+                and row['totalPaginas'] > 0, 'Câmara index contains an unexpected date or page')
+        url = public_url(urldefrag(urljoin(listing, row['url'])).url)
+        require(urlsplit(url).hostname == 'www.camara.leg.br' and url not in documents,
+                'Unexpected or duplicate Câmara PDF')
+        documents[url] = digest(url.encode())
+        pages += row['totalPaginas']
+    require(type(value['quantidadeTotal']) is int and value['quantidadeTotal'] == pages,
+            'Câmara published page count differs from index')
+    return documents
+
+
+def portal_documents(root, listing, raw, day):
+    route = urlsplit(listing)
+    query = parse_qs(route.query, keep_blank_values=True)
+    if root == 'mg-legislative':
+        _, rows = almg_page(listing, raw)
+        documents = {}
+        for row in rows:
+            if row['metadados']['data'] != day:
+                continue
+            url, identifier = public_url(row['url']), row['id']
+            require(urlsplit(url).hostname == 'mediaserver.almg.gov.br' and url not in documents
+                    and type(identifier) is int and identifier > 0, 'Unexpected or duplicate ALMG PDF identity')
+            documents[url] = identifier
+        return documents
+    if root == 'federal-legislative':
+        return camara_documents(listing, query, raw, day)
+    if root == 'oversight-directory' and route.hostname == urlsplit(TCE_ORIGIN).hostname:
+        return tce_documents(route.path, query, raw, date.fromisoformat(day))
+    raise ValueError('Portal edition has no independently supported official index')
+
+
+def portal_editions(result, receipts, bodies):
+    inventory, listings = {}, {}
+    start, end = result['window']
+    root = result['root']['id']
+    for edition in result['editions']:
+        listing, url = public_url(edition['url']), public_url(edition['pdf_url'])
+        day, identity = edition['date'], edition['id']
+        valid_identity = (type(identity) is int and identity > 0 or
+                          isinstance(identity, str) and re.fullmatch(r'[0-9a-f]{64}', identity))
+        require(valid_identity and identity not in inventory, 'Invalid or duplicate portal edition identity')
+        require(day == date.fromisoformat(day).isoformat() and start <= day <= end, 'Portal edition is outside its window')
+        require(listing in receipts and urlsplit(url).path.lower().endswith('.pdf') and not urlsplit(url).query,
+                'Portal edition has no retained PDF index')
+        if (listing, day) not in listings:
+            listings[listing, day] = portal_documents(root, listing, bodies.read(receipts[listing][1]), day)
+        require(listings[listing, day].get(url) == identity, 'Portal edition absent from its dated official index')
+        inventory[identity] = (url, day)
+    return inventory, listings
+
+
+def tjmg_calendar(coverage, raw, window):
+    listing, month = coverage['url'], coverage['month']
+    scope = {'administrativo': '2inst|adm', 'editais': 'tjmg|edital'}.get(coverage['caderno'])
+    first = date.fromisoformat(month + '-01')
+    query = parse_qs(urlsplit(listing).query, encoding='iso-8859-1')
+    require(listing.partition('?')[0] == TJMG_INDEX and scope is not None and query == {
+        'mes': [str(first.month)], 'ano': [str(first.year)], 'tipoDiario': [scope], 'lista': ['Pesquisar Diários'],
+    }, 'TJMG calendar route differs from claimed month or caderno')
+    links = PublisherHTML(raw.decode('iso-8859-1').encode()).links
+    days = []
+    for href in links:
+        if not href.startswith('javascript:retornaValores'):
+            continue
+        match = re.fullmatch(r"javascript:retornaValores\('(\d{2})/(\d{2})/(\d{4})'\)", href)
+        require(match, 'TJMG calendar has an invalid edition date link')
+        stamp = date.fromisoformat('-'.join(reversed(match.groups()))).isoformat()
+        require(stamp.startswith(month + '-') and stamp not in days, 'Unexpected or duplicate TJMG edition date')
+        days.append(stamp)
+    require(days and coverage['edition_dates'] == sorted(day for day in days if window[0] <= day <= window[1]),
+            'Reported TJMG calendar dates differ from the retained listing')
+
+
+def portal_archive_evidence(result, receipts, bodies, listings):
+    start, end = result['window']
+    root = result['root']['id']
+    daily = {}
+    almg_verified = False
+    for coverage in result.get('archive_coverage', []):
+        for page in coverage.get('pages', []):
+            require(page['url'] in receipts and receipts[page['url']][1] == hex_digest(page['sha256']),
+                    'Archive page digest does not match a retained receipt')
+        listing_urls = coverage.get('listing_urls', [])
+        require(all(url in receipts for url in listing_urls), 'Archive index has no retained receipt')
+        if coverage.get('kind') == 'official_gazette_edition_index':
+            require(root == 'mg-legislative' and not almg_verified, 'Unexpected or duplicate ALMG archive coverage')
+            almg_archive(coverage, result['window'], result['editions'], receipts, bodies)
+            almg_verified = True
+        if coverage.get('kind') == 'official_gazette_edition_calendar':
+            require(root == 'mg-judiciary' and listing_urls == [coverage['url']], 'TJMG calendar has no retained receipt')
+            tjmg_calendar(coverage, bodies.read(receipts[coverage['url']][1]), result['window'])
+        if 'sha256' not in coverage:
+            continue
+        day, listing, key = coverage['date'], coverage['url'], hex_digest(coverage['sha256'])
+        require(day == date.fromisoformat(day).isoformat() and start <= day <= end and day not in daily
+                and listing in receipts and receipts[listing][1] == key,
+                'Date index digest does not match a retained receipt')
+        if (listing, day) not in listings:
+            listings[listing, day] = portal_documents(root, listing, bodies.read(key), day)
+        editions = {edition['pdf_url']: edition['id'] for edition in result['editions']
+                    if edition['date'] == day and edition['url'] == listing}
+        require(editions == listings[listing, day] and coverage['edition_count'] == len(editions),
+                'Reported portal editions differ from retained daily inventory')
+        daily[day] = listing
+    if root == 'mg-legislative' and ('archive_coverage' in result or result['editions']):
+        require(almg_verified or result['gaps'], 'ALMG archive completion has no retained index')
+    if root in ('federal-legislative', 'oversight-directory') and ('archive_coverage' in result or result['editions']):
+        daily_archive_window(result, daily)
+
+
+def daily_archive_window(result, daily):
+    start, end = map(date.fromisoformat, result['window'])
+    expected = {(start + timedelta(days=offset)).isoformat() for offset in range((end - start).days + 1)}
+    gaps = [gap['date'] for gap in result['gaps'] if 'date' in gap]
+    missing = set(gaps)
+    require(len(gaps) == len(missing) and daily.keys().isdisjoint(missing) and (daily.keys() | missing) == expected,
+            'Portal archive does not account for every requested date')
+    require(all(daily.get(edition['date']) == edition['url'] for edition in result['editions']),
+            'Portal edition does not belong to its verified daily inventory')
+
+
+def portal_evidence(result, receipts, bodies, attachments):
+    directory = result.get('directory_coverage')
+    if directory is not None:
+        url, key = directory['url'], hex_digest(directory['sha256'])
+        require(url in receipts and receipts[url][1] == key and len(directory['members']) == result['registry_rows'],
+                'Directory coverage does not match its retained receipt or member count')
+    inventory, listings = portal_editions(result, receipts, bodies)
+    require(set(attachments) <= {url for url, _ in inventory.values()}, 'Portal attachment has no verified edition')
+    portal_archive_evidence(result, receipts, bodies, listings)
+    return inventory
+
+
 def stable_item(item, adapter, day, source):
     url, published = public_url(item['url']), item['date']
     require(published == day or adapter == 'portal', 'Publication is assigned to a different checkpoint date')
@@ -292,6 +552,9 @@ def stable_item(item, adapter, day, source):
         require(evidence and item['pdf_sha256'] == evidence['pdf_sha256'] and item['page_text_sha256'] == evidence['page_text_sha256']
                 and item.get('edition_id') in source['inventory'] and type(item.get('page')) is int and item['page'] > 0,
                 'Page lead does not reference its retained edition')
+        if adapter == 'portal':
+            require(source['inventory'][item['edition_id']] == (url, published) and item['page'] <= evidence['pages'],
+                    'Portal page lead does not match its edition PDF, date or page')
         return None
     listing = public_url(item['listing_url'])
     if adapter == 'portal':
@@ -330,12 +593,16 @@ def checkpoint(row, bodies):
     receipts, costs = request_evidence(root_url, result['requests'], bodies)
     inventory, acts, complete = publisher_evidence(adapter, day, receipts, bodies, result['gaps'])
     attachments = attachment_evidence(adapter, result.get('attachments', []), receipts, bodies)
+    if adapter == 'portal':
+        inventory = portal_evidence(result, receipts, bodies, attachments)
     source = {'inventory': inventory, 'acts': acts, 'attachments': attachments, 'receipts': receipts}
     stable = [found for item in result['publications'] if (found := stable_item(item, adapter, day, source))]
     require(len(stable) == len({key for key, _ in stable}), 'Duplicate stable act in checkpoint')
     validate_reported_counts(adapter, result, source, stable, complete)
     state = result['state']
-    meaningful = result.get('registry_rows') or result['editions'] or result['publications']
+    archive_coverage = result.get('archive_coverage', [])
+    archive_evidence = any(entry.get('pages') or entry.get('listing_urls') or entry.get('sha256') for entry in archive_coverage)
+    meaningful = result.get('registry_rows') or result['editions'] or result['publications'] or archive_evidence
     expected = ('partial' if meaningful else 'blocked') if result['gaps'] else ('checked' if meaningful else 'empty')
     require(state == expected and (state in ('partial', 'blocked') or receipts), 'Checkpoint state lacks evidence')
     return {'root': root['id'], 'root_url': root_url, 'day': day, 'adapter': adapter, 'state': state,
@@ -344,7 +611,8 @@ def checkpoint(row, bodies):
             'edition_count': len(result['editions']), 'stable_publications': len(stable),
             'page_leads': sum(item.get('kind') == 'page_lead' for item in result['publications']),
             'rooted_body_count': len(receipts),
-            'publisher_listing': 'complete' if complete else 'incomplete' if adapter in PUBLISHERS else None}, stable, source
+            'publisher_listing': 'complete' if complete else 'incomplete' if adapter in PUBLISHERS else None,
+            **{key: result[key] for key in ('archive_coverage', 'registry_rows') if key in result}}, stable, source
 
 
 def publisher_evidence(adapter, day, receipts, bodies, gaps):

@@ -4,7 +4,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from range_receipt import DOM, MG, DatedListing, archive_pdf, assess, canonical, digest, historical_handoff_match
+from range_receipt import (ALMG_INDEX, CAMARA_INDEX, DOM, MG, TCE_ORIGIN, TJMG_INDEX, DatedListing, archive_pdf,
+                           assess, canonical, digest, historical_handoff_match)
 
 
 DAY = '2026-10-04'
@@ -87,6 +88,142 @@ class ReceiptTest(unittest.TestCase):
                    'attempt': 1, 'result': result}
         self.file.write_bytes(canonical(payload) + b'\n')
         return assess(self.file, self.bodies, **options)
+
+    def portal(self, source, root, listing, contents):
+        return {'root': {'id': source}, 'root_url': root, 'adapter': 'portal', 'day': DAY,
+                'state': 'checked', 'window': [DAY, '2026-10-05'], 'gaps': [], 'editions': [], 'publications': [],
+                'requests': [self.response(root, None, b'official portal'), self.response(listing, root, contents)]}
+
+    def test_almg_edition_and_page_lead_require_exact_listed_identity(self):
+        listing = ALMG_INDEX + '?ini=20261004&fim=20261005&tipos=5533&tp=20&p=1'
+        pdf = 'https://mediaserver.almg.gov.br/acervo/42.pdf'
+        row = self.portal('mg-legislative', 'https://www.almg.gov.br/', listing,
+                          {'list': {'numeroOcorrencias': 1, 'totalPaginas': 1, 'numeroPagina': 1, 'tamanhoPagina': 20,
+                                    'lista': [{'id': 42, 'url': pdf, 'metadados': {'data': '2026-10-05'}}]}})
+        edition = {'url': listing, 'pdf_url': pdf, 'id': 42, 'date': '2026-10-05'}
+        row['editions'].append(edition)
+        row['archive_coverage'] = [{'kind': 'official_gazette_edition_index', 'status': 'complete',
+                                    'url': ALMG_INDEX, 'listing_urls': [listing], 'window': row['window'],
+                                    'document_count': 1}]
+        receipt = self.response(pdf, listing, b'%PDF-1.7\n%%EOF\n')
+        row['requests'].append(receipt)
+        attachment = {'url': pdf, 'pdf_sha256': receipt['sha256'], 'source_sha256': receipt['sha256'],
+                      'page_text_sha256': self.write(b'Edital de concurso'), 'pages': 1}
+        row['attachments'] = [attachment]
+        lead = {**attachment, 'edition_id': 42, 'kind': 'page_lead', 'date': edition['date'], 'page': 1}
+        row['publications'].append(lead)
+        report, = self.evaluate(row)['source_days']
+        self.assertEqual((report['edition_count'], report['page_leads']), (1, 1))
+        for changes in ({'pdf_url': pdf.replace('42', '43')}, {'id': 43}, {'date': DAY}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, 'absent from its dated official index'):
+                self.evaluate({**row, 'editions': [{**edition, **changes}]})
+        for changes in ({'date': DAY}, {'page': 2}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, 'date or page'):
+                self.evaluate({**row, 'publications': [{**lead, **changes}]})
+
+    def test_almg_rejects_wrong_query_or_incomplete_reported_pagination(self):
+        listing = ALMG_INDEX + '?ini=20261004&fim=20261005&tipos=5533&tp=20&p=1'
+        contents = {'numeroOcorrencias': 0, 'totalPaginas': 0, 'numeroPagina': 1, 'tamanhoPagina': 20}
+        root = 'https://www.almg.gov.br/'
+        for url, changes, error in (
+            (listing, {}, None),
+            (listing.replace('20261004', '20200101'), {}, 'query differs'),
+            (listing.replace('tipos=5533', 'tipos=1'), {}, 'query differs'),
+            (listing.replace('p=1', 'p=3'), {}, 'query differs'),
+            (listing, {'numeroOcorrencias': 21, 'totalPaginas': 2, 'lista': []}, 'pagination differs'),
+            (listing, {'numeroPagina': 2}, 'pagination differs'),
+        ):
+            with self.subTest(url=url, changes=changes):
+                row = self.portal('mg-legislative', root, url, {'list': {**contents, **changes}})
+                row['archive_coverage'] = [{'kind': 'official_gazette_edition_index', 'status': 'complete',
+                                            'url': ALMG_INDEX, 'listing_urls': [url], 'window': row['window'],
+                                            'document_count': 0}]
+                if error is None:
+                    self.assertEqual(self.evaluate(row)['states'], {'checked': 1})
+                else:
+                    with self.assertRaisesRegex(ValueError, error):
+                        self.evaluate(row)
+
+    def test_camara_daily_digest_and_complete_pdf_inventory(self):
+        listing = CAMARA_INDEX + '?diaSelecionado=' + DAY
+        pdf = 'https://www.camara.leg.br/boletimadm/2026/Ba20261004.pdf'
+        row = self.portal('federal-legislative', 'https://www.camara.leg.br/', listing,
+                          {'resultado': [{'url': pdf + '#page=1', 'data': DAY, 'pagina': 1, 'totalPaginas': 3}],
+                           'quantidadeTotal': 3})
+        edition = {'url': listing, 'pdf_url': pdf, 'id': digest(pdf.encode()), 'date': DAY}
+        row['editions'].append(edition)
+        coverage = {'date': DAY, 'url': listing, 'sha256': row['requests'][-1]['sha256'], 'edition_count': 1}
+        row['archive_coverage'] = [coverage]
+        with self.assertRaisesRegex(ValueError, 'does not account for every requested date'):
+            self.evaluate(row)
+        row.update(state='partial', gaps=[{'date': '2026-10-05', 'reason': 'calendar unavailable'}])
+        self.assertEqual(self.evaluate(row)['states'], {'partial': 1})
+        second = CAMARA_INDEX + '?diaSelecionado=2026-10-05'
+        row['requests'].append(self.response(second, row['root_url'], {'resultado': [], 'quantidadeTotal': 0}))
+        row['archive_coverage'].append({'date': '2026-10-05', 'url': second, 'edition_count': 0,
+                                        'sha256': row['requests'][-1]['sha256']})
+        with self.assertRaisesRegex(ValueError, 'does not account for every requested date'):
+            self.evaluate(row)
+        row.update(state='checked', gaps=[])
+        self.assertEqual(self.evaluate(row)['states'], {'checked': 1})
+        with self.assertRaisesRegex(ValueError, 'differ from retained daily inventory'):
+            self.evaluate({**row, 'editions': []})
+        with self.assertRaisesRegex(ValueError, 'digest does not match'):
+            self.evaluate({**row, 'archive_coverage': [{**coverage, 'sha256': 'e' * 64}]})
+
+    def test_tce_monthly_and_daily_pdf_links_are_date_bound(self):
+        basename = '/Home/ViewDiario/2026_10_04_Diario'
+
+        def document_call(suffix):
+            return f"onclick=\"AbreDiario('{basename}{suffix}.pdf');\""
+
+        month = ('<input class="btn_proximo" onclick="BuscaCalendario(9, 2026);">'
+                 f'<table class="tabela_calendario"><td class="diario_unico"><a {document_call("")}>4</a></td></table>')
+        daily = ''.join(f'<a class="lista_diario" {document_call(suffix)}>Edição</a>' for suffix in ('', '_A'))
+        for route, content, suffixes in (
+            ('/Home/BuscaCalendario/?mes=10&ano=2026', month, ('',)),
+            ('/Home/RetornaDiarios/?dia=4&mes=10&ano=2026', daily, ('', '_A')),
+        ):
+            with self.subTest(route=route):
+                listing = TCE_ORIGIN + route
+                row = self.portal('oversight-directory', 'https://www.tce.mg.gov.br/', listing, content.encode())
+                for suffix in suffixes:
+                    pdf = TCE_ORIGIN + basename + suffix + '.pdf'
+                    row['editions'].append({'url': listing, 'pdf_url': pdf, 'id': digest(pdf.encode()), 'date': DAY})
+                row.update(window=[DAY, DAY], archive_coverage=[{'date': DAY, 'url': listing,
+                           'sha256': row['requests'][-1]['sha256'], 'edition_count': len(suffixes)}])
+                self.assertEqual(self.evaluate(row)['states'], {'checked': 1})
+                row['requests'][-1] = self.response(listing, row['root_url'], content.replace('2026_10_04', '2026_10_05').encode())
+                with self.assertRaisesRegex(ValueError, 'PDF date differs'):
+                    self.evaluate(row)
+
+    def test_tjmg_retained_dates_are_meaningful_despite_pdf_gap(self):
+        listing = TJMG_INDEX + '?mes=10&ano=2026&tipoDiario=2inst%7Cadm&lista=Pesquisar+Di%E1rios'
+        html = b'<a href="javascript:retornaValores(\'04/10/2026\')">04/10/2026</a>'
+        row = self.portal('mg-judiciary', 'https://www.tjmg.jus.br/portal-tjmg/', listing, html)
+        coverage = {'kind': 'official_gazette_edition_calendar', 'status': 'complete', 'month': '2026-10',
+                    'caderno': 'administrativo', 'url': listing, 'listing_urls': [listing], 'edition_dates': [DAY]}
+        row.update(state='partial', gaps=[{'reason': 'tjmg_signed_pdf_captcha'}], archive_coverage=[coverage])
+        self.assertEqual(self.evaluate(row)['states'], {'partial': 1})
+        coverage['edition_dates'] = ['2026-10-05']
+        with self.assertRaisesRegex(ValueError, 'dates differ from the retained listing'):
+            self.evaluate(row)
+
+    def test_legacy_portal_receipt_with_only_a_listing_gap_remains_valid(self):
+        root = 'https://www.camara.leg.br/'
+        row = self.portal('federal-legislative', root, root + 'concursos', b'<p>Official archive</p>')
+        row.update(state='blocked', gaps=[{'reason': 'institution_range_coverage_unqualified', 'url': root}])
+        self.assertEqual(self.evaluate(row)['states'], {'blocked': 1})
+
+    def test_directory_digest_must_be_from_its_own_retained_listing(self):
+        root, listing = 'https://www.gov.br/', 'https://www.gov.br/example-directory'
+        row = self.portal('federal-executive', root, listing, b'<a href="/example">Example</a>')
+        coverage = {'url': listing, 'sha256': row['requests'][-1]['sha256'], 'members': [{'name': 'Example'}]}
+        row.update(registry_rows=1, directory_coverage=coverage)
+        self.assertEqual(self.evaluate(row)['source_days'][0]['registry_rows'], 1)
+        coverage['sha256'] = row['requests'][0]['sha256']
+        with self.assertRaisesRegex(ValueError, 'Directory coverage does not match'):
+            self.evaluate(row)
 
     def test_native_dom_identity_and_pending_day(self):
         summary = self.evaluate(self.dom())
