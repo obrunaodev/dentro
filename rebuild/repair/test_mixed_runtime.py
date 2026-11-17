@@ -145,7 +145,8 @@ class MixedRuntimeTests(unittest.TestCase):
                 self.assertEqual(busy['status'],'busy')
             finally:
                 release.set()
-            result=pending.result(timeout=30)
+            # The actual OCR subprocess can use its full 90-second crop budget.
+            result=pending.result(timeout=100)
         replay=recover_region(self.connection,self.storage,alias,1,'uncovered',crop,uncovered=converted)
         self.assertEqual((len(calls),replay['new_candidate']),(1,0))
         self.assertEqual(replay['candidate_id'],result['candidate_id'])

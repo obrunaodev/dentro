@@ -107,6 +107,14 @@ class VisionReadinessTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.connection.close()
 
+    def qualify_counterpart(self):
+        raw=(REPO/'tests/fixtures/collectors/dou_20260601_s3_p162.pdf').read_bytes()
+        source,run_id,native=direct_native_run(self.connection,self.storage,raw,extract_page(raw))
+        candidate=self.connection.execute('SELECT candidate FROM public.dentro_iaia_native_candidate WHERE candidate_id=%s',(native,)).fetchone()[0]
+        scan=self.connection.execute('SELECT candidate FROM public.dentro_iaia_ocr_candidate WHERE candidate_id=%s',(self.ocr,)).fetchone()[0]
+        qualified=qualify_copy(self.connection,self.run_id,1,self.ocr,run_id,1,reviewed(scan,candidate))
+        return source,qualified['qualification_id']
+
     def test_a_ordinary_scan_is_ready_without_human_or_docling_and_never_dispatches(self):
         self.assertEqual(self.assessed['state'],'literal_unresolved')
         self.assertEqual(self.assessed['deterministic_refs']['current_counterpart_qualification_ids'],[])
@@ -118,13 +126,9 @@ class VisionReadinessTests(unittest.TestCase):
         self.assertEqual(apply(self.connection,'iaia',load_migrations(REPO/'rebuild/migrations/iaia')),0)
 
     def test_b_preferred_native_covers_only_mapped_act_words_and_preserves_ocr_dispute(self):
-        raw=(REPO/'tests/fixtures/collectors/dou_20260601_s3_p162.pdf').read_bytes()
-        source,run_id,native=direct_native_run(self.connection,self.storage,raw,extract_page(raw))
-        candidate=self.connection.execute('SELECT candidate FROM public.dentro_iaia_native_candidate WHERE candidate_id=%s',(native,)).fetchone()[0]
-        scan=self.connection.execute('SELECT candidate FROM public.dentro_iaia_ocr_candidate WHERE candidate_id=%s',(self.ocr,)).fetchone()[0]
-        qualified=qualify_copy(self.connection,self.run_id,1,self.ocr,run_id,1,reviewed(scan,candidate))
-        first=apply_copy(self.connection,qualified['qualification_id'],max_regions=16)
-        apply_copy(self.connection,qualified['qualification_id'],after_word=first['next_word'],max_regions=16)
+        _,qualification_id=self.qualify_counterpart()
+        first=apply_copy(self.connection,qualification_id,max_regions=16)
+        apply_copy(self.connection,qualification_id,after_word=first['next_word'],max_regions=16)
         value=assess_gap(self.connection,self.run_id,1,literal(self.ocr,154,155))
         self.assertEqual(value['state'],'deterministic_supported')
         self.assertEqual(value['preferred_native']['proof_kind'],'official_native_counterpart')
@@ -136,8 +140,6 @@ class VisionReadinessTests(unittest.TestCase):
         outside=assess_gap(self.connection,self.run_id,1,self.gap)
         self.assertEqual(outside['state'],'literal_unresolved')
         self.assertEqual(outside['assessment_id'],self.assessed['assessment_id'])
-        type(self).native_assessment=value['assessment_id']
-        type(self).copy_source=source
 
     def test_c_aliases_share_physical_input_identity_and_reads_do_no_network_render_or_model(self):
         _,alias,_=native_run(self.connection,self.storage,self.raw)
@@ -182,7 +184,11 @@ class VisionReadinessTests(unittest.TestCase):
         gap={'kind':'ocr_region','ocr_candidate_id':result['candidate_id'],'mixed_region_id':None,'crop':list(crop)}
         small=assess_gap(self.connection,self.run_id,1,gap)
         self.assertEqual((small['state'],small['word_orders']),('literal_unresolved',[]))
-        self.assertEqual(request_pixel(self.connection,small['assessment_id'],provider=self.provider)['input']['target'],list(crop))
+        intent=request_pixel(self.connection,small['assessment_id'],provider=self.provider)
+        self.assertEqual(intent['input']['target'],list(crop))
+        equivalent=assess_gap(self.connection,self.run_id,1,{**gap,'crop':[float(point) for point in crop]})
+        alias=request_pixel(self.connection,equivalent['assessment_id'],provider=self.provider)
+        self.assertEqual(alias['physical_key'],intent['physical_key'])
         _,run_id,_=native_run(self.connection,self.storage,self.raw+b'\n% second-empty-full '+uuid4().hex.encode()+b'\n')
         full=recover(self.connection,self.storage,run_id,1,ocr=empty_ocr)
         observed=self.connection.execute('SELECT candidate->\'requested_crop\' FROM public.dentro_iaia_ocr_candidate WHERE candidate_id=%s',(full['candidate_id'],)).fetchone()[0]
@@ -305,9 +311,10 @@ class VisionReadinessTests(unittest.TestCase):
         intent=request_pixel(self.connection,value['assessment_id'],provider=self.provider)
         revoke(self.connection,source,'files',1,'Explicit D4 source withdrawal')
         with self.assertRaises(StaleWork):read_pixel(self.connection,intent['intent_id'])
+        counterpart_source,_=self.qualify_counterpart()
         native_now=assess_gap(self.connection,self.run_id,1,literal(self.ocr,154,155))
         self.assertEqual(read_assessment(self.connection,native_now['assessment_id'])['state'],'deterministic_supported')
-        revoke(self.connection,self.copy_source,'exact-page',1,'Explicit D4 counterpart withdrawal')
+        revoke(self.connection,counterpart_source,'exact-page',1,'Explicit D4 counterpart withdrawal')
         with self.assertRaises(StaleWork):read_assessment(self.connection,native_now['assessment_id'])
 
     def test_y_policy_withdrawal_withholds_old_inputs_but_keeps_physical_identity(self):

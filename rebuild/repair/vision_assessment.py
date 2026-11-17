@@ -74,7 +74,8 @@ def _literal(connection,current,gap,candidate,native_overlap):
     if gap['kind']=='ocr_region':
         if words or gap['crop']!=candidate['requested_crop']:
             raise ValueError('Empty OCR gap must cite its exact observed physical crop and zero words')
-        physical=gap['crop']
+        # Use the observed rectangle so equivalent JSON encodings share one render key.
+        physical=candidate['requested_crop']
         chosen=[]
     else:
         start,end=gap['start_word'],gap['end_word']

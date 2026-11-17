@@ -43,7 +43,7 @@ def _assessment(connection,identity):
 
 def _fresh(connection,value,expected,candidate):
     current=resolve(connection,value['run_id'],value['page'],value['gap'],expected,candidate)
-    if current!=value:
+    if canonical(current)!=canonical(value):
         raise StaleWork('Stored assessment has newer or withdrawn deterministic evidence')
 
 
