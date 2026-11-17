@@ -16,4 +16,15 @@ The 4,195,045-byte synthetic PDF reached a native page checkpoint. The test coun
 
 The retained EMATER controls still record one acquired 87,512-byte PDF and two transfers that crossed the former 3 MiB limit. The two capped responses did not retain full bytes, exact sizes, or digests. The DX tests did not fetch those two live files or deploy the feature. [Retained source receipt](../../../rebuild/blind/fixtures/emater-handoff/manifest.json)
 
+## Live read-only EMATER check
+
+The two exact retained attachment URLs each returned HTTP 200 `application/pdf`
+over verified HTTPS with no redirects. Attachment **93952** streamed 5,896,302
+bytes. Its SHA-256 is
+`842d2e6bf9a537fb5b33f4bb8056e125d77c576d98e63d45be2f61832001555c`.
+The pinned CPU image reported 280 pages and extracted 745 words from page 1 with
+zero native issues. Attachment **93954** advertised 19,308,464 bytes. The 8 MiB
+guard stopped before reading its body, so size remains an advertised value and
+no digest was generated. The live check created no S3, database, or catalog rows.
+
 Raising the PostgreSQL byte limit was the strongest alternative. It would keep writing a second durable copy of every promoted PDF and would couple attachment sizes to the historical authority store.
