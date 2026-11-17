@@ -1,0 +1,7 @@
+{
+  "vocabulary": "concurso|processo seletivo|provimento|nomeacao|convocacao|homologacao|retificacao|resultado",
+  "screening": "Every namespace/caderno; generic accent-normalized text matches, all ambiguous hits unlabelled",
+  "body_followups": "Initial BH50 and Federal194 metadata-derived follow-ups used broad contextual terms and a nonexhaustive issuer geography priority. These were acquisition scheduling only, not admission or candidate exclusion. Priority retry capped20. See actual request parents/statuses.",
+  "institutional_rule": "Direct concurso-linked descendants: at most3 per root in observed order; executive directory first3 distinct institution labels sorted accent-insensitively; linked institutional website then first3 concurso links sorted. National directory not exhausted.",
+  "alternative": "A publisher-only run was rejected because neutral institutional indexes expose additional independent routes; finite fan-out prevents pretending institutional completeness."
+}

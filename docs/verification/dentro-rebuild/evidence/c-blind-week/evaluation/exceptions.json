@@ -1,0 +1,79 @@
+[
+  {
+    "candidate_line": 1789,
+    "frozen_id": "unimontes-27-2026-ret3",
+    "original": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-13"
+    },
+    "evidence_sha256": "d084a7ab70beec1f1e00e71cbdf6b3b13b343d7d9ddeeae6e599450d731c8bf6",
+    "passage": "EDITAL Nº 27/2026 – 3ª RETIFICAÇÃO",
+    "evidence": {
+      "official_caderno_id": 331316,
+      "page_number": 63,
+      "page_file": "pages/mg-2026-11-13.pdf.json",
+      "passage_index_zero_based": 32,
+      "official_date": "2026-11-13"
+    },
+    "basis": "The original geographic key and saved act agree. The frozen scorer describes the wrong ordinal at this correct page. No submission is made using a false locator.",
+    "disputed_locator": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+      "evidence_locator": "Edital 27/2026 | 4ª Retificação | Diário Executivo2026-11-13 printed p63; same numbered retification/edital."
+    }
+  },
+  {
+    "candidate_line": 1855,
+    "frozen_id": "unimontes-25-2026-ret3",
+    "original": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-12"
+    },
+    "evidence_sha256": "6f9450d08efc49b3300c1c585207d9bd053e2212de481001cdc8f5666038f0ee",
+    "passage": "EDITAL Nº 25/2026 – 3ª RETIFICAÇÃO",
+    "evidence": {
+      "official_caderno_id": 331313,
+      "page_number": 75,
+      "page_file": "pages/mg-2026-11-12.pdf.json",
+      "passage_index_zero_based": 51,
+      "official_date": "2026-11-12"
+    },
+    "basis": "The original geographic key and saved act agree. The frozen scorer describes the wrong ordinal at this correct page. No submission is made using a false locator.",
+    "disputed_locator": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331313",
+      "evidence_locator": "Edital 25/2026 | 4ª Retificação | Diário Executivo2026-11-12 printed p75; same numbered retification/edital."
+    }
+  },
+  {
+    "candidate_line": 1789,
+    "frozen_id": "unimontes-17-2026-ret5",
+    "original": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-13"
+    },
+    "evidence_sha256": "d084a7ab70beec1f1e00e71cbdf6b3b13b343d7d9ddeeae6e599450d731c8bf6",
+    "passage": "EDITAL Nº 17/2026 – 5ª RETIFICAÇÃO",
+    "evidence": {
+      "official_caderno_id": 331316,
+      "page_number": 63,
+      "page_file": "pages/mg-2026-11-13.pdf.json",
+      "passage_index_zero_based": 26,
+      "official_date": "2026-11-13"
+    },
+    "basis": "The original geographic key and saved act agree. The frozen scorer describes the wrong ordinal at this correct page. No submission is made using a false locator.",
+    "disputed_locator": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+      "evidence_locator": "Edital 17/2026 | 4ª Retificação | Diário Executivo2026-11-13 printed p63; same numbered retification/edital."
+    }
+  },
+  {
+    "frozen_id": "inb-ret2",
+    "candidate_line": 1573,
+    "original": {
+      "evidence_url": "https://www.in.gov.br/web/dou/-/edital-de-9-de-novembro-de-2026-743676979"
+    },
+    "evidence_sha256": "b4920d311403e0fe6f261dadc5899c961850069d1db098a0b453f8a5af57758c",
+    "passage": "2ª RETIFICAÇÃO DO EDITAL Nº 1/2026 Indústrias Nucleares do Brasil S.A. - INB",
+    "edition": "212",
+    "section": "DO3",
+    "page": "104",
+    "date": "2026-11-11",
+    "basis": "Previously unlisted DOU original. INB, 2nd amendment of edital 01/2026, act date Nov 9, DOU publication Nov 11, and changed registration items all agree with the frozen geographic record. This confirms act presence in Section 3, issue 212 p104; the FGV PDF and its entire contents were not acquired. No canonical URL substitution or frozen score credit."
+  }
+]

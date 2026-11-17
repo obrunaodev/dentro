@@ -1,0 +1,24 @@
+{
+  "sample": "Two manually checked individual HTTP response bodies. Lower bound, not a random sample. No relation to catalog admissions.",
+  "confirmed_unrelated_individual_downloads_min": 2,
+  "confirmed_unrelated_response_body_bytes_min": 167821,
+  "items": [
+    {
+      "candidate_line": 472,
+      "request_line": 259,
+      "official_url": "https://www.in.gov.br/web/dou/-/edital-742560129",
+      "evidence_sha256": "9f3c315997930c04db2ac91552472efe18851399a91ebbf92582a957421a4cd4",
+      "body_bytes": 84139,
+      "reason": "Simplified temporary hiring for substitute teaching; not a concurso público for a permanent role."
+    },
+    {
+      "candidate_line": 1248,
+      "request_line": 481,
+      "official_url": "https://www.in.gov.br/web/dou/-/edital-de-retificacao-744266693",
+      "evidence_sha256": "19f904c74ce5d0c6c0960e7c07218b3f5fb9d81c1b9dbea3667237a09679b519",
+      "body_bytes": 83682,
+      "reason": "Undergraduate student admissions, not public employment."
+    }
+  ],
+  "all_unrelated_downloads": null
+}

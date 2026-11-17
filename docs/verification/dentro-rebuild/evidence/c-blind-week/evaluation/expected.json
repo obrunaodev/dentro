@@ -1,0 +1,645 @@
+[
+  {
+    "id": "ufu-123-ret4",
+    "lane": "federal",
+    "date": "2026-11-12",
+    "frozen_source": {
+      "file": "a1-federal-20261109-15.json",
+      "pointer": "/publication_evidence/0"
+    },
+    "matched_lines": [
+      1335
+    ],
+    "status": "found",
+    "exact_alias_requests": {},
+    "reviewed_status": "found"
+  },
+  {
+    "id": "inb-ret2",
+    "lane": "federal",
+    "date": "2026-11-11",
+    "frozen_source": {
+      "file": "a1-federal-20261109-15.json",
+      "pointer": "/publication_evidence/1"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "found_outside_oracle",
+    "review_line": 1573,
+    "reason": "Previously unlisted DOU original. INB, 2nd amendment of edital 01/2026, act date Nov 9, DOU publication Nov 11, and changed registration items all agree with the frozen geographic record. This confirms act presence in Section 3, issue 212 p104; the FGV PDF and its entire contents were not acquired. No canonical URL substitution or frozen score credit."
+  },
+  {
+    "id": "inb-extension-notice",
+    "lane": "federal",
+    "date": "2026-11-10",
+    "frozen_source": {
+      "file": "a1-federal-20261109-15.json",
+      "pointer": "/publication_evidence/2"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "missed"
+  },
+  {
+    "id": "inb-isencao-denied",
+    "lane": "federal",
+    "date": "2026-11-11",
+    "frozen_source": {
+      "file": "a1-federal-20261109-15.json",
+      "pointer": "/publication_evidence/3"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "missed"
+  },
+  {
+    "id": "inb-isencao-granted",
+    "lane": "federal",
+    "date": "2026-11-11",
+    "frozen_source": {
+      "file": "a1-federal-20261109-15.json",
+      "pointer": "/publication_evidence/4"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "missed"
+  },
+  {
+    "id": "inb-isencao-appeal-response",
+    "lane": "federal",
+    "date": "2026-11-11",
+    "frozen_source": {
+      "file": "a1-federal-20261109-15.json",
+      "pointer": "/publication_evidence/5"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "missed"
+  },
+  {
+    "id": "ufmg-1631-1700",
+    "lane": "federal",
+    "date": "2026-11-10",
+    "frozen_source": {
+      "file": "a1-federal-20261109-15.json",
+      "pointer": "/publication_evidence/6"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "missed"
+  },
+  {
+    "id": "ufmg-1631-1705",
+    "lane": "federal",
+    "date": "2026-11-11",
+    "frozen_source": {
+      "file": "a1-federal-20261109-15.json",
+      "pointer": "/publication_evidence/7"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "missed"
+  },
+  {
+    "id": "cpnu2-enap-300",
+    "lane": "federal",
+    "date": "2026-11-09",
+    "frozen_source": {
+      "file": "a1-federal-20261109-15.json",
+      "pointer": "/publication_evidence/8"
+    },
+    "matched_lines": [
+      498
+    ],
+    "status": "found",
+    "exact_alias_requests": {},
+    "reviewed_status": "found"
+  },
+  {
+    "id": "cpnu2-enap-301",
+    "lane": "federal",
+    "date": "2026-11-09",
+    "frozen_source": {
+      "file": "a1-federal-20261109-15.json",
+      "pointer": "/publication_evidence/9"
+    },
+    "matched_lines": [
+      357
+    ],
+    "status": "found",
+    "exact_alias_requests": {},
+    "reviewed_status": "found"
+  },
+  {
+    "id": "emater-01-2026-reserva-preliminar",
+    "lane": "mg-state",
+    "date": "2026-11-10",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/expected_publications/0"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "missed"
+  },
+  {
+    "id": "emater-01-2026-condicao-especial-preliminar",
+    "lane": "mg-state",
+    "date": "2026-11-10",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/expected_publications/1"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "missed"
+  },
+  {
+    "id": "emater-01-2026-inscricoes-preliminar",
+    "lane": "mg-state",
+    "date": "2026-11-10",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/expected_publications/2"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "missed"
+  },
+  {
+    "id": "unimontes-16-2026-ret4",
+    "lane": "mg-state",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/expected_publications/3"
+    },
+    "matched_lines": [
+      1789
+    ],
+    "status": "found",
+    "exact_alias_requests": {},
+    "reviewed_status": "found"
+  },
+  {
+    "id": "sejusp-01-2025-ret9",
+    "lane": "mg-state",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/expected_publications/4"
+    },
+    "matched_lines": [
+      1784
+    ],
+    "status": "found",
+    "exact_alias_requests": {},
+    "reviewed_status": "found"
+  },
+  {
+    "id": "unimontes-27-2026-ret3",
+    "lane": "mg-state",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/additional_observed_publications/0"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "found_outside_oracle",
+    "review_line": 1789,
+    "reason": "The original geographic key and saved act agree. The frozen scorer describes the wrong ordinal at this correct page. No submission is made using a false locator."
+  },
+  {
+    "id": "unimontes-25-2026-ret3",
+    "lane": "mg-state",
+    "date": "2026-11-12",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/additional_observed_publications/1"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "found_outside_oracle",
+    "review_line": 1855,
+    "reason": "The original geographic key and saved act agree. The frozen scorer describes the wrong ordinal at this correct page. No submission is made using a false locator."
+  },
+  {
+    "id": "unimontes-23-2026-ret4",
+    "lane": "mg-state",
+    "date": "2026-11-12",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/additional_observed_publications/2"
+    },
+    "matched_lines": [
+      1855
+    ],
+    "status": "found",
+    "exact_alias_requests": {},
+    "reviewed_status": "found"
+  },
+  {
+    "id": "unimontes-17-2026-ret5",
+    "lane": "mg-state",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/additional_observed_publications/3"
+    },
+    "matched_lines": [],
+    "status": "missed",
+    "exact_alias_requests": {},
+    "reviewed_status": "found_outside_oracle",
+    "review_line": 1789,
+    "reason": "The original geographic key and saved act agree. The frozen scorer describes the wrong ordinal at this correct page. No submission is made using a false locator."
+  },
+  {
+    "id": "unimontes-13-2026-ret4",
+    "lane": "mg-state",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/additional_observed_publications/5"
+    },
+    "matched_lines": [
+      1789
+    ],
+    "status": "found",
+    "exact_alias_requests": {},
+    "reviewed_status": "found"
+  },
+  {
+    "id": "unimontes-12-2026-ret4",
+    "lane": "mg-state",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/additional_observed_publications/6"
+    },
+    "matched_lines": [
+      1789
+    ],
+    "status": "found",
+    "exact_alias_requests": {},
+    "reviewed_status": "found"
+  },
+  {
+    "id": "unimontes-09-2026-ret4",
+    "lane": "mg-state",
+    "date": "2026-11-12",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/additional_observed_publications/7"
+    },
+    "matched_lines": [
+      1855
+    ],
+    "status": "found",
+    "exact_alias_requests": {},
+    "reviewed_status": "found"
+  },
+  {
+    "id": "unimontes-08-2026-ret4",
+    "lane": "mg-state",
+    "date": "2026-11-12",
+    "frozen_source": {
+      "file": "a1-mg-state-20261109-15.json",
+      "pointer": "/additional_observed_publications/8"
+    },
+    "matched_lines": [
+      1855
+    ],
+    "status": "found",
+    "exact_alias_requests": {},
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494237",
+    "lane": "bh-municipal",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/0"
+    },
+    "matched_lines": [
+      14
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494237/publicado": [
+        {
+          "request_line": 114,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494246",
+    "lane": "bh-municipal",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/1"
+    },
+    "matched_lines": [
+      22
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494246/publicado": [
+        {
+          "request_line": 115,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494249",
+    "lane": "bh-municipal",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/2"
+    },
+    "matched_lines": [
+      24
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494249/publicado": [
+        {
+          "request_line": 116,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494250",
+    "lane": "bh-municipal",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/3"
+    },
+    "matched_lines": [
+      23
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494250/publicado": [
+        {
+          "request_line": 118,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494248",
+    "lane": "bh-municipal",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/4"
+    },
+    "matched_lines": [
+      25
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494248/publicado": [
+        {
+          "request_line": 119,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494247",
+    "lane": "bh-municipal",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/5"
+    },
+    "matched_lines": [
+      26
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494247/publicado": [
+        {
+          "request_line": 120,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494251",
+    "lane": "bh-municipal",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/6"
+    },
+    "matched_lines": [
+      27
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494251/publicado": [
+        {
+          "request_line": 121,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494252",
+    "lane": "bh-municipal",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/7"
+    },
+    "matched_lines": [
+      29
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494252/publicado": [
+        {
+          "request_line": 123,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494253",
+    "lane": "bh-municipal",
+    "date": "2026-11-13",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/8"
+    },
+    "matched_lines": [
+      28
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494253/publicado": [
+        {
+          "request_line": 122,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494337",
+    "lane": "bh-municipal",
+    "date": "2026-11-14",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/9"
+    },
+    "matched_lines": [
+      100
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494337/publicado": [
+        {
+          "request_line": 177,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494336",
+    "lane": "bh-municipal",
+    "date": "2026-11-14",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/10"
+    },
+    "matched_lines": [
+      101
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494336/publicado": [
+        {
+          "request_line": 178,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494335",
+    "lane": "bh-municipal",
+    "date": "2026-11-14",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/11"
+    },
+    "matched_lines": [
+      102
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494335/publicado": [
+        {
+          "request_line": 179,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494334",
+    "lane": "bh-municipal",
+    "date": "2026-11-14",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/12"
+    },
+    "matched_lines": [
+      103
+    ],
+    "status": "found",
+    "exact_alias_requests": {
+      "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494334/publicado": [
+        {
+          "request_line": 180,
+          "status": 200
+        }
+      ]
+    },
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-494074",
+    "lane": "bh-municipal",
+    "date": "2026-11-11",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/13"
+    },
+    "matched_lines": [
+      117
+    ],
+    "status": "found",
+    "exact_alias_requests": {},
+    "reviewed_status": "found"
+  },
+  {
+    "id": "dom-493887",
+    "lane": "bh-municipal",
+    "date": "2026-11-10",
+    "frozen_source": {
+      "file": "a1-bh-municipal-20261109-15.json",
+      "pointer": "/expected_publications/14"
+    },
+    "matched_lines": [
+      175
+    ],
+    "status": "found",
+    "exact_alias_requests": {},
+    "reviewed_status": "found"
+  }
+]

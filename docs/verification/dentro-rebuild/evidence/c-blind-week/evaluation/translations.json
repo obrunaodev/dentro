@@ -1,0 +1,321 @@
+[
+  {
+    "candidate_line": 1789,
+    "frozen_id": "unimontes-16-2026-ret4",
+    "original": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-13"
+    },
+    "evidence_sha256": "d084a7ab70beec1f1e00e71cbdf6b3b13b343d7d9ddeeae6e599450d731c8bf6",
+    "passage": "EDITAL Nº 16/2026 – 4ª RETIFICAÇÃO",
+    "evidence": {
+      "official_caderno_id": 331316,
+      "page_number": 63,
+      "page_file": "pages/mg-2026-11-13.pdf.json",
+      "passage_index_zero_based": 20,
+      "official_date": "2026-11-13"
+    },
+    "submitted": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+      "evidence_locator": "Edital 16/2026 | 4ª Retificação | Diário Executivo2026-11-13 printed p63; same numbered retification/edital."
+    },
+    "basis": "The date reader identifies the same caderno as the by-ID alias. Printed page, issuer, edital number and amendment ordinal agree."
+  },
+  {
+    "candidate_line": 1784,
+    "frozen_id": "sejusp-01-2025-ret9",
+    "original": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-13"
+    },
+    "evidence_sha256": "d084a7ab70beec1f1e00e71cbdf6b3b13b343d7d9ddeeae6e599450d731c8bf6",
+    "passage": "NONA RETIFICAÇÃO DO EDITAL SEJUSP Nº 01/2025",
+    "evidence": {
+      "official_caderno_id": 331316,
+      "page_number": 54,
+      "page_file": "pages/mg-2026-11-13.pdf.json",
+      "passage_index_zero_based": 0,
+      "official_date": "2026-11-13"
+    },
+    "submitted": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+      "evidence_locator": "2026-11-13 | p54 | SEJUSP 01/2025 | Nona Retificação"
+    },
+    "basis": "The date reader identifies the same caderno as the by-ID alias. Printed page, issuer, edital number and amendment ordinal agree."
+  },
+  {
+    "candidate_line": 1855,
+    "frozen_id": "unimontes-23-2026-ret4",
+    "original": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-12"
+    },
+    "evidence_sha256": "6f9450d08efc49b3300c1c585207d9bd053e2212de481001cdc8f5666038f0ee",
+    "passage": "EDITAL Nº 23/2026 – 4ª RETIFICAÇÃO",
+    "evidence": {
+      "official_caderno_id": 331313,
+      "page_number": 75,
+      "page_file": "pages/mg-2026-11-12.pdf.json",
+      "passage_index_zero_based": 38,
+      "official_date": "2026-11-12"
+    },
+    "submitted": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331313",
+      "evidence_locator": "Edital 23/2026 | 4ª Retificação | Diário Executivo2026-11-12 printed p75; same numbered retification/edital."
+    },
+    "basis": "The date reader identifies the same caderno as the by-ID alias. Printed page, issuer, edital number and amendment ordinal agree."
+  },
+  {
+    "candidate_line": 1789,
+    "frozen_id": "unimontes-13-2026-ret4",
+    "original": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-13"
+    },
+    "evidence_sha256": "d084a7ab70beec1f1e00e71cbdf6b3b13b343d7d9ddeeae6e599450d731c8bf6",
+    "passage": "EDITAL Nº 13/2026 – 4ª RETIFICAÇÃO",
+    "evidence": {
+      "official_caderno_id": 331316,
+      "page_number": 63,
+      "page_file": "pages/mg-2026-11-13.pdf.json",
+      "passage_index_zero_based": 14,
+      "official_date": "2026-11-13"
+    },
+    "submitted": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+      "evidence_locator": "Edital 13/2026 | 4ª Retificação | Diário Executivo2026-11-13 printed p63; same numbered retification/edital."
+    },
+    "basis": "The date reader identifies the same caderno as the by-ID alias. Printed page, issuer, edital number and amendment ordinal agree."
+  },
+  {
+    "candidate_line": 1789,
+    "frozen_id": "unimontes-12-2026-ret4",
+    "original": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-13"
+    },
+    "evidence_sha256": "d084a7ab70beec1f1e00e71cbdf6b3b13b343d7d9ddeeae6e599450d731c8bf6",
+    "passage": "EDITAL Nº 12/2026 – 4ª RETIFICAÇÃO",
+    "evidence": {
+      "official_caderno_id": 331316,
+      "page_number": 63,
+      "page_file": "pages/mg-2026-11-13.pdf.json",
+      "passage_index_zero_based": 8,
+      "official_date": "2026-11-13"
+    },
+    "submitted": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331316",
+      "evidence_locator": "Edital 12/2026 | 4ª Retificação | Diário Executivo2026-11-13 printed p63; same numbered retification/edital."
+    },
+    "basis": "The date reader identifies the same caderno as the by-ID alias. Printed page, issuer, edital number and amendment ordinal agree."
+  },
+  {
+    "candidate_line": 1855,
+    "frozen_id": "unimontes-09-2026-ret4",
+    "original": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-12"
+    },
+    "evidence_sha256": "6f9450d08efc49b3300c1c585207d9bd053e2212de481001cdc8f5666038f0ee",
+    "passage": "EDITAL Nº 09/2026 – 4ª RETIFICAÇÃO",
+    "evidence": {
+      "official_caderno_id": 331313,
+      "page_number": 75,
+      "page_file": "pages/mg-2026-11-12.pdf.json",
+      "passage_index_zero_based": 28,
+      "official_date": "2026-11-12"
+    },
+    "submitted": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331313",
+      "evidence_locator": "Edital 09/2026 | 4ª Retificação | Diário Executivo2026-11-12 printed p75; same numbered retification/edital."
+    },
+    "basis": "The date reader identifies the same caderno as the by-ID alias. Printed page, issuer, edital number and amendment ordinal agree."
+  },
+  {
+    "candidate_line": 1855,
+    "frozen_id": "unimontes-08-2026-ret4",
+    "original": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-12"
+    },
+    "evidence_sha256": "6f9450d08efc49b3300c1c585207d9bd053e2212de481001cdc8f5666038f0ee",
+    "passage": "EDITAL Nº 08/2026 – 4ª RETIFICAÇÃO",
+    "evidence": {
+      "official_caderno_id": 331313,
+      "page_number": 75,
+      "page_file": "pages/mg-2026-11-12.pdf.json",
+      "passage_index_zero_based": 12,
+      "official_date": "2026-11-12"
+    },
+    "submitted": {
+      "evidence_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331313",
+      "evidence_locator": "Edital 08/2026 | 4ª Retificação | Diário Executivo2026-11-12 printed p75; same numbered retification/edital."
+    },
+    "basis": "The date reader identifies the same caderno as the by-ID alias. Printed page, issuer, edital number and amendment ordinal agree."
+  },
+  {
+    "frozen_id": "cpnu2-enap-300",
+    "status": "proven_mapping",
+    "candidate_line": 498,
+    "original": {
+      "evidence_url": "https://www.in.gov.br/web/dou/-/edital-enap-n-300-de-6-de-novembro-de-2026-742640682"
+    },
+    "evidence_sha256": "0bce83b490c4332d9e47d9cf3caf4036cbe76547de6ad4cacab3ce0e53987ccb",
+    "submitted": {
+      "evidence_url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-enap-no-300-de-6-de-novembro-de-2026-edital-enap-no-300-de-6-de-novembro-de-2026-dou-imprensa-nacional.pdf",
+      "evidence_locator": "PDF p1 items1.1–1.2; p4 item2.1 INSS table codesB5-08-C/D"
+    },
+    "objective_comparison": "Exact DOU act URL is explicitly preserved in federal key provenance[0].official_targets; date09Nov2026, act ENAP300/06Nov2026, DOU210 section3 and printed page104 agree with the frozen FGV document described as a print of this exact DOU act. This is source-origin translation of an identified act, not substitution by a similar title.",
+    "source_location": {
+      "candidate_file": "candidates.jsonl",
+      "raw_line": 498,
+      "edition": "210",
+      "page": "104",
+      "act_title": "EDITAL ENAP Nº 300, DE 6 DE NOVEMBRO DE 2026",
+      "decisive_passage": "EDITAL ENAP Nº 300, DE 6 DE NOVEMBRO DE 2026 CONCURSO PÚBLICO NACIONAL UNIFICADO 2 DO GOVERNO FEDERAL PARA O PROVIMENTO DE VAGAS E A FORMAÇÃO DE BANCO DE CANDIDATOS APROVADOS EM LISTA DE ESPERA PARA CARGOS DE NÍVEL SUPERIOR E NÍVEL INTERMEDIÁRIO A PRESIDENTA DA FUNDAÇÃO ESCOLA NACIONAL DE ADMINISTRAÇÃO PÚBLICA - ENAP, no uso das atribuições que lhe conferem o Decreto nº 10.369, de 22 de maio de 2020, e o Decreto nº 11.722, de 28 de setembro de 2023, tendo em vista o disposto no Edital Enap nº 114, de 30 de junho de 2025, e suas alterações, torna pública a classificação de pessoas candidatas em razão da necessidade de recomposição das vagas remanescentes não preenchidas por ocasião das convocações anteriores do Concurso Público Nacional Unificado 2. 1. DAS DISPOSIÇÕES GERAIS 1.1. Fica divulgado, conforme detalhamento do Anexo I deste Edital, o resultado da classificação de pessoas candidatas no Concurso Público Nacional Unificado 2, para fins de ocupação de vagas remanescentes dos cargos previstos no CPNU 2, conforme o subitem 2.1 deste Edital. 1.2. A presente divulgação decorre do reprocessamento dos resultados do certame, realizado em razão da publicação do Edital Enap nº 273, de 5 de outubro de 2026, que tornou sem efeito o Edital Enap nº 260, de 24 de setembro de 2026, em virtude de inconsistências identificadas na composição das listas de vagas remanescentes que subsidiaram a publicação deste último. 1.3. O resultado da classificação divulgada por este Edital observará: a) a ordem de classificação e a disponibilidade de pessoas nas listas de espera vigentes no certame; b) as modalidades de concorrência previstas no Edital Enap nº 114, de 30 de junho de 2025, e suas alterações; c) os critérios de proporcionalidade e alternância aplicáveis às vagas reservadas; e d) as",
+      "key_source": "a1-federal-20261109-15.json /publication_evidence/8; /provenance/0/official_targets"
+    },
+    "inspection_level": "body",
+    "identity_basis": "documented_print_of_exact_DOU_act",
+    "body_limit": "Acquired article body supports title and items1.1–1.2; role eligibility is outside this presence mapping."
+  },
+  {
+    "frozen_id": "cpnu2-enap-301",
+    "status": "proven_mapping",
+    "candidate_line": 357,
+    "original": {
+      "evidence_url": "https://www.in.gov.br/web/dou/-/edital-enap-n-301-de-6-de-novembro-de-2026-742661933"
+    },
+    "evidence_sha256": "459106e0d3767ef9c017c61d42f1b116b90e07c420e03aae6048efa3e0e4de34",
+    "submitted": {
+      "evidence_url": "https://conhecimento.fgv.br/sites/default/files/concursos/edital-enap-no-301-de-6-de-novembro-de-2026-edital-enap-no-301-de-6-de-novembro-de-2026-dou-imprensa-nacional.pdf",
+      "evidence_locator": "PDF p1 introductory scope; p8 INSS codeB5-08-C sub judice classification"
+    },
+    "objective_comparison": "Exact DOU act URL is explicitly preserved in federal key provenance[0].official_targets; date09Nov2026, act ENAP301/06Nov2026, DOU210 section3 and printed page113 agree with the frozen FGV document described as a print of this exact DOU act. This is source-origin translation of an identified act, not substitution by a similar title.",
+    "source_location": {
+      "candidate_file": "candidates.jsonl",
+      "raw_line": 357,
+      "edition": "210",
+      "page": "113",
+      "act_title": "EDITAL ENAP Nº 301, DE 6 DE NOVEMBRO DE 2026",
+      "decisive_passage": "EDITAL ENAP Nº 301, DE 6 DE NOVEMBRO DE 2026 CONCURSO PÚBLICO NACIONAL UNIFICADO 2 DO GOVERNO FEDERAL PARA O PROVIMENTO DE VAGAS E A FORMAÇÃO DE BANCO DE CANDIDATOS APROVADOS EM LISTA DE ESPERA PARA CARGOS DE NÍVEL SUPERIOR E NÍVEL INTERMEDIÁRIO A PRESIDENTA DA FUNDAÇÃO ESCOLA NACIONAL DE ADMINISTRAÇÃO PÚBLICA, no uso da atribuição que lhe confere o art. 19 do Anexo I do Decreto nº 10.369, de 22 d...",
+      "key_source": "a1-federal-20261109-15.json /publication_evidence/9; /provenance/0/official_targets"
+    },
+    "inspection_level": "metadata",
+    "identity_basis": "documented_print_of_exact_DOU_act",
+    "body_limit": "301 is metadata-only; no independently acquired full301 body or INSS table is claimed."
+  },
+  {
+    "frozen_id": "ufu-123-ret4",
+    "status": "proven_mapping",
+    "candidate_line": 1335,
+    "original": {
+      "evidence_url": "https://www.in.gov.br/web/dou/-/edital-progep-n-200/2026-744344267"
+    },
+    "evidence_sha256": "5273020ba21b934580ec0dc6a3d7903c36d0cf3da260429bdadd66d750b2bce6",
+    "submitted": {
+      "evidence_url": "https://www.portalselecao.ufu.br/servicos/ArquivoAdministrativo/download/5f75d40f9fe2fba50285983dfddfe82b",
+      "evidence_locator": "PDF pp5–6 DOU header and act200/2026; authenticity code05302026111300072 on p6"
+    },
+    "objective_comparison": "The frozen UFU document explicitly contains the DOU214 section3 pp71–72 facsimile of PROGEP200/2026 retifying123/2026. Acquired candidate independently gives that exact act/opening pair, issuerUFU,13Nov2026,edition214,sectionDO3,page71. These conjunctive public identifiers establish the documented exact DOU act; this is not merely the same contest or a new unlisted amendment.",
+    "source_location": {
+      "candidate_file": "candidates.jsonl",
+      "raw_line": 1335,
+      "edition": "214",
+      "page": "71",
+      "act_title": "EDITAL PROGEP Nº 200/2026",
+      "decisive_passage": "EDITAL PROGEP Nº 200/2026 RETIFICAÇÃO DO EDITAL PROGEP Nº 123/2026 O PRÓ-REITOR DE GESTÃO DE PESSOAS DA UNIVERSIDADE FEDERAL DE UBERLÂNDIA, no uso de suas atribuições e considerando a delegação de competência que lhe foi outorgada por meio da Portaria UFU Nº. 166, de 07/01/2025, do Reitor da Universidade Federal de Uberlândia, publicada no Diário Oficial da União em 08/01/2025, seção 2, p. 34; RET...",
+      "key_source": "a1-federal-20261109-15.json /publication_evidence/0/act and /origins/1"
+    },
+    "inspection_level": "metadata",
+    "identity_basis": "documented_facsimile_of_exact_DOU_act",
+    "body_limit": "Acquired candidate is metadata-only; December7–18 clause and authenticity code are documented in frozen key, not independently re-extracted from a new network source."
+  },
+  {
+    "frozen_id": "dom-494074",
+    "status": "proven_mapping",
+    "candidate_line": 117,
+    "original": {
+      "evidence_url": "https://api-dom.pbh.gov.br/api/v1/documentos/6797f18481833a4a5d9e2fc9ef526107fc5ec5a1003c75969c9f0e76cd674ca1?prefix=20261110"
+    },
+    "evidence_sha256": "bc99314f2d1aa665ddc2534e67586ee2d4e663707978265a7fee32f98942f591",
+    "submitted": {
+      "evidence_url": "https://dom-web.pbh.gov.br/visualizacao/ato/494074",
+      "evidence_locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+    },
+    "objective_comparison": "Saved candidate passages identify CEBRASPE CNPJ18.284.407/0001-53, organizing a public contest for effective Analista de Planejamento e Gestão Governamental,Engenheiro,Arquiteto positions, and authorization of dispensa. These distinctive object/organizer facts agree with the frozen SMPOG preparation scope. Independent candidate edition7804/publication11Nov plus archived edition7804 sumário has exactly one SMPOG TERMO DE AUTORIZAÇÃO, stable act494074. Receipt does not infer identity from caption or whole issue alone; it combines the specific body object and unique issuer/edition target.",
+    "source_location": {
+      "candidate_file": "candidates.jsonl",
+      "raw_line": 117,
+      "edition": 7804,
+      "page": 4,
+      "act_title": null,
+      "decisive_passage": "Promoção de Eventos - CEBRASPE, CNPJ 18.284.407/0001-53, objetivando a prestação\nde serviços que visam ao planejamento, à organização e à execução do Concurso Público\npara provimento dos cargos públicos efetivos de Analista de Planejamento e Gestão Gover-\nnamental da Carreira da área da Administração Geral, do cargo de Engenheiro e do cargo de\nArquiteto da Carreira de Engenharia e Arquitetura do Quadro Geral de Servidores da Admi-\nnistração Direta do Poder Executivo do Município de Belo Horizonte e quadro de reserva.\nAUTORIZAÇÃO DA DISPENSA DE LICITAÇÃO\nEm conformidade com o artigo 72, da Lei Federal nº 14.133/2021, considerando\na ratificação\nCEBRASPE, CNPJ 18.284.407/0001-53, objetivando a prestação\nde serviços que visam ao planejamento, à organização e à execução do Concurso Público\npara provimento dos cargos públicos efetivos de Analista de Planejamento e Gestão Gover-\nnamental da Carreira da área da Administração Geral, do cargo de Engenheiro e do cargo de\nArquiteto da Carreira de Engenharia e Arquitetura do Quadro Geral de Servidores da Admi-\nnistração Direta do Poder Executivo do Município de Belo Horizonte e quadro de reserva.\nAUTORIZAÇÃO DA DISPENSA DE LICITAÇÃO\nEm conformidade com o artigo 72, da Lei Federal nº 14.133/2021, considerando\na ratificação acima e documentos ju\nstância, e terão como\nreferência as ementas dos cursos constantes no ANEXO I.\n1.4 - O credenciamento não gera para os servidores qualquer garantia de convocação,\ntendo como objetivo, o cadastramento de instrutores que será feito consonante a este\nEdital.\n1.4.1 – O cadastramento de instrutores constante deste edital, de caráter não vincula-\ntivo, visa selecionar instrutores para demanda do Curso de Formação de novos agentes\nda Guarda Civil Municipal de Belo Horizonte e do Estágio de Qualificação Profissional da\nGCMBH que ocorre anualmente.\n1.5 - Os serviços de instrutoria deverão estar de acordo com as ementas dos cursos cons-\ntantes no ANEXO \nidática - Aula Teste\n3 – DA PRIMEIRA ETAPA: INSCRIÇÃO E APRESENTAÇÃO DE DOCUMENTOS\n3.1 - DA INSCRIÇÃO\n3.1.1 - Poderão se inscrever para participar do processo seletivo para instrutoria os servi-\ndores da Administração Direta regidos pela Lei nº 9.319, de 19 de janeiro de 2007 - Esta-\ntuto da Guarda Municipal de Belo Horizonte (GMBH).\n3.1.2 - É vedada a participação do servidor que não estiver enquadrado no Decreto nº\n16.306 de 27 de abril de 2016.\n3.1.3 – O servidor deverá se inscrever, por meio eletrônico, na página Instrutoria GCMBH\n2026, disponível na plataforma de Educação à Distância da Prefeitura de Belo Horizonte -\nEAD PBH, por meio do",
+      "key_source": "a1-bh-municipal-20261109-15.json /expected_publications entries dom-494074 and /expected_contests matching contest_id"
+    },
+    "inspection_level": "body",
+    "identity_basis": "candidate_saved_passages_plus_independent_edition_issuer_sumario_unique_target",
+    "sumario_evidence_sha256": "bb640dad10ce560be96132ea3558c5693e83326cd4e4191f3330504b6fd59c33",
+    "sumario_locator": "/data/1/filhos/14/filhos/3",
+    "sumario_target": {
+      "id": 494074,
+      "categoria": {
+        "id": 41,
+        "nome_categoria": "ATO ADMINISTRATIVO"
+      },
+      "orgao": {
+        "id": 2292,
+        "sigla_orgao": "SMPOG",
+        "nome_orgao": "Secretaria Municipal de Planejamento, Orçamento e Gestão"
+      },
+      "documento_ato": {
+        "id": 541848,
+        "nome_minio": "295a6aa85b60cbfdd229c55f350f5aba424d1038b7d4e75a4721628442900761",
+        "nome_original": "conteudoAto_id494074.html"
+      },
+      "tipo": "A",
+      "descricao": "TERMO DE AUTORIZAÇÃO"
+    },
+    "proof_limit": "No post-seal body acquisition. Original HTML hash in key not claimed reproduced; full issue/page was not substituted for the act."
+  },
+  {
+    "frozen_id": "dom-493887",
+    "status": "proven_mapping",
+    "candidate_line": 175,
+    "original": {
+      "evidence_url": "https://api-dom.pbh.gov.br/api/v1/documentos/6000f51e1794152c5d6253e22e2f91f65c411455dbbb18a36f5b56b9068da244?prefix=20261109"
+    },
+    "evidence_sha256": "9d50248998a2d895124c1d6c7e0fc17207c6939b94dd15208e03ae5b3b93566d",
+    "submitted": {
+      "evidence_url": "https://dom-web.pbh.gov.br/visualizacao/ato/493887",
+      "evidence_locator": "Published act body; date independently joined to edition calendar, not creation/update or signature time."
+    },
+    "objective_comparison": "Saved candidate passages explicitly contain EXTRATO,process31.00641901/2026-91,GRP002630,IBGP CNPJ13.761.170/0001-30,and the effective Técnico Cultural/Analista de Políticas Públicas organizing object. These distinguish this contract correction from adjacent theatre-production apostila. Independent edition7803/publication10Nov and archived sumário has exactly one singular FMC EXTRATO,stable act493887; EXTRATOS and EXTRATO-RELATÓRIO DE VIAGEM OFICIAL are different entries. This is a process/object plus issuer/edition/stable-ID join, not title-only matching.",
+    "source_location": {
+      "candidate_file": "candidates.jsonl",
+      "raw_line": 175,
+      "edition": 7803,
+      "page": 22,
+      "act_title": null,
+      "decisive_passage": "22 TERÇA-FEIRA, 10 DE NOVEMBRO DE 2026 • N° 7.620\nDIÁRIO OFICIAL DO MUNICÍPIO • DOM\nBELO HORIZONTEPoder Executivo\nModalidade: Concurso nº 001/2026\nExercício e mês de contratação: 2026/10\nContratante: Fundação Municipal de Cultura\nProponente: Azzula Produções Artísticas e Eventos Ltda.,\nCNPJ nº: 42.417.172/0001-05\nObjeto: Execução da proposta de montagem denominada\n“Turma D”, apresentada pelo Proponente, selecionada\npor meio do Concurso nº 001/2026 do Edital Novas\nDramaturgias em Cena.\nValor total: R$ 87.500,00\nExercício e mês do apostilamento: 2026/11\nObjeto da apostila: Retifica erro material verificado no\nTermo de Co\ntda.,\nCNPJ nº: 42.417.172/0001-05\nObjeto: Execução da proposta de montagem denominada\n“Turma D”, apresentada pelo Proponente, selecionada\npor meio do Concurso nº 001/2026 do Edital Novas\nDramaturgias em Cena.\nValor total: R$ 87.500,00\nExercício e mês do apostilamento: 2026/11\nObjeto da apostila: Retifica erro material verificado no\nTermo de Compromisso primitivo.\nValor total: Inalterado\nPrazo: Inalterado\nAssinatura: 05/11/2026\nBelo Horizonte, 5 de novembro de 2026\nLucas Antônio Alves de Faria\nDiretor de Planejamento, Gestão e Finanças\nEXTRATO\nExtrato do Termo de Apostila\nProcesso: 31.00641901/2026-91\nNº do Contrato no GRP: 002630\nModalidade: \nileiro de Gestão e Pesquisa-\nIBGP, CNPJ nº: 13.761.170/0001-30\nObjeto: Prestação de serviços que visam ao planejamento,\nà organização e à execução do Concurso Público para\nprovimento do cargo público efetivo de Técnico Cultural das\nseguintes especialidades: Arte Educação, Artes Cênicas,\nArtes Visuais, Audiovisual, Conservação e Restauração,\nMuseologia, Música, Patrimônio Cultural e Produtor\nCultural e do cargo público efetivo de Analista de Políticas\nPúblicas das seguintes especialidades: Arquivologia,\nBiblioteconomia e Literatura integrantes da Carreira dos\nServidores ocupantes dos cargos públicos efetivos da área\nde atividades da Cultura, v\nquisa-\nIBGP, CNPJ nº: 13.761.170/0001-30\nObjeto: Prestação de serviços que visam ao planejamento,\nà organização e à execução do Concurso Público para\nprovimento do cargo público efetivo de Técnico Cultural das\nseguintes especialidades: Arte Educação, Artes Cênicas,\nArtes Visuais, Audiovisual, Conservação e Restauração,\nMuseologia, Música, Patrimônio Cultural e Produtor\nCultural e do cargo público efetivo de Analista de Políticas\nPúblicas das seguintes especialidades: Arquivologia,\nBiblioteconomia e Literatura integrantes da Carreira dos\nServidores ocupantes dos cargos públicos efetivos da área\nde atividades da Cultura, vinculados ao quadro de",
+      "key_source": "a1-bh-municipal-20261109-15.json /expected_publications entries dom-493887 and /expected_contests matching contest_id"
+    },
+    "inspection_level": "body",
+    "identity_basis": "candidate_saved_passages_plus_independent_edition_issuer_sumario_unique_target",
+    "sumario_evidence_sha256": "55f8311d4dc4d42c15ba5618d636b6952db0deee942b822dcc7f0cc539d0adb9",
+    "sumario_locator": "/data/1/filhos/5/filhos/1/filhos/2",
+    "sumario_target": {
+      "id": 493887,
+      "categoria": {
+        "id": 55,
+        "nome_categoria": "EXTRATO"
+      },
+      "orgao": {
+        "id": 3919,
+        "sigla_orgao": "FMC",
+        "nome_orgao": "Fundação Municipal de Cultura"
+      },
+      "documento_ato": {
+        "id": 541640,
+        "nome_minio": "0292fb9f9b890d23b712876d358ce59cf1899b37250b45dbf97256ed575f95fd",
+        "nome_original": "conteudoAto_id493887.html"
+      },
+      "tipo": "A",
+      "descricao": "EXTRATO"
+    },
+    "proof_limit": "No post-seal body acquisition. Original HTML hash in key not claimed reproduced; full issue/page was not substituted for the act."
+  }
+]

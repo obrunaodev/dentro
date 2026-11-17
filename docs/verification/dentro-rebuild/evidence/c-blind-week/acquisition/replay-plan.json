@@ -1,0 +1,2493 @@
+[
+  {
+    "source_id": "federal-legislative",
+    "url": "https://www.camara.leg.br/",
+    "parent": null
+  },
+  {
+    "source_id": "federal-executive",
+    "url": "https://www.gov.br/pt-br/orgaos-do-governo",
+    "parent": null
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/",
+    "parent": null
+  },
+  {
+    "source_id": "geo-uf",
+    "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados",
+    "parent": null
+  },
+  {
+    "source_id": "mg-executive",
+    "url": "https://www.mg.gov.br/estrutura-governamental",
+    "parent": null
+  },
+  {
+    "source_id": "mg-legislative",
+    "url": "https://www.almg.gov.br/",
+    "parent": null
+  },
+  {
+    "source_id": "geo-mg-municipalities",
+    "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados/31/municipios",
+    "parent": null
+  },
+  {
+    "source_id": "bh-legislative",
+    "url": "https://www.cmbh.mg.gov.br/",
+    "parent": null
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.gov.br/pt-br/servicos/acessar-o-diario-oficial-da-uniao",
+    "parent": null
+  },
+  {
+    "source_id": "judiciary-directory",
+    "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+    "parent": null
+  },
+  {
+    "source_id": "oversight-directory",
+    "url": "https://www.tce.mg.gov.br/Noticia/Detalhe/37",
+    "parent": null
+  },
+  {
+    "source_id": "bh-executive",
+    "url": "https://prefeitura.pbh.gov.br/",
+    "parent": null
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://dom-web.pbh.gov.br/",
+    "parent": null
+  },
+  {
+    "source_id": "mg-judiciary",
+    "url": "https://www.tjmg.jus.br/",
+    "parent": null
+  },
+  {
+    "source_id": "mg-legislative",
+    "url": "https://www.almg.gov.br/transparencia/concursos-publicos/vigentes/",
+    "parent": "https://www.almg.gov.br/"
+  },
+  {
+    "source_id": "bh-legislative",
+    "url": "https://www.cmbh.mg.gov.br/transparencia/concursos",
+    "parent": "https://www.cmbh.mg.gov.br/"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/",
+    "parent": "https://www.gov.br/pt-br/servicos/acessar-o-diario-oficial-da-uniao"
+  },
+  {
+    "source_id": "mg-judiciary",
+    "url": "https://www.tjmg.jus.br/portal-tjmg/concursos-e-selecoes/",
+    "parent": "https://www.tjmg.jus.br/"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://dom-web.pbh.gov.br/js/app.1523fc98.js",
+    "parent": "https://dom-web.pbh.gov.br/"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/",
+    "parent": null
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://dom-web.pbh.gov.br/env.json",
+    "parent": "https://dom-web.pbh.gov.br/js/app.1523fc98.js"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.gov.br/imprensanacional/pt-br/servicos/diario-oficial-da-uniao",
+    "parent": "https://www.gov.br/imprensanacional/pt-br"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-12",
+    "parent": "https://dom-web.pbh.gov.br/js/app.1523fc98.js"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-11",
+    "parent": "https://dom-web.pbh.gov.br/js/app.1523fc98.js"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-13",
+    "parent": "https://dom-web.pbh.gov.br/js/app.1523fc98.js"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-10",
+    "parent": "https://dom-web.pbh.gov.br/js/app.1523fc98.js"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-09",
+    "parent": "https://dom-web.pbh.gov.br/js/app.1523fc98.js"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-14",
+    "parent": "https://dom-web.pbh.gov.br/js/app.1523fc98.js"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-15",
+    "parent": "https://dom-web.pbh.gov.br/js/app.1523fc98.js"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/guest/leiturajornal",
+    "parent": "https://www.in.gov.br/servicos/diario-oficial-da-uniao"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7806/sumario",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-11"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7805/sumario",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-12"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-13"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-11"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-10"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7809/sumario",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-14"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-14"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-09",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-10",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-13",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-11",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-12",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-14",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-15",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/d72c109f6fcc50a1673f0aba97c9d406ddac49a6481b5e8d69d0183552356564",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/fe6e94fb6e249c85ede4a277534b747ee377b2f824ee6e6da5697a04cce1aac6",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/7c2ea5d44c8d83ca672953f92f9d453a216c01e80678a5e932c48b5c85a4b20d",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/f4c6af3dfc7e32793bd3902fa1f7266d3f1f88371a5b433fecb2cb03e74b85a1",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/82d837e1f798cdcafbf688911eefb6167aac7ae7b448dabb732a757653aabb26",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/7fc854a197a3419bec15e693f68fa9b3f55f22edf72a01ab2cd1ef8f274ec2b2",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/b8bb87de9de276d9f8c272d337a747970023cd154b15c30f40088bcc4b596015",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/8ee5af75b3a8b1f506a765c4e847903eec05e8b91b5171d7a75eda40a31e7c95",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/0d8eeb51ba7e7c0700f9ee9e74a3e386c56a843682f74b256f53c4d971ff224e",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/21091f6ecd111f1d83138f7a4a9ad1bc0483335ff54cd49b8da1aed5c820860e",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/01157aa8f3f76e5fdab02cceac3c686991561cf5c23be665e9e5de3a6c715cbf",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/5a6b77bc7bb57b518f91b7accabe5c4c7b315f42a960997f70a47f388f9794eb",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/5d0430943dfa552547e07041f92dfc01d041abdfb32d8cb4ed434aa8bbe7464d",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/a1a50457e4ce54ed7c74a05bbb34c316507ca41ed12ce8e3cc904b0e13756506",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/f6eec588d59ce9e90a58fb991de3a082e13bdadefebd4298819bf25d2aacbbb0",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/26b3db8dbd62d4c28636db50ab8d4af1dc3ce573d1e397bd6492f4242600d89a",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/053cc4bec9123690350e356d9f69f4108670ce90d0b6aae38803896bf09c5e95",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/04b73a471a4728a2b0cc2a9a69bb0d31e073750d745989d70738f19524ce1f92",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/bc0bc24a229db6d5c7601eecba3ad1433d912180fc910a5e677c3fb08fda4217",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/3f064b24a11f646a81fa6091e9ab67d1352c33f222a83d0f250a95bc91bd04cc",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/d2e9dfbd38410b83af0f621db578b8520df308c7e187c84ac94c2f4f10a69a81",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/344d0da619ef8c883781e4babd41d0423174511091b8a4f2f3dbe38e1b6ea810",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/a0ae9fb9740b4442624bd471120ae33e29c90baa77d743de40ac3c02a10ab35f",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/257960a533cb1ec114d457aa76315a4d375b2ca6a0fa47fec116305651070485",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/e3936e8221035a9a55921595fc471214f92180fa2fa817dd430b6bd7b8dab658",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/8ee5af11c9185b6c6abc4888b01d4a34ef1844177e077756a41c635ad9edaaff",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/4ac7fe5d0a154d447e4e81d998a49e9b54bf6cb543b0132234c3d8a7448b0b10",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/f49e2cf686bd1235fe449181bad2f450aee8780a29ffc066d2a5c88a3e48a865",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/0848aa6266c6f30ae3373d7b023a8057a6c027df780f120ee49d099908e82629",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/8c9ad4b7ddad592b5c7f6f594eebbb06d018457abd28809a7b32cbad6f6ce41d",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/89b52963c1503ec144b0abe64ee57e250c0f0ad517040bf01999fe3a55c30d00",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/78993f8f9227b2ac3fe0892e3c53e9a89aad44dc1d7c93898625b6fcc531c8c1",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/582f43557cf670710a80e03b06e495a0fa4427f4695ec9d7ba033380d3d10631",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/d9c6b62d1fee40c13b7632f4f18aa34d7e1f77e9ff577558810c2963a69a14d4",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/2b4734f15b47672bfd3b3da8adfb0bef9c0470deac5e633393aa77881ed7d54e",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/492e235adbc5ef58b8374d69c37a1f4dff9b2890d9c0e0dd63581007e0baa4ff",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/2277fa63db1e5d7ce551f99ff54995a7fcf97e6c2c9a6fd31a44e9b1fef4f27e",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/0413df2262ae332448656f45b64b334db54655ca97505061cf43086581f1c407",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/a01f8e58a45a7581c12896d4c0955cad8feba4f68193e87b78badb7321760efb",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/4b1b1b8dd2c5bf076f31bf1b8bfab856b2ba4513aa39b5de53ed6f524dd9fb6f",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/4fb19e043cb63b1042c75fb58d7c98bfe6a187b09f0db8791d4d0b5224cce003",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/2c367621c84ce6fc497e045c945de98a0e2e370ae800d75f24f2e9d33cd3e447",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/d9f4b70d92e16b2241d1395606402a264b5cf50a877f4044fea27d7fb0267803",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/145431c539149f4299d24c8c9ad094f3f76d5487870f97d44cb5b090c40330ad",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/ea1fb2583a9f14ac0df5a216ca95a4190f3113d10b50c94f0c333e4cb040f5bc",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/fd5545c73951e6f3a5805a4796c255a01cd92241cd9cc77b064b659ff8f9c2fa",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/97b28e8eb8d35e605b4c14c31046c43e04810dce00087299f579746a723c7c03",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/abc6855fbbc063a224c0c50483d0df95e5e22fac93963e33b542540102763ffb",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/e39a0c5658e44f13a61e6488b5cc734796f7cb5fa7132ccdaa0f533e028e2aad",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/6fe6791c9b25aa7f13fc027f44ad846b79ef93793251bda06f116754a7097463",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331307",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-10"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331308",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-10"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331306",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-10"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331316",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-13"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331317",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-13"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331318",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-13"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331309",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-11"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331313",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-12"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331310",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-11"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331311",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-11"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331314",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-12"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331315",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-12"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331334",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-14"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331335",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-14"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331337",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-14"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterConteudoCadernoPorId/331336",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-14"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal",
+    "parent": "https://www.in.gov.br/servicos/diario-oficial-da-uniao"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/acesso-a-informacao/dados-abertos/base-de-dados",
+    "parent": "https://www.in.gov.br/servicos/diario-oficial-da-uniao"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494237/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494246/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494249/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494192/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494250/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494248/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494247/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494251/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494253/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494252/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494207/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494198/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494209/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494206/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494205/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494199/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494208/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494197/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494196/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494204/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7807/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494003/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494010/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493996/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494013/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494011/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493899/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494009/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494012/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7804/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493909/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493890/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493900/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493892/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493901/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493907/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493893/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493908/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493891/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493910/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do2",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493902/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493903/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do2",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493911/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do3",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493904/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494276/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494299/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do2",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do3",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=do2",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=do3",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=15-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494300/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/493906/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7803/sumario"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=15-11-2026&secao=do2",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=15-11-2026&secao=do3",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494337/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494336/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494335/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/edicoes/atos/494334/publicado",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/7808/sumario"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do2",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Caderno/ObterArquivoCadernoPorId?id=331308",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-n-8.497-de-4-de-novembro-de-2026-743611316",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-n-8.498-de-4-de-novembro-de-2026-743632029",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-n-8.495-de-4-de-novembro-de-2026-743598466",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-n-8.499-de-4-de-novembro-de-2026-743645385",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-ifrs-n-794-de-10-de-novembro-de-2026-744203161",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-de-pessoal-n-864/gr/uffs-de-10-de-novembro-de-2026-743620170",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-198-de-9-de-novembro-de-2026-744197550",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do2"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331308",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=DO1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-ufmt-n-661-de-10-de-novembro-de-2026-743616349",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-n-8.514-de-10-de-novembro-de-2026-744201502",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-pr-n-410-de-11-de-novembro-de-2026-744171552",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-cra-sp-n-31-de-30-de-outubro-de-2026-744188095",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-8.297-de-12-de-novembro-de-2026-744188677",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO2",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-15/2026-742648464",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-431-de-12-de-novembro-de-2026-744180330",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-5-de-novembro-de-2026-742563643",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Autenticacao/Autenticar",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js",
+    "method": "POST"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-742648774",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-10/2026-742601703",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=DO3",
+    "parent": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-897-de-12-de-novembro-de-2026-744198737",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-25/2026-de-6-de-novembro-de-2026-742639266",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-segep.pr-n-144-de-11-de-novembro-de-2026-744181991",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-66-inss-de-5-de-novembro-de-2026-742574732",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=15-11-2026&secao=DO2",
+    "parent": "https://www.in.gov.br/leiturajornal?data=15-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=15-11-2026&secao=DO3",
+    "parent": "https://www.in.gov.br/leiturajornal?data=15-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO2",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do2"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331308",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=DO1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=DO2",
+    "parent": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-2570-de-5-de-novembro-de-2026-742654685",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-2572-de-5-de-novembro-de-2026-742538694",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-742580911",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-781-de-6-de-novembro-de-2026-742609068",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=15-11-2026&secao=DO1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=15-11-2026&secao=do1"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331318",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-13"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331311",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-11"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331317",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-13"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331310",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-11"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331307",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-10"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331314",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-12"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-2589-de-6-de-novembro-de-2026-742551735",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331337",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-14"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-19/2026-de-4-de-novembro-de-2026-742646954",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331336",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-14"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331315",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-12"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/331335",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-14"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-114-de-28-de-setembro-de-2026-742663337",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=DO3",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-enap-n-301-de-6-de-novembro-de-2026-742661933",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-1.258-de-6-de-novembro-de-2026-742639003",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-cpes/ifpe-n-5-de-5-de-novembro-de-2026-742655072",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-28/2026-de-6-de-novembro-de-2026-742656551",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-742541690",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-ppgaig/iciag/ufu-n-1-de-6-de-novembro-de-2026-742562677",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-13",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-14",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-15",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-6-de-novembro-de-2026-742648930",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-2565-de-4-de-novembro-de-2026-742655690",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-5-de-novembro-de-2026-742590204",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-enap-n-300-de-6-de-novembro-de-2026-742640682",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-129/2026-progesp-6-de-novembro-de-2026-742635604",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-742639108",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-742560129",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-29-de-outubro-de-2026-742541004",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-convocacao-742553943",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-742563566",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-742670530",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-24/2026-de-6-de-novembro-de-2026-742576569",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-31/2026-gab-cau/dg-cau/caucaia-ifce-prorrogacao-de-prazo-de-validade-de-processo-seletivo-simplificado-742552154",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-ppgfis/infis/ufu-n-5/2026-de-7-de-novembro-de-2026.-743553061",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-743539611",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-09",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-11",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-10",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-12",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-779-de-6-de-novembro-de-2026-742557896",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-29-de-outubro-de-2026-742652410",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-214-de-9-de-novembro-de-2026-743541260",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-17-de-6-de-novembro-de-2026-743516853",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-31/2026/gerh/dirad-diges/diges-743556010",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-9-de-novembro-de-2026-743423215",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-5-de-novembro-de-2026-743407008",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-1187-de-5-de-novembro-de-2026-742545579",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-743535535",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/aviso-de-homologacao-743423851",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-ppgeb/feelt/ufu-n-3/2026-de-6-de-novembro-de-2026-743528974",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-concurso-publico-n-62/2026-743466459",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-5-de-novembro-de-2026-743507812",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-18-de-9-de-novembro-de-2026-743502682",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-6-de-novembro-de-2026-743372689",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-19-de-6-de-novembro-de-2026-743423377",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-2588-de-6-de-novembro-de-2026-743398547",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/extrato-de-contrato-ocs-n-428/2026-743483481",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/aviso-de-retificacao-n-6-743553888",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-130/progesp-de-9-de-novembro-de-2026-743511300",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/extrato-de-rescisao-743445909",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-ppgmm-mg/ime/ufu-n-8/2026-de-9-de-novembro-de-2026-743519968",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-17-de-9-de-novembro-de-2026-743467008",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-3-de-novembro-de-2026-743511828",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-notificacao-743467946",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=DO1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=15-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=15-11-2026&secao=DO1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=do2",
+    "parent": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=14-11-2026&secao=DO1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-ppgbiocom/iqufu/ufvjm/ufu-n-7/2026-de-6-de-novembro-de-2026-743466037",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-9-de-novembro-de-2026-743401226",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-33-de-9-de-novembro-de-2026-743529132",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-10",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-11",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-09",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-12",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-18-cfbm-de-6-de-novembro-de-2026-743549885",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do1",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO1"
+  },
+  {
+    "source_id": "mg-publication",
+    "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Pesquisa/PesquisarJornaisPaginados?DataPublicacaoInicial=2026-11-09&DataPublicacaoFinal=2026-11-15&TextoPesquisa=concurso&DiarioExecutivo=true&DiarioMunicipios=true&DiarioTerceiros=true&EdicaoExtra=true&PaginaAtual=1&TamanhoPagina=100",
+    "parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js"
+  },
+  {
+    "source_id": "bh-legislative",
+    "url": "https://www.cmbh.mg.gov.br/transparencia/concursos",
+    "parent": "https://www.cmbh.mg.gov.br/"
+  },
+  {
+    "source_id": "judiciary-directory",
+    "url": "https://www.cnj.jus.br/poder-judiciario/concursos-processos-seletivos/",
+    "parent": "https://www.cnj.jus.br/poder-judiciario/tribunais/"
+  },
+  {
+    "source_id": "mg-legislative",
+    "url": "https://www.almg.gov.br/transparencia/concursos-publicos/vigentes/",
+    "parent": "https://www.almg.gov.br/"
+  },
+  {
+    "source_id": "oversight-directory",
+    "url": "https://portalfiscap.tce.mg.gov.br/",
+    "parent": "https://www.tce.mg.gov.br/Noticia/Detalhe/37"
+  },
+  {
+    "source_id": "oversight-directory",
+    "url": "https://www.tce.mg.gov.br/Noticia/?cod_secao=1IRS&tipo=1&url=&cod_secao_menu=3",
+    "parent": "https://www.tce.mg.gov.br/Noticia/Detalhe/37"
+  },
+  {
+    "source_id": "mg-legislative",
+    "url": "https://www.almg.gov.br/transparencia/concursos-publicos/inicial/",
+    "parent": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/"
+  },
+  {
+    "source_id": "mg-judiciary",
+    "url": "https://www.tjmg.jus.br/portal-tjmg/concursos-e-selecoes/",
+    "parent": "https://www.tjmg.jus.br/portal-tjmg/"
+  },
+  {
+    "source_id": "mg-legislative",
+    "url": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/",
+    "parent": "https://www.almg.gov.br/transparencia/concursos-publicos/editais/edital-1-2022/"
+  },
+  {
+    "source_id": "judiciary-directory",
+    "url": "https://www.cnj.jus.br/programas-e-acoes/sustentabilidade/concurso-nacional-de-decisoes-interlocutorias-sentencas-e-acordaos-sobre-meio-ambiente/",
+    "parent": "https://www.cnj.jus.br/poder-judiciario/tribunais/"
+  },
+  {
+    "source_id": "bh-legislative",
+    "url": "https://www.cmbh.mg.gov.br/transparencia/concursos/2008",
+    "parent": "https://www.cmbh.mg.gov.br/transparencia/concursos"
+  },
+  {
+    "source_id": "bh-legislative",
+    "url": "https://www.cmbh.mg.gov.br/transparencia/concursos/2004",
+    "parent": "https://www.cmbh.mg.gov.br/transparencia/concursos"
+  },
+  {
+    "source_id": "judiciary-directory",
+    "url": "https://www.cnj.jus.br/direitos-humanos/concurso-nacional-de-decisoes-judiciais-e-acordaos-em-direitos-humanos/",
+    "parent": "https://www.cnj.jus.br/poder-judiciario/tribunais/"
+  },
+  {
+    "source_id": "mg-judiciary",
+    "url": "https://www.tjmg.jus.br/portal-tjmg/concursos-e-selecoes/concursos-servidores.htm",
+    "parent": "https://www.tjmg.jus.br/portal-tjmg/concursos-e-selecoes/"
+  },
+  {
+    "source_id": "mg-judiciary",
+    "url": "https://www.tjmg.jus.br/portal-tjmg/transparencia/concursos/concursos-juizes.htm",
+    "parent": "https://www.tjmg.jus.br/portal-tjmg/concursos-e-selecoes/"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/imprensa-nacional-lf7_1-ce-theme/js/dou.js",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/o/imprensa-nacional-lf7_1-ce-theme/js/main.js?browserId=other&minifierType=js&languageId=pt_BR&b=7102&t=1794842726768",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/combo?browserId=other&minifierType=&themeId=imprensanacionallf7_1ce_WAR_imprensanacionallf7_1cetheme&languageId=pt_BR&b=7102&leituradou_INSTANCE_oIrcXl0RILN8:%2Fjs%2Fmain.js&t=1780500884000",
+    "parent": "https://www.in.gov.br/leiturajornal"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do2e",
+    "parent": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-10"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do1e",
+    "parent": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-10"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do3e",
+    "parent": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-13"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do2e",
+    "parent": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-13"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=do1e",
+    "parent": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-13"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2e",
+    "parent": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-12"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do1e",
+    "parent": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-12"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do1e",
+    "parent": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-09"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do1e",
+    "parent": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-11"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do2e",
+    "parent": "https://www.in.gov.br/o/tagsRest/tags/getTags?date=2026-11-09"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-trt-11-regiao-86/sgp-de-9-de-novembro-de-2026-743328722",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-ibc-n-509-de-9-de-novembro-de-2026-743328085",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-2.566-de-4-de-novembro-de-2026-743296739",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-pres/trf2-n-623-de-6-de-novembro-de-2026-743319557",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-trt5-n-544-de-6-de-novembro-de-2026-743338926",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-197-de-9-de-novembro-de-2026-743314950",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-523-de-9-de-novembro-de-2026-743293818",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-pres/trf2-n-621-de-6-de-novembro-de-2026-743329031",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-196-de-9-de-novembro-de-2026-743297870",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/retificacao-744140928",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-convocacao-n-30/2026-744048690",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-3.123-de-9-de-novembro-de-2026-743295102",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-convocacao-744073045",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/aviso-de-prorrogacao-744082110",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-144-de-28-de-outubro-de-2026-744093306",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-406-de-11-de-novembro-de-2026-744118775",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-1193/2026-744065779",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-15/dips/prograd/2026-743975808",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-395-de-11-de-novembro-de-2026-743952124",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-10-de-novembro-de-2026-744008901",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-44/2026-744004571",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-cgqp-n-37-de-4-de-novembro-de-2026-743297791",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-744098609",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-49-pf-policial-de-10-de-novembro-de-2026-744007039",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-1.263-de-9-de-novembro-de-2026-744103037",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-817-de-10-de-novembro-de-2026-743946677",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-1.262-de-9-de-novembro-de-2026-743962404",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-16/dips/prograd/2026-743993333",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-105-de-11-de-novembro-de-2026-744065234",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-818-de-10-de-novembro-de-2026-744040718",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-819-de-10-de-novembro-de-2026-744102053",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-8-de-11-de-novembro-de-2026-743971727",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-11-de-novembro-de-2026-743960013",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-106-de-11-de-novembro-de-2026-743993021",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-104-de-11-de-novembro-de-2026-744008378",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-743946288",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-744043906",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-1/2026-744080230",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-744093776",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-744113352",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-13-de-novembro-de-2026-744222171",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-744284525",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-16/2026-744382291",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-2-de-9-de-novembro-de-2026-744266142",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-744254239",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-305/2026-744266533",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-744313134",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-progep-n-83/2026-744312446",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-113-dgp/pf-de-12-de-novembro-de-2026-744223246",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-314/2026/dics/dap/progepe-de-5-de-novembro-de-2026-744240988",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-2/2026-744243754",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-selecao-n-63/2026-744352493",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-ppgipa/icbim/ufu-n-2/2026-744380306",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-cress/mg-1/2026-744225487",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-ppgbc/icbim/ufu-n-9/2026-744265254",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-retificacao-744266693",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-4-de-11-de-novembro-de-2026-744307036",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-notificacao-n-11/2026-uasg-160007-744255479",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-52/2026/ccv/ufc-de-11-de-novembro-de-2026-744382024",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-12-de-novembro-de-2026-744266074",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-19/2026/lco/rei/ifto-de-10-de-novembro-de-2026-744329219",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-6-de-novembro-de-2026-744243914",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-48/progep/ufsm-de-12-de-novembro-de-2026-744371835",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-71/2026-copese/uft-de-5-de-novembro-de-2026-744249727",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-11-de-novembro-de-2026-744378100",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-10-de-novembro-de-2026-744378418",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-13-de-novembro-de-2026-744342826",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-1.187-de-3-de-novembro-de-2026-742475459",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-386-de-29-de-outubro-de-2026-742479664",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-de-pessoal-n-5.386/ufpel-de-6-de-novembro-de-2026-742474059",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/retificacao-742503785",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portarian-882-de-5-de-novembro-de-2026-742509317",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portarias-de-pessoal-ufsm-de-5-de-novembro-de-2026-742517387",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-pre-n-364-de-4-de-novembro-de-2026-742467586",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portarias-4-de-novembro-de-2026-742476166",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-8.344/gabr/ufc-de-5-de-novembro-de-2026-742521261",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-segep.pr-n-141-de-6-de-novembro-de-2026-742465347",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-propp/ufjf-n-179-de-9-de-novembro-de-2026-743270675",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-3.058-de-9-de-novembro-de-2026-743265341",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-lna-n-471-de-5-de-novembro-de-2026-743277556",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-icmbio-n-5.148-de-9-de-novembro-de-2026-743868539",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-normativa-agu-n-243-de-11-de-novembro-de-2026-743876275",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-1.527/ddp-de-10-de-novembro-de-2026-743597033",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-1.537/ddp-de-10-de-novembro-de-2026-743578820",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-5.130-de-11-de-novembro-de-2026-743901620",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-382-de-9-de-novembro-de-2026-743912109",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-232-pr/de/cfmv-de-9-de-novembro-de-2026-743922501",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-n-1.418-de-11-de-novembro-de-2026-743884964",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-8.126-/ifsp-de-9-de-novembro-de-2026-743299681",
+    "parent": "https://www.in.gov.br/leiturajornal?data=10-11-2026&secao=DO2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-dap-progesp-ufcspa-n-8.392-de-10-de-novembro-de-2026-743887704",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-gp/dg/sgpe-n-3.356-de-10-de-novembro-de-2026-743918314",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-n-8.408/gabr/ufc-de-11-de-novembro-de-2026-743885859",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-de-pessoal-n-1.246-de-11-de-novembro-de-2026-743921474",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/aviso-de-licitacao-743770721",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/ato-n-1.403-de-11-de-novembro-de-2026-743910652",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=do2"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-convocacao-n-109/2026-743772792",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-concurso-publico-n-1-de-9-de-novembro-de-2026-743801509",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-2029846/2026-743685075",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-743689582",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-2-de-5-de-novembro-de-2026-743707242",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-196-de-10-de-novembro-de-2026-743850345",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-27/2026-743684806",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-4-de-novembro-de-2026-743691982",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-3-de-27-de-outubro-de-2026-743775804",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-dirfacom-n-9/2026-743831726",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-progep-n-83-de-10-de-novembro-de-2026-743775394",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-prorrogacao-n-13/2026-743822491",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-convocacao-n-13-de-10-de-novembro-de-2026-743847381",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-319/2026/dics/dap/progepe-de-9-de-novembro-de-2026-743713764",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-convocacao-n-10/2026-743839103",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-785-de-10-de-novembro-de-2026-743723520",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-enap-n-288-de-28-de-outubro-de-2026-743677818",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-314/2026/dics/dap/progepe-de-5-de-novembro-de-2026-homologacao-de-resultado-final-743832559",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-convocacao-n-29/2026-743710315",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-167/2026-progep-dsp-de-5-de-novembro-de-2026-743737132",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/portaria-normativa-n-311-de-6-de-novembro-de-2026-742429602",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do1"
+  },
+  {
+    "source_id": "federal-executive",
+    "url": "https://www.bcb.gov.br/",
+    "parent": "https://www.gov.br/pt-br/orgaos-do-governo"
+  },
+  {
+    "source_id": "mg-executive",
+    "url": "https://www.mg.gov.br/instituicao_unidade/advocacia-geral-do-estado-age",
+    "parent": "https://www.mg.gov.br/estrutura-governamental"
+  },
+  {
+    "source_id": "mg-executive",
+    "url": "https://www.mg.gov.br/instituicao_unidade/agencia-de-desenvolvimento-da-regiao-metropolitana-do-vale-do-aco-armva",
+    "parent": "https://www.mg.gov.br/estrutura-governamental"
+  },
+  {
+    "source_id": "mg-executive",
+    "url": "https://www.mg.gov.br/instituicao_unidade/agencia-de-desenvolvimento-da-regiao-metropolitana-de-belo-horizonte-armbh",
+    "parent": "https://www.mg.gov.br/estrutura-governamental"
+  },
+  {
+    "source_id": "federal-executive",
+    "url": "https://www.gov.br/agu",
+    "parent": "https://www.gov.br/pt-br/orgaos-do-governo"
+  },
+  {
+    "source_id": "federal-executive",
+    "url": "https://www.gov.br/casacivil/pt-br/",
+    "parent": "https://www.gov.br/pt-br/orgaos-do-governo"
+  },
+  {
+    "source_id": "federal-executive",
+    "url": "https://www.gov.br/agu/pt-br/concursos",
+    "parent": "https://www.gov.br/agu"
+  },
+  {
+    "source_id": "federal-executive",
+    "url": "https://www.gov.br/agu/pt-br/concursos/advogado-da-uniao-2022",
+    "parent": "https://www.gov.br/agu"
+  },
+  {
+    "source_id": "federal-executive",
+    "url": "https://www.gov.br/agu/pt-br/concursos/novos-membros-do-concurso-da-agu-2024",
+    "parent": "https://www.gov.br/agu"
+  },
+  {
+    "source_id": "mg-executive",
+    "url": "https://www.agenciarmva.mg.gov.br",
+    "parent": "https://www.mg.gov.br/instituicao_unidade/agencia-de-desenvolvimento-da-regiao-metropolitana-do-vale-do-aco-armva"
+  },
+  {
+    "source_id": "mg-executive",
+    "url": "https://advocaciageral.mg.gov.br/",
+    "parent": "https://www.mg.gov.br/instituicao_unidade/advocacia-geral-do-estado-age"
+  },
+  {
+    "source_id": "mg-executive",
+    "url": "https://www.metropolitana.mg.gov.br",
+    "parent": "https://www.mg.gov.br/instituicao_unidade/agencia-de-desenvolvimento-da-regiao-metropolitana-de-belo-horizonte-armbh"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-744254239",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-744043906",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-743946288",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-744093776",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-744113352",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-12-de-novembro-de-2026-744266074",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-progep-n-83/2026-744312446",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-convocacao-n-109/2026-743772792",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-11-de-novembro-de-2026-743960013",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-744313134",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-104-de-11-de-novembro-de-2026-744008378",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-retificacao-744266693",
+    "parent": "https://www.in.gov.br/leiturajornal?data=13-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-de-prorrogacao-n-13/2026-743822491",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-105-de-11-de-novembro-de-2026-744065234",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-dirfacom-n-9/2026-743831726",
+    "parent": "https://www.in.gov.br/leiturajornal?data=11-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-144-de-28-de-outubro-de-2026-744093306",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-1193/2026-744065779",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-106-de-11-de-novembro-de-2026-743993021",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-1187-de-5-de-novembro-de-2026-742545579",
+    "parent": "https://www.in.gov.br/leiturajornal?data=09-11-2026&secao=do3"
+  },
+  {
+    "source_id": "federal-publication-discovery",
+    "url": "https://www.in.gov.br/web/dou/-/edital-n-15/dips/prograd/2026-743975808",
+    "parent": "https://www.in.gov.br/leiturajornal?data=12-11-2026&secao=DO3"
+  },
+  {
+    "source_id": "federal-legislative",
+    "url": "https://www.camara.leg.br/transparencia/",
+    "parent": "https://www.camara.leg.br/"
+  },
+  {
+    "source_id": "mg-executive",
+    "url": "https://advocaciageral.mg.gov.br/concursos/",
+    "parent": "https://advocaciageral.mg.gov.br/"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/da41a3357e312525b3782afe08aadfcd0bd21b141020da35d315f3ea3847098d?prefix=20261111",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-11"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/f817736f990f74903e73b3fcd116abd5610c00510ae2797150ac8019bdd10ccc?prefix=20261112",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-13"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/ce4fe27714fb089a355d7826a4c7310e8b9c08ce52407f6bf8088fde925e5baf?prefix=20261114",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-14"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/5730cbbc7d63b8e4f7b3c6b309bdcb19283c15eb8b5980560245c45accfaa0af?prefix=20261113",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-14"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/6000f51e1794152c5d6253e22e2f91f65c411455dbbb18a36f5b56b9068da244?prefix=20261109",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-10"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/2d2f4f650f7fda18d04d516cb4c71f8ce33207dacbb7ca5ab4672d8dfbf77c5b?prefix=20261111",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-12"
+  },
+  {
+    "source_id": "bh-publication",
+    "url": "https://api-dom.pbh.gov.br/api/v1/documentos/6797f18481833a4a5d9e2fc9ef526107fc5ec5a1003c75969c9f0e76cd674ca1?prefix=20261110",
+    "parent": "https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data=2026-11-11"
+  }
+]

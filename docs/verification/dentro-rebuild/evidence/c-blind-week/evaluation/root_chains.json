@@ -1,0 +1,20 @@
+{
+  "seed_count": 14,
+  "seed_requests": [
+    "bh-executive",
+    "bh-legislative",
+    "bh-publication",
+    "federal-executive",
+    "federal-legislative",
+    "federal-publication-discovery",
+    "geo-mg-municipalities",
+    "geo-uf",
+    "judiciary-directory",
+    "mg-executive",
+    "mg-judiciary",
+    "mg-legislative",
+    "mg-publication",
+    "oversight-directory"
+  ],
+  "unrooted_request_lines": []
+}

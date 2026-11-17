@@ -1,0 +1,85 @@
+{
+  "requests": 498,
+  "status_counts": {
+    "200": 279,
+    "401": 18,
+    "404": 50,
+    "502": 113,
+    "no_http_status": 38
+  },
+  "body_bytes": 148590591,
+  "by_source": {
+    "bh-executive": {
+      "requests": 1,
+      "body_bytes": 131643,
+      "http_2xx_complete": 1
+    },
+    "bh-legislative": {
+      "requests": 5,
+      "body_bytes": 423512,
+      "http_2xx_complete": 5
+    },
+    "bh-publication": {
+      "requests": 124,
+      "body_bytes": 66050113,
+      "http_2xx_complete": 74
+    },
+    "federal-executive": {
+      "requests": 7,
+      "body_bytes": 1186402,
+      "http_2xx_complete": 7
+    },
+    "federal-legislative": {
+      "requests": 2,
+      "body_bytes": 164619,
+      "http_2xx_complete": 2
+    },
+    "federal-publication-discovery": {
+      "requests": 291,
+      "body_bytes": 34070304,
+      "http_2xx_complete": 143
+    },
+    "geo-mg-municipalities": {
+      "requests": 1,
+      "body_bytes": 381982,
+      "http_2xx_complete": 1
+    },
+    "geo-uf": {
+      "requests": 1,
+      "body_bytes": 2446,
+      "http_2xx_complete": 1
+    },
+    "judiciary-directory": {
+      "requests": 4,
+      "body_bytes": 1109086,
+      "http_2xx_complete": 4
+    },
+    "mg-executive": {
+      "requests": 8,
+      "body_bytes": 1049247,
+      "http_2xx_complete": 7
+    },
+    "mg-judiciary": {
+      "requests": 5,
+      "body_bytes": 642885,
+      "http_2xx_complete": 5
+    },
+    "mg-legislative": {
+      "requests": 5,
+      "body_bytes": 1198663,
+      "http_2xx_complete": 5
+    },
+    "mg-publication": {
+      "requests": 41,
+      "body_bytes": 41530267,
+      "http_2xx_complete": 21
+    },
+    "oversight-directory": {
+      "requests": 3,
+      "body_bytes": 649422,
+      "http_2xx_complete": 3
+    }
+  },
+  "unrelated_bytes": null,
+  "unrelated_downloads": null
+}

@@ -1,0 +1,551 @@
+[
+  {
+    "date": "2026-11-09",
+    "lane": "bh_municipal",
+    "expected": [],
+    "found": [],
+    "missed": [],
+    "candidate_rows": 0,
+    "coverage_rows": 3,
+    "source_status_counts": {
+      "partial_directory": 2,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "bh-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-09",
+    "lane": "federal",
+    "expected": [
+      "cpnu2-enap-300",
+      "cpnu2-enap-301"
+    ],
+    "found": [
+      "cpnu2-enap-300",
+      "cpnu2-enap-301"
+    ],
+    "missed": [],
+    "candidate_rows": 339,
+    "coverage_rows": 5,
+    "source_status_counts": {
+      "partial_directory": 4,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "federal-publication-discovery"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [
+      "cpnu2-enap-300",
+      "cpnu2-enap-301"
+    ],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-09",
+    "lane": "mg_state",
+    "expected": [],
+    "found": [],
+    "missed": [],
+    "candidate_rows": 0,
+    "coverage_rows": 6,
+    "source_status_counts": {
+      "partial_directory": 5,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "mg-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-10",
+    "lane": "bh_municipal",
+    "expected": [
+      "dom-493887"
+    ],
+    "found": [
+      "dom-493887"
+    ],
+    "missed": [],
+    "candidate_rows": 43,
+    "coverage_rows": 3,
+    "source_status_counts": {
+      "partial_directory": 2,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "bh-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [
+      "dom-493887"
+    ],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-10",
+    "lane": "federal",
+    "expected": [
+      "inb-extension-notice",
+      "ufmg-1631-1700"
+    ],
+    "found": [],
+    "missed": [
+      "inb-extension-notice",
+      "ufmg-1631-1700"
+    ],
+    "candidate_rows": 325,
+    "coverage_rows": 5,
+    "source_status_counts": {
+      "partial_directory": 4,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "federal-publication-discovery"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [],
+    "reviewed_missed": [
+      "inb-extension-notice",
+      "ufmg-1631-1700"
+    ]
+  },
+  {
+    "date": "2026-11-10",
+    "lane": "mg_state",
+    "expected": [
+      "emater-01-2026-condicao-especial-preliminar",
+      "emater-01-2026-inscricoes-preliminar",
+      "emater-01-2026-reserva-preliminar"
+    ],
+    "found": [],
+    "missed": [
+      "emater-01-2026-condicao-especial-preliminar",
+      "emater-01-2026-inscricoes-preliminar",
+      "emater-01-2026-reserva-preliminar"
+    ],
+    "candidate_rows": 34,
+    "coverage_rows": 6,
+    "source_status_counts": {
+      "partial_directory": 5,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "mg-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [],
+    "reviewed_missed": [
+      "emater-01-2026-condicao-especial-preliminar",
+      "emater-01-2026-inscricoes-preliminar",
+      "emater-01-2026-reserva-preliminar"
+    ]
+  },
+  {
+    "date": "2026-11-11",
+    "lane": "bh_municipal",
+    "expected": [
+      "dom-494074"
+    ],
+    "found": [
+      "dom-494074"
+    ],
+    "missed": [],
+    "candidate_rows": 63,
+    "coverage_rows": 3,
+    "source_status_counts": {
+      "partial_directory": 2,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "bh-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [
+      "dom-494074"
+    ],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-11",
+    "lane": "federal",
+    "expected": [
+      "inb-isencao-appeal-response",
+      "inb-isencao-denied",
+      "inb-isencao-granted",
+      "inb-ret2",
+      "ufmg-1631-1705"
+    ],
+    "found": [],
+    "missed": [
+      "inb-isencao-appeal-response",
+      "inb-isencao-denied",
+      "inb-isencao-granted",
+      "inb-ret2",
+      "ufmg-1631-1705"
+    ],
+    "candidate_rows": 280,
+    "coverage_rows": 5,
+    "source_status_counts": {
+      "partial_directory": 4,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "federal-publication-discovery"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [
+      "inb-ret2"
+    ],
+    "reviewed_missed": [
+      "inb-isencao-appeal-response",
+      "inb-isencao-denied",
+      "inb-isencao-granted",
+      "ufmg-1631-1705"
+    ]
+  },
+  {
+    "date": "2026-11-11",
+    "lane": "mg_state",
+    "expected": [],
+    "found": [],
+    "missed": [],
+    "candidate_rows": 45,
+    "coverage_rows": 6,
+    "source_status_counts": {
+      "partial_directory": 5,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "mg-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-12",
+    "lane": "bh_municipal",
+    "expected": [],
+    "found": [],
+    "missed": [],
+    "candidate_rows": 17,
+    "coverage_rows": 3,
+    "source_status_counts": {
+      "partial_directory": 2,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "bh-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-12",
+    "lane": "federal",
+    "expected": [
+      "ufu-123-ret4"
+    ],
+    "found": [
+      "ufu-123-ret4"
+    ],
+    "missed": [],
+    "candidate_rows": 295,
+    "coverage_rows": 5,
+    "source_status_counts": {
+      "partial_directory": 4,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "federal-publication-discovery"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [
+      "ufu-123-ret4"
+    ],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-12",
+    "lane": "mg_state",
+    "expected": [
+      "unimontes-08-2026-ret4",
+      "unimontes-09-2026-ret4",
+      "unimontes-23-2026-ret4",
+      "unimontes-25-2026-ret3"
+    ],
+    "found": [
+      "unimontes-08-2026-ret4",
+      "unimontes-09-2026-ret4",
+      "unimontes-23-2026-ret4"
+    ],
+    "missed": [
+      "unimontes-25-2026-ret3"
+    ],
+    "candidate_rows": 41,
+    "coverage_rows": 6,
+    "source_status_counts": {
+      "partial_directory": 5,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "mg-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [
+      "unimontes-08-2026-ret4",
+      "unimontes-09-2026-ret4",
+      "unimontes-23-2026-ret4",
+      "unimontes-25-2026-ret3"
+    ],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-13",
+    "lane": "bh_municipal",
+    "expected": [
+      "dom-494237",
+      "dom-494246",
+      "dom-494247",
+      "dom-494248",
+      "dom-494249",
+      "dom-494250",
+      "dom-494251",
+      "dom-494252",
+      "dom-494253"
+    ],
+    "found": [
+      "dom-494237",
+      "dom-494246",
+      "dom-494247",
+      "dom-494248",
+      "dom-494249",
+      "dom-494250",
+      "dom-494251",
+      "dom-494252",
+      "dom-494253"
+    ],
+    "missed": [],
+    "candidate_rows": 53,
+    "coverage_rows": 3,
+    "source_status_counts": {
+      "partial_directory": 2,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "bh-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [
+      "dom-494237",
+      "dom-494246",
+      "dom-494247",
+      "dom-494248",
+      "dom-494249",
+      "dom-494250",
+      "dom-494251",
+      "dom-494252",
+      "dom-494253"
+    ],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-13",
+    "lane": "federal",
+    "expected": [],
+    "found": [],
+    "missed": [],
+    "candidate_rows": 286,
+    "coverage_rows": 5,
+    "source_status_counts": {
+      "partial_directory": 4,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "federal-publication-discovery"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-13",
+    "lane": "mg_state",
+    "expected": [
+      "sejusp-01-2025-ret9",
+      "unimontes-12-2026-ret4",
+      "unimontes-13-2026-ret4",
+      "unimontes-16-2026-ret4",
+      "unimontes-17-2026-ret5",
+      "unimontes-27-2026-ret3"
+    ],
+    "found": [
+      "sejusp-01-2025-ret9",
+      "unimontes-12-2026-ret4",
+      "unimontes-13-2026-ret4",
+      "unimontes-16-2026-ret4"
+    ],
+    "missed": [
+      "unimontes-17-2026-ret5",
+      "unimontes-27-2026-ret3"
+    ],
+    "candidate_rows": 48,
+    "coverage_rows": 6,
+    "source_status_counts": {
+      "partial_directory": 5,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "mg-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [
+      "sejusp-01-2025-ret9",
+      "unimontes-12-2026-ret4",
+      "unimontes-13-2026-ret4",
+      "unimontes-16-2026-ret4",
+      "unimontes-17-2026-ret5",
+      "unimontes-27-2026-ret3"
+    ],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-14",
+    "lane": "bh_municipal",
+    "expected": [
+      "dom-494334",
+      "dom-494335",
+      "dom-494336",
+      "dom-494337"
+    ],
+    "found": [
+      "dom-494334",
+      "dom-494335",
+      "dom-494336",
+      "dom-494337"
+    ],
+    "missed": [],
+    "candidate_rows": 28,
+    "coverage_rows": 3,
+    "source_status_counts": {
+      "partial_directory": 2,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "bh-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [
+      "dom-494334",
+      "dom-494335",
+      "dom-494336",
+      "dom-494337"
+    ],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-14",
+    "lane": "federal",
+    "expected": [],
+    "found": [],
+    "missed": [],
+    "candidate_rows": 0,
+    "coverage_rows": 5,
+    "source_status_counts": {
+      "partial_directory": 4,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "federal-publication-discovery"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-14",
+    "lane": "mg_state",
+    "expected": [],
+    "found": [],
+    "missed": [],
+    "candidate_rows": 49,
+    "coverage_rows": 6,
+    "source_status_counts": {
+      "partial_directory": 5,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "mg-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-15",
+    "lane": "bh_municipal",
+    "expected": [],
+    "found": [],
+    "missed": [],
+    "candidate_rows": 0,
+    "coverage_rows": 3,
+    "source_status_counts": {
+      "partial_directory": 2,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "bh-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-15",
+    "lane": "federal",
+    "expected": [],
+    "found": [],
+    "missed": [],
+    "candidate_rows": 0,
+    "coverage_rows": 5,
+    "source_status_counts": {
+      "partial_directory": 4,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "federal-publication-discovery"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [],
+    "reviewed_missed": []
+  },
+  {
+    "date": "2026-11-15",
+    "lane": "mg_state",
+    "expected": [],
+    "found": [],
+    "missed": [],
+    "candidate_rows": 0,
+    "coverage_rows": 6,
+    "source_status_counts": {
+      "partial_directory": 5,
+      "complete_publisher_listing": 1
+    },
+    "complete_listings": [
+      "mg-publication"
+    ],
+    "territorial_coverage": "unproven",
+    "reviewed_found": [],
+    "reviewed_missed": []
+  }
+]
