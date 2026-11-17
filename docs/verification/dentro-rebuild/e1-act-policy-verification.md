@@ -32,3 +32,30 @@ This receipt covers the pure rules within E1.
 A deterministic ID based on the PDF hash or edital number was considered. Opaque
 IDs preserve a contest reference when a mirror or corrected boundary changes the
 physical coordinates, and when separate institutions reuse the same number.
+
+## Bounded current evidence reader
+
+`rebuild.catalog.act_evidence read` checks the exact C acquisition, D1 origin,
+original PDF coordinates, and current native policy in the same database
+transaction. A route rotation can preserve its distinct verified first receipt
+and active receipt. Missing, unaccepted, foreign or over-budget pages cannot
+supply usable evidence. A reader waiting for a committed policy update rechecks
+the current revision rather than returning its previous snapshot.
+
+The actual TRF4 PDF followed the retained qualified C2 acquisition and ordinary
+D1/D2 checkpoints. A separate official Diário body containing Receita and Banco
+Central authorizations and annexes demonstrates interleaved tool order. Its test
+uses an explicitly synthetic listing transport around the original bytes. Word
+coordinate output is labelled pending act membership. A contiguous Poppler
+anchor range can include unrelated text from another column or section. It
+requires reviewed reading order before becoming an approved act span.
+
+```text
+Ran 19 tests in 13.474s
+
+OK
+```
+
+The parent integrated run includes a real two-connection native policy race and
+the 12 pure policy regressions. The remaining E1 gate is persisted reviewed act
+membership and revisioned contest identity assignment and correction.
