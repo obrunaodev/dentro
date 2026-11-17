@@ -9,6 +9,7 @@ from rebuild.extraction import execution
 from rebuild.extraction.queue import _identity,LeaseLost,StaleWork
 from rebuild.institutions.source import canonical,digest
 from rebuild.listings.store import boundary
+from rebuild.native.pixel_vision import PixelVisionProvider
 from .scan import _page,_verified_payload
 from .verification_binding import profile,payload,retained
 from .verification_plan import regions
@@ -206,8 +207,10 @@ def _verify_region(connection,storage,provider,run_id,page,selection,observation
 
 
 def verify_page(connection,storage,run_id,page,ocr_candidate_id,*,provider,after_word=0,max_regions=4,region_decision_id=None):
-    """Automatically verify a finite OCR region window through a configured trusted pixel worker."""
+    """Exercise legacy OCR support with synthetic independent providers for retained-evidence testing."""
     boundary(connection)
+    if isinstance(provider,PixelVisionProvider):
+        raise ValueError('Configured pixel transport requires a persisted vision intent')
     _identity(run_id)
     _identity(ocr_candidate_id)
     if (type(page) is not int or not 1<=page<=2000 or not callable(getattr(provider,'profile',None))
@@ -259,10 +262,7 @@ def retry_region(connection,run_id,page,ocr_candidate_id,*,provider,after_word,e
     with connection.transaction():
         if _selection(connection,run_id,page,ocr_candidate_id,region_decision_id)!=selected:
             raise StaleWork('Source/native/verification policy changed during retry grant')
-        granted = connection.execute('''UPDATE public.dentro_iaia_native_execution_lease SET state='available',attempts=0,
-            operator_retries=operator_retries+1,last_retry_reason=%s
-            WHERE cache_key=%s AND state='exhausted' AND lifetime_attempts=%s
-            RETURNING lifetime_attempts,operator_retries''',(reason,key,expected_lifetime)).fetchone()
+        granted = execution.grant_retry(connection,key,expected_lifetime,reason)
         if granted is None:
             raise StaleWork('Retry grant is stale or this exact region is not exhausted')
     return {'status':'retry_granted','cache_key':key,'lifetime_attempts':granted[0],

@@ -49,3 +49,11 @@ def fail(connection, key, token, failure):
     connection.execute('''UPDATE public.dentro_iaia_native_execution_lease SET state=CASE WHEN attempts>=3 THEN 'exhausted' ELSE 'available' END,
         lease_token=NULL,expires_at=NULL,last_failure=%s WHERE cache_key=%s AND lease_token=%s''',
         (Jsonb(failure),key,token))
+
+
+def grant_retry(connection,key,expected_lifetime,reason):
+    """Reset one exhausted execution budget only at the operator's observed lifetime count."""
+    return connection.execute('''UPDATE public.dentro_iaia_native_execution_lease SET state='available',attempts=0,
+        lease_token=NULL,expires_at=NULL,operator_retries=operator_retries+1,last_retry_reason=%s
+        WHERE cache_key=%s AND lifetime_attempts=%s AND state='exhausted'
+        RETURNING lifetime_attempts,operator_retries''',(reason,key,expected_lifetime)).fetchone()

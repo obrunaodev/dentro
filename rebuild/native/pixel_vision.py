@@ -1,6 +1,7 @@
 """Render exact PDF crops and request bounded, unaccepted pixel-only transcripts."""
 import base64
 import copy
+from dataclasses import dataclass
 import hashlib
 import http.client
 import io
@@ -189,7 +190,7 @@ def _connect(connection, scheme, host, deadline):
     _remaining(connection, deadline)
 
 
-def _request(endpoint, path, body, deadline, limit):
+def _request(endpoint, path, body, deadline, limit, *, headers=None):
     remaining = deadline - time.monotonic()
     if remaining <= 0:
         raise _BoundaryError('global_deadline')
@@ -204,8 +205,10 @@ def _request(endpoint, path, body, deadline, limit):
     try:
         _connect(connection, scheme, host, deadline)
         owned[0] = connection.sock
-        connection.request('GET' if body is None else 'POST', path, body=body,
-                           headers={'Accept': 'application/json', 'Content-Type': 'application/json'})
+        fields = {'Accept': 'application/json', 'Content-Type': 'application/json'}
+        if headers is not None:
+            fields.update(headers)
+        connection.request('GET' if body is None else 'POST', path, body=body, headers=fields)
         _remaining(connection, deadline)
         response = connection.getresponse()
         length = response.getheader('Content-Length')
@@ -269,12 +272,27 @@ def _transcript(raw, model):
         raise _BoundaryError('incomplete_or_foreign_generation', raw)
     try:
         literal = _json(result['message']['content'].encode())
-    except _BoundaryError as error:
+    except (UnicodeError, _BoundaryError) as error:
         raise _BoundaryError('literal_format_invalid', raw) from error
     if (type(literal) is not dict or set(literal) != {'transcript'}
             or literal['transcript'] is not None and not isinstance(literal['transcript'], str)):
         raise _BoundaryError('literal_format_invalid', raw)
-    return literal['transcript']
+    text = literal['transcript']
+    if text is not None:
+        try:
+            text.encode('utf-8')
+        except UnicodeError as error:
+            raise _BoundaryError('literal_format_invalid', raw) from error
+        if '\0' in text:
+            raise _BoundaryError('literal_format_invalid', raw)
+    return text
+
+
+@dataclass(frozen=True)
+class _PreparedPixels:
+    binding: dict
+    body: bytes
+    deadline: float
 
 
 class PixelVisionProvider:
@@ -309,8 +327,7 @@ class PixelVisionProvider:
             self._page_cache = key, _page_render(raw_pdf, page, tools, deadline)
         return self._page_cache[1]
 
-    def transcribe(self, raw_pdf, page, target_crop, context_crop):
-        """Return exact source/render/raw-response evidence, never a literal or fact approval."""
+    def _prepare(self, raw_pdf, page, target_crop, context_crop):
         if (not isinstance(raw_pdf, bytes) or not 0 < len(raw_pdf) <= MAX_PDF_BYTES
                 or not raw_pdf.startswith(b'%PDF-') or b'%%EOF' not in raw_pdf[-1024:]
                 or type(page) is not int or not 1 <= page <= MAX_PAGES):
@@ -321,30 +338,30 @@ class PixelVisionProvider:
         target, context = _renders(rendered, target_crop, context_crop)
         binding = {'document_sha256': _digest(raw_pdf), 'page': page, 'target': target[1], 'context': context[1],
                    'profile_digest': profile['profile_digest']}
+        request = {'model': self._pins['model']['name'], 'stream': False, 'format': 'json',
+                   'keep_alive': self._keep_alive, 'options': {'temperature': 0, 'num_ctx': 4096, 'num_predict': 256},
+                   'messages': [{'role': 'user', 'content': PROMPT,
+                                 'images': [base64.b64encode(item[0]).decode('ascii') for item in (target, context)]}]}
+        return _PreparedPixels(binding, _canonical(request), deadline)
+
+    def _response(self, binding, send, *, parse=_transcript, null_issue='target_unreadable_or_refused'):
         raw, transcript, state, issues, truncated = b'', None, 'unavailable', [], False
         try:
-            if not self._admitted:
-                raise _BoundaryError('runtime_not_admitted')
-            _check_runtime(self._endpoint, self._pins, deadline)
-            request = {'model': self._pins['model']['name'], 'stream': False, 'format': 'json',
-                       'keep_alive': self._keep_alive, 'options': {'temperature': 0, 'num_ctx': 4096, 'num_predict': 256},
-                       'messages': [{'role': 'user', 'content': PROMPT,
-                                     'images': [base64.b64encode(item[0]).decode('ascii') for item in (target, context)]}]}
-            raw = _request(self._endpoint, '/api/chat', _canonical(request), deadline, MAX_RESPONSE)
+            raw = send()
             state = 'unresolved'
-            transcript = _transcript(raw, self._pins['model']['name'])
+            transcript = parse(raw, self._pins['model']['name'])
             state = 'transcribed' if transcript is not None else 'unresolved'
             if transcript is None:
-                issues.append({'code': 'target_unreadable_or_refused'})
+                issues.append({'code': null_issue})
         except _BoundaryError as error:
             raw = error.raw if error.raw else raw
             truncated = error.truncated
             issues.append({'code': error.code})
-        try:
-            text = raw.decode('utf-8')
-        except UnicodeError:
-            text, transcript, state = '', None, 'unresolved'
-            issues.append({'code': 'response_not_utf8', 'response_capture': {
+        text = raw.decode('utf-8', errors='surrogateescape')
+        if '\0' in text or any('\udc80' <= char <= '\udcff' for char in text):
+            code = 'response_with_null_byte' if '\0' in text else 'response_not_utf8'
+            text, transcript = '', None
+            issues.append({'code': code, 'response_capture': {
                 'captured_bytes': len(raw), 'captured_sha256': _digest(raw),
                 'scope': 'bounded_prefix' if truncated else 'complete_response',
                 'encoding': 'base64', 'data_base64': base64.b64encode(raw).decode('ascii')}})
@@ -354,3 +371,15 @@ class PixelVisionProvider:
                 'scope': 'bounded_prefix' if truncated else 'complete_response', 'encoding': 'utf-8'}})
         return {**binding, 'request_id': _digest(_canonical(binding)), 'raw_response': text,
                 'raw_response_sha256': _digest(text.encode()), 'transcript': transcript, 'state': state, 'issues': issues}
+
+    def transcribe(self, raw_pdf, page, target_crop, context_crop):
+        """Exercise the historical direct adapter outside the persisted-intent worker."""
+        pixels = self._prepare(raw_pdf, page, target_crop, context_crop)
+
+        def send():
+            if not self._admitted:
+                raise _BoundaryError('runtime_not_admitted')
+            _check_runtime(self._endpoint, self._pins, pixels.deadline)
+            return _request(self._endpoint, '/api/chat', pixels.body, pixels.deadline, MAX_RESPONSE)
+
+        return self._response(pixels.binding, send)

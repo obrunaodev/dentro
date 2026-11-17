@@ -195,21 +195,15 @@ and no destructive cleanup ran.
 Using the D2 runner/network options above, normal commands are:
 
 ```sh
--m rebuild.repair.verification_cli work --run RUN_ID --page 1 --ocr OCR_CANDIDATE --provider-config PRIVATE_CONFIG --max-regions 4
 -m rebuild.repair.verification_cli read --run RUN_ID --page 1 --ocr OCR_CANDIDATE --limit 16
 -m rebuild.repair.verification_cli evidence --run RUN_ID --page 1 --ocr OCR_CANDIDATE --decision DECISION_ID
 -m rebuild.repair.verification_cli retry --run RUN_ID --page 1 --ocr OCR_CANDIDATE --provider-config PRIVATE_CONFIG --after-word 0 --expected-lifetime COUNT --reason REASON
 ```
 
-The owner-only configuration explicitly supplies `endpoint`, trusted `pins`,
-`admitted`, `keep_alive_seconds` and `deadline_seconds`. Admission defaults false
-in the provider; a pinned/self-reported endpoint alone is not runtime qualification.
-Three unavailable/crashed attempts exhaust the exact global request key. An
-explicit reason and expected lifetime counter can grant three further attempts;
-the audited grant preserves lifetime/operator counters and cannot be replayed to
-reset concurrent/new attempts. Busy/exhausted CLI results expose current attempt,
-lifetime and operator-retry counters, so the grant requires no ad hoc SQL.
-No caller-provided accepted JSON grants support.
+The D3 read and evidence commands inspect retained character support. The legacy
+retry command still grants a finite budget to the exact D3 region when an
+operator supplies a reason and matching lifetime counter. Fresh configured
+pixel work uses the D4-B intent worker below.
 
 Core mechanics tests use actual isolated PostgreSQL/S3/Poppler/Tesseract plus
 synthetic provider I/O or a local HTTP stub with actual PNG rendering. Their PDFs
@@ -420,7 +414,6 @@ runner/network options:
 -m rebuild.repair.mixed_cli resume --region INTENT_ID
 -m rebuild.repair.mixed_cli read --run RUN_ID --page 1 --region REGION_ID --limit 200
 -m rebuild.repair.mixed_cli read --run RUN_ID --page 1 --region REGION_ID --held-tokens
--m rebuild.repair.verification_cli work --run RUN_ID --page 1 --ocr OCR_ID --region REGION_ID --provider-config PRIVATE_CONFIG
 -m unittest rebuild.repair.test_verification_policy rebuild.repair.test_mixed_runtime -v
 ```
 
@@ -474,8 +467,7 @@ not runtime admission or measured accuracy. Inputs contain word references and
 target/context geometry, not copied OCR strings, PNGs or PDF bytes. Physical keys
 reuse the existing pixel cache identity across source aliases and policy revisions.
 Every assessment, input and read explicitly has `dispatch_authorized: false`.
-This slice neither reserves a lease nor invokes a model, and it does not yet gate
-the older direct verifier; D4-B must wire dispatch/accounting separately.
+These metadata operations leave lease reservation and model dispatch to D4-B.
 
 Migrations 0065–0066 retain assessments and immutable pixel intents. Bounded
 `pending` discovery returns current source/policy metadata for one profile and
@@ -505,3 +497,55 @@ answer. Pixel reservation/backoff/dispatch is D4-B, cited review/correction is
 D4-C, and actual Qwen quality remains open. The strongest alternative was treating
 every pending layout question as missing text; it was rejected because literal
 transcription cannot prove row ownership or header hierarchy.
+
+## D4-B exact pixel admission and dispatch
+
+```sh
+-m rebuild.repair.verification_cli work --intent INTENT_ID --provider-config PRIVATE_CONFIG
+-m rebuild.repair.verification_cli retry --intent INTENT_ID --provider-config PRIVATE_CONFIG --expected-lifetime COUNT --reason REASON
+-m unittest rebuild.repair.test_vision_dispatch -v
+```
+
+The backend worker rechecks the current deterministic gap, official source,
+native and verifier policies, and configured profile. PostgreSQL reserves the
+existing physical-key execution lease without spending an attempt. Equal
+document, page, target, context and profile share the lease across source
+aliases. The worker reads verified PDF bytes, renders the two bounded PNGs on
+CPU, and sends only the fixed prompt and rendered pixels for transcription.
+
+The owner-only configuration contains `endpoint`, trusted `pins`, `admitted`,
+`keep_alive_seconds` and `deadline_seconds`. `admitted` enables gateway checks.
+The private gateway provides pinned runtime metadata and two operations.
+
+- `POST /dentro/admission` takes `version: 1` and a `binding` with the exact
+  intent, physical key, source digest, page, profile digest, lease UUID and
+  rendered request and image digests. A capacity receipt echoes the binding,
+  sets `started: false`, and returns `decision: busy` or `held` and a
+  `retry_after_seconds` from 5 to 300. The worker persists the reason and due
+  time with zero charged attempts. A missing, malformed or unreachable gateway
+  produces a separate `unavailable` result with a 30-second retry delay.
+- To admit a request, the same endpoint returns `decision: admitted`, the same
+  binding, `started: false`, a short-lived one-use `permit`, and
+  `expires_in_seconds` from 1 to 30. `POST /dentro/chat` receives the bounded
+  Ollama request and carries `X-Dentro-Permit` and `X-Dentro-Request-Id`.
+  The gateway must atomically consume the permit for that request, validate
+  both image digests and pinned runtime, and hold capacity for its execution.
+  It returns a bounded Ollama result or the exact explicit refusal envelope
+  `{"outcome":"refused","model":"<pinned model>"}`. A valid null transcript
+  reports unreadable or uncertain pixels.
+
+Migration 0067 records the latest admission wait and each charged dispatch.
+Before the chat call the worker commits the attempt and an unknown outcome.
+A crash, disconnect or HTTP 503 after the charge retains that attempt. PostgreSQL
+caps the original budget at three attempts. An operator can grant another three
+attempts to that exact exhausted intent using the observed lifetime count and a
+recorded reason. A successful, unreadable, refused
+or invalid response ends inference for the physical key. A result has an
+auditable `dispatch_token` for the originating attempt. Current source, policies
+and lease token fence publication of a raw candidate. The worker provides no
+factual approval or browser interface.
+
+Runtime checks use a local permit-consuming HTTP fixture, actual CPU rendering
+and isolated PostgreSQL. Live deployment still requires an admission gateway
+that coordinates all GPU consumers, qualified model and projector pins, and
+measured capacity and extraction accuracy.

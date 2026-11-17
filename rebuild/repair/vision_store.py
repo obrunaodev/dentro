@@ -93,8 +93,7 @@ def request_pixel(connection,assessment_id,*,provider):
             'new_intent':inserted,'input':source,'dispatch_authorized':False,'profile_qualification':'configured_identity_only'}
 
 
-def read_pixel(connection,intent_id):
-    """Resume/read a stored request by identity without reconstructing a crop or contacting a provider."""
+def _prepared_pixel(connection,intent_id):
     boundary(connection)
     _identity(intent_id)
     row=connection.execute('SELECT assessment_id,physical_key,profile_digest,profile,input FROM public.dentro_iaia_vision_pixel_intent WHERE intent_id=%s',(intent_id,)).fetchone()
@@ -103,13 +102,21 @@ def read_pixel(connection,intent_id):
     worker_profile=profile(row[3])
     value,expected,candidate=_assessment(connection,row[0])
     physical=digest(canonical([row[4]['document_sha256'],row[4]['page'],row[4]['target'],row[4]['context'],row[2]]))
-    if value['state']!='literal_unresolved' or _input(row[0],value,worker_profile)!=row[4] or row[2]!=worker_profile['profile_digest'] or row[1]!=physical:
+    if (value['state']!='literal_unresolved' or canonical(_input(row[0],value,worker_profile))!=canonical(row[4])
+            or row[2]!=worker_profile['profile_digest'] or row[1]!=physical):
         raise ValueError('Pixel intent differs from its exact assessment/profile/crop identity')
-    with connection.transaction():
-        _fresh(connection,value,expected,candidate)
-    return {'status':'awaiting_admission','intent_id':intent_id,'assessment_id':row[0],'physical_key':physical,
+    intent={'status':'awaiting_admission','intent_id':intent_id,'assessment_id':row[0],'physical_key':physical,
             'profile':worker_profile,'input':row[4],'dispatch_authorized':False,'profile_qualification':'configured_identity_only',
             'read_time_evidence':True,'write_capability':False}
+    return intent,(value,expected,candidate)
+
+
+def read_pixel(connection,intent_id):
+    """Resume/read a stored request by identity without reconstructing a crop or contacting a provider."""
+    intent,assessment=_prepared_pixel(connection,intent_id)
+    with connection.transaction():
+        _fresh(connection,*assessment)
+    return intent
 
 
 def pending_pixels(connection,run_id,profile_digest,*,after='0'*64,limit=20):

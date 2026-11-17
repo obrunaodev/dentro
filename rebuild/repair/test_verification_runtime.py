@@ -1,6 +1,5 @@
 """Actual PG/S3/CPU mechanics with explicitly synthetic independent-model I/O, not Qwen acceptance."""
 from concurrent.futures import ThreadPoolExecutor
-import base64
 import copy
 import os
 from pathlib import Path
@@ -267,19 +266,12 @@ class VerificationMechanics(unittest.TestCase):
         self.assertFalse(snapshot['write_capability'])
         self.assertTrue(self.evidence(base)['current']['disputed'])
 
-    def test_l_actual_pixel_worker_and_http_stub_flow_through_normal_storage(self):
+    def test_l_actual_pixel_transport_cannot_bypass_the_exact_intent_worker(self):
         with endpoint() as (url,server):
             provider = PixelVisionProvider(url,PINS,admitted=True)
-            result = self.work(provider,after_word=154)
-            repeated = self.work(provider,after_word=154)
-            self.assertEqual(len(server.requests),1)
-            self.assertEqual(repeated['regions'][0]['new_candidate'],0)
-            observed = self.evidence(result)
-            self.assertEqual(observed['candidate']['raw_response'].encode(),server.responses[0])
-            image = base64.b64decode(server.requests[0]['messages'][0]['images'][0],validate=True)
-            self.assertEqual(digest(image),observed['candidate']['target']['render_sha256'])
-            self.assertEqual(observed['candidate']['document_sha256'],digest(self.raw))
-            self.assertFalse(observed['fact_approval'])
+            with self.assertRaisesRegex(ValueError,'requires a persisted vision intent'):
+                self.work(provider,after_word=154)
+            self.assertEqual(server.calls,[])
 
     def test_y_verifier_policy_change_withholds_old_and_reuses_raw_candidate(self):
         previous = self.base['verification_policy_revision']
