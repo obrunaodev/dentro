@@ -433,3 +433,75 @@ recovered literals. Production semantic interpretation and any remaining
 independent corroboration stay separate gates. The strongest alternative was
 treating native extraction as page completeness; it was rejected because usable
 native headers can coexist with uncovered vector/image text.
+
+## D4-A deterministic readiness and durable pixel inputs
+
+`vision_store.assess_gap()` records one immutable, exact-source readiness snapshot
+before any vision work. It accepts references to persisted OCR words, an empty
+OCR physical region, a mixed-method failure, a cell or a header; incoming text,
+accepted flags and exhaustive-search assertions are not inputs. Original source,
+native and verification policies are checked again at publication and read.
+Immutable OCR payload hashing occurs outside authority locks; the current bounded
+character union and scoped native-copy references use the existing guards.
+
+The four dispositions have distinct meanings:
+
+| State | Meaning and handling |
+| --- | --- |
+| `deterministic_supported` | Current character proof or exact mapped official native evidence already supplies the literal; vision is skipped. Original OCR disputes remain visible beside preferred native references. |
+| `literal_unresolved` | A current literal gap can have future pixel input stored. An ordinary scan needs neither human review nor Docling merely to reach this state. |
+| `structural_pending` | Cell/header relationships or selected native/mask ownership remain uncertain; a transcript would not settle that question. |
+| `engineering_pending` | An actual method prerequisite failed, scope/size is unassessed, or current native sources conflict. Preserve the specific references/reason and continue independent work. |
+
+Known official-copy lookup is explicitly limited to registered current
+qualifications for this scan, not a claimed national search. Every selected word
+must have a reviewed pair before a native source covers the whole gap. All
+relevant current mappings are compared per word, including partial qualifiers;
+equivalent mirrors coalesce and contradictory literals remain pending with cited
+alternatives. No qualification covers another act merely by sharing the page.
+
+Mask ownership is local to the selected words or explicit empty target. Unrelated
+header masks and surrounding context do not block clean body text. For an empty
+target, current native boxes are checked even when a subpixel box produced no
+mask. Empty OCR has zero word references and its exact observed physical crop;
+there is no fabricated word 0. Both target and context retain the existing
+two-million-pixel crop budget. An A4 empty full-page target therefore needs a
+current bounded deterministic crop before a pixel request can be formed.
+
+`request_pixel()` stores only exact input/profile metadata. Profiles come from
+the configured trusted worker's `profile()` boundary and mean configured identity,
+not runtime admission or measured accuracy. Inputs contain word references and
+target/context geometry, not copied OCR strings, PNGs or PDF bytes. Physical keys
+reuse the existing pixel cache identity across source aliases and policy revisions.
+Every assessment, input and read explicitly has `dispatch_authorized: false`.
+This slice neither reserves a lease nor invokes a model, and it does not yet gate
+the older direct verifier; D4-B must wire dispatch/accounting separately.
+
+Migrations 0065–0066 retain assessments and immutable pixel intents. Bounded
+`pending` discovery returns current source/policy metadata for one profile and
+marks readiness as requiring refresh; it is not a dispatch capability. An
+assessment survives a crash before intent commit, and a committed intent can be
+read/resumed by ID without reconstructing its crop. Reads recheck deterministic
+evidence and perform no model, rendering or gateway call. This is backend/CLI
+functionality, with no browser, admission, review-case or correction interface.
+
+Using the existing layout runner for the actual cached cell/header fixtures:
+
+```sh
+-m unittest rebuild.repair.test_vision_runtime -v
+-m rebuild.repair.vision_cli assess --run RUN_ID --page 1 --gap REFERENCE_ONLY_JSON
+-m rebuild.repair.vision_cli assessment --assessment ASSESSMENT_ID
+-m rebuild.repair.vision_cli request --assessment ASSESSMENT_ID --provider-config PRIVATE_CONFIG
+-m rebuild.repair.vision_cli pending --run RUN_ID --profile PROFILE_DIGEST --limit 20
+-m rebuild.repair.vision_cli resume --intent INTENT_ID
+```
+
+Tests use real isolated PG/S3/Poppler/Tesseract evidence with disclosed synthetic
+transport, TSV and SQL-read boundaries. They test scope and conflict handling,
+including an opposed-literal SQL-I/O fixture, not a claimed real publisher correction,
+empty/subpixel geometry, mirrored identity, withdrawal, and actual subprocess
+death before and after intent commit. They qualify no real Qwen endpoint or model
+answer. Pixel reservation/backoff/dispatch is D4-B, cited review/correction is
+D4-C, and actual Qwen quality remains open. The strongest alternative was treating
+every pending layout question as missing text; it was rejected because literal
+transcription cannot prove row ownership or header hierarchy.

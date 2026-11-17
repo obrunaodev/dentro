@@ -73,11 +73,12 @@ def _scope(connection,current,ocr_id,start,end):
         ORDER BY start_word,end_word,decision_id LIMIT %s''',
         (current['native_id'],ocr_id,current['context']['policy_revision'],current['policy'],RULE_VERSION,end,start,
          current['native_id'],ocr_id,current['context']['policy_revision'],current['policy'],end,start,current['run_id'],MAX_PROOFS+1)).fetchall()
-    valid=[]
+    valid,identities=[],[]
     for row in proofs[:MAX_PROOFS]:
         if row[4] is None or _eligible_native(connection,row[4],current):
             valid.append(row[3])
-    return [row[0] for row in words],valid,len(proofs)>MAX_PROOFS
+            identities.append(row[0])
+    return [row[0] for row in words],valid,len(proofs)>MAX_PROOFS,identities
 
 
 def _eligible_native(connection,qualification_id,current):
@@ -128,7 +129,7 @@ def evidence(connection,run_id,page,ocr_candidate_id,decision_id,*,region_decisi
             row = _native_evidence(connection,current,decision_id)
             if row is None:
                 raise ValueError('No current independently supported/pending decision selects this evidence')
-        words,proofs,exhausted = _scope(connection,current,ocr_candidate_id,row[3],row[4])
+        words,proofs,exhausted,_ = _scope(connection,current,ocr_candidate_id,row[3],row[4])
         # The bounded range union shares the writer's existing policy lock, so
         # an opposed proof cannot commit between this snapshot and its union.
         selected = combine(words,proofs,exhausted=exhausted,excluded_word_orders=current.get('excluded_word_orders',[]))
