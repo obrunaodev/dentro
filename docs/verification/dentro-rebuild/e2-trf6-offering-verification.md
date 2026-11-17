@@ -1,0 +1,15 @@
+# E2 reviewed TRF6 Cargo 2 offering
+
+The iaia operator can assign and read a durable offering through `python -m rebuild.catalog.offering_cli` with the reviewed opening and role proofs. Public API and browser integration remain open. Verification ran on a PostgreSQL 16 clone of the E1 candidate with the original DOU bytes and retained transport receipt. [C4.1 source evidence](c41-event-route.md) · [E1 opening receipt](e1-contest-opening-verification.md)
+
+Physical PDF page 1, native words `[1472,1485)`, identifies Cargo 2 as Analista Judiciário, Área Apoio Especializado, Especialidade Análise de Dados. The role header and the opening declaration use disjoint reviewed ranges from the same current receipt and native checkpoint. The optional federal statutory admission requires its own review of section 1.4, native words `[1283,1332)`, which states the Regime Jurídico Único under Lei nº 8.112. Without this proof, admission is unresolved. The proof is additive and keeps the original offering UUID.
+
+The offering feeds its cited title, specialty, and optional admission to the existing matcher. The actual TRF6 result has `it_status=unresolved`, `territorial_match=unresolved`, and `workplace=null`. Section 1.3 concerns exams and assessments in Belo Horizonte. The education requirement that mentions TI follows the Cargo 2 header. Sibling Cargo 1 evidence and these two passages are excluded from Cargo 2 matching. Lifecycle remains `verification_pending` and selection remains ineligible until there is verified role-scoped act evidence.
+
+Migration 0074 appends exact proof associations with one UUID per accepted contest and role code. It applied to the clone as `PASS: iaia migrations applied=1 total=74`. The migration SHA-256 was `f7aff6c157f247a17d72bfbcdc2861834777886de7e6ebf9ea29e2c991ca1131`. PostgreSQL identified the writer blocking a pending association for each of the opening, role and regime review withdrawals. Each attempt failed after the withdrawal committed, and later retries appended zero rows.
+
+The original E1 opening proof and qualification remain stored. The expanded dated C2 policy on the clone requires a new current proof through the same source. The original E1 read returned `Direct C2 qualification is superseded, ambiguous or outside the current directory`. The new opening kept contest UUID `c31bfd09-dadc-4421-abd2-86e72533ed2d` under C2 qualification `a6073ca2bec4263c956468d335ac3e3dfe86a72e3d4fd6551b3ac461d89273e9`.
+
+The normal operator `assign` and `read` ran with the opening, role and regime proof IDs and returned offering UUID `a25ee71d-fb17-48ba-8a3e-82ff6c68683b` and association `ffc50bbcedefff0c7fc3fcbdf1e1d9150e722548b988b69835477fd9ca8b2b5f`. The offering, matcher and lifecycle suite printed `Ran 35 tests in 31.765s` and `OK`.
+
+The strongest alternative was applying all opening-page facts to the role after matching the document digest. The gazette page includes other issuers and other roles, so each accepted finding uses its exact range. Edition-wide staffing, the 77-page attachment, mirrors, annexes, lifecycle events, public delivery and deployment remain open.
