@@ -1,0 +1,159 @@
+"""Produce bounded native-text candidates using the installed Poppler tools."""
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import selectors
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+from xml.etree import ElementTree
+
+MAX_PDF_BYTES = 8 * 1024 * 1024
+MAX_XML_BYTES = 8 * 1024 * 1024
+MAX_PAGES = 2000
+MAX_WORDS = 100000
+SECONDS = 30
+NS = '{http://www.w3.org/1999/xhtml}'
+
+
+class NativeExtractionError(ValueError):
+    """A source, native tool or bounded output could not produce a candidate."""
+
+
+def _stop(process):
+    if process.poll() is None:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    process.wait(timeout=1)
+
+
+def _run(command, deadline, output_limit):
+    process = None
+    streams = selectors.DefaultSelector()
+    output, errors = bytearray(), bytearray()
+    try:
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, start_new_session=True,
+                                   env={'PATH': os.defpath, 'LC_ALL': 'C.UTF-8', 'TZ': 'UTC'})
+        for stream, buffer, limit in ((process.stdout, output, output_limit), (process.stderr, errors, 65536)):
+            streams.register(stream, selectors.EVENT_READ, (buffer, limit))
+        while streams.get_map():
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise NativeExtractionError('Native tool deadline exceeded')
+            for key, _ in streams.select(remaining):
+                chunk = os.read(key.fd, 65536)
+                if not chunk:
+                    streams.unregister(key.fileobj)
+                    continue
+                buffer, limit = key.data
+                if len(buffer) + len(chunk) > limit:
+                    raise NativeExtractionError('Native tool output limit exceeded')
+                buffer.extend(chunk)
+        if process.wait(timeout=max(0.001, deadline - time.monotonic())) != 0:
+            raise NativeExtractionError('Native tool rejected the source')
+        return bytes(output), bytes(errors)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise NativeExtractionError('Native tool execution failed or timed out') from error
+    finally:
+        streams.close()
+        if process is not None:
+            _stop(process)
+            process.stdout.close()
+            process.stderr.close()
+
+
+def _tools(deadline):
+    tools = {name: shutil.which(name) for name in ('pdfinfo', 'pdftotext')}
+    if any(path is None for path in tools.values()):
+        raise NativeExtractionError('Installed Poppler tools required')
+    output, errors = _run([tools['pdftotext'], '-v'], deadline, 65536)
+    version = re.search(rb'pdftotext version ([0-9]+\.[0-9]+\.[0-9]+)', output + errors)
+    if version is None:
+        raise NativeExtractionError('Unrecognized Poppler version output')
+    return tools, version[1].decode('ascii')
+
+
+def _page_count(path, tool, deadline):
+    output, errors = _run([tool, str(path)], deadline, 65536)
+    pages = re.findall(rb'(?m)^Pages:\s+([0-9]+)\s*$', output)
+    if errors or len(pages) != 1 or not 1 <= int(pages[0]) <= MAX_PAGES:
+        raise NativeExtractionError('PDF page count unresolved or outside bounds')
+    return int(pages[0])
+
+
+def _number(value):
+    if value is None or not re.fullmatch(r'-?[0-9]+(?:\.[0-9]+)?', value):
+        raise NativeExtractionError('Invalid native page coordinate')
+    number = float(value)
+    if not math.isfinite(number) or abs(number) > 1000000:
+        raise NativeExtractionError('Native page coordinate outside bounds')
+    return number
+
+
+def _words(raw):
+    if b'<!ENTITY' in raw:
+        raise NativeExtractionError('Native XML entities are unsupported')
+    try:
+        tree = ElementTree.fromstring(raw)
+    except ElementTree.ParseError as error:
+        raise NativeExtractionError('Malformed native XML output') from error
+    pages = list(tree.iter(NS + 'page'))
+    if len(pages) != 1:
+        raise NativeExtractionError('Native output must contain the requested page only')
+    width, height = [_number(pages[0].get(key)) for key in ('width', 'height')]
+    if width <= 0 or height <= 0:
+        raise NativeExtractionError('Positive native page dimensions required')
+    words, issues = [], []
+    for word in pages[0].iter(NS + 'word'):
+        if len(words) >= MAX_WORDS:
+            raise NativeExtractionError('Native word count limit exceeded')
+        box = [_number(word.get(key)) for key in ('xMin', 'yMin', 'xMax', 'yMax')]
+        if box[0] > box[2] or box[1] > box[3] or len(word):
+            raise NativeExtractionError('Invalid native word bounds or markup')
+        if not word.text or not word.text.strip():
+            raise NativeExtractionError('Native word lacks text')
+        if box[0] < 0 or box[1] < 0 or box[2] > width or box[3] > height:
+            if not issues:
+                issues.append({'code': 'word_bbox_outside_page'})
+        words.append({'order': len(words), 'text': word.text, 'bbox': box})
+    if not words:
+        issues.append({'code': 'native_text_empty'})
+    return width, height, words, issues
+
+
+def extract_page(raw_pdf, one_based_page):
+    """Extract one bounded Poppler word/box candidate without accepting its facts."""
+    if not isinstance(raw_pdf, bytes) or not 0 < len(raw_pdf) <= MAX_PDF_BYTES:
+        raise NativeExtractionError('Bounded PDF bytes required')
+    if not raw_pdf.startswith(b'%PDF-') or b'%%EOF' not in raw_pdf[-1024:]:
+        raise NativeExtractionError('Complete PDF envelope required')
+    if type(one_based_page) is not int or not 1 <= one_based_page <= MAX_PAGES:
+        raise NativeExtractionError('Bounded one-based page required')
+    deadline = time.monotonic() + SECONDS
+    tools, version = _tools(deadline)
+    with tempfile.TemporaryDirectory(prefix='dentro-native-') as folder:
+        path = Path(folder) / 'source.pdf'
+        path.write_bytes(raw_pdf)
+        count = _page_count(path, tools['pdfinfo'], deadline)
+        if one_based_page > count:
+            raise NativeExtractionError('Requested page exceeds document page count')
+        raw, errors = _run([tools['pdftotext'], '-f', str(one_based_page), '-l', str(one_based_page),
+                            '-bbox-layout', '-enc', 'UTF-8', str(path), '-'], deadline, MAX_XML_BYTES)
+        if errors:
+            raise NativeExtractionError('Poppler reported unresolved source warnings')
+        width, height, words, issues = _words(raw)
+    candidate = {'format_version': 1, 'document_sha256': hashlib.sha256(raw_pdf).hexdigest(),
+                 'page': one_based_page, 'page_count': count, 'width': width, 'height': height,
+                 'units': 'pt', 'method': {'name': 'poppler-bbox-layout', 'version': version},
+                 'words': words, 'issues': issues, 'state': 'unresolved' if issues else 'native_candidate'}
+    if len(json.dumps(candidate, ensure_ascii=False, allow_nan=False).encode()) > MAX_XML_BYTES:
+        raise NativeExtractionError('Native candidate JSON limit exceeded')
+    return candidate
