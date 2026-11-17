@@ -7,6 +7,7 @@ import math
 from pathlib import Path
 import re
 import shutil
+import stat
 import tempfile
 import time
 
@@ -37,6 +38,61 @@ def _tools(deadline):
         versions[name] = version[1].decode('ascii')
     versions['pillow'] = PILLOW_VERSION
     return paths, versions
+
+
+def _languages(raw):
+    try:
+        lines = raw.decode('utf-8').splitlines()
+    except UnicodeError as error:
+        raise NativeExtractionError('Invalid Tesseract language metadata') from error
+    header = re.fullmatch(r'List of available languages in "([^"\r\n]+)" \(([0-9]+)\):', lines[0]) if lines else None
+    available = lines[1:]
+    selected = CONFIGURATION['languages'].split('+')
+    if (header is None or not 1 <= len(available) <= 256 or len(available) != int(header[2])
+            or len(set(available)) != len(available)
+            or any(not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,31}', language) for language in available)
+            or any(language not in available for language in selected)):
+        raise NativeExtractionError('Selected OCR languages are missing or language metadata is ambiguous')
+    root = Path(header[1])
+    if not root.is_absolute() or not root.is_dir():
+        raise NativeExtractionError('Tesseract default traineddata directory is unavailable')
+    return root.resolve(), selected, sorted(available)
+
+
+def _traineddata(root, language, deadline):
+    path = root / (language + '.traineddata')
+    try:
+        info = path.stat()
+        if (path.is_symlink() or not path.resolve().is_relative_to(root) or not stat.S_ISREG(info.st_mode)
+                or not 0 < info.st_size <= 64 * 1024 * 1024):
+            raise NativeExtractionError('Selected traineddata must be a bounded regular local file')
+        checksum, size = hashlib.sha256(), 0
+        with path.open('rb') as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                size += len(chunk)
+                if size > info.st_size or time.monotonic() >= deadline:
+                    raise NativeExtractionError('OCR traineddata read bounds exceeded')
+                checksum.update(chunk)
+        if size != info.st_size:
+            raise NativeExtractionError('OCR traineddata changed during inspection')
+    except OSError as error:
+        raise NativeExtractionError('Selected OCR traineddata is unavailable') from error
+    return {'language': language, 'bytes': size, 'sha256': checksum.hexdigest()}
+
+
+def inspect_ocr():
+    """Inspect actual OCR tools, selected languages and traineddata without reading a PDF."""
+    deadline = time.monotonic() + 15
+    tools, versions = _tools(deadline)
+    output, errors = _run([tools['tesseract'], '--list-langs'], deadline, 65536)
+    if errors:
+        raise NativeExtractionError('Tesseract reported unresolved language metadata')
+    root, selected, available = _languages(output)
+    traineddata = [_traineddata(root, language, deadline) for language in selected]
+    encoded = json.dumps(traineddata, sort_keys=True, separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode()
+    return {'tool_versions': versions, 'configuration': dict(CONFIGURATION),
+            'selected_languages': selected, 'available_languages': available, 'traineddata': traineddata,
+            'traineddata_manifest_sha256': hashlib.sha256(encoded).hexdigest()}
 
 
 def _geometry(path, page, tool, deadline):

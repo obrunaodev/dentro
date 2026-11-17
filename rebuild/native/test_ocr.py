@@ -11,12 +11,33 @@ from unittest.mock import patch
 from PIL import Image
 
 from rebuild.native.adapter import NativeExtractionError
-from rebuild.native.ocr import ocr_page, _word, _words, FIELDS
+from rebuild.native.ocr import ocr_page, inspect_ocr, _languages, _word, _words, FIELDS
 
 FIXTURE = Path(__file__).resolve().parents[2] / 'tests/fixtures/collectors/scanned_official_act.pdf'
 
 
 class OCRAdapterTests(unittest.TestCase):
+    def test_actual_metadata_profile_hashes_selected_traineddata(self):
+        profile = inspect_ocr()
+        self.assertEqual(set(profile), {'tool_versions', 'configuration', 'selected_languages', 'available_languages',
+                                       'traineddata', 'traineddata_manifest_sha256'})
+        self.assertEqual(profile['selected_languages'], ['por', 'eng'])
+        self.assertTrue(set(profile['selected_languages']) <= set(profile['available_languages']))
+        listing = subprocess.run([shutil.which('tesseract'), '--list-langs'], check=True, capture_output=True, text=True, timeout=5).stdout
+        root = Path(listing.split('"')[1])
+        for entry in profile['traineddata']:
+            raw = (root / (entry['language'] + '.traineddata')).read_bytes()
+            self.assertEqual((entry['bytes'], entry['sha256']), (len(raw), hashlib.sha256(raw).hexdigest()))
+        self.assertEqual(len(profile['traineddata_manifest_sha256']), 64)
+        self.assertEqual(profile, inspect_ocr())
+
+    def test_missing_or_ambiguous_language_metadata_fails_closed(self):
+        for raw in (b'', b'bad', b'List of available languages in "/tmp" (1):\neng\n',
+                    b'List of available languages in "/tmp" (2):\npor\npor\n',
+                    b'List of available languages in "/tmp" (2):\npor\n../eng\n'):
+            with self.subTest(raw=raw), self.assertRaises(NativeExtractionError):
+                _languages(raw)
+
     def test_actual_scan_has_exact_hash_versions_and_unaccepted_words(self):
         raw = FIXTURE.read_bytes()
         result = ocr_page(raw, 1)
