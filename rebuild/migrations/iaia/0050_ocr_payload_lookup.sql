@@ -1,0 +1,2 @@
+CREATE INDEX dentro_iaia_ocr_payload_lookup
+ ON public.dentro_iaia_ocr_candidate(content_digest,page,runtime_digest)

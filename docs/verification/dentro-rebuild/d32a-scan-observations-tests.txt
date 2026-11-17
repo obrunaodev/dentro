@@ -1,0 +1,24 @@
+test_only_one_first_claim_can_own_the_global_token (rebuild.repair.test_execution_lease.FirstInsertRace.test_only_one_first_claim_can_own_the_global_token) ... ok
+{"word_count": 217, "literal_verified": false, "traineddata_manifest_sha256": "223c2c1e68103d01d02d46fe1235b5210728cb8b9b09efa23ac177cf1b26c0a3", "new_candidate": 0, "new_decision": 0}
+test_a_actual_high_confidence_ordinal_is_preserved_but_never_verified (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_a_actual_high_confidence_ordinal_is_preserved_but_never_verified) ... ok
+test_b_cache_replay_and_bounded_reads_invoke_no_ocr (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_b_cache_replay_and_bounded_reads_invoke_no_ocr) ... ok
+test_c_accepted_native_bypasses_ocr_and_tool_inspection (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_c_accepted_native_bypasses_ocr_and_tool_inspection) ... ok
+test_d_crop_maps_to_original_page_and_stays_pending (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_d_crop_maps_to_original_page_and_stays_pending) ... ok
+test_e_confidence_cannot_promote_and_foreign_context_is_rejected (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_e_confidence_cannot_promote_and_foreign_context_is_rejected) ... ok
+test_f_global_alias_lease_coalesces_crop_ocr (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_f_global_alias_lease_coalesces_crop_ocr) ... ok
+test_g_expired_global_token_cannot_publish_observations (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_g_expired_global_token_cannot_publish_observations) ... ok
+test_h_sql_failure_is_atomic_and_retry_reuses_exact_native_context (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_h_sql_failure_is_atomic_and_retry_reuses_exact_native_context) ... ok
+test_i_nonempty_unresolved_native_is_held_before_any_ocr_inspection (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_i_nonempty_unresolved_native_is_held_before_any_ocr_inspection) ... ok
+test_j_wrong_fullpage_crop_and_dimensions_are_rejected_at_ocr_boundary (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_j_wrong_fullpage_crop_and_dimensions_are_rejected_at_ocr_boundary) ... ok
+test_k_source_revoked_during_ocr_cannot_publish_observations (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_k_source_revoked_during_ocr_cannot_publish_observations) ... ok
+test_l_expiry_after_candidate_insert_rolls_back_candidate_and_decision (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_l_expiry_after_candidate_insert_rolls_back_candidate_and_decision) ... ok
+test_m_storage_failure_releases_the_claim_and_preserves_native (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_m_storage_failure_releases_the_claim_and_preserves_native) ... ok
+test_n_explicit_fullpage_and_default_share_one_candidate_and_execution (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_n_explicit_fullpage_and_default_share_one_candidate_and_execution) ... ok
+test_o_high_precision_page_regions_cache_even_when_observations_match (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_o_high_precision_page_regions_cache_even_when_observations_match) ... ok
+test_p_historical_key_bound_payload_is_reused_without_a_canonical_copy (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_p_historical_key_bound_payload_is_reused_without_a_canonical_copy) ... ok
+test_z_revoked_source_cannot_select_existing_observations (rebuild.repair.test_scan_runtime.ScanRecoveryTests.test_z_revoked_source_cannot_select_existing_observations) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 48.464s
+
+OK

@@ -14,13 +14,20 @@ def acquire(connection, key, token, seconds):
         connection.execute('''UPDATE public.dentro_iaia_native_execution_lease SET state='exhausted',lease_token=NULL,expires_at=NULL,
             last_failure=%s WHERE cache_key=%s''',(Jsonb({'code':'global_attempts_exhausted','next_step':'operator_re_enroll'}),key))
         return 'exhausted',None
-    expiry = connection.execute('''INSERT INTO public.dentro_iaia_native_execution_lease
+    claimed = connection.execute('''INSERT INTO public.dentro_iaia_native_execution_lease
         (cache_key,state,lease_token,expires_at,attempts,lifetime_attempts)
         VALUES (%s,'leased',%s,clock_timestamp()+%s*interval '1 second',1,1)
         ON CONFLICT(cache_key) DO UPDATE SET state='leased',lease_token=EXCLUDED.lease_token,expires_at=EXCLUDED.expires_at,
         attempts=dentro_iaia_native_execution_lease.attempts+1,lifetime_attempts=dentro_iaia_native_execution_lease.lifetime_attempts+1
-        RETURNING expires_at''',(key,token,seconds)).fetchone()[0]
-    return 'leased',expiry
+        WHERE dentro_iaia_native_execution_lease.attempts<3
+          AND (dentro_iaia_native_execution_lease.state<>'leased' OR dentro_iaia_native_execution_lease.expires_at<=clock_timestamp())
+        RETURNING expires_at''',(key,token,seconds)).fetchone()
+    if claimed is None:
+        # A first-insert race may have observed no row before another claimant
+        # committed. Never replace that new live token through the upsert path.
+        current = connection.execute('SELECT attempts FROM public.dentro_iaia_native_execution_lease WHERE cache_key=%s',(key,)).fetchone()
+        return ('exhausted' if current[0]>=3 else 'busy'),None
+    return 'leased',claimed[0]
 
 
 def valid(connection, key, token):
