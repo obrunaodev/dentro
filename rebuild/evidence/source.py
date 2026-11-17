@@ -6,6 +6,7 @@ import re
 from rebuild.blind.handoff_transport import validate_hops
 from rebuild.institutions.source import canonical, digest, source_url
 from rebuild.listings.store import boundary, route_fence, StalePage
+from .storage import MAX_OBJECT, PublicStorage, StorageError
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,7 @@ class AttachmentMetadata:
     content_digest: str
     receipt_page: int
     acquired_at: datetime
+    object_receipt: tuple[str, int] | None = None
 
 
 @dataclass(frozen=True)
@@ -55,8 +57,8 @@ class VersionMetadata:
     @property
     def binding_digest(self):
         """Hash the exact small observation, route and acquired-receipt identity."""
-        attachments = [[item.source_url, item.final_url, item.content_digest,
-                        item.receipt_page, item.acquired_at.isoformat()] for item in self.attachments]
+        attachments = [[item.source_url, item.final_url, item.content_digest, item.receipt_page, item.acquired_at.isoformat()]
+                       + ([] if item.object_receipt is None else [item.object_receipt]) for item in self.attachments]
         return digest(canonical([self.source, self.listing, self.publication, self.item_digest,
                                  self.scan_id, self.generation, attachments]))
 
@@ -70,15 +72,17 @@ def validate_identity(source, listing, publication, item_digest):
 
 
 def _receipt_metadata(connection, scan, publication, attachment, policy):
-    rows = connection.execute('''SELECT p.page_number,p.discovery_evidence
-        FROM public.dentro_iaia_listing_page p JOIN public.dentro_iaia_institution_document d
-          ON d.document_digest=p.body_digest
+    rows = connection.execute('''SELECT p.page_number,p.discovery_evidence,b.storage_bucket,b.byte_count,b.object_key
+        FROM public.dentro_iaia_listing_page p LEFT JOIN public.dentro_iaia_institution_document d
+          ON d.document_digest=p.body_digest AND p.public_body_digest IS NULL
+        LEFT JOIN public.dentro_iaia_public_document_body b ON b.content_digest=p.public_body_digest
         WHERE p.scan_id=%s AND p.source_url=%s AND p.body_digest=%s
+          AND (d.document_digest IS NOT NULL OR b.content_digest IS NOT NULL)
           AND p.discovery_evidence->'task'->>'document_id'=%s ORDER BY p.page_number''',
         (scan, attachment['url'], attachment['sha256'], publication)).fetchall()
     if not rows:
         raise ValueError('No acquired C receipt backs this attachment')
-    page, evidence = rows[0]
+    page, evidence, bucket, size, key = rows[0]
     receipt = evidence['receipt']
     if 'qualification_id' in policy:
         from rebuild.listings.direct_authority import validate_receipt
@@ -96,20 +100,28 @@ def _receipt_metadata(connection, scan, publication, attachment, policy):
     acquired = datetime.fromisoformat(receipt['retrieved_at'])
     if acquired.tzinfo is None or acquired.utcoffset() != timezone.utc.utcoffset(acquired):
         raise ValueError('UTC C acquisition timestamp required')
-    return AttachmentMetadata(attachment['url'], receipt['url'], attachment['sha256'], page, acquired)
+    if bucket is not None and (key != 'sha256/' + attachment['sha256'] or type(receipt.get('public_body_bytes')) is not int
+                               or receipt['public_body_bytes'] != size or not 1 <= size <= MAX_OBJECT):
+        raise ValueError('Object-backed C receipt differs from committed public body metadata')
+    obj = None if bucket is None else (bucket, size)
+    return AttachmentMetadata(attachment['url'], receipt['url'], attachment['sha256'], page, acquired, obj)
 
 
 def _receipt(connection, scan, publication, attachment, policy):
     metadata = _receipt_metadata(connection, scan, publication, attachment, policy)
+    raw = _legacy_raw(connection, metadata.content_digest)
+    return Attachment(metadata.source_url, metadata.final_url, metadata.content_digest, raw, metadata.receipt_page, metadata.acquired_at)
+
+
+def _legacy_raw(connection, checksum):
     row = connection.execute('''SELECT raw_body FROM public.dentro_iaia_institution_document
-        WHERE document_digest=%s''', (metadata.content_digest,)).fetchone()
+        WHERE document_digest=%s''', (checksum,)).fetchone()
     if row is None:
         raise ValueError('C attachment body is unavailable')
     raw = bytes(row[0])
-    checksum = digest(raw)
-    if not 0 < len(raw) <= 3 * 1024 * 1024 or not raw.startswith(b'%PDF-') or checksum != metadata.content_digest:
+    if not 0 < len(raw) <= 3 * 1024 * 1024 or not raw.startswith(b'%PDF-') or digest(raw) != checksum:
         raise ValueError('C attachment bytes, receipt or acquired digest differs')
-    return Attachment(metadata.source_url, metadata.final_url, checksum, raw, metadata.receipt_page, metadata.acquired_at)
+    return raw
 
 
 def _attachment_entries(publication, item, document):
@@ -225,12 +237,39 @@ def _verify_first_origin(connection, version, row):
         raise ValueError('Immutable first origin differs from its retained C receipt')
 
 
-def load_version(connection, source, listing, publication, item_digest):
+def load_version(connection, source, listing, publication, item_digest, *, storage=None):
     """Read one current route-fenced C version and validate every acquired source receipt."""
     boundary(connection)
     validate_identity(source, listing, publication, item_digest)
+    if storage is not None:
+        if not isinstance(storage, PublicStorage):
+            raise ValueError('Configured public-only PDF storage required')
+        return _load_object_version(connection, storage, source, listing, publication, item_digest)
     with connection.transaction():
         return _load_locked(connection, source, listing, publication, item_digest)
+
+
+def _load_object_version(connection, storage, source, listing, publication, item_digest):
+    version = resolve_metadata(connection, source, listing, publication, item_digest)
+    attachments, size = [], 0
+    for item in version.attachments:
+        if item.object_receipt is None:
+            raw = _legacy_raw(connection, item.content_digest)
+        else:
+            if item.object_receipt[0] != storage.bucket:
+                raise StorageError('Acquired PDF belongs to a different public bucket')
+            if size + item.object_receipt[1] > 16 * 1024 * 1024:
+                raise ValueError('C attachment batch exceeds its source byte budget')
+            raw = storage.read(item.content_digest)
+            if raw is None or len(raw) != item.object_receipt[1] or not raw.startswith(b'%PDF-'):
+                raise StorageError('Acquired public PDF is unavailable or its length differs')
+        size += len(raw)
+        if size > 16 * 1024 * 1024:
+            raise ValueError('C attachment batch exceeds its source byte budget')
+        attachments.append(Attachment(item.source_url, item.final_url, item.content_digest, raw, item.receipt_page, item.acquired_at))
+    if resolve_metadata(connection, source, listing, publication, item_digest) != version:
+        raise StalePage('C evidence changed during public object read')
+    return Version(source, listing, publication, item_digest, version.scan_id, version.generation, tuple(attachments))
 
 
 def resolve_metadata(connection, source, listing, publication, item_digest):

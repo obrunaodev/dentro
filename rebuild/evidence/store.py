@@ -2,20 +2,25 @@
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.store import boundary, StalePage
 import re
-from .source import _load_locked, _verify_first_origin, load_version
+from .source import _legacy_raw, _load_locked, _resolve_metadata_locked, _verify_first_origin, load_version, resolve_metadata
 from .storage import PublicStorage, StorageError
 
 
-def _body(connection, storage, attachment):
-    expected = (storage.bucket, 'sha256/' + attachment.content_digest, len(attachment.raw), 'application/pdf')
+def record_body(connection, bucket, checksum, byte_count):
+    """Commit immutable metadata for caller-verified public bytes inside its receipt transaction."""
+    expected = (bucket, 'sha256/' + checksum, byte_count, 'application/pdf')
     inserted = connection.execute('''INSERT INTO public.dentro_iaia_public_document_body
         (content_digest,storage_bucket,object_key,byte_count,media_type) VALUES (%s,%s,%s,%s,%s)
-        ON CONFLICT DO NOTHING''', (attachment.content_digest, *expected)).rowcount
+        ON CONFLICT DO NOTHING''', (checksum, *expected)).rowcount
     row = connection.execute('''SELECT storage_bucket,object_key,byte_count,media_type
-        FROM public.dentro_iaia_public_document_body WHERE content_digest=%s''', (attachment.content_digest,)).fetchone()
+        FROM public.dentro_iaia_public_document_body WHERE content_digest=%s''', (checksum,)).fetchone()
     if row != expected:
         raise ValueError('Committed public body metadata conflicts with verified bytes')
     return inserted
+
+
+def _body(connection, storage, attachment):
+    return record_body(connection, storage.bucket, attachment.content_digest, len(attachment.raw))
 
 
 def _origin(connection, version, attachment):
@@ -43,6 +48,9 @@ def promote(connection, storage, source, listing, publication, item_digest):
     boundary(connection)
     if not isinstance(storage, PublicStorage):
         raise ValueError('Configured public-only storage client required')
+    selected = resolve_metadata(connection, source, listing, publication, item_digest)
+    if any(item.object_receipt is not None for item in selected.attachments):
+        return _promote_object_receipts(connection, storage, selected)
     version = load_version(connection, source, listing, publication, item_digest)
     for attachment in version.attachments:
         stored = storage.ensure(attachment.raw)
@@ -59,6 +67,40 @@ def promote(connection, storage, source, listing, publication, item_digest):
     return {'publication_id': publication, 'item_digest': item_digest,
             'attachments': len(version.attachments), 'new_bodies': bodies, 'new_origins': origins,
             'source': source, 'listing': listing, 'route_generation': version.generation}
+
+
+def _promote_object_receipts(connection, storage, version):
+    sizes = []
+    used = 0
+    for item in version.attachments:
+        if item.object_receipt is None:
+            raw = _legacy_raw(connection, item.content_digest)
+            size = len(raw)
+        else:
+            bucket, size = item.object_receipt
+            if bucket != storage.bucket:
+                raise StorageError('Object-backed C receipt belongs to a different public bucket')
+        used += size
+        if used > 16 * 1024 * 1024:
+            raise ValueError('C attachment batch exceeds its source byte budget')
+        if item.object_receipt is None:
+            proof = storage.ensure(raw)
+            if proof['content_digest'] != item.content_digest:
+                raise ValueError('Stored body differs from the acquired C digest')
+        elif not storage.verify(item.content_digest, size):
+            raise StorageError('Object-backed C receipt is unavailable in its configured namespace')
+        sizes.append(size)
+    identity = (version.source, version.listing, version.publication, version.item_digest)
+    bodies, origins = 0, 0
+    with connection.transaction():
+        if _resolve_metadata_locked(connection, *identity) != version:
+            raise StalePage('C evidence changed during public object verification')
+        for item, size in zip(version.attachments, sizes):
+            bodies += record_body(connection, storage.bucket, item.content_digest, size)
+            origins += _origin(connection, version, item)
+    return {'publication_id': version.publication, 'item_digest': version.item_digest,
+            'attachments': len(version.attachments), 'new_bodies': bodies, 'new_origins': origins,
+            'source': version.source, 'listing': version.listing, 'route_generation': version.generation}
 
 
 def read_body(connection, storage, checksum):

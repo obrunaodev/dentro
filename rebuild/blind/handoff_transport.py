@@ -1,8 +1,11 @@
 """Public HTTPS handoff transport with scope-checked redirect authority."""
 from datetime import datetime, timezone
+from contextlib import ExitStack
 import time
 from urllib.parse import urlsplit
 from rebuild.blind.handoff_trust import canonical_url, edge_allowed
+from rebuild.blind.handoff_pdf_limits import HTML_BYTES
+from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, spool_pdf, transfer_deadline
 from rebuild.institutions.source import PublicHTTPS, digest
 
 
@@ -32,8 +35,10 @@ def scoped_fetcher(policy, *, connection_factory=PublicHTTPS, hop_fetcher=None):
     validate_policy(policy)
     if not callable(connection_factory) or hop_fetcher is not None and not callable(hop_fetcher):
         raise ValueError('HTTPS connection factory required')
-    def read(url, allowed, deadline, *, max_bytes):
-        if allowed != [url] or type(max_bytes) is not int or not 1 <= max_bytes <= 3 * 1024 * 1024:
+    def read(url, allowed, deadline, *, max_bytes, stream_pdf=False):
+        cap = MAX_PUBLIC_PDF_BYTES if stream_pdf else HTML_BYTES
+        if (allowed != [url] or type(max_bytes) is not int or not 1 <= max_bytes <= cap
+                or type(stream_pdf) is not bool or stream_pdf and hop_fetcher is not None):
             raise ValueError('Exact initial URL and bounded response required')
         requested, hops, transfer_bytes = url, [], 0
         for _ in range(4):
@@ -46,11 +51,15 @@ def scoped_fetcher(policy, *, connection_factory=PublicHTTPS, hop_fetcher=None):
             if edge_allowed(policy, hops[-1]['url'] if hops else requested, url)['kind'] == 'restricted':
                 raise ValueError('Restricted destination is listing-only')
             connection = None
+            resources = ExitStack()
             try:
                 if hop_fetcher is None:
                     connection = connection_factory(parsed.hostname, timeout=min(10, remaining))
+                    remember_socket = resources.enter_context(transfer_deadline(connection, deadline)) if stream_pdf else None
                     path = parsed.path + ('?' + parsed.query if parsed.query else '')
                     connection.request('GET', path, headers={'User-Agent': 'Dentro-handoff/1', 'Accept-Encoding': 'identity'})
+                    if remember_socket is not None:
+                        remember_socket()
                     response = connection.getresponse()
                 else:
                     response = hop_fetcher(url, deadline, max_bytes=max_bytes - transfer_bytes)
@@ -69,11 +78,17 @@ def scoped_fetcher(policy, *, connection_factory=PublicHTTPS, hop_fetcher=None):
                     continue
                 if response.status != 200:
                     raise ValueError('Official handoff source HTTP ' + str(response.status))
-                raw, medium = _response_body(response, deadline, max_bytes - transfer_bytes)
-                return {'requested_url': requested, 'url': url, 'hops': hops, 'raw': raw,
-                        'sha256': digest(raw), 'content_type': medium, 'transport_bytes': transfer_bytes + len(raw),
-                        'retrieved_at': datetime.now(timezone.utc).isoformat()}
+                receipt = {'requested_url': requested, 'url': url, 'hops': hops}
+                allowance = max_bytes - transfer_bytes
+                if stream_pdf and response.getheader('Content-Type', '').split(';')[0].strip().lower() == 'application/pdf':
+                    spool = spool_pdf(response, deadline, allowance)
+                    return {**receipt, 'pdf_spool': spool, 'sha256': spool.content_digest, 'content_type': 'application/pdf',
+                            'transport_bytes': transfer_bytes + spool.size, 'retrieved_at': datetime.now(timezone.utc).isoformat()}
+                raw, medium = _response_body(response, deadline, min(HTML_BYTES, allowance))
+                return {**receipt, 'raw': raw, 'sha256': digest(raw), 'content_type': medium,
+                        'transport_bytes': transfer_bytes + len(raw), 'retrieved_at': datetime.now(timezone.utc).isoformat()}
             finally:
+                resources.close()
                 if connection is not None:
                     connection.close()
         raise ValueError('Redirect hop limit exceeded')

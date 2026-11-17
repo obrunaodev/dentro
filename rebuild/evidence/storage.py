@@ -1,4 +1,5 @@
 """Reuse B3's qualified SigV4 signer for bounded public-only object operations."""
+from contextlib import nullcontext
 from datetime import datetime, timezone
 import hashlib
 import http.client
@@ -9,8 +10,9 @@ from urllib.parse import urlsplit
 
 from rebuild.storage import verify as s3_auth
 from rebuild.institutions.source import decode
+from .spool import MAX_PUBLIC_PDF_BYTES, PdfSpool, transfer_deadline, verify_stream
 
-MAX_OBJECT = 8 * 1024 * 1024
+MAX_OBJECT = MAX_PUBLIC_PDF_BYTES
 
 
 class StorageError(Exception):
@@ -46,17 +48,48 @@ class PublicStorage:
         """Expose the configured bucket without permitting per-request namespace changes."""
         return self._bucket
 
-    def _request(self, method, checksum, raw=b''):
+    def _request(self, method, checksum, raw=b'', *, spool=None, expected_size=None, deadline=None):
         path = f'/{self.bucket}/sha256/{checksum}'
         stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-        extra = {'content-length': str(len(raw)), 'content-type': 'application/pdf'} if method == 'PUT' else None
-        headers = s3_auth.signature(method, path, '', raw, self._credential, stamp, extra, authority=self._endpoint.netloc)
+        size = spool.size if spool is not None else len(raw)
+        payload = spool.content_digest if spool is not None else hashlib.sha256(raw).hexdigest()
+        extra = {'content-length': str(size), 'content-type': 'application/pdf'} if method == 'PUT' else None
+        headers = s3_auth.signature_for_digest(method, path, '', payload, self._credential, stamp, extra,
+                                               authority=self._endpoint.netloc)
         transport = http.client.HTTPSConnection if self._endpoint.scheme == 'https' else http.client.HTTPConnection
-        connection = transport(self._endpoint.hostname, self._endpoint.port, timeout=5)
-        deadline = time.monotonic() + 10
+        started = time.monotonic()
+        deadline = started + 10 if deadline is None else min(deadline, started + 10)
+        if deadline <= started:
+            raise TimeoutError('Public storage request deadline exceeded')
+        connection = transport(self._endpoint.hostname, self._endpoint.port, timeout=min(5, deadline - started))
+        guard = transfer_deadline(connection, deadline) if spool is not None or expected_size is not None else nullcontext()
+        with guard as remember_socket:
+            try:
+                return self._exchange(connection, path, method, checksum, raw, headers, spool, expected_size,
+                                      deadline, remember_socket)
+            finally:
+                connection.close()
+
+    def _exchange(self, connection, path, method, checksum, raw, headers, spool, expected_size, deadline, remember_socket):
+        response = None
         try:
-            connection.request(method, path, raw, headers)
+            connection.request(method, path, spool.chunks(deadline) if spool is not None else raw, headers)
+            if remember_socket is not None:
+                remember_socket()
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError('Public storage response deadline exceeded')
+                if connection.sock is not None:
+                    connection.sock.settimeout(min(5, remaining))
             response = connection.getresponse()
+            if expected_size is not None and response.status == 200:
+                try:
+                    verified = verify_stream(response, deadline, expected_size)
+                except ValueError as error:
+                    raise StorageError('Public object violates the verified PDF byte bounds') from error
+                if verified != (expected_size, checksum):
+                    raise StorageError('Public object differs from its expected length or digest')
+                return response.status, b''
             chunks, size = [], 0
             while size <= MAX_OBJECT:
                 if time.monotonic() >= deadline:
@@ -72,7 +105,8 @@ class PublicStorage:
                 raise StorageError('Storage response exceeds the qualified byte/encoding limit')
             return response.status, data
         finally:
-            connection.close()
+            if response is not None:
+                response.close()
 
     def read(self, checksum):
         """Return exact digest-verified public bytes, or None only for an absent object."""
@@ -99,3 +133,32 @@ class PublicStorage:
         if status not in (200, 201, 204) or self.read(checksum) != raw:
             raise StorageError('Public upload did not become a complete verified object')
         return {'content_digest': checksum, 'object_key': 'sha256/' + checksum, 'created': True}
+
+    def verify(self, checksum, size, *, deadline=None):
+        """Stream-check an exact configured public object; return false only if it is absent."""
+        if (not isinstance(checksum, str) or not re.fullmatch(r'[0-9a-f]{64}', checksum)
+                or type(size) is not int or not 1 <= size <= MAX_OBJECT):
+            raise ValueError('Bounded public digest and verified length required')
+        status, _ = self._request('GET', checksum, expected_size=size, deadline=deadline)
+        if status == 404:
+            return False
+        if status != 200:
+            raise StorageError('Public object is unavailable')
+        return True
+
+    def ensure_spooled(self, spool, *, deadline=None):
+        """Upload one owned PDF stream and recover a lost response by actual re-verification."""
+        if not isinstance(spool, PdfSpool):
+            raise ValueError('Owned bounded PDF spool required')
+        checksum, size = spool.content_digest, spool.size
+        if self.verify(checksum, size, deadline=deadline):
+            return False
+        try:
+            status, _ = self._request('PUT', checksum, spool=spool, deadline=deadline)
+        except (OSError, http.client.HTTPException):
+            if self.verify(checksum, size, deadline=deadline):
+                return True
+            raise
+        if status not in (200, 201, 204) or not self.verify(checksum, size, deadline=deadline):
+            raise StorageError('Public upload did not become a complete verified object')
+        return True

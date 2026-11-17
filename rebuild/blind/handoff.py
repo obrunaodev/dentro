@@ -7,7 +7,9 @@ import time
 from urllib.parse import urlsplit
 from rebuild.blind.handoff_html import ListingHTML, normalized
 from rebuild.blind.handoff_identity import _document_evidence, _event_authority, _redirect_event_urls
+from rebuild.blind.handoff_pdf_limits import HTML_BYTES
 from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for, validate_policy
+from rebuild.evidence.spool import PdfSpool, ResponseLimit
 from rebuild.events.transport import fetch
 from rebuild.institutions.source import digest
 from rebuild.institutions.source import canonical
@@ -82,7 +84,7 @@ def _validate_inputs(notice, policy, window, limits, fetcher, directory=False):
         raise ValueError('Bounded handoff limits and fetcher required')
 
 
-def _accepted_receipt(receipt, url, allowance, policy=None):
+def _validated_size(receipt, url, allowance, policy=None, *, stream_pdf=False):
     """Validate acquired bytes before deriving links or recording attachment content."""
     if policy is not None:
         from rebuild.blind.handoff_transport import validate_hops
@@ -91,18 +93,33 @@ def _accepted_receipt(receipt, url, allowance, policy=None):
             or receipt.get('hops') != [{'url': url, 'status': 200}]):
         raise ValueError('Direct source receipt required; redirects are unsupported')
     raw = receipt.get('raw')
+    spool = receipt.get('pdf_spool')
+    if isinstance(raw, bytes):
+        limit = min(allowance, HTML_BYTES) if receipt.get('content_type') == 'text/html' else allowance
+        if len(raw) > limit:
+            raise ResponseLimit(limit, observed=limit + 1)
+    if spool is not None:
+        if (not stream_pdf or not isinstance(spool, PdfSpool) or raw is not None
+                or receipt.get('content_type') != 'application/pdf' or receipt.get('sha256') != spool.content_digest
+                or not 0 < spool.size <= allowance or type(receipt.get('transport_bytes')) is not int
+                or not spool.size <= receipt['transport_bytes'] <= allowance):
+            raise ValueError('Invalid bounded streamed PDF receipt')
+        return spool.size
     if 'transport_bytes' in receipt and (type(receipt['transport_bytes']) is not int
             or not isinstance(raw, bytes) or not len(raw) <= receipt['transport_bytes'] <= allowance):
         raise ValueError('Invalid bounded transport byte accounting')
-    if isinstance(raw, bytes) and len(raw) > allowance:
-        raise ValueError('Source response byte limit exceeded')
     if (not isinstance(raw, bytes) or not raw
             or receipt.get('sha256') != digest(raw)
             or receipt.get('content_type') not in ('text/html', 'application/pdf')):
         raise ValueError('Source bytes, digest or supported media type differs')
     if receipt['content_type'] == 'application/pdf' and not raw.startswith(b'%PDF-'):
         raise ValueError('Attachment is not a PDF body')
-    return raw
+    return len(raw)
+
+
+def _accepted_receipt(receipt, url, allowance, policy=None):
+    _validated_size(receipt, url, allowance, policy)
+    return receipt['raw']
 
 
 def _classify_link(row, task, terms, target, window, url):
@@ -277,15 +294,16 @@ def _visit(task, state):
                 raise TimeoutError('Request or byte budget exhausted')
             if time.monotonic() >= state['deadline']:
                 raise TimeoutError('Handoff deadline exhausted')
-            allowance = min(state['limits']['response_bytes'], state['limits']['bytes'] - state['bytes'])
+            allowance = min(state.get('task_allowance', state['limits']['response_bytes']), state['limits']['bytes'] - state['bytes'])
             state['requests'] += 1
             # Reserve the allowance even on failed/partial I/O, whose bytes are unknown.
             state['bytes'] += allowance
             receipt = state['fetcher'](url, [url], state['deadline'], max_bytes=allowance)
-            raw = _accepted_receipt(receipt, url, allowance, state['policy'] if state.get('directory') else None)
+            size = _validated_size(receipt, url, allowance, state['policy'] if state.get('directory') else None,
+                                   stream_pdf=state.get('stream_pdf') is True)
             if state.get('directory') and task['depth'] == 0 and receipt['sha256'] != state['notice']['sha256']:
                 raise ValueError('Directory root differs from retained seed evidence')
-            state['bytes'] -= allowance - receipt.get('transport_bytes', len(raw))
+            state['bytes'] -= allowance - receipt.get('transport_bytes', size)
             state['receipts'][url] = receipt
         receipt = state['receipts'][url]
         if task['event'] and task.get('kind') == 'document' and receipt['content_type'] == 'text/html':

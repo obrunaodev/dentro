@@ -21,11 +21,17 @@ KEY = f"sha256/{DIGEST}"
 
 def signature(method, path, query, body, credential, timestamp, extra=None, *, authority=HOST):
     """Sign a bounded path-style S3 request with AWS Signature Version 4."""
+    return signature_for_digest(method, path, query, hashlib.sha256(body).hexdigest(), credential, timestamp,
+                                extra, authority=authority)
+
+
+def signature_for_digest(method, path, query, payload, credential, timestamp, extra=None, *, authority=HOST):
+    """Sign an exact SHA-256 computed from a bounded owned streaming payload."""
     if (method not in {"GET", "HEAD", "PUT"} or not path.startswith("/")
+            or not isinstance(payload, str) or not re.fullmatch(r'[0-9a-f]{64}', payload)
             or not isinstance(authority, str) or not re.fullmatch(r'[A-Za-z0-9.-]{1,253}(?::[0-9]{1,5})?', authority)):
         raise ValueError("unsupported request")
     day = timestamp[:8]
-    payload = hashlib.sha256(body).hexdigest()
     headers = {"host": authority, "x-amz-date": timestamp, "x-amz-content-sha256": payload}
     if extra:
         headers.update(extra)
