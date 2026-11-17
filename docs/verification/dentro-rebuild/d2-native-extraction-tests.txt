@@ -1,0 +1,20 @@
+test_a_reverse_completion_and_bounded_ordered_reads (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_a_reverse_completion_and_bounded_ordered_reads) ... ok
+test_b_expired_and_rotated_lease_cannot_overwrite (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_b_expired_and_rotated_lease_cannot_overwrite) ... ok
+test_c_kill_after_committed_page_resumes_without_republishing (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_c_kill_after_committed_page_resumes_without_republishing) ... ok
+test_d_mirror_origins_reuse_global_candidates_and_reads_do_not_extract (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_d_mirror_origins_reuse_global_candidates_and_reads_do_not_extract) ... ok
+test_e_ordinary_native_failure_is_audited_and_other_page_continues (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_e_ordinary_native_failure_is_audited_and_other_page_continues) ... ok
+test_f_policy_change_revalidates_cache_and_fences_old_work (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_f_policy_change_revalidates_cache_and_fences_old_work) ... ok
+test_g_three_expired_claims_exhaust_then_other_page_remains_available (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_g_three_expired_claims_exhaust_then_other_page_remains_available) ... ok
+test_h_actual_retained_emater_d1_body_reaches_native_page (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_h_actual_retained_emater_d1_body_reaches_native_page) ... ok
+test_i_inflight_aliases_share_one_native_execution_and_busy_page_is_fair (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_i_inflight_aliases_share_one_native_execution_and_busy_page_is_fair) ... ok
+test_j_global_expiry_rotates_token_and_budget_survives_alias_change (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_j_global_expiry_rotates_token_and_budget_survives_alias_change) ... ok
+test_k_claim_execution_flags_cannot_bypass_global_expiry (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_k_claim_execution_flags_cannot_bypass_global_expiry) ... ok
+test_l_sql_failure_rolls_back_candidate_decision_and_audits_failed_page (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_l_sql_failure_rolls_back_candidate_decision_and_audits_failed_page) ... ok
+test_m_expiry_during_candidate_write_rolls_back_all_checkpoint_effects (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_m_expiry_during_candidate_write_rolls_back_all_checkpoint_effects) ... ok
+test_n_authority_uses_metadata_only_and_read_limits_reject_oversize (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_n_authority_uses_metadata_only_and_read_limits_reject_oversize) ... ok
+test_o_policy_change_during_native_work_blocks_stale_checkpoint (rebuild.extraction.test_runtime.ExtractionRuntimeTests.test_o_policy_change_during_native_work_blocks_stale_checkpoint) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 4.621s
+
+OK
