@@ -1,0 +1,98 @@
+"""Commit an official reference revision and its immutable envelope on the iaia event lane."""
+
+from datetime import datetime
+from uuid import uuid4
+
+from psycopg.types.json import Jsonb
+
+from .official_projection import with_official_reference
+from .official_wire import VERSION, validate_envelope
+from .wire import digest
+
+
+def _lane(connection):
+    connection.execute('''INSERT INTO public.dentro_iaia_transfer_lane (stream,allocated)
+        VALUES ('iaia-events',0) ON CONFLICT DO NOTHING''')
+    allocated, = connection.execute('''SELECT allocated FROM public.dentro_iaia_transfer_lane
+        WHERE stream='iaia-events' FOR UPDATE''').fetchone()
+    return allocated
+
+
+def _replay(connection, payload, evidence_digest, dependencies):
+    row = connection.execute('''SELECT sequence,message_id,revision,envelope,envelope_digest,
+            offering_association_id,source_key,listing_key,route_generation,scan_id,run_id,native_policy_revision
+        FROM public.dentro_iaia_official_outbox WHERE contest_id=%s AND evidence_digest=%s''',
+        (payload['contest_id'],evidence_digest)).fetchone()
+    if row is None:
+        return None
+    sequence,message_id,revision,envelope,checksum = row[:5]
+    validate_envelope(envelope)
+    if (digest(envelope) != checksum or (envelope['sequence'],envelope['message_id']) != (sequence,str(message_id))
+            or envelope['payload'] != {**payload,'revision':revision} or row[5:] != dependencies):
+        raise ValueError('Stored official revision does not match its immutable envelope')
+    return envelope
+
+
+def _dependencies(connection, payload):
+    scope, source = payload['effective_scope'],payload['source']
+    opening = payload['opening']['proof']['review_proof_id']
+    role = payload['offering']['proof']['review_proof_id']
+    row = connection.execute('''SELECT o.association_id,n.source_key,n.listing_key,n.route_generation,
+            n.scan_id,n.run_id,n.policy_revision
+        FROM public.dentro_iaia_offering o
+        JOIN public.dentro_iaia_act_scope s ON s.proof_id=o.role_proof_id
+        JOIN public.dentro_iaia_native_run n ON n.run_id=s.run_id
+        WHERE o.contest_id=%s AND o.offering_id=%s AND o.opening_proof_id=%s AND o.role_proof_id=%s
+          AND o.regime_proof_id IS NULL AND s.document_digest=%s AND s.origin_id=%s''',
+        (payload['contest_id'],scope['offering_id'],opening,role,source['document_digest'],source['origin_id'])).fetchone()
+    if row is None:
+        raise ValueError('Official reference requires an exact source and offering dependency')
+    return row
+
+
+def _store(connection, payload, sequence, evidence_digest, dependencies):
+    source,scope = payload['source'],payload['effective_scope']
+    envelope = {'schema_version':VERSION,'message_id':str(uuid4()),'kind':'catalog_revision','subject':'iaia-transfer',
+                'audience':'vps-transfer','stream':'iaia-events','sequence':sequence,'payload_digest':digest(payload),
+                'payload':payload}
+    validate_envelope(envelope)
+    connection.execute('''INSERT INTO public.dentro_iaia_official_outbox (
+        sequence,message_id,contest_id,revision,act_id,offering_id,opening_proof_id,role_proof_id,
+        offering_association_id,source_key,listing_key,route_generation,scan_id,run_id,native_policy_revision,
+        origin_id,qualification_id,receipt_binding,received_at,evidence_digest,envelope,envelope_digest)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)''',
+        (sequence,envelope['message_id'],payload['contest_id'],payload['revision'],scope['act_id'],scope['offering_id'],
+         payload['opening']['proof']['review_proof_id'],payload['offering']['proof']['review_proof_id'],
+         *dependencies,source['origin_id'],source['qualification_id'],source['receipt_binding'],
+         source['received_at'],evidence_digest,Jsonb(envelope),digest(envelope)))
+    connection.execute('''UPDATE public.dentro_iaia_transfer_lane SET allocated=%s WHERE stream='iaia-events' ''',
+                       (sequence,))
+    return envelope
+
+
+def _enqueue(connection, payload):
+    dependencies = _dependencies(connection,payload)
+    allocated = _lane(connection)
+    evidence_digest = digest({key:value for key,value in payload.items() if key!='revision'})
+    prior = _replay(connection,payload,evidence_digest,dependencies)
+    if prior is not None:
+        return prior
+    contest = payload['contest_id']
+    latest = connection.execute('''SELECT revision,act_id,offering_id,received_at
+        FROM public.dentro_iaia_official_outbox WHERE contest_id=%s ORDER BY revision DESC LIMIT 1''',(contest,)).fetchone()
+    revision = 1
+    if latest is not None:
+        previous,act_id,offering_id,received_at = latest
+        scope = payload['effective_scope']
+        if (str(act_id),str(offering_id)) != (scope['act_id'],scope['offering_id']):
+            return {'status':'pending','contest_id':contest,'reason':'official_anchor_conflict'}
+        if datetime.fromisoformat(payload['source']['received_at']) <= received_at:
+            return {'status':'pending','contest_id':contest,'reason':'official_receipt_order_unresolved'}
+        revision = previous+1
+    return _store(connection,{**payload,'revision':revision},allocated+1,evidence_digest,dependencies)
+
+
+def enqueue_official_reference(connection, contest_id, opening_proof_id, role_proof_id):
+    """Store or replay one official reference envelope while its source and review locks are held."""
+    # A valid template enters the callback, where the shared lane serializes revision and sequence allocation.
+    return with_official_reference(connection,contest_id,opening_proof_id,role_proof_id,_enqueue,revision=1)
