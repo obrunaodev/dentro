@@ -27,6 +27,11 @@ upstream gaps. A separate retained-fixture check examined 88 pages: 87 native
 candidates and one correctly unresolved image-only page. Neither result is a
 new blind-coverage score or catalog admission.
 
+After the policy-change regression, the same retained source was
+[requalified under current revision 12](evidence/c-d2-current-policy-20261117.json).
+All 33 pages reused their immutable extraction candidates with zero physical
+native calls; only the new policy-bound work/decisions were enrolled.
+
 ## Scan boundary
 
 D3.2a stores OCR observations and explicitly pending literal-support decisions.
@@ -66,6 +71,11 @@ commands remain under `/tmp/dentro-autonomous-audit-20261117-1050` and
 `/tmp/dentro-autonomous-20261117-1050`. These are local candidate resources,
 not portable release secrets or production backups. Original drafts and existing
 services are checked against their initial hashes/state snapshots.
+
+The [final preservation check](evidence/continuous-run-preservation-20261117.json)
+confirms all 18 pre-existing draft hashes and all 73 original local container
+state/PID/start/restart records are unchanged. The new browser API is healthy,
+and no disposable verification client remains running.
 
 ## Open release work
 

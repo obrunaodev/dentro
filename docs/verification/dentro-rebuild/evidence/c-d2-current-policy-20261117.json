@@ -1,0 +1,13 @@
+{
+  "mode": "current-policy requalification of retained official evidence; no catalog admission",
+  "enrollment": {
+    "run_id": "b837117920607ac0f8c16a68754d50cdcf9c58fbfd837b64464acf7b11343961",
+    "page_count": 33,
+    "new_jobs": 33,
+    "policy_revision": 12
+  },
+  "page_count": 33,
+  "status": "native_evidence",
+  "physical_native_calls": 0,
+  "fact_approval": false
+}

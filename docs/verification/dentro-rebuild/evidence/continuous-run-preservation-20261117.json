@@ -1,0 +1,11 @@
+{
+  "checked_at_utc": "2026-11-17T13:28:25.402578+00:00",
+  "original_drafts_hashes_unchanged": 18,
+  "original_containers_state_pid_start_restarts_unchanged": 73,
+  "candidate_health": {
+    "status": "ready",
+    "database": "postgresql"
+  },
+  "running_verification_clients": [],
+  "scope": "Local isolated candidates only; no production deployment or GPU consumer changes."
+}
