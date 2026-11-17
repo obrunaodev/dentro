@@ -8,7 +8,7 @@ from rebuild.evidence.storage import PublicStorage
 from rebuild.listings.runner import connect
 from .queue import enroll, retry_exhausted
 from .read import assemble
-from .worker import work_one
+from .worker import work_batch, work_one
 
 
 def storage():
@@ -36,12 +36,9 @@ def main():
         elif args.action=='retry-exhausted':
             result = {'re_enrolled_pages':retry_exhausted(connection,args.run,args.reason)}
         else:
-            results,client = [],storage()
-            for _ in range(args.max_pages):
-                result = work_one(connection,client,args.run,page=args.page)
-                results.append(result)
-                if result['status']=='idle' or args.page is not None:
-                    break
+            client=storage()
+            results=([work_one(connection,client,args.run,page=args.page)] if args.page is not None
+                     else work_batch(connection,client,args.run,max_pages=args.max_pages))
             result = {'run_id':args.run,'results':results}
     print(json.dumps(result,ensure_ascii=False,allow_nan=False))
 

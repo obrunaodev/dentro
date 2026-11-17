@@ -1,4 +1,6 @@
 """Produce bounded native-text candidates using the installed Poppler tools."""
+from contextlib import contextmanager
+from dataclasses import dataclass
 import hashlib
 import json
 import math
@@ -129,47 +131,62 @@ def _words(raw):
     return width, height, words, issues
 
 
-def inspect_document(raw_pdf):
-    """Inspect bounded PDF identity, page count and native tool version without acceptance."""
+@dataclass(frozen=True)
+class NativeDocument:
+    """Open one verified PDF for a bounded sequence of independent page extractions."""
+
+    path: Path
+    text_tool: str
+    document_sha256: str
+    page_count: int
+    version: str
+
+    def extract(self, page, *, deadline):
+        """Produce one original-page candidate using this document's cached metadata."""
+        if type(page) is not int or not 1 <= page <= MAX_PAGES:
+            raise NativeExtractionError('Bounded one-based page required')
+        if page > self.page_count:
+            raise NativeExtractionError('Requested page exceeds document page count')
+        raw, errors = _run([self.text_tool, '-f', str(page), '-l', str(page),
+                            '-bbox-layout', '-enc', 'UTF-8', str(self.path), '-'], deadline, MAX_XML_BYTES)
+        if errors:
+            raise NativeExtractionError('Poppler reported unresolved source warnings')
+        width, height, words, issues = _words(raw)
+        candidate = {'format_version': 1, 'document_sha256': self.document_sha256,
+                     'page': page, 'page_count': self.page_count, 'width': width, 'height': height,
+                     'units': 'pt', 'method': {'name': 'poppler-bbox-layout', 'version': self.version},
+                     'words': words, 'issues': issues, 'state': 'unresolved' if issues else 'native_candidate'}
+        if len(json.dumps(candidate, ensure_ascii=False, allow_nan=False).encode()) > MAX_XML_BYTES:
+            raise NativeExtractionError('Native candidate JSON limit exceeded')
+        return candidate
+
+
+@contextmanager
+def open_document(raw_pdf, *, deadline):
+    """Stage and inspect one immutable bounded document in private temporary storage."""
     if not isinstance(raw_pdf, bytes) or not 0 < len(raw_pdf) <= MAX_PDF_BYTES:
         raise NativeExtractionError('Bounded PDF bytes required')
     if not raw_pdf.startswith(b'%PDF-') or b'%%EOF' not in raw_pdf[-1024:]:
         raise NativeExtractionError('Complete PDF envelope required')
-    deadline = time.monotonic() + SECONDS
     tools, version = _tools(deadline)
     with tempfile.TemporaryDirectory(prefix='dentro-native-') as folder:
         path = Path(folder) / 'source.pdf'
         path.write_bytes(raw_pdf)
         count = _page_count(path, tools['pdfinfo'], deadline)
-    return {'document_sha256': hashlib.sha256(raw_pdf).hexdigest(), 'page_count': count,
-            'method': {'name': 'poppler-bbox-layout', 'version': version}}
+        yield NativeDocument(path, tools['pdftotext'], hashlib.sha256(raw_pdf).hexdigest(), count, version)
+
+
+def inspect_document(raw_pdf):
+    """Inspect bounded PDF identity, page count and native tool version without acceptance."""
+    with open_document(raw_pdf, deadline=time.monotonic() + SECONDS) as document:
+        return {'document_sha256': document.document_sha256, 'page_count': document.page_count,
+                'method': {'name': 'poppler-bbox-layout', 'version': document.version}}
 
 
 def extract_page(raw_pdf, one_based_page):
     """Extract one bounded Poppler word/box candidate without accepting its facts."""
-    if not isinstance(raw_pdf, bytes) or not 0 < len(raw_pdf) <= MAX_PDF_BYTES:
-        raise NativeExtractionError('Bounded PDF bytes required')
-    if not raw_pdf.startswith(b'%PDF-') or b'%%EOF' not in raw_pdf[-1024:]:
-        raise NativeExtractionError('Complete PDF envelope required')
     if type(one_based_page) is not int or not 1 <= one_based_page <= MAX_PAGES:
         raise NativeExtractionError('Bounded one-based page required')
     deadline = time.monotonic() + SECONDS
-    tools, version = _tools(deadline)
-    with tempfile.TemporaryDirectory(prefix='dentro-native-') as folder:
-        path = Path(folder) / 'source.pdf'
-        path.write_bytes(raw_pdf)
-        count = _page_count(path, tools['pdfinfo'], deadline)
-        if one_based_page > count:
-            raise NativeExtractionError('Requested page exceeds document page count')
-        raw, errors = _run([tools['pdftotext'], '-f', str(one_based_page), '-l', str(one_based_page),
-                            '-bbox-layout', '-enc', 'UTF-8', str(path), '-'], deadline, MAX_XML_BYTES)
-        if errors:
-            raise NativeExtractionError('Poppler reported unresolved source warnings')
-        width, height, words, issues = _words(raw)
-    candidate = {'format_version': 1, 'document_sha256': hashlib.sha256(raw_pdf).hexdigest(),
-                 'page': one_based_page, 'page_count': count, 'width': width, 'height': height,
-                 'units': 'pt', 'method': {'name': 'poppler-bbox-layout', 'version': version},
-                 'words': words, 'issues': issues, 'state': 'unresolved' if issues else 'native_candidate'}
-    if len(json.dumps(candidate, ensure_ascii=False, allow_nan=False).encode()) > MAX_XML_BYTES:
-        raise NativeExtractionError('Native candidate JSON limit exceeded')
-    return candidate
+    with open_document(raw_pdf, deadline=deadline) as document:
+        return document.extract(one_based_page, deadline=deadline)

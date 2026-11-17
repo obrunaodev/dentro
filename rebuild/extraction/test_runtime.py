@@ -7,7 +7,9 @@ from pathlib import Path
 import subprocess
 import sys
 import threading
+import time
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 import psycopg
 
@@ -19,12 +21,13 @@ from rebuild.evidence.test_runtime import AUTHORITY
 from rebuild.listings.routes import register
 from rebuild.listings.runner import connect,run
 from rebuild.migrations.migrate import apply,load_migrations
+from rebuild.native import adapter
 from rebuild.native.adapter import extract_page,NativeExtractionError
 from .cli import storage
 from .queue import enroll,claim_page,LeaseLost,StaleWork,advance_policy,retry_exhausted
 from .checkpoint import commit_page
 from .read import assemble,read_words
-from .worker import work_one
+from .worker import work_batch, work_one
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -133,11 +136,46 @@ class ExtractionRuntimeTests(unittest.TestCase):
         child = subprocess.run([sys.executable,'-m','rebuild.extraction.test_runtime'],env=environment,capture_output=True,timeout=30)
         self.assertEqual(child.returncode,73,child.stderr.decode())
         self.assertEqual(self.counts(),(1,1))
-        result = work_one(self.connection,self.storage,self.run_id)
-        self.assertEqual(result['page'],2)
-        self.assertEqual(work_one(self.connection,self.storage,self.run_id)['status'],'idle')
+        results = work_batch(self.connection,self.storage,self.run_id)
+        self.assertEqual([item['page'] for item in results if item['status']=='checkpointed'],[2])
+        self.assertEqual(results[-1]['status'],'idle')
         self.assertEqual(self.counts(),(2,2))
         self.assertEqual(assemble(self.connection,self.run_id)['status'],'native_evidence')
+
+    def test_batch_stages_and_inspects_the_body_once_and_zero_times_on_replay(self):
+        original_read=self.storage.read
+        body_ready=[]
+
+        def observed_read(checksum):
+            raw=original_read(checksum)
+            body_ready.append(time.monotonic())
+            return raw
+
+        with patch.object(self.storage,'read',side_effect=observed_read) as read, \
+             patch.object(adapter,'_run',wraps=adapter._run) as tool:
+            results=work_batch(self.connection,self.storage,self.run_id,max_pages=2)
+            self.assertEqual([(item['page'],item['cache_hit']) for item in results],[(1,False),(2,False)])
+            self.assertEqual(read.call_count,1)
+            self.assertGreaterEqual(tool.call_args_list[0].args[1],body_ready[0]+adapter.SECONDS)
+            commands=[call.args[0] for call in tool.call_args_list]
+            self.assertEqual(sum(Path(command[0]).name=='pdfinfo' for command in commands),1)
+            pages=[command for command in commands if '-bbox-layout' in command]
+            self.assertEqual(len(pages),2)
+            self.assertEqual(pages[0][-2],pages[1][-2])
+            self.assertFalse(Path(pages[0][-2]).exists())
+            self.assertEqual(work_batch(self.connection,self.storage,self.run_id),[{'status':'idle'}])
+            self.assertEqual((read.call_count,tool.call_count),(1,len(commands)))
+
+    def test_batch_cutoff_leaves_the_next_page_unclaimed(self):
+        started=time.monotonic()
+        with patch('rebuild.extraction.worker.time') as clock:
+            clock.monotonic.side_effect=[started,started,started,started+91]
+            (first,)=work_batch(self.connection,self.storage,self.run_id,max_pages=2)
+        self.assertEqual((first['page'],first['status']),(1,'checkpointed'))
+        following=assemble(self.connection,self.run_id)['pages'][1]
+        self.assertEqual((following['checkpoint'],following['attempts']),('pending',0))
+        (second,)=work_batch(self.connection,self.storage,self.run_id,max_pages=1)
+        self.assertEqual((second['page'],second['status']),(2,'checkpointed'))
 
     def test_d_mirror_origins_reuse_global_candidates_and_reads_do_not_extract(self):
         for _ in range(2):
@@ -314,7 +352,7 @@ class ExtractionRuntimeTests(unittest.TestCase):
 if __name__=='__main__':
     if os.environ.get('D2_CRASH_RUN'):
         with connect() as connection:
-            result = work_one(connection,storage(),os.environ['D2_CRASH_RUN'],page=1)
+            (result,) = work_batch(connection,storage(),os.environ['D2_CRASH_RUN'],max_pages=1)
             assert result['status']=='checkpointed',result
         os._exit(73)
     unittest.main()
