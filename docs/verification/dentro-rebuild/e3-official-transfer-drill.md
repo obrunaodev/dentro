@@ -11,11 +11,12 @@ PASS: app migrations applied=13 total=13
 PASS: app migrations applied=2 total=15
 PASS: app migrations applied=0 total=15
 PASS wrong signed paths rejected, lost ACK replay returns same durable receipt ea8994e5-9f38-406f-8001-07cd2bfe95aa
-PASS official projection did not appear in synthetic or active feed
 ```
+
+The follow-up upgrade to app schema 18 kept the original official reference and acknowledgment. A test client signed a fresh sequence claiming that the same opening act belonged to a different contest with a new offering ID. The server rejected it. The original receipt still replayed, and the cursor, revision count and offering count all stayed at one. The migration backfilled one opening-to-contest binding. [Opening binding and migration tests](e3-official-catalog-vps.md)
 
 This drill uses a temporary client to read the committed iaia envelope and send it through the actual VPS handler. It checks the exact two-database handoff and replay. The unified automatic producer acknowledgment and ordered delivery across both outboxes remain separate. Scope invalidation must preserve earlier immutable sequences and hold affected facts until withdrawal catches up. A public browser, active eligibility and production HTTPS were outside this drill.
 
-The candidate initially inherited an external bridge when Compose merged the IPAM override. It was recreated with `internal: true` and verified without published ports before data was sent. The app image used the existing amd64 base on the arm64 Mac explicitly. Both candidate containers were stopped after the result. The isolated PostgreSQL volume and logs remain at `/tmp/dentro-e3-joint.gMQzsT`.
+The candidate initially inherited a non-internal bridge when Compose merged the IPAM override. It was recreated with `internal: true` and verified without published ports before data was sent. The app image used the existing amd64 base on the arm64 Mac explicitly. The API and database candidates were stopped after the result. The isolated PostgreSQL volume and logs remain at `/tmp/dentro-e3-joint.gMQzsT`.
 
 Keeping a distinct reference schema lets the receiver preserve exact offering scope and life-cycle uncertainty. Reusing the synthetic packet's generic facts would leave that scope and the selection rule implicit.
