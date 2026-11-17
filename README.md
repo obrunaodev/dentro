@@ -2,6 +2,18 @@
 
 Catálogo de concursos e espaço privado de consulta a documentos, com pesquisa e fontes configuradas por conta.
 
+## Reformulação em andamento
+
+A nova implementação está em [`rebuild/`](rebuild/), com bancos PostgreSQL separados
+para a aplicação e o processamento. Consulte o [plano aprovado](docs/specs/dentro-rebuild/project-plan.md),
+a [arquitetura](docs/specs/dentro-rebuild/architecture.md) e o
+[registro de entregas e verificações](docs/specs/dentro-rebuild/delivery.md).
+As verificações atuais usam ambientes isolados; a reformulação ainda não foi
+implantada em produção. As seções abaixo documentam a implementação anterior,
+preservada enquanto a nova versão é construída.
+
+## Implementação anterior
+
 O projeto usa um monorepo com serviços implantados separadamente. A estrutura e os limites de cada serviço estão em [docs/architecture.md](docs/architecture.md).
 
 A proposta de reformulação do crawler está na [especificação de ingestão por concurso](docs/specs/concurso-ingestion-v2.md), com [testes de aceitação](docs/specs/concurso-ingestion-v2-acceptance.md) e [plano de implementação e rollback](docs/specs/concurso-ingestion-v2-rollout.md). Esses documentos descrevem trabalho proposto; sua presença não significa que a reformulação já foi implementada ou implantada.
