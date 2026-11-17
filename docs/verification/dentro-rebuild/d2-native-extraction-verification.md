@@ -73,3 +73,14 @@ extraction error was observed. This is a bounded fixture check, including old
 historical test material and a synthetic two-page PDF. It does not establish
 current-concurso coverage, correct reading order, complete table recovery or
 semantic accuracy. No fixture answer was added to runtime discovery inputs.
+
+The parent then exercised the [normal retained official source](evidence/c-d2-official-replay-20261117.json)
+through C material selection, D1 promotion, D2 enrollment, page work and saved
+word consultation. The 87,512-byte PDF has 33 pages. All 33 reached native
+checkpoints under policy revision 10; page 1 reused the global cache and pages
+2–33 invoked the native adapter. Re-enrollment created zero jobs, the repeated
+worker was idle and no further native call ran. Metadata remains paginated and
+the first ten saved words were read without invoking extraction. This is an
+isolated retained-source replay, with no contest/fact admission or catalog
+publication. C's two capped transfers and unknown historical branch remain
+unresolved rather than becoming successes through this downstream replay.
