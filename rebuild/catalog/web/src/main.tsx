@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
+import { AccountPanel } from './AccountPanel';
 
 type Item = { id: string; demonstration: string; synchronized_at: string; snapshot: {
   revision: number; source_checked_at: number;
@@ -51,7 +52,8 @@ function App() {
       <p className="description">Um registro simulado percorre a publicação e a sincronização do catálogo.
         Nenhum concurso real ou documento oficial é apresentado nesta demonstração.</p>
     </section>
-    <nav aria-label="Catálogo"><strong>Todos</strong><span>Preferências pessoais estarão disponíveis em uma versão futura.</span></nav>
+    <AccountPanel />
+    <nav aria-label="Catálogo"><strong>Todos</strong><span>Catálogo compartilhado de demonstração.</span></nav>
     <p role="status" aria-live="polite">{state}</p>
     <section aria-label="Concursos" className="catalog">
       {items.map(item => <article key={item.id}>

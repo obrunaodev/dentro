@@ -1,0 +1,13 @@
+{
+  "source": "docs/specs/dentro-rebuild/project-plan.md#product",
+  "groups": [
+    {"id": "policial", "label": "Policial"},
+    {"id": "controle_financas", "label": "Controle e Finanças Públicas"},
+    {"id": "fiscal", "label": "Fiscal"},
+    {"id": "juridica", "label": "Jurídica"},
+    {"id": "tribunais_mp_apoio", "label": "Tribunais/MP–Apoio"},
+    {"id": "bancaria_reguladoras", "label": "Bancária/Agências Reguladoras"},
+    {"id": "administrativa", "label": "Administrativa"},
+    {"id": "ti", "label": "TI", "vocabulary": "backend/reference_data/it_research.json"}
+  ]
+}

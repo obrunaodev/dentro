@@ -12,6 +12,8 @@ from auth import credential, headers, verify
 from database import connect
 from receiver import receive, SequenceGap
 from wire import ContractError, canonical, load_wire, validate_envelope
+from rebuild.accounts.router import router as account_router, verify_startup
+from rebuild.accounts.store import Denied
 
 
 @asynccontextmanager
@@ -22,10 +24,19 @@ async def lifespan(application):
         raise RuntimeError('Transfer credential configuration is unavailable') from None
     with connect('vps') as connection:
         connection.execute('SELECT contest_id FROM dentro_app_catalog_projection LIMIT 0')
+    verify_startup()
     yield
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(account_router)
+
+
+@app.exception_handler(Denied)
+async def account_denied(request, error):
+    """Reject expired/revoked private reads without disclosing account existence."""
+    return JSONResponse({'error': 'authentication_required'}, status_code=401,
+                        headers={'Cache-Control': 'no-store', 'Vary': 'Cookie'})
 
 
 @app.exception_handler(psycopg.Error)

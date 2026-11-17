@@ -1,0 +1,28 @@
+PASS: private migrations applied=0; identical second application=0
+PASS: 5598 sourced preference labels; identical replay preserves every row
+PASS: C1 snapshot SHA-256 eaa9969f60563212ab59e822a6a74593c6fa9a5b7a207e915455635207cd39e0
+test_career_labels_are_the_approved_overlapping_groups (rebuild.accounts.test_validation.ValidationTests.test_career_labels_are_the_approved_overlapping_groups) ... ok
+test_complete_command_boundaries (rebuild.accounts.test_validation.ValidationTests.test_complete_command_boundaries) ... ok
+test_environment_fails_closed_without_automatic_login (rebuild.accounts.test_validation.ValidationTests.test_environment_fails_closed_without_automatic_login) ... ok
+test_hashing_uses_distinct_salts_and_no_plaintext (rebuild.accounts.test_validation.ValidationTests.test_hashing_uses_distinct_salts_and_no_plaintext) ... ok
+test_limits_unknown_fields_and_municipal_judiciary (rebuild.accounts.test_validation.ValidationTests.test_limits_unknown_fields_and_municipal_judiciary) ... ok
+test_a_unauthenticated_cross_origin_and_bad_password_denied (rebuild.accounts.test_runtime.RuntimeTests.test_a_unauthenticated_cross_origin_and_bad_password_denied) ... ok
+test_b_profiles_persist_refresh_and_are_owner_scoped (rebuild.accounts.test_runtime.RuntimeTests.test_b_profiles_persist_refresh_and_are_owner_scoped) ... ok
+test_c_rotation_logout_and_relogin_revoke_old_tokens (rebuild.accounts.test_runtime.RuntimeTests.test_c_rotation_logout_and_relogin_revoke_old_tokens) ... ok
+test_d_expiry_and_stolen_session_revocation_preserve_other_account (rebuild.accounts.test_runtime.RuntimeTests.test_d_expiry_and_stolen_session_revocation_preserve_other_account) ... ok
+test_e_limits_geography_and_csrf_enforced_by_server (rebuild.accounts.test_runtime.RuntimeTests.test_e_limits_geography_and_csrf_enforced_by_server) ... ok
+test_f_concurrent_replacements_serialize_and_replay (rebuild.accounts.test_runtime.RuntimeTests.test_f_concurrent_replacements_serialize_and_replay) ... ok
+test_g_sourced_options_keep_df_and_career_groups_distinct (rebuild.accounts.test_runtime.RuntimeTests.test_g_sourced_options_keep_df_and_career_groups_distinct) ... ok
+test_h_password_and_session_plaintext_are_not_persisted (rebuild.accounts.test_runtime.RuntimeTests.test_h_password_and_session_plaintext_are_not_persisted) ... ok
+test_i_actual_public_startup_rejects_automatic_login (rebuild.accounts.test_runtime.RuntimeTests.test_i_actual_public_startup_rejects_automatic_login) ... ok
+test_j_disabled_account_revokes_existing_session_at_use (rebuild.accounts.test_runtime.RuntimeTests.test_j_disabled_account_revokes_existing_session_at_use) ... ok
+test_k_malformed_json_is_bounded_and_catalog_machine_auth_is_preserved (rebuild.accounts.test_runtime.RuntimeTests.test_k_malformed_json_is_bounded_and_catalog_machine_auth_is_preserved) ... ok
+test_l_actual_public_login_sets_secure_cookie_and_has_no_auto_login (rebuild.accounts.test_runtime.RuntimeTests.test_l_actual_public_login_sets_secure_cookie_and_has_no_auto_login) ... ok
+test_m_exact_selection_limits_are_accepted (rebuild.accounts.test_runtime.RuntimeTests.test_m_exact_selection_limits_are_accepted) ... ok
+test_n_idempotency_identity_is_owner_scoped (rebuild.accounts.test_runtime.RuntimeTests.test_n_idempotency_identity_is_owner_scoped) ... ok
+test_o_malformed_csrf_is_denied_without_changing_profile_or_session (rebuild.accounts.test_runtime.RuntimeTests.test_o_malformed_csrf_is_denied_without_changing_profile_or_session) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 15.959s
+
+OK

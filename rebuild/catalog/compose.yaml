@@ -11,6 +11,8 @@ services:
       DATABASE_DSN: host=dentro-rebuild-b11-review20261116b-vps-db-1 port=5432 dbname=dentro_vps user=dentro_vps_app
       DATABASE_PASSWORD_FILE: /run/secrets/database_password
       TRANSFER_TOKEN_FILE: /run/secrets/transfer_token
+      APP_MODE: local
+      APP_ORIGIN: http://127.0.0.1:18123
     secrets:
       - source: vps_app_password
         target: database_password

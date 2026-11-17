@@ -1,0 +1,19 @@
+.account-panel { border-top:2px solid #20251f; padding:32px 0; margin:24px 0; max-width:900px; }
+.account-panel p { line-height:1.6; max-width:760px; }
+.account-heading { display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+.account-heading span,.hint { color:#50564b; font-size:13px; }
+.account-panel fieldset { border:1px solid #bfc3b7; padding:20px; margin:20px 0; min-width:0; }
+.account-panel legend { font-weight:700; padding:0 8px; }
+.account-panel label { display:flex; flex-direction:column; gap:8px; margin:12px 0; line-height:1.5; }
+.account-panel input:not([type=checkbox]),.account-panel textarea,.account-panel select { font:inherit; color:inherit; background:#faf9f5; border:1px solid #7c8474; padding:10px; width:100%; max-width:600px; }
+.account-panel .choices { display:flex; flex-wrap:wrap; gap:4px 24px; }
+.account-panel .choices label { flex-direction:row; align-items:center; }
+.account-panel input[type=checkbox] { width:18px; height:18px; accent-color:#486c36; flex-shrink:0; }
+.account-panel .scope-row { border-top:1px solid #bfc3b7; padding-top:16px; margin-top:16px; }
+.account-panel .territory { border-top:1px solid #bfc3b7; margin-top:20px; }
+.account-panel .secondary { color:#20251f; background:transparent; border:1px solid #7c8474; }
+.account-panel button:disabled { opacity:.55; cursor:wait; }
+.account-actions { display:flex; flex-wrap:wrap; gap:12px; }
+.account-panel :is(input,textarea,select):focus-visible { outline:3px solid #725316; outline-offset:3px; }
+.login-form { max-width:420px; }
+@media(max-width:600px) { .account-panel fieldset { padding:14px; } .account-actions button { width:100%; } }
