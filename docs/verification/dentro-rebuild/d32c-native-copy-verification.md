@@ -79,7 +79,8 @@ the bounded cursor rather than failing the batch.
 
 Independent runs passed native-copy 10 tests (`22.742s`), shared mechanics 28
 (`6.712s`), direct bridge 49 (`10.003s`) and the final long-word regression one
-(`19.152s`). The parent reran all final tests together; [raw output](d32c-parent-tests.txt)
+(`19.152s`). An earlier [focused parent regression](d32c-long-word-tests.txt)
+also passed (`Ran 1 test in 29.844s`, `OK`). The parent reran all final tests together; [raw output](d32c-parent-tests.txt)
 ends:
 
 ```text
