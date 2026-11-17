@@ -79,6 +79,27 @@ class RangeHTTPTests(TestCase):
 
 @skipUnless(os.environ.get('DATABASE_DSN'), 'isolated PostgreSQL candidate required')
 class RangeCheckpointTests(TestCase):
+    def test_retry_filter_keeps_other_root_checkpoints(self):
+        second = {**GOVERNMENT, 'id': 'another-gazette'}
+        roots = [(GOVERNMENT, ROOT, PROFILE), (second, ROOT, PROFILE)]
+        calls = []
+
+        def blocked(task, *_):
+            calls.append(task[0]['id'])
+            return {'state': 'blocked', 'gaps': [{'reason': 'transport_TimeoutError'}]}
+
+        with connect() as connection, tempfile.TemporaryDirectory() as folder:
+            window = (WINDOW[0], WINDOW[0])
+            work = Path(folder)
+            name = 'fixture-' + uuid4().hex
+            options = {'max_tasks': 2, 'seconds': 10, 'observer': blocked}
+            initial = run(connection, roots, window, name, work, **options)
+            retry = run(connection, roots, window, name, work, retry_gaps=True,
+                        retry_roots={GOVERNMENT['id']}, **options)
+            self.assertEqual(retry['run_id'], initial['run_id'])
+            self.assertEqual(retry['new_checkpoints'], 1)
+            self.assertEqual(calls, [GOVERNMENT['id'], second['id'], GOVERNMENT['id']])
+
     def test_resume_and_one_gap_retry_preserve_other_checkpoints(self):
         calls = []
         roots = [(GOVERNMENT, ROOT, PROFILE)]

@@ -77,16 +77,65 @@ def _scan_day(adapter, root, day, window, fetch, profile, deadline):
             raise ValueError('unsupported_geography_response')
         return {'editions': [], 'publications': [], 'gaps': [], 'registry_rows': len(rows)}
     if adapter == 'portal':
-        return inspect_portal(root, window, fetch)
+        return _scan_portal(root, window, fetch, profile, deadline)
     if adapter == 'dou':
         from rebuild.listings.range_dou import scan_day
         return scan_day(root, day, fetch, profile=profile)
     from rebuild.listings.range_gazettes import pdf_from_edition, scan_bh, scan_mg
     reader = scan_bh if adapter == 'dom' else scan_mg
     result = reader(root, day, fetch, profile=profile)
+    return _extract_editions(result, fetch, deadline, pdf_from_edition)
+
+
+def _scan_portal(root, window, fetch, profile, deadline):
+    from rebuild.listings.range_registry import scan_registry
+
+    try:
+        result = _portal_inventory(root, window, fetch, profile)
+    except (ValueError, OSError) as error:
+        result = {'editions': [], 'publications': [], 'gaps': [{'reason': str(error)[:240], 'url': root}]}
+    if profile.get('additional_scope_gap'):
+        result['gaps'].append({'reason': 'institution_publication_channels_unqualified', 'url': root,
+                               'scope': profile['additional_scope_gap']})
+    if 'directory' in profile:
+        try:
+            roster = scan_registry(root, fetch, profile['directory'])
+        except (ValueError, OSError) as error:
+            result['gaps'].append({'reason': str(error)[:240], 'url': root, 'kind': 'institution_directory'})
+        else:
+            result['gaps'].extend(roster['gaps'])
+            result['registry_rows'] = roster['registry_rows']
+            result['directory_coverage'] = roster['directory_coverage']
+    return _extract_editions(result, fetch, deadline, lambda raw, _: raw)
+
+
+def _portal_inventory(root, window, fetch, profile):
+    from rebuild.listings.range_archive import inspect_archive
+
+    protocol = profile.get('protocol')
+    if protocol == 'openapi-gazette':
+        from rebuild.listings.range_almg import scan_almg
+
+        return scan_almg(root, window, fetch, profile=profile)
+    if protocol in ('daily-bulletin-calendar', 'edition-month-calendar'):
+        from rebuild.listings.range_calendars import scan_calendar
+
+        return scan_calendar(root, window, fetch, profile)
+    if protocol == 'tjmg-month-calendar':
+        from rebuild.listings.range_tjmg import scan_tjmg
+
+        return scan_tjmg(root, window, fetch, profile=profile)
+    if 'archives' in profile:
+        return inspect_archive(root, window, fetch, profile)
+    if 'directory' not in profile:
+        return inspect_portal(root, window, fetch)
+    return {'editions': [], 'publications': [], 'gaps': []}
+
+
+def _extract_editions(result, fetch, deadline, decoder):
     attachments = []
     for edition in result['editions']:
-        leads, gaps, evidence = inspect_edition(edition, fetch, fetch.directory, deadline, pdf_from_edition)
+        leads, gaps, evidence = inspect_edition(edition, fetch, fetch.directory, deadline, decoder)
         result['publications'].extend(leads)
         result['gaps'].extend(gaps)
         attachments.extend(evidence)
@@ -101,7 +150,9 @@ def observe(task, window, directory, cache, deadline, *, fetch_class=OfficialFet
     fetch = fetch_class(url, profile, directory, deadline, cache=cache, contexts=contexts)
     try:
         content = _scan_day(adapter, url, day, window, fetch, profile, deadline)
-        meaningful = content.get('registry_rows') or content['editions'] or content['publications']
+        rooted_archive = any(item.get('pages') or item.get('listing_urls') or item.get('sha256')
+                             for item in content.get('archive_coverage', ()))
+        meaningful = content.get('registry_rows') or content['editions'] or content['publications'] or rooted_archive
         state = ('partial' if meaningful else 'blocked') if content['gaps'] else ('checked' if meaningful else 'empty')
     except (ValueError, OSError) as error:
         state = 'blocked'
@@ -122,7 +173,8 @@ def _export_attempt(connection, run_id, root_id, day, latest):
     return original, retry
 
 
-def run(connection, roots, window, observation, work, *, max_tasks, seconds, retry_gaps=False, observer=observe):
+def run(connection, roots, window, observation, work, *, max_tasks, seconds, retry_gaps=False,
+        retry_roots=(), observer=observe):
     """Resume unchanged checkpoints and seal a local export with their exact digests."""
     directory = work / 'bodies'
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -138,7 +190,8 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
             input_digest = digest(canonical([root, url, profile, day.isoformat()]))
             stored = previous(connection, identity, root_id, day)
             total += 1
-            retry = stored is not None and retry_gaps and stored[0] == 1 and stored[3]['state'] in ('partial', 'blocked')
+            retry = (stored is not None and retry_gaps and (not retry_roots or root_id in retry_roots)
+                     and stored[0] == 1 and stored[3]['state'] in ('partial', 'blocked'))
             if (stored is None or retry) and new < max_tasks and time.monotonic() < deadline:
                 payload = observer(task, window, directory, cache, min(deadline, time.monotonic() + 105))
                 stored = commit(connection, identity, root_id, day, 2 if retry else 1, input_digest, payload)
@@ -172,17 +225,21 @@ def main():
     parser.add_argument('--max-tasks', type=int, default=40)
     parser.add_argument('--seconds', type=int, default=900)
     parser.add_argument('--retry-gaps', action='store_true')
+    parser.add_argument('--retry-root', action='append', default=[], help='Restrict retries to a root in this run')
     parser.add_argument('--tls-issuers', type=Path, help='Reviewed missing issuer certificates for configured hosts')
     args = parser.parse_args()
     if (not 1 <= args.max_tasks <= 366 or not 1 <= args.seconds <= 1800
             or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,79}', args.observation)):
         parser.error('A bounded task, observation and wall-time budget is required')
     roots = roots_and_profiles(args.roots, args.profiles, args.root)
+    if args.retry_root and (not args.retry_gaps or set(args.retry_root) - {root['id'] for root, _, _ in roots}):
+        parser.error('--retry-root requires --retry-gaps and a known root in this run')
     hosts = {host for _, _, profile in roots for host in profile['hosts']}
     contexts = issuer_contexts(args.tls_issuers, hosts) if args.tls_issuers else {}
     with connect() as connection:
         result = run(connection, roots, (args.start, args.end), args.observation, args.work,
                      max_tasks=args.max_tasks, seconds=args.seconds, retry_gaps=args.retry_gaps,
+                     retry_roots=frozenset(args.retry_root),
                      observer=partial(observe, contexts=contexts))
     print(json.dumps(result, sort_keys=True))
 

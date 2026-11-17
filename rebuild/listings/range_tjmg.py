@@ -1,0 +1,133 @@
+"""Read the public TJMG DJe edition calendar without accessing gated PDFs."""
+from datetime import date, datetime
+from html.parser import HTMLParser
+import re
+from urllib.parse import urlencode, urljoin, urlsplit
+
+from rebuild.blind.handoff_trust import canonical_url
+from rebuild.listings.range_http import SourceFailure
+
+
+DAY_LINK = re.compile(r"javascript:retornaValores\('(\d{2}/\d{2}/\d{4})'\)")
+CADERNOS = {'administrativo': '2inst|adm', 'editais': 'tjmg|edital'}
+
+
+class _Page(HTMLParser):
+    def __init__(self, response):
+        super().__init__()
+        self.url = response.url
+        self.links, self.forms, self.inputs, self.selected = [], [], {}, []
+        self.text = []
+        # The DJe legacy archive advertises ISO-8859-1, including its submit value.
+        content_type = response.headers.get('content-type', '').lower()
+        encoding = 'iso-8859-1' if 'iso-8859-1' in content_type else 'utf-8'
+        self.feed(response.raw.decode(encoding))
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        if tag == 'a' and values.get('href'):
+            self.links.append(values['href'])
+        elif tag == 'form':
+            self.forms.append(values)
+        elif tag == 'input' and values.get('name'):
+            self.inputs[values['name']] = values.get('value')
+        elif tag == 'option' and 'selected' in values:
+            self.selected.append(values.get('value'))
+
+    def handle_data(self, data):
+        self.text.append(data.strip())
+
+    def expect_link(self, target):
+        for link in self.links:
+            try:
+                if canonical_url(link, self.url) == target:
+                    return
+            except ValueError:
+                continue
+        raise SourceFailure('tjmg_reviewed_archive_link_missing')
+
+
+def _read(fetch, url, parent=None, *, final_url=None):
+    response = fetch(url, parent=parent)
+    if response.url != (final_url or url) or response.status != 200 or not response.raw:
+        raise SourceFailure('tjmg_unexpected_archive_response')
+    return _Page(response)
+
+
+def _discover(root, fetch, profile):
+    urls = [canonical_url(profile.get(key)) for key in ('landing_url', 'journal_url', 'date_url', 'month_url')]
+    if any(urlsplit(url).hostname not in profile['hosts'] or urlsplit(url).query for url in urls):
+        raise SourceFailure('tjmg_reviewed_archive_urls_required')
+    landing, journal, day, month = urls
+    _read(fetch, root, final_url=landing).expect_link(journal)
+    _read(fetch, journal, landing).expect_link(day)
+    daily = _read(fetch, day, journal)
+    popups = re.findall(r"function\s+exibirDiarios\(\)\s*\{\s*window\.open\('([^']+)'", '\n'.join(daily.text))
+    if ('javascript:exibirDiarios()' not in daily.links or len(popups) != 1
+            or canonical_url(popups[0], day) != month):
+        raise SourceFailure('tjmg_reviewed_calendar_window_missing')
+    calendar = _read(fetch, month, day)
+    forms = [form for form in calendar.forms if form.get('id') == 'DiarioMesAnoForm']
+    if len(forms) != 1 or forms[0].get('method', '').lower() != 'get':
+        raise SourceFailure('tjmg_public_calendar_form_changed')
+    action = urlsplit(urljoin(month, forms[0].get('action') or ''))
+    action_url = action._replace(path=action.path.split(';', 1)[0]).geturl()
+    if action_url != month or calendar.inputs.get('lista') != 'Pesquisar Diários':
+        raise SourceFailure('tjmg_public_calendar_form_changed')
+    return month, day, 'captcha_text' in daily.inputs
+
+
+def _month_page(fetch, month_url, year, month, caderno):
+    query = urlencode({'mes': month, 'ano': year, 'tipoDiario': caderno,
+                       'lista': 'Pesquisar Diários'}, encoding='iso-8859-1')
+    response = _read(fetch, month_url + '?' + query, month_url)
+    if (response.inputs.get('ano') != str(year) or str(month) not in response.selected
+            or caderno not in response.selected or 'Resultado da busca' not in response.text):
+        raise SourceFailure('tjmg_calendar_selected_scope_unverified')
+    days = set()
+    for link in response.links:
+        if not link.startswith('javascript:retornaValores'):
+            continue
+        found = DAY_LINK.fullmatch(link)
+        if not found:
+            raise SourceFailure('tjmg_calendar_edition_date_invalid')
+        day = datetime.strptime(found[1], '%d/%m/%Y').date()
+        if (day.year, day.month) != (year, month) or day in days:
+            raise SourceFailure('tjmg_calendar_edition_date_unverified')
+        days.add(day)
+    if not days:
+        raise SourceFailure('tjmg_calendar_empty_result_unqualified')
+    return response.url, days
+
+
+def scan_tjmg(root, window, fetch, *, profile):
+    """Check both public DJe calendars by edition date and record the PDF-access gap."""
+    if (not isinstance(window, tuple) or len(window) != 2
+            or any(type(day) is not date for day in window) or not 0 <= (window[1] - window[0]).days <= 365
+            or not callable(fetch) or not isinstance(profile, dict) or not isinstance(profile.get('hosts'), list)):
+        raise SourceFailure('tjmg_invalid_archive_scan')
+    result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': []}
+    month_url, day_url, captcha = _discover(canonical_url(root), fetch, profile)
+    start, end = window
+    first, last = (start.year * 12 + start.month - 1), (end.year * 12 + end.month - 1)
+    for name, value in CADERNOS.items():
+        for month_index in range(first, last + 1):
+            year, month = divmod(month_index, 12)
+            query_month = month + 1
+            try:
+                url, days = _month_page(fetch, month_url, year, query_month, value)
+            except (ValueError, OSError) as error:
+                result['gaps'].append({'reason': str(error)[:240], 'url': month_url, 'caderno': name,
+                                       'month': f'{year:04}-{query_month:02}'})
+                continue
+            result['archive_coverage'].append({'kind': 'official_gazette_edition_calendar', 'status': 'complete',
+                                               'url': url, 'listing_urls': [url], 'caderno': name,
+                                               'month': f'{year:04}-{query_month:02}',
+                                               'window': [start.isoformat(), end.isoformat()],
+                                               'date_basis': 'edition_date',
+                                               'edition_dates': sorted(day.isoformat() for day in days
+                                                                       if start <= day <= end)})
+    reason = 'tjmg_signed_pdf_captcha' if captcha else 'tjmg_signed_pdf_access_unqualified'
+    result['gaps'].append({'reason': reason, 'url': day_url, 'kind': 'edition_body'})
+    return result

@@ -1,6 +1,118 @@
 {
   "version": 1,
   "profiles": {
+    "federal-executive": {
+      "adapter": "portal",
+      "hosts": ["www.gov.br"],
+      "directory": {
+        "scope": "gov.br executive directory entries",
+        "navigation": [],
+        "container": "div#parent-fieldname-text",
+        "member_row": "h3",
+        "members": "a",
+        "url_pattern": "https?://[^ ]+"
+      }
+    },
+    "federal-legislative": {
+      "adapter": "portal",
+      "protocol": "daily-bulletin-calendar",
+      "hosts": ["www.camara.leg.br"],
+      "navigation": ["https://www.camara.leg.br/biblioteca-e-publicacoes/", "https://www.camara.leg.br/boletim-administrativo/"],
+      "script": "/boletim-administrativo/boletim-administrativo.js",
+      "index_path": "/boletim-administrativo/calendario",
+      "archive_scope": "Câmara dos Deputados administrative bulletins and supplements",
+      "additional_scope_gap": "Senado and other federal legislative employer archives"
+    },
+    "judiciary-directory": {
+      "adapter": "portal",
+      "hosts": ["www.cnj.jus.br"],
+      "directory": {
+        "scope": "CNJ directory of Tribunais Regionais Federais",
+        "navigation": [],
+        "container": "div.elementor-element-022682c",
+        "members": "a",
+        "url_pattern": "https://www[.]cnj[.]jus[.]br/poder-judiciario/tribunais/tribunal-regional-federal-[a-z0-9-]+/"
+      }
+    },
+    "mg-executive": {
+      "adapter": "portal",
+      "hosts": ["www.mg.gov.br"],
+      "directory": {
+        "scope": "MG organizational directory entries",
+        "navigation": [],
+        "container": "div.view-id-estrutura_do_governo",
+        "member_row": "div.title-estrutura-governamental",
+        "members": "a",
+        "url_pattern": "https://www[.]mg[.]gov[.]br/instituicao_unidade/[A-Za-z0-9_%/-]+"
+      }
+    },
+    "mg-legislative": {
+      "adapter": "portal",
+      "protocol": "openapi-gazette",
+      "hosts": ["www.almg.gov.br", "dadosabertos.almg.gov.br", "mediaserver.almg.gov.br"],
+      "open_data_url": "https://dadosabertos.almg.gov.br/",
+      "open_data_landing_path": "/documentacao/index",
+      "docs_path": "/api/ajuda/swagger/view/lastest",
+      "schema_path": "/api/ajuda/swagger/endpoints/lastest",
+      "archive_path": "/api/v2/diario_legislativo/pesquisa",
+      "pdf_host": "mediaserver.almg.gov.br"
+    },
+    "mg-judiciary": {
+      "adapter": "portal",
+      "protocol": "tjmg-month-calendar",
+      "hosts": ["www.tjmg.jus.br", "dje.tjmg.jus.br"],
+      "landing_url": "https://www.tjmg.jus.br/portal-tjmg/",
+      "journal_url": "https://www.tjmg.jus.br/portal-tjmg/diarios-de-justica-eletronicos-djen/",
+      "date_url": "https://dje.tjmg.jus.br/diarioJudiciarioData.do",
+      "month_url": "https://dje.tjmg.jus.br/diarioJudiciarioMesAno.do"
+    },
+    "bh-legislative": {
+      "adapter": "portal",
+      "hosts": ["www.cmbh.mg.gov.br", "dom-web.pbh.gov.br"],
+      "archives": [{
+        "id": "municipal-legislative-appointments",
+        "navigation": [
+          "https://www.cmbh.mg.gov.br/transparencia/concursos",
+          {"container": "div.menu-name-menu-concursos", "link": "a[href]", "scope": "https://www.cmbh.mg.gov.br/transparencia/concursos/", "latest_year": true},
+          {"container": "ul.entenda_camara", "link": "a[href]", "scope": "https://www.cmbh.mg.gov.br/transparencia/concursos/", "caption": "Nomeações"}
+        ],
+        "container": "div.field-name-body",
+        "rows": "a[href]",
+        "date": "a[href]",
+        "date_style": "trailing_dmy",
+        "publication_scope": "https://dom-web.pbh.gov.br/visualizacao/ato/"
+      }]
+    },
+    "bh-executive": {
+      "adapter": "portal",
+      "hosts": ["prefeitura.pbh.gov.br"],
+      "directory": {
+        "scope": "PBH government structure panels",
+        "navigation": ["https://prefeitura.pbh.gov.br/estrutura-de-governo"],
+        "container": "div#accordion_eg",
+        "member_row": "span.item_eg",
+        "members": "a",
+        "url_pattern": "https://prefeitura[.]pbh[.]gov[.]br/[A-Za-z0-9_%/-]+"
+      }
+    },
+    "oversight-directory": {
+      "adapter": "portal",
+      "protocol": "edition-month-calendar",
+      "hosts": ["www.tce.mg.gov.br", "doc.tce.mg.gov.br"],
+      "navigation": ["https://doc.tce.mg.gov.br/"],
+      "index_path": "/Home/BuscaCalendario/",
+      "day_path": "/Home/RetornaDiarios/",
+      "archive_scope": "TCE-MG Diário Oficial de Contas editions",
+      "directory": {
+        "scope": "TCE-MG published accounts court directory",
+        "navigation": [],
+        "heading_class": "titulo-padrao",
+        "heading": "Tribunais de Contas",
+        "container": "table",
+        "members": "a",
+        "url_pattern": "https?://[^ ]+"
+      }
+    },
     "federal-publication-discovery": {
       "adapter": "dou",
       "hosts": ["www.gov.br", "www.in.gov.br"]
