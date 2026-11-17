@@ -1,0 +1,3 @@
+CREATE INDEX dentro_iaia_pixel_decision_scope
+ ON public.dentro_iaia_pixel_span_decision
+ (native_candidate_id,ocr_candidate_id,native_policy_revision,verification_policy_revision,start_word,end_word,decision_id)

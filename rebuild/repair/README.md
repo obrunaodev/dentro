@@ -143,3 +143,82 @@ OCR words. It was rejected because the actual scan's incorrect `18º` observatio
 has confidence above 95 while a correct process identifier scores lower. This
 is a concrete counterexample, not population calibration. The pending boundary
 preserves useful observations without claiming verified text.
+
+## D3.2b independent pixel-verification mechanics
+
+This backend/CLI path plans bounded regions automatically from a current OCR
+candidate. Each target contains at most eight same-line words and 512 characters,
+with a separate padded surrounding-context crop. One call handles four regions
+by default, at most sixteen, and returns a finite word cursor. Individual region
+decisions are durable resume checkpoints; replay reuses their public evidence.
+Accepted native text bypasses provider inspection/invocation before OCR repair.
+Held geometry/character bounds remain explicit gaps.
+
+The configured trusted worker reads only actual target/context PNG pixels, never
+OCR suggestions, confidence or expected fixture labels. Its immutable profile
+binds runtime image/backend/version, model manifest/configuration/artifact hashes,
+renderer, prompt and output options. Raw response, exact source/page/render hashes
+and crop geometry survive as candidates, including unreadable/rejected responses.
+Request aliases retain exact requested rectangles separately from physical
+pixel/output payload identity. Source/native/verifier-policy checks and a global
+expiring token fence atomic candidate/alias/decision writes; late expiry and SQL
+failure publish no partial support. No expensive rendering, provider invocation,
+candidate encoding or hashing runs while authority locks are held.
+
+Exact character alignment permits only whitespace token boundaries. Case, accents,
+digits and ordinal markers remain distinct. Equal-length aligned tokens can
+support exact character ranges while disputed characters retain independent
+alternatives by raw-response offsets. Ambiguous token counts/lengths remain
+pending. Originals are never corrected in place. This does not approve a whole
+page, row association, salary fact or catalog entry.
+
+Current support is the bounded union of **all** overlapping proofs under the
+current native/verifier policies. A contradiction dominates support; an earlier
+unavailable attempt cannot override later actual proof. The reader considers at
+most 64 proofs and 4096 target characters; overflow returns `unknown_budget`
+without supported ranges. The small union runs inside the existing policy-lock
+transaction, so an opposed writer waits until the read snapshot is complete.
+Results are `read_time_evidence: true`, `write_capability: false`; a future fact
+writer needs its own fresh fence. Metadata pagination uses the composite
+`(start_word, end_word, decision_id)` cursor, retaining overlapping variants.
+Evidence-by-ID also returns the authoritative current union; a single candidate
+alignment cannot hide another current dispute. Reads perform no model work.
+
+Migrations 0051–0055 add verifier policy, immutable candidates, exact request
+aliases and versioned span decisions. Migration 0056 was applied before storage
+sizing review, then rejected for application use: its character table remains
+empty and unused, with no per-character projection writes. It is not an active
+feature. Migration 0057 adds the ordered current-scope index after actual EXPLAIN
+showed a sort with the previous unique index. No applied migration was rewritten
+and no destructive cleanup ran.
+
+Using the D2 runner/network options above, normal commands are:
+
+```sh
+-m rebuild.repair.verification_cli work --run RUN_ID --page 1 --ocr OCR_CANDIDATE --provider-config PRIVATE_CONFIG --max-regions 4
+-m rebuild.repair.verification_cli read --run RUN_ID --page 1 --ocr OCR_CANDIDATE --limit 16
+-m rebuild.repair.verification_cli evidence --run RUN_ID --page 1 --ocr OCR_CANDIDATE --decision DECISION_ID
+-m rebuild.repair.verification_cli retry --run RUN_ID --page 1 --ocr OCR_CANDIDATE --provider-config PRIVATE_CONFIG --after-word 0 --expected-lifetime COUNT --reason REASON
+```
+
+The owner-only configuration explicitly supplies `endpoint`, trusted `pins`,
+`admitted`, `keep_alive_seconds` and `deadline_seconds`. Admission defaults false
+in the provider; a pinned/self-reported endpoint alone is not runtime qualification.
+Three unavailable/crashed attempts exhaust the exact global request key. An
+explicit reason and expected lifetime counter can grant three further attempts;
+the audited grant preserves lifetime/operator counters and cannot be replayed to
+reset concurrent/new attempts. Busy/exhausted CLI results expose current attempt,
+lifetime and operator-retry counters, so the grant requires no ad hoc SQL.
+No caller-provided accepted JSON grants support.
+
+Core mechanics tests use actual isolated PostgreSQL/S3/Poppler/Tesseract plus
+synthetic provider I/O or a local HTTP stub with actual PNG rendering. Their PDFs
+carry unique test comments so synthetic support cannot qualify the unchanged
+official scan. These tests do **not** establish real Qwen corroboration. Actual
+independent pixel verification or a qualified same-act official native counterpart
+remains required to close D3.2; no GLM
+substitution, GPU inference or running-service change is included here.
+
+The strongest storage alternative was one SQL row per character. It was rejected
+because repeated derived rows would grow unnecessarily; bounded range union
+retains immutable proof history and fails closed when its budget is exceeded.
