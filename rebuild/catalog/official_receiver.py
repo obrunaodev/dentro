@@ -1,0 +1,84 @@
+"""Apply official catalog revisions without changing the synthetic projection."""
+from psycopg.pq import TransactionStatus
+from psycopg.types.json import Jsonb
+
+from official_wire import validate_envelope
+from receiver import SequenceGap, commit_in_order
+from wire import UUID, ContractError, check
+
+
+def receive_official(connection, message, *, fail_before_commit=False):
+    """Commit a validated official revision through the shared iaia event lane."""
+    validate_envelope(message)
+    if message['payload']['variant'] == 'identity_correction':
+        raise ContractError('Official catalog identity corrections require reconciliation')
+    return commit_in_order(connection, message, _apply_revision, fail_before_commit=fail_before_commit)
+
+
+def lock_official_contest(connection, contest_id):
+    """Serialize official revisions and future admissions in their owning transaction."""
+    check(contest_id, UUID)
+    if connection.info.transaction_status != TransactionStatus.INTRANS:
+        raise ValueError('Contest locking requires an open transaction')
+    # Delivery takes the event lane first. Callers must not take that lane after this lock.
+    connection.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,1313014))', (contest_id,))
+
+
+def _apply_revision(connection, message):
+    payload = message['payload']
+    contest, revision = payload['contest_id'], payload['revision']
+    lock_official_contest(connection, contest)
+    fingerprint = message['payload_digest']
+    latest = connection.execute('''SELECT revision FROM dentro_app_official_catalog_revision
+        WHERE contest_id=%s ORDER BY revision DESC LIMIT 1''', (contest,)).fetchone()
+    current = latest[0] if latest else 0
+    if revision <= current:
+        prior = connection.execute('''SELECT payload_digest FROM dentro_app_official_catalog_revision
+            WHERE contest_id=%s AND revision=%s''', (contest, revision)).fetchone()
+        if prior is None or prior[0] != fingerprint:
+            raise ContractError('Conflicting official catalog revision')
+        return 'stale'
+    if revision != current + 1:
+        raise SequenceGap('Official catalog revision gap')
+
+    connection.execute('''INSERT INTO dentro_app_official_catalog_revision
+        (contest_id,revision,payload_digest,payload,message_id) VALUES (%s,%s,%s,%s,%s)''',
+        (contest, revision, fingerprint, Jsonb(payload), message['message_id']))
+    scope = payload['effective_scope']
+    if payload['variant'] == 'reference':
+        _project_reference(connection, contest, scope, revision)
+    else:
+        _withdraw(connection, contest, scope, revision)
+    return 'applied'
+
+
+def _project_reference(connection, contest, scope, revision):
+    # An opening reference cannot restore a withdrawn scope, including an offering first seen later.
+    changed = connection.execute('''INSERT INTO dentro_app_official_catalog_projection AS existing
+        (contest_id,act_id,offering_id,reference_revision,withdrawal_revision)
+        VALUES (%s,%s,%s,%s,(SELECT revision FROM dentro_app_official_catalog_revision
+            WHERE contest_id=%s AND payload->>'variant'='withdrawal' AND payload#>>'{effective_scope,kind}'='contest'
+            ORDER BY revision DESC LIMIT 1))
+        ON CONFLICT (offering_id) DO UPDATE SET reference_revision=EXCLUDED.reference_revision,
+            synchronized_at=clock_timestamp()
+        WHERE existing.contest_id=EXCLUDED.contest_id AND existing.act_id=EXCLUDED.act_id''',
+        (contest, scope['act_id'], scope['offering_id'], revision, contest))
+    if changed.rowcount != 1:
+        raise ContractError('Official offering identity cannot be rebound')
+
+
+def _withdraw(connection, contest, scope, revision):
+    if scope['kind'] == 'offering':
+        changed = connection.execute('''UPDATE dentro_app_official_catalog_projection
+            SET withdrawal_revision=%s,synchronized_at=clock_timestamp()
+            WHERE contest_id=%s AND act_id=%s AND offering_id=%s''',
+            (revision, contest, scope['act_id'], scope['offering_id']))
+    else:
+        # A known act anchors the claim to this contest before any sibling can be withdrawn.
+        changed = connection.execute('''UPDATE dentro_app_official_catalog_projection AS candidate
+            SET withdrawal_revision=%s,synchronized_at=clock_timestamp()
+            WHERE candidate.contest_id=%s AND EXISTS (SELECT 1 FROM dentro_app_official_catalog_projection AS anchor
+                WHERE anchor.contest_id=candidate.contest_id AND anchor.act_id=%s)''',
+            (revision, contest, scope['act_id']))
+    if changed.rowcount == 0:
+        raise ContractError('Official withdrawal does not match a known scope')

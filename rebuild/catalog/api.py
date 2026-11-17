@@ -1,6 +1,7 @@
-"""Serve the bounded synthetic catalog and the private authenticated transfer endpoint."""
+"""Serve the bounded synthetic catalog and private authenticated transfers."""
 import asyncio
 from contextlib import asynccontextmanager
+import os
 import re
 
 import psycopg
@@ -8,12 +9,18 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from auth import credential, headers, verify
+from auth import OFFICIAL_PATH, PATH, credential, headers, verify
 from database import connect
+from official_receiver import receive_official
+from official_wire import validate_envelope as validate_official_envelope
 from receiver import receive
-from wire import ContractError, canonical, load_wire, validate_envelope
+from wire import MAX_WIRE_BYTES, ContractError, canonical, load_wire, validate_envelope
 from rebuild.accounts.router import router as account_router, verify_startup
 from rebuild.accounts.store import Denied
+
+
+def _official_catalog_enabled():
+    return os.environ.get('ENABLE_OFFICIAL_CATALOG_TRANSFER') == '1'
 
 
 @asynccontextmanager
@@ -24,6 +31,9 @@ async def lifespan(application):
         raise RuntimeError('Transfer credential configuration is unavailable') from None
     with connect('vps') as connection:
         connection.execute('SELECT contest_id FROM dentro_app_catalog_projection LIMIT 0')
+        if _official_catalog_enabled():
+            connection.execute('SELECT contest_id FROM dentro_app_official_catalog_revision LIMIT 0')
+            connection.execute('SELECT offering_id FROM dentro_app_official_catalog_projection LIMIT 0')
     verify_startup()
     yield
 
@@ -76,34 +86,49 @@ def catalog(request: Request):
             'limit': limit, 'fixture_only': True}
 
 
-def commit_delivery(message):
+def commit_delivery(message, receive_message=receive):
     with connect('vps') as connection:
-        return receive(connection, message)
+        return receive_message(connection, message)
 
 
-@app.post('/transfer/v1/catalog')
+@app.post(PATH)
 async def transfer(request: Request):
-    """Bound raw input, authenticate before receipt lookup, and ACK only committed work."""
+    """Accept the existing signed synthetic catalog transfer."""
+    return await _transfer(request, PATH, validate_envelope, receive)
+
+
+@app.post(OFFICIAL_PATH)
+async def transfer_official(request: Request):
+    """Accept signed official catalog transfers on the explicitly enabled private route."""
+    if (not _official_catalog_enabled()
+            or request.scope.get('raw_path') != OFFICIAL_PATH.encode('ascii')
+            or request.scope.get('query_string') != b''):
+        return JSONResponse({'error': 'transfer_unavailable'}, status_code=404)
+    return await _transfer(request, OFFICIAL_PATH, validate_official_envelope, receive_official)
+
+
+async def _transfer(request, path, validate, receive_message):
     if request.headers.get('content-encoding', 'identity') != 'identity':
         return JSONResponse({'error': 'transfer_encoding'}, status_code=415)
     length = request.headers.get('content-length')
-    if length is not None and (not re.fullmatch(r'[0-9]{1,6}', length) or int(length) > 65536):
+    if length is not None and (not re.fullmatch(r'[0-9]{1,6}', length) or int(length) > MAX_WIRE_BYTES):
         return JSONResponse({'error': 'transfer_too_large'}, status_code=413)
     raw = bytearray()
     try:
         async with asyncio.timeout(5):
             async for chunk in request.stream():
-                if len(chunk) > 65536 - len(raw):
+                if len(chunk) > MAX_WIRE_BYTES - len(raw):
                     return JSONResponse({'error': 'transfer_too_large'}, status_code=413)
                 raw.extend(chunk)
     except TimeoutError:
         return JSONResponse({'error': 'transfer_timeout'}, status_code=408)
     try:
-        message = load_wire(bytes(raw))
-        validate_envelope(message)
-        verify(bytes(raw), request.headers, 'deliver', message)
-        ack = await run_in_threadpool(commit_delivery, message)
+        raw = bytes(raw)
+        message = validate(load_wire(raw))
+        verify(raw, request.headers, 'deliver', message, path=path)
+        ack = await run_in_threadpool(commit_delivery, message, receive_message)
     except ContractError:
         return JSONResponse({'error': 'transfer_rejected'}, status_code=409)
     encoded = canonical(ack)
-    return Response(encoded, media_type='application/json', headers=headers(encoded, 'ack'))
+    return Response(encoded, media_type='application/json',
+                    headers=headers(encoded, 'ack', path=path, original=message))

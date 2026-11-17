@@ -81,7 +81,7 @@ def _commit_attempt(connection, message, apply_effect, fail_before_commit):
 
 
 def _record_ack(connection, message, fingerprint, disposition):
-    ack = {'schema_version': '1.0.0', 'receipt_id': str(uuid.uuid4()),
+    ack = {'schema_version': message['schema_version'], 'receipt_id': str(uuid.uuid4()),
            'message_id': message['message_id'], 'receiver': 'vps-transfer',
            'stream': 'iaia-events', 'sequence': message['sequence'],
            'envelope_digest': fingerprint, 'durable_commit_id': str(uuid.uuid4()),

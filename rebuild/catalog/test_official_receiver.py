@@ -1,0 +1,357 @@
+"""Exercise the isolated official receiver over real HTTP and PostgreSQL 16."""
+from contextlib import closing, contextmanager
+from http.client import HTTPConnection
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+import uuid
+
+from psycopg.errors import LockNotAvailable
+
+import auth
+from database import connect
+from official_receiver import lock_official_contest, receive_official
+from official_wire import validate_envelope as validate_official_envelope
+from wire import ContractError, canonical, digest, validate_ack
+
+from .test_official_wire import _reference, _retraction
+
+
+_ROOT = Path(__file__).resolve().parents[2]
+_CATALOG = _ROOT / 'rebuild/catalog'
+
+
+def _id():
+    return str(uuid.uuid4())
+
+
+def _envelope(payload, sequence, version='2.0.0'):
+    return {'schema_version': version, 'message_id': _id(), 'kind': 'catalog_revision',
+            'subject': 'iaia-transfer', 'audience': 'vps-transfer', 'stream': 'iaia-events',
+            'sequence': sequence, 'payload_digest': digest(payload), 'payload': payload}
+
+
+def _demo(contest, sequence):
+    payload = json.loads((_CATALOG / 'synthetic.json').read_bytes())['payload']
+    return _envelope({**payload, 'contest_id': contest}, sequence, '1.0.0')
+
+
+def _reference_at(contest, revision, scope=None):
+    if scope is None:
+        scope = {'kind': 'offering', 'act_id': _id(), 'offering_id': _id()}
+    return {**_reference(), 'contest_id': contest, 'revision': revision, 'effective_scope': scope}
+
+
+def _withdrawal(contest, revision, scope):
+    return {**_retraction(), 'contest_id': contest, 'revision': revision, 'effective_scope': scope}
+
+
+def _request(port, path, *, raw=None, headers=None, lose_ack=False):
+    with closing(HTTPConnection('127.0.0.1', port, timeout=5)) as connection:
+        connection.request('GET' if raw is None else 'POST', path, body=raw, headers=headers or {})
+        with connection.getresponse() as response:
+            received = {key.lower(): value for key, value in response.getheaders()}
+            return response.status, None if lose_ack else response.read(), received
+
+
+@contextmanager
+def _running_api(directory, token, *, enable):
+    with socket.socket() as probe:
+        probe.bind(('127.0.0.1', 0))
+        port = probe.getsockname()[1]
+    runtime = Path(os.environ.get('DENTRO_CATALOG_TEST_RUNTIME', _CATALOG))
+    environment = {**os.environ, 'APP_MODE': 'local', 'APP_ORIGIN': f'http://127.0.0.1:{port}',
+                   'PYTHONPATH': f'{runtime}:{_ROOT}', 'TRANSFER_TOKEN_FILE': str(token)}
+    environment.pop('ENABLE_OFFICIAL_CATALOG_TRANSFER', None)
+    if enable:
+        environment['ENABLE_OFFICIAL_CATALOG_TRANSFER'] = '1'
+    with (directory / 'uvicorn.log').open('w+') as log:
+        process = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'api:app', '--host', '127.0.0.1',
+                                    '--port', str(port), '--no-access-log'], cwd=runtime,
+                                   env=environment, stdout=log, stderr=subprocess.STDOUT)
+        try:
+            deadline = time.monotonic() + 20
+            while time.monotonic() < deadline and process.poll() is None:
+                try:
+                    if _request(port, '/api/health')[0] == 200:
+                        break
+                except OSError:
+                    time.sleep(0.05)
+            else:
+                log.seek(0)
+                raise AssertionError('Isolated API failed startup: ' + log.read())
+            yield port
+        finally:
+            process.terminate()
+            process.wait(timeout=10)
+
+
+def _deliver(port, message, *, raw=None, lose_ack=False):
+    path = auth.PATH if message['schema_version'] == '1.0.0' else auth.OFFICIAL_PATH
+    raw = canonical(message) if raw is None else raw
+    signed = auth.headers(raw, 'deliver', path=path, original=message)
+    return _request(port, path, raw=raw, headers=signed, lose_ack=lose_ack)
+
+
+def _rows(query, *params):
+    with connect('vps') as connection:
+        return connection.execute(query, params).fetchall()
+
+
+def _lane():
+    rows = _rows("SELECT cursor,blocked_through FROM dentro_app_transfer_lane WHERE stream='iaia-events'")
+    return rows[0] if rows else (0, 0)
+
+
+def _receipt(sequence):
+    rows = _rows('SELECT ack FROM dentro_app_transfer_inbox WHERE sequence=%s', sequence)
+    return rows[0][0] if rows else None
+
+
+def _history(contest):
+    return [row[0] for row in _rows('''SELECT payload FROM dentro_app_official_catalog_revision
+        WHERE contest_id=%s ORDER BY revision''', contest)]
+
+
+def _projected(contest):
+    return {str(offering): (str(act), reference, withdrawal) for offering, act, reference, withdrawal
+            in _rows('''SELECT offering_id,act_id,reference_revision,withdrawal_revision
+              FROM dentro_app_official_catalog_projection WHERE contest_id=%s''', contest)}
+
+
+class OfficialReceiverTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        identity = r'host=dentro-rebuild-b11-e3vps[a-z0-9-]*-vps-db-1 port=5432 dbname=dentro_vps user=dentro_vps_app'
+        if not re.fullmatch(identity, os.environ.get('DATABASE_DSN', '')):
+            raise unittest.SkipTest('Dedicated E3 VPS candidate PostgreSQL identity required')
+        version = _rows("SELECT current_setting('server_version_num')::integer")[0][0]
+        if not 160000 <= version < 170000:
+            raise RuntimeError('PostgreSQL 16 is required')
+
+    def setUp(self):
+        self.directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.token = self.directory / 'transfer.json'
+        self.token.touch(mode=0o600)
+        self.token.write_text(json.dumps({'epoch': 2, 'key': secrets.token_hex(32)}))
+        self.enterContext(patch.dict(os.environ, {'TRANSFER_TOKEN_FILE': str(self.token)}))
+        self.contest = _id()
+        self.before = _lane()
+        self.sequence = self.before[0] + 1
+
+    def test_default_receiver_keeps_v1_and_requires_explicit_v2_enable(self):
+        expected = (b'7\ndeliver\nPOST\n/transfer/v1/catalog\niaia-events\ncatalog_revision\n100\n160\n'
+                    b'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
+        self.assertEqual(auth.assertion(b'abc', 'deliver', 100, 160, 7), expected)
+        original = _envelope(_reference_at(self.contest, 1), self.sequence)
+        with _running_api(self.directory, self.token, enable=False) as port:
+            self.assertEqual(_deliver(port, original)[0], 404)
+            self.assertEqual(_lane(), self.before)
+            demo = _demo(self.contest, self.sequence)
+            status, raw_ack, received = _deliver(port, demo)
+        self.assertEqual(status, 200)
+        context = auth.verify(raw_ack, received, 'ack', demo)
+        self.assertEqual(validate_ack(json.loads(raw_ack), demo, context, now=int(time.time()))['schema_version'], '1.0.0')
+        self.assertEqual(_history(self.contest), [])
+
+    def test_http_interleaves_versions_and_replays_saved_receipt_after_loss(self):
+        demo = _demo(self.contest, self.sequence)
+        payload = _reference_at(self.contest, 1)
+        official = _envelope(payload, self.sequence + 1)
+        later_demo = _demo(_id(), self.sequence + 2)
+        with _running_api(self.directory, self.token, enable=True) as port:
+            self.assertEqual(_deliver(port, demo)[0], 200)
+            rebound = {**official, 'message_id': demo['message_id']}
+            self.assertEqual(_deliver(port, rebound)[0], 409)
+            self.assertIsNone(_receipt(official['sequence']))
+            raw = json.dumps(official, indent=2, ensure_ascii=False).encode()
+            self.assertEqual(_deliver(port, official, raw=raw, lose_ack=True)[:2], (200, None))
+            saved = _receipt(official['sequence'])
+            self.assertEqual(_history(self.contest), [payload])
+            self.assertEqual(_deliver(port, later_demo)[0], 200)
+            status, raw_ack, received = _deliver(port, official)
+            page = json.loads(_request(port, '/api/catalog?limit=100')[1])
+        self.assertEqual(status, 200)
+        self.assertEqual(raw_ack, canonical(saved))
+        self.assertEqual(auth.verify_official_ack(raw_ack, received, official), saved)
+        self.assertEqual((saved['schema_version'], saved['disposition']), ('2.0.0', 'applied'))
+        for version, sequence in [('1.0.0', self.sequence), ('2.0.0', self.sequence + 1), ('1.0.0', self.sequence + 2)]:
+            self.assertEqual(_receipt(sequence)['schema_version'], version)
+        with self.assertRaises(ContractError):
+            auth.verify_official_ack(raw_ack, received, {**official, 'sequence': official['sequence'] + 1})
+        wrong_ack = canonical({**saved, 'schema_version': '1.0.0'})
+        signed = auth.headers(wrong_ack, 'ack', path=auth.OFFICIAL_PATH, original=official)
+        with self.assertRaises(ContractError):
+            auth.verify_official_ack(wrong_ack, {key.lower(): value for key, value in signed.items()}, official)
+        self.assertEqual(_lane()[0], later_demo['sequence'])
+        self.assertEqual(_history(self.contest), [payload])
+        self.assertEqual(payload['view']['tier'], 'historical_reference')
+        self.assertIs(payload['view']['selection_eligible'], False)
+        self.assertTrue(page['fixture_only'])
+        item = next(item for item in page['items'] if item['id'] == self.contest)
+        self.assertEqual(item['snapshot'], demo['payload'])
+
+    def test_signed_wrong_path_version_or_original_leave_no_receipt(self):
+        message = _envelope(_reference_at(self.contest, 1), self.sequence)
+        raw = canonical(message)
+        signed_v1 = auth.headers(raw, 'deliver')
+        signed_v2 = auth.headers(raw, 'deliver', path=auth.OFFICIAL_PATH, original=message)
+        other = _demo(self.contest, self.sequence)
+        raw_v1 = canonical(other)
+        wrong_version = canonical({**message, 'schema_version': '2.1.0'})
+        wrong_original = {**message, 'message_id': _id()}
+        with self.assertRaises(ContractError):
+            auth.verify(raw, {key.lower(): value for key, value in signed_v1.items()}, 'deliver', message)
+        with _running_api(self.directory, self.token, enable=True) as port:
+            attempts = [
+                (auth.OFFICIAL_PATH, raw, signed_v1, 409),
+                (auth.PATH, raw, signed_v2, 409),
+                (auth.PATH, raw_v1, auth.headers(raw_v1, 'deliver', path=auth.OFFICIAL_PATH, original=message), 409),
+                (auth.OFFICIAL_PATH, raw_v1, auth.headers(raw_v1, 'deliver'), 409),
+                (auth.OFFICIAL_PATH, wrong_version, auth.headers(wrong_version, 'deliver', path=auth.OFFICIAL_PATH, original=message), 409),
+                (auth.OFFICIAL_PATH, raw, auth.headers(raw, 'deliver', path=auth.OFFICIAL_PATH, original=wrong_original), 409),
+                ('/transfer/%76%32/catalog', raw, signed_v2, 404),
+                (f'{auth.OFFICIAL_PATH}?unexpected=1', raw, signed_v2, 404),
+            ]
+            for path, body, signed, expected in attempts:
+                with self.subTest(path=path, status=expected):
+                    self.assertEqual(_request(port, path, raw=body, headers=signed)[0], expected)
+                    self.assertEqual(_lane(), self.before)
+                    self.assertIsNone(_receipt(self.sequence))
+            self.assertEqual(_history(self.contest), [])
+            self.assertEqual(_deliver(port, message)[0], 200)
+
+    def test_scoped_withdrawal_preserves_siblings_and_survives_new_historical_references(self):
+        first = _reference_at(self.contest, 1)
+        sibling = _reference_at(self.contest, 2)
+        other = _reference_at(_id(), 1)
+        first_scope, sibling_scope = first['effective_scope'], sibling['effective_scope']
+        offering, first_act = first_scope['offering_id'], first_scope['act_id']
+        sibling_id, sibling_act = sibling_scope['offering_id'], sibling_scope['act_id']
+        other_scope = other['effective_scope']
+        demo = _demo(self.contest, self.sequence)
+        withdrawal = _withdrawal(self.contest, 3, first_scope)
+        contest_scope = {'kind': 'contest', 'act_id': sibling_act}
+        contest_withdrawal = _withdrawal(self.contest, 5, contest_scope)
+        newer = {**first, 'revision': 4}
+        discovered_later = _reference_at(self.contest, 6)
+        with _running_api(self.directory, self.token, enable=True) as port:
+            self.assertEqual(_deliver(port, demo)[0], 200)
+            for value in (first, sibling, other):
+                self.assertEqual(_deliver(port, _envelope(value, _lane()[0] + 1))[0], 200)
+            target_seq = _lane()[0] + 1
+            wrong_act = {**first_scope, 'act_id': sibling_act}
+            for invalid in (_withdrawal(self.contest, 3, wrong_act),
+                            _withdrawal(self.contest, 3, {'kind': 'contest', 'act_id': other_scope['act_id']}),
+                            _reference_at(self.contest, 3, wrong_act),
+                            _reference_at(_id(), 1, first_scope)):
+                self.assertEqual(_deliver(port, _envelope(invalid, target_seq))[0], 409)
+                self.assertIsNone(_receipt(target_seq))
+            self.assertEqual(_history(self.contest), [first, sibling])
+            message = _envelope(withdrawal, target_seq)
+            withdrawal_ack = _deliver(port, message)
+            self.assertEqual(withdrawal_ack[0], 200)
+            self.assertEqual(_deliver(port, message)[1], withdrawal_ack[1])
+            stale = _envelope(first, target_seq + 1)
+            self.assertEqual(_deliver(port, stale)[0], 200)
+            self.assertEqual(_receipt(stale['sequence'])['disposition'], 'stale')
+            conflict = _envelope({**withdrawal, 'reason': 'source_withdrawn'}, target_seq + 2)
+            self.assertEqual(_deliver(port, conflict)[0], 409)
+            self.assertIsNone(_receipt(conflict['sequence']))
+            self.assertEqual(_deliver(port, _envelope(newer, target_seq + 2))[0], 200)
+            self.assertEqual(_projected(self.contest), {offering: (first_act, 4, 3), sibling_id: (sibling_act, 2, None)})
+            self.assertEqual(_deliver(port, _envelope(contest_withdrawal, target_seq + 3))[0], 200)
+            self.assertEqual(_deliver(port, _envelope(discovered_later, target_seq + 4))[0], 200)
+            stale_sibling = _envelope(sibling, target_seq + 5)
+            self.assertEqual(_deliver(port, stale_sibling)[0], 200)
+            self.assertEqual(_receipt(stale_sibling['sequence'])['disposition'], 'stale')
+        new_scope = discovered_later['effective_scope']
+        self.assertEqual(_projected(self.contest), {offering: (first_act, 4, 5), sibling_id: (sibling_act, 2, 5),
+                         new_scope['offering_id']: (new_scope['act_id'], 6, 5)})
+        self.assertEqual(_projected(other['contest_id']), {other_scope['offering_id']: (other_scope['act_id'], 1, None)})
+        self.assertEqual(_history(self.contest), [first, sibling, withdrawal, newer, contest_withdrawal, discovered_later])
+        self.assertEqual(_rows('SELECT payload FROM dentro_app_catalog_projection WHERE contest_id=%s', self.contest),
+                         [(demo['payload'],)])
+
+    def test_unsupported_identity_corrections_leave_no_receipt_or_cursor_advance(self):
+        reference = _reference_at(self.contest, 1)
+        first = _envelope(reference, self.sequence)
+        scope = {'kind': 'contest', 'act_id': reference['effective_scope']['act_id']}
+        correction = {**_withdrawal(self.contest, 2, scope), 'variant': 'identity_correction'}
+        del correction['reason']
+        changes = [{'kind': 'alias', 'canonical_contest_id': _id()},
+                   {'kind': 'merge', 'surviving_contest_id': _id()},
+                   {'kind': 'split', 'successor_contest_ids': [_id(), _id()]}]
+        with _running_api(self.directory, self.token, enable=True) as port:
+            self.assertEqual(_deliver(port, first)[0], 200)
+            before = _lane()
+            for change in changes:
+                message = _envelope({**correction, 'change': change}, self.sequence + 1)
+                validate_official_envelope(message)
+                self.assertEqual(_deliver(port, message)[0], 409)
+                self.assertEqual(_lane(), before)
+                self.assertIsNone(_receipt(message['sequence']))
+        self.assertEqual(_history(self.contest), [reference])
+
+    def test_sequence_and_revision_gaps_hold_until_reconciliation(self):
+        first = _reference_at(self.contest, 1)
+        official = _envelope(first, self.sequence + 1)
+        with _running_api(self.directory, self.token, enable=True) as port:
+            self.assertEqual(_deliver(port, official)[0], 409)
+            self.assertEqual(_lane(), (self.before[0], official['sequence']))
+            self.assertIsNone(_receipt(official['sequence']))
+            self.assertEqual(_history(self.contest), [])
+            self.assertEqual(_deliver(port, _demo(_id(), self.sequence))[0], 200)
+            self.assertEqual(_deliver(port, official)[0], 200)
+            self.assertEqual(_lane(), (official['sequence'], official['sequence']))
+            incorrect_next = _envelope({**first, 'revision': 3}, official['sequence'] + 1)
+            self.assertEqual(_deliver(port, incorrect_next)[0], 409)
+            self.assertEqual(_lane(), (official['sequence'], incorrect_next['sequence']))
+            self.assertIsNone(_receipt(incorrect_next['sequence']))
+            self.assertEqual(_history(self.contest), [first])
+            next_payload = {**first, 'revision': 2}
+            self.assertEqual(_deliver(port, _envelope(next_payload, incorrect_next['sequence']))[0], 200)
+        self.assertEqual(_lane(), (incorrect_next['sequence'], incorrect_next['sequence']))
+        self.assertEqual(_history(self.contest), [first, next_payload])
+
+    def test_precommit_error_rolls_back_history_projection_receipt_and_cursor(self):
+        payload = _reference_at(self.contest, 1)
+        message = _envelope(payload, self.sequence)
+        with connect('vps') as connection:
+            with self.assertRaisesRegex(RuntimeError, 'Injected precommit failure'):
+                receive_official(connection, message, fail_before_commit=True)
+        self.assertEqual(_history(self.contest), [])
+        self.assertEqual(_projected(self.contest), {})
+        self.assertIsNone(_receipt(self.sequence))
+        self.assertEqual(_lane(), self.before)
+        with connect('vps') as connection:
+            ack = receive_official(connection, message)
+        self.assertEqual(ack, _receipt(self.sequence))
+        self.assertEqual(_history(self.contest), [payload])
+        self.assertEqual(_lane()[0], self.sequence)
+
+    def test_delivery_uses_the_transaction_lock_for_the_exact_contest(self):
+        message = _envelope(_reference_at(self.contest, 1), self.sequence)
+        with connect('vps') as holder, connect('vps') as contender:
+            with self.assertRaisesRegex(ValueError, 'requires an open transaction'):
+                lock_official_contest(holder, self.contest)
+            contender.execute("SET lock_timeout='100ms'")
+            contender.commit()
+            with holder.transaction():
+                lock_official_contest(holder, self.contest)
+                with contender.transaction():
+                    lock_official_contest(contender, _id())
+                with self.assertRaises(LockNotAvailable):
+                    receive_official(contender, message)
+                self.assertEqual(_lane(), self.before)
+                self.assertIsNone(_receipt(self.sequence))
+            self.assertEqual(receive_official(contender, message)['disposition'], 'applied')
