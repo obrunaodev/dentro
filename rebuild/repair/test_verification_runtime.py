@@ -232,7 +232,7 @@ class VerificationMechanics(unittest.TestCase):
         class PausedRead(psycopg.Connection):
             def execute(self,query,*args,**kwargs):
                 result = super().execute(query,*args,**kwargs)
-                if str(query).lstrip().startswith('SELECT decision FROM public.dentro_iaia_pixel_span_decision'):
+                if str(query).lstrip().startswith('SELECT decision_id,start_word,end_word,decision'):
                     entered.set()
                     if not release.wait(8):
                         raise TimeoutError('Synthetic evidence-read I/O boundary wait')

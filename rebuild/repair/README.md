@@ -222,3 +222,78 @@ substitution, GPU inference or running-service change is included here.
 The strongest storage alternative was one SQL row per character. It was rejected
 because repeated derived rows would grow unnecessarily; bounded range union
 retains immutable proof history and fails closed when its budget is exceeded.
+
+## D3.2c reviewed official native counterpart
+
+`native_copy_store.qualify()` adds a separate proof kind for an independently
+acquired official native document. It does not impersonate a pixel/model provider.
+Both inputs must have current C/D1/D2 provenance; the counterpart must have an
+accepted native checkpoint, a different document digest, and a current
+`qualified-direct-pdf-v1` source backed by its exact C2 qualification. A handoff-only
+copy cannot mint this proof kind. It is disclosed as reviewed direct acquisition,
+not notice-link discovery.
+
+Same-act association is **reviewed internal input**, not an automatic national
+classifier or a public accepted-JSON endpoint. Its bounded evidence cites original
+word references and full-containment boxes, exact publication fields with separate
+act/publication dates and printed/PDF pages, and unique ordered start/body/identity/
+stop anchors. Stop anchors end both memberships, excluding later headings even
+when a larger box would fully contain them. Every publication field has its own cited scan and copy positions;
+act dates must be inside the selected act. Current C2 act/issuer metadata must
+occur inside the native act, with the act title represented by the reviewed
+title/identity anchors. Metadata date formatting never normalizes literal support.
+
+Explicit membership handles interleaved extraction order. Full containment and
+stop anchors exclude partially overlapping next headings; no coordinate transform
+between the web-print scan and certified multi-column page is assumed. Before
+the start/title, only the exact issuer-header references proven from current C2
+metadata may be included; unrelated preceding acts are rejected. Between
+unique anchors, only equal-length token sequences receive direct character links.
+Unmatched/reflowed segments remain pending. Digits, accents, case and ordinals
+remain exact; OCR is never corrected in place. The original official native
+words/coordinates are available directly as the preferred literal source, with
+their own document/page/origin citation. This proves no whole page, row, salary
+fact, career or catalog admission.
+
+Migrations 0058–0059 retain the immutable reviewed qualification and native-copy
+span decisions. A qualification has a one-way withdrawal control with reason/time;
+its original payload stays unchanged. Work takes the stored qualification ID, and
+revoked IDs cannot reactivate through retry or a global verifier-policy change.
+Current qualification, both source/native contexts and verification policy are
+fenced again before atomic proof writes and reads. Source guards use the existing
+global native-policy lock and deterministic source order. No new model extraction
+is needed for qualification/replay; both underlying page extractions retain D2's
+lease/checkpoint protections.
+
+Native-copy work groups at most eight OCR words and 512 characters per region.
+An oversized valid word returns `held_character_bound`, advances the finite
+cursor and keeps its original pending evidence; independent good regions still
+checkpoint. Oversized counterpart transcripts remain unresolved without deleting
+the native word references or aborting surrounding work.
+
+The shared reader includes native-copy and pixel decisions in **one combined
+64-proof budget**, not one budget per kind. Opposed proofs remain disputed;
+overflow remains unknown. Evidence-by-ID returns the current union and explicit
+native source references rather than a fabricated model profile. Preferred-source
+reads are separately paginated, default 32 and maximum 64 native words.
+
+Normal commands, using the same D2 runner options, are:
+
+```sh
+-m rebuild.repair.native_copy_cli qualify --scan-run SCAN_RUN --ocr OCR_ID --copy-run COPY_RUN --review PRIVATE_REVIEW
+-m rebuild.repair.native_copy_cli work --qualification QUALIFICATION_ID --max-regions 4
+-m rebuild.repair.native_copy_cli preferred --qualification QUALIFICATION_ID --limit 32
+-m rebuild.repair.native_copy_cli revoke --qualification QUALIFICATION_ID --reason REASON
+```
+
+The owner-only review file contains source references and reviewed context, never
+an accepted flag or copied transcript that could replace source evidence. The
+certified collector fixture has its own source/hash sidecar; tests distinguish
+the scan's fixture transport from the counterpart's normal C2/direct/D1/D2 path.
+Counterpart fixtures use unique test publisher/route keys and the accepted current
+CNJ/TRF4 C1 snapshot; retained-response transport is disclosed separately from the
+actual independently fetched source workflow. The existing pypdf CFF-font warning
+is retained without installing a package; literal positions/text use Poppler.
+The strongest alternative was fuzzy cross-document alignment. It was rejected:
+direct native evidence and uniquely bracketed exact links preserve useful text
+while retaining ambiguous regions and disagreements explicitly.

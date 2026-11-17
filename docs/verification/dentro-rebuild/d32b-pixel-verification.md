@@ -1,6 +1,8 @@
 # D3.2b independent-character verification · 2026-11-17
 
-**Status: mechanics verified in isolation; parent D3.2 remains open.**
+**Status: mechanics verified in isolation.** The subsequent
+[D3.2c native-counterpart workflow](d32c-native-copy-verification.md) closes the
+bounded scan-recovery gate; these pixel mechanics alone do not qualify Qwen.
 This slice adds an independent pixel-worker boundary and character-range evidence,
 not semantic facts, catalog admission, a review browser or production deployment.
 Sol 6.1 Ultra owns implementation, independent review and integration.
@@ -78,13 +80,15 @@ bounded child assesses and implements that deterministic path without a fake
 model profile or supplied expected strings. Evidence remains under
 `/tmp/dentro-d32b-native-counterpart`.
 
-## Acceptance still required
+## What this mechanics child did not prove
 
 The parent scan gate requires a real, safely admitted independent pixel run, or
 an independently qualified official counterpart bound to the same act. Its
 actual output must be compared with the retained visual checks. Passing mocked
 model I/O and PostgreSQL mechanics cannot substitute for this run. D3.3–D3.4 and
 the remaining dependent release gates cannot inherit an unearned D3.2 acceptance.
+The later D3.2c receipt supplies the independently qualified official-counterpart
+workflow and clearly records its reviewed association and retained-input scope.
 
 The strongest alternative was accepting high-confidence OCR or correlated engine
 reruns. It was rejected because the retained scan already contains a high-

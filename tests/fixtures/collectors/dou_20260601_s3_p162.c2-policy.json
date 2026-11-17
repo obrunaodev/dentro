@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "institution": {
+    "institution_id": "institution:eb5e5b4882613deb667eb2b23ef607f29987caf329d4d01d28d08cee5eb7d35e",
+    "name": "Tribunal Regional Federal da 4ª Região (TRF4)",
+    "directory_scope_key": "cnj-federal-regional-courts",
+    "directory_provider": "cnj-directory",
+    "directory_policy_digest": "39817b67d84693e07104eefe02be24789c71662b238f10584d74907148ab08a9",
+    "directory_native_id": "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-regional-federal-da-4a-regiao-trf4/"
+  },
+  "relationship": {
+    "publisher_key": "diario-oficial-da-uniao",
+    "publisher_name": "Diário Oficial da União",
+    "publisher_url": "https://pesquisa.in.gov.br/",
+    "act_scope": "One TRF4 administrative concurso act observed in this exact DOU issue/page; no judicial-publication or continuous-coverage assertion",
+    "effective_from": "2026-06-01",
+    "effective_until": "2026-06-01",
+    "authority_evidence": {
+      "source_urls": [
+        "https://www.cnj.jus.br/poder-judiciario/tribunais/tribunal-regional-federal-da-4a-regiao-trf4/",
+        "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=01%2F06%2F2026&jornal=530&pagina=162"
+      ],
+      "basis": "CNJ identifies the court and the independently fetched official DOU page publishes its identified administrative act. This is one dated publisher observation."
+    }
+  },
+  "reader": {
+    "issuing_authority": "Tribunal Regional Federal da 4ª Região",
+    "act_identifier": "EDITAL Nº 13",
+    "act_date": "2026-05-29",
+    "publication_date": "2026-06-01",
+    "gazette_name": "Diário Oficial da União",
+    "section": "3",
+    "page": 162,
+    "page_digest": "70df66c86f9e6172f0472c5f09e40a318f06d26e26d548e1d688b9c0f56efb2e",
+    "source_locator": {
+      "page_query_key": "pagina",
+      "date_query_key": "data"
+    },
+    "section_assertion": "Seção 3",
+    "publication_assertion": "Nº 101, segunda-feira, 1 de junho de 2026",
+    "required_text": [
+      "EDITAL Nº 13, DE 29 DE MAIO DE 2026",
+      "O PRESIDENTE DO TRIBUNAL REGIONAL FEDERAL DA 4ª REGIÃO"
+    ],
+    "source_url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=01%2F06%2F2026&jornal=530&pagina=162"
+  }
+}

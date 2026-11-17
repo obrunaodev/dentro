@@ -1,0 +1,2 @@
+# Official fixture hashes require byte-for-byte preservation.
+*.pdf binary

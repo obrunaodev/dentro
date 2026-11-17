@@ -1,0 +1,15 @@
+{
+  "file": "dou_20260601_s3_p162.pdf",
+  "source_url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=01%2F06%2F2026&jornal=530&pagina=162",
+  "sha256": "70df66c86f9e6172f0472c5f09e40a318f06d26e26d548e1d688b9c0f56efb2e",
+  "bytes": 194999,
+  "publisher": "Diário Oficial da União",
+  "publication_date": "2026-06-01",
+  "edition": "101",
+  "section": "3",
+  "printed_page": 162,
+  "pdf_page": 1,
+  "act_date": "2026-05-29",
+  "retrieval": "Two independent HTTPS 200 PDF reads retained identical bytes; hostname verification and CERT_REQUIRED were checked independently; no redirect followed.",
+  "scope": "Test evidence only; one certified multi-act page. Runtime source authority requires current C2 and C/D1/D2 enrollment. Reviewed word positions and expected strings are evaluation data."
+}

@@ -1,0 +1,14 @@
+{
+  "requested_url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=01%2F06%2F2026&jornal=530&pagina=162",
+  "url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=01%2F06%2F2026&jornal=530&pagina=162",
+  "hops": [
+    {
+      "url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=01%2F06%2F2026&jornal=530&pagina=162",
+      "status": 200
+    }
+  ],
+  "content_type": "application/pdf",
+  "retrieved_at": "2026-11-17T15:12:59.212751+00:00",
+  "sha256": "70df66c86f9e6172f0472c5f09e40a318f06d26e26d548e1d688b9c0f56efb2e",
+  "retained_body": "tests/fixtures/collectors/dou_20260601_s3_p162.pdf"
+}
