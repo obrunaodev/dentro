@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import copy
 import io
+import json
 import math
 import os
 import selectors
@@ -345,6 +346,24 @@ class MixedRuntimeTests(unittest.TestCase):
             recover_region(self.connection,self.storage,self.run_id,1,'uncovered',(58,158,548,678),uncovered=changed)
         self.assertEqual(self.body_count(),before)
         self.assertEqual(self.connection.execute('SELECT candidate FROM public.dentro_iaia_native_candidate WHERE candidate_id=%s',(self.native_id,)).fetchone()[0],self.before)
+
+    def test_x_cli_reads_exact_mixed_decision_and_rejects_foreign_region(self):
+        command=[sys.executable,'-B','-m','rebuild.repair.verification_cli','read',
+                 '--run',self.run_id,'--page','1','--ocr',self.result['candidate_id'],'--limit','1']
+        before=self.body_count()
+        result=subprocess.run(command+['--region',self.result['region_id']],capture_output=True,text=True,timeout=20)
+        self.assertEqual(result.returncode,0,result.stderr)
+        value=json.loads(result.stdout)
+        self.assertEqual(value['limit'],1)
+        self.assertLessEqual(len(value['decisions']),1)
+        self.assertTrue(value['support_requires_current_union'])
+        self.assertFalse(value['page_approval'])
+        self.assertFalse(value['fact_approval'])
+        for suffix in ([],['--region',self.image['region_id']]):
+            rejected=subprocess.run(command+suffix,capture_output=True,text=True,timeout=20)
+            self.assertNotEqual(rejected.returncode,0)
+            self.assertEqual(rejected.stdout,'')
+        self.assertEqual(self.body_count(),before)
 
     def test_y_policy_change_during_cpu_work_cannot_publish(self):
         def converted(*args):

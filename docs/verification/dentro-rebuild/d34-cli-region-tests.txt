@@ -1,0 +1,6 @@
+test_x_cli_reads_exact_mixed_decision_and_rejects_foreign_region (rebuild.repair.test_mixed_runtime.MixedRuntimeTests.test_x_cli_reads_exact_mixed_decision_and_rejects_foreign_region) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 16.092s
+
+OK

@@ -29,6 +29,7 @@ def main():
     parser.add_argument('--run',required=True)
     parser.add_argument('--page',required=True,type=int)
     parser.add_argument('--ocr',required=True)
+    parser.add_argument('--region',help='Exact current mixed-region decision; omitted for empty-native scan recovery')
     parser.add_argument('--provider-config',type=Path)
     parser.add_argument('--after-word',type=int,default=0)
     parser.add_argument('--max-regions',type=int,default=4)
@@ -43,17 +44,17 @@ def main():
             provider = configured_provider(args.provider_config)
             if args.action=='work':
                 result = verify_page(connection,storage(),args.run,args.page,args.ocr,provider=provider,
-                                     after_word=args.after_word,max_regions=args.max_regions)
+                                     after_word=args.after_word,max_regions=args.max_regions,region_decision_id=args.region)
             else:
                 result = retry_region(connection,args.run,args.page,args.ocr,provider=provider,
-                    after_word=args.after_word,expected_lifetime=args.expected_lifetime,reason=args.reason)
+                    after_word=args.after_word,expected_lifetime=args.expected_lifetime,reason=args.reason,region_decision_id=args.region)
         elif args.action=='evidence':
-            result = evidence(connection,args.run,args.page,args.ocr,args.decision)
+            result = evidence(connection,args.run,args.page,args.ocr,args.decision,region_decision_id=args.region)
         else:
             if args.after_cursor is not None and len(args.after_cursor)>256:
                 raise ValueError('Bounded composite cursor required')
             cursor = tuple(json.loads(args.after_cursor)) if args.after_cursor is not None else None
-            result = decisions(connection,args.run,args.page,args.ocr,after=cursor,limit=args.limit)
+            result = decisions(connection,args.run,args.page,args.ocr,after=cursor,limit=args.limit,region_decision_id=args.region)
     print(json.dumps(result,ensure_ascii=False,allow_nan=False))
 
 

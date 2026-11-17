@@ -22,6 +22,16 @@ uncertainty. These functions are backend/CLI only; no browser controls exist yet
 No read invokes extraction. A current exact mixed decision is required before
 later independent character verification can select its OCR candidate.
 
+### Command-line follow-up
+
+The initial D3.4 commit omitted the tracked `verification_cli --region` wiring.
+A focused follow-up passes that exact decision through work, retry, evidence and
+read actions. Independent review checked all four actual function signatures.
+An actual subprocess regression verifies a valid mixed-region read, rejection
+without the required region, rejection of a foreign region, empty failure output
+and unchanged payload count: [raw result](d34-cli-region-tests.txt),
+`Ran 1 test in 16.092s`, `OK`. It invokes no model and advances no policy.
+
 The tests use clearly synthetic PDFs containing retained outlined official text
 plus native text, and real bitmap/native combinations. Acquisition transport is
 explicitly retained test input; no newly discovered official mixed edition is
