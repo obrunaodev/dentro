@@ -29,6 +29,8 @@
 
 **Phase C blind pilot week:** The [sealed November 9–15 acquisition and comparison](../../verification/dentro-rebuild/c-blind-week.md) completed 21 publisher-day listings and left 77 institution/directory-day records partial. Saved evidence identifies 29/38 labelled publications (Federal 4/10, MG 10/13, BH 15/15); the unchanged A1 scorer credits 25/38. Three incorrect benchmark locators and one unlisted DOU original explain the four uncredited acts. Six órgão/banca publications and three individual annexes were missing. This measures the isolated pilot only; autonomous institutional discovery, catalog decisions and production coverage were not accepted.
 
+**Phase C notice handoff:** [Dynamic handoff and attachment discovery](../../verification/dentro-rebuild/c-handoff-discovery.md) now connects retained notice text to scoped official pages and dated attachment rows. The post-blind EMATER regression discovers all three previously missing list links: one PDF acquired, two transfers bounded by the existing response cap. Connected output preserves the original candidates, listing evidence, download state and origins. Generic organizer transitions are regression-tested, not qualified by this direct órgão replay. The isolated command is implemented; continuous production integration and unsupported dynamic readers remain open. No prior blind score is revised.
+
 
 ## Decision and delivery roles
 

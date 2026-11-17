@@ -1,0 +1,278 @@
+"""Discover dated public attachments from a retained Diário notice, with bounded gaps."""
+from collections import deque
+from datetime import date
+import http.client
+import re
+import time
+from urllib.parse import urlsplit
+from rebuild.blind.handoff_html import ListingHTML, normalized
+from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for, validate_policy
+from rebuild.events.transport import fetch
+from rebuild.institutions.source import digest
+
+DEFAULT_LIMITS = {'requests': 24, 'depth': 5, 'bytes': 16 * 1024 * 1024,
+                  'response_bytes': 3 * 1024 * 1024, 'seconds': 90, 'links': 1000}
+
+
+def notice_urls(text):
+    """Read HTTPS or printed www addresses, including a line break after www."""
+    if not isinstance(text, str) or not 0 < len(text) <= 100000:
+        raise ValueError('Bounded retained notice text required')
+    pattern = r'(?:https?://|www\.\s*)[A-Za-z0-9.-]+(?:/[^\s<>"\']*)?'
+    result = []
+    for match in re.finditer(pattern, text):
+        printed = re.sub(r'(?<=www\.)\s+', '', match.group()).rstrip('.,;:)')
+        value = printed if '://' in printed else 'https://' + printed
+        try:
+            url, error = canonical_url(value), None
+        except ValueError as failure:
+            url, error = value, str(failure)
+        result.append({'url': url, 'start': match.start(), 'end': match.end(), 'text': match.group(), 'error': error})
+    return result
+
+
+def _event_terms(text, links, policy):
+    """Derive issuer-domain tokens and normalized edital identities from notice evidence."""
+    issuers, editions = set(), set()
+    for link in links:
+        if link['error']:
+            continue
+        if not any(scope['kind'] == 'institution' and urlsplit(scope['url']).hostname == urlsplit(link['url']).hostname
+                   for scope in policy['scopes']):
+            continue
+        parts = urlsplit(link['url']).hostname.split('.')
+        issuers.add(next(part for part in parts if part != 'www'))
+    for number, year in re.findall(r'(?:edital|concurso)(?:\s+n[ºo°.]*)?\s*(\d{1,4})\s*/\s*(\d{4})', normalized(text)):
+        editions.add(str(int(number)) + '/' + year)
+    return {'issuers': issuers, 'editions': editions}
+
+
+def _matches_event(text, terms):
+    """Match a whole issuer token or edital identity, tolerating zero padding."""
+    value = normalized(text)
+    value = re.sub(r'\b0*(\d+)\s*/\s*(\d{4})\b', lambda m: str(int(m[1])) + '/' + m[2], value)
+    return any(re.search(r'(?<![a-z0-9])' + re.escape(term) + r'(?![a-z0-9])', value)
+               for term in terms['editions'])
+
+
+def _matches_issuer(text, terms):
+    return any(re.search(r'(?<![a-z0-9])' + re.escape(term) + r'(?![a-z0-9])', normalized(text))
+               for term in terms['issuers'])
+
+
+def _validate_inputs(notice, policy, window, limits, fetcher):
+    """Require a retained notice identity and fixed bounded acquisition inputs."""
+    validate_policy(policy)
+    fields = {'url', 'sha256', 'text', 'locator'}
+    if (not isinstance(notice, dict) or set(notice) != fields
+            or not isinstance(notice['sha256'], str) or not re.fullmatch('[a-f0-9]{64}', notice['sha256'])
+            or not isinstance(notice['locator'], dict) or len(notice['locator']) > 12):
+        raise ValueError('Notice URL, content digest, exact text and locator required')
+    if scope_for(policy, notice['url'])['kind'] != 'notice':
+        raise ValueError('Notice must be supplied by an approved Diário source')
+    notice_urls(notice['text'])
+    if (not isinstance(window, tuple) or len(window) != 2 or any(type(value) is not str for value in window)
+            or tuple(date.fromisoformat(value).isoformat() for value in window) != window or window[0] > window[1]):
+        raise ValueError('Inclusive canonical date window required')
+    if (not isinstance(limits, dict) or set(limits) != set(DEFAULT_LIMITS)
+            or any(type(value) is not int or not 1 <= value <= DEFAULT_LIMITS[key] for key, value in limits.items())
+            or not callable(fetcher)):
+        raise ValueError('Bounded handoff limits and fetcher required')
+
+
+def _accepted_receipt(receipt, url, allowance):
+    """Validate acquired bytes before deriving links or recording attachment content."""
+    if (not isinstance(receipt, dict) or receipt.get('requested_url') != url or receipt.get('url') != url
+            or receipt.get('hops') != [{'url': url, 'status': 200}]):
+        raise ValueError('Direct source receipt required; redirects are unsupported')
+    raw = receipt.get('raw')
+    if isinstance(raw, bytes) and len(raw) > allowance:
+        raise ValueError('Source response byte limit exceeded')
+    if (not isinstance(raw, bytes) or not raw
+            or receipt.get('sha256') != digest(raw)
+            or receipt.get('content_type') not in ('text/html', 'application/pdf')):
+        raise ValueError('Source bytes, digest or supported media type differs')
+    if receipt['content_type'] == 'application/pdf' and not raw.startswith(b'%PDF-'):
+        raise ValueError('Attachment is not a PDF body')
+    return raw
+
+
+def _classify_link(row, task, terms, target, window):
+    # Date inheritance is confined to a dated document's intermediary chain.
+    # An event page's header/publication date must never date all its children.
+    stamp = row['date'] or task['date']
+    if row['date_error'] or row['ambiguous_date']:
+        raise ValueError(row['date_error'] or 'Ambiguous attachment-row date')
+    if stamp and not window[0] <= stamp <= window[1]:
+        return None
+    context = row['caption'] + ' ' + row['href']
+    identities = {str(int(number)) + '/' + year for number, year in
+                  re.findall(r'(?:edital|concurso)(?:\s+(?:publico|n[ºo°.]*))*\s*(\d{1,4})\s*/\s*(\d{4})', normalized(row['row']))}
+    if identities and not identities <= terms['editions']:
+        return None
+    matched = _matches_event(context, terms) and (task['issuer_bound'] or _matches_issuer(context, terms))
+    document_link = bool(re.search(r'\.pdf(?:[?#]|$)|download|arquivo|anexo|documento|visualizar|detalhe|clique|acesse', normalized(context)))
+    event = task['event'] or matched
+    if row['next']:
+        return {'date': None, 'event': task['event'], 'kind': 'pagination'}
+    if event and stamp:
+        return {'date': stamp, 'event': True, 'kind': 'document'}
+    if event and target['kind'] != 'attachment' and (matched or document_link):
+        return {'date': None, 'event': True, 'kind': 'event'}
+    if (task['depth'] == 0 and target['kind'] == 'institution'
+            and re.search(r'concurso(?:s)? publico|processo(?:s)? seletivo', normalized(context))):
+        return {'date': None, 'event': False, 'kind': 'navigation'}
+    return None
+
+
+def _retain_discovery(row, task, state, receipt, url, kind):
+    document_id = task.get('document_id')
+    if kind['kind'] != 'document':
+        return document_id
+    if row['date'] or document_id is None:
+        document_id = digest((url + '\n' + kind['date']).encode())
+    if document_id not in state['documents']:
+        state['documents'][document_id] = {
+            'publication_id': document_id, 'official_url': url, 'title': row['caption'],
+            'publication_date': kind['date'], 'listing_sha256': receipt['sha256'],
+            'listing_url': task['url'], 'listing_row': row['row'],
+            'candidate_kind': 'attachment', 'admission_status': 'unlabelled',
+            'download_status': 'discovered', 'attachments': [],
+            'notice_sha256': state['notice']['sha256'], 'notice_locator': state['notice']['locator']}
+    return document_id
+
+
+def _follow_row(row, receipt, task, state):
+    context = normalized(row['caption'] + ' ' + row['href'])
+    if not (row['date'] or row['date_error'] or row['ambiguous_date'] or row['next']
+            or _matches_event(context, state['terms'])
+            or re.search(r'concurso(?:s)? publico|processo(?:s)? seletivo|\.pdf|download|arquivo|anexo|documento|visualizar|detalhe|clique|acesse', context)):
+        return False
+    url = canonical_url(row['href'], task['url'])
+    target = edge_allowed(state['policy'], task['url'], url)
+    kind = _classify_link(row, task, state['terms'], target, state['window'])
+    if kind is None:
+        return False
+    state['edges'].append({'parent_url': task['url'], 'parent_sha256': receipt['sha256'],
+                          'url': url, 'caption': row['caption'], 'row': row['row'], **kind})
+    document_id = _retain_discovery(row, task, state, receipt, url, kind)
+    if task['event'] and not kind['date'] and not row['next']:
+        state['gaps'].append({'url': url, 'reason': 'Attachment/publication date unavailable in its row', 'kind': 'incomplete'})
+    _enqueue(state, {'url': url, 'parent': task['url'], 'depth': task['depth'] + 1,
+                    'issuer_bound': task['issuer_bound'] or target['kind'] == 'institution',
+                    'document_id': document_id, **kind})
+    return True
+
+
+def _expand_html(receipt, task, state):
+    parser = ListingHTML(receipt['raw'].decode('utf-8'))
+    useful = 0
+    for row in parser.rows():
+        if task['event'] and row['chrome']:
+            continue
+        state['links'] += 1
+        if state['links'] > state['limits']['links']:
+            state['gaps'].append({'url': task['url'], 'reason': 'Link budget exhausted', 'kind': 'bounded'})
+            break
+        try:
+            useful += _follow_row(row, receipt, task, state)
+        except ValueError as error:
+            # Rejected source edges remain inspectable beside accepted records.
+            state['gaps'].append({'url': row['href'], 'parent_url': task['url'],
+                                  'reason': str(error), 'kind': 'blocked'})
+    if not useful:
+        state['gaps'].append({'url': task['url'], 'reason': 'No supported dated/event edges; JavaScript not executed' if parser.scripts
+                              else 'No supported dated/event edges', 'kind': 'incomplete'})
+    elif parser.scripts or parser.unsupported_controls:
+        state['gaps'].append({'url': task['url'], 'reason': 'Scripts/forms/embedded controls unexecuted; dynamic additions and pagination unassessed',
+                              'kind': 'incomplete'})
+
+
+def _enqueue(state, task):
+    if task['depth'] > state['limits']['depth']:
+        state['gaps'].append({'url': task['url'], 'reason': 'Depth budget exhausted', 'kind': 'bounded'})
+        return
+    # Dates belong to an edge, so preserve separate dated origins for one URL.
+    identity = (task['url'], task['date'], task['event'], task.get('document_id'))
+    if identity not in state['queued']:
+        state['queue'].append(task)
+        state['queued'].add(identity)
+    elif task.get('kind') == 'pagination':
+        state['gaps'].append({'url': task['url'], 'reason': 'Pagination loop/repeated page', 'kind': 'incomplete'})
+
+
+def _record_pdf(receipt, task, state):
+    if not task['date']:
+        state['gaps'].append({'url': task['url'], 'reason': 'PDF has no evidenced publication date', 'kind': 'incomplete'})
+        return
+    document = state['documents'][task['document_id']]
+    attachment = {'url': task['url'], 'sha256': receipt['sha256'], 'status': 'acquired'}
+    if attachment not in document['attachments']:
+        document['attachments'].append(attachment)
+    document['download_status'] = 'acquired'
+    if len(document['attachments']) == 1:
+        document.update(evidence_sha256=receipt['sha256'], content_id=receipt['sha256'])
+    else:
+        document.pop('evidence_sha256', None)
+        document.pop('content_id', None)
+
+
+def _visit(task, state):
+    url = task['url']
+    try:
+        if url not in state['receipts']:
+            if state['requests'] >= state['limits']['requests'] or state['bytes'] >= state['limits']['bytes']:
+                raise TimeoutError('Request or byte budget exhausted')
+            if time.monotonic() >= state['deadline']:
+                raise TimeoutError('Handoff deadline exhausted')
+            allowance = min(state['limits']['response_bytes'], state['limits']['bytes'] - state['bytes'])
+            state['requests'] += 1
+            # Reserve the allowance even on failed/partial I/O, whose bytes are unknown.
+            state['bytes'] += allowance
+            receipt = state['fetcher'](url, [url], state['deadline'], max_bytes=allowance)
+            raw = _accepted_receipt(receipt, url, allowance)
+            state['bytes'] -= allowance - len(raw)
+            state['receipts'][url] = receipt
+        receipt = state['receipts'][url]
+        if receipt['content_type'] == 'application/pdf':
+            _record_pdf(receipt, task, state)
+        else:
+            _expand_html(receipt, task, state)
+    except (OSError, ValueError, UnicodeError, http.client.HTTPException) as error:
+        bounded = isinstance(error, TimeoutError) or 'byte limit' in str(error).lower()
+        if task.get('document_id') and state['documents'][task['document_id']]['download_status'] != 'acquired':
+            state['documents'][task['document_id']]['download_status'] = 'bounded' if bounded else 'blocked'
+        state['gaps'].append({'url': url, 'parent_url': task['parent'], 'reason': str(error)[:300],
+                              'kind': 'bounded' if bounded else 'blocked'})
+
+
+def discover(notice, policy, window, *, fetcher=fetch, limits=None):
+    """Follow a notice-derived static official graph and return candidates plus every gap."""
+    limits = dict(DEFAULT_LIMITS) if limits is None else limits
+    _validate_inputs(notice, policy, window, limits, fetcher)
+    links = notice_urls(notice['text'])
+    state = {'notice': notice, 'policy': policy, 'window': window, 'limits': limits,
+             'fetcher': fetcher, 'terms': _event_terms(notice['text'], links, policy), 'queue': deque(),
+             'queued': set(), 'receipts': {}, 'documents': {}, 'edges': [], 'gaps': [],
+             'requests': 0, 'bytes': 0, 'links': 0, 'deadline': time.monotonic() + limits['seconds']}
+    for link in links:
+        try:
+            target = edge_allowed(policy, notice['url'], link['url'])
+            state['edges'].append({'parent_url': notice['url'], 'parent_sha256': notice['sha256'], **link,
+                                   'kind': 'notice', 'locator': notice['locator']})
+            _enqueue(state, {'url': link['url'], 'parent': notice['url'], 'depth': 0, 'event': False, 'date': None,
+                            'issuer_bound': target['kind'] == 'institution'})
+        except ValueError as error:
+            state['gaps'].append({**link, 'reason': str(error), 'kind': 'blocked'})
+    while state['queue']:
+        _visit(state['queue'].popleft(), state)
+    if not state['documents']:
+        state['gaps'].append({'url': notice['url'], 'reason': 'No dated attachments acquired', 'kind': 'incomplete'})
+    status = 'bounded' if any(gap['kind'] == 'bounded' for gap in state['gaps']) else (
+        'incomplete' if state['documents'] and state['gaps'] else 'blocked' if state['gaps'] else 'complete_supported_graph')
+    return {'version': 1, 'status': status, 'notice': notice, 'window': list(window),
+            'documents': list(state['documents'].values()), 'edges': state['edges'], 'gaps': state['gaps'],
+            'acquired_documents': sum(document['download_status'] == 'acquired' for document in state['documents'].values()),
+            'requests': state['requests'], 'reserved_bytes': state['bytes'],
+            'receipts': {url: {key: value for key, value in receipt.items() if key != 'raw'}
+                         for url, receipt in state['receipts'].items()}}, state['receipts']

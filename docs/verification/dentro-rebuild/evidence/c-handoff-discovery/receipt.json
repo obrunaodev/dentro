@@ -1,0 +1,281 @@
+{
+  "deferred_notices": 0,
+  "input_gaps": [
+    {
+      "locator": {
+        "file": "pages/mg-2026-11-14.pdf.json",
+        "file_sha256": "7179edacbfd7da24df7d198f866613713a53f5e04fc8fb54d189775872a601e6",
+        "lane": "mg_state",
+        "page": 43,
+        "source_id": "mg-publication"
+      },
+      "reason": "No nearest explicit edital identity in retained notice context",
+      "url": "https://www.emater.mg.gov.br/"
+    }
+  ],
+  "input_support": "retained page text or body excerpts with nearest edital and concurso-publico context; other shapes remain unsupported",
+  "regression_only": true,
+  "reports": [
+    {
+      "acquired_documents": 1,
+      "documents": [
+        {
+          "admission_status": "unlabelled",
+          "attachments": [],
+          "candidate_kind": "attachment",
+          "download_status": "bounded",
+          "listing_row": "Lista Preliminar das Inscrições Deferidas 10/11/2026",
+          "listing_sha256": "b07ddd7dc81479ef879530dfcea0762b2997186bd82fe775d255957d45ebc57f",
+          "listing_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+          "notice_locator": {
+            "file": "pages/mg-2026-11-10.pdf.json",
+            "file_sha256": "d6fe411407bd296c3a73b7cd72993929271987972b71fe3ef83875ab8c19fc13",
+            "lane": "mg_state",
+            "page": 39,
+            "source_id": "mg-publication",
+            "text_end": 11614,
+            "text_start": 11278
+          },
+          "notice_sha256": "70b9119cfae3c42c704e47e47d39bbe2ac57ef2bc0e0c76734b7e3e39fb44435",
+          "official_url": "https://www.emater.mg.gov.br/download.do?id=93952",
+          "publication_date": "2026-11-10",
+          "publication_id": "a8b5d9441ce5bc8786320ae25aecad5d1ffefac7230970bb0ba9bcf7048128a9",
+          "title": "Lista Preliminar das Inscrições Deferidas"
+        },
+        {
+          "admission_status": "unlabelled",
+          "attachments": [
+            {
+              "sha256": "3fcd7803952788bec8607c7408419e31f45abe7d1e2e1ad59953b55a37b905f6",
+              "status": "acquired",
+              "url": "https://www.emater.mg.gov.br/download.do?id=93953"
+            }
+          ],
+          "candidate_kind": "attachment",
+          "content_id": "3fcd7803952788bec8607c7408419e31f45abe7d1e2e1ad59953b55a37b905f6",
+          "download_status": "acquired",
+          "evidence_sha256": "3fcd7803952788bec8607c7408419e31f45abe7d1e2e1ad59953b55a37b905f6",
+          "listing_row": "Lista Preliminar dos Pedidos de Condição Especial para Realização das Provas 10/11/2026",
+          "listing_sha256": "b07ddd7dc81479ef879530dfcea0762b2997186bd82fe775d255957d45ebc57f",
+          "listing_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+          "notice_locator": {
+            "file": "pages/mg-2026-11-10.pdf.json",
+            "file_sha256": "d6fe411407bd296c3a73b7cd72993929271987972b71fe3ef83875ab8c19fc13",
+            "lane": "mg_state",
+            "page": 39,
+            "source_id": "mg-publication",
+            "text_end": 11614,
+            "text_start": 11278
+          },
+          "notice_sha256": "70b9119cfae3c42c704e47e47d39bbe2ac57ef2bc0e0c76734b7e3e39fb44435",
+          "official_url": "https://www.emater.mg.gov.br/download.do?id=93953",
+          "publication_date": "2026-11-10",
+          "publication_id": "22da8d3fbb530b86a9a0c907ac389752b0644e2188f08ea89b4ad3ef7e6853c9",
+          "title": "Lista Preliminar dos Pedidos de Condição Especial para Realização das Provas"
+        },
+        {
+          "admission_status": "unlabelled",
+          "attachments": [],
+          "candidate_kind": "attachment",
+          "download_status": "bounded",
+          "listing_row": "Lista Preliminar - Pedidos de Reserva de Vagas - Negros (Pretos e Pardos) e PcDs 10/11/2026",
+          "listing_sha256": "b07ddd7dc81479ef879530dfcea0762b2997186bd82fe775d255957d45ebc57f",
+          "listing_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+          "notice_locator": {
+            "file": "pages/mg-2026-11-10.pdf.json",
+            "file_sha256": "d6fe411407bd296c3a73b7cd72993929271987972b71fe3ef83875ab8c19fc13",
+            "lane": "mg_state",
+            "page": 39,
+            "source_id": "mg-publication",
+            "text_end": 11614,
+            "text_start": 11278
+          },
+          "notice_sha256": "70b9119cfae3c42c704e47e47d39bbe2ac57ef2bc0e0c76734b7e3e39fb44435",
+          "official_url": "https://www.emater.mg.gov.br/download.do?id=93954",
+          "publication_date": "2026-11-10",
+          "publication_id": "d3f447a001491910b1575fda8efed4c94f72a0756fdcad88537ed45a21ebcdf8",
+          "title": "Lista Preliminar - Pedidos de Reserva de Vagas - Negros (Pretos e Pardos) e PcDs"
+        }
+      ],
+      "edges": [
+        {
+          "end": 336,
+          "error": null,
+          "kind": "notice",
+          "locator": {
+            "file": "pages/mg-2026-11-10.pdf.json",
+            "file_sha256": "d6fe411407bd296c3a73b7cd72993929271987972b71fe3ef83875ab8c19fc13",
+            "lane": "mg_state",
+            "page": 39,
+            "source_id": "mg-publication",
+            "text_end": 11614,
+            "text_start": 11278
+          },
+          "parent_sha256": "70b9119cfae3c42c704e47e47d39bbe2ac57ef2bc0e0c76734b7e3e39fb44435",
+          "parent_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-10",
+          "start": 316,
+          "text": "www.emater.mg.gov.br",
+          "url": "https://www.emater.mg.gov.br/"
+        },
+        {
+          "caption": "Concurso Público 001/2026",
+          "date": null,
+          "event": true,
+          "kind": "event",
+          "parent_sha256": "c1230f7567b8fa602b38f6ce42e89483d00995fbe4ad38256d6b6fdcebcfe0c2",
+          "parent_url": "https://www.emater.mg.gov.br/",
+          "row": "Concurso Público 001/2026",
+          "url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193"
+        },
+        {
+          "caption": "Concursos Públicos Encerrados",
+          "date": null,
+          "event": false,
+          "kind": "navigation",
+          "parent_sha256": "c1230f7567b8fa602b38f6ce42e89483d00995fbe4ad38256d6b6fdcebcfe0c2",
+          "parent_url": "https://www.emater.mg.gov.br/",
+          "row": "Concursos Públicos Encerrados",
+          "url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=303"
+        },
+        {
+          "caption": "Lista Preliminar das Inscrições Deferidas",
+          "date": "2026-11-10",
+          "event": true,
+          "kind": "document",
+          "parent_sha256": "b07ddd7dc81479ef879530dfcea0762b2997186bd82fe775d255957d45ebc57f",
+          "parent_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+          "row": "Lista Preliminar das Inscrições Deferidas 10/11/2026",
+          "url": "https://www.emater.mg.gov.br/download.do?id=93952"
+        },
+        {
+          "caption": "Lista Preliminar dos Pedidos de Condição Especial para Realização das Provas",
+          "date": "2026-11-10",
+          "event": true,
+          "kind": "document",
+          "parent_sha256": "b07ddd7dc81479ef879530dfcea0762b2997186bd82fe775d255957d45ebc57f",
+          "parent_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+          "row": "Lista Preliminar dos Pedidos de Condição Especial para Realização das Provas 10/11/2026",
+          "url": "https://www.emater.mg.gov.br/download.do?id=93953"
+        },
+        {
+          "caption": "Lista Preliminar - Pedidos de Reserva de Vagas - Negros (Pretos e Pardos) e PcDs",
+          "date": "2026-11-10",
+          "event": true,
+          "kind": "document",
+          "parent_sha256": "b07ddd7dc81479ef879530dfcea0762b2997186bd82fe775d255957d45ebc57f",
+          "parent_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+          "row": "Lista Preliminar - Pedidos de Reserva de Vagas - Negros (Pretos e Pardos) e PcDs 10/11/2026",
+          "url": "https://www.emater.mg.gov.br/download.do?id=93954"
+        }
+      ],
+      "gaps": [
+        {
+          "kind": "blocked",
+          "parent_url": "https://www.emater.mg.gov.br/",
+          "reason": "HTTPS public source required",
+          "url": "javascript:void(0)"
+        },
+        {
+          "kind": "incomplete",
+          "reason": "Scripts/forms/embedded controls unexecuted; dynamic additions and pagination unassessed",
+          "url": "https://www.emater.mg.gov.br/"
+        },
+        {
+          "kind": "incomplete",
+          "reason": "Scripts/forms/embedded controls unexecuted; dynamic additions and pagination unassessed",
+          "url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193"
+        },
+        {
+          "kind": "blocked",
+          "parent_url": "https://www.emater.mg.gov.br/",
+          "reason": "Derived URL absent from offline capture; no live request attempted",
+          "url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=303"
+        },
+        {
+          "kind": "bounded",
+          "parent_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+          "reason": "Retained capture failure: Event response byte limit exceeded",
+          "url": "https://www.emater.mg.gov.br/download.do?id=93952"
+        },
+        {
+          "kind": "bounded",
+          "parent_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+          "reason": "Retained capture failure: Event response byte limit exceeded",
+          "url": "https://www.emater.mg.gov.br/download.do?id=93954"
+        }
+      ],
+      "notice": {
+        "locator": {
+          "file": "pages/mg-2026-11-10.pdf.json",
+          "file_sha256": "d6fe411407bd296c3a73b7cd72993929271987972b71fe3ef83875ab8c19fc13",
+          "lane": "mg_state",
+          "page": 39,
+          "source_id": "mg-publication",
+          "text_end": 11614,
+          "text_start": 11278
+        },
+        "sha256": "70b9119cfae3c42c704e47e47d39bbe2ac57ef2bc0e0c76734b7e3e39fb44435",
+        "text": "Edital nº 01/2026 do Concurso Público, e ratifica a data da prova\nEXTRATO TERMO DE ADESÃO\n9 cm -09 2278278 - 1\npara o dia 29/11/2026. A íntegra das listagens está disponível para\nContagem – MG. Valor R$2.500,00 (dois mil e quinhentos reais.\nPROCESSO SEI Nº 2250.01.0001702/2026-61\nconsulta nos endereços eletrônicos www.emater.mg.gov.br",
+        "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-11-10"
+      },
+      "receipts": {
+        "https://www.emater.mg.gov.br/": {
+          "content_type": "text/html",
+          "hops": [
+            {
+              "status": 200,
+              "url": "https://www.emater.mg.gov.br/"
+            }
+          ],
+          "requested_url": "https://www.emater.mg.gov.br/",
+          "retrieved_at": "2026-11-17T01:10:57.297172+00:00",
+          "sha256": "c1230f7567b8fa602b38f6ce42e89483d00995fbe4ad38256d6b6fdcebcfe0c2",
+          "url": "https://www.emater.mg.gov.br/"
+        },
+        "https://www.emater.mg.gov.br/download.do?id=93953": {
+          "content_type": "application/pdf",
+          "hops": [
+            {
+              "status": 200,
+              "url": "https://www.emater.mg.gov.br/download.do?id=93953"
+            }
+          ],
+          "requested_url": "https://www.emater.mg.gov.br/download.do?id=93953",
+          "retrieved_at": "2026-11-17T01:17:48.655320+00:00",
+          "sha256": "3fcd7803952788bec8607c7408419e31f45abe7d1e2e1ad59953b55a37b905f6",
+          "url": "https://www.emater.mg.gov.br/download.do?id=93953"
+        },
+        "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193": {
+          "content_type": "text/html",
+          "hops": [
+            {
+              "status": 200,
+              "url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193"
+            }
+          ],
+          "requested_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+          "retrieved_at": "2026-11-17T01:15:35.449420+00:00",
+          "sha256": "b07ddd7dc81479ef879530dfcea0762b2997186bd82fe775d255957d45ebc57f",
+          "url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193"
+        }
+      },
+      "requests": 6,
+      "reserved_bytes": 9644279,
+      "status": "bounded",
+      "version": 1,
+      "window": [
+        "2026-11-09",
+        "2026-11-15"
+      ]
+    }
+  ],
+  "status": "bounded",
+  "verification": {
+    "new_candidate_rows": 3,
+    "total_candidate_rows": 1949,
+    "sealed_blind_input_modified": false,
+    "network_used_for_replay": false,
+    "classification_or_admission_performed": false,
+    "real_banca_reader_qualified": false
+  }
+}

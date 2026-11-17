@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "scopes": [
+    {"id": "mg-diario", "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/", "kind": "notice"},
+    {"id": "emater-institution", "url": "https://www.emater.mg.gov.br/", "kind": "institution"},
+    {"id": "gestao-organizer", "url": "https://www.gestaodeconcursos.com.br/", "kind": "organizer"}
+  ],
+  "edges": [
+    ["mg-diario", "emater-institution"],
+    ["mg-diario", "gestao-organizer"],
+    ["emater-institution", "gestao-organizer"]
+  ]
+}

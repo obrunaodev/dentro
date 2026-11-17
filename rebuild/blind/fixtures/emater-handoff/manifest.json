@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "regression_only": true,
+  "recorded_at": "2026-11-17T01:22:05.576588+00:00",
+  "documents": [
+    {
+      "requested_url": "https://www.emater.mg.gov.br/",
+      "url": "https://www.emater.mg.gov.br/",
+      "hops": [
+        {
+          "url": "https://www.emater.mg.gov.br/",
+          "status": 200
+        }
+      ],
+      "content_type": "text/html",
+      "retrieved_at": "2026-11-17T01:10:57.297172+00:00",
+      "sha256": "c1230f7567b8fa602b38f6ce42e89483d00995fbe4ad38256d6b6fdcebcfe0c2",
+      "file": "emater.html"
+    },
+    {
+      "requested_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+      "url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+      "hops": [
+        {
+          "url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+          "status": 200
+        }
+      ],
+      "content_type": "text/html",
+      "retrieved_at": "2026-11-17T01:15:35.449420+00:00",
+      "sha256": "b07ddd7dc81479ef879530dfcea0762b2997186bd82fe775d255957d45ebc57f",
+      "file": "event.html"
+    },
+    {
+      "requested_url": "https://www.emater.mg.gov.br/download.do?id=93953",
+      "url": "https://www.emater.mg.gov.br/download.do?id=93953",
+      "hops": [
+        {
+          "url": "https://www.emater.mg.gov.br/download.do?id=93953",
+          "status": 200
+        }
+      ],
+      "content_type": "application/pdf",
+      "retrieved_at": "2026-11-17T01:17:48.655320+00:00",
+      "sha256": "3fcd7803952788bec8607c7408419e31f45abe7d1e2e1ad59953b55a37b905f6",
+      "file": "attachment-0.bin"
+    }
+  ],
+  "failures": [
+    {
+      "url": "https://www.emater.mg.gov.br/download.do?id=93952",
+      "parent_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+      "reason": "Event response byte limit exceeded",
+      "response_cap_bytes": 3145728,
+      "http_status_recorded": false
+    },
+    {
+      "url": "https://www.emater.mg.gov.br/download.do?id=93954",
+      "parent_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+      "reason": "Event response byte limit exceeded",
+      "response_cap_bytes": 3145728,
+      "http_status_recorded": false
+    }
+  ],
+  "notes": [
+    "Post-blind official capture, not a new blind score.",
+    "Root URL derived from the sealed notice; event URL and three document URLs derived from their retained official parent HTML.",
+    "Two PDF responses exceeded the existing 3MiB response cap; failed response bodies were not retained."
+  ]
+}
