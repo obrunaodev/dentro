@@ -1,0 +1,68 @@
+{
+  "federal_workplaces": {
+    "government_level": "federal",
+    "workplace_ufs": [
+      "ibge:uf:31",
+      "ibge:uf:53"
+    ],
+    "jurisdiction": null,
+    "directories": [
+      "cnj-federal-regional-courts"
+    ],
+    "supplemental_directories": [
+      "interlegis-federal-examples"
+    ],
+    "root_scopes": [
+      "federal",
+      "federal_and_mg",
+      "federal_and_mg_oversight"
+    ],
+    "exact_issue_policies": [
+      "tribunal_policy.json"
+    ],
+    "municipal_policies": [],
+    "event_policies": [
+      "trf6_policy.json",
+      "trf6_javascript_policy.json"
+    ],
+    "access_receipts": []
+  },
+  "state_institutions": {
+    "government_level": "state",
+    "workplace_ufs": [],
+    "jurisdiction": "ibge:uf:31",
+    "directories": [
+      "mg-structure"
+    ],
+    "supplemental_directories": [],
+    "root_scopes": [
+      "mg_state",
+      "federal_and_mg",
+      "federal_and_mg_oversight"
+    ],
+    "exact_issue_policies": [],
+    "municipal_policies": [],
+    "event_policies": [],
+    "access_receipts": []
+  },
+  "municipal_institutions": {
+    "government_level": "municipal",
+    "workplace_ufs": [],
+    "jurisdiction": "ibge:locality:3106200",
+    "directories": [
+      "bh-structure"
+    ],
+    "supplemental_directories": [],
+    "root_scopes": [
+      "bh_municipal"
+    ],
+    "exact_issue_policies": [],
+    "municipal_policies": [
+      "municipal_policy.json"
+    ],
+    "event_policies": [],
+    "access_receipts": [
+      "municipal_access_gap.json"
+    ]
+  }
+}

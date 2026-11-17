@@ -1,0 +1,20 @@
+test_bh_shared_host_and_missing_directory_rows_are_independent (rebuild.inventory.test_inventory.InventoryTests.test_bh_shared_host_and_missing_directory_rows_are_independent) ... ok
+test_configured_act_denominator_and_source_policy_change (rebuild.inventory.test_inventory.InventoryTests.test_configured_act_denominator_and_source_policy_change) ... ok
+test_equal_timestamp_failed_directory_withholds_only_dependent_scope (rebuild.inventory.test_inventory.InventoryTests.test_equal_timestamp_failed_directory_withholds_only_dependent_scope) ... ok
+test_event_policy_or_origin_revocation_withholds_route (rebuild.inventory.test_inventory.InventoryTests.test_event_policy_or_origin_revocation_withholds_route) ... ok
+test_every_territory_exactly_once_across_keyset_page_sizes (rebuild.inventory.test_inventory.InventoryTests.test_every_territory_exactly_once_across_keyset_page_sizes) ... ok
+test_historical_two_route_checks_one_script_attachment_no_browser (rebuild.inventory.test_inventory.InventoryTests.test_historical_two_route_checks_one_script_attachment_no_browser) ... ok
+test_latest_event_gap_is_visible_and_older_success_stays_withheld (rebuild.inventory.test_inventory.InventoryTests.test_latest_event_gap_is_visible_and_older_success_stays_withheld) ... ok
+test_legacy_and_new_municipal_proof_ids_require_the_exact_bound_page (rebuild.inventory.test_inventory.InventoryTests.test_legacy_and_new_municipal_proof_ids_require_the_exact_bound_page) ... ok
+test_ownership_workplace_and_open_world_pilot_denominators (rebuild.inventory.test_inventory.InventoryTests.test_ownership_workplace_and_open_world_pilot_denominators) ... ok
+test_readonly_snapshot_no_answer_key_or_pdf_mount (rebuild.inventory.test_inventory.InventoryTests.test_readonly_snapshot_no_answer_key_or_pdf_mount) ... ok
+test_revoked_exact_page_preserves_separate_authority (rebuild.inventory.test_inventory.InventoryTests.test_revoked_exact_page_preserves_separate_authority) ... ok
+test_revoked_municipal_page_or_act_cannot_borrow_sibling_proof (rebuild.inventory.test_inventory.InventoryTests.test_revoked_municipal_page_or_act_cannot_borrow_sibling_proof) ... ok
+test_source_keys_and_multilabel_types_do_not_invent_an_employer_roll (rebuild.inventory.test_inventory.InventoryTests.test_source_keys_and_multilabel_types_do_not_invent_an_employer_roll) ... ok
+test_superseded_publisher_policy_cannot_resurrect_an_older_page (rebuild.inventory.test_inventory.InventoryTests.test_superseded_publisher_policy_cannot_resurrect_an_older_page) ... ok
+test_unknown_inventory_and_inapplicable_governments (rebuild.inventory.test_inventory.InventoryTests.test_unknown_inventory_and_inapplicable_governments) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 3.766s
+
+OK

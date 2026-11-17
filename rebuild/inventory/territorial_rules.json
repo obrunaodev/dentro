@@ -1,0 +1,17 @@
+{
+  "municipal_judiciary": {
+    "scope": "Municipal ownership only. Article 92 lists the judicial organs. A state or federal court can exercise jurisdiction in a municipality.",
+    "source": "https://www2.camara.leg.br/legin/fed/consti/1988/constituicao-1988-5-outubro-1988-322142-normaatualizada-pl.html",
+    "kinds": [
+      "municipality"
+    ]
+  },
+  "municipal_government": {
+    "kinds": [
+      "federal_district_locality",
+      "state_district"
+    ],
+    "scope": "The IBGE statistical locality does not establish a separate municipal government.",
+    "source": "https://www.ibge.gov.br/geociencias/organizacao-do-territorio/estrutura-territorial/15761-areas-dos-municipios.html"
+  }
+}
