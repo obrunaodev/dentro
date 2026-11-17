@@ -36,7 +36,7 @@ def _existing(connection, association_id, observation):
     return _result(association_id,offering_id,observation)
 
 
-def _assign(connection, association_id, observation):
+def _assign(connection, association_id, observation, _opening, _opening_observation):
     contest_id = observation['contest_id']
     role = observation['role']
     code = role['designation']['code']
@@ -110,7 +110,8 @@ def _with_offering(connection, opening_id, role_id, regime_id, operation):
         observation = {'version':1,'contest_id':contest['contest_id'],'opening_proof_id':opening_id,
                        'role_proof_id':proof_id,'regime_proof_id':regime_id,'role':role_obs,'regime':regime_obs,
                        'workplace':None}
-        return operation(connection,association_id,observation)
+        # A dependent catalog write needs the exact opening while its review lock is still held.
+        return operation(connection,association_id,observation,opening,opening_obs)
 
     return _with_current(connection,role_id,apply,derive=derive_role,pending=_pending)
 
@@ -122,7 +123,7 @@ def assign_offering(connection, opening_proof_id, role_proof_id, *, regime_proof
 
 def read_offering(connection, opening_proof_id, role_proof_id, *, regime_proof_id=None):
     """Read a stored offering through its exact current opening, role and optional regime proof."""
-    def lookup(connection,association_id,observation):
+    def lookup(connection,association_id,observation,_opening,_opening_observation):
         return _existing(connection,association_id,observation) or _pending(role_proof_id,'offering_unassigned')
     return _with_offering(connection,opening_proof_id,role_proof_id,regime_proof_id,lookup)
 

@@ -140,6 +140,8 @@ def _match(connection, proof_id, proof, key, observation):
         return act_id,canonical_id,'same_scope'
     if _same_body(connection,key,canonical_id,observation):
         return None,None,'conflicting_same_document_scope'
+    if observation['identity']['kind']=='opening':
+        return None,None,'opening_scope_match_required'
     state = _mirror_status(connection,key,canonical_id,proof,observation)
     return (act_id,canonical_id,state) if state=='mirror' else (None,None,state)
 
