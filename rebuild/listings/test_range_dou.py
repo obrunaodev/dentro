@@ -219,10 +219,21 @@ class RangeDouTests(unittest.TestCase):
 
     def test_rejects_malformed_publication_route(self):
         flags = {'DO1E': False}
-        read, _ = fixture(flags, sections={'DO3': listing('DO3', flags, [publication('DO3', 'edital/../ato-1234')])})
+        for slug in ('edital//../ato-1234', '//edital-1234', 'edital-1234/', 'edital/%2e%2e/ato-1234'):
+            with self.subTest(slug=slug):
+                read, _ = fixture(flags, sections={'DO3': listing('DO3', flags, [publication('DO3', slug)])})
+                result = scan_day(READER, DAY, read, profile={})
+                self.assertEqual([gap['section'] for gap in result['gaps']], ['DO3'])
+                self.assertEqual(result['publications'], [])
+
+    def test_preserves_consecutive_internal_slashes_in_publication_slug(self):
+        flags = {'DO1E': False}
+        slug = 'aviso-de-inexigibilidade-de-licitacao-n-70//2026-742335064'
+        read, _ = fixture(flags, sections={'DO3': listing('DO3', flags, [publication('DO3', slug)])})
         result = scan_day(READER, DAY, read, profile={})
-        self.assertEqual([gap['section'] for gap in result['gaps']], ['DO3'])
-        self.assertEqual(result['publications'], [])
+        self.assertEqual(result['gaps'], [])
+        item, = result['publications']
+        self.assertEqual((item['url'], item['publication_id']), (PUBLISHER + 'web/dou/-/' + slug, '742335064'))
 
     def test_rejects_ambiguous_json_and_invalid_publication_section(self):
         flags = {'DO1E': False}

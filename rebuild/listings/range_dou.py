@@ -206,7 +206,8 @@ def _publication(row, sections, reader, day, listing_url):
         raise ValueError('DOU publication date differs from its listing date')
     slug, title, section, edition = (row.get(k) for k in ('urlTitle', 'title', 'pubName', 'editionNumber'))
     identity = SLUG.fullmatch(slug) if isinstance(slug, str) else None
-    if (not identity or any(part in ('', '.', '..') for part in slug.split('/'))
+    # The publisher's article slug is opaque and can contain consecutive internal slashes.
+    if (not identity or slug.startswith('/') or any(part in ('.', '..') for part in slug.split('/'))
             or not isinstance(title, str) or not unescape(title).strip()
             or not isinstance(section, str) or section not in sections
             or not isinstance(edition, str) or not edition.strip()):
