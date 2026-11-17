@@ -229,21 +229,24 @@ class PixelVisionTests(unittest.TestCase):
 
     def test_one_global_deadline_stops_slow_metadata_before_inference(self):
         with endpoint('slow_metadata') as (url, server):
-            start = time.monotonic()
-            result = PixelVisionProvider(url, PINS, admitted=True, deadline_seconds=.6).transcribe(
-                NATIVE.read_bytes(), 1, TARGET, CONTEXT)
-            self.assertLess(time.monotonic() - start, 1.1)
-            self.assertEqual(result['state'], 'unavailable')
-            self.assertNotIn('/api/chat', server.calls)
+            self.assert_metadata_deadline(url, server)
 
     def test_absolute_deadline_also_bounds_continuously_trickled_headers(self):
         with endpoint('trickle_headers') as (url, server):
+            self.assert_metadata_deadline(url, server)
+
+    def assert_metadata_deadline(self, url, server):
+        raw=NATIVE.read_bytes()
+        provider=PixelVisionProvider(url, PINS, admitted=True, deadline_seconds=10)
+        # A real cached render keeps the short test focused on the HTTP deadline.
+        provider._prepare(raw, 1, TARGET, CONTEXT)
+        with patch.object(provider,'_seconds',.6):
             start = time.monotonic()
-            result = PixelVisionProvider(url, PINS, admitted=True, deadline_seconds=.6).transcribe(
-                NATIVE.read_bytes(), 1, TARGET, CONTEXT)
+            result = provider.transcribe(raw, 1, TARGET, CONTEXT)
             self.assertLess(time.monotonic() - start, 1.1)
-            self.assertEqual(result['state'], 'unavailable')
-            self.assertNotIn('/api/chat', server.calls)
+        self.assertEqual(result['state'], 'unavailable')
+        self.assertTrue(server.calls, 'Transport must have reached the metadata request')
+        self.assertNotIn('/api/chat', server.calls)
 
     def test_connect_and_blocked_upload_share_the_same_absolute_deadline(self):
         original = http.client.HTTPConnection.connect
