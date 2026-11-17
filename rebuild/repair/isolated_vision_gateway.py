@@ -13,7 +13,7 @@ import threading
 import time
 
 from rebuild.native.adapter import MAX_PAGES, NativeExtractionError
-from rebuild.native.pixel_vision import (MAX_CROP_BYTES, MAX_CROP_PIXELS, MAX_RESPONSE, PROMPT,
+from rebuild.native.pixel_vision import (MAX_CROP_BYTES, MAX_CROP_PIXELS, MAX_RESPONSE, _literal_chat,
                                         _BoundaryError, _PreparedPixels, _canonical, _check_runtime, _digest,
                                         _endpoint, _json, _pins, _request)
 
@@ -98,9 +98,7 @@ def _exact_chat(body, claim, model, keep_alive):
         images = message['images']
         if type(images) is not list or len(images) != 2:
             return False
-        expected = {'model': model, 'stream': False, 'format': 'json', 'keep_alive': keep_alive,
-                    'options': {'temperature': 0, 'num_ctx': 4096, 'num_predict': 256},
-                    'messages': [{'role': 'user', 'content': PROMPT, 'images': images}]}
+        expected = _literal_chat(model, keep_alive, images)
         return body == _canonical(expected) and [_png_digest(image) for image in images] == [
             claim[key] for key in _IMAGE_DIGESTS]
     except (_BoundaryError, KeyError, TypeError, ValueError):

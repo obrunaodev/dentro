@@ -17,7 +17,7 @@ import subprocess
 
 from PIL import Image
 from rebuild.native.adapter import NativeExtractionError
-from rebuild.native.pixel_vision import PixelVisionProvider, PROMPT, _request, _BoundaryError
+from rebuild.native.pixel_vision import PixelVisionProvider, PROMPT, _canonical, _digest, _request, _BoundaryError
 from rebuild.repair.verification_binding import payload, profile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -83,6 +83,9 @@ class Handler(BaseHTTPRequestHandler):
             result['message']['content'] = '```json\n' + literal + '\n```'
         if mode == 'length':
             result['done_reason'] = 'length'
+        if mode == 'default_thinking' and self.server.requests[-1].get('think') is not False:
+            result.update(done_reason='length', eval_count=256)
+            result['message'] = {'role': 'assistant', 'content': '', 'thinking': 'Examining the crop'}
         if mode == 'foreign_generation':
             result['model'] = 'foreign:latest'
         if mode == 'whitespace':
@@ -139,7 +142,8 @@ class PixelVisionTests(unittest.TestCase):
             self.assertEqual(result['raw_response'].encode(), server.responses[0])
             self.assertEqual(result['document_sha256'], hashlib.sha256(raw).hexdigest())
             self.assertEqual(server.calls, ['/api/version', '/api/tags', '/api/chat'])
-            self.assertEqual(set(server.requests[0]), {'model', 'stream', 'format', 'keep_alive', 'options', 'messages'})
+            self.assertEqual(set(server.requests[0]), {'model', 'stream', 'format', 'keep_alive', 'options', 'messages', 'think'})
+            self.assertIs(server.requests[0]['think'], False)
             message = server.requests[0]['messages'][0]
             self.assertEqual(set(message), {'role', 'content', 'images'})
             self.assertEqual(message['content'], PROMPT)
@@ -153,6 +157,20 @@ class PixelVisionTests(unittest.TestCase):
                             {'target': list(TARGET), 'context': list(CONTEXT)}, identity, (595.28, 841.89))
             self.assertNotIn('accepted', clean)
             self.assertEqual(result, worker.transcribe(raw, 1, TARGET, CONTEXT))
+
+    def test_literal_profile_uses_output_budget_without_reclassifying_old_profiles(self):
+        with endpoint('default_thinking') as (url, server):
+            worker = PixelVisionProvider(url, PINS, admitted=True)
+            current = profile(worker.profile())
+            result = worker.transcribe(SCAN.read_bytes(), 1, TARGET, CONTEXT)
+            self.assertEqual((result['state'], result['transcript']), ('transcribed', '18ª Turma'))
+            self.assertIs(server.requests[0]['think'], False)
+            self.assertIs(current['options']['think'], False)
+            previous = {key: value for key, value in current.items() if key != 'profile_digest'}
+            previous['options'] = {key: value for key, value in current['options'].items() if key != 'think'}
+            previous['profile_digest'] = _digest(_canonical(previous))
+            self.assertEqual(profile(previous), previous)
+            self.assertNotEqual(previous['profile_digest'], result['profile_digest'])
 
     def test_operator_admission_defaults_to_zero_http_calls(self):
         with endpoint() as (url, server):

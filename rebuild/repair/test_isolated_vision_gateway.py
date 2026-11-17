@@ -105,6 +105,7 @@ class IsolatedVisionGatewayTests(unittest.TestCase):
             self.assertEqual((result['state'], result['transcript']), ('transcribed', '18ª Turma'))
             self.assertEqual(result['raw_response'].encode(), upstream.responses[0])
             self.assertEqual(upstream.requests, [pixels.body])
+            self.assertIs(_json(upstream.requests[0])['think'], False)
             self.assertEqual(upstream.calls, ['/api/version', '/api/tags'] * 3 + ['/api/chat'])
             self.assertEqual(server.snapshot(), {'active': False, 'unknown': False, 'started': 1,
                                                  'completed': 1, 'allowlisted': 2})
@@ -140,14 +141,18 @@ class IsolatedVisionGatewayTests(unittest.TestCase):
             self.assertEqual(upstream.requests, [])
             self.assertEqual(_http(server, '/dentro/chat', body, fields)[0], 200)
 
-    def test_frozen_prompt_and_png_checks_are_independent_of_body_digest(self):
-        for changes in ('prompt', 'pixels'):
+    def test_frozen_request_checks_are_independent_of_body_digest(self):
+        for changes in ('prompt', 'pixels', 'thinking', 'implicit_thinking'):
             body = _json(self.pixels[0].body)
             message = body['messages'][0]
             if changes == 'prompt':
                 message['content'] = 'Foreign prompt'
-            else:
+            elif changes == 'pixels':
                 message['images'][0] = base64.b64encode(b'foreign image').decode()
+            elif changes == 'thinking':
+                body['think'] = True
+            else:
+                body.pop('think', None)
             encoded = _canonical(body)
             claim = self.claims[0] | {'body_sha256': _digest(encoded)}
             with self.subTest(changes=changes), _upstream() as (url, upstream), qualification_gateway(

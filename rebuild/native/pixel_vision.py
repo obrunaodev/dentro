@@ -43,6 +43,13 @@ def _digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def _literal_chat(model, keep_alive, images):
+    # Some runtimes spend num_predict on reasoning before emitting any literal JSON.
+    return {'model': model, 'stream': False, 'format': 'json', 'keep_alive': keep_alive, 'think': False,
+            'options': {'temperature': 0, 'num_ctx': 4096, 'num_predict': 256},
+            'messages': [{'role': 'user', 'content': PROMPT, 'images': images}]}
+
+
 def _pins(value):
     if type(value) is not dict or set(value) != {'runtime', 'model'}:
         raise NativeExtractionError('Trusted runtime and model pins required')
@@ -310,7 +317,7 @@ class PixelVisionProvider:
         tools, version = _tools(deadline)
         value = {**copy.deepcopy(self._pins), 'renderer': {'name': 'poppler-pillow-png', 'version': version,
                  'configuration': dict(CONFIGURATION)}, 'prompt': {'version': 1, 'sha256': _digest(PROMPT.encode())},
-                 'options': {'max_output_tokens': 256, 'context_tokens': 4096, 'temperature': 0,
+                 'options': {'max_output_tokens': 256, 'context_tokens': 4096, 'temperature': 0, 'think': False,
                              'keep_alive_seconds': self._keep_alive, 'deadline_seconds': self._seconds}}
         return tools, {**value, 'profile_digest': _digest(_canonical(value))}
 
@@ -338,10 +345,8 @@ class PixelVisionProvider:
         target, context = _renders(rendered, target_crop, context_crop)
         binding = {'document_sha256': _digest(raw_pdf), 'page': page, 'target': target[1], 'context': context[1],
                    'profile_digest': profile['profile_digest']}
-        request = {'model': self._pins['model']['name'], 'stream': False, 'format': 'json',
-                   'keep_alive': self._keep_alive, 'options': {'temperature': 0, 'num_ctx': 4096, 'num_predict': 256},
-                   'messages': [{'role': 'user', 'content': PROMPT,
-                                 'images': [base64.b64encode(item[0]).decode('ascii') for item in (target, context)]}]}
+        images = [base64.b64encode(item[0]).decode('ascii') for item in (target, context)]
+        request = _literal_chat(self._pins['model']['name'], self._keep_alive, images)
         return _PreparedPixels(binding, _canonical(request), deadline)
 
     def _response(self, binding, send, *, parse=_transcript, null_issue='target_unreadable_or_refused'):
