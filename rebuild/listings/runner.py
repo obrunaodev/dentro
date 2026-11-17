@@ -7,16 +7,24 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'institutions'))
 from rebuild.institutions.sync import connect
 from rebuild.institutions.source import decode
-from rebuild.listings.protocol import fetch_page
+from rebuild.listings.protocol import fetch_page, validate_inputs
 from rebuild.listings.store import open_scan, snapshot, commit_page
 
 
-def run(connection, source_key, listing_key, inputs, *, max_pages=10, seconds=60, fetcher=fetch_page, route_generation=None):
+def run(connection, source_key, listing_key, inputs, *, max_pages=10, seconds=60, fetcher=fetch_page, route_generation=None, retry_deferred=False, retry_clock=time.time):
     """Fetch outside transactions and advance only after atomic complete-page commit."""
     if type(max_pages) is not int or not 1 <= max_pages <= 366 or type(seconds) is not int or not 1 <= seconds <= 150:
         raise ValueError('Bounded page and time budgets required')
     if not callable(fetcher):
         raise ValueError('Source fetch boundary required')
+    validate_inputs(inputs)
+    if inputs['adapter'] == 'handoff-v1':
+        from rebuild.blind.durable import run as run_handoff
+        return run_handoff(connection, source_key, listing_key, inputs, max_tasks=max_pages,
+                           seconds=seconds, fetcher=None if fetcher is fetch_page else fetcher,
+                           route_generation=route_generation, retry_deferred=retry_deferred, retry_clock=retry_clock)
+    if retry_deferred is not False:
+        raise ValueError('Deferred retries belong only to handoff-v1')
     scan_id = open_scan(connection, source_key, listing_key, inputs, route_generation=route_generation)
     deadline, receipts = time.monotonic() + seconds, []
     for _ in range(max_pages):
@@ -39,9 +47,13 @@ def main():
     parser.add_argument('--listing', required=True)
     parser.add_argument('--max-pages', type=int, default=10)
     parser.add_argument('--replay-directory', type=Path, help='Read page-N.json source bytes instead of HTTP')
+    parser.add_argument('--replay-capture', type=Path, help='Read retained handoff HTTP receipts instead of HTTP')
+    parser.add_argument('--retry-deferred', action='store_true', help='Explicitly retry deferred handoff resources once')
     args = parser.parse_args()
     if args.active_route == (args.inputs is not None):
         parser.error('Choose an input file or --active-route')
+    if args.replay_capture is not None and args.replay_directory is not None:
+        parser.error('Choose one replay transport')
     inputs = decode(args.inputs.read_bytes()) if args.inputs else None
     fetcher = fetch_page
     if args.replay_directory is not None:
@@ -58,8 +70,16 @@ def main():
             generation, _, inputs = current(connection, args.source, args.listing)
             if inputs is None:
                 raise ValueError('Listing route revoked')
+        if args.replay_capture is not None:
+            if inputs['adapter'] != 'handoff-v1':
+                parser.error('Retained capture transport requires handoff-v1')
+            from rebuild.blind.handoff_capture import retained_fetcher
+            fetcher = retained_fetcher(args.replay_capture)
+        if inputs['adapter'] == 'handoff-v1' and args.replay_directory is not None:
+            parser.error('Handoff replay requires --replay-capture')
         print(json.dumps(run(connection, args.source, args.listing, inputs,
-                             max_pages=args.max_pages, fetcher=fetcher, route_generation=generation)))
+                             max_pages=args.max_pages, fetcher=fetcher, route_generation=generation,
+                             retry_deferred=args.retry_deferred)))
 
 
 if __name__ == '__main__':

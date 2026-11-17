@@ -8,9 +8,9 @@ DOM = 'https://api-dom.pbh.gov.br/api/v1/edicoes/buscarpublicacaopordata?data='
 
 def validate_inputs(inputs):
     """Validate immutable scan inputs, including an explicit adapter revision."""
-    if not isinstance(inputs, dict) or not {'adapter', 'revision', 'pages'} <= set(inputs) or set(inputs) - {'adapter', 'revision', 'pages', 'observation', 'date_template'}:
+    if not isinstance(inputs, dict) or not {'adapter', 'revision', 'pages'} <= set(inputs) or set(inputs) - {'adapter', 'revision', 'pages', 'observation', 'date_template', 'handoff'}:
         raise ValueError('Exact listing input fields required')
-    if inputs['adapter'] not in ('fixture-v1', 'dom-date-v1', 'date-json-v1') or type(inputs['revision']) is not int or inputs['revision'] < 1:
+    if inputs['adapter'] not in ('fixture-v1', 'dom-date-v1', 'date-json-v1', 'handoff-v1') or type(inputs['revision']) is not int or inputs['revision'] < 1:
         raise ValueError('Unsupported listing adapter revision')
     if 'observation' in inputs:
         validate_observation(inputs)
@@ -28,6 +28,11 @@ def validate_inputs(inputs):
         raise ValueError('Date template belongs only to date-json-v1')
     if len(set(pages)) != len(pages):
         raise ValueError('Repeated input page')
+    if ('handoff' in inputs) != (inputs['adapter'] == 'handoff-v1'):
+        raise ValueError('Handoff configuration belongs only to handoff-v1')
+    if inputs['adapter'] == 'handoff-v1':
+        from rebuild.blind.durable import validate_configuration
+        validate_configuration(inputs)
 
 
 def publication_date(inputs, url):
@@ -71,6 +76,8 @@ def validate_observation(inputs):
 def parse(raw, inputs, page):
     """Parse every item or reject the entire page; never trust cached accepted JSON."""
     validate_inputs(inputs)
+    if inputs['adapter'] == 'handoff-v1':
+        raise ValueError('Handoff graph requires its durable traversal runner')
     if type(page) is not int or not 0 <= page < len(inputs['pages']):
         raise ValueError('Invalid listing page')
     if not isinstance(raw, bytes) or not 0 < len(raw) <= 3 * 1024 * 1024:

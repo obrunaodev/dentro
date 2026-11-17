@@ -43,7 +43,7 @@ def validate_policy(policy):
             raise ValueError('Explicit authority scope and link text required')
     if policy['scope'] not in policy['link_text']:
         raise ValueError('Authority link must explicitly name the effective scope')
-    if policy['adapter'] not in ('fixture-v1', 'dom-date-v1', 'date-json-v1'):
+    if policy['adapter'] not in ('fixture-v1', 'dom-date-v1', 'date-json-v1', 'handoff-v1'):
         raise ValueError('Unsupported replacement reader')
     lower = date.fromisoformat(policy['effective_from'])
     upper = date.fromisoformat(policy['effective_until'])
@@ -60,6 +60,21 @@ def capture(url, deadline):
     return raw
 
 
+def _verify_handoff_root(inputs, url, raw, fetcher):
+    from rebuild.blind.handoff import DEFAULT_LIMITS, _initial_state, _expand_html
+    if not isinstance(raw, bytes) or not 0 < len(raw) <= 3 * 1024 * 1024:
+        raise ValueError('Bounded handoff root body required')
+    configuration = inputs['handoff']
+    state = _initial_state(configuration['notice'], configuration['policy'], tuple(configuration['window']),
+                           DEFAULT_LIMITS, fetcher, False)
+    tasks = [task for task in state['queue'] if task['url'] == url]
+    if not tasks:
+        raise ValueError('Replacement root lacks notice-derived source authority')
+    _expand_html({'url': url, 'sha256': digest(raw), 'raw': raw}, tasks[0], state)
+    if not any(edge['kind'] in ('event', 'navigation', 'document') for edge in state['edges']):
+        raise ValueError('Replacement has no supported static handoff rows')
+
+
 def verify(policy, inputs, day, *, fetcher=capture, seconds=60):
     """Re-fetch independent authority and every candidate page before activation."""
     validate_policy(policy)
@@ -69,6 +84,9 @@ def verify(policy, inputs, day, *, fetcher=capture, seconds=60):
         raise ValueError('Replacement outside authority effective interval')
     if inputs['adapter'] != policy['adapter']:
         raise ValueError('Replacement reader differs from authority policy')
+    if inputs['adapter'] == 'handoff-v1' and not (
+            policy['effective_from'] <= inputs['handoff']['window'][0] <= inputs['handoff']['window'][1] <= policy['effective_until']):
+        raise ValueError('Handoff observation outside authority effective scope')
     if type(seconds) is not int or not 1 <= seconds <= 150 or not callable(fetcher):
         raise ValueError('Bounded route verification required')
     deadline = time.monotonic() + seconds
@@ -85,14 +103,17 @@ def verify(policy, inputs, day, *, fetcher=capture, seconds=60):
     pages = []
     total = len(authority)
     for number, url in enumerate(inputs['pages']):
-        if inputs['adapter'] != 'fixture-v1':
+        if inputs['adapter'] in ('dom-date-v1', 'date-json-v1'):
             published = url[len(DOM):] if inputs['adapter'] == 'dom-date-v1' else publication_date(inputs, url)
             if not policy['effective_from'] <= published <= policy['effective_until']:
                 raise ValueError('Candidate archive date outside authority effective scope')
         if url == policy['authority_url'] or url not in links:
             raise ValueError('Independent explicit scoped firstparty link required')
         raw = fetcher(url, deadline)
-        parse(raw, inputs, number)
+        if inputs['adapter'] == 'handoff-v1':
+            _verify_handoff_root(inputs, url, raw, fetcher)
+        else:
+            parse(raw, inputs, number)
         total += len(raw)
         if total > 24 * 1024 * 1024:
             raise ValueError('Route evidence exceeds capture limit')

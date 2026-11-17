@@ -84,6 +84,9 @@ def _transition(connection, source, listing, generation, event):
             raise ValueError('Stale route proposal')
         event = dict(event, generation=generation + 1)
         if event['action'] == 'activate':
+            original = row[1][0]['inputs']
+            if original['adapter'] == 'handoff-v1' and event['inputs']['handoff']['policy'] != original['handoff']['policy']:
+                raise ValueError('Handoff scope expansion requires separately reviewed source enrollment')
             event['evidence'] = _archive_evidence(connection, event['evidence'])
         active = event['inputs'] if event['action'] == 'activate' else None
         connection.execute('''UPDATE public.dentro_iaia_listing_route

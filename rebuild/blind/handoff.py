@@ -10,6 +10,7 @@ from rebuild.blind.handoff_identity import _document_evidence, _event_authority,
 from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for, validate_policy
 from rebuild.events.transport import fetch
 from rebuild.institutions.source import digest
+from rebuild.institutions.source import canonical
 
 DEFAULT_LIMITS = {'requests': 24, 'depth': 7, 'bytes': 16 * 1024 * 1024,
                   'response_bytes': 3 * 1024 * 1024, 'seconds': 90, 'links': 1000}
@@ -243,6 +244,8 @@ def _enqueue(state, task):
         return
     # Dates belong to an edge, so preserve separate dated origins for one URL.
     identity = (task['url'], task['date'], task['event'], task.get('document_id'), task['event_urls'])
+    if state.get('durable'):
+        identity = digest(canonical(identity))
     if identity not in state['queued']:
         state['queue'].append(task)
         state['queued'].add(identity)
@@ -295,6 +298,10 @@ def _visit(task, state):
         else:
             _expand_html(receipt, task, state)
     except (OSError, ValueError, UnicodeError, http.client.HTTPException) as error:
+        if state.get('durable') and isinstance(error, (OSError, http.client.HTTPException)):
+            raise
+        if state.get('durable') and url not in state['receipts']:
+            raise
         bounded = isinstance(error, TimeoutError) or 'byte limit' in str(error).lower()
         if task.get('document_id') and state['documents'][task['document_id']]['download_status'] != 'acquired':
             state['documents'][task['document_id']]['download_status'] = 'bounded' if bounded else 'blocked'
@@ -302,9 +309,7 @@ def _visit(task, state):
                               'kind': 'bounded' if bounded else 'blocked'})
 
 
-def discover(notice, policy, window, *, fetcher=fetch, limits=None, directory=False):
-    """Follow a notice-derived static official graph and return candidates plus every gap."""
-    limits = dict(DEFAULT_LIMITS) if limits is None else limits
+def _initial_state(notice, policy, window, limits, fetcher, directory):
     _validate_inputs(notice, policy, window, limits, fetcher, directory)
     links = notice_urls(notice['text'])
     state = {'notice': notice, 'policy': policy, 'window': window, 'limits': limits,
@@ -323,6 +328,13 @@ def discover(notice, policy, window, *, fetcher=fetch, limits=None, directory=Fa
                             'issuer_bound': target['kind'] == 'institution'})
         except ValueError as error:
             state['gaps'].append({**link, 'reason': str(error), 'kind': 'blocked'})
+    return state
+
+
+def discover(notice, policy, window, *, fetcher=fetch, limits=None, directory=False):
+    """Follow a notice-derived static official graph and return candidates plus every gap."""
+    limits = dict(DEFAULT_LIMITS) if limits is None else limits
+    state = _initial_state(notice, policy, window, limits, fetcher, directory)
     while state['queue']:
         _visit(state['queue'].popleft(), state)
     if not state['documents']:

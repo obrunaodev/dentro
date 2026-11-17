@@ -1,0 +1,113 @@
+{
+  "accepted_versions": 1,
+  "final": {
+    "acquired_documents": 1,
+    "deferred_tasks": 3,
+    "documents": 3,
+    "gaps": 6,
+    "next_page": 6,
+    "next_retry_at": "2026-11-17T11:26:33.631066+00:00",
+    "pages": [
+      {
+        "new_versions": 0,
+        "page": 2,
+        "replayed": false
+      },
+      {
+        "new_versions": 0,
+        "page": 3,
+        "replayed": false
+      },
+      {
+        "new_versions": 1,
+        "page": 4,
+        "replayed": false
+      },
+      {
+        "new_versions": 0,
+        "page": 5,
+        "replayed": false
+      }
+    ],
+    "pending_tasks": 0,
+    "requests": 4,
+    "reserved_bytes": 9524696,
+    "retry_exhausted_tasks": 0,
+    "retry_waiting_tasks": 1,
+    "scan_id": "2d9ebf63943ccf3bedf32cc19af578fb2e4411fa321e228d238455445ba22c22",
+    "status": "bounded",
+    "terminal": true
+  },
+  "first": {
+    "acquired_documents": 0,
+    "deferred_tasks": 0,
+    "documents": 0,
+    "gaps": 2,
+    "next_page": 1,
+    "next_retry_at": null,
+    "pages": [
+      {
+        "new_versions": 0,
+        "page": 0,
+        "replayed": false
+      }
+    ],
+    "pending_tasks": 2,
+    "requests": 1,
+    "reserved_bytes": 77107,
+    "retry_exhausted_tasks": 0,
+    "retry_waiting_tasks": 0,
+    "scan_id": "2d9ebf63943ccf3bedf32cc19af578fb2e4411fa321e228d238455445ba22c22",
+    "status": "bounded",
+    "terminal": false
+  },
+  "mode": "retained official HTTP replay into isolated PostgreSQL; no new blind score",
+  "notice_proof_digest": "70b9119cfae3c42c704e47e47d39bbe2ac57ef2bc0e0c76734b7e3e39fb44435",
+  "scope_gap": "Historical navigation target group=303 is absent from retained capture; preserved as timed automatic retry, not treated as empty or 404.",
+  "second": {
+    "acquired_documents": 0,
+    "deferred_tasks": 0,
+    "documents": 3,
+    "gaps": 3,
+    "next_page": 2,
+    "next_retry_at": null,
+    "pages": [
+      {
+        "new_versions": 0,
+        "page": 1,
+        "replayed": false
+      }
+    ],
+    "pending_tasks": 4,
+    "requests": 1,
+    "reserved_bytes": 42476,
+    "retry_exhausted_tasks": 0,
+    "retry_waiting_tasks": 0,
+    "scan_id": "2d9ebf63943ccf3bedf32cc19af578fb2e4411fa321e228d238455445ba22c22",
+    "status": "bounded",
+    "terminal": false
+  },
+  "source_key": "c-official-emater-54a51d2ef7e74f94b668b708d0a7f7fc",
+  "states": [
+    "acquired",
+    "bounded",
+    "bounded"
+  ],
+  "unchanged_eligible_run": {
+    "acquired_documents": 1,
+    "deferred_tasks": 3,
+    "documents": 3,
+    "gaps": 6,
+    "next_page": 6,
+    "next_retry_at": "2026-11-17T11:26:33.631066+00:00",
+    "pages": [],
+    "pending_tasks": 0,
+    "requests": 0,
+    "reserved_bytes": 0,
+    "retry_exhausted_tasks": 0,
+    "retry_waiting_tasks": 1,
+    "scan_id": "2d9ebf63943ccf3bedf32cc19af578fb2e4411fa321e228d238455445ba22c22",
+    "status": "bounded",
+    "terminal": true
+  }
+}
