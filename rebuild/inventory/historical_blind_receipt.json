@@ -1,0 +1,75 @@
+{
+  "format_version": 1,
+  "state": "sealed_historical_partial_measurement",
+  "window": {
+    "start_inclusive": "2026-11-09",
+    "end_inclusive": "2026-11-15",
+    "timezone": "America/Sao_Paulo"
+  },
+  "collector_frozen_at": "2026-11-17T00:57:00.478081+00:00",
+  "independent_seal_at": "2026-11-17T00:57:28.013857+00:00",
+  "publications": {
+    "expected": 38,
+    "found": 29,
+    "missed": 9
+  },
+  "by_lane": {
+    "bh-municipal": {
+      "expected": 15,
+      "found": 15,
+      "missed": 0
+    },
+    "federal": {
+      "expected": 10,
+      "found": 4,
+      "missed": 6
+    },
+    "mg-state": {
+      "expected": 13,
+      "found": 10,
+      "missed": 3
+    }
+  },
+  "frozen_scorer": {
+    "found": 25,
+    "missed": 13,
+    "all_decidable_pass": false
+  },
+  "requests": 498,
+  "response_body_bytes": 148590591,
+  "wire_bytes": null,
+  "status_counts": {
+    "200": 279,
+    "401": 18,
+    "404": 50,
+    "502": 113,
+    "no_http_status": 38
+  },
+  "unrelated_downloads": null,
+  "unrelated_response_body_bytes": null,
+  "confirmed_unrelated_individual_downloads_min": 2,
+  "confirmed_unrelated_response_body_bytes_min": 167821,
+  "scope": "Archived pre-handoff acquisition and independent publication matching only; no catalog admission, complete institutional period, career or workplace qualification. Post-blind regressions do not change this receipt.",
+  "evidence": {
+    "expected.json": {
+      "path": "docs/verification/dentro-rebuild/evidence/c-blind-week/evaluation/expected.json",
+      "sha256": "bd22b7cd7a0ec974f8a2c05064e4783243338f6f498178af54af2c725c491cd5"
+    },
+    "score.json": {
+      "path": "docs/verification/dentro-rebuild/evidence/c-blind-week/evaluation/score.json",
+      "sha256": "a42a67121be7bfdb366739d0e6e26762de06c032aa3f7f7c555b8a1584bc0d27"
+    },
+    "requests.json": {
+      "path": "docs/verification/dentro-rebuild/evidence/c-blind-week/evaluation/requests.json",
+      "sha256": "c868988726dca458595ee4d693c60389311fbecf476142afbbd7189cbe1218fb"
+    },
+    "relevance-sample.json": {
+      "path": "docs/verification/dentro-rebuild/evidence/c-blind-week/evaluation/relevance-sample.json",
+      "sha256": "357ca2f242ae5b7c202489db5f9be195c251afeeeefe1cc0d18a209ee3c74331"
+    },
+    "seal.json": {
+      "path": "docs/verification/dentro-rebuild/evidence/c-blind-week/evaluation/seal.json",
+      "sha256": "0aab50039c8621b887435bac085b26cdfacfc01b4a8663a0e2c7ab38f915ade5"
+    }
+  }
+}

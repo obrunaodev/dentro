@@ -175,7 +175,8 @@ def _summary(conn, cohorts, manifest, scopes, seed_summary, seed_rows, member_ro
             'institution_types': _type_counts(seed_rows, member_rows), 'pilots': pilots,
             'blind_week': {k: manifest['publication_window'][k] for k in window},
             'historical_search': {k: manifest['initial_search_policy'][k] for k in ('start_inclusive', 'end_exclusive')},
-            'evaluation': 'No completed blind acquisition or download relevance audit. Misses, unrelated counts and bytes are unknown.',
+            'historical_blind_acquisition': read_config(REBUILD / 'inventory/historical_blind_receipt.json'),
+            'evaluation': 'The sealed historical acquisition measured 29/38 publications and nine misses. Current complete-cohort coverage remains unqualified; total unrelated downloads and bytes remain unknown. Post-blind regressions do not revise that measurement.',
             'period_qualification': 'Exact issues and historical event attachments do not establish a complete cohort window.',
             'inapplicability_bases': read_config(REBUILD / 'inventory/territorial_rules.json'),
             'counting': 'Source keys use provider and native identity. Multi-family rows count once in each family. National employer total unknown.'}

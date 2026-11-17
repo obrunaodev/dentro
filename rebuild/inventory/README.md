@@ -2,6 +2,8 @@
 
 The operator command reads the existing isolated iaia PostgreSQL candidate. It reports what each directory enumerated, which institutions have an evidenced publisher relationship, and which exact pages and event routes passed their checks. The interface is a local CLI. The report has no API, browser interface or scheduled job.
 
+The summary also includes `historical_blind_acquisition`, an immutable metadata receipt derived from the sealed November 9–15 acquisition and independent publication reconciliation. Its checked-in `historical_blind_receipt.json` stores exact source-file SHA-256 references: 29/38 reviewed publications, nine misses, 25/38 credited by the frozen scorer, 498 requests and 148,590,591 response-body bytes. The two confirmed unrelated downloads / 167,821 bytes are a manual lower bound; population totals remain unknown. This archived measurement is separate from current database authority, complete-cohort qualification and later handoff regressions. Complete blind-cohort coverage remains 0/1. Runtime reporting reads the small receipt, not the answer key or evidence corpus.
+
 Run from the repository root with the owner-only iaia application password file.
 
 ```sh

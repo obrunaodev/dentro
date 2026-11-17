@@ -43,6 +43,19 @@ class InventoryTests(unittest.TestCase):
         stream.close()
         self.assertFalse((ROOT / 'docs/verification/dentro-rebuild').exists())
 
+    def test_historical_blind_measurement_does_not_claim_current_period_coverage(self):
+        summary = self.sample[0]
+        archived = summary['historical_blind_acquisition']
+        self.assertEqual(archived['state'], 'sealed_historical_partial_measurement')
+        self.assertEqual(archived['publications'], {'expected': 38, 'found': 29, 'missed': 9})
+        self.assertEqual((archived['requests'], archived['response_body_bytes']), (498, 148590591))
+        self.assertFalse(archived['frozen_scorer']['all_decidable_pass'])
+        self.assertIsNone(archived['unrelated_downloads'])
+        self.assertIsNone(archived['unrelated_response_body_bytes'])
+        self.assertEqual(archived['confirmed_unrelated_individual_downloads_min'], 2)
+        self.assertEqual(archived['confirmed_unrelated_response_body_bytes_min'], 167821)
+        self.assertTrue(all(pilot['complete_blind_week'] == denominator(1, 0) for pilot in summary['pilots']))
+
     def test_every_territory_exactly_once_across_keyset_page_sizes(self):
         expected = [r['geography_id'] for r in self._items('territory')]
         self.assertEqual(len(expected), len(set(expected)))
