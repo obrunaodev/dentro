@@ -10,7 +10,7 @@ from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for, 
 from rebuild.events.transport import fetch
 from rebuild.institutions.source import digest
 
-DEFAULT_LIMITS = {'requests': 24, 'depth': 5, 'bytes': 16 * 1024 * 1024,
+DEFAULT_LIMITS = {'requests': 24, 'depth': 7, 'bytes': 16 * 1024 * 1024,
                   'response_bytes': 3 * 1024 * 1024, 'seconds': 90, 'links': 1000}
 
 
@@ -60,7 +60,7 @@ def _matches_issuer(text, terms):
                for term in terms['issuers'])
 
 
-def _validate_inputs(notice, policy, window, limits, fetcher):
+def _validate_inputs(notice, policy, window, limits, fetcher, directory=False):
     """Require a retained notice identity and fixed bounded acquisition inputs."""
     validate_policy(policy)
     fields = {'url', 'sha256', 'text', 'locator'}
@@ -68,7 +68,7 @@ def _validate_inputs(notice, policy, window, limits, fetcher):
             or not isinstance(notice['sha256'], str) or not re.fullmatch('[a-f0-9]{64}', notice['sha256'])
             or not isinstance(notice['locator'], dict) or len(notice['locator']) > 12):
         raise ValueError('Notice URL, content digest, exact text and locator required')
-    if scope_for(policy, notice['url'])['kind'] != 'notice':
+    if scope_for(policy, notice['url'])['kind'] != ('institution' if directory else 'notice'):
         raise ValueError('Notice must be supplied by an approved Diário source')
     notice_urls(notice['text'])
     if (not isinstance(window, tuple) or len(window) != 2 or any(type(value) is not str for value in window)
@@ -80,12 +80,18 @@ def _validate_inputs(notice, policy, window, limits, fetcher):
         raise ValueError('Bounded handoff limits and fetcher required')
 
 
-def _accepted_receipt(receipt, url, allowance):
+def _accepted_receipt(receipt, url, allowance, policy=None):
     """Validate acquired bytes before deriving links or recording attachment content."""
-    if (not isinstance(receipt, dict) or receipt.get('requested_url') != url or receipt.get('url') != url
+    if policy is not None:
+        from rebuild.blind.handoff_transport import validate_hops
+        validate_hops(receipt, url, policy)
+    if policy is None and (not isinstance(receipt, dict) or receipt.get('requested_url') != url or receipt.get('url') != url
             or receipt.get('hops') != [{'url': url, 'status': 200}]):
         raise ValueError('Direct source receipt required; redirects are unsupported')
     raw = receipt.get('raw')
+    if 'transport_bytes' in receipt and (type(receipt['transport_bytes']) is not int
+            or not isinstance(raw, bytes) or not len(raw) <= receipt['transport_bytes'] <= allowance):
+        raise ValueError('Invalid bounded transport byte accounting')
     if isinstance(raw, bytes) and len(raw) > allowance:
         raise ValueError('Source response byte limit exceeded')
     if (not isinstance(raw, bytes) or not raw
@@ -108,7 +114,7 @@ def _classify_link(row, task, terms, target, window):
     context = row['caption'] + ' ' + row['href']
     identities = {str(int(number)) + '/' + year for number, year in
                   re.findall(r'(?:edital|concurso)(?:\s+(?:publico|n[ºo°.]*))*\s*(\d{1,4})\s*/\s*(\d{4})', normalized(row['row']))}
-    if identities and not identities <= terms['editions']:
+    if terms['editions'] and identities and not identities <= terms['editions']:
         return None
     matched = _matches_event(context, terms) and (task['issuer_bound'] or _matches_issuer(context, terms))
     document_link = bool(re.search(r'\.pdf(?:[?#]|$)|download|arquivo|anexo|documento|visualizar|detalhe|clique|acesse', normalized(context)))
@@ -129,36 +135,60 @@ def _retain_discovery(row, task, state, receipt, url, kind):
     document_id = task.get('document_id')
     if kind['kind'] != 'document':
         return document_id
-    if row['date'] or document_id is None:
-        document_id = digest((url + '\n' + kind['date']).encode())
+    if document_id is None or row['date'] and row['date'] != task['date']:
+        provider = row.get('provider_id')
+        identity = (urlsplit(receipt['url']).netloc + '\n' + provider['protocol'] + '\n' + provider['id']) if provider else url
+        document_id = digest((identity + '\n' + kind['date']).encode())
     if document_id not in state['documents']:
         state['documents'][document_id] = {
             'publication_id': document_id, 'official_url': url, 'title': row['caption'],
-            'publication_date': kind['date'], 'listing_sha256': receipt['sha256'],
-            'listing_url': task['url'], 'listing_row': row['row'],
+            'publication_date': kind['date'], 'date_origin': row.get('date_origin', 'row_text'), 'listing_sha256': receipt['sha256'],
+            'listing_url': receipt['url'], 'listing_row': row['row'],
             'candidate_kind': 'attachment', 'admission_status': 'unlabelled',
-            'download_status': 'discovered', 'attachments': [],
+            'download_status': 'discovered', 'attachments': [], 'provider_id': row.get('provider_id'), 'provider_site': 'https://' + urlsplit(receipt['url']).netloc if row.get('provider_id') else None, 'listing_origins': [],
             'notice_sha256': state['notice']['sha256'], 'notice_locator': state['notice']['locator']}
+    origin = {'official_url': url, 'listing_url': receipt['url'], 'listing_sha256': receipt['sha256'], 'listing_row': row['row']}
+    if origin not in state['documents'][document_id]['listing_origins']:
+        state['documents'][document_id]['listing_origins'].append(origin)
     return document_id
 
 
 def _follow_row(row, receipt, task, state):
+    terms = task.get('terms', state['terms'])
     context = normalized(row['caption'] + ' ' + row['href'])
     if not (row['date'] or row['date_error'] or row['ambiguous_date'] or row['next']
-            or _matches_event(context, state['terms'])
+            or _matches_event(context, terms)
+            or state.get('directory') or task['event']
             or re.search(r'concurso(?:s)? publico|processo(?:s)? seletivo|\.pdf|download|arquivo|anexo|documento|visualizar|detalhe|clique|acesse', context)):
         return False
     url = canonical_url(row['href'], task['url'])
     target = edge_allowed(state['policy'], task['url'], url)
-    kind = _classify_link(row, task, state['terms'], target, state['window'])
+    kind = _classify_link(row, task, terms, target, state['window'])
+    if state.get('directory') and not task['event']:
+        from rebuild.blind.handoff_directory import directory_edge
+        kind = directory_edge(row, task, target, state['window'])
+    if kind and 'editions' in kind:
+        terms = {**terms, 'editions': set(kind.pop('editions'))}
     if kind is None:
+        if target['kind'] == 'restricted' and task['event']:
+            state['gaps'].append({'url': url, 'reason': 'Restricted listing has no evidenced publication date; not requested', 'kind': 'incomplete'})
         return False
     state['edges'].append({'parent_url': task['url'], 'parent_sha256': receipt['sha256'],
                           'url': url, 'caption': row['caption'], 'row': row['row'], **kind})
     document_id = _retain_discovery(row, task, state, receipt, url, kind)
     if task['event'] and not kind['date'] and not row['next']:
         state['gaps'].append({'url': url, 'reason': 'Attachment/publication date unavailable in its row', 'kind': 'incomplete'})
-    _enqueue(state, {'url': url, 'parent': task['url'], 'depth': task['depth'] + 1,
+    if not kind['date'] and re.search(r'\.pdf(?:[?#]|$)', url, re.I):
+        return True
+    if target['kind'] == 'restricted':
+        if document_id is not None:
+            state['documents'][document_id]['access_status'] = 'restricted_listing_only'
+        else:
+            state['gaps'].append({'url': url, 'reason': 'Restricted listing has no evidenced publication date; not requested', 'kind': 'incomplete'})
+        return True
+    if row.get('provider_id') and document_id is not None and state['documents'][document_id]['download_status'] == 'acquired':
+        return True
+    _enqueue(state, {'url': url, 'parent': task['url'], 'depth': task['depth'] + 1, 'terms': terms,
                     'issuer_bound': task['issuer_bound'] or target['kind'] == 'institution',
                     'document_id': document_id, **kind})
     return True
@@ -166,10 +196,16 @@ def _follow_row(row, receipt, task, state):
 
 def _expand_html(receipt, task, state):
     parser = ListingHTML(receipt['raw'].decode('utf-8'))
+    task = {**task, 'url': receipt['url']}
     useful = 0
-    for row in parser.rows():
+    for row in parser.rows(task['url']):
         if task['event'] and row['chrome']:
             continue
+        if state.get('directory') and not task['event']:
+            from rebuild.blind.handoff_directory import NAVIGATION
+            caption = normalized(row['caption']).lstrip('• ')
+            if not (re.search(NAVIGATION, caption) or re.search(r'edital|(?:concurso|processoseletivo)/', normalized(row['caption'] + ' ' + row['href']))):
+                continue
         state['links'] += 1
         if state['links'] > state['limits']['links']:
             state['gaps'].append({'url': task['url'], 'reason': 'Link budget exhausted', 'kind': 'bounded'})
@@ -180,6 +216,9 @@ def _expand_html(receipt, task, state):
             # Rejected source edges remain inspectable beside accepted records.
             state['gaps'].append({'url': row['href'], 'parent_url': task['url'],
                                   'reason': str(error), 'kind': 'blocked'})
+    if state.get('directory'):
+        from rebuild.blind.handoff_directory import frontier_priority
+        state['queue'] = deque(sorted(state['queue'], key=lambda queued: frontier_priority(queued, state['window'])))
     if not useful:
         state['gaps'].append({'url': task['url'], 'reason': 'No supported dated/event edges; JavaScript not executed' if parser.scripts
                               else 'No supported dated/event edges', 'kind': 'incomplete'})
@@ -230,8 +269,10 @@ def _visit(task, state):
             # Reserve the allowance even on failed/partial I/O, whose bytes are unknown.
             state['bytes'] += allowance
             receipt = state['fetcher'](url, [url], state['deadline'], max_bytes=allowance)
-            raw = _accepted_receipt(receipt, url, allowance)
-            state['bytes'] -= allowance - len(raw)
+            raw = _accepted_receipt(receipt, url, allowance, state['policy'] if state.get('directory') else None)
+            if state.get('directory') and task['depth'] == 0 and receipt['sha256'] != state['notice']['sha256']:
+                raise ValueError('Directory root differs from retained seed evidence')
+            state['bytes'] -= allowance - receipt.get('transport_bytes', len(raw))
             state['receipts'][url] = receipt
         receipt = state['receipts'][url]
         if receipt['content_type'] == 'application/pdf':
@@ -246,15 +287,17 @@ def _visit(task, state):
                               'kind': 'bounded' if bounded else 'blocked'})
 
 
-def discover(notice, policy, window, *, fetcher=fetch, limits=None):
+def discover(notice, policy, window, *, fetcher=fetch, limits=None, directory=False):
     """Follow a notice-derived static official graph and return candidates plus every gap."""
     limits = dict(DEFAULT_LIMITS) if limits is None else limits
-    _validate_inputs(notice, policy, window, limits, fetcher)
+    _validate_inputs(notice, policy, window, limits, fetcher, directory)
     links = notice_urls(notice['text'])
     state = {'notice': notice, 'policy': policy, 'window': window, 'limits': limits,
              'fetcher': fetcher, 'terms': _event_terms(notice['text'], links, policy), 'queue': deque(),
              'queued': set(), 'receipts': {}, 'documents': {}, 'edges': [], 'gaps': [],
-             'requests': 0, 'bytes': 0, 'links': 0, 'deadline': time.monotonic() + limits['seconds']}
+             'directory': directory, 'requests': 0, 'bytes': 0, 'links': 0, 'deadline': time.monotonic() + limits['seconds']}
+    if directory:
+        links = [{'url': notice['url'], 'start': 0, 'end': len(notice['text']), 'text': notice['text'], 'error': None}]
     for link in links:
         try:
             target = edge_allowed(policy, notice['url'], link['url'])

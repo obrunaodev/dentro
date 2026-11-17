@@ -96,6 +96,7 @@ def _merge_candidate(documents, document, notice):
     identity = document['publication_id']
     previous = documents.get(identity)
     origins = [] if previous is None else previous['origins']
+    listing_origins = [] if previous is None else previous['listing_origins']
     if previous is None or (previous['download_status'] != 'acquired' and document['download_status'] == 'acquired'):
         single_body = document['download_status'] == 'acquired' and len(document['attachments']) == 1
         documents[identity] = {**document, 'origins': origins, 'lane': notice['locator']['lane'],
@@ -105,6 +106,10 @@ def _merge_candidate(documents, document, notice):
             'attachment_sha256': document['attachments'][0]['sha256'] if single_body else None,
             'excerpt': document['listing_row'],
             'linked_evidence_sha256': list(dict.fromkeys([notice['sha256'], document['listing_sha256']]))}
+    documents[identity]['listing_origins'] = list(listing_origins)
+    for listing in document['listing_origins']:
+        if listing not in documents[identity]['listing_origins']:
+            documents[identity]['listing_origins'].append(listing)
     origin = {'notice_sha256': document['notice_sha256'], 'notice_locator': document['notice_locator']}
     if origin not in documents[identity]['origins']:
         documents[identity]['origins'].append(origin)

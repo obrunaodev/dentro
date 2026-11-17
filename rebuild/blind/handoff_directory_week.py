@@ -1,0 +1,89 @@
+"""Run independent bounded institution-root discovery into a fresh regression output."""
+import argparse
+from datetime import date
+import json
+from pathlib import Path
+from rebuild.blind.handoff import DEFAULT_LIMITS, _accepted_receipt, discover
+from rebuild.blind.handoff_capture import retained_fetcher
+from rebuild.blind.handoff_trust import canonical_url, scope_for, validate_policy
+from rebuild.blind.handoff_transport import scoped_fetcher
+from rebuild.blind.handoff_week import _merge_candidate
+from rebuild.institutions.source import canonical
+import time
+import re
+
+
+def run_directories(configuration, output, window, *, fetcher=None):
+    """Discover official institution/event rows without supplying any known event path."""
+    if not isinstance(configuration, dict) or set(configuration) != {'policy', 'roots'}:
+        raise ValueError('Directory policy and independently justified roots required')
+    if (not isinstance(window, tuple) or len(window) != 2 or any(type(value) is not str for value in window)
+            or tuple(date.fromisoformat(value).isoformat() for value in window) != window or window[0] > window[1]):
+        raise ValueError('Inclusive canonical date window required')
+    if fetcher is not None and not callable(fetcher):
+        raise ValueError('HTTP boundary callable required')
+    policy, roots = configuration['policy'], configuration['roots']
+    validate_policy(policy)
+    if not isinstance(roots, list) or not 1 <= len(roots) <= 4:
+        raise ValueError('One to four institution roots required')
+    for root in roots:
+        if (not isinstance(root, dict) or set(root) != {'url', 'provenance_url', 'provenance_sha256', 'reason', 'lane'}
+                or scope_for(policy, root['url'])['kind'] != 'institution'
+                or root['lane'] not in ('federal', 'mg_state', 'bh_municipal')
+                or canonical_url(root['provenance_url']) != root['provenance_url']
+                or not isinstance(root['provenance_sha256'], str) or not re.fullmatch('[a-f0-9]{64}', root['provenance_sha256'])
+                or not isinstance(root['reason'], str) or not 1 <= len(root['reason']) <= 1000):
+            raise ValueError('Reviewed institution root provenance required')
+    if not isinstance(output, Path) or output.exists():
+        raise ValueError('Use a new output directory')
+    boundary = scoped_fetcher(policy) if fetcher is None else fetcher
+    output.mkdir(parents=True)
+    (output / 'blobs').mkdir()
+    reports, documents, gaps = [], {}, []
+    for root in roots:
+        try:
+            receipt = boundary(root['url'], [root['url']], time.monotonic() + DEFAULT_LIMITS['seconds'],
+                               max_bytes=DEFAULT_LIMITS['response_bytes'])
+            _accepted_receipt(receipt, root['url'], DEFAULT_LIMITS['response_bytes'], policy)
+        except (OSError, ValueError) as error:
+            gaps.append({'url': root['url'], 'reason': str(error), 'kind': 'blocked'})
+            continue
+        def seeded_fetch(url, allowed, deadline, *, max_bytes):
+            return receipt if url == root['url'] else boundary(url, allowed, deadline, max_bytes=max_bytes)
+        notice = {'url': root['url'], 'sha256': receipt['sha256'], 'text': root['url'],
+                  'locator': {'source_kind': 'institution_directory', 'lane': root['lane'],
+                              'source_id': scope_for(policy, root['url'])['id'], **root}}
+        report, receipts = discover(notice, policy, window, fetcher=seeded_fetch, directory=True)
+        reports.append(report)
+        for acquired in receipts.values():
+            (output / 'blobs' / acquired['sha256']).write_bytes(acquired['raw'])
+        for document in report['documents']:
+            _merge_candidate(documents, document, notice)
+    status = 'bounded' if any(report['status'] == 'bounded' for report in reports) else 'incomplete'
+    (output / 'handoff.json').write_bytes(canonical({'regression_only': True, 'reports': reports,
+        'input_gaps': gaps, 'status': status, 'roots': roots, 'per_root_limits': DEFAULT_LIMITS,
+        'input_support': 'Independent scoped institution-directory fanout; no claim that the sealed notice input identifies these departments/events'}))
+    (output / 'candidates.jsonl').write_bytes(b''.join(canonical(row) + b'\n' for row in documents.values()))
+    return {'roots': len(roots), 'reports': len(reports), 'additional_candidates': len(documents), 'status': status}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--policy', type=Path, required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--replay-capture', type=Path)
+    parser.add_argument('--transport', choices=('python', 'system-curl'), default='python')
+    parser.add_argument('--start', required=True)
+    parser.add_argument('--end', required=True)
+    args = parser.parse_args()
+    configuration = json.loads(args.policy.read_bytes())
+    boundary = retained_fetcher(args.replay_capture) if args.replay_capture else None
+    if args.transport == 'system-curl' and args.replay_capture is None:
+        from rebuild.blind.handoff_curl import curl_hop
+        boundary = scoped_fetcher(configuration['policy'], hop_fetcher=curl_hop)
+    print(json.dumps(run_directories(configuration, args.output,
+                                    (args.start, args.end), fetcher=boundary)))
+
+
+if __name__ == '__main__':
+    main()

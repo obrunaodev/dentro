@@ -1,0 +1,2 @@
+# HTTP evidence is hashed before storage; do not normalize publisher bytes.
+[0-9a-f]* binary
