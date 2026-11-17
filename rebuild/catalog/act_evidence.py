@@ -1,6 +1,6 @@
 """Read current official native evidence without granting reviewed act membership."""
 import argparse
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 import json
 
 from rebuild.evidence.source import _resolve_metadata_locked, _verify_first_origin
@@ -13,6 +13,16 @@ from .act_assembly import MAX_PAGES, MAX_TEXT_BYTES, MAX_WORDS, NativeSource
 
 
 _MAX_NATIVE_JSON = 2 * 1024 * 1024
+
+
+@dataclass(frozen=True)
+class _NativeWindow:
+    context: dict
+    source: NativeSource
+    provenance: dict
+    pages: range
+    checkpoints: dict
+    reasons: dict
 
 
 def _current_version(connection, context):
@@ -110,7 +120,8 @@ def _project_pages(pages, checkpoints, reasons, payloads, context):
                 reason = 'native_checkpoint_mismatch'
             else:
                 result.append({'page': page, 'state': 'native_evidence', 'candidate_id': candidate_id,
-                               'decision_id': row[2], 'width': payload['width'], 'height': payload['height'],
+                               'decision_id': row[2], 'decision_digest': digest(canonical(decision)),
+                               'width': payload['width'], 'height': payload['height'],
                                'units': 'pt', 'reading_order': 'tool_order_only', 'words': payload['words']})
         if reason is not None:
             result.append({'page': page, 'state': 'pending', 'reason': reason})
@@ -120,32 +131,39 @@ def _project_pages(pages, checkpoints, reasons, payloads, context):
     return result
 
 
-def read_native_window(connection, run_id, origin_id, *, first_page=1, limit=MAX_PAGES):
-    """Read a bounded snapshot of accepted words and their current official receipt, with act membership pending."""
-    boundary(connection)
+def _native_window_locked(connection, run_id, origin_id, first_page, limit):
     _identity(run_id)
     _identity(origin_id)
     if type(first_page) is not int or not 1 <= first_page <= 2000 or type(limit) is not int or not 1 <= limit <= MAX_PAGES:
         raise ValueError('A bounded first PDF page and window size are required')
+    context = _context(connection, run_id)
+    version = _current_version(connection, context)
+    receipt, provenance = _origin(connection, version, origin_id, context['content_digest'])
+    if first_page > context['page_count']:
+        raise ValueError('First page lies outside the original PDF')
+    last = min(first_page + limit - 1, context['page_count'])
+    pages = range(first_page, last + 1)
+    checkpoints = _checkpoint_rows(connection, run_id, first_page, last)
+    reasons = {page: _checkpoint_reason(checkpoints.get(page), context) for page in pages}
+    source = NativeSource(version.source, origin_id, receipt, context['content_digest'], run_id)
+    return _NativeWindow(context, source, provenance, pages, checkpoints, reasons)
+
+
+def read_native_window(connection, run_id, origin_id, *, first_page=1, limit=MAX_PAGES):
+    """Read a bounded snapshot of accepted words and their current official receipt, with act membership pending."""
+    boundary(connection)
     with connection.transaction():
         # A reader that waits for a policy writer must see the newly committed revision.
         connection.execute('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')
-        context = _context(connection, run_id)
-        version = _current_version(connection, context)
-        receipt, provenance = _origin(connection, version, origin_id, context['content_digest'])
-        if first_page > context['page_count']:
-            raise ValueError('First page lies outside the original PDF')
-        last = min(first_page + limit - 1, context['page_count'])
-        pages = range(first_page, last + 1)
-        checkpoints = _checkpoint_rows(connection, run_id, first_page, last)
-        reasons = {page: _checkpoint_reason(checkpoints.get(page), context) for page in pages}
-        payloads = _bounded_payloads(connection, [checkpoints[page] for page in pages if reasons[page] is None])
+        window = _native_window_locked(connection, run_id, origin_id, first_page, limit)
+        payloads = _bounded_payloads(connection, [window.checkpoints[page] for page in window.pages
+                                                  if window.reasons[page] is None])
     # Hash and validate the bounded immutable snapshot after releasing authority locks.
-    result = _project_pages(pages, checkpoints, reasons, payloads, context)
-    source = NativeSource(version.source, origin_id, receipt, context['content_digest'], run_id)
-    return {'source': asdict(source), 'provenance': provenance, 'native_policy_revision': context['policy_revision'],
-            'page_count': context['page_count'], 'pages': result,
-            'next_page': last + 1 if last < context['page_count'] else None,
+    result = _project_pages(window.pages, window.checkpoints, window.reasons, payloads, window.context)
+    return {'source': asdict(window.source), 'provenance': window.provenance,
+            'native_policy_revision': window.context['policy_revision'],
+            'page_count': window.context['page_count'], 'pages': result,
+            'next_page': window.pages.stop if window.pages.stop <= window.context['page_count'] else None,
             'act_membership': 'pending_review', 'read_time_evidence': True, 'fact_approval': False}
 
 

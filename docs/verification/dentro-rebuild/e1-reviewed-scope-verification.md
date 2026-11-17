@@ -1,0 +1,9 @@
+# E1 reviewed act scope · 2026-11-17
+
+The retained Diário PDF interleaves consecutive acts in Poppler's tool order. A contiguous range from word 358 through 1408 for Portaria 5.505 includes the separate Portaria 5.514 at word 1294. The original assertion failed on that specific foreign text. The new review stores ordered, disjoint word ranges from accepted native checkpoints, including separate annex parts. Review coordinates and the intake/listing wrapper for the dense fixture were prepared for testing; its PDF body is the preserved official file. A separate TRF4 fixture verifies the live-shaped acquisition and origin requirements.
+
+The PostgreSQL store keeps a logical scope ID and a proof ID per current official origin. Scope registration and use check current source authority, native policy, exact accepted checkpoint and contention. Overlapping proof registration is serialized by document. Scope verification grants no fact or publication permission.
+
+Independent QA ran 30 tests in 28.520 seconds, plus simultaneous overlap and withdrawal checks. It reproduced an avoidable hold when 33 aliases of one disjoint scope consumed the conflict budget. The corrected query screens coordinates and counts distinct logical scopes before checking a bounded set of aliases. One surviving overlapping alias still makes both reviews contested. The final integrated run reported `Ran 33 tests in 100.856s` and `OK`. A separate final PostgreSQL regression put 32 stale aliases ahead of a live overlapping proof and reported `Ran 1 test in 5.354s` and `OK`. Exhausting the alias budget now preserves the hold until the remaining evidence can be checked.
+
+Migration 0070 remained at SHA-256 `d19c6af9fbdd1074b23d6ae2edc824affb59367742f17b8cecf709d2b9830378`. The review is an operator CLI/backend capability on isolated PostgreSQL. Stable act and contest IDs, fact decisions and normal catalog delivery still have separate acceptance gates.
