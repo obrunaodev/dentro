@@ -48,6 +48,18 @@ kept unchanged; C already owns later observations. Future D2 claims/results must
 carry the newly resolved `Version.scan_id` and `Version.generation`, never treat
 the first origin's generation as current authorization.
 
+`resolve_metadata()` provides the same current observation, receipt and route
+identity without selecting document bytes. Its immutable `VersionMetadata`
+includes a binding digest and small attachment proofs, never `raw`. It shares
+the canonical selector and receipt checks with `load_version()`. Frequent
+authority fences can use this metadata path; it cannot establish byte integrity.
+D1 promotion still loads and hashes the original bytes, and `read_body()` still
+hashes the actual S3 response before extraction. Four PostgreSQL regressions
+verify replacement, revocation, foreign receipts and the absence of raw-body
+queries; the parent reran them with the 15 D1 tests (`Ran 19 tests in 4.610s`,
+`OK`). Deliberately corrupting a test C body leaves its metadata identity intact
+while full byte verification correctly rejects it.
+
 ## Local candidate commands
 
 Use an explicitly provisioned isolated iaia PG16 and public S3 profile. The runner
