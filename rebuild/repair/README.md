@@ -356,3 +356,80 @@ current evidence without removing immutable history.
 The strongest alternative was automatically joining unlike labels because two
 neighboring columns match. It was rejected because a changed header can occupy
 the same physical slot. Unsupported groups remain pending.
+
+## D3.4 bounded mixed-page recovery
+
+`mixed.recover_region()` processes one explicit unresolved PDF-point crop from
+a current accepted-native or empty-native checkpoint. Accepted native words are
+preserved; the old scan command's `native_bypass` does not mean that all page
+content is complete. Nonempty unresolved native checkpoints remain held.
+Image requests cite an actual placement and must pass the frozen image planner's
+source, clipping, geometry and native-disjoint checks. Unrequested images,
+including decorative logos, do not trigger OCR automatically. Explicit uncovered
+requests use the frozen CPU producer's inward native masks, keeping original and
+derived render hashes, exact native references and per-mask overlap uncertainty.
+Native boxes never prove exclusive ownership of the pixels below them.
+
+One immutable requested intent is stored **before** heavy planning/claim. The
+same small ledger retains physical-claim keys/counters and each held, failed or
+completed outcome; it contains no PDF, copied native words or OCR payload.
+After a killed worker, bounded `pending` discovery and `resume` use that stored
+request without requiring the caller to reconstruct its crop. Source/native
+policy and runtime drift withhold stale requests. This is a decision ledger and
+explicit worker command, not a second queue or automatic background scheduler.
+
+The worker reuses the existing global execution leases, OCR content-addressed
+payloads, request aliases and observation decisions. Ordinary image OCR shares
+the exact scan physical key, crop normalization and full-page alias, so entering
+through scan and image recovery invokes the same physical work once. The image
+plan remains separately source-fenced authority. Masked work additionally binds
+the exact native candidate, mask recipe and token policy 2. Request metadata is
+separate from payload identity; identical runtime/output bodies are reused.
+Provisional isolated image-key rows are retained without a history backfill.
+
+Candidate, alias, pending observation and region outcome publish atomically after
+the current source/native and exact unexpired token checks. Ordinary failures
+retain reasons and finite global counters; a third failure or expired third
+claim is nonrunnable. Pending discovery excludes it, and resume checks the current
+lease before expensive planning. A later trusted reset is honored; no mixed
+operator reset API is implemented. An image planning I/O failure is a durable
+hold for that method/request, with no re-planning reset API. The same crop remains
+eligible for an explicit uncovered-method request; no whole page is rejected.
+
+Every recovered OCR observation starts pending independent literal support.
+Oversized tokens retain their full UTF-8 length/hash, confidence and geometry as
+held descriptors; neighboring usable words retain original TSV-order mappings.
+The independent verifier splits at those source gaps and never receives native
+overlap words. An exact current `--region` decision is required for mixed
+verification work/retry/read; cached payload alone grants no authority. Provider
+input is always original source pixels, not the masked OCR image or hypothesis.
+The current bounded proof union also withholds overlap references. Native-copy
+counterpart qualification remains scan-only in this slice. No recovered word
+approves a page, table, hierarchy, salary fact or catalog entry.
+
+Migrations 0062–0064 add the bounded region ledger, allow pending observation
+rule 2, and permit the pre-work requested intent without rewriting applied SQL.
+Bounded readers paginate words and held-token descriptors separately. This is
+backend/CLI functionality with no browser interface. Using the existing D2 CPU
+runner/network options:
+
+```sh
+-m rebuild.repair.mixed_cli work --run RUN_ID --page 1 --kind image --placement 0 --crop X0 Y0 X1 Y1
+-m rebuild.repair.mixed_cli work --run RUN_ID --page 1 --kind uncovered --crop X0 Y0 X1 Y1
+-m rebuild.repair.mixed_cli pending --run RUN_ID --limit 20
+-m rebuild.repair.mixed_cli resume --region INTENT_ID
+-m rebuild.repair.mixed_cli read --run RUN_ID --page 1 --region REGION_ID --limit 200
+-m rebuild.repair.mixed_cli read --run RUN_ID --page 1 --region REGION_ID --held-tokens
+-m rebuild.repair.verification_cli work --run RUN_ID --page 1 --ocr OCR_ID --region REGION_ID --provider-config PRIVATE_CONFIG
+-m unittest rebuild.repair.test_verification_policy rebuild.repair.test_mixed_runtime -v
+```
+
+Tests use actual isolated PostgreSQL/S3 and CPU Poppler/Tesseract with clearly
+synthetic mixed/vector/bitmap PDFs, TSV failures and verifier I/O. They cover
+partial progress, real subprocess death after claim, fresh-worker discovery,
+canonical scan/image reuse, concurrent mirrors, stale source/policy/lease and
+SQL rollback. Synthetic independent support does not qualify Qwen or verify real
+recovered literals. Production semantic interpretation and any remaining
+independent corroboration stay separate gates. The strongest alternative was
+treating native extraction as page completeness; it was rejected because usable
+native headers can coexist with uncovered vector/image text.

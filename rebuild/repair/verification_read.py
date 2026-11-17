@@ -6,18 +6,18 @@ from .verification_policy import RULE_VERSION
 from .verification_union import combine,MAX_PROOFS
 
 
-def _current(connection,run_id,page,ocr_id):
+def _current(connection,run_id,page,ocr_id,region_decision_id=None):
     _identity(run_id)
     _identity(ocr_id)
     if type(page) is not int or not 1<=page<=2000:
         raise ValueError('Bounded page required')
-    selected = _selection(connection,run_id,page,ocr_id)
-    if selected['mode']!='scan_eligible':
+    selected = _selection(connection,run_id,page,ocr_id,region_decision_id)
+    if selected['mode'] not in ('scan_eligible','mixed_eligible'):
         raise ValueError('Current unresolved scan context required')
     return selected
 
 
-def decisions(connection,run_id,page,ocr_candidate_id,*,after=None,limit=16):
+def decisions(connection,run_id,page,ocr_candidate_id,*,after=None,limit=16,region_decision_id=None):
     """List bounded audit summaries with a composite cursor; alignment alone is never current approval."""
     boundary(connection)
     if type(limit) is not int or not 1<=limit<=64:
@@ -29,7 +29,7 @@ def decisions(connection,run_id,page,ocr_candidate_id,*,after=None,limit=16):
         _identity(after[2])
     cursor = (-1,-1,'0'*64) if after is None else after
     with connection.transaction():
-        current = _current(connection,run_id,page,ocr_candidate_id)
+        current = _current(connection,run_id,page,ocr_candidate_id,region_decision_id)
         current['run_id']=run_id
         rows = connection.execute('''SELECT decision_id,verification_candidate_id,start_word,end_word,
             decision->>'state' AS alignment_state,'pixels' AS proof_kind,NULL::char(64) AS qualification_id
@@ -111,12 +111,12 @@ def _native_evidence(connection,current,decision_id):
     return row[0],literal,None,row[2],row[3]
 
 
-def evidence(connection,run_id,page,ocr_candidate_id,decision_id):
+def evidence(connection,run_id,page,ocr_candidate_id,decision_id,*,region_decision_id=None):
     """Read one receipt plus the bounded union of all current overlapping proof ranges."""
     boundary(connection)
     _identity(decision_id)
     with connection.transaction():
-        current = _current(connection,run_id,page,ocr_candidate_id)
+        current = _current(connection,run_id,page,ocr_candidate_id,region_decision_id)
         current['run_id']=run_id
         row = connection.execute('''SELECT d.decision,c.candidate,c.profile,d.start_word,d.end_word
             FROM public.dentro_iaia_pixel_span_decision d JOIN public.dentro_iaia_pixel_verification_candidate c
@@ -131,7 +131,7 @@ def evidence(connection,run_id,page,ocr_candidate_id,decision_id):
         words,proofs,exhausted = _scope(connection,current,ocr_candidate_id,row[3],row[4])
         # The bounded range union shares the writer's existing policy lock, so
         # an opposed proof cannot commit between this snapshot and its union.
-        selected = combine(words,proofs,exhausted=exhausted)
+        selected = combine(words,proofs,exhausted=exhausted,excluded_word_orders=current.get('excluded_word_orders',[]))
     return {'decision_id':decision_id,'candidate_alignment':row[0],'current':selected,'candidate':row[1],
             'profile':row[2],'ocr_words':words,'start_word':row[3],'end_word':row[4],
             'native_policy_revision':current['context']['policy_revision'],'verification_policy_revision':current['policy'],

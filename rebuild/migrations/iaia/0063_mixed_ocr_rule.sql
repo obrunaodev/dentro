@@ -1,0 +1,3 @@
+ALTER TABLE public.dentro_iaia_ocr_observation_decision
+ DROP CONSTRAINT dentro_iaia_ocr_observation_decision_rule_version_check,
+ ADD CONSTRAINT dentro_iaia_ocr_observation_decision_rule_version_check CHECK (rule_version IN (1,2))

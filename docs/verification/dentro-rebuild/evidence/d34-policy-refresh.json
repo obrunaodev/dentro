@@ -1,0 +1,95 @@
+{
+  "recorded_at": "2026-11-17T17:40:50.241624+00:00",
+  "environment": "local autonomous20261117 isolated candidate; not production",
+  "source": {
+    "source": "d32c-reviewed-dou-20260601-162",
+    "listing": "exact-page",
+    "transport": "retained_actual_PublicHTTPS_receipt",
+    "live_retrieved_at": "2026-11-17T15:12:59.212751+00:00",
+    "retained_reads": 0,
+    "publication": "864427fe6ebd47ec900aa7d48641e0a0b5fcf094436361eae5847f7551d39d28",
+    "material": "1667d35eacc51cd2506b645077f816e8f1cd217b4aa655f6d939fe0685f59db8",
+    "first": {
+      "scan_id": "edb541ffc477dace1288f28a8fb939c10daa06a863a3dc2f8ef5124108d14f0b",
+      "next_page": 1,
+      "terminal": true,
+      "pages": []
+    },
+    "promoted": {
+      "publication_id": "864427fe6ebd47ec900aa7d48641e0a0b5fcf094436361eae5847f7551d39d28",
+      "item_digest": "1667d35eacc51cd2506b645077f816e8f1cd217b4aa655f6d939fe0685f59db8",
+      "attachments": 1,
+      "new_bodies": 0,
+      "new_origins": 0,
+      "source": "d32c-reviewed-dou-20260601-162",
+      "listing": "exact-page",
+      "route_generation": 1
+    },
+    "enrolled": {
+      "run_id": "3770ebf532dc059ec9e7b2c5d4502662acc6251a03d66bf93632c5563e941048",
+      "page_count": 1,
+      "new_jobs": 1,
+      "policy_revision": 24
+    },
+    "checkpoint": {
+      "status": "checkpointed",
+      "cache_hit": true,
+      "page": 1,
+      "state": "native_evidence",
+      "candidate_id": "f59e112b4b3b69757b1ca3c8387891852bc0c316caefdddced49cfb15cc781dd",
+      "new_candidate": 0,
+      "new_decision": 1,
+      "policy_revision": 24
+    },
+    "repeat": {
+      "scan_id": "edb541ffc477dace1288f28a8fb939c10daa06a863a3dc2f8ef5124108d14f0b",
+      "next_page": 1,
+      "terminal": true,
+      "pages": []
+    },
+    "repeat_enrolled": {
+      "run_id": "3770ebf532dc059ec9e7b2c5d4502662acc6251a03d66bf93632c5563e941048",
+      "page_count": 1,
+      "new_jobs": 0,
+      "policy_revision": 24
+    },
+    "repeat_checkpoint": {
+      "status": "idle"
+    }
+  },
+  "pair": {
+    "scan_transport": "explicit_retained_fixture",
+    "scan_source": "d32-fixture-b731e62794ef4284b3025d1ef6a654d9",
+    "scan_run": "bea5e9469b0cc14e07d56c49d0781b466963a88cec8bb37eaa98f9927a793133",
+    "scan_sha256": "05a7558ef246bf8058a9c098f7e188f53e325d0ecec2dffd41b3645fbd6a9001",
+    "ocr_candidate_id": "d43a29fef5b6488dcf0342b4132c6e282bea4d0bb832b69620a3f94cd8205db7",
+    "copy_run": "3770ebf532dc059ec9e7b2c5d4502662acc6251a03d66bf93632c5563e941048",
+    "copy_sha256": "70df66c86f9e6172f0472c5f09e40a318f06d26e26d548e1d688b9c0f56efb2e",
+    "qualification": {
+      "qualification_id": "3b7c22e423251ba78ff7f9046a90ffe12a3c4da1852bbd58670bb948e8e9fa92",
+      "new_qualification": 1,
+      "automatic_act_association": false,
+      "mapped_words": 184,
+      "preferred_native_words": 190
+    },
+    "preferred_native_words": 190,
+    "regions": 23,
+    "new_decisions": 23,
+    "current_region_states": {
+      "supported": 18,
+      "disputed": 5
+    },
+    "replay_new_decisions": 0,
+    "automatic_act_association": false,
+    "model_inference": false,
+    "native_policy": 24,
+    "verifier_policy": 20
+  },
+  "complete_private_receipt_sha256": "8b36365739540f4d0936eade1fac8e953451cf1b1f4031244fe07d7d0cf77f10",
+  "preservation": {
+    "unchanged_drafts": 18,
+    "changed_drafts": [],
+    "unchanged_services": 80,
+    "changed_services": []
+  }
+}

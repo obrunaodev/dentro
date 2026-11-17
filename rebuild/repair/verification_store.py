@@ -36,8 +36,14 @@ def advance_policy(connection,expected,reason):
     return expected+1
 
 
-def _selection(connection,run_id,page,ocr_id):
+def _selection(connection,run_id,page,ocr_id,region_decision_id=None):
     context,native_id,mode,dimensions = _page(connection,run_id,page)
+    if region_decision_id is not None:
+        from .mixed import selection
+        selected=selection(connection,run_id,page,region_decision_id,ocr_id)
+        return {'context':context,'native_id':native_id,'mode':'mixed_eligible','dimensions':dimensions,
+                'policy':_policy(connection),'ocr_id':ocr_id,'mixed_region_id':region_decision_id,
+                'excluded_word_orders':selected['excluded_word_orders']}
     if mode!='scan_eligible':
         return {'context':context,'native_id':native_id,'mode':mode,'dimensions':dimensions}
     policy = _policy(connection)
@@ -128,7 +134,7 @@ def _finish(connection,key,token,state):
 
 def _commit(connection,run_id,page,expected,region,key,worker_profile,artifact,identity,encoded,prepared,token):
     with connection.transaction():
-        if _selection(connection,run_id,page,expected['ocr_id'])!=expected:
+        if _selection(connection,run_id,page,expected['ocr_id'],expected.get('mixed_region_id'))!=expected:
             raise StaleWork('Source/native/verification policy changed during pixel verification')
         existing = connection.execute('SELECT candidate_id FROM public.dentro_iaia_pixel_verification_alias WHERE cache_key=%s',(key,)).fetchone()
         if existing is not None and existing!=(identity,):
@@ -148,7 +154,7 @@ def _commit(connection,run_id,page,expected,region,key,worker_profile,artifact,i
 
 def _claim(connection,run_id,page,selection,key,token):
     with connection.transaction():
-        if _selection(connection,run_id,page,selection['ocr_id'])!=selection:
+        if _selection(connection,run_id,page,selection['ocr_id'],selection.get('mixed_region_id'))!=selection:
             raise StaleWork('Source/native/verification policy changed before pixel claim')
         if connection.execute('SELECT 1 FROM public.dentro_iaia_pixel_verification_alias WHERE cache_key=%s',(key,)).fetchone():
             return 'cached'
@@ -157,6 +163,8 @@ def _claim(connection,run_id,page,selection,key,token):
 
 
 def _verify_region(connection,storage,provider,run_id,page,selection,observations,region,worker_profile):
+    if any(region['start_word']<=word<region['end_word'] for word in selection.get('excluded_word_orders',[])):
+        raise ValueError('Native-overlap observations cannot enter independent support work')
     key = digest(canonical([selection['context']['content_digest'],page,region['target'],region['context'],worker_profile['profile_digest']]))
     token = uuid4()
     state = _claim(connection,run_id,page,selection,key,token)
@@ -188,7 +196,7 @@ def _verify_region(connection,storage,provider,run_id,page,selection,observation
         prepared = _prepared_decision(selection,region,identity,decision)
         result = _commit(connection,run_id,page,selection,region,key,worker_profile,artifact,identity,encoded,prepared,token)
         from .verification_read import evidence
-        current = evidence(connection,run_id,page,selection['ocr_id'],result['decision_id'])['current']
+        current = evidence(connection,run_id,page,selection['ocr_id'],result['decision_id'],region_decision_id=selection.get('mixed_region_id'))['current']
         result.update(status=current['state'],current=current,read_time_evidence=True,write_capability=False)
         return result
     except (OSError,ValueError,StorageError) as error:
@@ -197,7 +205,7 @@ def _verify_region(connection,storage,provider,run_id,page,selection,observation
         raise
 
 
-def verify_page(connection,storage,run_id,page,ocr_candidate_id,*,provider,after_word=0,max_regions=4):
+def verify_page(connection,storage,run_id,page,ocr_candidate_id,*,provider,after_word=0,max_regions=4,region_decision_id=None):
     """Automatically verify a finite OCR region window through a configured trusted pixel worker."""
     boundary(connection)
     _identity(run_id)
@@ -206,11 +214,13 @@ def verify_page(connection,storage,run_id,page,ocr_candidate_id,*,provider,after
             or not callable(getattr(provider,'transcribe',None))):
         raise ValueError('Bounded page and trusted configured pixel provider required')
     with connection.transaction():
-        selection = _selection(connection,run_id,page,ocr_candidate_id)
-    if selection['mode']!='scan_eligible':
+        selection = _selection(connection,run_id,page,ocr_candidate_id,region_decision_id)
+    if selection['mode'] not in ('scan_eligible','mixed_eligible'):
         return {'status':selection['mode'],'regions':[],'page_approval':False,'fact_approval':False}
     with connection.transaction():
         observations = _observations(connection,ocr_candidate_id)
+    if selection['mode']=='mixed_eligible':
+        observations={**observations,'excluded_word_orders':selection['excluded_word_orders']}
     plan = regions(observations,after_word=after_word,limit=max_regions)
     worker_profile = profile(provider.profile())
     results = []
@@ -225,7 +235,7 @@ def verify_page(connection,storage,run_id,page,ocr_candidate_id,*,provider,after
             'page_approval':False,'fact_approval':False}
 
 
-def retry_region(connection,run_id,page,ocr_candidate_id,*,provider,after_word,expected_lifetime,reason):
+def retry_region(connection,run_id,page,ocr_candidate_id,*,provider,after_word,expected_lifetime,reason,region_decision_id=None):
     """Grant one explicit finite retry budget for the derived current region using a lifetime CAS."""
     boundary(connection)
     _identity(run_id)
@@ -234,18 +244,20 @@ def retry_region(connection,run_id,page,ocr_candidate_id,*,provider,after_word,e
             or not isinstance(reason,str) or not 1<=len(reason)<=500 or not callable(getattr(provider,'profile',None))):
         raise ValueError('Current region, expected lifetime and explicit operator retry reason required')
     with connection.transaction():
-        selected = _selection(connection,run_id,page,ocr_candidate_id)
-        if selected['mode']!='scan_eligible':
+        selected = _selection(connection,run_id,page,ocr_candidate_id,region_decision_id)
+        if selected['mode'] not in ('scan_eligible','mixed_eligible'):
             raise ValueError('Current unresolved scan context required')
     with connection.transaction():
         observations = _observations(connection,ocr_candidate_id)
+    if selected['mode']=='mixed_eligible':
+        observations={**observations,'excluded_word_orders':selected['excluded_word_orders']}
     plan = regions(observations,after_word=after_word,limit=1)
     if not plan['regions'] or plan['regions'][0]['state']!='planned':
         raise ValueError('Retry requires a bounded planned region')
     region,identity = plan['regions'][0],profile(provider.profile())
     key = digest(canonical([selected['context']['content_digest'],page,region['target'],region['context'],identity['profile_digest']]))
     with connection.transaction():
-        if _selection(connection,run_id,page,ocr_candidate_id)!=selected:
+        if _selection(connection,run_id,page,ocr_candidate_id,region_decision_id)!=selected:
             raise StaleWork('Source/native/verification policy changed during retry grant')
         granted = connection.execute('''UPDATE public.dentro_iaia_native_execution_lease SET state='available',attempts=0,
             operator_retries=operator_retries+1,last_retry_reason=%s
