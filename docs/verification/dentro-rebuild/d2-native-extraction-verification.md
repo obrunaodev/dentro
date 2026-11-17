@@ -64,3 +64,12 @@ domain facts, catalog publication, private data, production load/fairness and
 retention/deletion are not established by this gate. `git diff --check` returned
 no errors. The strongest alternative—source-bound execution alone—was rejected
 after the concrete alias duplication counterexample.
+
+The parent also ran the actual native adapter on all pages of five retained
+collector fixtures, [88 pages in total](evidence/d2-native-corpus-20261117.json).
+Eighty-seven yielded native candidates; the single image-only page yielded
+`native_text_empty` and remained unresolved. No document inspection or page
+extraction error was observed. This is a bounded fixture check, including old
+historical test material and a synthetic two-page PDF. It does not establish
+current-concurso coverage, correct reading order, complete table recovery or
+semantic accuracy. No fixture answer was added to runtime discovery inputs.

@@ -1,0 +1,578 @@
+{
+  "mode": "retained fixture CPU qualification only; no discovery score or fact approval",
+  "documents": [
+    {
+      "file": "emater_2015_reopened_2018.pdf",
+      "sha256": "d464ae9b40ce3ae7d00e1536201567105c530e6be14f1ae1d3aa59ed6f0de940",
+      "bytes": 1005431,
+      "pages": [
+        {
+          "page": 1,
+          "words": 866,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 2,
+          "words": 932,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 3,
+          "words": 1008,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 4,
+          "words": 982,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 5,
+          "words": 988,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 6,
+          "words": 865,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 7,
+          "words": 971,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 8,
+          "words": 831,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 9,
+          "words": 1004,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 10,
+          "words": 1002,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 11,
+          "words": 908,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 12,
+          "words": 644,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 13,
+          "words": 804,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 14,
+          "words": 964,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 15,
+          "words": 797,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 16,
+          "words": 590,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 17,
+          "words": 428,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 18,
+          "words": 116,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 19,
+          "words": 392,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 20,
+          "words": 253,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 21,
+          "words": 559,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 22,
+          "words": 627,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 23,
+          "words": 531,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 24,
+          "words": 191,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 25,
+          "words": 161,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 26,
+          "words": 148,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 27,
+          "words": 654,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 28,
+          "words": 1004,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 29,
+          "words": 950,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 30,
+          "words": 710,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 31,
+          "words": 715,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 32,
+          "words": 1120,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 33,
+          "words": 845,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 34,
+          "words": 983,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 35,
+          "words": 1003,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 36,
+          "words": 634,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 37,
+          "words": 649,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 38,
+          "words": 419,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 39,
+          "words": 904,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 40,
+          "words": 696,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 41,
+          "words": 802,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 42,
+          "words": 853,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 43,
+          "words": 886,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 44,
+          "words": 1086,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 45,
+          "words": 960,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 46,
+          "words": 785,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 47,
+          "words": 656,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 48,
+          "words": 996,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 49,
+          "words": 1173,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 50,
+          "words": 752,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 51,
+          "words": 742,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 52,
+          "words": 898,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 53,
+          "words": 746,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 54,
+          "words": 856,
+          "state": "native_candidate",
+          "issues": []
+        }
+      ],
+      "page_count": 54
+    },
+    {
+      "file": "emater_2026_base.pdf",
+      "sha256": "c9780f72c31b4ee1d4cd2ecfca65fb0bc24326eacdd3801b69946cb5d70ae193",
+      "bytes": 992772,
+      "pages": [
+        {
+          "page": 1,
+          "words": 587,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 2,
+          "words": 457,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 3,
+          "words": 395,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 4,
+          "words": 603,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 5,
+          "words": 633,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 6,
+          "words": 790,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 7,
+          "words": 635,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 8,
+          "words": 745,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 9,
+          "words": 693,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 10,
+          "words": 720,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 11,
+          "words": 682,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 12,
+          "words": 756,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 13,
+          "words": 616,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 14,
+          "words": 712,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 15,
+          "words": 693,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 16,
+          "words": 736,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 17,
+          "words": 628,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 18,
+          "words": 636,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 19,
+          "words": 726,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 20,
+          "words": 697,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 21,
+          "words": 611,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 22,
+          "words": 656,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 23,
+          "words": 625,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 24,
+          "words": 577,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 25,
+          "words": 671,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 26,
+          "words": 650,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 27,
+          "words": 699,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 28,
+          "words": 706,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 29,
+          "words": 139,
+          "state": "native_candidate",
+          "issues": []
+        }
+      ],
+      "page_count": 29
+    },
+    {
+      "file": "emater_2026_schedule.pdf",
+      "sha256": "d11fa016ac31965f42b8cbc5d78e7fee9f7367724107750dd9281b3e51599ce5",
+      "bytes": 439977,
+      "pages": [
+        {
+          "page": 1,
+          "words": 377,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 2,
+          "words": 92,
+          "state": "native_candidate",
+          "issues": []
+        }
+      ],
+      "page_count": 2
+    },
+    {
+      "file": "mg_two_pages.pdf",
+      "sha256": "7574961f53843c7927968a4498c3e9c981dd2a7686f4340013ca55d751ffdd3f",
+      "bytes": 1880,
+      "pages": [
+        {
+          "page": 1,
+          "words": 6,
+          "state": "native_candidate",
+          "issues": []
+        },
+        {
+          "page": 2,
+          "words": 6,
+          "state": "native_candidate",
+          "issues": []
+        }
+      ],
+      "page_count": 2
+    },
+    {
+      "file": "scanned_official_act.pdf",
+      "sha256": "05a7558ef246bf8058a9c098f7e188f53e325d0ecec2dffd41b3645fbd6a9001",
+      "bytes": 206549,
+      "pages": [
+        {
+          "page": 1,
+          "words": 0,
+          "state": "unresolved",
+          "issues": [
+            {
+              "code": "native_text_empty"
+            }
+          ]
+        }
+      ],
+      "page_count": 1
+    }
+  ],
+  "interpretation": "Native availability/geometry only; no reading-order, table, fact, career, workplace or catalog approval."
+}
