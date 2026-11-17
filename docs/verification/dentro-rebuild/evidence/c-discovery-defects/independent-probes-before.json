@@ -1,0 +1,24 @@
+{
+  "baseline_commit": "3610472",
+  "results": {
+    "competing_event": {
+      "foreign_requested": true,
+      "acquired": 1,
+      "gaps": []
+    },
+    "undated": {
+      "status": "complete_supported_graph",
+      "acquired": 1,
+      "retained": false,
+      "requested": false,
+      "gaps": []
+    },
+    "cms": {
+      "status": "complete_supported_graph",
+      "documents": 1,
+      "acquired": 1,
+      "second_requested": false,
+      "gaps": []
+    }
+  }
+}

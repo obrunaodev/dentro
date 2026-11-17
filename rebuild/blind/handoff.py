@@ -6,6 +6,7 @@ import re
 import time
 from urllib.parse import urlsplit
 from rebuild.blind.handoff_html import ListingHTML, normalized
+from rebuild.blind.handoff_identity import _document_evidence, _event_authority, _redirect_event_urls
 from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for, validate_policy
 from rebuild.events.transport import fetch
 from rebuild.institutions.source import digest
@@ -103,7 +104,7 @@ def _accepted_receipt(receipt, url, allowance, policy=None):
     return raw
 
 
-def _classify_link(row, task, terms, target, window):
+def _classify_link(row, task, terms, target, window, url):
     # Date inheritance is confined to a dated document's intermediary chain.
     # An event page's header/publication date must never date all its children.
     stamp = row['date'] or task['date']
@@ -117,14 +118,17 @@ def _classify_link(row, task, terms, target, window):
     if terms['editions'] and identities and not identities <= terms['editions']:
         return None
     matched = _matches_event(context, terms) and (task['issuer_bound'] or _matches_issuer(context, terms))
-    document_link = bool(re.search(r'\.pdf(?:[?#]|$)|download|arquivo|anexo|documento|visualizar|detalhe|clique|acesse', normalized(context)))
+    document_link = _document_evidence(row, url, target)
     event = task['event'] or matched
+    _event_authority(row, task, url, target, matched)
     if row['next']:
         return {'date': None, 'event': task['event'], 'kind': 'pagination'}
     if event and stamp:
         return {'date': stamp, 'event': True, 'kind': 'document'}
-    if event and target['kind'] != 'attachment' and (matched or document_link):
+    if event and matched and not document_link:
         return {'date': None, 'event': True, 'kind': 'event'}
+    if event and document_link:
+        return {'date': None, 'event': True, 'kind': 'undated_document'}
     if (task['depth'] == 0 and target['kind'] == 'institution'
             and re.search(r'concurso(?:s)? publico|processo(?:s)? seletivo', normalized(context))):
         return {'date': None, 'event': False, 'kind': 'navigation'}
@@ -135,9 +139,10 @@ def _retain_discovery(row, task, state, receipt, url, kind):
     document_id = task.get('document_id')
     if kind['kind'] != 'document':
         return document_id
+    provider = row.get('provider_id')
+    namespace = scope_for(state['policy'], receipt['url'])['url'] if provider else None
     if document_id is None or row['date'] and row['date'] != task['date']:
-        provider = row.get('provider_id')
-        identity = (urlsplit(receipt['url']).netloc + '\n' + provider['protocol'] + '\n' + provider['id']) if provider else url
+        identity = (namespace + '\n' + provider['protocol'] + '\n' + provider['id']) if provider else url
         document_id = digest((identity + '\n' + kind['date']).encode())
     if document_id not in state['documents']:
         state['documents'][document_id] = {
@@ -145,7 +150,9 @@ def _retain_discovery(row, task, state, receipt, url, kind):
             'publication_date': kind['date'], 'date_origin': row.get('date_origin', 'row_text'), 'listing_sha256': receipt['sha256'],
             'listing_url': receipt['url'], 'listing_row': row['row'],
             'candidate_kind': 'attachment', 'admission_status': 'unlabelled',
-            'download_status': 'discovered', 'attachments': [], 'provider_id': row.get('provider_id'), 'provider_site': 'https://' + urlsplit(receipt['url']).netloc if row.get('provider_id') else None, 'listing_origins': [],
+            'download_status': 'discovered', 'attachments': [], 'provider_id': provider,
+            'provider_site': 'https://' + urlsplit(receipt['url']).netloc if provider else None,
+            'provider_namespace': namespace, 'listing_origins': [],
             'notice_sha256': state['notice']['sha256'], 'notice_locator': state['notice']['locator']}
     origin = {'official_url': url, 'listing_url': receipt['url'], 'listing_sha256': receipt['sha256'], 'listing_row': row['row']}
     if origin not in state['documents'][document_id]['listing_origins']:
@@ -163,22 +170,25 @@ def _follow_row(row, receipt, task, state):
         return False
     url = canonical_url(row['href'], task['url'])
     target = edge_allowed(state['policy'], task['url'], url)
-    kind = _classify_link(row, task, terms, target, state['window'])
+    kind = _classify_link(row, task, terms, target, state['window'], url)
     if state.get('directory') and not task['event']:
         from rebuild.blind.handoff_directory import directory_edge
         kind = directory_edge(row, task, target, state['window'])
     if kind and 'editions' in kind:
         terms = {**terms, 'editions': set(kind.pop('editions'))}
     if kind is None:
-        if target['kind'] == 'restricted' and task['event']:
-            state['gaps'].append({'url': url, 'reason': 'Restricted listing has no evidenced publication date; not requested', 'kind': 'incomplete'})
         return False
+    event_urls = task['event_urls']
+    if kind['event'] and (not task['event'] or kind['kind'] == 'event'):
+        event_urls = tuple(dict.fromkeys((*event_urls, url)))
     state['edges'].append({'parent_url': task['url'], 'parent_sha256': receipt['sha256'],
-                          'url': url, 'caption': row['caption'], 'row': row['row'], **kind})
+                          'url': url, 'caption': row['caption'], 'row': row['row'],
+                          'event_urls': list(event_urls), **kind})
     document_id = _retain_discovery(row, task, state, receipt, url, kind)
-    if task['event'] and not kind['date'] and not row['next']:
-        state['gaps'].append({'url': url, 'reason': 'Attachment/publication date unavailable in its row', 'kind': 'incomplete'})
-    if not kind['date'] and re.search(r'\.pdf(?:[?#]|$)', url, re.I):
+    if kind['kind'] == 'undated_document':
+        reason = ('Restricted listing has no evidenced publication date; not requested' if target['kind'] == 'restricted'
+                  else 'Attachment/publication date unavailable in its row; not requested')
+        state['gaps'].append({'url': url, 'reason': reason, 'kind': 'incomplete'})
         return True
     if target['kind'] == 'restricted':
         if document_id is not None:
@@ -190,7 +200,7 @@ def _follow_row(row, receipt, task, state):
         return True
     _enqueue(state, {'url': url, 'parent': task['url'], 'depth': task['depth'] + 1, 'terms': terms,
                     'issuer_bound': task['issuer_bound'] or target['kind'] == 'institution',
-                    'document_id': document_id, **kind})
+                    'event_urls': event_urls, 'document_id': document_id, **kind})
     return True
 
 
@@ -232,7 +242,7 @@ def _enqueue(state, task):
         state['gaps'].append({'url': task['url'], 'reason': 'Depth budget exhausted', 'kind': 'bounded'})
         return
     # Dates belong to an edge, so preserve separate dated origins for one URL.
-    identity = (task['url'], task['date'], task['event'], task.get('document_id'))
+    identity = (task['url'], task['date'], task['event'], task.get('document_id'), task['event_urls'])
     if identity not in state['queued']:
         state['queue'].append(task)
         state['queued'].add(identity)
@@ -275,6 +285,11 @@ def _visit(task, state):
             state['bytes'] -= allowance - receipt.get('transport_bytes', len(raw))
             state['receipts'][url] = receipt
         receipt = state['receipts'][url]
+        if task['event'] and task.get('kind') == 'document' and receipt['content_type'] == 'text/html':
+            # A dated document intermediary establishes its own resource query;
+            # its children cannot replace that identity while inheriting its date.
+            task = {**task, 'event_urls': tuple(dict.fromkeys((*task['event_urls'], url)))}
+        task = {**task, 'event_urls': _redirect_event_urls(task, receipt)}
         if receipt['content_type'] == 'application/pdf':
             _record_pdf(receipt, task, state)
         else:
@@ -304,6 +319,7 @@ def discover(notice, policy, window, *, fetcher=fetch, limits=None, directory=Fa
             state['edges'].append({'parent_url': notice['url'], 'parent_sha256': notice['sha256'], **link,
                                    'kind': 'notice', 'locator': notice['locator']})
             _enqueue(state, {'url': link['url'], 'parent': notice['url'], 'depth': 0, 'event': False, 'date': None,
+                            'event_urls': (),
                             'issuer_bound': target['kind'] == 'institution'})
         except ValueError as error:
             state['gaps'].append({**link, 'reason': str(error), 'kind': 'blocked'})

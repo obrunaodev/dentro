@@ -23,15 +23,17 @@ POLICY = {'version': 1, 'scopes': [
 WINDOW = ('2032-11-09', '2032-11-15')
 
 
-def graph_run(pages):
+def graph_run(pages, policy=POLICY):
     requested = []
     def boundary(url, allowed, deadline, *, max_bytes):
         requested.append(url)
         value = pages[url]
+        if isinstance(value, dict):
+            return value
         return receipt(url, value, 'application/pdf' if isinstance(value, bytes) else 'text/html')
     notice = {'url': ROOT, 'sha256': receipt(ROOT, pages[ROOT])['sha256'], 'text': ROOT,
               'locator': {'source_kind': 'institution_directory'}}
-    return discover(notice, POLICY, WINDOW, fetcher=boundary, directory=True)[0], requested
+    return discover(notice, policy, WINDOW, fetcher=boundary, directory=True)[0], requested
 
 
 class DirectoryTests(unittest.TestCase):
@@ -152,6 +154,100 @@ class DirectoryTests(unittest.TestCase):
         self.assertTrue({ROOT + 'alias-a', ROOT + 'alias-b'} <=
                         {origin['official_url'] for origin in alias['listing_origins']})
         self.assertEqual(requested.count(ROOT + 'a.pdf'), 1)
+
+    def test_docman_ids_are_namespaced_by_qualified_same_host_source_paths(self):
+        school_a, school_b = ROOT + 'school-a/', ROOT + 'school-b/'
+        policy = {**POLICY, 'scopes': POLICY['scopes'] + [
+            {'id': 'school-a', 'url': school_a, 'kind': 'institution'},
+            {'id': 'school-b', 'url': school_b, 'kind': 'institution'}],
+            'edges': POLICY['edges'] + [['institution', 'school-a'], ['institution', 'school-b']]}
+        def component(path):
+            return ('<div class="docman_document" itemtype="https://schema.org/CreativeWork">'
+                    f'<a href="{path}" data-id="100"><span itemprop="name">Same title</span></a>'
+                    '<time itemprop="datePublished" datetime="2032-11-10">10 Novembro 2032</time></div>')
+        pages = {ROOT: f'<a href="{school_a}">Escola A</a><a href="{school_b}">Escola B</a>',
+                 school_a: '<a href="event">Edital 7/2032</a>',
+                 school_b: '<a href="event">Edital 8/2032</a>',
+                 school_a + 'event': component('a.pdf') + '<a href="page2" rel="next">Próxima</a>',
+                 school_a + 'page2': component('alias-a.pdf'),
+                 school_b + 'event': component('b.pdf'),
+                 school_a + 'a.pdf': b'%PDF-1.4 a', school_b + 'b.pdf': b'%PDF-1.4 b'}
+        report, requested = graph_run(pages, policy)
+        self.assertEqual(report['status'], 'complete_supported_graph')
+        self.assertEqual(len(report['documents']), 2)
+        self.assertEqual(report['acquired_documents'], 2)
+        self.assertIn(school_b + 'b.pdf', requested)
+        self.assertNotIn(school_a + 'alias-a.pdf', requested)
+        self.assertEqual({doc['provider_namespace'] for doc in report['documents']}, {school_a, school_b})
+        self.assertEqual({doc['attachments'][0]['sha256'] for doc in report['documents']},
+                         {receipt(school_a + 'a.pdf', pages[school_a + 'a.pdf'])['sha256'],
+                          receipt(school_b + 'b.pdf', pages[school_b + 'b.pdf'])['sha256']})
+        self.assertEqual(sorted(len(doc['listing_origins']) for doc in report['documents']), [1, 2])
+        renamed = {**policy, 'scopes': [dict(scope, id='renamed-a') if scope['id'] == 'school-a' else scope
+                                      for scope in policy['scopes']],
+                   'edges': [[('renamed-a' if part == 'school-a' else part) for part in edge]
+                             for edge in policy['edges']]}
+        second, _ = graph_run(pages, renamed)
+        self.assertEqual([doc['publication_id'] for doc in report['documents']],
+                         [doc['publication_id'] for doc in second['documents']])
+
+    def test_equal_source_scopes_are_rejected_before_requests(self):
+        for first, second in [(ROOT, ROOT), (ROOT + 'school', ROOT + 'school/')]:
+            with self.subTest(first=first, second=second):
+                scopes = POLICY['scopes'] if first == ROOT else POLICY['scopes'] + [
+                    {'id': 'original-school', 'url': first, 'kind': 'institution'}]
+                policy = {**POLICY, 'scopes': scopes + [
+                    {'id': 'ambiguous', 'url': second, 'kind': 'institution'}]}
+                with self.assertRaisesRegex(ValueError, 'Ambiguous'):
+                    graph_run({ROOT: '<p>Institution</p>'}, policy)
+
+    def test_redirected_event_alias_keeps_query_identity_and_rejects_competing_query(self):
+        original = BANK + 'old?selection=7'
+        final = BANK + 'view?selection=7'
+        competing = BANK + 'view?selection=8'
+        redirected = receipt(final, f'<li>10/11/2032 <a href="{final}&publication=100">Resultados</a></li>'
+                                    f'<li>10/11/2032 <a href="{competing}">Resultados</a></li>')
+        redirected.update(requested_url=original, hops=[{'url': original, 'status': 301},
+                                                       {'url': final, 'status': 200}])
+        pages = {ROOT: f'<a href="{SCHOOL}">Instituto de Ciências</a>',
+                 SCHOOL: f'<a href="{original}">Edital 7/2032</a>', original: redirected,
+                 final + '&publication=100': '<a href="download?id=123">Download</a>',
+                 BANK + 'download?id=123': b'%PDF-1.4 correct'}
+        report, requested = graph_run(pages)
+        self.assertEqual(report['acquired_documents'], 1)
+        self.assertNotIn(competing, requested)
+        self.assertEqual(report['documents'][0]['listing_url'], final)
+        self.assertTrue(any(gap['url'] == competing for gap in report['gaps']))
+
+    def test_transport_approved_redirect_cannot_replace_selected_event_query(self):
+        selected = BANK + 'view?event=7'
+        other = BANK + 'view?event=8'
+        redirected = receipt(other, '<li>10/11/2032 <a href="other.pdf">Anexo</a></li>')
+        redirected.update(requested_url=selected, hops=[{'url': selected, 'status': 302},
+                                                       {'url': other, 'status': 200}])
+        pages = {ROOT: f'<a href="{SCHOOL}">Instituto de Ciências</a>',
+                 SCHOOL: f'<a href="{selected}">Edital 7/2032</a>', selected: redirected}
+        report, requested = graph_run(pages)
+        self.assertEqual(report['documents'], [])
+        self.assertNotIn(BANK + 'other.pdf', requested)
+        self.assertTrue(any('Redirect changes selected event query' in gap['reason'] for gap in report['gaps']))
+
+    def test_dated_html_intermediary_redirect_cannot_replace_its_query(self):
+        selected = BANK + 'view?internal=A'
+        other = BANK + 'view?internal=B'
+        redirected = receipt(other, '<a href="other.pdf">Download</a>')
+        redirected.update(requested_url=selected, hops=[{'url': selected, 'status': 302},
+                                                       {'url': other, 'status': 200}])
+        pages = {ROOT: f'<a href="{SCHOOL}">Instituto de Ciências</a>',
+                 SCHOOL: '<a href="event">Edital 7/2032</a>',
+                 SCHOOL + 'event': f'<li>10/11/2032 <a href="{selected}">Clique aqui</a></li>',
+                 selected: redirected}
+        report, requested = graph_run(pages)
+        self.assertEqual(report['acquired_documents'], 0)
+        self.assertEqual(len(report['documents']), 1)
+        self.assertEqual(report['documents'][0]['download_status'], 'blocked')
+        self.assertNotIn(BANK + 'other.pdf', requested)
+        self.assertTrue(any('Redirect changes selected event query' in gap['reason'] for gap in report['gaps']))
 
     def test_live_redirect_boundary_checks_before_request_and_caps_hops(self):
         class Response:

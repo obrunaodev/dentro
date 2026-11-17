@@ -27,7 +27,7 @@ def receipt(url, body, medium='text/html'):
 
 
 class HandoffTests(unittest.TestCase):
-    def run_graph(self, pages, **options):
+    def run_graph(self, pages, policy=POLICY, **options):
         self.requested = []
         def fetcher(url, allowed, deadline, *, max_bytes):
             self.requested.append(url)
@@ -37,7 +37,7 @@ class HandoffTests(unittest.TestCase):
             if isinstance(value, dict):
                 return value
             return receipt(url, value, 'application/pdf' if isinstance(value, bytes) else 'text/html')
-        return discover(NOTICE, POLICY, WINDOW, fetcher=fetcher, **options)[0]
+        return discover(NOTICE, policy, WINDOW, fetcher=fetcher, **options)[0]
 
     def graph(self, body):
         return {ROOT: '<a href="edicao">Concurso Público 007/2026</a>', EVENT: body}
@@ -192,6 +192,136 @@ class HandoffTests(unittest.TestCase):
         rows = list(ListingHTML('<div class="files-horizontal">10/11/2026 <a href="a">Abrir</a></div>'
                                 '<div class="files-horizontal">11/11/2026 <a href="b">Abrir</a></div>').rows())
         self.assertEqual([row['date'] for row in rows], ['2026-11-10', '2026-11-11'])
+
+    def test_competing_query_event_cannot_inherit_selected_event_authority(self):
+        selected = 'https://banca.org.br/events/view?event=7'
+        other = 'https://banca.org.br/events/view?event=8'
+        pages = {ROOT: f'<a href="{selected}">Concurso Público 7/2026</a>',
+                 selected: f'<li>10/11/2026 <a href="{other}">Resultados</a></li>',
+                 other: '<a href="https://files.org.br/public/other.pdf">Download</a>',
+                 'https://files.org.br/public/other.pdf': b'%PDF-1.4 other event'}
+        report = self.run_graph(pages)
+        self.assertEqual(report['documents'], [])
+        self.assertNotIn(other, self.requested)
+        self.assertTrue(any('event' in gap['reason'].lower() and gap['url'] == other
+                            for gap in report['gaps']))
+
+    def test_event_query_identity_is_not_tied_to_a_parameter_name(self):
+        for key in ['id', 'selection', 'edition-token']:
+            for query in [f'{key}=8', f'{key}=7&{key}=8', 'unrelated=7']:
+                with self.subTest(key=key, query=query):
+                    selected = f'https://banca.org.br/events/view?{key}=7'
+                    other = 'https://banca.org.br/events/view?' + query
+                    pages = {ROOT: f'<a href="{selected}">Concurso Público 7/2026</a>',
+                             selected: f'<li>10/11/2026 <a href="{other}">Clique aqui</a></li>'}
+                    report = self.run_graph(pages)
+                    self.assertEqual(report['documents'], [])
+                    self.assertNotIn(other, self.requested)
+                    self.assertTrue(any(gap['url'] == other for gap in report['gaps']))
+
+    def test_query_attachment_and_intermediary_keep_event_values_without_reusing_document_ids(self):
+        selected = 'https://banca.org.br/events/view?id=7'
+        intermediary = 'https://banca.org.br/events/view?id=7&publication=100'
+        attachment = 'https://banca.org.br/events/download?id=123'
+        pages = {ROOT: f'<a href="{selected}">Concurso Público 7/2026</a>',
+                 selected: f'<li>10/11/2026 <a href="{intermediary}">Resultados</a></li>',
+                 intermediary: f'<a href="{attachment}">Download</a>',
+                 attachment: b'%PDF-1.4 correct attachment'}
+        report = self.run_graph(pages)
+        self.assertEqual(report['status'], 'complete_supported_graph')
+        self.assertEqual(report['acquired_documents'], 1)
+        self.assertEqual(report['documents'][0]['attachments'][0]['sha256'], digest(pages[attachment]))
+        self.assertEqual(report['documents'][0]['publication_date'], '2026-11-10')
+
+    def test_pagination_preserves_event_query_but_cannot_switch_its_value(self):
+        selected = 'https://banca.org.br/events/view?choice=7'
+        following = selected + '&page=2'
+        competing = 'https://banca.org.br/events/view?choice=8&page=3'
+        pages = {ROOT: f'<a href="{selected}">Concurso Público 7/2026</a>',
+                 selected: f'<a href="{following}" rel="next">Próxima</a>',
+                 following: '<li>10/11/2026 <a href="own.pdf">Anexo</a></li>'
+                            f'<a href="{competing}" rel="next">Próxima</a>',
+                 'https://banca.org.br/events/own.pdf': b'%PDF-1.4 correct'}
+        report = self.run_graph(pages)
+        self.assertEqual(report['acquired_documents'], 1)
+        self.assertNotIn(competing, self.requested)
+        self.assertTrue(any(gap['url'] == competing for gap in report['gaps']))
+
+    def test_generic_sibling_entry_requires_event_scope_proof(self):
+        selected = 'https://banca.org.br/events/selected'
+        other = 'https://banca.org.br/events/opaque-other'
+        pages = {ROOT: f'<a href="{selected}">Concurso Público 7/2026</a>',
+                 selected: f'<li>10/11/2026 <a href="{other}">Resultados</a></li>'}
+        report = self.run_graph(pages)
+        self.assertEqual(report['documents'], [])
+        self.assertNotIn(other, self.requested)
+        self.assertTrue(any('authority' in gap['reason'].lower() for gap in report['gaps']))
+
+    def test_institution_delegation_learns_an_independent_organizer_event_identity(self):
+        selected = 'https://banca.org.br/events/view?selection=opaque-A'
+        other = 'https://banca.org.br/events/view?selection=opaque-B'
+        pages = self.graph(f'<a href="{selected}">Concurso Público 7/2026</a>')
+        pages[selected] = (f'<li>10/11/2026 <a href="{other}">Clique aqui</a></li>'
+                           '<li>10/11/2026 <a href="own.pdf">Lista</a></li>')
+        pages['https://banca.org.br/events/own.pdf'] = b'%PDF-1.4 correct'
+        report = self.run_graph(pages)
+        self.assertEqual(report['acquired_documents'], 1)
+        self.assertNotIn(other, self.requested)
+        selected_edge = next(edge for edge in report['edges'] if edge['url'] == selected)
+        self.assertEqual(selected_edge['event_urls'], [EVENT, selected])
+
+    def test_dated_html_intermediary_binds_its_query_before_inheriting_to_children(self):
+        for suffix in ['', '&preview']:
+            with self.subTest(suffix=suffix):
+                selected = 'https://banca.org.br/events/view?internal=A' + suffix
+                other = 'https://banca.org.br/events/view?internal=B' + suffix
+                attachment = 'https://banca.org.br/events/download?id=123'
+                pages = self.graph(f'<li>10/11/2026 <a href="{selected}">Clique aqui</a></li>')
+                pages[selected] = (f'<li>10/11/2026 <a href="{other}">Clique aqui</a></li>'
+                                   f'<a href="{attachment}">Download</a>')
+                pages[other] = '<a href="https://files.org.br/public/other.pdf">Download</a>'
+                pages['https://files.org.br/public/other.pdf'] = b'%PDF-1.4 other event'
+                pages[attachment] = b'%PDF-1.4 correct'
+                report = self.run_graph(pages)
+                self.assertEqual(len(report['documents']), 1)
+                self.assertEqual(report['acquired_documents'], 1)
+                self.assertNotIn(other, self.requested)
+                self.assertNotIn('https://files.org.br/public/other.pdf', self.requested)
+                self.assertEqual(report['documents'][0]['attachments'][0]['sha256'], digest(pages[attachment]))
+                self.assertTrue(any(gap['url'] == other for gap in report['gaps']))
+
+    def test_undated_ordinary_and_restricted_attachments_keep_edges_and_gaps(self):
+        for kind in ['attachment', 'restricted']:
+            with self.subTest(kind=kind):
+                policy = {**POLICY, 'scopes': [dict(scope, kind=kind) if scope['id'] == 'files' else scope
+                                             for scope in POLICY['scopes']],
+                          'edges': POLICY['edges'] + [['orgao', 'files']]}
+                undated = 'https://files.org.br/public/undated.pdf'
+                pages = self.graph('<h1>10/11/2026</h1><li>10/11/2026 <a href="good.pdf">Lista</a></li>'
+                                   f'<li><a href="{undated}">Anexo</a></li>')
+                pages[ROOT + 'good.pdf'] = b'%PDF-1.4 retained'
+                report = self.run_graph(pages, policy=policy)
+                self.assertEqual(report['status'], 'incomplete')
+                self.assertEqual(len(report['documents']), 1)
+                self.assertEqual(report['acquired_documents'], 1)
+                self.assertNotIn(undated, self.requested)
+                edge = next(edge for edge in report['edges'] if edge['url'] == undated)
+                self.assertIsNone(edge['date'])
+                self.assertTrue(any(gap['url'] == undated and 'date' in gap['reason'] for gap in report['gaps']))
+
+    def test_matching_edital_does_not_authorize_undated_institution_attachment_download(self):
+        for path in ['undated.pdf', 'download?id=100']:
+            with self.subTest(path=path):
+                undated = ROOT + path
+                pages = self.graph('<li>10/11/2026 <a href="good.pdf">Lista</a></li>'
+                                   f'<li><a href="{undated}">Anexo Edital 7/2026</a></li>')
+                pages[ROOT + 'good.pdf'] = b'%PDF-1.4 retained'
+                report = self.run_graph(pages)
+                self.assertEqual(report['status'], 'incomplete')
+                self.assertEqual(report['acquired_documents'], 1)
+                self.assertNotIn(undated, self.requested)
+                self.assertIsNone(next(edge['date'] for edge in report['edges'] if edge['url'] == undated))
+                self.assertTrue(any(gap['url'] == undated and 'date' in gap['reason'] for gap in report['gaps']))
 
 
 if __name__ == '__main__':

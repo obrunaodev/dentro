@@ -1,0 +1,46 @@
+{
+  "results": {
+    "competing_event": {
+      "foreign_requested": false,
+      "acquired": 0,
+      "gaps": [
+        {
+          "url": "https://banca.org.br/events/view?event=8",
+          "parent_url": "https://banca.org.br/events/view?event=7",
+          "reason": "Competing or unproven event query identity; not requested",
+          "kind": "blocked"
+        },
+        {
+          "url": "https://banca.org.br/events/view?event=7",
+          "reason": "No supported dated/event edges",
+          "kind": "incomplete"
+        },
+        {
+          "url": "https://diario.gov.br/edicao/10",
+          "reason": "No dated attachments acquired",
+          "kind": "incomplete"
+        }
+      ]
+    },
+    "undated": {
+      "status": "incomplete",
+      "acquired": 1,
+      "retained": true,
+      "requested": false,
+      "gaps": [
+        {
+          "url": "https://files.org.br/public/undated.pdf",
+          "reason": "Attachment/publication date unavailable in its row; not requested",
+          "kind": "incomplete"
+        }
+      ]
+    },
+    "cms": {
+      "status": "complete_supported_graph",
+      "documents": 2,
+      "acquired": 2,
+      "second_requested": true,
+      "gaps": []
+    }
+  }
+}

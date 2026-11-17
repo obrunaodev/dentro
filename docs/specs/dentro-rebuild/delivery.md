@@ -33,6 +33,8 @@
 
 **Phase C institutional discovery:** [INB and UFMG discovery regression](../../verification/dentro-rebuild/c-inb-ufmg-discovery.md) recovers all six remaining targeted publications from independently qualified institution roots. The retained official replay produces seven distinct records (including INB's second amendment), with six acquired PDFs and one restricted response listed without an account request. Scoped redirects, CMS publication dates, provider-ID aliases and bounded directory traversal are tested. An explicit system-curl transport passed a verified-TLS live ICB root check; Python remains the default. This is isolated implementation and targeted regression evidence, with partial directory coverage and no deployment or change to the blind-week score. Phase C remains open.
 
+**Phase C discovery defect repairs:** [Independent repair verification](../../verification/dentro-rebuild/c-discovery-defects.md) closes the three reproduced reader defects: event/resource query authority is preserved, undated attachment edges remain explicit gaps without acquisition, and provider IDs are namespaced by the qualified source URL. All 83 acquisition/evaluation tests passed. The official EMATER and INB/UFMG replays retain their prior counts and acquisition states. This is isolated implementation only; durable C3/C4 integration, source-period qualification and independent phase acceptance remain pending.
+
 
 ## Decision and delivery roles
 

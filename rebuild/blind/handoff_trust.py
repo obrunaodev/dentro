@@ -27,7 +27,7 @@ def validate_policy(policy):
     scopes = policy['scopes']
     if not isinstance(scopes, list) or not 1 <= len(scopes) <= 30:
         raise ValueError('Bounded source scopes required')
-    keys = set()
+    keys, locations = set(), set()
     for scope in scopes:
         if (not isinstance(scope, dict) or set(scope) != {'id', 'url', 'kind'}
                 or not isinstance(scope['id'], str) or not re.fullmatch('[a-z][a-z0-9-]{0,50}', scope['id'])
@@ -35,7 +35,11 @@ def validate_policy(policy):
             raise ValueError('Unique typed source scope required')
         if canonical_url(scope['url']) != scope['url'] or urlsplit(scope['url']).query:
             raise ValueError('Canonical origin/path scope required')
+        location = scope['url'].rstrip('/')
+        if location in locations:
+            raise ValueError('Ambiguous equal source scopes')
         keys.add(scope['id'])
+        locations.add(location)
     if (not isinstance(policy['edges'], list) or len(policy['edges']) > 60
             or any(not isinstance(edge, list) or len(edge) != 2 or any(key not in keys for key in edge)
                    for edge in policy['edges'])):
