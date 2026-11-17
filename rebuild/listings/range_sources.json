@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "profiles": {
+    "federal-publication-discovery": {
+      "adapter": "dou",
+      "hosts": ["www.gov.br", "www.in.gov.br"]
+    },
+    "mg-publication": {
+      "adapter": "mg-jornal",
+      "hosts": ["www.jornalminasgerais.mg.gov.br"],
+      "bearer_hosts": ["www.jornalminasgerais.mg.gov.br"],
+      "token_paths": ["/api/v1/Autenticacao/Autenticar"],
+      "reader_path": "/api/v1/Jornal/"
+    },
+    "bh-publication": {
+      "adapter": "dom",
+      "hosts": ["dom-web.pbh.gov.br", "api-dom.pbh.gov.br"],
+      "api_origin": "https://api-dom.pbh.gov.br",
+      "api_path": "/api/v1"
+    }
+  }
+}

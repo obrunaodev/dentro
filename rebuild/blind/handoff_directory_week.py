@@ -3,6 +3,7 @@ import argparse
 from datetime import date
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 from rebuild.blind.handoff import DEFAULT_LIMITS, _accepted_receipt, discover
 from rebuild.blind.handoff_capture import retained_fetcher
 from rebuild.blind.handoff_trust import canonical_url, scope_for, validate_policy
@@ -73,11 +74,22 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--replay-capture', type=Path)
     parser.add_argument('--transport', choices=('python', 'system-curl'), default='python')
+    parser.add_argument('--tls-issuers', type=Path)
     parser.add_argument('--start', required=True)
     parser.add_argument('--end', required=True)
     args = parser.parse_args()
     configuration = json.loads(args.policy.read_bytes())
     boundary = retained_fetcher(args.replay_capture) if args.replay_capture else None
+    if args.tls_issuers is not None:
+        if args.replay_capture or args.transport != 'python':
+            parser.error('TLS issuer supplements apply only to the verified live Python transport')
+        from rebuild.institutions.source import PublicHTTPS
+        from rebuild.listings.range_http import issuer_contexts
+        hosts = {urlsplit(item['url']).hostname for item in configuration['policy']['scopes']}
+        contexts = issuer_contexts(args.tls_issuers, hosts)
+        def connection(host, **options):
+            return PublicHTTPS(host, context=contexts.get(host), **options)
+        boundary = scoped_fetcher(configuration['policy'], connection_factory=connection)
     if args.transport == 'system-curl' and args.replay_capture is None:
         from rebuild.blind.handoff_curl import curl_hop
         boundary = scoped_fetcher(configuration['policy'], hop_fetcher=curl_hop)

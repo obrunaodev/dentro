@@ -1,0 +1,253 @@
+"""Retain bounded official HTTP evidence with a verifiable parent chain."""
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from functools import partial
+from http.client import HTTPException
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import ssl
+import subprocess
+import tempfile
+import time
+from urllib.parse import urlsplit
+
+from rebuild.blind.handoff_trust import canonical_url
+from rebuild.evidence.spool import transfer_deadline
+from rebuild.institutions.source import PublicHTTPS, digest
+
+
+MIB = 1024 * 1024
+MAX_RESPONSE = 48 * MIB
+MAX_SCOPE_BYTES = 384 * MIB
+MAX_SCOPE_REQUESTS = 95
+
+
+@dataclass(frozen=True)
+class Response:
+    """Bounded bodies returned to one official source adapter."""
+
+    url: str
+    raw: bytes
+    status: int
+    headers: dict
+
+
+class SourceFailure(ValueError):
+    """An observed source failure that must be shown as a coverage gap."""
+
+
+def _read(response, limit, deadline):
+    size = response.getheader('Content-Length')
+    if size is not None and (not size.isascii() or not size.isdecimal() or len(size) > 18):
+        raise SourceFailure('invalid_content_length')
+    if size is not None and int(size) > limit:
+        raise SourceFailure('response_byte_limit')
+    if response.getheader('Content-Encoding') not in (None, 'identity'):
+        raise SourceFailure('unsupported_content_encoding')
+    body = bytearray()
+    while True:
+        if time.monotonic() >= deadline:
+            raise SourceFailure('response_deadline')
+        block = response.read1(min(65536, limit + 1 - len(body)))
+        if not block:
+            break
+        body.extend(block)
+        if len(body) > limit:
+            raise SourceFailure('response_byte_limit')
+    if response.length not in (None, 0) or size is not None and len(body) != int(size):
+        raise SourceFailure('incomplete_response')
+    return bytes(body)
+
+
+def issuer_contexts(path, hosts):
+    """Load reviewed missing intermediates for named hosts without adding trust anchors."""
+    if not 0 < path.stat().st_size <= 16384:
+        raise ValueError('Invalid issuer configuration size')
+    rules = json.loads(path.read_bytes())
+    if not isinstance(rules, dict) or set(rules) - set(hosts):
+        raise ValueError('TLS issuers must belong to configured source hosts')
+    contexts = {}
+    for host, rule in rules.items():
+        name = rule.get('file')
+        if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9_.-]+\.der', name):
+            raise ValueError('Named issuer certificate file required')
+        certificate = path.with_name(name)
+        if not 0 < certificate.stat().st_size <= 8192:
+            raise ValueError('Issuer certificate size outside bounds')
+        raw = certificate.read_bytes()
+        if digest(raw) != rule.get('sha256'):
+            raise ValueError('Issuer certificate fingerprint differs from reviewed identity')
+        pem = ssl.DER_cert_to_PEM_cert(raw)
+        binary = shutil.which('openssl')
+        if binary is None:
+            raise ValueError('Existing certificate verifier required for issuer supplements')
+        with tempfile.NamedTemporaryFile(suffix='.pem') as checked:
+            checked.write(pem.encode())
+            checked.flush()
+            outcome = subprocess.run([binary, 'verify', checked.name], capture_output=True, timeout=5)
+        if outcome.returncode:
+            raise ValueError('Issuer certificate does not chain to the existing trust store')
+        context = ssl.create_default_context()
+        # The supplied certificate may complete the chain, but the normal system root must still validate it.
+        context.verify_flags &= ~getattr(ssl, 'VERIFY_X509_PARTIAL_CHAIN', 0)
+        context.load_verify_locations(cadata=pem)
+        contexts[host] = context
+    return contexts
+
+
+def _one_request(url, method, body, headers, limit, deadline, *, contexts):
+    parsed = urlsplit(url)
+    connection = PublicHTTPS(parsed.hostname, context=contexts.get(parsed.hostname),
+                             timeout=min(8, max(0.1, deadline - time.monotonic())))
+    try:
+        with transfer_deadline(connection, deadline) as remember:
+            target = parsed.path + ('?' + parsed.query if parsed.query else '')
+            connection.request(method, target, body=body, headers={
+                'user-agent': 'Dentro-publicacao/1', 'accept-encoding': 'identity', 'accept': '*/*', **headers,
+            })
+            remember()
+            response = connection.getresponse()
+            result = {key.lower(): value for key, value in response.getheaders()}
+            raw = _read(response, limit, deadline) if response.status == 200 else b''
+            return Response(url, raw, response.status, result)
+    except SourceFailure:
+        raise
+    except (HTTPException, OSError, ValueError) as error:
+        raise SourceFailure('transport_' + type(error).__name__) from error
+    finally:
+        connection.close()
+
+
+def retain(directory, raw):
+    """Store one immutable public body by digest using an atomic owner-only write."""
+    key = digest(raw)
+    path = directory / key
+    if not path.exists():
+        with tempfile.NamedTemporaryFile(dir=directory, prefix='.partial-', delete=False) as temporary:
+            temporary.write(raw)
+            temporary.flush()
+            os.fsync(temporary.fileno())
+        try:
+            os.link(temporary.name, path)
+            descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(descriptor)
+            finally:
+                os.close(descriptor)
+        except FileExistsError:
+            pass
+        finally:
+            Path(temporary.name).unlink()
+    return key
+
+
+class OfficialFetch:
+    """Constrain a date scan to one reviewed root and its configured official hosts."""
+
+    def __init__(self, root, profile, directory, deadline, *, cache=None, network=None, contexts=None):
+        self.root = canonical_url(root)
+        self.hosts = frozenset(profile['hosts'])
+        self.bearer_hosts = frozenset(profile.get('bearer_hosts', []))
+        self.token_paths = frozenset(profile.get('token_paths', []))
+        self.directory, self.deadline = directory, deadline
+        self.network = network if network is not None else partial(_one_request, contexts=contexts or {})
+        self.cache = {} if cache is None else cache
+        self.seen, self.receipts = set(), []
+        self.transferred, self.requests = 0, 0
+
+    def _authorization(self, url, parent, method, body, headers):
+        parsed = urlsplit(url)
+        if parsed.hostname not in self.hosts or (url != self.root and parent not in self.seen):
+            raise SourceFailure('unverified_source_edge')
+        supplied = {key.lower(): value for key, value in (headers or {}).items()}
+        if set(supplied) - {'authorization', 'content-type', 'accept', 'referer'}:
+            raise SourceFailure('unexpected_request_header')
+        if 'referer' in supplied and canonical_url(supplied['referer']) not in self.seen:
+            raise SourceFailure('unverified_request_referer')
+        if 'authorization' in supplied and parsed.hostname not in self.bearer_hosts:
+            raise SourceFailure('unverified_bearer_destination')
+        if method == 'POST':
+            if (parsed.hostname not in self.bearer_hosts or parsed.path not in self.token_paths or parsed.query
+                    or type(body) is not bytes or len(body) > 2048 or 'authorization' in supplied):
+                raise SourceFailure('unverified_token_request')
+        elif method != 'GET' or body is not None:
+            raise SourceFailure('unverified_request_method')
+        return supplied
+
+    def _record(self, response, parent, method, *, cached=False):
+        # The anonymous portal login response grants a capability and is never an evidence blob.
+        body = retain(self.directory, response.raw) if method == 'GET' and response.raw else None
+        self.receipts.append({'url': response.url, 'parent': parent, 'status': response.status,
+                              'method': method, 'sha256': body, 'bytes': len(response.raw), 'cached': cached,
+                              'retrieved_at': datetime.now(timezone.utc).isoformat()})
+        return body
+
+    def acquired(self, url):
+        """Reuse already received exact public bytes without replaying an anonymous bearer."""
+        url = canonical_url(url)
+        if url not in self.seen:
+            return None
+        saved = self.cache.get((url, 'GET', False)) or self.cache.get((url, 'GET', True))
+        if saved is None:
+            return None
+        blob, headers = saved
+        raw = (self.directory / blob).read_bytes()
+        if digest(raw) != blob:
+            raise RuntimeError('Retained range evidence bytes changed')
+        return Response(url, raw, 200, headers)
+
+    def __call__(self, url, *, parent=None, method='GET', body=None, headers=None, limit=3 * MIB):
+        """Read one request and scoped redirects, retaining public bytes without tokens."""
+        url = canonical_url(url)
+        parent = canonical_url(parent) if parent else None
+        supplied = self._authorization(url, parent, method, body, headers)
+        if type(limit) is not int or not 1 <= limit <= MAX_RESPONSE:
+            raise SourceFailure('invalid_response_budget')
+        for _ in range(4):
+            result = self._fetch(url, parent, method, body, supplied, limit)
+            if result.status == 200:
+                self.seen.add(url)
+                return result
+            if result.status not in (301, 302, 303, 307, 308) or method == 'POST' or 'authorization' in supplied:
+                raise SourceFailure(f'http_{result.status}')
+            if not result.headers.get('location'):
+                raise SourceFailure('redirect_location_missing')
+            parent, url = url, canonical_url(result.headers['location'], url)
+            self.seen.add(parent)
+            self._authorization(url, parent, method, body, supplied)
+        raise SourceFailure('redirect_hop_limit')
+
+    def _fetch(self, url, parent, method, body, headers, limit):
+        cache_key = (url, method, 'authorization' in headers)
+        if method == 'GET' and cache_key in self.cache:
+            blob, retained_headers = self.cache[cache_key]
+            path = self.directory / blob
+            if path.stat().st_size > limit:
+                raise SourceFailure('response_byte_limit')
+            raw = path.read_bytes()
+            if digest(raw) != blob:
+                raise RuntimeError('Retained range evidence bytes changed')
+            response = Response(url, raw, 200, retained_headers)
+            self._record(response, parent, method, cached=True)
+            return response
+        allowance = min(limit, MAX_SCOPE_BYTES - self.transferred)
+        if self.requests >= MAX_SCOPE_REQUESTS or allowance <= 0 or time.monotonic() >= self.deadline:
+            raise SourceFailure('scope_budget_exhausted')
+        self.requests += 1
+        try:
+            response = self.network(url, method, body, headers, allowance, min(self.deadline, time.monotonic() + 20))
+        except SourceFailure as error:
+            self.transferred += allowance
+            self.receipts.append({'url': url, 'parent': parent, 'method': method, 'status': None,
+                                  'error': str(error), 'cached': False})
+            raise
+        self.transferred += len(response.raw)
+        blob = self._record(response, parent, method)
+        if method == 'GET' and response.status == 200 and blob:
+            public_headers = {key: value for key, value in response.headers.items()
+                              if key in ('content-type', 'content-length', 'content-encoding')}
+            self.cache[cache_key] = (blob, public_headers)
+        return response

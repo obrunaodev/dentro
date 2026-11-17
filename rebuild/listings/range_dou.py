@@ -1,0 +1,271 @@
+"""Enumerate exact-date Diário Oficial da União reader sections."""
+from collections import Counter
+from dataclasses import dataclass
+from datetime import date
+from html import unescape
+from html.parser import HTMLParser
+import re
+from urllib.parse import parse_qs, urlencode, urldefrag, urljoin, urlsplit
+
+from rebuild.blind.protocol import section_matches
+from rebuild.institutions.source import decode
+
+PRIMARY = ('DO1', 'DO2', 'DO3')
+SECTION_BYTES = 8 * 1024 * 1024
+TAGS_BYTES = 64 * 1024
+HTML_ACCEPT = 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+EXTRA_CODE = re.compile(r'DO[123][A-Z0-9_]{1,24}')
+MAX_EXTRA_CODES = 12
+SLUG = re.compile(r'[a-zA-Z0-9_.*/~!\-]+-(\d+)')
+PUBLISHER = 'https://www.in.gov.br'
+
+
+class _Page(HTMLParser):
+    def __init__(self, raw):
+        super().__init__()
+        self.links = []
+        self.extra_codes = set()
+        self.scripts = []
+        self.params = []
+        self._script = None
+        self.feed(raw.decode('utf-8'))
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        href = attrs.get('href')
+        if tag == 'a' and href:
+            self.links.append(href)
+        section = attrs.get('data-section')
+        if section and attrs.get('id') == 'badge-' + section:
+            self.extra_codes.add(section.upper())
+        if tag == 'script' and not attrs.get('src'):
+            medium = attrs.get('type', '')
+            if medium == 'application/json' and attrs.get('id') == 'params':
+                self._script = self.params
+            elif medium in ('', 'text/javascript', 'application/javascript'):
+                self._script = self.scripts
+
+    def handle_endtag(self, tag):
+        if tag == 'script':
+            self._script = None
+
+    def handle_data(self, data):
+        if self._script is not None:
+            self._script.append(data)
+
+
+@dataclass(frozen=True)
+class _Reader:
+    url: str
+    listing: str
+    tags: str
+    articles: str
+    extra_codes: frozenset
+
+
+def _site(url):
+    parsed = urlsplit(url)
+    if (parsed.scheme != 'https' or parsed.netloc not in ('www.gov.br', 'www.in.gov.br')
+            or parsed.fragment):
+        raise ValueError('URL is outside the official DOU navigation')
+    return parsed
+
+
+def _get(fetch, url, parent, limit, *, wants_json=False):
+    accept, expected = ('application/json', 'application/json') if wants_json else (HTML_ACCEPT, 'text/html')
+    response = fetch(url, parent=parent, limit=limit, headers={'Accept': accept})
+    _site(response.url)
+    if response.status != 200:
+        raise ValueError(f'HTTP {response.status}')
+    medium = response.headers.get('content-type', '').partition(';')[0].strip().lower()
+    if medium != expected or not 0 < len(response.raw) <= limit:
+        raise ValueError('Missing or unexpected response body')
+    return response
+
+
+def _navigation(url):
+    parsed = _site(url)
+    if parsed.query:
+        return 0
+    if parsed.netloc == 'www.in.gov.br':
+        return {'/leiturajornal': 4, '/web/guest/leiturajornal': 3,
+                '/servicos/diario-oficial-da-uniao': 2, '/': 1}.get(parsed.path, 0)
+    return 2 if parsed.path.rstrip('/') == '/imprensanacional/pt-br/servicos/diario-oficial-da-uniao' else 0
+
+
+def _reader(page, url):
+    if _site(url).netloc != 'www.in.gov.br':
+        return None
+    scripts = '\n'.join(page.scripts)
+    listing = re.search(r'["\'](/[A-Za-z0-9_/-]+)\?data=["\']\s*\+\s*date\s*\+\s*["\']&secao=', scripts)
+    tags = re.search(r'["\'](/[A-Za-z0-9_/-]+/getTags)\?date=["\']\s*\+\s*date\b', scripts)
+    articles = re.search(r'["\'](/[A-Za-z0-9_/-]+/)["\']\s*\+\s*urlTitle\b', scripts)
+    if not (listing and tags and articles and page.params and page.extra_codes):
+        return None
+    paths = [match[1] for match in (listing, tags, articles)]
+    if any(path.startswith('//') or '//' in path for path in paths):
+        raise ValueError('Invalid official DOU reader paths')
+    if any(not EXTRA_CODE.fullmatch(code) for code in page.extra_codes):
+        raise ValueError('Malformed extra-edition controls in official DOU reader')
+    return _Reader(url, *(PUBLISHER + path for path in paths), frozenset(page.extra_codes))
+
+
+def _discover(root, fetch):
+    _site(root)
+    url, parent, visited = root, None, set()
+    for _ in range(4):
+        response = _get(fetch, url, parent, SECTION_BYTES)
+        page = _Page(response.raw)
+        reader = _reader(page, response.url)
+        if reader:
+            return reader
+        visited.update((url, response.url))
+        links = set()
+        for href in page.links:
+            try:
+                target = urldefrag(urljoin(response.url, href)).url
+                if target not in visited and _navigation(target):
+                    links.add(target)
+            except ValueError:
+                continue
+        choices = sorted(links, key=lambda link: (-_navigation(link), link))
+        if not choices:
+            break
+        url, parent = choices[0], response.url
+    raise ValueError('Official DOU reader and date routes were not discovered')
+
+
+def _flags(value, required):
+    if (not isinstance(value, dict) or not required <= value.keys()
+            or len(value) > MAX_EXTRA_CODES
+            or any(not EXTRA_CODE.fullmatch(code) or type(flag) is not bool for code, flag in value.items())):
+        raise ValueError('Malformed or incomplete DOU edition flags')
+    return value
+
+
+def _advertised(reader, url, fetch):
+    response = _get(fetch, url, reader.url, TAGS_BYTES, wants_json=True)
+    if response.url != url:
+        raise ValueError('DOU edition flags redirected away from the requested date')
+    envelope = decode(response.raw)
+    data = envelope.get('serializable') if isinstance(envelope, dict) else None
+    flags = data.get('jsonObject') if isinstance(data, dict) else None
+    return _flags(flags, reader.extra_codes)
+
+
+def _publication(row, sections, reader, day, listing_url):
+    if not isinstance(row, dict) or row.get('pubDate') != day.strftime('%d/%m/%Y'):
+        raise ValueError('DOU publication date differs from its listing date')
+    slug, title, section, edition = (row.get(k) for k in ('urlTitle', 'title', 'pubName', 'editionNumber'))
+    identity = SLUG.fullmatch(slug) if isinstance(slug, str) else None
+    if (not identity or any(part in ('', '.', '..') for part in slug.split('/'))
+            or not isinstance(title, str) or not unescape(title).strip()
+            or not isinstance(section, str) or section not in sections
+            or not isinstance(edition, str) or not edition.strip()):
+        raise ValueError('Malformed DOU publication identity')
+    item = {'url': reader.articles + slug, 'title': unescape(title).strip(), 'date': day.isoformat(),
+            'publication_id': identity[1], 'section': section, 'listing_url': listing_url,
+            'locator': {'edition_number': edition}}
+    if isinstance(row.get('numberPage'), str) and row['numberPage']:
+        item['locator']['page'] = row['numberPage']
+    for original, output in (('hierarchyStr', 'issuer'), ('content', 'excerpt'), ('artType', 'publication_type')):
+        if isinstance(row.get(original), str):
+            item[output] = row[original]
+    return item
+
+
+def _read_section(reader, day, section, url, parent, fetch):
+    response = _get(fetch, url, parent, SECTION_BYTES)
+    actual, expected = urlsplit(response.url), urlsplit(url)
+    params = parse_qs(actual.query, keep_blank_values=True)
+    formatted = day.strftime('%d-%m-%Y')
+    if (actual.netloc != expected.netloc or actual.path != expected.path
+            or params.keys() != {'data', 'secao'} or params['data'] != [formatted] or len(params['secao']) != 1
+            or params['secao'][0].upper() != section):
+        raise ValueError('DOU listing redirected away from the requested date or section')
+    payload = _Page(response.raw).params
+    data = decode(payload[0].encode('utf-8')) if len(payload) == 1 else None
+    returned = data.get('section') if isinstance(data, dict) else None
+    if (not isinstance(returned, str) or not section_matches(section, returned)
+            or data.get('dateUrl') != formatted or not isinstance(data.get('jsonArray'), list)):
+        raise ValueError('Malformed DOU listing or mismatched date and section')
+    flags = _flags(data.get('typeNormDay'), reader.extra_codes)
+    codes = returned.upper().split(',')
+    sections = set(codes)
+    if len(sections) != len(codes) or any(not EXTRA_CODE.fullmatch(code) for code in codes[1:]):
+        raise ValueError('Malformed grouped extra edition')
+    publications = [_publication(row, sections, reader, day, response.url) for row in data['jsonArray']]
+    ids = {item['publication_id'] for item in publications}
+    if len(ids) != len(publications) or (section not in PRIMARY and not publications):
+        raise ValueError('DOU section has duplicate identities or advertises an empty extra edition')
+    return response.url, flags, publications
+
+
+def _section(reader, day, section, parent, fetch):
+    errors = []
+    for code in (section.lower(), section):
+        url = reader.listing + '?' + urlencode({'data': day.strftime('%d-%m-%Y'), 'secao': code})
+        try:
+            return _read_section(reader, day, section, url, parent, fetch), None
+        except ValueError as error:
+            errors.append({'url': url, 'reason': str(error)})
+    return None, _gap(errors[0]['url'], 'section_listing', 'DOU section could not be validated',
+                      section=section, attempts=errors)
+
+
+def _gap(url, stage, reason, **details):
+    return {'url': url, 'stage': stage, 'reason': reason, 'status': 'incomplete', **details}
+
+
+def _add_section(result, date_value, section, listing_url, publications, seen):
+    counts = Counter((item['section'], item['locator']['edition_number']) for item in publications)
+    for (edition_section, number), count in sorted(counts.items()):
+        result['editions'].append({'url': listing_url, 'date': date_value, 'section': edition_section,
+                                   'edition_number': number, 'publication_count': count,
+                                   'requested_section': section})
+    for item in publications:
+        identity = item['publication_id']
+        if identity in seen:
+            result['gaps'].append(_gap(listing_url, 'section_listing', 'Duplicate DOU publication across sections',
+                                       section=section, publication_id=identity))
+        else:
+            result['publications'].append(item)
+            seen.add(identity)
+
+
+def scan_day(root_url: str, day: date, fetch, *, profile: dict) -> dict:
+    """Walk the official root and enumerate every regular or advertised DOU edition on one date."""
+    if not isinstance(root_url, str) or type(day) is not date or not callable(fetch) or not isinstance(profile, dict):
+        raise ValueError('Official DOU root, date, fetch boundary and profile required')
+    result = {'editions': [], 'publications': [], 'gaps': []}
+    try:
+        reader = _discover(root_url, fetch)
+    except ValueError as error:
+        result['gaps'].append(_gap(root_url, 'reader_discovery', str(error)))
+        return result
+    advertised = {}
+    tags_url = reader.tags + '?' + urlencode({'date': day.isoformat()})
+    try:
+        advertised = _advertised(reader, tags_url, fetch)
+    except ValueError as error:
+        result['gaps'].append(_gap(tags_url, 'edition_flags', str(error)))
+    parents = dict.fromkeys(PRIMARY, reader.url)
+    parents.update((code, tags_url) for code in sorted(advertised) if advertised[code])
+    todo, seen = list(parents), set()
+    for section in todo:
+        found, gap = _section(reader, day, section, parents[section], fetch)
+        if gap:
+            result['gaps'].append(gap)
+            continue
+        listing_url, flags, publications = found
+        if advertised and flags != advertised:
+            result['gaps'].append(_gap(listing_url, 'edition_flags',
+                                       'DOU reader and exact-date edition flags disagree', section=section))
+        # Either official response can identify an extra, even if the other response fails.
+        for code in sorted(flags):
+            if flags[code] and code not in parents and len(todo) < len(PRIMARY) + MAX_EXTRA_CODES:
+                parents[code] = listing_url
+                todo.append(code)
+        _add_section(result, day.isoformat(), section, listing_url, publications, seen)
+    return result

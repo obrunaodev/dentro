@@ -1,0 +1,32 @@
+# Official date-range acquisition
+
+Run the date-range command with the isolated iaia PostgreSQL 16 application role after applying migrations. It accepts reviewed official roots and inclusive publication dates. The root registry supplies each source's authority and scope. The reader profiles describe expected protocol families and permitted hosts. DOU and DOM discover their current browser routes from official pages. The MG reader verifies its public app bundle before using reviewed reader paths. New institutions can be enrolled through the root registry without adding concurso names or document URLs to the collector.
+
+```sh
+python -B -m rebuild.listings.date_range \
+  --roots /inputs/roots.json --start 2026-11-09 --end 2026-11-15 \
+  --observation pilot-live --work /evidence --max-tasks 40 --seconds 780
+```
+
+Use the same roots, profile, observation name and dates to resume from PostgreSQL. Each official gazette date checkpoints separately. Geographic and institution roots get one bounded traversal for the requested window. A source-aware parser must establish an exact-date empty listing before the collector uses `empty`. `checked` refers to a completed supported reader or registry response. `partial` retains usable records with missing coverage. `blocked` identifies a checkpoint that could not establish date-range coverage and includes the observed cause. Institutional archives retain explicit coverage gaps while their reader is unqualified. Coverage of the supported publisher dates is separate from coverage of every institution or concurso.
+
+The default command resumes without replacing finished checkpoints. An explicit `--retry-gaps` grants one further attempt per incomplete root checkpoint. Each attempt retains its own PostgreSQL receipt. When a retry is blocked after a partial success, the export `checkpoints.jsonl` keeps the earlier partial evidence and the command reports the failed retry separately with its digest. `bodies/` stores public response bytes and decoded page text by SHA-256. MG signed envelopes retain their original bytes. PDF analysis verifies the encapsulated content, extracts its text with Poppler, and records the source response and text digests. The retained lead counts measure publications and pages. Concurso identity, eligibility and IT preferences are downstream decisions.
+
+The reader uses TLS hostname verification and approved source-host boundaries. Optional `--tls-issuers /inputs/issuers.json` supplies a verified missing intermediate only for a configured source. For each hostname the JSON records the adjacent `.der` file name and reviewed SHA-256. The certificate must chain to the worker's normal trust store. The anonymous MG public session is used at its approved origin, and its token is excluded from evidence.
+
+For date-qualified notices, follow the scoped handoff only after exporting the range:
+
+```sh
+python -B -m rebuild.listings.range_handoff --work /evidence \
+  --policy /inputs/notice-scope.json --output /evidence/notice-followup
+```
+
+The handoff verifies PDF, page text and checkpoint identity before using the official links printed in the notice. Each linked source requires approved authority scope. The separately reviewed institution-directory pass can discover dated órgão and banca records from official institution homepages:
+
+```sh
+python -B -m rebuild.blind.handoff_directory_week \
+  --policy /inputs/official-institution-roots.json \
+  --start 2026-11-09 --end 2026-11-15 --output /evidence/institution-followup
+```
+
+The independent evaluator verifies exports and retained evidence. Only the historical invocation receives the frozen answer key. A new week starts from the reviewed root projection, the reader configuration and an explicit date window. The saved historical request plan would replay known descendants and therefore cannot test fresh discovery.

@@ -1,0 +1,191 @@
+"""Run a bounded official-root acquisition with durable per-source checkpoints."""
+import argparse
+from collections import Counter
+from datetime import date, timedelta
+from functools import partial
+import json
+from pathlib import Path
+import re
+import tempfile
+import time
+from urllib.parse import urlsplit
+
+from rebuild.blind.handoff_trust import canonical_url
+from rebuild.institutions.source import canonical, digest
+from rebuild.listings.range_content import inspect_edition, inspect_portal
+from rebuild.listings.range_http import OfficialFetch, issuer_contexts
+from rebuild.listings.range_store import commit, previous
+from rebuild.listings.runner import connect
+
+
+KINDS = frozenset({'geographic_directory', 'institution_directory', 'institution_directory_portal',
+                   'institution_portal', 'publication_directory', 'publication_discovery_service'})
+ADAPTERS = frozenset({'dou', 'mg-jornal', 'dom', 'portal', 'geography'})
+
+
+def _bounded_json(path):
+    if not 0 < path.stat().st_size <= 256 * 1024:
+        raise ValueError('Bounded source configuration required')
+    return json.loads(path.read_bytes())
+
+
+def roots_and_profiles(registry_path, profile_path, selected):
+    """Load only approved source roots and separately supplied reader settings."""
+    registry, configuration = _bounded_json(registry_path), _bounded_json(profile_path)
+    profiles = configuration.get('profiles')
+    roots = registry.get('roots')
+    if (configuration.get('version') != 1 or not isinstance(profiles, dict)
+            or not isinstance(roots, list) or not 1 <= len(roots) <= 100):
+        raise ValueError('Bounded official roots and v1 reader configuration required')
+    result = {}
+    for item in roots:
+        key = item['id']
+        if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,95}', key) or key in result or item['kind'] not in KINDS:
+            raise ValueError('Unique reviewed source root required')
+        url = canonical_url(item['url'])
+        adapter = 'geography' if item['kind'] == 'geographic_directory' else 'portal'
+        profile = profiles.get(key, {'adapter': adapter, 'hosts': [urlsplit(url).hostname]})
+        if (profile.get('adapter') not in ADAPTERS or not isinstance(profile.get('hosts'), list)
+                or not 1 <= len(profile['hosts']) <= 20 or urlsplit(url).hostname not in profile['hosts']
+                or any(urlsplit(canonical_url('https://' + host + '/')).hostname != host for host in profile['hosts'])
+                or set(profile.get('bearer_hosts', [])) - set(profile['hosts'])):
+            raise ValueError('Invalid reviewed source profile')
+        result[key] = ({field: item[field] for field in ('id', 'kind', 'scope', 'branch')}, url, profile)
+    if set(selected) - set(result):
+        raise ValueError('Unknown official root selection')
+    return [value for key, value in result.items() if not selected or key in selected]
+
+
+def _tasks(roots, window):
+    span = (window[1] - window[0]).days + 1
+    if not 1 <= span <= 366:
+        raise ValueError('A range must contain 1–366 official publication dates')
+    registry = [row for row in roots if row[2]['adapter'] in ('geography', 'portal')]
+    readers = [row for row in roots if row[2]['adapter'] not in ('geography', 'portal')]
+    for day in range(span):
+        for root, url, profile in readers:
+            yield (root, url, profile, window[0] + timedelta(days=day))
+    for root, url, profile in registry:
+        yield (root, url, profile, window[0])
+
+
+def _scan_day(adapter, root, day, window, fetch, profile, deadline):
+    if adapter == 'geography':
+        result = fetch(root)
+        rows = json.loads(result.raw)
+        if not isinstance(rows, list) or not rows:
+            raise ValueError('unsupported_geography_response')
+        return {'editions': [], 'publications': [], 'gaps': [], 'registry_rows': len(rows)}
+    if adapter == 'portal':
+        return inspect_portal(root, window, fetch)
+    if adapter == 'dou':
+        from rebuild.listings.range_dou import scan_day
+        return scan_day(root, day, fetch, profile=profile)
+    from rebuild.listings.range_gazettes import pdf_from_edition, scan_bh, scan_mg
+    reader = scan_bh if adapter == 'dom' else scan_mg
+    result = reader(root, day, fetch, profile=profile)
+    attachments = []
+    for edition in result['editions']:
+        leads, gaps, evidence = inspect_edition(edition, fetch, fetch.directory, deadline, pdf_from_edition)
+        result['publications'].extend(leads)
+        result['gaps'].extend(gaps)
+        attachments.extend(evidence)
+    result['attachments'] = attachments
+    return result
+
+
+def observe(task, window, directory, cache, deadline, *, fetch_class=OfficialFetch, contexts=None):
+    """Run a current reader and distinguish a verified empty listing from a gap."""
+    root, url, profile, day = task
+    adapter = profile['adapter']
+    fetch = fetch_class(url, profile, directory, deadline, cache=cache, contexts=contexts)
+    try:
+        content = _scan_day(adapter, url, day, window, fetch, profile, deadline)
+        meaningful = content.get('registry_rows') or content['editions'] or content['publications']
+        state = ('partial' if meaningful else 'blocked') if content['gaps'] else ('checked' if meaningful else 'empty')
+    except (ValueError, OSError) as error:
+        state = 'blocked'
+        content = {'editions': [], 'publications': [], 'gaps': [{'reason': str(error)[:240], 'url': url}]}
+    return {'root': root, 'root_url': url, 'adapter': adapter, 'day': day.isoformat(), 'state': state,
+            'window': [value.isoformat() for value in window], **content, 'requests': fetch.receipts}
+
+
+def _export_attempt(connection, run_id, root_id, day, latest):
+    if latest[0] != 2 or latest[3]['state'] != 'blocked':
+        return latest, None
+    original = previous(connection, run_id, root_id, day, attempt=1)
+    if original is None or original[3]['state'] != 'partial':
+        return latest, None
+    # A failed retry cannot erase positive evidence from the same verified observation.
+    retry = {'root_id': root_id, 'day': day.isoformat(), 'attempt': latest[0], 'receipt_digest': latest[2],
+             'state': latest[3]['state'], 'gaps': latest[3]['gaps']}
+    return original, retry
+
+
+def run(connection, roots, window, observation, work, *, max_tasks, seconds, retry_gaps=False, observer=observe):
+    """Resume unchanged checkpoints and seal a local export with their exact digests."""
+    directory = work / 'bodies'
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    identity = digest(canonical([1, roots, [day.isoformat() for day in window], observation]))
+    deadline = time.monotonic() + seconds
+    cache, states = {}, Counter()
+    new, total, retries = 0, 0, []
+    with tempfile.NamedTemporaryFile(dir=work, prefix='.checkpoint-', delete=False) as stream:
+        pending = Path(stream.name)
+        for task in _tasks(roots, window):
+            root, url, profile, day = task
+            root_id = root['id']
+            input_digest = digest(canonical([root, url, profile, day.isoformat()]))
+            stored = previous(connection, identity, root_id, day)
+            total += 1
+            retry = stored is not None and retry_gaps and stored[0] == 1 and stored[3]['state'] in ('partial', 'blocked')
+            if (stored is None or retry) and new < max_tasks and time.monotonic() < deadline:
+                payload = observer(task, window, directory, cache, min(deadline, time.monotonic() + 105))
+                stored = commit(connection, identity, root_id, day, 2 if retry else 1, input_digest, payload)
+                new += 1
+            if stored is None:
+                states['pending'] += 1
+                continue
+            stored, deferred = _export_attempt(connection, identity, root_id, day, stored)
+            if deferred is not None:
+                retries.append(deferred)
+            attempt, source, receipt, result = stored
+            if source != input_digest:
+                raise RuntimeError('Checkpoint no longer matches its root and date')
+            states[result['state']] += 1
+            stream.write(canonical({'run_id': identity, 'attempt': attempt, 'receipt_digest': receipt,
+                                    'input_digest': source, 'result': result}) + b'\n')
+    pending.replace(work / 'checkpoints.jsonl')
+    return {'run_id': identity, 'task_count': total, 'new_checkpoints': new, 'states': dict(states),
+            'failed_retries_with_preserved_evidence': retries}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--roots', type=Path, required=True)
+    parser.add_argument('--profiles', type=Path, default=Path(__file__).with_name('range_sources.json'))
+    parser.add_argument('--root', action='append', default=[])
+    parser.add_argument('--start', type=date.fromisoformat, required=True)
+    parser.add_argument('--end', type=date.fromisoformat, required=True)
+    parser.add_argument('--observation', required=True)
+    parser.add_argument('--work', type=Path, required=True)
+    parser.add_argument('--max-tasks', type=int, default=40)
+    parser.add_argument('--seconds', type=int, default=900)
+    parser.add_argument('--retry-gaps', action='store_true')
+    parser.add_argument('--tls-issuers', type=Path, help='Reviewed missing issuer certificates for configured hosts')
+    args = parser.parse_args()
+    if (not 1 <= args.max_tasks <= 366 or not 1 <= args.seconds <= 1800
+            or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,79}', args.observation)):
+        parser.error('A bounded task, observation and wall-time budget is required')
+    roots = roots_and_profiles(args.roots, args.profiles, args.root)
+    hosts = {host for _, _, profile in roots for host in profile['hosts']}
+    contexts = issuer_contexts(args.tls_issuers, hosts) if args.tls_issuers else {}
+    with connect() as connection:
+        result = run(connection, roots, (args.start, args.end), args.observation, args.work,
+                     max_tasks=args.max_tasks, seconds=args.seconds, retry_gaps=args.retry_gaps,
+                     observer=partial(observe, contexts=contexts))
+    print(json.dumps(result, sort_keys=True))
+
+
+if __name__ == '__main__':
+    main()
