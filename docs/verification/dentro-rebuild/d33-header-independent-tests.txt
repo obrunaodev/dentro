@@ -1,0 +1,21 @@
+test_changed_qualified_geometry_cannot_move_header_to_another_column (rebuild.repair.test_header_policy.HeaderPolicyTests.test_changed_qualified_geometry_cannot_move_header_to_another_column) ... ok
+test_complete_inventory_blocks_body_after_source_header (rebuild.repair.test_header_policy.HeaderPolicyTests.test_complete_inventory_blocks_body_after_source_header) ... ok
+test_exact_repeated_labels_have_scoped_literal_links_only (rebuild.repair.test_header_policy.HeaderPolicyTests.test_exact_repeated_labels_have_scoped_literal_links_only) ... ok
+test_foreign_source_nonadjacency_and_omitted_table_geometry_reject (rebuild.repair.test_header_policy.HeaderPolicyTests.test_foreign_source_nonadjacency_and_omitted_table_geometry_reject) ... ok
+test_fused_native_bands_stay_pending_even_with_model_colspan_one (rebuild.repair.test_header_policy.HeaderPolicyTests.test_fused_native_bands_stay_pending_even_with_model_colspan_one) ... ok
+test_overlapping_native_leaf_membership_withholds_only_conflicting_cells (rebuild.repair.test_header_policy.HeaderPolicyTests.test_overlapping_native_leaf_membership_withholds_only_conflicting_cells) ... ok
+test_unlike_fragments_prove_only_physical_slot_without_review (rebuild.repair.test_header_policy.HeaderPolicyTests.test_unlike_fragments_prove_only_physical_slot_without_review) ... ok
+test_a_actual_adjacent_pages_repeat_native_backed_leaves_with_fused_group_pending (rebuild.repair.test_header_runtime.HeaderRuntimeTests.test_a_actual_adjacent_pages_repeat_native_backed_leaves_with_fused_group_pending) ... ok
+test_b_replay_invokes_no_converter_and_no_new_proof (rebuild.repair.test_header_runtime.HeaderRuntimeTests.test_b_replay_invokes_no_converter_and_no_new_proof) ... {"actual_emater_layout_calls": [], "header_id": "c83c5b5bf2233e0ea279aa6d9f8f256905226e81354a6d1e1d1bfa26375bc310", "synthetic_split_header_id": "a4f16626182d5958e19b39a8037727eab1ed554761f46cfeb48c69f12c50c259", "transport": "explicit retained-byte C fixture"}
+ok
+test_c_synthetic_review_is_distinct_revocable_and_cannot_reactivate (rebuild.repair.test_header_runtime.HeaderRuntimeTests.test_c_synthetic_review_is_distinct_revocable_and_cannot_reactivate) ... ok
+test_d_review_rejects_accepted_flag_or_foreign_binding (rebuild.repair.test_header_runtime.HeaderRuntimeTests.test_d_review_rejects_accepted_flag_or_foreign_binding) ... ok
+test_e_sql_interruption_rolls_back_header_insert (rebuild.repair.test_header_runtime.HeaderRuntimeTests.test_e_sql_interruption_rolls_back_header_insert) ... ok
+test_f_source_change_after_load_cannot_publish (rebuild.repair.test_header_runtime.HeaderRuntimeTests.test_f_source_change_after_load_cannot_publish) ... ok
+test_y_policy_withdrawal_hides_old_proof_and_cache_requalifies_without_conversion (rebuild.repair.test_header_runtime.HeaderRuntimeTests.test_y_policy_withdrawal_hides_old_proof_and_cache_requalifies_without_conversion) ... ok
+test_z_source_withdrawal_hides_current_header_evidence (rebuild.repair.test_header_runtime.HeaderRuntimeTests.test_z_source_withdrawal_hides_current_header_evidence) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 1.314s
+
+OK

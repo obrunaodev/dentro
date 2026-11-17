@@ -1,0 +1,21 @@
+CREATE TABLE public.dentro_iaia_header_correspondence (
+ header_id char(64) PRIMARY KEY CHECK (header_id ~ '^[a-f0-9]{64}$'),
+ content_digest char(64) NOT NULL REFERENCES public.dentro_iaia_public_document_body(content_digest),
+ left_page integer NOT NULL CHECK (left_page BETWEEN 1 AND 1999),
+ right_page integer NOT NULL CHECK (right_page=left_page+1),
+ left_qualification_id char(64) NOT NULL REFERENCES public.dentro_iaia_layout_qualification(decision_id),
+ right_qualification_id char(64) NOT NULL REFERENCES public.dentro_iaia_layout_qualification(decision_id),
+ native_policy_revision bigint NOT NULL REFERENCES public.dentro_iaia_native_policy(revision),
+ rule_version integer NOT NULL CHECK (rule_version=1),
+ scope jsonb NOT NULL CHECK (jsonb_typeof(scope)='object' AND octet_length(scope::text)<=32768),
+ proof jsonb NOT NULL CHECK (jsonb_typeof(proof)='object' AND octet_length(proof::text)<=131072),
+ proof_sha256 char(64) NOT NULL CHECK (proof_sha256 ~ '^[a-f0-9]{64}$'),
+ review_id char(64) UNIQUE CHECK (review_id ~ '^[a-f0-9]{64}$'),
+ review_payload jsonb CHECK (jsonb_typeof(review_payload)='object' AND octet_length(review_payload::text)<=32768),
+ review_revoked_at timestamptz,
+ review_revocation_reason varchar(500),
+ created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ CHECK ((review_id IS NULL)=(review_payload IS NULL)),
+ CHECK ((review_revoked_at IS NULL)=(review_revocation_reason IS NULL)),
+ CHECK (review_revoked_at IS NULL OR review_id IS NOT NULL)
+)

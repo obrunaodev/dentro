@@ -297,3 +297,62 @@ is retained without installing a package; literal positions/text use Poppler.
 The strongest alternative was fuzzy cross-document alignment. It was rejected:
 direct native evidence and uniquely bracketed exact links preserve useful text
 while retaining ambiguous regions and disagreements explicitly.
+
+## D3.3 adjacent-page header evidence
+
+`header_store.qualify_headers()` selects two adjacent pages of the same current
+D2 document and reuses the existing global layout cache and cell qualifications.
+Only exact native-backed header literals in unique physical slots receive
+automatic correspondence. The scope records both selected original-page tables
+and header rectangles; it does not assert automatic table identity. A leaf must
+have one actual native word band, exact text/references, and no shared word or
+conflicting physical slot with another assessed leaf. Merged, fused, changed,
+unmatched or over-budget headers remain pending. The observed EMATER
+`Vagas PCD` cell has two physical bands and remains pending despite Docling's
+single-column span. No parent/child header hierarchy, row/salary inheritance,
+whole table or semantic fact is approved.
+
+Unlike labels can form a **physical column correspondence only** when exact
+repeated anchors bracket both columns and the complete selected table inventory
+has no intervening cell/native band at either page boundary. Pending cells are
+included in that inventory. The worker never joins unlike strings automatically.
+A separate trusted internal review can attest the split boundary by binding
+the exact stored document/pages/native/layout/cell qualifications, region scope,
+native references and geometry. The owner-only review file contains
+`kind: reviewed_split_header_boundary`, `reviewer`, `reason` and the exact
+`review_binding` returned by the reader; it contains no accepted flag or supplied
+transcript. This is explicitly reviewed provenance, not automatic association.
+Its one-way withdrawal keeps the original proof/review and cannot be reversed by
+replay. Automatic repeated-literal links remain separate from reviewed continuity.
+
+Migrations 0060–0061 store bounded header proofs and independent review metadata.
+Provisional rule-1 proofs are retained; current rule 2 withholds overlapping
+native leaf memberships and conflicting physical slots. No page/candidate payload
+is duplicated. Current source, native policy and exact cell selections are checked
+before work, again before atomic proof/review publication, and at every read.
+SQL failure publishes no partial proof. Reads return bounded evidence only and
+perform no conversion; they are read-time evidence, not a future write capability.
+
+Use the existing layout runner above with these commands:
+
+```sh
+-m rebuild.repair.header_cli work --run RUN_ID --left-page 2
+-m rebuild.repair.header_cli work --run RUN_ID --left-page 1 --fragments LEFT_CELL RIGHT_CELL
+-m rebuild.repair.header_cli read --run RUN_ID --header HEADER_ID
+-m rebuild.repair.header_cli review --run RUN_ID --header HEADER_ID --review PRIVATE_REVIEW
+-m rebuild.repair.header_cli revoke --header HEADER_ID --reason REASON
+-m unittest rebuild.repair.test_header_policy rebuild.repair.test_header_runtime -v
+```
+
+This is backend/CLI functionality with no browser review interface. Integration
+uses actual EMATER pages 2–3 and native/layout/cell references through explicitly
+retained-byte C transport and normal D1/D2 storage. Those pages repeat full
+headers; they are not claimed to contain physically split header text. The
+positive split-boundary case is a clearly labelled synthetic two-page PDF and
+layout I/O fixture with separate reviewed provenance. Replay creates no new
+layout candidate/proof. Source/policy withdrawal and review revocation withhold
+current evidence without removing immutable history.
+
+The strongest alternative was automatically joining unlike labels because two
+neighboring columns match. It was rejected because a changed header can occupy
+the same physical slot. Unsupported groups remain pending.

@@ -1,0 +1,3 @@
+ALTER TABLE public.dentro_iaia_header_correspondence
+ DROP CONSTRAINT dentro_iaia_header_correspondence_rule_version_check,
+ ADD CONSTRAINT dentro_iaia_header_correspondence_rule_version_check CHECK (rule_version IN (1,2))
