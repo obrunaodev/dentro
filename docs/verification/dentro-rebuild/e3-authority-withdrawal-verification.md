@@ -1,0 +1,17 @@
+# E3 iaia authority withdrawal reconciliation
+
+`reconcile_authority_hold(connection, contest_id)` selects the latest locally committed official reference after taking the shared iaia event-lane lock. It verifies the captured cause against the withdrawn review or the exact old active route history and acquisition. It uses historical database reads while holding the lane. It does not resolve current evidence or take a route or review writer lock. [Captured authority dependencies](e3-official-holds-verification.md)
+
+The only new 2.1.0 packet is an offering-scoped `withdrawal` with reason `authority_hold`. Its cause names the kind, prior reference revision, and prior payload digest. It preserves the old scope, source and source-check instant. A review cause cites the exact recalled opening or role proof. A route cause cites the old opening proof. The 2.0.0 codec and canonical bytes remain unchanged. The new codec also validates the withdrawal against its stored prior reference.
+
+Migration 0078 links one immutable withdrawal envelope to its original reference sequence and validated cause. Additional causes and retries reuse the saved envelope. A newer reference already committed before the reconciler obtains the lane is evaluated on its own dependencies. Once a withdrawal is committed, requests to publish further references remain pending for explicit restoration review. The local hold view reports `withdrawal_enqueued` for that latest event. Receiver application remains a separate decision.
+
+The strongest alternative was adding the withdrawal to the existing official outbox and copying its mutable-authority foreign keys. PostgreSQL would need a route key lock while the withdrawal holds the lane. A reference writer takes the route lock before the lane, so the withdrawal instead references the immutable prior event and cause. A unified sender must preserve the next sequence across the v1 outbox, v2.0.0 reference outbox, and v2.1.0 authority withdrawal outbox. It must not skip a sequence belonging to an unsupported version.
+
+The new codec covers offering-scoped review and route authority causes. Contest-wide withdrawal, amendments, reopening, identity correction, native policy, C2 or directory recall, overlaps, old changes before cause capture, and general source reconciliation remain outside this slice. Receiver and ACK handling for 2.1.0, three-way delivery, browser behavior and activation remain open.
+
+## Isolated verification
+
+- The PostgreSQL 16 clone `e3withdrawal20261117` printed `PASS: iaia migrations applied=1 total=78`. Migration SHA-256 was `e2d91b2784d423e42ba3a46575c54d585b5811ca8ee086cc87ecb09061f3388a`. The combined suite printed `Ran 26 tests in 22.486s` and `OK`.
+- Two PostgreSQL connections verified both lane orders. An already committed newer reference left an older hold historical. When the withdrawal held the lane and a replacement reference held its route lock while waiting, the withdrawal completed first, and the waiting reference returned restoration pending. The tests also covered a false cause, exact route citation, rollback after sequence update, multiple causes, and exact retry.
+- The cloned producer stored a real reference at sequence 35 and revision 32. Its SHA-256 was `3d5e5b2f8c106f1c8b1fb33f604b5e0a6b26c1eaf6261d6a1a8d65a06b2488d4`. The authority withdrawal stayed at sequence 36 and revision 33 across retries, with SHA-256 `84af76471920990f211f81ecdb33f8f193d80f2d70112919e5d4d11c7e5a53ee`.

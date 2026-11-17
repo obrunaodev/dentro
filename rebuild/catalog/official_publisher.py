@@ -78,11 +78,15 @@ def _enqueue(connection, payload):
     if prior is not None:
         return prior
     contest = payload['contest_id']
-    latest = connection.execute('''SELECT revision,act_id,offering_id,received_at
-        FROM public.dentro_iaia_official_outbox WHERE contest_id=%s ORDER BY revision DESC LIMIT 1''',(contest,)).fetchone()
+    latest = connection.execute('''SELECT o.revision,o.act_id,o.offering_id,o.received_at,w.sequence
+        FROM public.dentro_iaia_official_outbox o
+        LEFT JOIN public.dentro_iaia_official_withdrawal w ON w.reference_sequence=o.sequence
+        WHERE o.contest_id=%s ORDER BY o.revision DESC LIMIT 1''',(contest,)).fetchone()
     revision = 1
     if latest is not None:
-        previous,act_id,offering_id,received_at = latest
+        previous,act_id,offering_id,received_at,withdrawal = latest
+        if withdrawal is not None:
+            return {'status':'pending','contest_id':contest,'reason':'official_withdrawal_requires_restoration_review'}
         scope = payload['effective_scope']
         if (str(act_id),str(offering_id)) != (scope['act_id'],scope['offering_id']):
             return {'status':'pending','contest_id':contest,'reason':'official_anchor_conflict'}
