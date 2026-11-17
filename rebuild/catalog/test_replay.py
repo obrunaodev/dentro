@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 import uuid
 
 from publisher import send
-from wire import digest
+from wire import ContractError, digest
 
 
 class LostResponseTests(unittest.TestCase):
@@ -42,6 +42,16 @@ class LostResponseTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Invalid response-loss injection flag'):
             send(connection, 'http://api:8000', lose_response='yes')
         connection.execute.assert_not_called()
+
+    def test_existing_job_does_not_deliver_non_v1_outbox_rows(self):
+        connection = MagicMock()
+        connection.execute.return_value.fetchone.return_value = ({'schema_version': '2.0.0'},)
+        with patch('publisher.urllib.request.build_opener') as opener:
+            with self.assertRaisesRegex(ContractError, 'Synthetic sender requires a v1 catalog envelope'):
+                send(connection, 'http://api:8000')
+        opener.assert_not_called()
+        connection.commit.assert_called_once()
+        connection.transaction.assert_not_called()
 
 
 if __name__ == '__main__':

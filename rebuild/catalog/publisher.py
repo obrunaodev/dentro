@@ -7,9 +7,11 @@ import urllib.request
 import uuid
 
 from psycopg.types.json import Jsonb
-from wire import ID, REV, canonical, check, digest, load_wire, validate_ack, validate_envelope
-from auth import PATH, headers, verify
+from wire import (ID, MAX_WIRE_BYTES, REV, VERSION, ContractError, canonical, check, digest,
+                  load_wire, validate_ack, validate_envelope)
+from auth import OFFICIAL_PATH, PATH, headers, verify, verify_official_ack
 from database import connect
+from official_wire import VERSION as OFFICIAL_VERSION, validate_envelope as validate_official_envelope
 
 
 
@@ -73,19 +75,31 @@ def enqueue_revision(connection, contest_id, revision, *, fail_before_commit=Fal
     return message
 
 
-def send(connection, endpoint, *, lose_response=False):
-    """Send one immutable pending record and retire it only after authenticated ACK validation."""
+def _check_delivery_options(endpoint, lose_response):
     if type(lose_response) is not bool:
         raise ValueError('Invalid response-loss injection flag')
-    if endpoint != 'http://api:8000' and endpoint != 'https://api:8000':
+    if type(endpoint) is not str or endpoint not in ('http://api:8000', 'https://api:8000'):
         raise ValueError('Unrecognized transfer endpoint')
-    row = connection.execute('SELECT envelope FROM dentro_iaia_transfer_outbox WHERE ack IS NULL ORDER BY sequence LIMIT 1').fetchone()
-    connection.commit()
-    if row is None:
-        return False
-    message = row[0]
+
+
+def attempt_catalog_delivery(message, endpoint, *, lose_response=False):
+    """Attempt one authorized catalog envelope and return its authenticated receipt."""
+    _check_delivery_options(endpoint, lose_response)
+    if type(message) is not dict or message.get('kind') != 'catalog_revision':
+        raise ContractError('Catalog delivery requires a catalog revision')
+    version = message.get('schema_version')
+    if version == VERSION:
+        path, validate = PATH, validate_envelope
+    elif version == OFFICIAL_VERSION:
+        path, validate = OFFICIAL_PATH, validate_official_envelope
+    else:
+        raise ContractError('Unsupported catalog delivery version')
+
+    validate(message)
     raw = canonical(message)
-    request = urllib.request.Request(endpoint + PATH, data=raw, method='POST', headers={**headers(raw, 'deliver'), 'Content-Type': 'application/json'})
+    signed = headers(raw, 'deliver', path=path, original=message)
+    request = urllib.request.Request(endpoint + path, data=raw, method='POST',
+                                     headers={**signed, 'Content-Type': 'application/json'})
     # No redirects or ambient proxy can leak the transfer credential to another destination.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
     with opener.open(request, timeout=5) as response:
@@ -93,10 +107,32 @@ def send(connection, endpoint, *, lose_response=False):
             # HTTP status is emitted only after receiver commit; discard ACK before reading it.
             response.close()
             raise ConnectionError('Injected lost response after receiver HTTP status')
-        ack_raw = response.read(65537)
-        ack = load_wire(ack_raw)
-        context = verify(ack_raw, {key.lower(): value for key, value in response.headers.items()}, 'ack', message)
-        validate_ack(ack, message, context, now=int(time.time()))
+        ack_raw = response.read(MAX_WIRE_BYTES + 1)
+        declared = response.headers.get('Content-Length')
+        supplied = {key.lower(): value for key, value in response.headers.items()}
+    if len(ack_raw) > MAX_WIRE_BYTES:
+        raise ContractError('Transfer ACK is too large')
+    # A bounded HTTP read can return a short body without raising when the peer closes early.
+    if declared is not None and declared.strip(' \t').lstrip('0') != str(len(ack_raw)).lstrip('0'):
+        raise ConnectionError('Incomplete transfer response body')
+    if path == OFFICIAL_PATH:
+        return verify_official_ack(ack_raw, supplied, message)
+    ack = load_wire(ack_raw)
+    context = verify(ack_raw, supplied, 'ack', message)
+    return validate_ack(ack, message, context, now=int(time.time()))
+
+
+def send(connection, endpoint, *, lose_response=False):
+    """Deliver the next v1 synthetic event and persist its verified acknowledgment."""
+    _check_delivery_options(endpoint, lose_response)
+    row = connection.execute('SELECT envelope FROM dentro_iaia_transfer_outbox WHERE ack IS NULL ORDER BY sequence LIMIT 1').fetchone()
+    connection.commit()
+    if row is None:
+        return False
+    message = row[0]
+    if type(message) is not dict or message.get('schema_version') != VERSION:
+        raise ContractError('Synthetic sender requires a v1 catalog envelope')
+    ack = attempt_catalog_delivery(message, endpoint, lose_response=lose_response)
     with connection.transaction():
         connection.execute('UPDATE dentro_iaia_transfer_outbox SET ack=%s,acknowledged_at=clock_timestamp() WHERE message_id=%s AND envelope_digest=%s AND ack IS NULL',
                            (Jsonb(ack), message['message_id'], digest(message)))

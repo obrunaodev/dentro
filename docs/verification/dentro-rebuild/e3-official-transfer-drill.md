@@ -20,3 +20,18 @@ This drill uses a temporary client to read the committed iaia envelope and send 
 The candidate initially inherited a non-internal bridge when Compose merged the IPAM override. It was recreated with `internal: true` and verified without published ports before data was sent. The app image used the existing amd64 base on the arm64 Mac explicitly. The API and database candidates were stopped after the result. The isolated PostgreSQL volume and logs remain at `/tmp/dentro-e3-joint.gMQzsT`.
 
 Keeping a distinct reference schema lets the receiver preserve exact offering scope and life-cycle uncertainty. Reusing the synthetic packet's generic facts would leave that scope and the selection rule implicit.
+
+## Reusable sender transport
+
+`attempt_catalog_delivery` takes an already authorized catalog envelope and returns its verified receipt. It selects the exact POST path and receipt verifier for version 1.0 or 2.0, signs the canonical request, and accepts only the existing `http://api:8000` and `https://api:8000` endpoints. It uses a five-second socket timeout, disables proxies and redirects, bounds the response body, and rejects a declared incomplete body. The legacy job selects v1 and commits its outbox read before calling the transport. It saves the receipt in a later transaction. Unified ordered selection and authority-hold reconciliation remain separate from this operation. [Sender](../../../rebuild/catalog/publisher.py)
+
+The catalog image ran the HTTP tests with Docker `--network none` and a loopback alias for `api:8000`. The suite printed `Ran 25 tests in 5.955s` and `OK`. It checked exact paths and request bytes, signed wrong-version and wrong-identity receipts, the socket timeout, loss and replay, truncated response framing, the 65,536-byte limit, redirect refusal and the synthetic job's v1 gate. The PostgreSQL check used a separate internal Docker bridge with no published host ports and tested the real VPS API. The verification scripts and logs remain under `/tmp/dentro-e3vps20261117`. [HTTP tests](../../../rebuild/catalog/test_catalog_delivery.py) · [Legacy replay tests](../../../rebuild/catalog/test_replay.py)
+
+```text
+PASS: v1 sender attempt matched the committed PostgreSQL receipt
+PASS: v2 response loss left one durable history row and replay returned its exact saved receipt
+PASS: actual PostgreSQL receiver savepoint rollback, saved ACK replay, conflict/gap rejection and stale withdrawal floor
+PASS: unique test fixtures rolled back; persistent candidate fixtures unchanged
+```
+
+Automatically delivering either version from the legacy job was the strongest alternative. That job sees only the synthetic queue, so it cannot order the official stream or account for authority holds. The explicit transport attempt leaves those decisions with the caller.
