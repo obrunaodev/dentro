@@ -494,13 +494,14 @@ def tjmg_calendar(coverage, raw, window):
 
 
 def portal_archive_evidence(result, receipts, bodies, listings):
+    from range_senado_journal_receipt import KIND as SENADO_JOURNAL, verify_senado_journal_index
     from range_supplement_receipt import supplement_kind, supplement_provenance
     from tjmg_archive_evidence import verify_tjmg_consultation
 
     start, end = result['window']
     root = result['root']['id']
     daily, supplemental = {}, {}
-    almg_verified = cmbh_verified = pbh_verified = False
+    almg_verified = cmbh_verified = pbh_verified = senate_verified = False
     for coverage in result.get('archive_coverage', []):
         for page in coverage.get('pages', []):
             require(page['url'] in receipts and receipts[page['url']][1] == hex_digest(page['sha256']),
@@ -529,6 +530,10 @@ def portal_archive_evidence(result, receipts, bodies, listings):
             require(root == 'bh-executive', 'Unexpected PBH recruitment archive issuer')
             verify_pbh_recruitment(result, receipts, bodies)
             pbh_verified = True
+        if coverage.get('kind') == SENADO_JOURNAL:
+            require(not senate_verified, 'Unexpected duplicate Senate journal index')
+            verify_senado_journal_index(coverage, result, receipts, bodies)
+            senate_verified = True
         if 'sha256' not in coverage:
             continue
         day, listing, key = coverage['date'], coverage['url'], hex_digest(coverage['sha256'])

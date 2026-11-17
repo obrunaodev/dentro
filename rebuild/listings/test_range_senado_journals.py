@@ -56,7 +56,7 @@ def edition(code, *, vehicle='DSF', primary=None, supplement=None, last=4):
 
 
 class SenateJournalTests(TestCase):
-    def observe(self, overrides=None):
+    def observe(self, overrides=None, *, integrated=False):
         root = (page('veiculo_senado', 'veiculo', 5) + page('veiculo_congresso', 'veiculo', 9)
                 + page('data_publicacao', 'data', 4)
                 + ''.join(f'<script src="{url.removeprefix(ORIGIN)}"></script>' for url in (CALENDAR_SCRIPT, VIEWER_SCRIPT)))
@@ -70,6 +70,16 @@ class SenateJournalTests(TestCase):
             ROOT + '/73': edition(73, primary=71),
             SUMMARY: FIXTURE.read_bytes(), SUPPLEMENT_SUMMARY: FIXTURE.read_bytes(),
         }
+        if integrated:
+            chamber = 'https://chamber.example.org/'
+            bulletin, script = chamber + 'archive', chamber + 'calendar.js'
+            pages.update({
+                chamber: f'<a href="{bulletin}">Boletim</a><a href="{ROOT}">Diários</a>',
+                bulletin: '<script src="/calendar.js"></script>',
+                script: 'const endpoint = "/calendar?diaSelecionado=";',
+            })
+            for day in range(2, 5):
+                pages[f'{chamber}calendar?diaSelecionado=2026-11-{day:02}'] = '{"resultado":[],"quantidadeTotal":0}'
         pages.update(overrides or {})
 
         def network(url, method, body, headers, limit, deadline):
@@ -79,6 +89,19 @@ class SenateJournalTests(TestCase):
 
         with tempfile.TemporaryDirectory() as folder:
             deadline = time.monotonic() + 10
+            if integrated:
+                from rebuild.listings.date_range import observe
+
+                scope = 'Official legislative journals'
+                profile = {'adapter': 'portal', 'hosts': ['chamber.example.org', 'journal.example.org'],
+                           'protocol': 'daily-bulletin-calendar', 'navigation': [bulletin], 'script': '/calendar.js',
+                           'index_path': '/calendar', 'archive_scope': 'Prior bulletin coverage',
+                           'supplements': [{'protocol': 'senado-journal-index', 'navigation': [ROOT],
+                                            'archive_scope': scope}]}
+                task = ({'id': 'federal-legislative'}, chamber, profile, WINDOW[0])
+                result = observe(task, WINDOW, Path(folder), {}, deadline,
+                                 fetch_class=lambda *args, **options: OfficialFetch(*args, **options, network=network))
+                return result, {receipt['url']: receipt for receipt in result['requests']}
             fetch = OfficialFetch(ROOT, {'hosts': ['journal.example.org']}, Path(folder), deadline, network=network)
             result = read_senado_journal_index(ROOT, WINDOW, fetch, deadline)
             return result, {receipt['url']: receipt for receipt in fetch.receipts}
@@ -115,10 +138,13 @@ class SenateJournalTests(TestCase):
         self.assertEqual(len(receipts), 9)
 
     def test_failed_journal_month_preserves_other_journals(self):
-        result, _ = self.observe({DSF: '<table class="w-100"><tbody></tbody></table>'})
-        self.assertEqual({(gap['journal'], gap['stage']) for gap in result['gaps']}, {('DSF', 'calendar')})
-        self.assertEqual(len(result['gaps']), 3)
-        self.assertEqual({item['journal'] for item in result['days']}, {'DCN'})
+        for body in ('<table class="w-100"><tbody></tbody></table>',
+                     calendar() + '<script>ListSpecialEditions()</script>'):
+            with self.subTest(body=body[-75:]):
+                result, _ = self.observe({DSF: body})
+                self.assertEqual({(gap['journal'], gap['stage']) for gap in result['gaps']}, {('DSF', 'calendar')})
+                self.assertEqual(len(result['gaps']), 3)
+                self.assertEqual({item['journal'] for item in result['days']}, {'DCN'})
 
     def test_pending_and_mismatched_issues_cannot_support_absence(self):
         pending = f'<td class="{DAY_CLASS} {PENDING}"><div>3</div></td>'
@@ -143,6 +169,48 @@ class SenateJournalTests(TestCase):
         result, receipts = self.observe({ROOT + '/71': html})
         self.assertEqual([gap['reason'] for gap in result['gaps']], ['senado_journal_supplement_links_mismatch'])
         self.assertNotIn(ROOT + '/73', receipts)
+
+    def test_ambiguous_main_and_supplement_anchor_href_are_rejected(self):
+        duplicate = (f'<td class="{DAY_CLASS} {AVAILABLE} {SUPPLEMENT}">'
+                     '<a href="/diarios/ver/71" href="/diarios/ver/79">3</a></td>')
+        result, receipts = self.observe({DSF: calendar(duplicate)})
+        self.assertEqual([gap['reason'] for gap in result['gaps']], ['senado_journal_edition_link_ambiguous'])
+        self.assertNotIn(ROOT + '/71', receipts)
+        html = edition(71, supplement=73).replace('href="/diarios/ver/73"', 'href="/diarios/ver/73" href="/diarios/ver/79"')
+        result, receipts = self.observe({ROOT + '/71': html})
+        self.assertEqual([gap['reason'] for gap in result['gaps']], ['senado_journal_supplement_link_ambiguous'])
+        self.assertNotIn(ROOT + '/73', receipts)
+
+    def test_available_cell_with_an_extra_control_reports_gap(self):
+        controlled = (f'<td class="{DAY_CLASS} {AVAILABLE} {SUPPLEMENT}">'
+                      '<div><a href="/diarios/ver/71">3</a><button data-toggle="popover"></button></div></td>')
+        result, receipts = self.observe({DSF: calendar(controlled)})
+        self.assertEqual([gap['reason'] for gap in result['gaps']], ['senado_journal_calendar_secondary_affordance'])
+        self.assertNotIn(ROOT + '/71', receipts)
+
+    @skipUnless(shutil.which('pdfinfo'), 'native PDF checker unavailable')
+    def test_range_dispatch_keeps_journal_index_outside_pdf_and_publications(self):
+        result, receipts = self.observe(integrated=True)
+        self.assertEqual(result['state'], 'partial')
+        self.assertEqual(result['editions'], [])
+        self.assertEqual(result['publications'], [])
+        self.assertEqual(result['attachments'], [])
+        self.assertEqual([row['edition_count'] for row in result['archive_coverage'][:3]], [0, 0, 0])
+        journal = result['archive_coverage'][3]
+        self.assertEqual(journal['kind'], 'senado_journal_index')
+        self.assertEqual(len(journal['days']), 6)
+        self.assertEqual(journal['editions'][0]['summary']['pages'], 2)
+        self.assertEqual([(gap['stage'], gap['edition_id']) for gap in result['gaps']],
+                         [('edition_body', 71), ('edition_body', 73)])
+        self.assertEqual(receipts[ROOT]['parent'], 'https://chamber.example.org/')
+
+    def test_range_dispatch_requires_a_retained_official_journal_link(self):
+        chamber = 'https://chamber.example.org/'
+        result, receipts = self.observe({chamber: '<a href="/archive">Boletim</a>'}, integrated=True)
+        self.assertNotIn(ROOT, receipts)
+        self.assertEqual(result['state'], 'partial')
+        self.assertEqual([row['edition_count'] for row in result['archive_coverage']], [0, 0, 0])
+        self.assertEqual([gap['reason'] for gap in result['gaps']], ['institution_archive_navigation_link_missing'])
 
     @skipUnless(shutil.which('pdfinfo'), 'native PDF checker unavailable')
     def test_wrong_summary_page_count_and_mime_keep_edition_inventory(self):

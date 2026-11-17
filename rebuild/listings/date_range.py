@@ -91,12 +91,12 @@ def _scan_portal(root, window, fetch, profile, deadline):
     from rebuild.listings.range_registry import scan_registry
 
     try:
-        result = _portal_inventory(root, window, fetch, profile)
+        result = _portal_inventory(root, window, fetch, profile, deadline)
     except (ValueError, OSError) as error:
         result = {'editions': [], 'publications': [], 'gaps': [{'reason': str(error)[:240], 'url': root}]}
     for supplement in profile.get('supplements', ()):
         try:
-            found = _portal_inventory(root, window, fetch, {**profile, **supplement})
+            found = _portal_inventory(root, window, fetch, {**profile, **supplement}, deadline)
         except (ValueError, OSError) as error:
             result['gaps'].append({'reason': str(error)[:240], 'url': root, 'scope': supplement['archive_scope']})
             continue
@@ -117,10 +117,14 @@ def _scan_portal(root, window, fetch, profile, deadline):
     return _extract_editions(result, fetch, deadline, lambda raw, _: raw)
 
 
-def _portal_inventory(root, window, fetch, profile):
+def _portal_inventory(root, window, fetch, profile, deadline):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
+    if protocol == 'senado-journal-index':
+        from rebuild.listings.range_senado_journals import scan_senado_journal_archive
+
+        return scan_senado_journal_archive(root, window, fetch, profile, deadline)
     if protocol == 'member-archive-discovery':
         from rebuild.listings.range_member_archive import scan_member
 

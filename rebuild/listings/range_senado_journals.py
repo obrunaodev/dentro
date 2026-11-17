@@ -10,13 +10,14 @@ from urllib.parse import urlencode, urlsplit
 
 from rebuild.blind.handoff_trust import canonical_url
 from rebuild.institutions.source import decode, digest
-from rebuild.listings.range_archive import _nodes, _selector, read_archive_html
+from rebuild.listings.range_archive import _navigate, _nodes, _selector, read_archive_html
 from rebuild.listings.range_calendars import Scripts, _caption, _one
 from rebuild.listings.range_http import MIB, SourceFailure
 from rebuild.native.adapter import _page_count
 
 
 ENTRY_PATH = '/diarios/ver'
+ARCHIVE_KIND = 'senado_journal_index'
 CALENDAR = '/diarios/resources/calendario-html'
 PAGES = '/diarios/BuscaPaginasDiario'
 VEHICLES = {'DSF': 'senado', 'DCN': 'congresso'}
@@ -56,6 +57,8 @@ def _filter(reader, identifier, name):
 
 def _calendar(response, month):
     reader = read_archive_html(response)
+    if reader.scripts:
+        raise SourceFailure('senado_journal_calendar_contains_script')
     table = _one(reader, 'table.w-100')
     body = _one(reader, 'tbody', table)
     rows = _nodes(reader, _selector('tr'), body)
@@ -90,7 +93,17 @@ def _day_primary(reader, cell, nominal_day):
     if (not {DAY_CLASS, AVAILABLE} <= classes <= {DAY_CLASS, AVAILABLE, SUPPLEMENT}
             or _caption(cell) != stamp or len(anchors) != 1 or _caption(anchors[0]) != stamp):
         raise SourceFailure('senado_journal_day_inventory_unqualified')
-    target = re.fullmatch(rf'{ENTRY_PATH}/([1-9][0-9]{{0,8}})', anchors[0]['attrs'].get('href', ''))
+    anchor = anchors[0]
+    if 'href' in anchor['ambiguous_attrs']:
+        raise SourceFailure('senado_journal_edition_link_ambiguous')
+    # The reviewed calendar exposes exactly one anchor, optionally wrapped in a plain div.
+    wrappers = [node for node in children if node is not anchor]
+    if (set(cell['attrs']) != {'class'} or cell['ambiguous_attrs'] or anchor['ambiguous_attrs']
+            or set(anchor['attrs']) != {'href'} or len(wrappers) > 1
+            or any(node['tag'] != 'div' or node['attrs'] or node['ambiguous_attrs']
+                   or not any(parent is node for parent in anchor['parents']) for node in wrappers)):
+        raise SourceFailure('senado_journal_calendar_secondary_affordance')
+    target = re.fullmatch(rf'{ENTRY_PATH}/([1-9][0-9]{{0,8}})', anchor['attrs']['href'])
     if target is None:
         raise SourceFailure('senado_journal_edition_link_unqualified')
     return int(target[1]), SUPPLEMENT in classes
@@ -155,6 +168,8 @@ def _supplement_ids(response, data):
     menus = _nodes(reader, _selector('div.dropdown-menu[aria-labelledby=dropdownMenu1]'))
     links = _nodes(reader, _selector('a.dropdown-item'), menus[0]) if len(menus) == 1 else []
     expected_links = {f'{ENTRY_PATH}/{code}' for code in identifiers}
+    if any('href' in node['ambiguous_attrs'] for node in links):
+        raise SourceFailure('senado_journal_supplement_link_ambiguous')
     if (len(menus) > 1 or len(links) != len(expected_links) or len(identifiers) != len(expected_links)
             or {node['attrs'].get('href') for node in links} != expected_links):
         raise SourceFailure('senado_journal_supplement_links_mismatch')
@@ -234,17 +249,17 @@ def _scan_month(group, fetch, calendar_script, publication, value, vehicle, dead
             result['editions'].append(edition)
 
 
-def read_senado_journal_index(root, window, fetch, deadline):
-    """Inventory nominal issue dates and retain tables of contents from a qualified archive root."""
+def _check_window(window, fetch, deadline):
     if (not isinstance(window, (tuple, list)) or len(window) != 2 or any(type(day) is not date for day in window)
             or not 0 <= (window[1] - window[0]).days < 31 or not callable(fetch)
             or type(deadline) not in (float, int)):
         raise ValueError('senado_journal_requires_bounded_date_window')
-    root = canonical_url(root)
-    route = urlsplit(root)
+
+
+def _index(entry, window, fetch, deadline):
+    route = urlsplit(entry.url)
     if route.path != ENTRY_PATH or route.query:
         raise SourceFailure('senado_journal_root_unqualified')
-    entry = _get(fetch, root)
     calendar_script = _script(entry, fetch, 'calendario-controller',
                               ((CALENDAR + '?mes=').encode(), b'&ano=', b'&veiculo=', b'&tipo='))
     _script(entry, fetch, 'pdf-viewer-facade', ((PAGES + '?codDiario=').encode(), b'&seqPaginaInicial=', b'&seqPaginaFinal='))
@@ -260,3 +275,40 @@ def read_senado_journal_index(root, window, fetch, deadline):
         for month, group in groupby(days, key=lambda day: (day.year, day.month)):
             _scan_month((month, group), fetch, calendar_script, publication, value, vehicle, deadline, result)
     return result
+
+
+def read_senado_journal_index(root, window, fetch, deadline):
+    """Inventory nominal issue dates and retain tables of contents from a qualified archive root."""
+    _check_window(window, fetch, deadline)
+    root = canonical_url(root)
+    route = urlsplit(root)
+    if route.path != ENTRY_PATH or route.query:
+        raise SourceFailure('senado_journal_root_unqualified')
+    return _index(_get(fetch, root), window, fetch, deadline)
+
+
+def scan_senado_journal_archive(root, window, fetch, profile, deadline):
+    """Follow the institution's journal links and emit only index coverage and body gaps."""
+    _check_window(window, fetch, deadline)
+    if not isinstance(profile, dict):
+        raise SourceFailure('senado_journal_navigation_unqualified')
+    navigation, scope = profile.get('navigation'), profile.get('archive_scope')
+    if (not isinstance(navigation, list) or not 1 <= len(navigation) <= 6
+            or any(canonical_url(url) != url for url in navigation)
+            or not isinstance(scope, str) or not scope.strip()):
+        raise SourceFailure('senado_journal_navigation_unqualified')
+    entry = _navigate(fetch(root), navigation, fetch)
+    if entry.url != navigation[-1]:
+        raise SourceFailure('senado_journal_entry_redirected')
+    result = _index(entry, window, fetch, deadline)
+    coverage = {'kind': ARCHIVE_KIND, 'scope': scope, 'url': entry.url, 'days': result['days'],
+                'listing_urls': sorted({day['calendar_url'] for day in result['days']}),
+                'editions': result['editions']}
+    gaps = [{**gap, 'kind': ARCHIVE_KIND, 'scope': scope, 'url': gap['calendar_url']}
+            for gap in result['gaps']]
+    gaps.extend({'kind': ARCHIVE_KIND, 'scope': scope, 'stage': 'edition_body',
+                 'reason': 'senado_journal_edition_content_unscanned', 'url': edition['url'],
+                 'journal': edition['journal'], 'nominal_date': edition['nominal_date'], 'edition_id': edition['id']}
+                for edition in result['editions'])
+    # Viewer HTML and summary slices never enter the full-edition PDF pipeline.
+    return {'editions': [], 'publications': [], 'archive_coverage': [coverage], 'gaps': gaps}

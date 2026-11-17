@@ -17,13 +17,20 @@
     "federal-legislative": {
       "adapter": "portal",
       "protocol": "daily-bulletin-calendar",
-      "hosts": ["www.camara.leg.br", "www.senado.leg.br", "www12.senado.leg.br"],
+      "hosts": ["www.camara.leg.br", "www.senado.leg.br", "www12.senado.leg.br", "legis.senado.leg.br"],
       "navigation": ["https://www.camara.leg.br/biblioteca-e-publicacoes/", "https://www.camara.leg.br/boletim-administrativo/"],
       "script": "/boletim-administrativo/boletim-administrativo.js",
       "index_path": "/boletim-administrativo/calendario",
       "archive_scope": "Câmara dos Deputados administrative bulletins and supplements",
-      "supplements": [{"protocol": "senado-basf", "archive_scope": "Senado Federal administrative bulletins"}],
-      "additional_scope_gap": "Federal legislative publication channels beyond the verified administrative bulletin archives"
+      "supplements": [
+        {"protocol": "senado-basf", "archive_scope": "Senado Federal administrative bulletins"},
+        {
+          "protocol": "senado-journal-index",
+          "archive_scope": "DSF and DCN nominal edition calendars and tables of contents",
+          "navigation": ["https://www.senado.leg.br/", "https://legis.senado.leg.br/diarios/ver"]
+        }
+      ],
+      "additional_scope_gap": "Federal legislative publication channels beyond the administrative bulletin and DSF/DCN journal scopes"
     },
     "judiciary-directory": {
       "adapter": "portal",
