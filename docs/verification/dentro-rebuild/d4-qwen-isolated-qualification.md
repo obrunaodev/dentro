@@ -15,7 +15,9 @@ With the default request the model spent the entire token budget on reasoning. I
 
 The gateway recorded one start and one completion for each request. The corrected trial produced no thinking text and had no active or ambiguous call at shutdown. Independent architecture review verified profile identity and permit binding before the second run. The reviewer's binding suite returned `Ran 4 tests in 0.004s` and `OK`.
 
-The new regression tests returned `Ran 2 tests in 1.050s` and `FAILED (failures=2)` against the old code. The corrected official Dentro extraction image returned `Ran 31 tests in 18.329s` and `OK` for the native pixel, gateway and binding suites. The temporary iaia client image rendered the scan successfully but emitted Poppler errors for the broad digital PDF test suite. The complete suite used the official Dentro extraction image already qualified in the [combined replay](d4-combined-verification.md).
+The new regression tests returned `Ran 2 tests in 1.050s` and `FAILED (failures=2)` against the old code. Running the corrected code in the pinned Dentro extraction image returned `Ran 31 tests in 18.329s` and `OK` for the native pixel, gateway and binding suites. The temporary iaia client rendered the scan successfully and emitted Poppler errors on the broader digital PDF suite. The full suite used the Dentro extraction image already qualified in the [combined replay](d4-combined-verification.md).
+
+The corrected dispatch, readiness and review modules also returned `Ran 26 tests in 97.698s` and `OK` with the isolated PostgreSQL and S3 volumes. A cold SeaweedFS start initially let signed reads through before the first signed write was ready. The test replay waited for a current lock-ring event and completed a signed upload and digest check before entering the suite. Both volumes were preserved and only the test containers were stopped after the replay. [Storage readiness evidence](../../../rebuild/storage/README.md)
 
 ## Runtime and recovery
 
