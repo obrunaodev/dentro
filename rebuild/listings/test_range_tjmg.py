@@ -6,7 +6,7 @@ import time
 import unittest
 from urllib.parse import parse_qs, urlsplit
 
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
 from rebuild.listings.range_tjmg import scan_tjmg
 
 
@@ -32,10 +32,14 @@ class TJMGArchiveTests(unittest.TestCase):
         self.consultation_year = '2026'
         self.consultation_body_date = '05/11/2026'
         self.consultation_link = CONSULTATION.replace('https:', 'http:')
+        self.root_timeouts = 0
 
-    def _network(self, url, method, body, headers, limit, deadline):
+    def _network(self, url, method, body, headers, limit, deadline, *, idle_timeout=8):
         self.assertEqual(method, 'GET')
         if url == ROOT:
+            if self.root_timeouts:
+                self.root_timeouts -= 1
+                raise SourceFailure('transport_TimeoutError')
             return Response(url, b'', 302, {'location': LANDING})
         if url == LANDING:
             html = f'<a href="{JOURNAL}">Diários</a>'
@@ -88,6 +92,13 @@ class TJMGArchiveTests(unittest.TestCase):
         result = scan_tjmg(ROOT, WINDOW, self.fetch, profile=PROFILE)
         self.assertEqual([row['caderno'] for row in result['archive_coverage']], ['administrativo'])
         self.assertEqual(result['gaps'][0]['reason'], 'tjmg_calendar_selected_scope_unverified')
+
+    def test_shared_portal_landing_retries_only_a_transient_timeout(self):
+        self.root_timeouts = 1
+        result = scan_tjmg(ROOT, WINDOW, self.fetch, profile=PROFILE)
+        self.assertEqual(len(result['archive_coverage']), 2)
+        self.assertEqual([(row['url'], row['status']) for row in self.fetch.receipts[:3]],
+                         [(ROOT, None), (ROOT, 302), (LANDING, 200)])
 
     def test_outside_month_row_cannot_claim_coverage(self):
         self.edital_date = '30/10/2026'

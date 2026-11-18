@@ -50,19 +50,19 @@ class _Page(HTMLParser):
         raise SourceFailure('tjmg_reviewed_archive_link_missing')
 
 
-def _read(fetch, url, parent=None, *, final_url=None):
+def _read(fetch, url, parent):
     response = fetch(url, parent=parent)
-    if response.url != (final_url or url) or response.status != 200 or not response.raw:
+    if response.url != url or response.status != 200 or not response.raw:
         raise SourceFailure('tjmg_unexpected_archive_response')
     return _Page(response)
 
 
-def _discover(root, fetch, profile):
+def _discover(homepage, fetch, profile):
     urls = [canonical_url(profile.get(key)) for key in ('landing_url', 'journal_url', 'date_url', 'month_url')]
     if any(urlsplit(url).hostname not in profile['hosts'] or urlsplit(url).query for url in urls):
         raise SourceFailure('tjmg_reviewed_archive_urls_required')
     landing, journal, day, month = urls
-    _read(fetch, root, final_url=landing).expect_link(journal)
+    _Page(homepage).expect_link(journal)
     journal_page = _read(fetch, journal, landing)
     journal_page.expect_link(day)
     daily = _read(fetch, day, journal)
@@ -132,14 +132,24 @@ def scan_tjmg(root, window, fetch, *, profile):
             or any(type(day) is not date for day in window) or not 0 <= (window[1] - window[0]).days <= 365
             or not callable(fetch) or not isinstance(profile, dict) or not isinstance(profile.get('hosts'), list)):
         raise SourceFailure('tjmg_invalid_archive_scan')
+    root = canonical_url(root)
+    landing = canonical_url(profile.get('landing_url'))
+    try:
+        homepage = fetch(root)
+    except SourceFailure as error:
+        if str(error) != 'transport_TimeoutError':
+            raise
+        homepage = fetch(root, timeout=20)
+    if homepage.url != landing or homepage.status != 200 or not homepage.raw:
+        raise SourceFailure('tjmg_unexpected_archive_response')
     result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': []}
     if profile.get('recruitment_index'):
         try:
-            scan_tjmg_recruitment(canonical_url(root), canonical_url(profile['landing_url']), fetch, result, window)
+            scan_tjmg_recruitment(homepage, fetch, result, window)
         except (ValueError, OSError) as error:
             result['gaps'].append({'reason': str(error)[:240], 'url': root, 'kind': 'tjmg_recruitment_index'})
     try:
-        _scan_tjmg_journal(root, window, fetch, profile, result)
+        _scan_tjmg_journal(homepage, window, fetch, profile, result)
     except (ValueError, OSError) as error:
         if not profile.get('recruitment_index'):
             raise
@@ -149,8 +159,8 @@ def scan_tjmg(root, window, fetch, *, profile):
     return result
 
 
-def _scan_tjmg_journal(root, window, fetch, profile, result):
-    month_url, day_url, captcha, journal = _discover(canonical_url(root), fetch, profile)
+def _scan_tjmg_journal(homepage, window, fetch, profile, result):
+    month_url, day_url, captcha, journal = _discover(homepage, fetch, profile)
     _scan_calendars(fetch, month_url, window, result)
     reason = 'tjmg_signed_pdf_captcha' if captcha else 'tjmg_signed_pdf_access_unqualified'
     result['gaps'].append({'reason': reason, 'url': day_url, 'kind': 'edition_body'})

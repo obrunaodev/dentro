@@ -231,11 +231,8 @@ def _recruitment_documents(fetch, response, record, window, result):
                                'url': detail.url, 'kind': 'tjmg_recruitment_documents'})
 
 
-def scan_tjmg_recruitment(root, landing, fetch, result, window):
+def scan_tjmg_recruitment(home, fetch, result, window):
     """Retain independent recruitment status evidence and scoped coverage gaps."""
-    home = fetch(root)
-    if home.url != landing:
-        raise SourceFailure('tjmg_recruitment_home_redirect_unverified')
     index = _linked_page(home, ('concursos e selecoes',), fetch)
     for category, captions in CATEGORIES.items():
         try:
