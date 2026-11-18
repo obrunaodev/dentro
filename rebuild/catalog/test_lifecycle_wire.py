@@ -104,3 +104,10 @@ class LifecyclePreferencesTests(unittest.TestCase):
         self.assertEqual(preference_match(data, self.preferences, all_areas=True), ('excluded', []))
         data.update(it_status='unresolved', workplace_ufs=None)
         self.assertEqual(preference_match(data, self.preferences, all_areas=True), ('unresolved', ['territory']))
+
+    def test_federal_mixed_workplaces_must_link_the_role_to_its_uf(self):
+        data = {**snapshot(), 'it_status': 'eligible', 'workplace_ufs': ['31', '33']}
+        self.assertEqual(preference_match(data, self.preferences), ('unresolved', ['territory']))
+        self.assertEqual(preference_match(data, self.preferences, all_areas=True), ('confirmed', []))
+        self.preferences['states'].append({'uf': '33', 'cities': []})
+        self.assertEqual(preference_match(data, self.preferences), ('confirmed', []))

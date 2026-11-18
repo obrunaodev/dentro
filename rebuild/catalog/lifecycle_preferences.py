@@ -11,7 +11,7 @@ def _scope(beneficiary, scopes):
     return 'confirmed' if selected is not None and power in selected['powers'] else 'excluded'
 
 
-def _territory(beneficiary, workplace_ufs, states):
+def _territory(beneficiary, workplace_ufs, states, *, career_filtered):
     by_uf = {state['uf']: state['cities'] for state in states}
     level, uf, city = (beneficiary[key] for key in ('level', 'jurisdiction_uf', 'jurisdiction_city'))
     if level is None:
@@ -19,9 +19,14 @@ def _territory(beneficiary, workplace_ufs, states):
     if level == 'federal':
         if workplace_ufs is None:
             return 'unresolved'
-        if not by_uf or any(code in by_uf and not by_uf[code] for code in workplace_ufs):
+        if not by_uf:
             return 'confirmed'
-        return 'unresolved' if by_uf.keys() & set(workplace_ufs) else 'excluded'
+        whole_states = {code for code, cities in by_uf.items() if not cities}
+        announced = set(workplace_ufs)
+        # The snapshot lists workplaces across the concurso. A role in one UF cannot prove a match in another.
+        if announced <= whole_states or not career_filtered and announced & whole_states:
+            return 'confirmed'
+        return 'unresolved' if by_uf.keys() & announced else 'excluded'
     if uf is None:
         return 'unresolved'
     if by_uf and uf not in by_uf:
@@ -48,7 +53,8 @@ def preference_match(payload, preferences, *, territories=None, all_areas=False)
     states = preferences['states'] if territories is None else territories.get(payload['beneficiary']['level'], [])
     statuses = {'career': career,
                 'scope': _scope(payload['beneficiary'], preferences['scopes']),
-                'territory': _territory(payload['beneficiary'], payload['workplace_ufs'], states)}
+                'territory': _territory(payload['beneficiary'], payload['workplace_ufs'], states,
+                                        career_filtered=bool(careers) and not all_areas)}
     match = 'excluded' if 'excluded' in statuses.values() else (
         'unresolved' if 'unresolved' in statuses.values() else 'confirmed')
     return match, [field for field, status in statuses.items() if status == 'unresolved']
