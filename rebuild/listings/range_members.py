@@ -81,7 +81,7 @@ def transient_members(connection, tasks, window, observation):
     selected = set()
     for root, _, _ in tasks:
         saved = previous(connection, identity, root['id'], window[0])
-        if (saved and saved[0] == 1 and saved[3]['state'] == 'blocked'
+        if (saved and saved[0] == 1 and saved[3]['state'] in ('blocked','partial')
                 and any(gap['reason'] in TRANSIENT for gap in saved[3]['gaps'])):
             selected.add(root['id'])
     return selected

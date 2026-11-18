@@ -118,18 +118,19 @@ class MemberArchiveTests(TestCase):
 
     @skipUnless(os.environ.get('DATABASE_DSN'), 'isolated PostgreSQL candidate required')
     def test_transient_one_attempt_does_not_repeat_structural_gaps(self):
-        names = ('transport_TimeoutError', 'member_archive_window_unqualified', 'http_403')
+        names = ('transport_TimeoutError', 'member_archive_window_unqualified', 'http_403', 'http_503')
         tasks = [({'id': name}, SEED, {'adapter': 'portal'}) for name in names]
         observation, window = 'member-fixture-' + uuid4().hex, (DAY, DAY)
 
         def observe_attempt(task, *_):
-            return {'state': 'blocked', 'gaps': [{'reason': task[0]['id']}]}
+            reason = task[0]['id']
+            return {'state': 'partial' if reason == 'http_503' else 'blocked', 'gaps': [{'reason': reason}]}
 
         with connect() as connection:
-            run(connection, tasks, window, observation, self.directory, max_tasks=3, seconds=5,
+            run(connection, tasks, window, observation, self.directory, max_tasks=4, seconds=5,
                 observer=observe_attempt)
             retry = transient_members(connection, tasks, window, observation)
-            self.assertEqual(retry, {'transport_TimeoutError'})
-            run(connection, tasks, window, observation, self.directory, max_tasks=3, seconds=5,
+            self.assertEqual(retry, {'transport_TimeoutError', 'http_503'})
+            run(connection, tasks, window, observation, self.directory, max_tasks=4, seconds=5,
                 observer=observe_attempt, retry_gaps=True, retry_roots=retry)
             self.assertEqual(transient_members(connection, tasks, window, observation), set())
