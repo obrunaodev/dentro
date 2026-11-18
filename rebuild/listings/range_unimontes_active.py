@@ -208,8 +208,8 @@ def scan_unimontes(root, window, fetch, profile, deadline):
     closed = _navigate(fetch, archive, 'concursos encerrados', hosts[1])
     _closed_empty(closed)
     observed_on = _observed_on(fetch, roster)
-    if observed_on != window[1]:
-        raise SourceFailure('dated_roster_requires_same_day_observation')
+    # The diary window can end before this institutional check. Only the retained
+    # roster retrieval date establishes when its registration status was observed.
     entries = _rows(roster, observed_on, profile['registration_host'])
     if len(entries) > 32:
         raise SourceFailure('dated_roster_active_roster_budget')

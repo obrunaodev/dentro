@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 from rebuild.institutions.source import digest
 from rebuild.listings.range_http import Response, SourceFailure
-from rebuild.listings.range_unimontes_active import _availability, _closed_empty, _documents, _observed_on, _prove, _rows
+from rebuild.listings.range_unimontes_active import _availability, _closed_empty, _documents, _observed_on, _prove, _rows, scan_unimontes
 
 
 HOST = 'https://concurso.unimontes.br'
@@ -65,6 +65,44 @@ class UnimontesSourceTests(TestCase):
                             _availability(act, page, html('/encerradas/', '<h2>Changed</h2>'), observed)['proof_id'])
         with self.assertRaisesRegex(SourceFailure, 'observation_date'):
             _observed_on(SimpleNamespace(receipts=[{**request, 'sha256': '3' * 64}]), page)
+
+    def test_scan_uses_receipt_day_for_daily_and_historical_windows(self):
+        home_url = 'https://unimontes.br/'
+        index_url, archive_url = home_url + 'editais/', HOST + '/editais/'
+        page = roster()
+        terminal_url = HOST + '/encerradas/'
+        pages = {
+            home_url: Response(home_url, f'<a href="{index_url}">Editais</a>'.encode(), 200, {}),
+            index_url: Response(index_url, f'<a href="{archive_url}">Acesso - Editais</a>'.encode(), 200, {}),
+            archive_url: html('/editais/', f'<a href="{page.url}">Inscrições abertas</a>'
+                              f'<a href="{terminal_url}">Concursos encerrados</a>'),
+            page.url: page,
+            terminal_url: html('/encerradas/', '<h2>Concursos Encerrados</h2><h1>Sem Atualizações até o momento</h1>'),
+        }
+        profile = {'hosts': ['unimontes.br', 'concurso.unimontes.br'], 'institution_root': home_url,
+                   'registration_host': REGISTRATION, 'institution': INSTITUTION}
+        act = {'identity': {'issuer_id': INSTITUTION['institution_id'], 'kind': 'edital',
+                           'identifier': '7/2025', 'signed_on': '2025-05-04'},
+               'source': {'url': HOST + '/opening.pdf', 'document_digest': '1' * 64, 'proof_id': '2' * 64}}
+
+        def fetch(url, **_options):
+            return pages[url]
+
+        def observe(stamp, end):
+            fetch.receipts = [{'url': page.url, 'method': 'GET', 'status': 200, 'sha256': digest(page.raw),
+                               'retrieved_at': stamp}]
+            return scan_unimontes(home_url, (end, end), fetch, profile, 20)
+
+        with patch('rebuild.listings.range_unimontes_active._prove', return_value=act) as prove:
+            for end in (date(2025, 6, 29), date(2025, 6, 30), date(2025, 5, 1)):
+                result = observe('2025-07-01T02:59:00+00:00', end)
+                self.assertEqual(result['official_acts'], [act])
+                self.assertEqual(result['official_act_availability'][0]['observed_on'], '2025-06-30')
+                self.assertEqual(prove.call_args.args[-2], date(2025, 6, 30))
+            prove.reset_mock()
+            expired = observe('2025-07-01T03:01:00+00:00', date(2025, 6, 30))
+            self.assertEqual((expired['official_acts'], expired['official_act_availability']), ([], []))
+            prove.assert_not_called()
 
     def test_requires_positive_complete_terminal_check_and_withholds_suspension(self):
         heading = '<h2>Concursos Encerrados</h2><h1>Sem Atualizações até o momento</h1>'
