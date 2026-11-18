@@ -133,6 +133,26 @@ def labelled_examples(root, policy):
     yield policy['section_title'], members, []
 
 
+def _named_tables(root, policy):
+    """Read a roster with one named portal link per row and a pinned directory introduction."""
+    parts = elements(root)
+    require(bool(parts) and parts[0].tag=='p','Directory introduction is missing')
+    intro,*rows = parts
+    control = one(intro.nodes('a'))
+    require(control.attrs.get('href')==policy['intro_url'],'Unexpected directory introduction link')
+    if rows and rows[-1].tag=='div' and not elements(rows[-1]) and not rows[-1].text():
+        rows = rows[:-1]
+    members = []
+    for row in rows:
+        table = one(elements(row))
+        require(row.tag=='div' and table.tag=='table','Unexpected institution row')
+        heading = one(table.nodes('h3'))
+        anchor = one(elements(heading))
+        require(anchor.tag=='a' and anchor.text()==row.text(),'Unexpected institution row text')
+        members.append((anchor,anchor.text()))
+    yield policy['section_title'], members, [control]
+
+
 def elements(node):
     return [child for child in node.children if isinstance(child, Node)]
 
@@ -167,7 +187,8 @@ def member(policy, group, anchor, name):
 from directory_roster import regional_courts
 
 
-LAYOUTS = {'regional_courts': regional_courts, 'grouped_rows': grouped_rows, 'linked_panels': linked_panels, 'labelled_examples': labelled_examples}
+LAYOUTS = {'regional_courts': regional_courts, 'grouped_rows': grouped_rows, 'linked_panels': linked_panels,
+           'labelled_examples': labelled_examples, 'named_tables': _named_tables}
 
 
 def enumerate_listing(text, policy):

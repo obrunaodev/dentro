@@ -12,6 +12,7 @@ import psycopg
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 from pypdf import PdfReader
+from rebuild.institutions.normalize import verified_legacy_profile
 from rebuild.publishers.authority import lock as authority_lock
 
 
@@ -217,6 +218,28 @@ def validate(policy, raw, text):
     return digest(raw)
 
 
+def _membership_matches(evidence, source_documents, directory, native, roster_name, seed_name):
+    documents = {doc['source_key']:doc for doc in source_documents}
+    primary = documents.get(evidence['source_key'],{})
+    locator = evidence['locator']
+    matches = []
+    for membership in locator.get('membership',[]):
+        selector = membership['selector']
+        href = selector.get('attrs',{}).get('href')
+        if (documents.get(membership['source_key'],{}).get('url')==directory and selector.get('tag')=='a'
+                and isinstance(href,str) and href and urljoin(directory,href)==native):
+            matches.append((membership,href))
+    if len(matches)!=1:
+        return False
+    membership,href = matches[0]
+    if 'https_upgrade_source_key' not in membership:
+        return primary.get('url')==native
+    key = membership['https_upgrade_source_key']
+    return (locator.get('canonical_link') is True and roster_name==seed_name
+            and key not in (evidence['source_key'],membership['source_key'])
+            and verified_legacy_profile(href,primary,documents.get(key)))
+
+
 def current_anchor(connection, policy):
     """Require the latest successful C1 check and exact row under its reviewed rules."""
     institution = policy['institution']
@@ -228,7 +251,7 @@ def current_anchor(connection, policy):
     if (not latest or latest[0] != 'observed' or latest[1] is None
             or latest[2].strip() != institution['directory_policy_digest'] or latest[3] != institution['directory_provider']):
         raise ValueError('Current directory check is failed, stale or outside the reviewed policy')
-    member = connection.execute('''SELECT institution_id FROM public.dentro_iaia_directory_member
+    member = connection.execute('''SELECT institution_id,name FROM public.dentro_iaia_directory_member
         WHERE revision=%s AND native_id=%s''', (latest[1], institution['directory_native_id'])).fetchone()
     if not member:
         raise ValueError('Reviewed institution is absent from the latest directory roster')
@@ -241,15 +264,7 @@ def current_anchor(connection, policy):
                                 (institution['institution_id'],)).fetchone()
     if not seeded or seeded[0] != institution['name']:
         raise ValueError('Reviewed directory institution identity is unavailable')
-    documents = {item['source_key']:item['url'] for item in seeded[2]}
-    primary = documents.get(seeded[1]['source_key'])
-    links = [item for item in seeded[1]['locator'].get('membership', [])
-             if documents.get(item['source_key']) == latest[4]
-             and item['selector'].get('tag') == 'a'
-             and isinstance(href := item['selector'].get('attrs', {}).get('href'), str)
-             and href
-             and urljoin(latest[4], href) == institution['directory_native_id']]
-    if primary != institution['directory_native_id'] or len(links) != 1:
+    if not _membership_matches(seeded[1],seeded[2],latest[4],institution['directory_native_id'],member[1],seeded[0]):
         raise ValueError('C1 directory-to-institution membership proof is missing or ambiguous')
     return latest[1]
 

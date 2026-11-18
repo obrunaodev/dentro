@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "scope": "Isolated verification of the exact CGU directory and HTTPS profile association",
+  "provider_authority": [
+    {
+      "provider": "gov-br",
+      "basis": "Gov.br directory of federal executive institutions and the named issuer profile",
+      "url": "https://www.gov.br/pt-br/orgaos-do-governo"
+    }
+  ],
+  "sources": [
+    {"key":"roster", "url":"https://www.gov.br/pt-br/orgaos-do-governo", "provider":"gov-br", "decoding":"utf-8", "format":"html"},
+    {"key":"profile", "url":"https://www.gov.br/cgu/pt-br", "provider":"gov-br", "decoding":"utf-8", "format":"html"},
+    {"key":"legacy-upgrade", "url":"https://www.gov.br/cgu/pt-br/", "provider":"gov-br", "decoding":"utf-8", "format":"html"}
+  ],
+  "records": [
+    {
+      "provider": "gov-br",
+      "native_id": "https://www.gov.br/cgu/pt-br",
+      "identity_kind": "record_uri",
+      "source_key": "profile",
+      "locator": {
+        "format": "html",
+        "canonical_link": true,
+        "profile_base_url": "https://www.gov.br/cgu/pt-br/pagina-inicial-oficial/",
+        "name": {"tag":"h1", "attrs":{"class":"site-name"}, "occurrence":0, "value":"text"},
+        "proofs": [],
+        "membership": [
+          {
+            "source_key": "roster",
+            "selector": {"tag":"a", "attrs":{"href":"http://www.gov.br/cgu/pt-br/"}, "occurrence":0, "value":"text"},
+            "directory_base_url": "https://www.gov.br/pt-br/orgaos-do-governo",
+            "https_upgrade_source_key": "legacy-upgrade"
+          }
+        ]
+      },
+      "attributes": {
+        "government_level":"federal", "power":"executive", "institution_type":"unknown",
+        "autonomy":"unknown", "administration":"unknown"
+      },
+      "classification_evidence": [
+        {
+          "source_key": "roster",
+          "exact_fragment": "Para mais informações sobre a estrutura do Poder Executivo Brasileiro e a relação entre seus órgãos e entidades",
+          "fields": ["government_level", "power"],
+          "interpretation": "The selected named row occurs in the official federal executive directory. No workplace or legal type is assigned."
+        }
+      ],
+      "jurisdiction_id": null,
+      "jurisdiction_basis": "not_asserted",
+      "provenance_kind": "directory_member",
+      "discovery_status": "unqualified_seed"
+    }
+  ]
+}

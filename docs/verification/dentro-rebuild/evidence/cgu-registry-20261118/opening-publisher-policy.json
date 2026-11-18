@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "institution": {
+    "institution_id": "institution:f9bf0a389461ade92994dc47ba6ab6b006f09e7f7b232c657a8283a216a1f0e8",
+    "name": "Controladoria-Geral da União",
+    "directory_scope_key": "gov-br-executive-directory",
+    "directory_provider": "gov-br",
+    "directory_policy_digest": "6b364b614b935015817706c815b1878714ecf49c36d5a8b4444cee6c6bda0280",
+    "directory_native_id": "http://www.gov.br/cgu/pt-br/"
+  },
+  "relationship": {
+    "publisher_key": "diario-oficial-da-uniao",
+    "publisher_name": "Diário Oficial da União",
+    "publisher_url": "https://pesquisa.in.gov.br/",
+    "act_scope": "CGU Edital 1/2026 opening declaration on DOU issue 192 Section 3 page 155",
+    "effective_from": "2026-10-09",
+    "effective_until": "2026-10-09",
+    "authority_evidence": {
+      "source_urls": [
+        "https://www.gov.br/pt-br/orgaos-do-governo",
+        "https://www.gov.br/cgu/pt-br/acesso-a-informacao/concursos",
+        "https://www.in.gov.br/web/dou/-/edital-cgu-n-1-de-8-de-outubro-de-2026-737675154",
+        "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=09%2F10%2F2026&jornal=530&pagina=155"
+      ],
+      "basis": "The federal roster gives the named issuer, the issuer event links the official DOU act, and the official PDF confirms the exact caption, issuer, date and print locator. Authority is bounded to this issue and opening."
+    }
+  },
+  "reader": {
+    "issuing_authority": "Controladoria-Geral da União",
+    "act_identifier": "EDITAL CGU Nº 1",
+    "act_date": "2026-10-08",
+    "publication_date": "2026-10-09",
+    "gazette_name": "Diário Oficial da União",
+    "section": "3",
+    "page": 155,
+    "page_digest": "820df3f3b45f7766984049b7fe8cfb5411a17af2f68063c4a11f769cbd8459ec",
+    "source_locator": {"page_query_key":"pagina", "date_query_key":"data"},
+    "publication_assertion": "Nº 192, sexta-feira, 9 de outubro de 2026",
+    "section_assertion": "Seção 3",
+    "required_text": [
+      "EDITAL CGU Nº 1, DE 8 DE OUTUBRO DE 2026",
+      "Controladoria-Geral da União",
+      "torna pública a realização de concurso público"
+    ],
+    "source_url": "https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess&data=09%2F10%2F2026&jornal=530&pagina=155"
+  }
+}

@@ -1,4 +1,15 @@
 {
+  "gov-br-executive-directory": {
+    "key": "gov-br-executive-directory", "provider": "gov-br", "url": "https://www.gov.br/pt-br/orgaos-do-governo",
+    "title": "Órgãos do Governo", "layout": "named_tables", "territory": null, "territory_kind": "federal",
+    "scope": "Gov.br directory of named executive portal links. These rows do not establish the legal classification of every listed body or the completeness of federal administration.",
+    "root": {"id": "parent-fieldname-text"}, "section_title": "Órgãos do Governo",
+    "intro_url": "https://www.gov.br/gestao/pt-br/assuntos/estruturas-organizacionais",
+    "member_url_pattern": "https?://(?:www[.]gov[.]br/[A-Za-z0-9/-]+|www[.]bcb[.]gov[.]br/)",
+    "groups": {"Órgãos do Governo":["listed_unit"]}, "name_rules": [], "compare": ["listed_unit"],
+    "unassessed": {"indirect_employer": "This directory does not enumerate indirect administration."},
+    "inapplicable": {}, "comparison_seeds": []
+  },
   "bh-structure": {
     "key": "bh-structure", "provider": "pbh", "url": "https://prefeitura.pbh.gov.br/estrutura-de-governo",
     "title": "Estrutura de Governo | Prefeitura de Belo Horizonte", "layout": "linked_panels",

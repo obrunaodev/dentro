@@ -35,7 +35,7 @@ class EvidenceHTML(HTMLParser):
     def __init__(self, text):
         super().__init__(convert_charrefs=True)
         self.stack, self.elements, self.words = [], [], []
-        self.canonical_links, self.has_base, self.head_count = [], False, 0
+        self.canonical_links, self.base_links, self.head_count = [], [], 0
         self.opened_html = self.opened_body = False
         self.closed_body = self.closed_html = False
         self.feed(text)
@@ -46,13 +46,13 @@ class EvidenceHTML(HTMLParser):
     def _record_link_context(self, tag, attrs):
         if tag == 'head':
             self.head_count += 1
-        if tag == 'base':
-            self.has_base = True
-        if tag == 'link' and any(key == 'rel' and 'canonical' in (value or '').casefold().split()
-                                 for key, value in attrs):
+        canonical_link = tag=='link' and any(key=='rel' and 'canonical' in (value or '').casefold().split()
+                                              for key,value in attrs)
+        if tag=='base' or canonical_link:
             in_head = not self.opened_body and [row['tag'] for row in self.stack] == ['html', 'head']
             attributes = dict(attrs)
-            self.canonical_links.append((attributes, len(attributes) != len(attrs), in_head))
+            links = self.base_links if tag=='base' else self.canonical_links
+            links.append((attributes,len(attributes)!=len(attrs),in_head))
 
     def handle_starttag(self, tag, attrs):
         if len(self.stack) >= 64 or len(self.elements) >= 50000:
@@ -178,11 +178,27 @@ def evidence_documents(snapshot, registry):
     return documents, min(dates), max(dates)
 
 
-def _canonical_profile_uri(document):
+def _reviewed_base(document, expected):
+    links = document['parsed'].base_links
+    if expected is None:
+        return not links
+    if links!=[({'href':expected},False,True)]:
+        return False
+    try:
+        base = source_url(expected)
+    except ValueError:
+        return False
+    primary = document['metadata']['url']
+    # A reviewed template base is only observed. Identity and membership always use absolute URIs.
+    return ('?' not in expected and re.fullmatch(r'/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*/?',base.path) is not None
+            and (expected==primary or expected.startswith(primary.rstrip('/')+'/')))
+
+
+def _canonical_profile_uri(document, expected_base=None):
     tree = document['parsed']
     # The capture URI is the identity. A page cannot substitute a different resolution base.
-    if tree.has_base or tree.head_count != 1 or len(tree.canonical_links) != 1:
-        raise ValueError('An unambiguous profile canonical link without a base element is required')
+    if not _reviewed_base(document,expected_base) or tree.head_count != 1 or len(tree.canonical_links) != 1:
+        raise ValueError('An unambiguous profile canonical link and exact base policy are required')
     attrs, ambiguous, in_head = tree.canonical_links[0]
     native = attrs.get('href')
     if (ambiguous or not in_head or attrs['rel'].casefold().split() != ['canonical']
@@ -192,6 +208,48 @@ def _canonical_profile_uri(document):
     return native
 
 
+def verified_legacy_profile(href, profile, upgrade):
+    """Check the exact captured HTTPS counterpart of a printed legacy HTTP member URI."""
+    if (not isinstance(href,str) or not href.startswith('http://')
+            or not isinstance(profile,dict) or not isinstance(upgrade,dict)):
+        return False
+    https = 'https://' + href[len('http://'):]
+    try:
+        url = source_url(https)
+    except ValueError:
+        return False
+    if (url.port is not None or any(char in href for char in '?#\\')
+            or not re.fullmatch(r'/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*/?',url.path)):
+        return False
+    profile_digest = profile.get('sha256')
+    return (profile.get('url') in (https,https.removesuffix('/')) and upgrade.get('url')==https
+            and isinstance(profile_digest,str) and re.fullmatch(r'[a-f0-9]{64}',profile_digest) is not None
+            and upgrade.get('sha256')==profile_digest)
+
+
+def _profile_membership(membership, document, documents, canonical_profile):
+    directory = documents[membership['source_key']]
+    legacy = 'https_upgrade_source_key' in membership
+    base = membership.get('directory_base_url')
+    if ((base is not None and (not legacy or base!=directory['metadata']['url']))
+            or canonical_profile and (not _reviewed_base(directory,base)
+                                      or directory['metadata']['url']==document['metadata']['url'])):
+        raise ValueError('Canonical profile membership requires a separate directory and exact base policy')
+    directory_name,anchor = select(directory['parsed'],membership['selector'],unique=canonical_profile)
+    href = anchor['attrs'].get('href')
+    if not href or canonical_profile and anchor['tag']!='a':
+        raise ValueError('Canonical profile membership requires an exact directory anchor')
+    profile = document['metadata']
+    if not legacy:
+        return directory_name,urljoin(directory['metadata']['url'],href)==profile['url']
+    upgrade = documents.get(membership['https_upgrade_source_key'])
+    if (not canonical_profile or membership['selector']['attrs'].get('href')!=href
+            or upgrade is None or upgrade is document or upgrade is directory
+            or upgrade['raw']!=document['raw'] or not verified_legacy_profile(href,profile,upgrade['metadata'])):
+        raise ValueError('Legacy directory membership requires identical captured HTTPS profile evidence')
+    return directory_name,True
+
+
 def record_evidence(record, documents):
     document = documents[record['source_key']]
     locator = record['locator']
@@ -199,6 +257,10 @@ def record_evidence(record, documents):
         raise ValueError('Unsupported provider identity kind')
     canonical_profile = 'canonical_link' in locator
     name_locator = locator['name']
+    profile_base = locator.get('profile_base_url')
+    if profile_base is not None and (not canonical_profile or not locator.get('membership')
+            or any('https_upgrade_source_key' not in item for item in locator['membership'])):
+        raise ValueError('A reviewed profile base requires an explicit legacy membership')
     if canonical_profile and (locator['canonical_link'] is not True or locator['format'] != 'html'
                               or record['identity_kind'] != 'record_uri' or 'identity_attribute' in locator
                               or not isinstance(name_locator, dict)
@@ -209,7 +271,7 @@ def record_evidence(record, documents):
     if locator['format'] == 'html':
         name, row = select(document['parsed'], name_locator, unique=canonical_profile)
         if canonical_profile:
-            native = _canonical_profile_uri(document)
+            native = _canonical_profile_uri(document,profile_base)
         elif record['identity_kind'] == 'record_uri':
             native = urljoin(document['metadata']['url'], row['attrs'][locator['identity_attribute']])
         else:
@@ -238,14 +300,8 @@ def record_evidence(record, documents):
     if native != record['native_id']:
         raise ValueError('Provider identity differs from selected record')
     for membership in locator.get('membership', []):
-        directory = documents[membership['source_key']]
-        if canonical_profile and (directory['parsed'].has_base or directory['metadata']['url'] == document['metadata']['url']):
-            raise ValueError('Canonical profile membership requires a separate directory without a base element')
-        directory_name, anchor = select(directory['parsed'], membership['selector'], unique=canonical_profile)
-        if canonical_profile and (anchor['tag'] != 'a' or not anchor['attrs'].get('href')):
-            raise ValueError('Canonical profile membership requires an exact directory anchor')
-        target = urljoin(directory['metadata']['url'], anchor['attrs']['href'])
-        if target != document['metadata']['url'] or directory_name != name:
+        directory_name,matches = _profile_membership(membership,document,documents,canonical_profile)
+        if not matches or directory_name != name:
             raise ValueError('Directory membership differs from institution record')
     if record['identity_kind'] == 'record_uri':
         parsed = source_url(native.replace('http://', 'https://', 1))

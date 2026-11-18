@@ -1,9 +1,12 @@
 import copy
+import gzip
 import unittest
 from pathlib import Path
 from unittest.mock import Mock
 
 from publisher import current_anchor, digest, extract_page, load_artifacts, load_municipal_page_proofs, validate
+from rebuild.institutions.normalize import normalize
+from rebuild.institutions.source import canonical, decode
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -33,7 +36,7 @@ class DirectoryAnchorTests(unittest.TestCase):
         connection.execute.side_effect = [
             Mock(**{'fetchone.return_value': ('observed', self.revision, self.check_policy, self.provider,
                                               self.directory)}),
-            Mock(**{'fetchone.return_value': (self.member_id,)}),
+            Mock(**{'fetchone.return_value': (self.member_id,'Instituto Estadual de Pesquisa')}),
             Mock(**{'fetchone.return_value': ('Instituto Estadual de Pesquisa', evidence, snapshot)}),
         ]
         return current_anchor(connection, {'institution': {
@@ -60,6 +63,40 @@ class DirectoryAnchorTests(unittest.TestCase):
     def test_rejects_two_locators_that_resolve_to_the_same_member(self):
         with self.assertRaisesRegex(ValueError, 'ambiguous'):
             self.read_anchor([self.member_path, self.profile])
+
+    def test_real_legacy_binding_requires_current_name_and_exact_https_receipts(self):
+        proof = EVIDENCE.parent/'cgu-registry-20261118'
+        registry = decode((proof/'registry.json').read_bytes())
+        snapshot = normalize(decode(gzip.decompress((proof/'capture.json.gz').read_bytes())),registry)
+        seed, = snapshot['records']
+        directory = decode((ROOT/'rebuild/institutions/directories.json').read_bytes())['gov-br-executive-directory']
+        directory_digest = digest(canonical(directory))
+        legacy = 'http://www.gov.br/cgu/pt-br/'
+        member_id = 'institution:'+digest(('gov-br\0'+legacy).encode())
+        opening_pdf = proof.parent/'cgu-opening-20261009'/'dou-sec3-p155.pdf'
+        policy,_,_ = load_artifacts(proof/'opening-publisher-policy.json',opening_pdf)
+        self.assertEqual(policy['institution'],{'institution_id':seed['institution_id'],'name':seed['name'],
+                         'directory_scope_key':directory['key'],'directory_policy_digest':directory_digest,
+                         'directory_provider':'gov-br','directory_native_id':legacy})
+
+        def check(documents, name):
+            connection = Mock()
+            connection.execute.side_effect = [
+                Mock(**{'fetchone.return_value':('observed',self.revision,directory_digest,'gov-br',directory['url'])}),
+                Mock(**{'fetchone.return_value':(member_id,name)}),
+                Mock(**{'fetchone.return_value':(seed['name'],seed['evidence'],documents)}),
+            ]
+            return current_anchor(connection,policy)
+
+        docs = snapshot['metadata']
+        self.assertEqual(check(docs,seed['name']),self.revision)
+        with self.assertRaisesRegex(ValueError,'membership proof'):
+            check(docs,'Different directory name')
+        for field,value in (('url',seed['native_id']+'/sibling'),('sha256','9'*64)):
+            changed = copy.deepcopy(docs)
+            next(item for item in changed if item['source_key']=='legacy-upgrade')[field] = value
+            with self.subTest(field=field),self.assertRaisesRegex(ValueError,'membership proof'):
+                check(changed,seed['name'])
 
 
 class PublisherEvidenceTests(unittest.TestCase):
