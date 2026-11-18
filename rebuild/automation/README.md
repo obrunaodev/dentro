@@ -31,7 +31,9 @@ python -B -m rebuild.listings.daily_qualification approve \
   --reviewer "$REVIEWER" --reason "$REVIEW_REASON"
 ```
 
-The worker revalidates the current directory and exact publisher qualification, stores and rehashes the PDF in public evidence storage, and runs the existing native reader. States and identifiers are recorded in `dentro_iaia_daily_dou_intake`. The worker retries a failed stage up to five times. A held occurrence or competing publisher policy requires independent adjudication. A qualified native checkpoint still needs the existing catalog opening and role validation before signed delivery.
+The worker revalidates the current directory and exact publisher qualification, rehashes the PDF in public evidence storage, and runs the existing native reader. States and identifiers are recorded in `dentro_iaia_daily_dou_intake`. The worker retries a failed stage up to five times. A held occurrence or competing publisher policy requires independent adjudication.
+
+`catalog-daily-opening` checks each qualified intake against the approved exact heading, a single complete role caption and the original native page geometry. It assigns the typed opening and role and queues a historical reference on the existing signed lane. Its status remains in the same intake ledger. Selection stays disabled. Start this worker after upgrading any existing `catalog-references` process to the same release, so both publication paths check for intake conflicts. Keep one delivery sender for the lane.
 
 ## Catalog decisions
 
@@ -40,7 +42,7 @@ The worker revalidates the current directory and exact publisher qualification, 
 - The historical-reference worker publishes the first supported DOU reference from a completed exact role and opening review. It leaves selection disabled and holds competing reviews for adjudication.
 - Delivery sends catalog envelopes in order over the authenticated transfer network. A lost acknowledgment retries the same immutable event. A private event at the head waits for the existing private sender to deliver it. Neither worker skips that event. Monitor a persistent `held` or a recurring `validation_error` in the worker logs.
 
-The source worker and DOU intake receive the public object storage credential. The delivery worker receives the catalog transfer credential. Reconciliation and historical-reference publishing receive only the iaia application database credential. The application API needs its own receiving credential and the official transfer feature enabled. The external catalog transfer network must resolve the approved receiver alias `api:8000`. The daily worker profile publishes no ports.
+The source worker and DOU intake receive the public object storage credential. The delivery worker receives the catalog transfer credential. Reconciliation, daily opening validation and historical-reference publishing receive only the iaia application database credential. The application API needs its own receiving credential and the official transfer feature enabled. The external catalog transfer network must resolve the approved receiver alias `api:8000`. The daily worker profile publishes no ports.
 
 ## Local preview release
 

@@ -64,6 +64,13 @@ services:
     volumes: ["${DENTRO_RELEASE_ROOT:?set the clean release checkout}:/opt/dentro:ro"]
     secrets: [database_password]
     networks: [iaia_database]
+  catalog-daily-opening:
+    <<: *worker
+    command: [rebuild.catalog.daily_opening, run, --interval, "60"]
+    environment: *iaia-env
+    volumes: ["${DENTRO_RELEASE_ROOT:?set the clean release checkout}:/opt/dentro:ro"]
+    secrets: [database_password]
+    networks: [iaia_database]
   catalog-deliver:
     <<: *worker
     command: [rebuild.catalog.daily_updates, deliver, --interval, "60", --endpoint, "${DENTRO_CATALOG_ENDPOINT:?set the approved transfer endpoint}"]
