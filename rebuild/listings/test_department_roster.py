@@ -1,5 +1,6 @@
 """Exercise date-independent membership, amendment scope and the official specialty column."""
 from datetime import date
+import json
 import tempfile
 from pathlib import Path
 from unittest import TestCase, skipUnless
@@ -119,6 +120,34 @@ class DepartmentRosterTests(TestCase):
             with self.subTest(replacement=replacement):
                 revised = f'{title}\nLEIA-SE:\n{replacement}\n{title} - Página 2 de 2'
                 self.assertEqual(_amendment_preserves_areas([prior, revised], '18', '2025', {2}), valid)
+
+    def test_genuine_procedural_families_reject_an_appended_vacancy_change(self):
+        # Complete clause extracts from the four published 01/2026 amendments, including the reserve appendices.
+        path = Path(__file__).with_name('fixtures') / 'faculty-amendment-scope.json'
+        clauses = json.loads(path.read_bytes())
+        title = 'Retificação do Edital nº 01/2026\nI – '
+        for family, clause in clauses.items():
+            with self.subTest(family=family):
+                self.assertTrue(_amendment_preserves_areas([title + clause], '1', '2026', {1, 2}))
+                for added in ('Fica sem efeito a vaga de Ciência da Computação.',
+                              'As vagas passam a ser exclusivamente de Filosofia.',
+                              'Filosofia passa a ser a única opção.'):
+                    for separator in (' ', '\n'):
+                        amended = title + clause + separator + added
+                        self.assertFalse(_amendment_preserves_areas([amended], '1', '2026', {1, 2}), added)
+        for family, boundary in (('preserved_quotas_and_appendices', '10.2.1.'), ('reserve_addition', '6.23.')):
+            with self.subTest(family=family):
+                inserted = clauses[family].replace(boundary, 'Filosofia passa a ser a única opção. ' + boundary, 1)
+                self.assertNotEqual(inserted, clauses[family])
+                self.assertFalse(_amendment_preserves_areas([title + inserted], '1', '2026', {1, 2}))
+
+    def test_partial_fee_and_appeal_prefixes_cannot_assert_preservation(self):
+        title = 'Retificação do Edital nº 01/2026\nI – '
+        changed = ' Fica sem efeito a vaga de Ciência da Computação.'
+        for prefix in ('Fica assegurado o direito de isenção aos candidatos.',
+                       'Para fins de aplicação do prazo de impugnação, ficam ratificadas as disposições do edital.'):
+            with self.subTest(prefix=prefix):
+                self.assertFalse(_amendment_preserves_areas([title + prefix + changed], '1', '2026', {1, 2}))
 
 
 @skipUnless(os.environ.get('DATABASE_DSN'), 'isolated PostgreSQL required')

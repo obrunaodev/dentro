@@ -5,6 +5,9 @@ from urllib.parse import urlsplit
 from rebuild.blind.handoff_html import dates, normalized
 from rebuild.events.act_snapshots_evidence import validate_evidence
 from rebuild.institutions.source import canonical, digest
+from rebuild.listings.faculty_amendment_scope import (
+    added_procedure, ancillary_statement, closing_statement, procedure_paragraph_shapes,
+)
 from rebuild.listings.faculty_opening_areas import exam_date_change, opening_areas, opening_status
 from rebuild.listings.faculty_specialties import _POSITIVE, closed_specialties
 from rebuild.listings.range_archive import read_archive_html
@@ -158,8 +161,10 @@ def _amendment_preserves_areas(pages, serial, year, positive_codes):
         if index and header and [line for _, line in starts[:len(header)]] == header:
             lines = lines[starts[len(header)-1][0]+1:]
         last = next((i for i in reversed(range(len(lines))) if lines[i].strip()), None)
-        if last is not None and footer.fullmatch(normalized(lines[last])):
-            lines = lines[:last]
+        if last is not None:
+            plain_number = last > 0 and not lines[last - 1].strip() and re.fullmatch(rf' {{20,}}{index + 1}\s*', lines[last])
+            if plain_number or footer.fullmatch(normalized(lines[last])):
+                lines = lines[:last]
         body.append('\n'.join(lines))
     clauses = re.split(r'(?m)^\s*[IVXL]+\s*[–-]\s*', '\n'.join(body))[1:]
     if not clauses:
@@ -178,11 +183,9 @@ def _amendment_preserves_areas(pages, serial, year, positive_codes):
             if not exam_date_change(heading, original if old_marker else None, after if separator else None):
                 return False
             continue
-        if not old_marker and not separator and _preservation_statement(heading):
+        if not old_marker and not separator and closing_statement(heading, _PRESERVATION):
             continue
-        if re.match(
-                r'(?:fica assegurado.{0,90}isencao|em razao da inclusao da metodologia de equidade|'
-                r'para fins de aplicacao do prazo de impugnacao)', heading):
+        if not old_marker and not separator and ancillary_statement(heading):
             continue
         if old_marker and separator and _PROCEDURE_REPLACEMENT.fullmatch(heading):
             if not _procedure_replacement(heading, original, after):
@@ -190,34 +193,41 @@ def _amendment_preserves_areas(pages, serial, year, positive_codes):
             continue
         if not old_marker and not separator and _procedure_addition(heading):
             continue
-        if re.match(r'no anexo i\b', heading):
-            if 'perfis complementares' in heading and 'de carater descritivo' in heading:
+        if (qualification := _QUALIFICATION.fullmatch(heading)) and int(qualification[1]) not in positive_codes:
+            if not old_marker and not separator or _same_qualification_rows(clause, int(qualification[1])):
                 continue
-            if (qualification := _QUALIFICATION.fullmatch(heading)) and int(qualification[1]) not in positive_codes:
-                if not old_marker and not separator or _same_qualification_rows(clause, int(qualification[1])):
-                    continue
-        if 'tornado sem efeito' in heading and 'perfis complementares' in normalized(clause):
-            continue
         return False
     return True
-
-
-def _preservation_statement(text):
-    statement = text.split(' reitoria da universidade estadual de montes claros', 1)[0]
-    if _PRESERVATION.fullmatch(statement):
-        return True
-    return (statement.startswith('permanecem inalterados os quantitativos e a distribuicao das ')
-            and 'vagas do anexo i' in statement and 'os requisitos de formacao academica e habilitacao minima' in statement
-            and not re.search(r'\.\s+[a-z]', statement.rstrip('.'))
-            and statement.endswith('prazo de impugnacao prevista no inciso i desta retificacao.'))
 
 
 def _same_qualification_rows(text, code):
     parts = re.split(r'(?im)^\s*(?:onde se l[eê]|leia-se)\s*:?\s*$', text)
     if len(parts) != 3:
         return False
-    old, new = [opening_areas(['ANEXO I – QUADRO GERAL DE VAGAS\n' + part + '\nObservações:']) for part in parts[1:]]
+    old, new = [_qualification_table(part, code) for part in parts[1:]]
     return len(old) == 1 and old[0]['code'] == code and old == new
+
+
+def _qualification_table(text, code):
+    lines = text.splitlines()
+    row = [i for i, line in enumerate(lines) if re.match(rf'^\s*0*{code}\s{{2,}}\S', line)]
+    if len(row) != 1:
+        return []
+    columns = ('Formação acadêmica', 'Carga', 'Local de', 'Total de')
+    offsets = [[line.index(label) for line in lines[:row[0]] if label in line] for label in columns]
+    if any(len(matches) != 1 for matches in offsets):
+        return []
+    education, workload, location, total = (matches[0] - 2 for matches in offsets)
+    if not 0 <= education < workload < location < total:
+        return []
+    # A continuation may use only the education and location columns, with no new operative sentences.
+    tail = lines[row[0] + 1:]
+    if any((line[:education] + line[workload:location] + line[total:]).strip() for line in tail):
+        return []
+    if any(re.search(r'\.\s+[a-z]', normalized(' '.join(line[left:right] for line in tail)))
+           for left, right in ((education, workload), (location, total))):
+        return []
+    return opening_areas(['ANEXO I – QUADRO GERAL DE VAGAS\n' + text + '\nObservações:'])
 
 
 def _procedure_addition(text):
@@ -226,8 +236,7 @@ def _procedure_addition(text):
     intro, marker, body = text.partition('com a seguinte redacao:')
     if not marker or not _PROCEDURE_ADDITION.fullmatch(intro + marker):
         return False
-    expected = re.search(_ITEM, intro)
-    return re.match(rf'\s*{re.escape(expected[0])}\.\s+\S', body) is not None
+    return added_procedure([_pointer(number) for number in re.findall(_ITEM, intro)], body.strip())
 
 
 def _procedure_replacement(heading, original, replacement):
@@ -236,16 +245,18 @@ def _procedure_replacement(heading, original, replacement):
     if 'ficam alterados os subsubitens' in heading:
         pointers = pointers[1:]
     references_reserve = 'das vagas e da reserva' in heading or 'da apuracao da nota final' in heading
+    matched_paragraphs = []
     for text in (original, replacement):
         paragraphs = re.split(r'\((?:…|\.\.\.)\)', text.strip(': '))
-        numbers = [re.match(rf'\s*({_ITEM})\.\s+\S', paragraph) for paragraph in paragraphs if paragraph.strip()]
+        numbers = [re.fullmatch(rf'\s*({_ITEM})\.\s+(\S.*)', paragraph) for paragraph in paragraphs if paragraph.strip()]
         if any(match is None for match in numbers) or [_pointer(match[1]) for match in numbers] != pointers:
             return False
+        matched_paragraphs.append([match[2] for match in numbers])
         if references_reserve:
             text = _RESERVE_REFERENCE.sub('', text)
         if _VACANCY_FIELD.search(text):
             return False
-    return True
+    return procedure_paragraph_shapes(heading, *matched_paragraphs)
 
 
 def _pointer(value):
