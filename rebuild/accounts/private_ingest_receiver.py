@@ -54,7 +54,7 @@ def _verified_quarantine(connection, payload):
     row = connection.execute('''SELECT stage.content_digest,stage.byte_count
         FROM public.dentro_iaia_upload_stage stage
         WHERE (stage.owner_id,stage.object_id,stage.generation,stage.authorization_revision)=(%s,%s,%s,%s)
-          AND stage.state='quarantined' AND stage.verified_at IS NOT NULL
+          AND stage.state='quarantined' AND stage.verified_at IS NOT NULL AND stage.purged_at IS NULL
           AND NOT EXISTS (
               SELECT 1 FROM public.dentro_iaia_upload_stage newer
               WHERE (newer.owner_id,newer.object_id)=(stage.owner_id,stage.object_id)
@@ -84,7 +84,7 @@ def _apply_ingest(connection, message, *, revalidate, decision):
 
 
 def receive_private_ingest(connection, method, path, raw, vps_port, load_delivery, load_challenge, load_decision,
-                           *, clock=protocol._now, fail_before_commit=False):
+                           *, clock=protocol._now, fail_before_commit=False, post_authority=None):
     """Commit one signed ingest or replay its durable ACK on an idle iaia connection."""
     if (method, path) != ('POST', PATH):
         raise Denied
@@ -97,7 +97,8 @@ def receive_private_ingest(connection, method, path, raw, vps_port, load_deliver
         return commit_in_order(connection, message, _need_observation, revalidate=revalidate)
     except _NeedsObservation:
         pass
-    exchange = authority.request_ingest_decision(message, vps_port, load_challenge, load_decision, clock=clock)
+    exchange = authority.request_ingest_decision(message, vps_port, load_challenge, load_decision,
+                                                 clock=clock, post=post_authority)
     decision = partial(authority.verify_ingest_decision, message, exchange, load_challenge, load_decision, clock=clock)
     decision()
     effect = partial(_apply_ingest, revalidate=revalidate, decision=decision)

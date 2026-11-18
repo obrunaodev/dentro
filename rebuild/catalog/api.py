@@ -1,6 +1,7 @@
 """Serve the bounded synthetic catalog and private authenticated transfers."""
 import asyncio
 from contextlib import asynccontextmanager
+from functools import partial
 import os
 import re
 
@@ -18,6 +19,7 @@ from reference_preview import router as reference_router
 from replacement_preview import router as replacement_router
 from wire import MAX_WIRE_BYTES, ContractError, canonical, load_wire, validate_envelope
 from rebuild.accounts.router import router as account_router, verify_startup
+from rebuild.accounts import private_browser, private_delivery, private_maintenance
 from rebuild.accounts.store import Denied
 
 
@@ -38,13 +40,20 @@ async def lifespan(application):
             connection.execute('SELECT offering_id FROM dentro_app_official_catalog_projection LIMIT 0')
             connection.execute('SELECT act_id FROM dentro_app_official_opening_act LIMIT 0')
     verify_startup()
-    yield
+    if os.environ.get('ENABLE_PRIVATE_UPLOADS') == '1':
+        application.state.private_uploads = runtime = private_browser.PrivateVps()
+        send_command = partial(private_delivery.deliver_command, partial(connect, 'vps'), runtime.transport)
+        async with private_maintenance.periodic(send_command, runtime.purge):
+            yield
+    else:
+        yield
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(account_router)
 app.include_router(reference_router)
 app.include_router(replacement_router)
+app.include_router(private_browser.router)
 
 
 @app.exception_handler(Denied)

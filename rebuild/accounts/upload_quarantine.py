@@ -104,7 +104,7 @@ def _scoped_no_such_key(response, path, deadline):
         'NoSuchKey', path, bucket, key, request_ids[0])
 
 
-def _verify_read(response, stage, path, deadline):
+def _verify_read(response, stage, path, deadline, target=None):
     if response.status == 404 and _scoped_no_such_key(response, path, deadline):
         _remaining(deadline)
         raise QuarantineAbsent('No object was found for the quarantine pin')
@@ -119,9 +119,53 @@ def _verify_read(response, stage, path, deadline):
             break
         hasher.update(data)
         size += len(data)
+        if target is not None:
+            target.write(data)
     _remaining(deadline)
     if (size, hasher.hexdigest()) != (stage.size, stage.checksum):
         raise QuarantineError('Quarantine re-read differs from the pinned upload')
+
+
+def s3_request(address, method, scope, stage, deadline, *, file=None, target=None, prefix=''):
+    """Operate on one exact immutable pin and verify any returned object bytes."""
+    bucket, credential = scope
+    path = '/' + bucket + '/' + prefix + stage.key
+    stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    extra = None if file is None else {'content-length': str(stage.size), 'content-type': 'application/pdf',
+                                       'if-none-match': '*'}
+    headers = signature_for_digest(method, path, '', EMPTY_DIGEST if file is None else stage.checksum,
+                                   credential, stamp, extra, authority=HOST)
+    connection = HTTPConnection(*address, timeout=_remaining(deadline))
+    try:
+        with transfer_deadline(connection, deadline) as remember_socket:
+            connection.connect()
+            remember_socket()
+            body = None if file is None else _chunks(file, deadline)
+            connection.request(method, path, body, headers)
+            with connection.getresponse() as response:
+                _remaining(deadline)
+                if method == 'GET':
+                    _verify_read(response, stage, path, deadline, target)
+                return response.status
+    finally:
+        connection.close()
+
+
+def put_and_verify(request, scope, stage, fresh, file, deadline):
+    """Confirm the exact pin even if the conditional write response was lost."""
+    if fresh:
+        try:
+            status = request('PUT', scope, stage, deadline, file=file)
+        except (OSError, HTTPException):
+            # A missing response may still represent a completed PUT. Only GET may follow.
+            pass
+        else:
+            if status not in (200, 201, 204, 409, 412) and status < 500:
+                raise QuarantineError('Conditional quarantine PUT was rejected')
+    try:
+        request('GET', scope, stage, deadline)
+    except (OSError, HTTPException):
+        raise QuarantineError('Quarantine re-read could not be completed') from None
 
 
 class FixtureQuarantine:
@@ -186,42 +230,10 @@ class FixtureQuarantine:
             return stage, True
 
     def _request(self, method, scope, stage, deadline, *, file=None):
-        bucket, credential = scope
-        path = '/' + bucket + '/' + stage.key
-        stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
-        extra = None if file is None else {'content-length': str(stage.size), 'content-type': 'application/pdf',
-                                           'if-none-match': '*'}
-        headers = signature_for_digest(method, path, '', EMPTY_DIGEST if file is None else stage.checksum,
-                                       credential, stamp, extra, authority=HOST)
-        connection = HTTPConnection(*self._storage, timeout=_remaining(deadline))
-        try:
-            with transfer_deadline(connection, deadline) as remember_socket:
-                connection.connect()
-                remember_socket()
-                body = None if file is None else _chunks(file, deadline)
-                connection.request(method, path, body, headers)
-                with connection.getresponse() as response:
-                    _remaining(deadline)
-                    if method == 'GET':
-                        _verify_read(response, stage, path, deadline)
-                    return response.status
-        finally:
-            connection.close()
+        return s3_request(self._storage, method, scope, stage, deadline, file=file)
 
     def _store_and_verify(self, scope, stage, fresh, file, deadline):
-        if fresh:
-            try:
-                status = self._request('PUT', scope, stage, deadline, file=file)
-            except (OSError, HTTPException):
-                # A missing response may still represent a completed PUT. Only GET may follow.
-                pass
-            else:
-                if status not in (200, 201, 204, 409, 412) and status < 500:
-                    raise QuarantineError('Conditional quarantine PUT was rejected')
-        try:
-            self._request('GET', scope, stage, deadline)
-        except (OSError, HTTPException):
-            raise QuarantineError('Quarantine re-read could not be completed') from None
+        return put_and_verify(self._request, scope, stage, fresh, file, deadline)
 
     def _verify_stage(self, capability, ref, scope, stage, initial, file, deadline, claim_deadline):
         try:

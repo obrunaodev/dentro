@@ -47,9 +47,10 @@ def vps_ingest_decision(method, path, raw, connect, load_challenge, load_decisio
         return _signed(claims, DECISION, decision, DECISION_DOMAIN)
 
 
-def request_ingest_decision(message, vps_port, load_challenge, load_decision, *, clock=protocol._now):
+def request_ingest_decision(message, vps_port, load_challenge, load_decision, *, clock=protocol._now,
+                            post=None):
     """Obtain one signed decision over bounded loopback transport outside iaia locks."""
-    if type(vps_port) is not int or not 1 <= vps_port <= 65535:
+    if post is None and (type(vps_port) is not int or not 1 <= vps_port <= 65535):
         raise ValueError('A valid loopback VPS fixture port is required')
     validate_envelope(message)
     challenge, _ = _credentials(load_challenge, load_decision)
@@ -59,7 +60,7 @@ def request_ingest_decision(message, vps_port, load_challenge, load_decision, *,
               'credential_epoch': challenge[0], 'audience': 'vps-private-ingest-authority',
               'path': PATH, 'method': 'POST', 'command': message}
     raw = _signed(claims, CHALLENGE, challenge, CHALLENGE_DOMAIN)
-    proof = protocol._post_fixture(vps_port, PATH, raw, None)
+    proof = protocol._post_fixture(vps_port, PATH, raw, None) if post is None else post(PATH, raw)
     return raw, proof
 
 

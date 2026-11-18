@@ -89,8 +89,8 @@ def _entry(connection, sequence):
     except wire.ContractError as error:
         raise DeliveryHeld('invalid_stored_envelope') from error
     if (message['schema_version']!=version or message['message_id']!=str(message_id) or message['sequence']!=sequence
-            or (message['kind'],message['subject'],message['audience'],message['stream'])
-            != ('catalog_revision','iaia-transfer','vps-transfer','iaia-events')
+            or message['kind'] not in ('catalog_revision','private_ready','command_status')
+            or (message['subject'],message['audience'],message['stream']) != ('iaia-transfer','vps-transfer','iaia-events')
             or (version==official_wire.VERSION and message['payload']['variant']!='reference')
             or len(wire.canonical(message))>wire.MAX_WIRE_BYTES or wire.digest(message)!=checksum):
         raise DeliveryHeld('stored_envelope_mismatch')

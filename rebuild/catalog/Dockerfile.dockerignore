@@ -3,3 +3,11 @@
 !rebuild/catalog/
 !rebuild/catalog/*.py
 !rebuild/catalog/synthetic.json
+!rebuild/accounts/
+!rebuild/accounts/*.py
+!rebuild/accounts/careers.json
+!rebuild/evidence/
+!rebuild/evidence/spool.py
+!rebuild/storage/
+!rebuild/storage/verify.py
+!rebuild/storage/fixture.txt

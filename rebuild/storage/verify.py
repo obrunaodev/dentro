@@ -27,7 +27,7 @@ def signature(method, path, query, body, credential, timestamp, extra=None, *, a
 
 def signature_for_digest(method, path, query, payload, credential, timestamp, extra=None, *, authority=HOST):
     """Sign an exact SHA-256 computed from a bounded owned streaming payload."""
-    if (method not in {"GET", "HEAD", "PUT"} or not path.startswith("/")
+    if (method not in {"GET", "HEAD", "PUT", "DELETE"} or not path.startswith("/")
             or not isinstance(payload, str) or not re.fullmatch(r'[0-9a-f]{64}', payload)
             or not isinstance(authority, str) or not re.fullmatch(r'[A-Za-z0-9.-]{1,253}(?::[0-9]{1,5})?', authority)):
         raise ValueError("unsupported request")

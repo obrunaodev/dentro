@@ -86,7 +86,7 @@ def iaia_attest(method, path, raw, connect, load_challenge, load_proof, *, clock
         connection.execute("SET LOCAL statement_timeout = '1s'")
         row = connection.execute('''SELECT byte_count,content_digest FROM public.dentro_iaia_upload_stage
             WHERE owner_id=%s AND object_id=%s AND generation=%s AND authorization_revision=%s
-              AND state='quarantined' AND verified_at IS NOT NULL''',
+              AND state='quarantined' AND verified_at IS NOT NULL AND purged_at IS NULL''',
             tuple(ref[name] for name in REF)).fetchone()
     if row is None:
         raise Denied
@@ -111,21 +111,26 @@ def _proof(raw_challenge, raw_proof, load_challenge, load_proof, now):
     return result
 
 
-def attest_upload(connect, token, csrf, handle, iaia_port, load_challenge, load_proof, *, clock=protocol._now):
+def attest_upload(connect, token, csrf, handle, iaia_port, load_challenge, load_proof, *, clock=protocol._now,
+                  post=None, expected=None, finalize=None):
     """Obtain one private attestation and commit only the exact VPS upload metadata."""
-    if type(iaia_port) is not int or not 1 <= iaia_port <= 65535:
+    if post is None and (type(iaia_port) is not int or not 1 <= iaia_port <= 65535):
         raise ValueError('A valid loopback iaia fixture port is required')
     with _database(connect, 'vps') as connection:
         intent = pending_upload(connection, token, csrf, handle)
     challenge, _ = _credentials(load_challenge, load_proof)
     raw = _challenge(intent, challenge, clock())
-    proof = protocol._post_fixture(iaia_port, PATH, raw, None)
+    proof = protocol._post_fixture(iaia_port, PATH, raw, None) if post is None else post(PATH, raw)
     _proof(raw, proof, load_challenge, load_proof, clock())
     with _database(connect, 'vps') as connection:
         live = pending_upload(connection, token, csrf, handle)
         if live != intent:
             raise Denied
         result = _proof(raw, proof, load_challenge, load_proof, clock())
+        if expected is not None and (result['content_digest'],result['byte_count']) != expected:
+            raise Denied
         record_staged(connection, live.ref, live.command_id, result['content_digest'], result['byte_count'])
+        if finalize is not None:
+            finalize(connection, token, csrf, handle)
         protocol._fresh(result, clock(), protocol.REQUEST_LIFETIME)
     return {'state': 'quarantine_verified', 'byte_count': result['byte_count']}

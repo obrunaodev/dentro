@@ -51,6 +51,8 @@ class _Record:
     handle: uuid.UUID
     max_bytes: int
     quota_state: str
+    withdrawn: bool
+    expected_digest: str | None
 
 
 def _live_revision(connection, owner):
@@ -75,7 +77,7 @@ def _latest(connection, owner, object_id, *, ready_only=False):
 
 def _record(connection, ref):
     row = connection.execute('''SELECT p.authorization_revision,p.command_id,p.content_digest,p.byte_count,
-        p.ready_message_id,q.handle,q.max_bytes,q.state
+        p.ready_message_id,q.handle,q.max_bytes,q.state,p.withdrawn_at IS NOT NULL,p.expected_digest
         FROM dentro_app_private_object p JOIN dentro_app_work_reservation q
           ON (q.owner_id,q.dispatch_id)=(p.owner_id,p.command_id)
         WHERE p.owner_id=%s AND p.object_id=%s AND p.generation=%s''',
@@ -88,7 +90,7 @@ def _pending(connection, ref):
         raise Denied
     record = _record(connection, ref)
     if (record is None or record.authorization_revision != ref.authorization_revision
-            or record.ready_message_id is not None or record.quota_state != 'dispatched'):
+            or record.ready_message_id is not None or record.quota_state != 'dispatched' or record.withdrawn):
         raise Denied
     return record
 
@@ -166,7 +168,7 @@ def authorize_use(connection, ref, method):
                 raise Denied
             record = _record(connection, ref)
             if (record is None or record.authorization_revision != ref.authorization_revision
-                    or record.quota_state != 'completed'):
+                    or record.quota_state != 'completed' or record.withdrawn):
                 raise Denied
         else:
             raise Denied
@@ -192,6 +194,8 @@ def record_staged(connection, ref, command_id, content_digest, byte_count):
         _require_lane(connection)
         record = _pending(connection, ref)
         if record.command_id != command_id or byte_count > record.max_bytes:
+            raise Conflict
+        if record.expected_digest is not None and (content_digest, byte_count) != (record.expected_digest, record.max_bytes):
             raise Conflict
         if record.content_digest is None:
             connection.execute('''UPDATE dentro_app_private_object SET content_digest=%s,byte_count=%s
@@ -290,7 +294,7 @@ def revoke_authorization(connection, owner, expected_revision):
         return updated[0]
 
 
-def _apply_ready(connection, message):
+def _apply_ready(connection, message, *, revalidate=None):
     payload = message['payload']
     try:
         owner = uuid.UUID(payload['owner_id'])
@@ -307,7 +311,7 @@ def _apply_ready(connection, message):
     if ref.generation < latest:
         return 'denied'
     record = _record(connection, ref)
-    if record.authorization_revision != ref.authorization_revision:
+    if record.authorization_revision != ref.authorization_revision or record.withdrawn:
         return 'denied'
     if (str(record.command_id), record.content_digest, record.byte_count) != (
         payload['command_id'], payload['content_digest'], payload['byte_count'],
@@ -322,6 +326,8 @@ def _apply_ready(connection, message):
         return 'denied'
     if saved[1:] != _ingest_envelope(ref, record, saved[0]):
         raise ContractError('Private completion differs from the committed ingest command')
+    if revalidate is not None:
+        revalidate()
     reconcile_terminal(connection, owner, record.handle, record.command_id, 'completed', record.byte_count)
     connection.execute('''UPDATE dentro_app_private_object SET ready_message_id=%s
         WHERE owner_id=%s AND object_id=%s AND generation=%s''',

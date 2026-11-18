@@ -190,6 +190,8 @@ def _send_ordered_once(connection, endpoint, lose_response, *, allow_official):
     if head['status'] != 'ready':
         return head
     message = head['message']
+    if message['kind'] != 'catalog_revision':
+        return {'status': 'held', 'sequence': head['sequence'], 'reason': 'private_head_requires_private_delivery'}
     if not allow_official and message['schema_version'] != VERSION:
         return {'status': 'held', 'sequence': head['sequence'], 'reason': 'official_head_requires_explicit_delivery'}
     receipt = attempt_catalog_delivery(message, endpoint, lose_response=lose_response)
