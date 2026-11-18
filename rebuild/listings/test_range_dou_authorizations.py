@@ -144,6 +144,19 @@ class AuthorizationAcquisitionTests(TestCase):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 _employer(CLAUSE.replace(EMPLOYER, name))
 
+    def test_coordinated_employers_cannot_replay_as_one_institution(self):
+        clause = 'Autorizar a realização de concurso público para o provimento de cargos da '
+        for join in (' e do ', ', e do '):
+            with self.subTest(join=join):
+                result = self.scan(article(clause + 'Agência de Navegação' + join + 'Instituto de Botânica.'))
+                self.assertEqual((result['state'], result['official_acts'], result['official_act_proofs']),
+                                 ('partial', [], []))
+                self.assertIn('ambiguous coordinated employers', result['gaps'][0]['reason'])
+        name = 'Instituto Brasileiro de Geografia e Estatística'
+        result = self.scan(article(CLAUSE.replace(EMPLOYER, name)))
+        evidence, = result['official_acts']
+        self.assertEqual(replay_authorization(result, evidence, self.bodies)['beneficiary']['name'], name)
+
     def test_legacy_proof_enriches_from_original_bytes_before_catalog_linking(self):
         from rebuild.listings.range_dou_authorizations import _qualified, _receipt, replay_catalog_authorization
 

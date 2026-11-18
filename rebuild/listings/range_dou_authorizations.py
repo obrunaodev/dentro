@@ -69,7 +69,13 @@ def _employer_name(name):
 
 
 def _employer(clause):
-    matches = {_employer_name(match['name'].strip()) for match in _EMPLOYER.finditer(clause)}
+    matches = set()
+    for match in _EMPLOYER.finditer(clause):
+        # A repeated governing article can introduce another beneficiary, even after a comma.
+        if (re.search(r'\be\s+d[oa]s?\b', match['name'], re.I)
+                or re.match(r'\s*,\s*e\s+d[oa]s?\b', clause[match.end():], re.I)):
+            raise ValueError('The DOU operative article has ambiguous coordinated employers')
+        matches.add(_employer_name(match['name'].strip()))
     if len(matches) != 1:
         raise ValueError('The DOU operative article does not name one employer in a supported clause')
     name = matches.pop()
