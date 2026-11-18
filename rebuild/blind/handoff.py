@@ -5,6 +5,7 @@ import http.client
 import re
 import time
 from urllib.parse import urlsplit
+from rebuild.blind.handoff_card import CTA, card_headings
 from rebuild.blind.handoff_html import ListingHTML, normalized
 from rebuild.blind.handoff_identity import _document_evidence, _event_authority, _redirect_event_urls
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES
@@ -73,6 +74,11 @@ def _matches_issuer(text, terms):
                for term in terms['issuers'])
 
 
+def _edition_identities(value):
+    return {str(int(number)) + '/' + year for number, year in
+            re.findall(r'(?:edital|concurso)(?:\s+(?:publico|n[ºo°.]*))*\s*(\d{1,4})\s*/\s*(\d{4})', normalized(value))}
+
+
 def _validate_inputs(notice, policy, window, limits, fetcher, directory=False):
     """Require a retained notice identity and fixed bounded acquisition inputs."""
     validate_policy(policy)
@@ -138,13 +144,15 @@ def _classify_link(row, task, terms, target, window, url):
         raise ValueError(row['date_error'] or 'Ambiguous attachment-row date')
     if stamp and not window[0] <= stamp <= window[1]:
         return None
-    context = row['caption'] + ' ' + row['href']
-    identities = {str(int(number)) + '/' + year for number, year in
-                  re.findall(r'(?:edital|concurso)(?:\s+(?:publico|n[ºo°.]*))*\s*(\d{1,4})\s*/\s*(\d{4})', normalized(row['row']))}
+    heading = row.get('card_heading')
+    context = (heading or row['caption']) + ' ' + row['href']
+    identities = _edition_identities(heading or row['row'])
     if terms['editions'] and identities and not identities <= terms['editions']:
         return None
     matched = _matches_event(context, terms) and (task['issuer_bound'] or _matches_issuer(context, terms))
-    document_link = _document_evidence(row, url, target)
+    document_link = _document_evidence({**row, 'caption': ''} if heading else row, url, target)
+    if heading and (target['kind'] != 'organizer' or document_link):
+        raise ValueError('Static event card requires an approved organizer event link')
     event = task['event'] or matched
     _event_authority(row, task, url, target, matched)
     if row['next']:
@@ -188,7 +196,8 @@ def _retain_discovery(row, task, state, receipt, url, kind):
 
 def _follow_row(row, receipt, task, state):
     terms = task.get('terms', state['terms'])
-    context = normalized(row['caption'] + ' ' + row['href'])
+    heading = row.get('card_heading')
+    context = normalized((heading or row['caption']) + ' ' + row['href'])
     if not (row['date'] or row['date_error'] or row['ambiguous_date'] or row['next']
             or _matches_event(context, terms)
             or state.get('directory') or task['event']
@@ -207,9 +216,11 @@ def _follow_row(row, receipt, task, state):
     event_urls = task['event_urls']
     if kind['event'] and (not task['event'] or kind['kind'] == 'event'):
         event_urls = tuple(dict.fromkeys((*event_urls, url)))
-    state['edges'].append({'parent_url': task['url'], 'parent_sha256': receipt['sha256'],
-                          'url': url, 'caption': row['caption'], 'row': row['row'],
-                          'event_urls': list(event_urls), **kind})
+    edge = {'parent_url': task['url'], 'parent_sha256': receipt['sha256'], 'url': url,
+            'caption': row['caption'], 'row': row['row'], 'event_urls': list(event_urls), **kind}
+    if heading:
+        edge['card_heading'] = heading
+    state['edges'].append(edge)
     document_id = _retain_discovery(row, task, state, receipt, url, kind)
     if kind['kind'] == 'undated_document':
         reason = ('Restricted listing has no evidenced publication date; not requested' if target['kind'] == 'restricted'
@@ -230,13 +241,29 @@ def _follow_row(row, receipt, task, state):
     return True
 
 
+def _organizer_card(parser, task, state):
+    if (not state.get('durable') or task['event']
+            or scope_for(state['policy'], task['url'])['kind'] != 'organizer'):
+        return None
+    terms = task.get('terms', state['terms'])
+    candidates = [(href, heading) for href, heading in card_headings(parser)
+                  if len(identities := _edition_identities(heading)) == 1
+                  and identities <= terms['editions'] and _matches_issuer(heading, terms)]
+    return candidates[0] if len(candidates) == 1 else None
+
+
 def _expand_html(receipt, task, state):
     parser = _StaticHandoffHTML(receipt['raw'].decode('utf-8'))
     task = {**task, 'url': receipt['url']}
+    card = _organizer_card(parser, task, state)
     useful = 0
     for row in parser.rows(task['url']):
         if task['event'] and row['chrome']:
             continue
+        if (card is not None and row['href'] == card[0] and not row['chrome']
+                and normalized(row['caption']) in CTA
+                and not (row['date'] or row['date_error'] or row['ambiguous_date'] or row['next'])):
+            row['card_heading'] = card[1]
         if state.get('directory') and not task['event']:
             from rebuild.blind.handoff_directory import NAVIGATION
             caption = normalized(row['caption']).lstrip('• ')

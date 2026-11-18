@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
-from rebuild.blind.handoff import discover
+from rebuild.blind.handoff import _organizer_card, _StaticHandoffHTML, discover
 from rebuild.blind.handoff_capture import retained_fetcher
 from rebuild.blind.handoff_directory_week import run_directories
 from rebuild.blind.handoff_html import ListingHTML, dates
@@ -40,6 +40,40 @@ def graph_run(pages, policy=POLICY):
 
 
 class DirectoryTests(unittest.TestCase):
+    def _card(self, html):
+        task = {'url': BANK, 'event': False}
+        state = {'durable': True, 'policy': POLICY, 'terms': {'editions': {'7/2032'}, 'issuers': {'university'}}}
+        return _organizer_card(_StaticHandoffHTML(html), task, state)
+
+    def test_one_independently_named_static_card_supplies_the_event_target(self):
+        heading = 'Concurso Público da University - Edital Nº 007/2032'
+        other = '<article><h2>Concurso Público do Other - Edital 7/2032</h2><a href="other">Saiba Mais</a></article>'
+        semantic = f'<article><h2>{heading}</h2><div><a href="event">Saiba Mais</a></div></article>'
+        published = (f'<div><div><p>Publicado em:</p><p>29/07 <small>/32</small></p></div>'
+                     f'<div><p>University</p><p><span>{heading}</span></p></div>'
+                     '<div><a href="event">Saiba Mais</a></div></div>')
+        for card in (semantic, published):
+            self.assertEqual(self._card(other + card), ('event', heading))
+
+    def test_static_event_card_cannot_borrow_a_title_or_suppress_ambiguity(self):
+        heading = '<h2>Concurso Público da University - Edital 007/2032</h2>'
+        cta = '<a href="event">Saiba Mais</a>'
+        for html in (
+            f'<div><article>{heading}</article><article>{cta}</article></div>',
+            f'<div><div>{heading}</div><div>{cta}</div></div>',
+            f'<div><div>Publicado em: 29/07/2032</div><div class="card">{heading}</div><div class="card">{cta}</div></div>',
+            f'<article><div hidden>{heading}</div>{cta}</article>',
+            f'<div hidden><article>{heading}{cta}</article></div>',
+            f'<article><p>University</p><h2>Concurso Público - Edital 7/2032</h2>{cta}</article>',
+            f'<article>{heading}<h2>Concurso Público do Other - Edital 7/2032</h2>{cta}</article>',
+            f'<article>{heading}{heading}{cta}</article>',
+            f'<article>{heading}{cta}{cta}</article>',
+            f'<article>{heading}{cta}<a href="other">Ver Detalhes</a></article>',
+            f'<article>{heading}{cta}</article><article>{heading}<a href="other">Saiba Mais</a></article>',
+        ):
+            with self.subTest(html=html):
+                self.assertIsNone(self._card(html))
+
     def test_another_institution_and_prior_year_event_with_current_updates(self):
         pages = {ROOT: '<a href="units">Unidades de Ensino</a>',
                  ROOT + 'units': f'<a href="{SCHOOL}">Instituto de Ciências</a>',
