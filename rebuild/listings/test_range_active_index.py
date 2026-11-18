@@ -4,13 +4,16 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 
 from rebuild.institutions.source import digest
-from rebuild.listings.range_active_index import (_material_status, _mg_candidate_batch, _mg_candidate_list, _pbh_pdf_scope,
+from rebuild.listings.range_active_index import (_material_status, _mg_candidate_batch, _mg_candidate_list,
+                                                  _pbh_opening_source, _pbh_pdf_scope,
                                                   _status, _status_date, scan_active_index, verify_active_availability)
 from rebuild.listings.range_http import Response, SourceFailure
 from rebuild.listings.range_ibgp_status import _matches, _status_route
+from rebuild.listings.range_mg_gallery import recover_gallery
+from rebuild.listings.range_pbh_self_run import signed_municipal_opening, status_from_detail
 from rebuild.listings.test_range_pbh_recruitment import ARCHIVE, CONTEST, CONTEST_MODE, FILE, HOME, LINK, attachment, detail, index
 
 
@@ -110,10 +113,11 @@ class ActiveIndexTests(unittest.TestCase):
                             verify_active_availability(result, path)
 
     def test_mg_rotates_older_candidates_without_losing_current_prefix(self):
-        candidates = list(range(88))
+        candidates = [(f'Edital Escola nº {n}/{2026 if n <= 28 else 2025}', f'https://www.mg.gov.br/{n}')
+                      for n in range(1, 89)]
         start = date(2026, 11, 18)
-        batches = [_mg_candidate_batch(candidates, start + timedelta(days=day)) for day in range(4)]
-        self.assertTrue(all(batch[:8] == candidates[:8] and 8 < len(batch) <= 32 for batch in batches))
+        batches = [_mg_candidate_batch(candidates, start + timedelta(days=day)) for day in range(15)]
+        self.assertTrue(all(batch[:28] == candidates[:28] and 28 < len(batch) <= 32 for batch in batches))
         self.assertEqual(set().union(*map(set, batches)), set(candidates))
 
     def test_mg_keeps_older_numbered_notices_in_recent_first_order(self):
@@ -129,6 +133,36 @@ class ActiveIndexTests(unittest.TestCase):
         self.assertEqual(found[1][1], scope + '/busca-documentos?q=%22%C3%81rea%20A%22&f=2')
         self.assertEqual(gaps, [{'reason': 'active_mg_candidate_portal_unqualified',
                                  'url': scope + '/outro-portal?q=three'}])
+
+    def test_mg_legacy_gallery_requires_the_exact_current_browser_term(self):
+        scope = 'https://www.mg.gov.br/planejamento'
+        search = scope + '/busca-documentos'
+        autocomplete = '/planejamento/entity_reference_autocomplete/taxonomy_term/default/' + 'x' * 43
+        tag, selected = 'Concurso Regional', 'Concurso Regional (42)'
+        suggestion = 'https://www.mg.gov.br' + autocomplete + '?' + urlencode({'q': tag})
+        filters = {'texto': '', 'shs_term_node_tid_depth': 'All', 'field_tags_tid': tag}
+        legacy = search + '?' + urlencode(dict(filters, **{'data_filter[min][date]': '', 'data_filter[max][date]': ''}))
+        adapted = search + '?' + urlencode(dict(filters, field_tags_tid=selected,
+                                                **{'data_filter[min]': '', 'data_filter[max]': ''}))
+        form = f"""<form method="get" action="/planejamento/busca-documentos" class="views-exposed-form">
+            <input name="texto"><select name="shs_term_node_tid_depth"></select>
+            <input name="field_tags_tid" value="{selected}" data-autocomplete-path="{autocomplete}">
+            <input name="data_filter[min]"><input name="data_filter[max]"></form>""".encode()
+        reference = Response(search, form, 200, {})
+        suggestions = [{'label': tag, 'value': selected}]
+        calls = []
+
+        def fetch(url, *, parent, limit=0):
+            calls.append((url, parent))
+            return Response(url, json.dumps(suggestions).encode() if url == suggestion else form, 200, {})
+
+        self.assertEqual(recover_gallery(fetch, legacy, scope, reference, SourceFailure('http_500')).url, adapted)
+        self.assertEqual(calls, [(suggestion, search), (adapted, suggestion)])
+        suggestions[0]['label'] += ' Outra'
+        with self.assertRaisesRegex(SourceFailure, 'active_mg_search_term_unverified'):
+            recover_gallery(fetch, legacy, scope, reference, SourceFailure('http_500'))
+        with self.assertRaisesRegex(SourceFailure, 'http_403'):
+            recover_gallery(fetch, legacy, scope, reference, SourceFailure('http_403'))
 
     def test_current_status_material_uses_semantics_and_tracks_observation_date_separately(self):
         root = 'https://novo.ibgpconcursos.com.br/rest/concurso/'
@@ -182,6 +216,43 @@ class ActiveIndexTests(unittest.TestCase):
             _pbh_pdf_scope(pages, '1/2026', 'Instituto Municipal', '2026-07-08')
         with self.assertRaisesRegex(SourceFailure, 'active_pbh_opening_pdf_page_unverified'):
             _pbh_pdf_scope(pages[:1], '1/2026', 'Instituto Municipal', '2026-07-07')
+
+    def test_pbh_distinguishes_the_dom_issue_from_the_portal_attachment_date(self):
+        row = {'title': 'Edital SEM N° 003/2026', 'date': '2026-06-16', 'attachment_urls': [LINK, FILE]}
+        item = {'title': 'Educação -Edital Nº 003/2026 -Concurso Público',
+                'detail': {'publication_date': '2026-06-13'}, 'attachments': [row]}
+        self.assertEqual(_pbh_opening_source(item), ('3/2026', '2026-06-13', LINK, FILE))
+        with self.assertRaisesRegex(SourceFailure, 'active_pbh_opening_row_unverified'):
+            _pbh_opening_source(item, roster_version=2)
+        row['title'] += ' - Prorrogação'
+        with self.assertRaisesRegex(SourceFailure, 'active_pbh_opening_row_unverified'):
+            _pbh_opening_source(item)
+
+    def test_pbh_self_run_print_corresponds_to_the_dom_and_keeps_distinct_dates(self):
+        issuer = 'Secretaria Municipal de Educação'
+        declaration = (f'O Município de Belo Horizonte, por intermédio da {issuer}, estabelecida nesta Capital, '
+                       'torna público que estarão abertas, conforme item 1, as inscrições para o Concurso Público.')
+        pages = [
+            'EDITAL: EDITAL 03/2026 Edição: 10 | 1ª Edição | Ano X | Publicada em: 13/06/2026\n'
+            f'SEM - {issuer}\nEDITAL 03/2026\n{declaration}\n{LINK} 1/2',
+            'período das 00h00 do dia 21/12/2026 às 23h59 do dia 19/01/2027, em horário local.\n'
+            f'Belo Horizonte, 12 de junho de 2026\nNome da signatária\n{issuer}\n{LINK} 2/2',
+        ]
+        issue = {'issuer': issuer, 'issuer_abbreviation': 'SEM', 'publisher_html': f'<p>{declaration}</p>'}
+        self.assertEqual(signed_municipal_opening(pages, '3/2026', '2026-06-13', issue, LINK, 'educacao'), '2026-06-12')
+        with self.assertRaisesRegex(SourceFailure, 'active_pbh_dom_print_opening_unverified'):
+            signed_municipal_opening(pages, '3/2026', '2026-06-16', issue, LINK, 'educacao')
+        with self.assertRaisesRegex(SourceFailure, 'active_pbh_dom_opening_body_unverified'):
+            signed_municipal_opening(pages, '3/2026', '2026-06-13', dict(issue, publisher_html='<p>wrong</p>'),
+                                     LINK, 'educacao')
+        body_digest = 'a' * 64
+        receipts = [{'url': CONTEST, 'sha256': body_digest, 'method':'GET', 'status': 200,
+                     'retrieved_at': '2026-11-18T12:00:00+00:00'}]
+        item = {'url': CONTEST, 'detail': {'sha256': body_digest, 'registration_period': ['2026-12-21', '2027-01-19']}}
+        self.assertEqual(status_from_detail(item, pages, '5', receipts)['registration'], 'scheduled')
+        receipts[0]['retrieved_at'] = '2027-01-20T12:00:00+00:00'
+        with self.assertRaisesRegex(SourceFailure, 'active_pbh_ongoing_status_unqualified'):
+            status_from_detail(item, pages, '5', receipts)
 
 
 if __name__ == '__main__':

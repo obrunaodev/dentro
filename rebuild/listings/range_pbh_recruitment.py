@@ -214,7 +214,7 @@ def _query(fetch, mode, window=None):
     return response, _index(response, mode, start, end)
 
 
-def _detail(fetch, url, index, mode, issuer, window, *, supporting_forms=False):
+def _detail(fetch, url, index, mode, issuer, window, *, supporting_forms=False, current_registration=False):
     response = _get(fetch, url, index)
     reader = read_archive_html(response)
     fields = [_text(node) for node in _children(reader, 'span.lbl-licitacao')]
@@ -223,6 +223,15 @@ def _detail(fetch, url, index, mode, issuer, window, *, supporting_forms=False):
     published = _one([field.removeprefix('DATA DA PUBLICAÇÃO: ') for field in fields
                       if field.startswith('DATA DA PUBLICAÇÃO: ')], 'pbh_recruitment_detail_date_missing')
     detail = {'url': url, 'sha256': digest(response.raw), 'publication_date': _stamp(published)}
+    if current_registration:
+        periods = [field.removeprefix('PERÍODO DA INSCRIÇÃO: ') for field in fields
+                   if field.startswith('PERÍODO DA INSCRIÇÃO: ')]
+        if len(periods) == 1:
+            match = re.fullmatch(r'(\d{2}/\d{2}/\d{4}) até (\d{2}/\d{2}/\d{4})', periods[0])
+            if match:
+                first, last = map(_stamp, match.groups())
+                if first <= last:
+                    detail['registration_period'] = [first.isoformat(), last.isoformat()]
     forms, failures = [], []
     attempts = 0
 

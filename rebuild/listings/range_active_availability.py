@@ -23,11 +23,12 @@ def pbh_anchors(payload):
         matched = []
         for item in payload.get('active_candidates', ()):
             try:
-                identity, day, gazette, document = _pbh_opening_source(item)
+                identity, day, gazette, document = _pbh_opening_source(
+                    item, roster_version=payload.get('pbh_roster_version', 1))
             except SourceFailure:
                 continue
             if (identity, day, gazette, document) == (
-                    act['identity']['identifier'], act['identity']['signed_on'],
+                    act['identity']['identifier'], act['published_on'],
                     act['facts'].get('official_gazette_url'), act['source']['url']):
                 matched.append(item['url'])
         if len(matched) != 1:

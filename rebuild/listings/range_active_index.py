@@ -18,6 +18,7 @@ from rebuild.listings.range_court_dspace import _RetainedCourtFetch, _link, _nod
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import MIB, SourceFailure, retain
 from rebuild.listings.range_ibgp_status import official_status
+from rebuild.listings.range_mg_gallery import recover_gallery
 from rebuild.listings.range_pbh_recruitment import (ARCHIVE, DOM_ACT, HOME, MODE, MODALITIES, PORTAL_PDF, STATUS,
                                                     _detail, _get, _index)
 from rebuild.listings.range_registry import verified_members
@@ -31,10 +32,12 @@ TERMINAL = re.compile(r'\b(?:homologacao (?:do )?resultado final|homologa(?:cao)
                       r'torna sem efeito o (?:concurso|edital))\b')
 PARTIAL_RESULT = re.compile(r'\bresultado final d[aoe]s? (?:inscricoes|isencao|pedido|prova|etapa|recurso)')
 EDITAL = re.compile(r'\bedital (?:[a-z]{2,20} )?n[º°o.]?\s*0*(\d{1,6})/(20\d\d)\b')
+PLAIN_EDITAL = re.compile(r'\bedital (?:[a-z]{2,20} )?(?:n[º°o.]?\s*)?0*(\d{1,6})/(20\d\d)\b')
 
 
-def _notice_identity(title):
-    found = {f'{int(number)}/{year}' for number, year in EDITAL.findall(normalized(title))}
+def _notice_identity(title, *, allow_plain=False):
+    pattern = PLAIN_EDITAL if allow_plain else EDITAL
+    found = {f'{int(number)}/{year}' for number, year in pattern.findall(normalized(title))}
     return found.pop() if len(found) == 1 else None
 
 
@@ -77,14 +80,15 @@ def _pbh_inventory(root, fetch, result, window, anchors, roster_version):
                                  'official_portal_homologados_membership')
     for phase, view, rows in rosters[:-1]:
         batch = list(rows.items())
-        if roster_version == 2 and len(batch) > MAX_CANDIDATES:
+        if roster_version >= 2 and len(batch) > MAX_CANDIDATES:
             batch.sort()
             cycles = (len(batch) + MAX_CANDIDATES - 1) // MAX_CANDIDATES
             start = window[1].toordinal() % cycles * MAX_CANDIDATES
             batch = batch[start:]
         for url, (issuer, title) in batch[:MAX_CANDIDATES]:
             try:
-                detail, attachments = _detail(fetch, url, view.url, MODALITIES[0], issuer, (date(1900, 1, 1), window[1]))
+                detail, attachments = _detail(fetch, url, view.url, MODALITIES[0], issuer, (date(1900, 1, 1), window[1]),
+                                              current_registration=roster_version >= 3)
             except (ValueError, OSError) as error:
                 result['gaps'].append({'reason': str(error)[:240], 'url': url})
                 continue
@@ -168,15 +172,24 @@ def _mg_inventory(root, fetch, profile, result, window):
     result['archive_coverage'].append({'kind': 'active_index_roster', 'state': 'numbered_edital_candidates',
                                        'listed': len(candidates), 'url': archive.url, 'sha256': digest(archive.raw)})
     batch = _mg_candidate_batch(candidates, window[1])
+    reference = None
     for title, url in batch:
         try:
-            response = _get(fetch, url, archive.url)
+            try:
+                response = _get(fetch, url, archive.url)
+            except SourceFailure as error:
+                response = recover_gallery(fetch, url, scope, reference, error)
             attachments, pagination = _mg_gallery(response, scope)
         except (ValueError, OSError) as error:
             result['gaps'].append({'reason': str(error)[:240], 'url': url})
             continue
-        yield {'title': title, 'url': url, 'listing_url': archive.url, 'listed_phase': None,
-               'attachments': attachments, 'pagination': pagination}
+        if response.url == url and reference is None:
+            reference = response
+        item = {'title': title, 'url': response.url, 'listing_url': archive.url, 'listed_phase': None,
+                'attachments': attachments, 'pagination': pagination}
+        if response.url != url:
+            item['archive_link_url'] = url
+        yield item
     if len(candidates) > len(batch):
         result['gaps'].append({'reason': 'active_index_candidate_budget', 'url': archive.url,
                                'unvisited_candidates': len(candidates) - len(batch)})
@@ -186,11 +199,14 @@ def _mg_inventory(root, fetch, profile, result, window):
 def _mg_candidate_batch(candidates, day):
     if len(candidates) <= MAX_CANDIDATES:
         return candidates
-    tail_size = MAX_CANDIDATES - RECENT_EVERY_DAY
-    tail = candidates[RECENT_EVERY_DAY:]
+    recent = sum(bool((identity := PUBLIC_NOTICE.fullmatch(normalized(title))) and int(identity[3]) == day.year)
+                 for title, _ in candidates)
+    prefix = min(MAX_CANDIDATES - 4, max(RECENT_EVERY_DAY, recent))
+    tail_size = MAX_CANDIDATES - prefix
+    tail = candidates[prefix:]
     cycle = (len(tail) + tail_size - 1) // tail_size
     first = day.toordinal() % cycle * tail_size
-    return candidates[:RECENT_EVERY_DAY] + tail[first:first + tail_size]
+    return candidates[:prefix] + tail[first:first + tail_size]
 
 
 def _status(item):
@@ -202,13 +218,20 @@ def _status(item):
     return 'no_terminal_act_in_observed_history'
 
 
-def _pbh_opening_source(item):
+def _pbh_opening_source(item, *, roster_version=3):
     identity = _notice_identity(item['title'])
     published = item['detail']['publication_date']
-    rows = [row for row in item['attachments'] if _notice_identity(row['title']) == identity
-            and row['date'] == published and not TERMINAL.search(normalized(row['title']))
-            and not normalized(row['title']).startswith(('retificacao', 'anexo'))
-            and any(DOM_ACT.fullmatch(url) for url in row['attachment_urls'])]
+    rows = []
+    for row in item['attachments']:
+        caption = normalized(row['title'])
+        if (TERMINAL.search(caption) or caption.startswith(('retificacao', 'anexo'))
+                or not any(DOM_ACT.fullmatch(url) for url in row['attachment_urls'])):
+            continue
+        numbered = _notice_identity(row['title']) == identity
+        if row['date'] == published and (numbered or roster_version >= 3 and caption == 'edital'):
+            rows.append(row)
+        elif roster_version >= 3 and numbered and EDITAL.fullmatch(caption) and row['date'] > published:
+            rows.append(row)
     if not identity or len(rows) != 1:
         raise SourceFailure('active_pbh_opening_row_unverified')
     urls = rows[0]['attachment_urls']
@@ -239,7 +262,7 @@ def _pbh_pdf_scope(pages, identity, institution, published):
         raise SourceFailure('active_pbh_opening_pdf_signature_unverified')
 
 
-def _pbh_dom(fetch, article, item, published, identity):
+def _pbh_dom(fetch, article, item, published, identity, *, allow_plain=False):
     candidate = {'date': published, 'publication_id': article.rsplit('/', 1)[-1], 'gazette_url': article}
 
     def linked_publisher(url, *, parent=None, **kwargs):
@@ -250,13 +273,14 @@ def _pbh_dom(fetch, article, item, published, identity):
     matched, envelope, _ = daily_bh_gazette._find(linked_publisher, candidate)
     act = envelope.get('data') if isinstance(envelope, dict) and envelope.get('success') is True else None
     agency = act.get('orgao') if isinstance(act, dict) else None
-    if (_notice_identity(matched['title']) != identity or not isinstance(agency, dict)
+    if (_notice_identity(matched['title'], allow_plain=allow_plain) != identity or not isinstance(agency, dict)
             or agency.get('nome_orgao') != matched['issuer'] or agency.get('poder') != 'E'
             or type(agency.get('id')) is not int or agency['id'] <= 0 or act.get('orgao_id') != agency['id']
             or act.get('id') != int(matched['publication_id']) or act.get('edicao_id') != matched['edition_id']
             or act.get('titulo_ato') != matched['title']):
         raise SourceFailure('active_pbh_official_gazette_identity_unverified')
-    return dict(matched, issuer_id=agency['id'])
+    return dict(matched, issuer_id=agency['id'], issuer_abbreviation=agency.get('sigla_orgao'),
+                publisher_html=act.get('conteudo_html'))
 
 
 def _material_status(status):
@@ -291,18 +315,28 @@ def _record_availability(result, fetch, anchor, url, document, state, reason, *,
     result['official_act_availability'].append(availability(anchor, day, source, state, reason))
 
 
-def _observe_pbh_availability(result, item, fetch, deadline, anchors):
+def _observe_pbh_availability(result, item, fetch, deadline, anchors, roster_version):
     anchor = anchors.get(item['url'])
     if item['closure_check'] == 'closure_act_requires_original':
-        if (anchor and _notice_identity(item['title']) == anchor['identity']['identifier']
-                and item['detail']['publication_date'] == anchor['identity']['signed_on']):
-            _record_availability(result, fetch, anchor, item['url'], item['detail']['sha256'], 'withheld',
-                                 'official_portal_terminal_caption_conflict')
+        if anchor and _notice_identity(item['title']) == anchor['identity']['identifier']:
+            same_opening = item['detail']['publication_date'] == anchor['identity']['signed_on']
+            if not same_opening and roster_version >= 3:
+                try:
+                    _, _, article, pdf = _pbh_opening_source(item, roster_version=roster_version)
+                except SourceFailure:
+                    pass
+                else:
+                    source = anchor['source_identity']
+                    same_opening = (article, pdf) == (source['official_gazette_url'], source['url'])
+            if same_opening:
+                _record_availability(result, fetch, anchor, item['url'], item['detail']['sha256'], 'withheld',
+                                     'official_portal_terminal_caption_conflict')
         return
     if item['closure_check'] != 'no_terminal_act_in_observed_history':
         return
-    act, observation = _prove_pbh(item, fetch, deadline)
-    pending = {'root_url': HOME, 'official_acts': [act], 'active_candidates': [item]}
+    act, observation = _prove_pbh(item, fetch, deadline, roster_version=roster_version)
+    pending = {'root_url': HOME, 'official_acts': [act], 'active_candidates': [item],
+               'pbh_roster_version': roster_version}
     current, = pbh_anchors(pending)
     if anchor is not None and anchor != current:
         raise SourceFailure('active_pbh_prior_anchor_conflict')
@@ -313,26 +347,33 @@ def _observe_pbh_availability(result, item, fetch, deadline, anchors):
     result['official_act_observations'].append(observation)
 
 
-def _prove_pbh(item, fetch, deadline):
-    identity, published, article, pdf_url = _pbh_opening_source(item)
-    published_act = _pbh_dom(fetch, article, item, published, identity)
+def _prove_pbh(item, fetch, deadline, *, roster_version=3):
+    identity, published, article, pdf_url = _pbh_opening_source(item, roster_version=roster_version)
+    published_act = _pbh_dom(fetch, article, item, published, identity, allow_plain=roster_version >= 3)
     issuer = published_act['issuer']
-    title_issuer = normalized(item['title']).partition('-edital')[0].strip()
-    if normalized(issuer) != title_issuer:
-        raise SourceFailure('active_pbh_issuer_unverified')
     response = fetch(pdf_url, parent=item['url'], limit=8 * MIB)
     if response.url != pdf_url or response.headers.get('content-type', '').partition(';')[0] != 'application/pdf':
         raise SourceFailure('active_pbh_opening_pdf_response_unverified')
     pages = _pdf_text(response.raw, deadline)
-    _pbh_pdf_scope(pages, identity, issuer, published)
-    status = official_status(fetch, pdf_url, pages, issuer, identity)
+    title_issuer = normalized(item['title']).partition('-edital')[0].strip()
+    signed_on = published
+    if roster_version >= 3 and article in pages[0]:
+        from rebuild.listings.range_pbh_self_run import signed_municipal_opening, status_from_detail
+
+        signed_on = signed_municipal_opening(pages, identity, published, published_act, article, title_issuer)
+        status = status_from_detail(item, pages, published_act['publication_id'], fetch.receipts)
+    else:
+        if normalized(issuer) != title_issuer:
+            raise SourceFailure('active_pbh_issuer_unverified')
+        _pbh_pdf_scope(pages, identity, issuer, published)
+        status = official_status(fetch, pdf_url, pages, issuer, identity)
     if status is None:
         raise SourceFailure('active_pbh_ongoing_status_unqualified')
     document = digest(response.raw)
     text = retain(fetch.directory, '\f'.join(pages).encode())
     proof = digest(canonical([identity, published, article, item['listing_url'], item['detail']['sha256'], document, text, status]))
     institution = 'institution:' + digest(canonical(['pbh-dom-issuer', published_act['issuer_id']]))
-    act = {'identity': {'issuer_id': institution, 'kind': 'edital', 'identifier': identity, 'signed_on': published},
+    act = {'identity': {'issuer_id': institution, 'kind': 'edital', 'identifier': identity, 'signed_on': signed_on},
            'references': [], 'beneficiary': {'institution_id': institution, 'name': issuer, 'level': 'municipal',
                'power': 'executive', 'jurisdiction_uf': '31', 'jurisdiction_city': '3106200'},
            'lifecycle': 'edital_published', 'published_on': published,
@@ -345,14 +386,14 @@ def _prove_pbh(item, fetch, deadline):
     return act, observation
 
 
-def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh_roster_version=2):
+def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh_roster_version=3):
     """Read active-first candidate and closure indexes while preserving authority coverage gaps."""
     result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': [], 'active_candidates': [],
               'official_acts': [], 'official_act_observations': [], 'official_act_availability': [],
               'active_index_prior_anchors': list(anchors)}
     reader = profile['active_index_family']
     if reader == 'pbh':
-        if type(pbh_roster_version) is not int or pbh_roster_version not in (1, 2):
+        if type(pbh_roster_version) is not int or pbh_roster_version not in (1, 2, 3):
             raise SourceFailure('active_pbh_roster_version_unqualified')
         result['pbh_roster_version'] = pbh_roster_version
         indexed = index_anchors(anchors)
@@ -367,7 +408,7 @@ def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh
             result['active_candidates'].append(item)
             if reader == 'pbh':
                 try:
-                    _observe_pbh_availability(result, item, fetch, deadline, indexed)
+                    _observe_pbh_availability(result, item, fetch, deadline, indexed, pbh_roster_version)
                 except (ValueError, OSError) as error:
                     result['gaps'].append({'reason': str(error)[:240], 'url': item['url'], 'kind': 'opening_pdf'})
     except (ValueError, OSError) as error:
