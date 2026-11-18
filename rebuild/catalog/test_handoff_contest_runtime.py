@@ -12,11 +12,13 @@ from urllib.parse import urlsplit
 from rebuild.extraction.queue import StaleWork
 from rebuild.institutions.source import digest
 from rebuild.listings.runner import connect
-from .act_scope import withdraw_scope
+from .act_evidence import read_native_window
+from .act_scope import register_scope, withdraw_scope
 from .contest_identity_store import assign_contest_identity, read_contest_identity
 from .handoff_canonical_issuer import record
 from .handoff_issuer_policy import IssuerPolicy
 from .opening_act_store import assign_opening_act, read_opening_act
+from .organizer_referral import read_organizer_referral
 from .reviewed_allocation_store import read as read_allocation
 
 
@@ -77,6 +79,28 @@ class HandoffOpeningRuntimeTests(TestCase):
         self.assertEqual(read_opening_act(self.pg,'11111111-1111-4111-8111-111111111111',self.proof,
                           issuer_binding_id=self.binding)['reason'],'contest_mismatch')
         self.assertNotEqual(opening['contest_id'],'11111111-1111-4111-8111-111111111111')
+
+    def test_official_edital_referrals_reproduce_with_exact_current_scope(self):
+        opening,_ = self._assign_pair()
+        source = opening['observation']['source']
+        run,origin = source['run_id'],source['origin_id']
+        window = read_native_window(self.pg,run,origin,first_page=1,limit=2)
+        fields = ('page','candidate_id','decision_id','decision_digest')
+        fragments = [{**{key:page[key] for key in fields},'part':0,'start':start,'stop':stop}
+                     for page,(start,stop) in zip(window['pages'],((137,168),(91,110)),strict=True)]
+        reference = {'version':1,'receipt_binding':source['receipt_binding'],'fragments':fragments}
+        scope = register_scope(self.pg,run,origin,reference,'isolated-e2-test','Read complete printed delegation clauses')
+        clause_proof = scope['proof_id']
+        referral = read_organizer_referral(self.pg,self.proof,self.binding,clause_proof)
+        self.assertEqual((referral['status'],referral['contest_id']),('reviewed_referral',opening['contest_id']))
+        self.assertEqual(referral['assertions']['execution']['banca_as_printed'],'Fundep')
+        self.assertEqual(referral['assertions']['original_edital_referral']['discovery_roots'],
+                         ['https://www.emater.mg.gov.br/','https://www.gestaodeconcursos.com.br/'])
+        self.assertFalse(referral['event_authority'] or referral['attachment_authority'])
+        self.assertEqual(read_organizer_referral(self.pg,self.proof,self.binding,clause_proof),referral)
+        withdraw_scope(self.pg,clause_proof,'isolated-e2-test','Withdraw only this disposable referral proof')
+        with self.assertRaisesRegex(StaleWork,'withdrawn'):
+            read_organizer_referral(self.pg,self.proof,self.binding,clause_proof)
 
     def test_directory_refresh_reuses_contest_and_preserves_first_binding(self):
         from directory_capture import envelope
