@@ -1,5 +1,4 @@
 """Write only complete, authorized PDFs to one isolated quarantine fixture."""
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from hashlib import sha256
 from http.client import HTTPConnection, HTTPException
@@ -20,6 +19,7 @@ from wire import UUID, canonical, check, load_wire
 from . import upload_capability as upload
 from .quarantine_pdf import validate_spooled_pdf
 from .store import Denied
+from .upload_staging import DurableStageStore, Stage, StageConflict
 
 BUCKETS = frozenset({'f42-private-owner-a', 'f42-private-owner-b'})
 MAX_STAGES = 32
@@ -30,15 +30,8 @@ class QuarantineError(Exception):
     """S3 did not prove the exact pinned quarantine object."""
 
 
-class StageConflict(Exception):
-    """The fixture already pinned different bytes for this exact upload intent."""
-
-
-@dataclass(frozen=True)
-class _Stage:
-    key: str
-    size: int
-    checksum: str
+class QuarantineAbsent(QuarantineError):
+    """The scoped S3 re-read returned no object for the pin."""
 
 
 def _remaining(deadline):
@@ -77,9 +70,11 @@ def _chunks(file, deadline):
 
 
 def _verify_read(response, stage, deadline):
+    if response.status == 404:
+        raise QuarantineAbsent('No object was found for the quarantine pin')
     if (response.status != 200 or response.headers.get_all('Content-Length') != [str(stage.size)]
             or 'Transfer-Encoding' in response.headers or 'Content-Encoding' in response.headers):
-        raise QuarantineError('Quarantine object is absent or has invalid framing')
+        raise QuarantineError('Quarantine object has an unexpected response status or framing')
     hasher, size = sha256(), 0
     while size < stage.size:
         _remaining(deadline)
@@ -96,7 +91,8 @@ def _verify_read(response, stage, deadline):
 class FixtureQuarantine:
     """Own a bounded in-process fixture tracker and its private S3 upload attempts."""
 
-    def __init__(self, owner_scopes, spool_root, s3_ip, vps_port, load_fixture, load_service, *, s3_port=8333):
+    def __init__(self, owner_scopes, spool_root, s3_ip, vps_port, load_fixture, load_service, *,
+                 s3_port=8333, reservations=None):
         if (type(owner_scopes) is not dict or len(owner_scopes) != 2
                 or any(type(scope) is not tuple or len(scope) != 2 or type(scope[0]) is not str
                        for scope in owner_scopes.values())
@@ -124,6 +120,9 @@ class FixtureQuarantine:
         self._root = root
         self._storage = (str(address), s3_port)
         self._vps_port, self._fixture_credential, self._service_credential = vps_port, load_fixture, load_service
+        if reservations is not None and type(reservations) is not DurableStageStore:
+            raise ValueError('A durable iaia reservation store is required')
+        self._reservations = reservations
         self._stages, self._lock = {}, Lock()
 
     def _authorize(self, capability, deadline):
@@ -132,8 +131,9 @@ class FixtureQuarantine:
         request = upload.make_request(upload.IAIA, capability, self._fixture_credential)
         receipt = upload.iaia_preflight('POST', path, request, self._vps_port,
                                         self._fixture_credential, self._service_credential, deadline=deadline)
-        upload.verify_receipt(upload.IAIA, request, receipt, self._fixture_credential)
+        verified = upload.verify_receipt(upload.IAIA, request, receipt, self._fixture_credential)
         _remaining(deadline)
+        return min(deadline, time.monotonic() + (verified['expires_at'] - time.time()))
 
     def _pin(self, ref, size, checksum):
         with self._lock:
@@ -145,7 +145,7 @@ class FixtureQuarantine:
             if len(self._stages) >= MAX_STAGES:
                 raise QuarantineError('Fixture stage capacity exhausted')
             # Keep this pin even if a PUT is interrupted or its outcome is unknown.
-            stage = _Stage('f42-quarantine/' + uuid.uuid4().hex, size, checksum)
+            stage = Stage('f42-quarantine/' + uuid.uuid4().hex, size, checksum)
             self._stages[ref] = stage
             return stage, True
 
@@ -184,8 +184,8 @@ class FixtureQuarantine:
                     raise QuarantineError('Conditional quarantine PUT was rejected')
         try:
             self._request('GET', scope, stage, deadline)
-        except (OSError, HTTPException) as exc:
-            raise QuarantineError('Quarantine re-read could not be completed') from exc
+        except (OSError, HTTPException):
+            raise QuarantineError('Quarantine re-read could not be completed') from None
 
     def accept(self, raw_capability, content_type, declared_size, source, *, timeout=12):
         """Take one dedicated body socket and return only an exact quarantine result."""
@@ -208,10 +208,17 @@ class FixtureQuarantine:
             with TemporaryFile(mode='w+b', dir=self._root, prefix='f42-upload-') as file:
                 checksum = _read_body(source, file, declared_size, deadline)
                 validate_spooled_pdf(file, deadline)
-                self._authorize(capability, deadline)
-                stage, fresh = self._pin(ref, declared_size, checksum)
+                claim_deadline = self._authorize(capability, deadline)
+                if self._reservations is None:
+                    stage, fresh = self._pin(ref, declared_size, checksum)
+                else:
+                    stage, fresh = self._reservations.claim(ref, scope[0], declared_size, checksum, claim_deadline)
+                    _remaining(claim_deadline)
                 self._store_and_verify(scope, stage, fresh, file, deadline)
-                self._authorize(capability, deadline)
+                verified_deadline = self._authorize(capability, deadline)
+                if self._reservations is not None:
+                    self._reservations.mark_quarantined(ref, scope[0], stage, verified_deadline)
+                    _remaining(verified_deadline)
             return {'state': 'quarantined', 'byte_count': stage.size}
 
 
