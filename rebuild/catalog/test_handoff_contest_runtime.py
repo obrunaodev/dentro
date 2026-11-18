@@ -1,16 +1,21 @@
 """Replay an official handoff opening on its disposable iaia PostgreSQL copy."""
 
-from datetime import date
+from base64 import b64encode
+from datetime import date, datetime, timezone
 import json
 import os
 from pathlib import Path
 import re
 from unittest import TestCase, skipUnless
+from urllib.parse import urlsplit
 
 from rebuild.extraction.queue import StaleWork
+from rebuild.institutions.source import digest
 from rebuild.listings.runner import connect
 from .act_scope import withdraw_scope
 from .contest_identity_store import assign_contest_identity, read_contest_identity
+from .handoff_canonical_issuer import record
+from .handoff_issuer_policy import IssuerPolicy
 from .opening_act_store import assign_opening_act, read_opening_act
 from .reviewed_allocation_store import read as read_allocation
 
@@ -72,6 +77,44 @@ class HandoffOpeningRuntimeTests(TestCase):
         self.assertEqual(read_opening_act(self.pg,'11111111-1111-4111-8111-111111111111',self.proof,
                           issuer_binding_id=self.binding)['reason'],'contest_mismatch')
         self.assertNotEqual(opening['contest_id'],'11111111-1111-4111-8111-111111111111')
+
+    def test_directory_refresh_reuses_contest_and_preserves_first_binding(self):
+        from directory_capture import envelope
+        from directory_store import reconcile
+
+        opening,act = self._assign_pair()
+        qualification,revision,review = self.pg.execute('''SELECT qualification_id,directory_revision,policy
+            FROM public.dentro_iaia_handoff_canonical_issuer WHERE binding_id=%s''',(self.binding,)).fetchone()
+        policy,metadata,raw = self.pg.execute('''SELECT r.policy,c.metadata,d.raw_body
+            FROM public.dentro_iaia_directory_revision r JOIN public.dentro_iaia_directory_check c USING (revision)
+            JOIN public.dentro_iaia_institution_document d ON d.document_digest=c.document_digest
+            WHERE revision=%s ORDER BY c.retrieved_at DESC LIMIT 1''',(revision,)).fetchone()
+        candidates = self.pg.execute('''SELECT native_id FROM public.dentro_iaia_directory_member
+            WHERE revision=%s AND native_id<>%s ORDER BY native_id''',(revision,review['profile_url'])).fetchall()
+        paths = [urlsplit(url).path.encode() for url, in candidates]
+        pattern = rb'(<a href="(?:'+b'|'.join(map(re.escape,paths))+rb')"[^>]*>[^<]+)(</a>)'
+        changed, count = re.subn(pattern,rb'\1 (fixture)\2',raw,count=1)
+        self.assertEqual(count,1)
+
+        def check(body):
+            now = datetime.now(timezone.utc)
+            doc = {**metadata,'sha256':digest(body),'retrieved_at':now.isoformat(),'raw_base64':b64encode(body).decode()}
+            return reconcile(self.pg,{**envelope(policy,now),'outcome':'fetched',
+                                     'retrieved_at':now.isoformat(),'document':doc},policy)
+
+        self.addCleanup(check,raw)
+        self.assertNotEqual(check(changed)['revision'],revision)
+        with self.assertRaisesRegex(StaleWork,'Prior issuer binding'):
+            read_contest_identity(self.pg,self.proof,issuer_binding_id=self.binding)
+        refreshed = record(self.pg,qualification,IssuerPolicy(**review))['binding_id']
+        self.assertNotEqual(refreshed,self.binding)
+        current = read_contest_identity(self.pg,self.proof,issuer_binding_id=refreshed)
+        self.assertEqual((current['contest_id'],current['observation']['issuer_binding_id']),
+                         (opening['contest_id'],refreshed))
+        self.assertEqual(read_opening_act(self.pg,current['contest_id'],self.proof,
+                                        issuer_binding_id=refreshed)['act_id'],act['act_id'])
+        self.assertEqual(self.pg.execute('''SELECT observation->>'issuer_binding_id'
+            FROM public.dentro_iaia_contest_opening WHERE review_proof_id=%s''',(self.proof,)).fetchone(),(self.binding,))
 
     def test_z_withdrawn_native_proof_cannot_replay_stored_identities(self):
         opening,_ = self._assign_pair()

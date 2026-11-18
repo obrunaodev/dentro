@@ -1,7 +1,6 @@
 """Derive a contest opening from a current issuer attachment and gazette extract."""
 
 from datetime import date
-from functools import partial
 from itertools import groupby
 import re
 
@@ -14,10 +13,20 @@ _NUMBER = r'N[º°.O] (?P<number>[0-9]{1,9}/[0-9]{4})'
 _HEADING = re.compile(rf'EDITAL D[OE] CONCURSO PÚBLICO {_NUMBER}, '
                       r'(?P<day>[0-9]{1,2}) DE (?P<month>[^ ]+) DE (?P<year>[0-9]{4})',re.I)
 _SECTION = re.compile(r'1\.? (?:DAS )?DISPOSIÇÕES PRELIMINARES',re.I)
-_OTHER_ACT = r'(?:retifica\w*|homologa\w*|convoca\w*|cancela\w*|suspende\w*|revoga\w*)'
+_UNSAFE_BASIS = (r'nulidade|anulaç\w*|proposta|consulta pública|não|retifica\w*|homologa\w*|'
+                 r'convoca\w*|cancela\w*|suspende\w*|revoga\w*')
+_LEGAL_BASIS = (r'no uso (?:de )?suas atribuições(?: legais)?|considerando (?:seu|o) regulamento interno|'
+                r'em conformidade com (?:os preceitos constitucionais|o art(?:igo|\.))[^;!?]{1,1000}?')
 _OPENING = r'(?:torna pública a (?:abertura|realização)|estabelece as normas para a realização|abre inscrições para)'
 _PUBLIC_JOBS = r'(?:preenchimento|provimento) de (?:vagas (?:do|no) )?quadro de empregos públicos'
 _CLT = r'(?:sob o|pelo) regime (?:da consolidação das leis do trabalho\s*[-–—]\s*)?(?:da )?CLT'
+_DECLARATION = (
+    rf'(?:(?P<basis>{_LEGAL_BASIS}), )?{_OPENING} (?:de |do |o )?concurso público'
+    rf'(?: destinado à (?:seleção|admissão) de candidatos)? para (?:o )?{_PUBLIC_JOBS}'
+    rf'(?: da empresa| do órgão)?,? {_CLT}'
+)
+_ATTACHMENT_END = r'(?:,? (?:mediante as condições estabelecidas neste edital e em seus anexos|conforme as condições deste edital))?'
+_NOTICE_END = r'(?: e demais normas estabelecidas em| conforme)?'
 
 
 def _pattern(phrase, *, compact):
@@ -25,20 +34,13 @@ def _pattern(phrase, *, compact):
     return phrase.replace(' ','') if compact else phrase
 
 
-def _operative(body, *, compact=False):
-    grammar = partial(_pattern,compact=compact)
-    opening = re.search(grammar(rf'{_OPENING} (?:de |do |o )?concurso público'),body,re.I)
-    if opening is None or opening.start()>500:
+def _operative(body, end, *, compact=False):
+    opening = re.fullmatch(_pattern(_DECLARATION+end,compact=compact),body,re.I)
+    if opening is None:
         return False
     boundary = '' if compact else r'\b'
-    if re.search(rf'{boundary}{grammar(_OTHER_ACT)}{boundary}',body,re.I):
-        return False
-    if re.search(grammar(rf'(?:não|sem) .{{0,30}}{_OPENING}'),body,re.I):
-        return False
-    scope = body[opening.end():]
-    clause = re.split(r'[.!?]',scope,maxsplit=1)[0]
-    jobs = re.search(grammar(_PUBLIC_JOBS),clause,re.I)
-    return jobs is not None and re.search(rf'{grammar(_CLT)}{boundary}',clause[jobs.end():],re.I) is not None
+    conflict = _pattern(_UNSAFE_BASIS,compact=compact)
+    return re.search(rf'{boundary}(?:{conflict}){boundary}',opening['basis'] or '',re.I) is None
 
 
 def _lines(words):
@@ -82,7 +84,7 @@ def _notice_number(notice, issuer, acronym):
     if extract is None:
         return None
     header,body = (tuple(int(part) for part in extract[key].split('/')) for key in ('header','body'))
-    return header if header==body and _operative(extract['declaration'],compact=True) else None
+    return header if header==body and _operative(extract['declaration'],_NOTICE_END,compact=True) else None
 
 
 def _identity(lines, printed_number, published):
@@ -107,7 +109,7 @@ def _subject(lines, issuer, acronym):
     name,label = re.escape(issuer),re.escape(acronym)
     statement = re.fullmatch(rf'[AO] {name} [-–—] {label}, (?P<body>.{{1,1600}})\.',
                              ' '.join(lines[1:]),re.I)
-    if statement is None or not _operative(statement['body']):
+    if statement is None or not _operative(statement['body'],_ATTACHMENT_END):
         return None
     return {'scope':'quadro_de_empregos_publicos','regime_as_printed':'CLT'}
 

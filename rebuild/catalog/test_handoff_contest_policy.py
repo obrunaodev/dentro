@@ -89,6 +89,16 @@ class HandoffOpeningPolicyTests(TestCase):
                    DECLARATION[3]]
         self.assertIsNone(derive_handoff_opening(*_fixture(declaration=altered)))
 
+    def test_rejects_a_quoted_opening_and_a_negated_employment_regime(self):
+        for prefix in ('declara a nulidade do edital que ', 'submete à consulta pública a proposta de edital que '):
+            with self.subTest(prefix=prefix):
+                quote = EXTRACT.replace('no uso de suas atribuições legais, ',prefix)
+                self.assertIsNone(derive_handoff_opening(*_fixture(notice=quote)))
+                first = DECLARATION[0].replace('em conformidade com o art. 37 da Constituição, ',prefix)
+                self.assertIsNone(derive_handoff_opening(*_fixture(declaration=[first,*DECLARATION[1:]])))
+        altered = [*DECLARATION[:2],DECLARATION[2].replace('sob o regime','sem contratação sob o regime'),DECLARATION[3]]
+        self.assertIsNone(derive_handoff_opening(*_fixture(declaration=altered)))
+
     def test_holds_alternate_origin_stale_receipt_and_unusable_boundary(self):
         scope,window,binding = _fixture()
         window['source']['origin_id'] = 'mirror'

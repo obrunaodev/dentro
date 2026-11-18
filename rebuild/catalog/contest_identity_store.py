@@ -26,13 +26,21 @@ def _checked_observation(key, observation, checksum):
     return observation
 
 
+def _same_opening(stored, current):
+    if 'issuer_binding_id' in stored and 'issuer_binding_id' in current:
+        # Keep the first reviewed binding in immutable history. The caller
+        # independently locks and verifies the current binding on every use.
+        return {**stored,'issuer_binding_id':current['issuer_binding_id']} == current
+    return stored == current
+
+
 def _existing(connection, proof_id, observation):
     row = connection.execute('''SELECT contest_id,opening_key,observation,observation_digest
         FROM public.dentro_iaia_contest_opening WHERE review_proof_id=%s''',(proof_id,)).fetchone()
     if row is None:
         return None
     contest_id,key,stored,checksum = row
-    if _checked_observation(key,stored,checksum) != observation:
+    if not _same_opening(_checked_observation(key,stored,checksum),observation):
         raise StaleWork('An assigned contest proof no longer replays its exact opening declaration')
     return _result(proof_id,contest_id,observation,'replayed')
 
