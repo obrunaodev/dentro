@@ -206,6 +206,8 @@ def same_opening_block(words, opening, role):
 
 def _following_role(words, role, limit):
     code = _role_number(_text(words[role['start']:role['stop']]))
+    if code is None:
+        return None
     for _,group in groupby(words[role['stop']:limit],lambda word:round(word['bbox'][1])):
         row = list(group)
         if row[0]['text'].casefold()!='cargo':

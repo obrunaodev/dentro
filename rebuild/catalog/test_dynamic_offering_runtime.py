@@ -165,6 +165,20 @@ class DynamicOfferingTests(unittest.TestCase):
         self.assertEqual(self.connection.execute('SELECT sequence FROM public.dentro_iaia_official_outbox WHERE contest_id=%s',
                                                  (contest,)).fetchall(),[])
 
+    def test_specialty_only_role_keeps_statutory_admission_pending(self):
+        heading = 'CARGO 37: TÉCNICO JUDICIÁRIO - ESPECIALIDADE: GESTÃO DE ARQUIVOS'
+        route,words,opening = self.synthetic(approved_role=heading,role_heading=heading,
+                                             body=(_ROLE_STATUTE,),approved_statement=_ROLE_STATUTE)
+        role = self.prove(route,words,heading)
+        regime = self.prove(route,words,_ROLE_STATUTE)
+        assigned = assign_offering(self.connection,opening,role)
+        self.assertEqual(assigned['status'],'assigned',assigned)
+
+        held = assign_offering(self.connection,opening,role,regime_proof_id=regime)
+        self.assertEqual((held['status'],held['reason']),('pending','regime_applicability_unproven'))
+        self.assertEqual(self.regime_claims(role),[None])
+        self.assertEqual(read_offering(self.connection,opening,role),assigned)
+
     def test_intervening_act_issuer_or_detached_column_holds(self):
         options = ({'extra':('EDITAL Nº 92, DE 4 DE SETEMBRO DE 2025',)},
                    {'extra':('EXTRATO DE EDITAL Nº 92','AGÊNCIA INTERMUNICIPAL DO VALE')},
