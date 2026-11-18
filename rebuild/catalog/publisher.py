@@ -6,11 +6,13 @@ import time
 import urllib.request
 import uuid
 
+from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 from wire import (ID, MAX_WIRE_BYTES, REV, VERSION, ContractError, canonical, check, digest,
                   load_wire, validate_ack, validate_envelope)
 from auth import OFFICIAL_PATH, PATH, headers, verify, verify_official_ack
 from database import connect
+from delivery_outbox import DeliveryHeld, adopt_legacy_ack_prefix, commit_verified_ack, read_delivery_head
 from official_catalog_wire import VERSIONS as OFFICIAL_VERSIONS, validate_envelope as validate_official_envelope
 
 
@@ -122,21 +124,96 @@ def attempt_catalog_delivery(message, endpoint, *, lose_response=False):
     return validate_ack(ack, message, context, now=int(time.time()))
 
 
-def send(connection, endpoint, *, lose_response=False):
-    """Deliver the next v1 synthetic event and persist its verified acknowledgment."""
-    _check_delivery_options(endpoint, lose_response)
-    row = connection.execute('SELECT envelope FROM dentro_iaia_transfer_outbox WHERE ack IS NULL ORDER BY sequence LIMIT 1').fetchone()
-    connection.commit()
-    if row is None:
-        return False
-    message = row[0]
+def _select_sender_layout(connection, *, require_mixed):
+    if connection.info.transaction_status != TransactionStatus.IDLE:
+        raise ValueError('Idle PostgreSQL connection required')
+    with connection.transaction():
+        connection.execute('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')
+        # Producers allocate under this lock, so a newly installed official outbox cannot create an earlier event.
+        lane = connection.execute('''SELECT allocated FROM public.dentro_iaia_transfer_lane
+            WHERE stream='iaia-events' FOR UPDATE''').fetchone()
+        *official, migration = connection.execute('''WITH layout AS (SELECT
+                to_regclass('public.dentro_iaia_transfer_lane') AS lane,
+                to_regclass('public.dentro_iaia_official_outbox') AS reference,
+                to_regclass('public.dentro_iaia_official_withdrawal') AS withdrawal)
+            SELECT reference IS NOT NULL, withdrawal IS NOT NULL,
+                EXISTS (SELECT 1 FROM pg_catalog.pg_attribute WHERE attrelid=lane
+                    AND attname='acknowledged_through' AND NOT attisdropped),
+                (SELECT count(*) FROM pg_catalog.pg_attribute WHERE attrelid=reference
+                    AND attname IN ('ack','acknowledged_at') AND NOT attisdropped)=2,
+                (SELECT count(*) FROM pg_catalog.pg_attribute WHERE attrelid=withdrawal
+                    AND attname IN ('ack','acknowledged_at') AND NOT attisdropped)=2,
+                (SELECT max(version) FROM public.dentro_iaia_schema_migrations)
+            FROM layout''').fetchone()
+        if migration is None or migration < 4:
+            raise DeliveryHeld('missing_legacy_delivery_schema')
+        # Migration 0076 introduces official events. Migration 0081 completes the acknowledgment schema.
+        if migration >= 81 and all(official):
+            return 'mixed', None
+        if migration >= 76 or any(official) or require_mixed:
+            raise DeliveryHeld('incomplete_mixed_delivery_schema')
+        row = connection.execute('''SELECT sequence,message_id,envelope,envelope_digest
+            FROM public.dentro_iaia_transfer_outbox WHERE ack IS NULL ORDER BY sequence LIMIT 1''').fetchone()
+        if row is not None and (lane is None or not 1 <= row[0] <= lane[0]):
+            raise DeliveryHeld('legacy_sequence_not_allocated')
+        return 'legacy', row
+
+
+def _send_legacy(connection, row, endpoint, lose_response):
+    sequence, message_id, message, checksum = row
     if type(message) is not dict or message.get('schema_version') != VERSION:
         raise ContractError('Synthetic sender requires a v1 catalog envelope')
+    validate_envelope(message)
+    if (message['sequence'], message['message_id'], digest(message)) != (sequence, str(message_id), checksum):
+        raise DeliveryHeld('legacy_stored_envelope_mismatch')
     ack = attempt_catalog_delivery(message, endpoint, lose_response=lose_response)
     with connection.transaction():
-        connection.execute('UPDATE dentro_iaia_transfer_outbox SET ack=%s,acknowledged_at=clock_timestamp() WHERE message_id=%s AND envelope_digest=%s AND ack IS NULL',
-                           (Jsonb(ack), message['message_id'], digest(message)))
-    return True
+        identity = (sequence, message_id, checksum)
+        changed = connection.execute('''UPDATE public.dentro_iaia_transfer_outbox
+            SET ack=%s,acknowledged_at=clock_timestamp() WHERE sequence=%s AND message_id=%s AND envelope_digest=%s
+            AND ack IS NULL AND acknowledged_at IS NULL''', (Jsonb(ack), *identity)).rowcount
+        if changed != 1:
+            saved = connection.execute('''SELECT ack FROM public.dentro_iaia_transfer_outbox
+                WHERE sequence=%s AND message_id=%s AND envelope_digest=%s AND acknowledged_at IS NOT NULL''',
+                identity).fetchone()
+            if saved != (ack,):
+                raise DeliveryHeld('legacy_ack_compare_and_set_failed')
+
+
+def _send_ordered_once(connection, endpoint, lose_response, *, allow_official):
+    head = read_delivery_head(connection)
+    if head['status'] == 'held' and head['reason'] == 'legacy_ack_pending_adoption':
+        adopt_legacy_ack_prefix(connection)
+        head = read_delivery_head(connection)
+    if head['status'] != 'ready':
+        return head
+    message = head['message']
+    if not allow_official and message['schema_version'] != VERSION:
+        return {'status': 'held', 'sequence': head['sequence'], 'reason': 'official_head_requires_explicit_delivery'}
+    receipt = attempt_catalog_delivery(message, endpoint, lose_response=lose_response)
+    return commit_verified_ack(connection, receipt)
+
+
+def send(connection, endpoint, *, lose_response=False):
+    """Deliver one v1 event without advancing past a blocked or official lane head."""
+    _check_delivery_options(endpoint, lose_response)
+    layout, row = _select_sender_layout(connection, require_mixed=False)
+    if layout == 'legacy':
+        if row is None:
+            return False
+        _send_legacy(connection, row, endpoint, lose_response)
+        return True
+    result = _send_ordered_once(connection, endpoint, lose_response, allow_official=False)
+    if result['status'] == 'held':
+        raise DeliveryHeld(result['reason'])
+    return result['status'] != 'empty'
+
+
+def send_mixed_once(connection, endpoint, *, lose_response=False):
+    """Explicitly attempt one ordered catalog event on an isolated mixed-lane candidate."""
+    _check_delivery_options(endpoint, lose_response)
+    _select_sender_layout(connection, require_mixed=True)
+    return _send_ordered_once(connection, endpoint, lose_response, allow_official=True)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):

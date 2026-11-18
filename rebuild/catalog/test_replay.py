@@ -7,8 +7,20 @@ import unittest
 from unittest.mock import MagicMock, patch
 import uuid
 
+from psycopg.pq import TransactionStatus
+
+from delivery_outbox import DeliveryHeld
 from publisher import send
 from wire import ContractError, digest
+
+
+def _selection_connection(layout, row=None):
+    connection = MagicMock()
+    connection.info.transaction_status = TransactionStatus.IDLE
+    connection.execute.side_effect = [None, MagicMock(**{'fetchone.return_value': (1,)}),
+                                      MagicMock(**{'fetchone.return_value': layout}),
+                                      MagicMock(**{'fetchone.return_value': row})]
+    return connection
 
 
 class LostResponseTests(unittest.TestCase):
@@ -18,8 +30,8 @@ class LostResponseTests(unittest.TestCase):
                    'kind': 'catalog_revision', 'subject': 'iaia-transfer', 'audience': 'vps-transfer',
                    'stream': 'iaia-events', 'sequence': 1,
                    'payload_digest': digest(fixture['payload']), 'payload': fixture['payload']}
-        connection = MagicMock()
-        connection.execute.return_value.fetchone.return_value = (message,)
+        row = (message['sequence'], message['message_id'], message, digest(message))
+        connection = _selection_connection((False, False, False, False, False, 4), row)
         response = MagicMock()
         opener = MagicMock()
         opener.open.return_value.__enter__.return_value = response
@@ -33,9 +45,8 @@ class LostResponseTests(unittest.TestCase):
         opener.open.assert_called_once()
         response.close.assert_called_once()
         response.read.assert_not_called()
-        connection.transaction.assert_not_called()
-        self.assertEqual(connection.execute.call_count, 1)
-        connection.commit.assert_called_once()
+        connection.transaction.assert_called_once()
+        self.assertEqual(connection.execute.call_count, 4)
 
     def test_non_boolean_fault_flag_is_rejected_before_io(self):
         connection = MagicMock()
@@ -44,14 +55,24 @@ class LostResponseTests(unittest.TestCase):
         connection.execute.assert_not_called()
 
     def test_existing_job_does_not_deliver_non_v1_outbox_rows(self):
-        connection = MagicMock()
-        connection.execute.return_value.fetchone.return_value = ({'schema_version': '2.0.0'},)
+        row = (1, str(uuid.uuid4()), {'schema_version': '2.0.0'}, 'a' * 64)
+        connection = _selection_connection((False, False, False, False, False, 4), row)
         with patch('publisher.urllib.request.build_opener') as opener:
             with self.assertRaisesRegex(ContractError, 'Synthetic sender requires a v1 catalog envelope'):
                 send(connection, 'http://api:8000')
         opener.assert_not_called()
-        connection.commit.assert_called_once()
-        connection.transaction.assert_not_called()
+        connection.transaction.assert_called_once()
+
+    def test_existing_job_rejects_transitional_official_schema_before_reading_legacy(self):
+        for layout in ((True, False, False, False, False, 76), (True, True, True, True, False, 80),
+                       (False, False, False, False, False, 81), (True, True, True, True, True, 80)):
+            with self.subTest(layout=layout):
+                connection = _selection_connection(layout)
+                with patch('publisher.urllib.request.build_opener') as opener:
+                    with self.assertRaisesRegex(DeliveryHeld, 'incomplete_mixed_delivery_schema'):
+                        send(connection, 'http://api:8000')
+                opener.assert_not_called()
+                self.assertEqual(connection.execute.call_count, 3)
 
 
 if __name__ == '__main__':
