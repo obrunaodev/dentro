@@ -8,6 +8,7 @@ import re
 import time
 
 from directory_html import LAYOUTS
+from directory_siorg import LAYOUT as SIORG_LAYOUT, valid_policy as valid_siorg_policy
 from source import MAX_RESPONSE, ROOT, canonical, decode, digest, fetch, source_url
 
 MAX_FILE = 2 * MAX_RESPONSE
@@ -18,10 +19,13 @@ def policies():
     """Load checked-in boundaries and category rules, rejecting ambiguous scope definitions."""
     rules = decode((ROOT / 'directories.json').read_bytes())
     for key, p in rules.items():
-        if key != p['key'] or not re.fullmatch('[a-z][a-z0-9-]{0,79}', key) or p['layout'] not in LAYOUTS:
+        if key != p['key'] or not re.fullmatch('[a-z][a-z0-9-]{0,79}', key) or p['layout'] not in (*LAYOUTS, SIORG_LAYOUT):
             raise ValueError('Invalid directory scope')
         source_url(p['url'])
-        if len(p['root']) != 1 or set(p['root']) - {'class','id'} or not p['groups']:
+        if p['layout'] == SIORG_LAYOUT:
+            if not valid_siorg_policy(p):
+                raise ValueError('Invalid SIORG directory boundary')
+        elif len(p['root']) != 1 or set(p['root']) - {'class','id'} or not p['groups']:
             raise ValueError('Invalid directory boundary')
         categories = p['compare'] + list(p['unassessed']) + list(p['inapplicable'])
         if len(categories) != len(set(categories)) or any(not re.fullmatch('[a-z_]+', f) for f in categories):

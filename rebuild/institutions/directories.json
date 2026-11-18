@@ -1,4 +1,13 @@
 {
+  "siorg-federal-executive": {
+    "key": "siorg-federal-executive", "provider": "siorg",
+    "url": "https://estruturaorganizacional.dados.gov.br/doc/orgao-entidade.json",
+    "layout": "siorg_federal_executive", "territory": null, "territory_kind": "federal",
+    "scope": "SIORG current organs and entities classified by the official registry as federal and executive. Membership alone does not establish work location or authority over a particular act.",
+    "groups": {"Órgãos":["executive_unit"], "Entidades":["indirect_employer"]},
+    "name_rules": [], "compare": ["executive_unit", "indirect_employer"],
+    "unassessed": {}, "inapplicable": {}, "comparison_seeds": []
+  },
   "gov-br-executive-directory": {
     "key": "gov-br-executive-directory", "provider": "gov-br", "url": "https://www.gov.br/pt-br/orgaos-do-governo",
     "title": "Órgãos do Governo", "layout": "named_tables", "territory": null, "territory_kind": "federal",

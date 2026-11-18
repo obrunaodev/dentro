@@ -10,6 +10,7 @@ from psycopg.types.json import Jsonb
 
 from directory_capture import policies, read_packet, unpack
 from directory_html import ListingError, enumerate_listing
+from directory_siorg import LAYOUT as SIORG_LAYOUT, enumerate_siorg
 from source import canonical, digest
 from sync import connect
 
@@ -20,10 +21,12 @@ def interpret(packet, policy):
     if raw is None:
         issue = 'Capture process exceeded its 45-second deadline' if packet['outcome']=='capture_timeout' else 'Origin unavailable under bounded HTTPS policy'
         return raw, metadata, [], issue
-    if metadata['content_type'].split(';')[0].strip().lower() != 'text/html':
-        return raw, metadata, [], 'Expected a source HTML document'
+    siorg = policy['layout'] == SIORG_LAYOUT
+    expected = 'application/json' if siorg else 'text/html'
+    if metadata['content_type'].split(';')[0].strip().lower() != expected:
+        return raw, metadata, [], 'Expected a source JSON document' if siorg else 'Expected a source HTML document'
     try:
-        rows = enumerate_listing(raw.decode('utf-8'), policy)
+        rows = enumerate_siorg(raw, policy) if siorg else enumerate_listing(raw.decode('utf-8'), policy)
     except UnicodeDecodeError:
         return raw, metadata, [], 'Invalid UTF-8 source page'
     except ListingError as error:
