@@ -11,6 +11,7 @@ services:
       APP_ORIGIN: ${DENTRO_PREVIEW_ORIGIN:?set the loopback browser origin}
       ENABLE_OFFICIAL_CATALOG_TRANSFER: "1"
       ENABLE_OFFICIAL_REFERENCE_PREVIEW: "1"
+      ENABLE_LOCAL_PILOT_CATALOG: "1"
       ENABLE_REVIEWED_REPLACEMENT_PREVIEW: "1"
     secrets: [database_password, transfer_token]
     networks: [application, vps_database, catalog_transfer]
