@@ -10,6 +10,7 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import daily_bh_gazette, daily_local_openings as local
+from rebuild.listings.range_http import OfficialFetch, Response
 from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME, MAX_DATE, MIN_DATE, MODE
 from rebuild.listings.test_range_gazettes import bh_edition, bh_list
 from rebuild.listings.test_range_pbh_recruitment import COMPANY, CONTEST_MODE, FILE, LINK, attachment, detail, index
@@ -91,7 +92,7 @@ def bh_fixture(*, missing_dom=False, start=DAY, stop=DAY):
     return payload, {digest(raw): raw for raw in (dated, entries, body)}
 
 
-def dom_fixture():
+def dom_fixture(pdf=None):
     pub = daily_bh_gazette.PUBLISHER
     script = pub + 'js/app.reviewed.js'
     listing = daily_bh_gazette.DAY.format(date=DAY)
@@ -101,16 +102,50 @@ def dom_fixture():
     title = HEADING + '\n\nCONCURSO PÚBLICO'
     html = (f'<html><body><p>{HEADING}</p><p>CONCURSO PÚBLICO</p>'
             '<p>A Empresa Municipal torna pública a realização do Concurso Público.</p>' +
-            '<p>Cláusula de abertura</p>' * 8 + '</body></html>')
+            '<p>Cláusula de abertura</p>' * 6 + '<p>Assinatura do candidato.</p>'
+            '<p>Nome completo do responsável.</p></body></html>')
+    issue = bh_edition(19, DAY)
+    if pdf is not None:
+        issue['documento_jornal'].update(hash_arquivo=digest(pdf), size=str(len(pdf)))
     rows = [(pub, None, b'<script src="js/app.reviewed.js"></script>'),
             (script, pub, b'env.json /v1/edicoes/buscarpublicacaopordata /sumario /v1/documentos/ visualizacao/ato/'
                           b' /v1/edicoes/atos/ concat(x,"/publicado")'),
             (pub + 'env.json', script, canonical({'VUE_APP_URL_API': daily_bh_gazette.PROFILE['api_origin']})),
-            (listing, script, canonical(bh_list(bh_edition(19, DAY)))),
+            (listing, script, canonical(bh_list(issue))),
             (summary, listing, canonical(bh_list({'tipo': 'A', 'id': 12345, 'descricao': title, 'orgao': issuer}))),
             (act, summary, canonical({'success': True, 'data': {'id': 12345, 'edicao_id': 19, 'orgao_id': 9,
                  'orgao': issuer, 'titulo_ato': title, 'conteudo_html': html}}))]
     return [receipt(*row) for row in rows], {digest(raw): raw for _, _, raw in rows}
+
+
+def bh_print_fixture():
+    def page(number, *lines):
+        return (str(number), 'SEXTA-FEIRA, 21 DE MARÇO DE 2025 DIÁRIO OFICIAL DO MUNICÍPIO', 'BELO HORIZONTE',
+                'Poder Executivo', *lines, f'Dom3.indd   {number} 20/03/2025', 'Documento assinado digitalmente',
+                'Hash da assinatura: 0123456789ABCDEFFEDCBA98.')
+
+    start = page(1, HEADING, 'CONCURSO PÚBLICO', 'A Empresa Municipal torna pública a realização do Concurso Público.',
+                 '1. DISPOSIÇÕES FINAIS', 'As vagas estão no Anexo I.')
+    end = page(2, 'ANEXO I', 'Analista de Registros Permanentes', 'Assinatura do candidato.',
+               'Nome completo do responsável.', 'Trecho de outra publicação')
+    raw = document(start, end)
+    host = daily_bh_gazette.PUBLISHER
+    url = daily_bh_gazette.API + '/documentos/document-19?prefix=20250320'
+    listing = daily_bh_gazette.API + '/edicoes/19/sumario'
+    payload = dict(source('bh-publication', 'dom', host), publications=[{'kind': 'act', 'date': DAY,
+        'title': HEADING + '\n\nCONCURSO PÚBLICO', 'edition_id': 19, 'url': LINK,
+        'issuer': 'Empresa Municipal', 'listing_url': listing, 'publication_id': '12345'}],
+        editions=[{'id': 19, 'date': DAY, 'pdf_url': url, 'pdf_encoding': 'pdf'}])
+    incoming, blobs = dom_fixture(raw)
+    bodies = {row['url']: blobs[row['sha256']] for row in incoming}
+    bodies[url] = raw
+
+    def factory(root, profile, directory, deadline):
+        def network(endpoint, method, body, headers, limit, deadline):
+            return Response(endpoint, bodies[endpoint], 200, {'content-type': 'application/pdf' if endpoint == url else ''})
+        return OfficialFetch(root, profile, directory, deadline, network=network)
+
+    return payload, factory
 
 
 class LocalOpeningTest(unittest.TestCase):
@@ -147,6 +182,21 @@ class LocalOpeningTest(unittest.TestCase):
         candidate, = local.discover(payload, bodies)
         self.assertEqual(candidate['date'], DAY)
         self.assertNotEqual(candidate['date'], payload['day'])
+
+    def test_bh_daily_dom_owns_only_exact_opening_pages_without_pbhs_attachment(self):
+        payload, fetcher = bh_print_fixture()
+        candidate, = local.discover(payload, {})
+        result, retained = local.capture(payload, {}, candidate, gazette_fetcher=fetcher)
+        manifest = result['manifest']
+        self.assertEqual((manifest['page_start'], manifest['page_end']), (1, 2))
+        self.assertEqual(result, local.replay(manifest, retained))
+        self.assertEqual(local.literal_proof(result, 'Analista de Registros Permanentes', page=2)['page'], 2)
+        with self.assertRaises(ValueError):
+            local.literal_proof(result, 'Trecho de outra publicação', page=2)
+        changed = deepcopy(manifest)
+        changed['receipt']['bytes'] -= 1
+        with self.assertRaises(ValueError):
+            local.replay(changed, retained)
 
     def test_bh_replays_retained_native_dom_publication_and_rejects_wrong_issuer(self):
         candidate = {'publication_id': '12345', 'date': DAY, 'gazette_url': LINK, 'issuer_route': 'prodabel'}

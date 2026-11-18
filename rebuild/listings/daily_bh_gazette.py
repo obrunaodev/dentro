@@ -6,7 +6,8 @@ import time
 
 from rebuild.blind.handoff_html import ListingHTML, normalized
 from rebuild.institutions.source import decode, digest
-from rebuild.listings.range_gazettes import JSON_LIMIT, _bh_day, _bh_protocol, _bh_summary, _get
+from rebuild.listings.range_gazettes import (JSON_LIMIT, MAX_PDF_SIZE, _bh_day, _bh_document, _bh_protocol,
+                                            _bh_summary, _get, pdf_from_edition)
 from rebuild.listings.range_http import OfficialFetch, Response
 
 
@@ -36,7 +37,9 @@ def _find(fetch, candidate):
     if len(matched) != 1 or matched[0]['url'] != candidate['gazette_url']:
         raise ValueError('DOM exact-day summary did not establish a unique linked act')
     item, = matched
-    return item, decode(_get(fetch, item['body_url'], parent=item['listing_url'], limit=JSON_LIMIT, headers=headers))
+    issue, = [row for _, row in rows if row['id'] == item['edition_id']]
+    envelope = decode(_get(fetch, item['body_url'], parent=item['listing_url'], limit=JSON_LIMIT, headers=headers))
+    return item, envelope, issue.get('documento_jornal')
 
 
 def _confirmed(item, envelope, candidate, heading, agency):
@@ -49,12 +52,14 @@ def _confirmed(item, envelope, candidate, heading, agency):
             or act.get('edicao_id') != item['edition_id'] or act.get('titulo_ato') != item['title']
             or normalized(item['title']) != title or not isinstance(issuer, dict)
             or issuer.get('id') != act.get('orgao_id') or issuer.get('poder') != 'E'
-            or normalized(issuer.get('sigla_orgao')) != normalized(candidate['issuer_route'])
+            or not isinstance(issuer.get('sigla_orgao'), str) or not issuer['sigla_orgao']
             or issuer.get('nome_orgao') != item['issuer']
-            or normalized(agency) != normalized(item['issuer'] + ' - ' + issuer['sigla_orgao'])
+            or 'issuer_route' in candidate and normalized(issuer['sigla_orgao']) != normalized(candidate['issuer_route'])
+            or agency is not None and normalized(agency) != normalized(item['issuer'] + ' - ' + issuer['sigla_orgao'])
             or not isinstance(html, str) or not html.lstrip().startswith('<html')):
         raise ValueError('DOM act identity, exact edition, issuer or heading differs from the official PDF')
-    return _opening_body(html, heading, item['issuer'])
+    body = _opening_body(html, heading, item['issuer'])
+    return {**body, 'agency': item['issuer']}
 
 
 def _opening_body(html, heading, issuer):
@@ -65,11 +70,12 @@ def _opening_body(html, heading, issuer):
             or normalized(issuer) not in meaningful[2]
             or 'torna publica a realizacao do concurso publico' not in meaningful[2]):
         raise ValueError('DOM HTML lacks its original opening statement')
-    return meaningful[2]
+    return {'declaration': meaningful[2], 'terminal': meaningful[-2:]}
 
 
-def _record(fetch, directory):
-    rows = [receipt for receipt in fetch.receipts if receipt['status'] == 200 and receipt['method'] == 'GET']
+def _record(fetch, directory, *, exclude=None):
+    rows = [receipt for receipt in fetch.receipts if receipt['status'] == 200 and receipt['method'] == 'GET'
+            and receipt['url'] != exclude]
     return rows, {row['sha256']: (directory / row['sha256']).read_bytes() for row in rows}
 
 
@@ -94,13 +100,12 @@ def capture(candidate, heading, agency, *, fetch_class=OfficialFetch):
     with TemporaryDirectory(prefix='dentro-daily-dom-') as folder:
         directory = Path(folder)
         fetch = fetch_class(PUBLISHER, PROFILE, directory, time.monotonic() + 60)
-        item, envelope = _find(fetch, candidate)
+        item, envelope, _ = _find(fetch, candidate)
         _confirmed(item, envelope, candidate, heading, agency)
         return _record(fetch, directory)
 
 
-def replay(rows, bodies, candidate, heading, agency):
-    """Re-read the exact DOM response chain and recover the act declaration for PDF comparison."""
+def _replay(rows, bodies, candidate):
     entries = _restore(rows, bodies)
 
     def fetch(url, *, parent=None, limit, headers=None, method='GET', body=None):
@@ -109,7 +114,56 @@ def replay(rows, bodies, candidate, heading, agency):
             raise ValueError('Retained DOM exact request edge is missing or unbounded')
         return Response(url, raw, 200, {})
 
-    item, envelope = _find(fetch, candidate)
+    item, envelope, issue = _find(fetch, candidate)
     if entries:
         raise ValueError('Retained DOM protocol proof includes unrelated responses')
-    return _confirmed(item, envelope, candidate, heading, agency)
+    return item, envelope, issue
+
+
+def replay(rows, bodies, candidate, heading, agency):
+    """Re-read the exact DOM response chain and recover the act declaration for PDF comparison."""
+    item, envelope, _ = _replay(rows, bodies, candidate)
+    return _confirmed(item, envelope, candidate, heading, agency)['declaration']
+
+
+def _issuer_issue(document, item, candidate):
+    edition = _bh_document(document, API)
+    if (item['edition_id'] != candidate['edition_id'] or item['listing_url'] != candidate['listing_url']
+            or edition['pdf_url'] != candidate['source_url']):
+        raise ValueError('DOM printed issue differs from its exact-day listed act')
+    return edition
+
+
+def capture_edition(candidate, *, fetch_class=OfficialFetch):
+    """Fetch the printed issue and retain the matching entry, issue and published act proofs."""
+    with TemporaryDirectory(prefix='dentro-daily-dom-') as folder:
+        directory = Path(folder)
+        fetch = fetch_class(PUBLISHER, PROFILE, directory, time.monotonic() + 70)
+        item, envelope, document = _find(fetch, candidate)
+        official = _confirmed(item, envelope, candidate, candidate['heading'], None)
+        edition = _issuer_issue(document, item, candidate)
+        url = edition['pdf_url']
+        parent = DAY.format(date=candidate['date'])
+        response = fetch(url, parent=parent, limit=MAX_PDF_SIZE, headers={'Referer': PUBLISHER})
+        if (response.url != url or response.status != 200
+                or response.headers.get('content-type', '').partition(';')[0] != 'application/pdf'):
+            raise ValueError('DOM printed issue did not return the exact declared PDF')
+        pdf_from_edition(response.raw, edition)
+        receipts, bodies = _record(fetch, directory, exclude=url)
+        matching = [row for row in fetch.receipts if row['url'] == url and row['status'] == 200]
+        if len(matching) != 1:
+            raise ValueError('DOM printed issue lacks its unique successful transfer receipt')
+        receipt, = matching
+        return official, receipt, receipts, {**bodies, receipt['sha256']: response.raw}
+
+
+def replay_edition(candidate, rows, receipt, bodies, raw):
+    """Revalidate retained printed issue bytes against its actual exact-day publisher declaration."""
+    item, envelope, document = _replay(rows, bodies, candidate)
+    edition = _issuer_issue(document, item, candidate)
+    expected = {'url': edition['pdf_url'], 'parent': DAY.format(date=candidate['date']), 'status': 200,
+                'method': 'GET', 'bytes': edition['pdf_size'], 'sha256': edition['pdf_sha256']}
+    if any(receipt.get(key) != value for key, value in expected.items()):
+        raise ValueError('DOM printed issue response differs from its exact-day declaration')
+    pdf_from_edition(raw, edition)
+    return _confirmed(item, envelope, candidate, candidate['heading'], None)
