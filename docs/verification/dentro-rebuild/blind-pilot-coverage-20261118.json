@@ -1,0 +1,524 @@
+{
+  "observed_on": "2026-11-18",
+  "publication_window": [
+    "2026-11-17",
+    "2026-11-17"
+  ],
+  "inputs": "Approved pilot roots, adapter profiles, observation date, bounded official-site TLS policy. Blind flag disables prior contest anchors.",
+  "roots": {
+    "bh-active-recruitment": {
+      "official_root": "https://prefeitura.pbh.gov.br/",
+      "status": "partial",
+      "attempt": 1,
+      "checkpoint": "bd6af8bc259288db9108420db5512133c49ae21e4e43df223163ca11a8aa47bb",
+      "run": "ddfd0c93f03f0f71348f4f02e7666c68d521bf9764e0162d416a5fa43dca1054",
+      "editions": 0,
+      "publication_rows": 0,
+      "registry_rows": 0,
+      "catalog_acts": 2,
+      "gap_counts": {
+        "active_index_other_authorities_and_powers_unqualified": 1,
+        "active_pbh_joint_current_status_and_beneficiaries_unverified": 1
+      }
+    },
+    "bh-executive": {
+      "official_root": "https://prefeitura.pbh.gov.br/",
+      "status": "partial",
+      "attempt": 2,
+      "checkpoint": "053ec70828783de363c875be4146bfa3995356d134ca55e72f7fa2e058885778",
+      "run": "b869db851d20f2553d19d4b2af3e2f23012bab435b7f63078ce71371c45e1242",
+      "editions": 0,
+      "publication_rows": 0,
+      "registry_rows": 48,
+      "catalog_acts": 0,
+      "gap_counts": {
+        "member_publication_archives_unqualified": 1,
+        "pbh_recruitment_attachment_date_unavailable": 2,
+        "pbh_recruitment_retention_and_other_channels_unverified": 1,
+        "transport_TimeoutError": 2
+      }
+    },
+    "bh-legislative": {
+      "official_root": "https://www.cmbh.mg.gov.br/",
+      "status": "checked",
+      "attempt": 1,
+      "checkpoint": "280b4f2859511cae3544feebee64a046f6c402b555c69959198d8039045e3ff9",
+      "run": "3c1b6d00e8b4b7774a46e66e624ea1c063abe21cf8dce1ec5583e6075b6784df",
+      "editions": 0,
+      "publication_rows": 2,
+      "registry_rows": 0,
+      "catalog_acts": 0,
+      "gap_counts": {}
+    },
+    "bh-publication": {
+      "official_root": "https://dom-web.pbh.gov.br/",
+      "status": "checked",
+      "attempt": 1,
+      "checkpoint": "2e97f6c33f2f39ea1720f4fd70a38737e98b4bb969d56690f129ce73974fd3ca",
+      "run": "0d060a9e7b1b644bc7b9014848676f5c2e1aa1f7108156c2dfa076f649f9f044",
+      "editions": 1,
+      "publication_rows": 126,
+      "registry_rows": 0,
+      "catalog_acts": 0,
+      "gap_counts": {}
+    },
+    "federal-authorization-directory": {
+      "official_root": "https://www.gov.br/gestao/pt-br/acesso-a-informacao/institucional/atos-normativos",
+      "status": "checked",
+      "attempt": 1,
+      "checkpoint": "cda0663d7f1c35d26dd06afd07111d7655ae6b8af24473401c0b4be3d6d05da2",
+      "run": "4a8534d2ad93bee7737f2b9970ca22e2e5160dbaa156b73800a810a2c53a7a95",
+      "editions": 0,
+      "publication_rows": 0,
+      "registry_rows": 0,
+      "catalog_acts": 0,
+      "gap_counts": {}
+    },
+    "federal-executive": {
+      "official_root": "https://www.gov.br/pt-br/orgaos-do-governo",
+      "status": "partial",
+      "attempt": 1,
+      "checkpoint": "cd825b384f30955407027fca9aa9fb01e5b699fef79aaeab580162943855e046",
+      "run": "648575b21d7849ff4901158652e6ab48e4f12d253efd0d9aec289ab43b0ab668",
+      "editions": 0,
+      "publication_rows": 0,
+      "registry_rows": 40,
+      "catalog_acts": 0,
+      "gap_counts": {
+        "member_publication_archives_unqualified": 1
+      }
+    },
+    "federal-labor-judiciary-df": {
+      "official_root": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+      "status": "partial",
+      "attempt": 1,
+      "checkpoint": "c54803a48a85afa9a1c5793819c46c0f66a76b9ce06d8d38c7591cb938857dc1",
+      "run": "a20a1f8013c99682d321288fcdc8aee3a8bd4fdfad13128d8cac2102d510c49a",
+      "editions": 1,
+      "publication_rows": 1,
+      "registry_rows": 0,
+      "catalog_acts": 0,
+      "gap_counts": {
+        "court_normative_legacy_outside_requested_window": 1,
+        "court_normative_repository_index_unqualified": 1
+      }
+    },
+    "federal-labor-judiciary-mg": {
+      "official_root": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+      "status": "checked",
+      "attempt": 1,
+      "checkpoint": "e31df24646c58fc41800efeb0f8d307b7fe8b7329c073d14347a687a5dba1d1b",
+      "run": "a0ce45dbf28561de98b0488f25a7f8fb520cb4c4161cea219a5fa02ef362fd86",
+      "editions": 1,
+      "publication_rows": 2,
+      "registry_rows": 0,
+      "catalog_acts": 0,
+      "gap_counts": {}
+    },
+    "federal-legislative": {
+      "official_root": "https://www.camara.leg.br/",
+      "status": "partial",
+      "attempt": 1,
+      "checkpoint": "75c625f214dedf559d618a643d0445d07caf48ec62c685724295c3a897a2f582",
+      "run": "6f1a59b382b2adb9cf31510b4f48bf925f003a9c4351c913e2ac4c413f943ccc",
+      "editions": 4,
+      "publication_rows": 7,
+      "registry_rows": 0,
+      "catalog_acts": 0,
+      "gap_counts": {
+        "camara_recruitment_publication_window_unqualified": 1,
+        "institution_publication_channels_unqualified": 1,
+        "senado_journal_edition_in_preparation": 1
+      }
+    },
+    "federal-publication-discovery": {
+      "official_root": "https://www.gov.br/pt-br/servicos/acessar-o-diario-oficial-da-uniao",
+      "status": "checked",
+      "attempt": 2,
+      "checkpoint": "f05ed361871294286cb629be6cc15b763c9cddc77af8b64cd92c04621e64c70a",
+      "run": "b475939117dd317006d5eb340a59c80a35fb43dc7247602d244946750685ae3e",
+      "editions": 6,
+      "publication_rows": 2999,
+      "registry_rows": 0,
+      "catalog_acts": 0,
+      "gap_counts": {}
+    },
+    "judiciary-directory": {
+      "official_root": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+      "status": "partial",
+      "attempt": 1,
+      "checkpoint": "85366fed470d278868e9f770a172250d7bf182b9f537ef5df221c9c75815140c",
+      "run": "d1cfc4a1f4fde76c613c78bf211356eb4d1ff3f560a752f3ea4bbaeffca9831a",
+      "editions": 0,
+      "publication_rows": 0,
+      "registry_rows": 6,
+      "catalog_acts": 0,
+      "gap_counts": {
+        "member_publication_archives_unqualified": 1
+      }
+    },
+    "mg-active-recruitment": {
+      "official_root": "https://www.mg.gov.br/estrutura-governamental",
+      "status": "partial",
+      "attempt": 2,
+      "checkpoint": "e87fc8c191231d3bac109a8d57b53dccd43af81132a913a09c10e04ff228d0e2",
+      "run": "87766be51d1104947f9684112a3e4fa9f9fcaae8860aafd22975fafb6e19aa69",
+      "editions": 0,
+      "publication_rows": 0,
+      "registry_rows": 0,
+      "catalog_acts": 0,
+      "gap_counts": {
+        "active_index_candidate_budget": 1,
+        "active_index_other_authorities_and_powers_unqualified": 1,
+        "active_index_unlisted_contests_unqualified": 1
+      }
+    },
+    "mg-executive": {
+      "official_root": "https://www.mg.gov.br/estrutura-governamental",
+      "status": "partial",
+      "attempt": 1,
+      "checkpoint": "856629b667a148bf784293e38480f14cfa88322119cd131dd6857a8f8c1c2b80",
+      "run": "6916ae09a1978ce4eeab53f20d810f7c304a7083b0080b717670bb1528942983",
+      "editions": 0,
+      "publication_rows": 0,
+      "registry_rows": 96,
+      "catalog_acts": 0,
+      "gap_counts": {
+        "member_publication_archives_unqualified": 1
+      }
+    },
+    "mg-judiciary": {
+      "official_root": "https://www.tjmg.jus.br/",
+      "status": "partial",
+      "attempt": 1,
+      "checkpoint": "23cb594dc92f8e4eff5e3ff925c5229a11cf621bd1490757045243dbee4f152f",
+      "run": "18c821766d006e4802ba44a0956f4098ecff2acee3c65fc34f293a58020b30ce",
+      "editions": 0,
+      "publication_rows": 1,
+      "registry_rows": 0,
+      "catalog_acts": 0,
+      "gap_counts": {
+        "scope_budget_exhausted": 5,
+        "tjmg_recruitment_original_opening_unverified": 2,
+        "transport_TimeoutError": 4
+      }
+    },
+    "mg-legislative": {
+      "official_root": "https://www.almg.gov.br/",
+      "status": "checked",
+      "attempt": 1,
+      "checkpoint": "a6dbe7e8c4b4a5c821930e16de8085f24c8e3d6e348a6cf27fe55a8adc3015ce",
+      "run": "5806e6d79910dec3c9fbac5e22c45199e1e80671f573eda7fee661e845c4f2e6",
+      "editions": 1,
+      "publication_rows": 14,
+      "registry_rows": 0,
+      "catalog_acts": 0,
+      "gap_counts": {}
+    },
+    "mg-publication": {
+      "official_root": "https://www.jornalminasgerais.mg.gov.br/",
+      "status": "checked",
+      "attempt": 1,
+      "checkpoint": "4bd9633f8fe15775868b1723b9635e4aa57140ba8fef4073ed6d51e5eecefff7",
+      "run": "42f7f60969e76d380e7d88146264beb5cb25ea9556640dda6c9048b6670f14f7",
+      "editions": 3,
+      "publication_rows": 63,
+      "registry_rows": 0,
+      "catalog_acts": 0,
+      "gap_counts": {}
+    },
+    "mg-unimontes-active": {
+      "official_root": "https://unimontes.br/",
+      "status": "checked",
+      "attempt": 1,
+      "checkpoint": "21cee2be89638f98a6d0ee5dc97b8d68fcc7ed87f1d64bca55e38879e7e4902c",
+      "run": "662816d1e9c3b72fc0242dc1d3ead0994d7093ef1dd49725475191cfd9282f8b",
+      "editions": 0,
+      "publication_rows": 0,
+      "registry_rows": 0,
+      "catalog_acts": 27,
+      "gap_counts": {}
+    },
+    "oversight-directory": {
+      "official_root": "https://www.tce.mg.gov.br/Noticia/Detalhe/37",
+      "status": "partial",
+      "attempt": 1,
+      "checkpoint": "b65dc0ad7ce26d663afbeb4cb544923f1c2bce46affce9c905add4d9b050517c",
+      "run": "8a91fec1ffece35034656cd35bd2d455324f5397e1a666d2e4dad1abec1a4004",
+      "editions": 3,
+      "publication_rows": 19,
+      "registry_rows": 34,
+      "catalog_acts": 0,
+      "gap_counts": {
+        "member_publication_archives_unqualified": 1
+      }
+    }
+  },
+  "states": {
+    "partial": 10,
+    "checked": 8
+  },
+  "catalog": {
+    "all_careers": 34,
+    "it_view_including_unconfirmed": 32,
+    "before_all_careers": 7,
+    "new_current_count": 27,
+    "new_status_counts": {
+      "unresolved": 25,
+      "eligible": 1,
+      "ineligible": 1
+    },
+    "new_current": [
+      {
+        "url": "https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/educacao/oportunidades-de-trabalho/edital-smed-n-001_20026.pdf",
+        "identifier": "1/2026",
+        "it_status": "ineligible",
+        "contest_id": "c348e9a7-714f-4fd7-88b1-06c01cb2c6d8"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/08/Edital-27-Departamento-de-Artes.pdf",
+        "identifier": "27/2026",
+        "it_status": "unresolved",
+        "contest_id": "1c2c011f-a2c7-481d-af97-d5862d2deb08"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital_25_Departamento_de_Enfermagem.pdf",
+        "identifier": "25/2026",
+        "it_status": "unresolved",
+        "contest_id": "a2e40948-1afa-4efb-b2b7-fc7304237f8d"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital_24_Departamento_de_Clinica_Medica.pdf",
+        "identifier": "24/2026",
+        "it_status": "unresolved",
+        "contest_id": "048f304d-6e88-495b-8620-37729e8a6d0f"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital_23_Departamento_de_Fisiopatologia.pdf",
+        "identifier": "23/2026",
+        "it_status": "unresolved",
+        "contest_id": "ffa5185b-d68e-4617-bc55-288baa3f49f9"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital_22_Departamento_de_Saude_Mental_e_Saude_Coletiva1.pdf",
+        "identifier": "22/2026",
+        "it_status": "unresolved",
+        "contest_id": "18b22223-6b59-4102-ac78-349fa012e53f"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-21-Direito-Publico-Adjetivo.pdf",
+        "identifier": "21/2026",
+        "it_status": "unresolved",
+        "contest_id": "a73a8c62-842b-4900-b73c-79e9b5a5d9d6"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-20-Administracao.pdf",
+        "identifier": "20/2026",
+        "it_status": "unresolved",
+        "contest_id": "3f5f6bc3-35b7-4e28-b4d1-206164023e2d"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-19-Direito-Privado.pdf",
+        "identifier": "19/2026",
+        "it_status": "unresolved",
+        "contest_id": "b70d9bf5-77d5-4586-81c2-632f0293824e"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-18-Direito-Publico-Substantivo.pdf",
+        "identifier": "18/2026",
+        "it_status": "unresolved",
+        "contest_id": "af8112ea-d671-4d7c-be35-b777ce3615a0"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-17-Comunicacao-e-Letras.pdf",
+        "identifier": "17/2026",
+        "it_status": "unresolved",
+        "contest_id": "0223b450-9490-4f23-adac-7c43fb424113"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-16-Educacao.pdf",
+        "identifier": "16/2026",
+        "it_status": "unresolved",
+        "contest_id": "562682c4-6c33-4ef1-8056-7ad21c84ad2d"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-15-Biologia.pdf",
+        "identifier": "15/2026",
+        "it_status": "unresolved",
+        "contest_id": "b019186d-3c95-4139-9084-660af835de5c"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-14-Exatas.pdf",
+        "identifier": "14/2026",
+        "it_status": "unresolved",
+        "contest_id": "a2325674-3d9d-4c3d-8157-bd10af8c23c8"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-13-Odontologia.pdf",
+        "identifier": "13/2026",
+        "it_status": "unresolved",
+        "contest_id": "b93f94ae-b996-4645-816c-fbc1c1540076"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-12-Filosofia.pdf",
+        "identifier": "12/2026",
+        "it_status": "unresolved",
+        "contest_id": "34d94e13-e2af-46af-ac9f-0b6ed48b41d1"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-11-Contabeis.pdf",
+        "identifier": "11/2026",
+        "it_status": "unresolved",
+        "contest_id": "d33e943a-a41e-4e9a-b6d2-2fe48b8cfade"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-10-Clinica-Cirurgica.pdf",
+        "identifier": "10/2026",
+        "it_status": "unresolved",
+        "contest_id": "298e5ba2-808a-47d3-bd5b-dfc82fa96948"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-09-Ciencias-Sociais.pdf",
+        "identifier": "9/2026",
+        "it_status": "unresolved",
+        "contest_id": "e8e53708-a276-43ef-bf4c-56cc72bef235"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-08-Estagios-e-Praticas.pdf",
+        "identifier": "8/2026",
+        "it_status": "unresolved",
+        "contest_id": "689dfd31-72a0-4433-b5d9-c7623d4643c6"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-07-Agrarias.pdf",
+        "identifier": "7/2026",
+        "it_status": "unresolved",
+        "contest_id": "23d97b45-77e4-4164-a43d-2277f59e8cf4"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/07/Edital-06-Metodos-e-Tecnicas.doc.pdf",
+        "identifier": "6/2026",
+        "it_status": "unresolved",
+        "contest_id": "3b0287f7-220c-46cd-b1f8-5f32f03545b6"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/06/Edital-05-Geociencias.pdf",
+        "identifier": "5/2026",
+        "it_status": "unresolved",
+        "contest_id": "c210f09c-b1d2-49eb-85c7-1c9a63eb23c7"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/06/Edital-04_2026-do-Departamento-de-Saude-da-Mulher-e-da-Crianca.pdf",
+        "identifier": "4/2026",
+        "it_status": "unresolved",
+        "contest_id": "68068192-fb44-404e-9428-07f8a9018011"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/08/Edital-03_2026-do-Departamentode-de-Historia.pdf",
+        "identifier": "3/2026",
+        "it_status": "unresolved",
+        "contest_id": "6fe33668-0bab-4fa8-b575-9543fc5a8395"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/06/Edital-02_2026-do-Departamentos-de-Ciencias-Economicas.pdf",
+        "identifier": "2/2026",
+        "it_status": "unresolved",
+        "contest_id": "b4c7a70e-678c-4350-b422-68a930365626"
+      },
+      {
+        "url": "https://concurso.unimontes.br/wp-content/uploads/2026/06/Edital-01_2026-do-Departamento-de-Ciencias-da-Computacao.pdf",
+        "identifier": "1/2026",
+        "it_status": "eligible",
+        "contest_id": "aba1fa9f-95e5-428d-9697-815e480035af"
+      }
+    ],
+    "historical_reference": {
+      "offering": "c2921b37-ed58-47ea-83e4-700db5a7bba1",
+      "contest": "c56b2061-0431-499d-875f-9184ca64b1e4",
+      "pages": 1,
+      "count": 1,
+      "references_checked": 5,
+      "identifier": "2/2026",
+      "organization": "Fundação João Pinheiro - FJP",
+      "source": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-06-23",
+      "official_publication_id": "2226792",
+      "edition": 330090,
+      "checkpoint": "425cf3ffce82aa926f8ba13148c8bb6af31793c3d29e3bde223992d3f4c761e1",
+      "pdf_digest": "6b3f192b2393da03bb457b2832eda0481b9d5a60bd53b3e354d3b48ae8d185b4",
+      "it_status": "unresolved",
+      "selection_eligible": false
+    }
+  },
+  "stable_act_replays": {
+    "bh-active-recruitment": {
+      "run": "5621e4730787e3aa600d6a25757ff774d06a146d67d27643d5807967e0481321",
+      "receipt": "fd32b958433cabdb117e9190c773b9a5a93473dcd4625c31fffa76608e0dc3d9",
+      "delivered_to_outbox": 4
+    },
+    "mg-unimontes-active": {
+      "run": "84338848a135e6a18b6ca0af43fa99c3a68767e1dbfd5e53ef7de260f9ed8f16",
+      "receipt": "727f1b5a7cdaf80233c9c37b203def3d3b7f4f60eaa61422599bab0456c387be",
+      "delivered_to_outbox": 54
+    }
+  },
+  "tjmg_retained_continuation": {
+    "sha256": "46e736bc4528de4e4b3b8661f8cf778b2440ccb080622ecc253c5d90f823b809",
+    "archive_pages": 30,
+    "continuations": 23,
+    "terminal_chains": 2,
+    "transport_limited_chains": 5,
+    "gaps": {
+      "transport_TimeoutError": 5,
+      "tjmg_recruitment_original_opening_unverified": 1,
+      "tjmg_signed_pdf_captcha": 1
+    }
+  },
+  "evidence_only": [
+    {
+      "identifier": "1/2024",
+      "source": "https://dom-web.pbh.gov.br/visualizacao/ato/452708",
+      "issuers": [
+        "SMSA",
+        "HOB"
+      ],
+      "role": "Médico",
+      "classification": "permanent_medical_role_in_opening",
+      "public_current": false,
+      "public_history": false,
+      "reason": "joint_issuers_and_current_status_unresolved",
+      "pdf_sha256": "e37738cb32bfa96a26df8ff9e83521932d92583c937541d84e9194de1f985c28"
+    },
+    {
+      "identifier": "1/2026",
+      "organization": "SEPLAG/FJP",
+      "source": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/326067",
+      "issue_page": 33,
+      "role_evidence": "IT and IT (Redes)",
+      "official_gazette_result_sha256": "bfec5f56d4d10122b258d0c42a8d1b3740979ae6cbd9bb0f4154ce64249c0132",
+      "organizer_finalized": true,
+      "formal_homologation": "unverified",
+      "public_current": false,
+      "public_history": false
+    },
+    {
+      "identifier": "1/2026",
+      "organization": "SES",
+      "source": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/330128",
+      "issue_page": 3,
+      "role_evidence": "three IT vacancies plus reserve in BH",
+      "official_gazette_result_sha256": "a0d610a5c437af6f4b9538e32dd18e2fbd0a21ffb3c19d1d17c02da247e26a4e",
+      "formal_homologation": "2026-07-03",
+      "public_current": false,
+      "public_history": false
+    }
+  ],
+  "stable_gallery_sweep": {
+    "gallery_run": "6c4e228635c136c73e8d003cf47ae6b5acee0e5c565e51dc6d94e0b5dcd5ac00",
+    "roster_run": "b395f55ac7422f3b0891390350651a5a324667dc065cf112b8a5a79869a2fd50",
+    "states": {
+      "checked": 88
+    },
+    "scheduled_next": "2026-11-19",
+    "max_galleries_per_daily_claim": 8
+  }
+}
