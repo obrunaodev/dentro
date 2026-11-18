@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import time
 from unittest import TestCase, skipUnless
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -12,9 +13,9 @@ from uuid import uuid4
 
 from rebuild.listings.date_range import roots_and_profiles
 from rebuild.listings.range_store import previous
-from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
+from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure, retain
 from rebuild.listings.range_mg_gallery import CATEGORY, read_gallery
-from rebuild.listings.range_mg_sweep import ROOT_ID, advance, verify_gallery_receipt
+from rebuild.listings.range_mg_sweep import ROOT_ID, _GalleryFetch, advance, verify_gallery_receipt
 from rebuild.listings.runner import connect
 
 
@@ -118,6 +119,24 @@ class GalleryPaginationTests(TestCase):
 
         result = read_gallery(fetch, first, SCOPE, ARCHIVE, None)
         self.assertEqual(result['gaps'][0]['reason'], 'active_mg_gallery_selected_filters_mismatch')
+
+    def test_replays_retained_gallery_in_shared_body_directory(self):
+        first = url()
+        raw = _html(first, 'edital')
+        with TemporaryDirectory() as folder:
+            work = Path(folder)
+            shared = work / 'shared'
+            shared.mkdir()
+            bodies = work / 'bodies'
+            bodies.symlink_to(shared, target_is_directory=True)
+            receipt = {'url': first, 'parent': ARCHIVE, 'method': 'GET', 'status': 200,
+                       'sha256': retain(shared, raw), 'bytes': len(raw)}
+            official = OfficialFetch(ARCHIVE, {'hosts': ['www.mg.gov.br']}, bodies, time.monotonic())
+            fetch = _GalleryFetch(official, bodies, [receipt], ARCHIVE, None)
+            result = read_gallery(fetch, first, SCOPE, ARCHIVE, None)
+        self.assertEqual([row['title'] for row in result['attachments']], ['edital'])
+        self.assertEqual(result['gaps'], [])
+        self.assertEqual(official.receipts, [receipt])
 
 
 @skipUnless(os.environ.get('DATABASE_DSN'), 'Set the isolated iaia PostgreSQL test DSN')

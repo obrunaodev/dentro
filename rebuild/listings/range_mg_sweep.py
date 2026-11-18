@@ -116,7 +116,7 @@ def _gallery_tasks(root, roster, window, directory, receipt, requests):
 
 class _GalleryFetch:
     def __init__(self, official, directory, requests, archive, reference):
-        self.official, self.directory = official, directory
+        self.official, self.directory = official, directory.resolve()
         # The caller replays the exact parent archive from the official directory before opening this gallery.
         official.seen.add(archive)
         if reference:
