@@ -13,7 +13,7 @@ from psycopg import OperationalError
 from pypdf.errors import PdfReadError
 
 from rebuild.blind.handoff_html import normalized
-from rebuild.catalog import edition_catalog, edition_opening_policy
+from rebuild.catalog import edition_authorization_link, edition_catalog, edition_opening_policy
 from rebuild.evidence.storage import StorageError
 from rebuild.events.transport import EventUnavailable, fetch
 from rebuild.institutions.source import canonical, decode, digest
@@ -157,7 +157,7 @@ def _literal_locator(work,storage,directory):
         return {'page':proof['page'],'start':proof['word_start'],'stop':proof['word_end'],
                 'page_digest':digest(canonical([manifest['document_digest'],page]))}
 
-    return locate
+    return locate, captured.get('article_text') if work['source']=='dou' else None
 
 
 def _assess(connection,work,review,storage,directory):
@@ -165,8 +165,12 @@ def _assess(connection,work,review,storage,directory):
         raise ValueError('Exact registered issuer and review required')
     with connection.transaction():
         authority = edition_catalog.issuer(connection,review['issuer_id'],review['issuer_scope'],work['source'])
-    prove = _literal_locator(work,storage,directory)
+    prove, article = _literal_locator(work,storage,directory)
     decision = edition_opening_policy.validate(review,work['candidate'],work['manifest'],authority[0],prove)
+    if article:
+        link = edition_authorization_link.derive(article,prove)
+        if link is not None:
+            decision['authorization_link'] = link
     return {'review':review,'authority':list(authority),'decision':decision}
 
 

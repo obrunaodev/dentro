@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 
 from rebuild.institutions.source import canonical, digest as provenance_digest
 from rebuild.listings import daily_edition_store as intake
+from .edition_authorization_link import link_opening
 from .official_catalog_wire import validate_envelope
 from .official_publisher import _lane
 from .reviewed_reference_scope import lock_reference_scope
@@ -123,7 +124,10 @@ def enqueue(connection, work, decision):
     identity, serial, year = reviewed['issuer_id'],decision['number'],decision['edition_year']
     with connection.transaction():
         authority = issuer(connection,identity,reviewed['issuer_scope'],work['source'])
-        if list(authority)!=saved['authority'] or decision!=saved['decision']:
+        saved_decision = saved['decision']
+        comparable = {key:value for key,value in decision.items()
+                      if key != 'authorization_link' or key in saved_decision}
+        if list(authority)!=saved['authority'] or comparable!=saved_decision:
             raise ValueError('Exact full-edital approval differs from the current evidence or issuer')
         intake.checkpoint_locked(connection,work)
         if not intake.lease_locked(connection,work):
@@ -142,6 +146,15 @@ def enqueue(connection, work, decision):
             _finish(connection,work['id'],state,'legacy_opening_requires_reconciliation' if state=='held'
                     else 'official_opening_already_published')
             return {'state':state,'contest_id':str(contest)}
+        issue,contest = link_opening(connection,work,decision,authority[0],contest)
+        if issue == 'authorization_reference_unassigned':
+            connection.execute("""UPDATE public.dentro_iaia_daily_edition_intake
+                SET lease=NULL,leased_until=NULL,issue=%s,next_attempt=clock_timestamp()+interval '6 hours'
+                WHERE candidate_id=%s""",(issue,work['id']))
+            return {'state':'deferred','issue':issue}
+        if issue:
+            _finish(connection,work['id'],'held',issue)
+            return {'state':'held','issue':issue,'contest_id':str(contest) if contest else None}
         sequence = _lane(connection)+1
         envelope = _message(work,decision,sequence,(contest,act))
         contest = envelope['payload']['contest_id']
