@@ -1,5 +1,6 @@
 """Exercise the isolated official receiver over real HTTP and PostgreSQL 16."""
 from contextlib import closing, contextmanager
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import hmac
 from http.client import HTTPConnection
@@ -212,6 +213,37 @@ class OfficialReceiverTests(unittest.TestCase):
         self.assertIn(current['contest_id'],displayed)
         self.assertNotIn(expired['contest_id'],displayed)
         self.assertEqual(_history(expired['contest_id']),[expired])
+
+    def test_replacement_only_returns_after_new_paired_review_and_exact_atomic_restore(self):
+        first = reviewed_payload(expired=True)
+        hold = hold_payload(first)
+        fresh = reviewed_payload()['replacement']
+        successor = {**first,'revision':3,'replacement':{**first['replacement'],
+            'proof_id':'a'*64,'source_checked_at':fresh['source_checked_at'],
+            'authority_expires_at':(datetime.now(timezone.utc)+timedelta(hours=23)).isoformat()}}
+        target = self.sequence+2
+        restored = _envelope(successor,target,'2.2.0')
+        contest, path = first['contest_id'], '/api/catalog/reviewed'
+        with _running_api(self.directory,self.token,enable=True,reviewed=True) as port:
+            auth_headers,_ = _login(port)
+            for payload in (first,hold):
+                self.assertEqual(_deliver(port,_envelope(payload,self.sequence+payload['revision']-1,'2.2.0'))[0],200)
+            self.assertNotIn(contest,{row['contest_id'] for row in json.loads(_request(port,path,headers=auth_headers)[1])['items']})
+            old_proof = {**successor,'replacement':{**successor['replacement'],'proof_id':hold['proof_id']}}
+            self.assertEqual(_deliver(port,_envelope(old_proof,target,'2.2.0'))[0],409)
+            with connect('vps') as connection:
+                with self.assertRaisesRegex(RuntimeError,'precommit'):
+                    receive_official(connection,restored,fail_before_commit=True)
+            self.assertEqual(_history(contest),[first,hold])
+            status, ack, _ = _deliver(port,restored)
+            self.assertEqual(status,200)
+            self.assertEqual(_deliver(port,restored)[:2],(200,ack))
+            item, = [row for row in json.loads(_request(port,path,headers=auth_headers)[1])['items']
+                     if row['contest_id']==contest]
+            self.assertEqual(item['offering'],successor['replacement']['offering'])
+        scope = first['effective_scope']
+        self.assertEqual(_projected(contest),{scope['offering_id']:(scope['act_id'],3,None)})
+        self.assertEqual(_history(contest),[first,hold,successor])
 
     def test_historical_reference_requires_local_enable_and_live_session(self):
         payload = _reference_at(self.contest, 1)

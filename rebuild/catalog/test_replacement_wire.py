@@ -6,7 +6,7 @@ from unittest import TestCase
 from uuid import uuid4
 
 from .official_catalog_wire import validate_envelope
-from .replacement_wire import VERSION,validate_payload
+from .replacement_wire import VERSION,validate_payload,validate_restoration
 from .wire import ContractError,digest
 
 
@@ -44,6 +44,22 @@ def hold_payload(reference):
 
 
 class ReplacementWireTests(TestCase):
+    def test_restoration_requires_both_rechecks_to_follow_the_old_pair(self):
+        reference = reviewed_payload(expired=True)
+        hold = hold_payload(reference)
+        old = datetime.fromisoformat(reference['replacement']['source_checked_at'])
+        restored = {**deepcopy(reference),'revision':3}
+        restored['replacement'].update(proof_id='a'*64,source_checked_at=(old+timedelta(hours=2)).isoformat(),
+                                      authority_expires_at=(old+timedelta(hours=23)).isoformat())
+        validate_payload(restored)
+        with self.assertRaisesRegex(ContractError,'newer paired review'):
+            validate_restoration(restored,hold,reference)
+        restored['replacement']['authority_expires_at'] = (old+timedelta(hours=25)).isoformat()
+        validate_payload(restored)
+        validate_restoration(restored,hold,reference)
+        with self.assertRaisesRegex(ContractError,'exact held scope'):
+            validate_restoration(restored,{**hold,'reference_payload_digest':'f'*64},reference)
+
     def test_review_and_exact_hold_are_valid(self):
         payload = reviewed_payload()
         self.assertEqual(validate_payload(payload),payload)

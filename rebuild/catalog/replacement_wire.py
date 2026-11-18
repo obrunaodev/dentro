@@ -35,6 +35,24 @@ _HOLD = {**_BASE,'variant':('enum','replacement_hold'),'proof_id':DIGEST,
          'reference_revision':REV,'reference_payload_digest':DIGEST}
 
 
+def validate_restoration(payload, hold, reference):
+    """Require a new paired observation after the exact held replacement revision."""
+    if (payload['variant'], hold['variant'], reference['variant']) != (
+            'reviewed_replacement', 'replacement_hold', 'reviewed_replacement'):
+        raise ContractError('Replacement restoration requires a reviewed replacement hold and reference')
+    proof, previous = payload['replacement'], reference['replacement']
+    if (hold['reference_revision'] != reference['revision']
+            or hold['proof_id'] != previous['proof_id'] or hold['reference_payload_digest'] != digest(reference)
+            or payload['revision'] != hold['revision'] + 1
+            or len({item['contest_id'] for item in (payload, hold, reference)}) != 1
+            or any(item['effective_scope'] != hold['effective_scope'] for item in (payload, reference))
+            or proof['proof_id'] == previous['proof_id']
+            or proof['amendment']['published_on'] < previous['amendment']['published_on']
+            or datetime.fromisoformat(proof['authority_expires_at']) - timedelta(days=1)
+                <= datetime.fromisoformat(previous['source_checked_at'])):
+        raise ContractError('Replacement restoration requires a newer paired review of the exact held scope')
+
+
 def _citation(value, name):
     if type(value) is not dict:
         raise ContractError('replacement: citation object required')

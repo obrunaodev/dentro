@@ -4,7 +4,7 @@ from psycopg.types.json import Jsonb
 
 from official_catalog_wire import validate_envelope
 from official_hold_wire import VERSION as AUTHORITY_HOLD_VERSION, validate_reference_binding
-from replacement_wire import VERSION as REPLACEMENT_VERSION
+from replacement_wire import VERSION as REPLACEMENT_VERSION, validate_restoration
 from receiver import SequenceGap, commit_in_order
 from wire import UUID, ContractError, check, digest
 
@@ -44,8 +44,11 @@ def _apply_revision(connection, message):
         raise SequenceGap('Official catalog revision gap')
 
     is_replacement = message['schema_version'] == REPLACEMENT_VERSION
+    restored_hold = None
     if latest is not None:
         _validate_lineage(payload, latest[1], is_replacement)
+        if latest[1]['variant'] == 'replacement_hold':
+            restored_hold = _restoration(connection,payload,latest[1])
     elif payload['variant'] == 'replacement_hold':
         raise ContractError('Replacement hold requires its saved reference')
     if message['schema_version'] == AUTHORITY_HOLD_VERSION:
@@ -56,7 +59,10 @@ def _apply_revision(connection, message):
     scope = payload['effective_scope']
     if payload['variant'] in ('reference','reviewed_replacement'):
         _bind_opening_act(connection, scope['act_id'], contest)
-        _project_reference(connection, contest, scope, revision)
+        if restored_hold is None:
+            _project_reference(connection, contest, scope, revision)
+        else:
+            _restore_reference(connection, contest, scope, revision, restored_hold)
     else:
         _withdraw(connection, contest, scope, revision)
     return 'applied'
@@ -76,6 +82,20 @@ def _validate_lineage(payload, previous, is_replacement):
             or payload['proof_id']!=previous['replacement']['proof_id']
             or payload['reference_payload_digest']!=digest(previous)):
         raise ContractError('Replacement hold must bind the exact reviewed revision')
+
+
+def _restoration(connection, payload, hold):
+    contest = payload['contest_id']
+    row = connection.execute('''SELECT payload FROM dentro_app_official_catalog_revision
+        WHERE contest_id=%s AND revision=%s''', (contest,hold['reference_revision'])).fetchone()
+    if row is None or row[0]['variant'] != 'reviewed_replacement':
+        raise ContractError('Replacement hold is missing its saved reference')
+    validate_restoration(payload,hold,row[0])
+    proof = payload['replacement']['proof_id']
+    if connection.execute('''SELECT 1 FROM dentro_app_official_catalog_revision
+        WHERE contest_id=%s AND payload#>>'{replacement,proof_id}'=%s LIMIT 1''', (contest,proof)).fetchone():
+        raise ContractError('Previously projected replacement proof cannot restore a hold')
+    return hold
 
 
 def _validate_authority_hold(connection, payload):
@@ -113,6 +133,15 @@ def _project_reference(connection, contest, scope, revision):
         (contest, scope['act_id'], scope['offering_id'], revision, contest))
     if changed.rowcount != 1:
         raise ContractError('Official offering identity cannot be rebound')
+
+
+def _restore_reference(connection, contest, scope, revision, hold):
+    changed = connection.execute('''UPDATE dentro_app_official_catalog_projection SET reference_revision=%s,
+        withdrawal_revision=NULL,synchronized_at=clock_timestamp()
+        WHERE contest_id=%s AND act_id=%s AND offering_id=%s AND reference_revision=%s AND withdrawal_revision=%s''',
+        (revision,contest,scope['act_id'],scope['offering_id'],hold['reference_revision'],hold['revision']))
+    if changed.rowcount != 1:
+        raise ContractError('Restoration does not match the projected offering hold')
 
 
 def _withdraw(connection, contest, scope, revision):

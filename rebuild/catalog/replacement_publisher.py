@@ -10,7 +10,7 @@ from rebuild.extraction.queue import StaleWork
 from rebuild.listings.runner import connect
 from rebuild.listings.store import StalePage, boundary
 from .official_publisher import _lane
-from .replacement_wire import AMENDMENT_PAGES, VERSION, validate_envelope, validate_payload
+from .replacement_wire import AMENDMENT_PAGES, VERSION, validate_envelope, validate_payload, validate_restoration
 from .wire import DIGEST, check, digest
 
 
@@ -46,6 +46,21 @@ def _last(connection, contest):
         ORDER BY revision DESC LIMIT 1''',(contest,)).fetchone()
 
 
+def _next_revision(connection, payload, previous):
+    revised = {**payload, 'revision':previous['revision']+1}
+    if previous['variant'] == 'replacement_hold':
+        row = connection.execute('''SELECT sequence,message_id,envelope,envelope_digest
+            FROM public.dentro_iaia_replacement_outbox WHERE contest_id=%s AND revision=%s''',
+            (payload['contest_id'],previous['reference_revision'])).fetchone()
+        if row is None:
+            raise ValueError('Replacement hold is missing its saved reference')
+        validate_restoration(revised,previous,_checked(row)['payload'])
+    elif (previous['effective_scope'] != payload['effective_scope']
+            or previous['replacement']['amendment']['published_on'] > payload['replacement']['amendment']['published_on']):
+        raise ValueError('Replacement revision would regress or rebind its source scope')
+    return revised
+
+
 def _reviewed_packet(proof):
     # The full page geometry stays in the iaia ledger. The wire keeps the
     # origin bindings and page references needed to read the replacement.
@@ -73,11 +88,7 @@ def _enqueue(connection, proof):
         return saved
     old = _last(connection,contest)
     if old is not None:
-        previous = _checked(old)['payload']
-        if (previous['variant']!='reviewed_replacement' or previous['effective_scope']!=scope
-                or previous['replacement']['amendment']['published_on']>proof['amendment']['published_on']):
-            raise ValueError('Replacement revision would regress or rebind its source scope')
-        payload['revision'] = previous['revision']+1
+        payload = _next_revision(connection,payload,_checked(old)['payload'])
     elif connection.execute('SELECT 1 FROM public.dentro_iaia_official_outbox WHERE contest_id=%s LIMIT 1',
                             (contest,)).fetchone():
         raise ValueError('An existing official reference uses a distinct authority family')
