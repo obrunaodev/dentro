@@ -246,7 +246,9 @@ def current_anchor(connection, policy):
     links = [item for item in seeded[1]['locator'].get('membership', [])
              if documents.get(item['source_key']) == latest[4]
              and item['selector'].get('tag') == 'a'
-             and item['selector'].get('attrs', {}).get('href') == institution['directory_native_id']]
+             and isinstance(href := item['selector'].get('attrs', {}).get('href'), str)
+             and href
+             and urljoin(latest[4], href) == institution['directory_native_id']]
     if primary != institution['directory_native_id'] or len(links) != 1:
         raise ValueError('C1 directory-to-institution membership proof is missing or ambiguous')
     return latest[1]

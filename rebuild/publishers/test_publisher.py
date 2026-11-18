@@ -1,12 +1,65 @@
 import copy
 import unittest
 from pathlib import Path
+from unittest.mock import Mock
 
-from publisher import extract_page, load_artifacts, load_municipal_page_proofs, validate
+from publisher import current_anchor, digest, extract_page, load_artifacts, load_municipal_page_proofs, validate
 
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / 'docs/verification/dentro-rebuild/evidence/c21-tribunal-diary-trace'
+
+
+class DirectoryAnchorTests(unittest.TestCase):
+    directory = 'https://portal.example.gov.br/government/directory'
+    member_path = '/institution/research'
+    profile = 'https://portal.example.gov.br' + member_path
+    provider = 'example-state-registry'
+    check_policy = '1' * 64
+    revision = '2' * 64
+    member_id = 'institution:' + digest((provider + '\0' + profile).encode())
+
+    def read_anchor(self, hrefs, *, captured_directory=None):
+        snapshot = [
+            {'source_key': 'profile', 'url': self.profile},
+            {'source_key': 'directory', 'url': captured_directory or self.directory},
+        ]
+        membership = [
+            {'source_key': 'directory', 'selector': {'tag': 'a', 'attrs': {'href': href}}}
+            for href in hrefs
+        ]
+        evidence = {'source_key': 'profile', 'locator': {'membership': membership}}
+        connection = Mock()
+        connection.execute.side_effect = [
+            Mock(**{'fetchone.return_value': ('observed', self.revision, self.check_policy, self.provider,
+                                              self.directory)}),
+            Mock(**{'fetchone.return_value': (self.member_id,)}),
+            Mock(**{'fetchone.return_value': ('Instituto Estadual de Pesquisa', evidence, snapshot)}),
+        ]
+        return current_anchor(connection, {'institution': {
+            'directory_scope_key': 'example-executive', 'directory_policy_digest': self.check_policy,
+            'directory_provider': self.provider, 'directory_native_id': self.profile,
+            'institution_id': self.member_id, 'name': 'Instituto Estadual de Pesquisa',
+        }})
+
+    def test_resolves_relative_or_absolute_href_from_the_captured_directory(self):
+        for href in (self.member_path, '../institution/research', self.profile):
+            with self.subTest(href=href):
+                self.assertEqual(self.read_anchor([href]), self.revision)
+
+    def test_rejects_sibling_or_foreign_targets(self):
+        for href in ('/institution/sibling', 'https://foreign.example.gov.br/institution/research',
+                     '//foreign.example.gov.br/institution/research', self.profile + '?other=true'):
+            with self.subTest(href=href), self.assertRaisesRegex(ValueError, 'membership proof'):
+                self.read_anchor([href])
+
+    def test_rejects_foreign_source_even_if_its_anchor_points_at_the_exact_member(self):
+        with self.assertRaisesRegex(ValueError, 'membership proof'):
+            self.read_anchor([self.profile], captured_directory='https://foreign.example.gov.br/directory')
+
+    def test_rejects_two_locators_that_resolve_to_the_same_member(self):
+        with self.assertRaisesRegex(ValueError, 'ambiguous'):
+            self.read_anchor([self.member_path, self.profile])
 
 
 class PublisherEvidenceTests(unittest.TestCase):
