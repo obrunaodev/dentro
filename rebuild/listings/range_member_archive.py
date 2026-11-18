@@ -259,7 +259,11 @@ def scan_member(seed, window, fetch, profile):
         from rebuild.listings.range_trf4_journal import scan_trf4_editions
 
         scan_trf4_editions(home, window, fetch, result)
-    result['publications'] = _walk_member(home, scope, fetch, rule, window, evidence, result)
+    if rule.get('trf6_administrative_notices'):
+        from rebuild.listings.range_trf6_notices import scan_trf6_notices
+
+        scan_trf6_notices(home, window, fetch, result)
+    result['publications'].extend(_walk_member(home, scope, fetch, rule, window, evidence, result))
     reason = 'member_other_publication_channels_unverified' if len(result['archive_coverage']) > 1 else _coverage_gap(evidence)
     result['gaps'].append({'reason': reason, 'url': home.url, 'kind': 'member_archive'})
     return result
