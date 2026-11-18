@@ -1,0 +1,15 @@
+{
+  "gestao-andamento-v1": {
+    "root": "https://www.gestaodeconcursos.com.br/",
+    "final_root": "https://www.gestaodeconcursos.com.br/site/site/default.aspx",
+    "script": "https://www.gestaodeconcursos.com.br/site/js/scripts.js",
+    "script_sha256": "a0764281e7e537f51f33fc4d0547fe1f9ec30a29c7bbc98dfed6fc6264faa7a0",
+    "endpoint": "https://www.gestaodeconcursos.com.br/site/services/Concurso.asmx/GetConcursosEmAndamento",
+    "section": "Em Andamento",
+    "section_id": "box-andamento",
+    "control_ids": ["btnVerMaisAndamento", "eye-all-inscription-homologados"],
+    "state": "A",
+    "visible": "S",
+    "page_size": 10
+  }
+}
