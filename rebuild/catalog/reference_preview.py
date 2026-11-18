@@ -1,14 +1,11 @@
-"""Read verified historical references in the authenticated local preview."""
-
-import os
+"""Read verified historical references in the local preview."""
 
 from fastapi import APIRouter, Request
 
+from catalog_browse import preview_enabled, require_reference_reader
 from database import connect
 from official_wire import MULTIPAGE_VERSION, validate_reference_payload
 from rebuild.accounts.router import response
-from rebuild.accounts.security import COOKIE
-from rebuild.accounts.store import identity
 from wire import ContractError, UUID, check, digest
 
 
@@ -34,10 +31,6 @@ LEFT JOIN LATERAL (
 ORDER BY checked.offering_id'''
 _EXACT = _LOOKUP.format(predicate='p.offering_id=%s')
 _PAGE = _LOOKUP.format(predicate='p.offering_id>%s')
-
-
-def _preview_enabled():
-    return os.environ.get('APP_MODE') == 'local' and os.environ.get('ENABLE_OFFICIAL_REFERENCE_PREVIEW') == '1'
 
 
 def _present(row):
@@ -69,10 +62,10 @@ def _present(row):
 @router.get('/api/catalog/references')
 def historical_references(request: Request):
     """List one bounded page from the current historical-reference projection."""
-    if not _preview_enabled():
+    if not preview_enabled():
         return response({'error': 'reference_unavailable'}, 404)
     with connect('vps') as connection:
-        identity(connection, request.cookies.get(COOKIE))
+        require_reference_reader(connection, request)
         try:
             after, limit = _page_parameters(request.query_params)
         except ContractError:
@@ -104,7 +97,7 @@ def _page_parameters(query):
 @router.get('/api/catalog/references/{offering_id}')
 def historical_reference(request: Request, offering_id: str):
     """Serve the exact synchronized offering while its local reference remains available."""
-    if not _preview_enabled():
+    if not preview_enabled():
         return response({'error': 'reference_unavailable'}, 404)
     try:
         check(offering_id, UUID)
@@ -113,7 +106,7 @@ def historical_reference(request: Request, offering_id: str):
     if request.scope.get('query_string') != b'':
         return response({'error': 'invalid_reference'}, 400)
     with connect('vps') as connection:
-        identity(connection, request.cookies.get(COOKIE))
+        require_reference_reader(connection, request)
         row = connection.execute(_EXACT, (offering_id, 1)).fetchone()
     # The lane and projected row must come from one snapshot, including during receipt commit.
     if not row[0]:

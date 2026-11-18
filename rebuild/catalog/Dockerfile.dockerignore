@@ -2,7 +2,12 @@
 !rebuild/
 !rebuild/catalog/
 !rebuild/catalog/*.py
+!rebuild/catalog/pilot.json
 !rebuild/catalog/synthetic.json
+!rebuild/events/
+!rebuild/events/act_snapshots_evidence.py
+!rebuild/institutions/
+!rebuild/institutions/source.py
 !rebuild/accounts/
 !rebuild/accounts/*.py
 !rebuild/accounts/careers.json

@@ -1,0 +1,26 @@
+{
+  "scopes": [
+    {
+      "level": "federal",
+      "powers": ["executive", "legislative", "judiciary", "independent"],
+      "label": "Federal",
+      "description": "Locais de trabalho em MG e DF",
+      "territories": [{"uf": "31", "cities": []}, {"uf": "53", "cities": []}]
+    },
+    {
+      "level": "state",
+      "powers": ["executive", "legislative", "judiciary", "independent"],
+      "label": "Estadual",
+      "description": "Minas Gerais",
+      "territories": [{"uf": "31", "cities": []}]
+    },
+    {
+      "level": "municipal",
+      "powers": ["executive", "legislative"],
+      "label": "Municipal",
+      "description": "Belo Horizonte",
+      "territories": [{"uf": "31", "cities": ["3106200"]}]
+    }
+  ],
+  "career": {"id": "ti", "label": "Área", "description": "Tecnologia da informação"}
+}

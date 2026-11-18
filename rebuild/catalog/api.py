@@ -11,7 +11,9 @@ from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from auth import OFFICIAL_PATH, PATH, credential, headers, verify
+from catalog_browse import pilot_enabled, pilot_settings, router as browse_router
 from database import connect
+from lifecycle_preview import router as lifecycle_router
 from official_catalog_wire import validate_envelope as validate_official_envelope
 from official_receiver import receive_official
 from receiver import receive
@@ -40,6 +42,8 @@ async def lifespan(application):
             connection.execute('SELECT offering_id FROM dentro_app_official_catalog_projection LIMIT 0')
             connection.execute('SELECT act_id FROM dentro_app_official_opening_act LIMIT 0')
     verify_startup()
+    if pilot_enabled():
+        pilot_settings()
     if os.environ.get('ENABLE_PRIVATE_UPLOADS') == '1':
         application.state.private_uploads = runtime = private_browser.PrivateVps()
         send_command = partial(private_delivery.deliver_command, partial(connect, 'vps'), runtime.transport)
@@ -51,7 +55,9 @@ async def lifespan(application):
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(account_router)
+app.include_router(browse_router)
 app.include_router(reference_router)
+app.include_router(lifecycle_router)
 app.include_router(replacement_router)
 app.include_router(private_browser.router)
 

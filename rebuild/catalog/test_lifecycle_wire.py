@@ -1,0 +1,97 @@
+"""Test the public contest snapshot contract and personal matching decisions."""
+
+from copy import deepcopy
+import unittest
+
+from . import lifecycle_wire, official_catalog_wire, wire
+from .lifecycle_preferences import preference_match
+
+
+def snapshot(*, contest_id='de27e7ac-be3c-41b3-8e85-a2c8b23f55bb'):
+    """Provide a cited authorization with no proven workplace or IT role."""
+    institution = 'institution:' + '0' * 64
+    beneficiary = {'institution_id': institution, 'name': 'Instituição de teste', 'level': 'federal',
+                   'power': 'executive', 'jurisdiction_uf': None, 'jurisdiction_city': None}
+    act = {'identity': {'issuer_id': institution, 'kind': 'Portaria', 'identifier': '100/2026',
+                        'signed_on': '2026-11-03'}, 'references': [], 'beneficiary': beneficiary,
+           'lifecycle': 'authorized', 'published_on': '2026-11-04',
+           'source': {'url': 'https://www.in.gov.br/web/dou/-/portaria-1334',
+                      'document_digest': '2' * 64, 'proof_id': '3' * 64}, 'facts': {}}
+    return {'contest_id': contest_id, 'revision': 1, 'beneficiary': beneficiary,
+            'lifecycle': 'authorized', 'acts': [act], 'it_status': 'unresolved', 'workplace_ufs': None}
+
+
+class LifecycleWireTests(unittest.TestCase):
+    def test_public_projection_excludes_internal_facts_and_uses_official_dispatcher(self):
+        data = snapshot()
+        data['acts'][0]['facts']['internal'] = 'not transferred'
+        with self.assertRaises(wire.ContractError):
+            lifecycle_wire.validate_payload(data)
+        payload = lifecycle_wire.public_snapshot(data)
+        message = {'schema_version': lifecycle_wire.VERSION, 'message_id': '10000000-0000-4000-8000-000000000000',
+                   'kind': 'catalog_revision', 'subject': 'iaia-transfer', 'audience': 'vps-transfer',
+                   'stream': 'iaia-events', 'sequence': 1, 'payload': payload, 'payload_digest': wire.digest(payload)}
+        self.assertEqual(official_catalog_wire.validate_envelope(message), message)
+        with self.assertRaises(wire.ContractError):
+            official_catalog_wire.validate_envelope({**message, 'payload_digest': '0' * 64})
+
+    def test_receiving_requires_cited_findings_safe_sources_and_distinct_acts(self):
+        for field, value in (('it_status','eligible'), ('workplace_ufs',['31']), ('lifecycle','finalized')):
+            with self.subTest(field=field), self.assertRaises(wire.ContractError):
+                lifecycle_wire.validate_payload({**snapshot(), field: value})
+        data = snapshot()
+        data['acts'][0]['source']['url'] = 'javascript:alert(1)'
+        with self.assertRaises(wire.ContractError):
+            lifecycle_wire.validate_payload(data)
+        data = snapshot()
+        data['acts'].append(deepcopy(data['acts'][0]))
+        with self.assertRaises(wire.ContractError):
+            lifecycle_wire.validate_payload(data)
+
+
+class LifecyclePreferencesTests(unittest.TestCase):
+    def setUp(self):
+        self.preferences = {'scopes': [{'level': 'federal', 'powers': ['executive']}],
+                            'states': [{'uf': '31', 'cities': []}], 'careers': ['ti']}
+
+    def test_unresolved_workplace_and_specialty_do_not_match_confirmed_view(self):
+        data = snapshot()
+        self.assertEqual(preference_match(data, self.preferences), ('unresolved', ['career', 'territory']))
+        data['workplace_ufs'] = ['31']
+        self.assertEqual(preference_match(data, self.preferences), ('unresolved', ['career']))
+        data['it_status'] = 'eligible'
+        self.assertEqual(preference_match(data, self.preferences), ('confirmed', []))
+        self.preferences['states'][0]['cities'] = ['3106200']
+        self.assertEqual(preference_match(data, self.preferences), ('unresolved', ['territory']))
+
+    def test_known_career_territory_or_scope_mismatch_is_excluded(self):
+        data = {**snapshot(), 'it_status': 'eligible', 'workplace_ufs': ['35']}
+        self.assertEqual(preference_match(data, self.preferences), ('excluded', []))
+        data.update(it_status='ineligible', workplace_ufs=['31'])
+        self.assertEqual(preference_match(data, self.preferences), ('excluded', []))
+        data['it_status'] = 'eligible'
+        self.preferences['scopes'][0]['powers'] = ['judiciary']
+        self.assertEqual(preference_match(data, self.preferences), ('excluded', []))
+
+    def test_state_uses_jurisdiction_and_municipality_requires_exact_city(self):
+        data = {**snapshot(), 'it_status': 'eligible', 'workplace_ufs': ['35']}
+        data['beneficiary'].update(level='state', jurisdiction_uf='31')
+        self.preferences['scopes'] = []
+        self.preferences['states'][0]['cities'] = ['3106200']
+        self.assertEqual(preference_match(data, self.preferences), ('confirmed', []))
+        data['beneficiary']['level'] = 'municipal'
+        self.assertEqual(preference_match(data, self.preferences), ('unresolved', ['territory']))
+        data['beneficiary']['jurisdiction_city'] = '3106705'
+        self.assertEqual(preference_match(data, self.preferences), ('excluded', []))
+
+    def test_pilot_uses_separate_territories_for_each_level(self):
+        territories = {'federal': [{'uf': '31', 'cities': []}, {'uf': '53', 'cities': []}],
+                       'state': [{'uf': '31', 'cities': []}],
+                       'municipal': [{'uf': '31', 'cities': ['3106200']}]}
+        self.preferences['scopes'] = []
+        data = {**snapshot(), 'it_status': 'eligible', 'workplace_ufs': ['53']}
+        self.assertEqual(preference_match(data, self.preferences, territories=territories), ('confirmed', []))
+        data['beneficiary'].update(level='state', jurisdiction_uf='53')
+        self.assertEqual(preference_match(data, self.preferences, territories=territories), ('excluded', []))
+        data['beneficiary'].update(level='municipal', jurisdiction_uf='31', jurisdiction_city='3106200')
+        self.assertEqual(preference_match(data, self.preferences, territories=territories), ('confirmed', []))

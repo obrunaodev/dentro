@@ -22,12 +22,14 @@ from psycopg.errors import ForeignKeyViolation, LockNotAvailable
 
 import auth
 from database import connect
+from lifecycle_wire import VERSION as LIFECYCLE_VERSION
 from official_receiver import lock_official_contest, receive_official
 from official_wire import AREA_FREE_VERSION, MULTIPAGE_VERSION, validate_envelope as validate_official_envelope
 from rebuild.accounts.security import COOKIE
 from rebuild.accounts.store import create_account
 from wire import ContractError, canonical, digest, validate_ack
 
+from .test_lifecycle_wire import snapshot as lifecycle_snapshot
 from .test_official_wire import _authority_hold, _multipage_reference, _reference, _retraction
 from .test_replacement_wire import hold_payload, reviewed_payload
 
@@ -71,7 +73,7 @@ def _request(port, path, *, raw=None, headers=None, lose_ack=False):
 
 
 @contextmanager
-def _running_api(directory, token, *, enable, preview=False, reviewed=False, mode='local'):
+def _running_api(directory, token, *, enable, preview=False, reviewed=False, pilot=False, mode='local'):
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
@@ -82,12 +84,15 @@ def _running_api(directory, token, *, enable, preview=False, reviewed=False, mod
     environment.pop('ENABLE_OFFICIAL_CATALOG_TRANSFER', None)
     environment.pop('ENABLE_OFFICIAL_REFERENCE_PREVIEW', None)
     environment.pop('ENABLE_REVIEWED_REPLACEMENT_PREVIEW', None)
+    environment.pop('ENABLE_LOCAL_PILOT_CATALOG', None)
     if enable:
         environment['ENABLE_OFFICIAL_CATALOG_TRANSFER'] = '1'
     if preview:
         environment['ENABLE_OFFICIAL_REFERENCE_PREVIEW'] = '1'
     if reviewed:
         environment['ENABLE_REVIEWED_REPLACEMENT_PREVIEW'] = '1'
+    if pilot:
+        environment['ENABLE_LOCAL_PILOT_CATALOG'] = '1'
     with (directory / 'uvicorn.log').open('w+') as log:
         process = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'api:app', '--host', '127.0.0.1',
                                     '--port', str(port), '--no-access-log'], cwd=runtime,
@@ -175,6 +180,63 @@ class OfficialReceiverTests(unittest.TestCase):
         self.contest = _id()
         self.before = _lane()
         self.sequence = self.before[0] + 1
+
+    def test_lifecycle_replays_and_moves_the_same_contest_to_closed_history(self):
+        payload = lifecycle_snapshot(contest_id=self.contest)
+        path = '/api/catalog/concursos'
+        first = _envelope(payload, self.sequence, LIFECYCLE_VERSION)
+        reference = _reference_at(self.contest, 1)
+        second = _envelope(reference, self.sequence + 1)
+        opening = {**payload['acts'][0], 'identity': {**payload['acts'][0]['identity'], 'identifier': '200/2026'},
+                   'references': [payload['acts'][0]['identity']], 'lifecycle': 'finalized',
+                   'published_on': '2026-11-17', 'facts': {'it_status': 'eligible', 'workplace_ufs': ['31']}}
+        finalized = {**payload, 'revision': 2, 'lifecycle': 'finalized', 'acts': [*payload['acts'], opening],
+                     'it_status': 'eligible', 'workplace_ufs': ['31']}
+        third = _envelope(finalized, self.sequence + 2, LIFECYCLE_VERSION)
+
+        with _running_api(self.directory, self.token, enable=True, preview=True) as port:
+            self.assertEqual(_request(port, path)[0], 401)
+            session, _ = _login(port)
+            self.assertEqual(_deliver(port, first, lose_ack=True)[0], 200)
+            self.assertEqual(json.loads(_deliver(port, first)[1]), _receipt(self.sequence))
+            self.assertEqual(_deliver(port, second)[0], 200)
+            status, raw, headers = _request(port, path, headers=session)
+            self.assertEqual((status, headers['cache-control']), (200, 'no-store'))
+            item, = [item for item in json.loads(raw)['items'] if item['contest_id'] == self.contest]
+            self.assertEqual((item['revision'], item['lifecycle'], item['match']), (1, 'authorized', 'unresolved'))
+            self.assertEqual(item['offering_id'], reference['effective_scope']['offering_id'])
+            self.assertEqual(_deliver(port, third)[0], 200)
+            live = json.loads(_request(port, path, headers=session)[1])['items']
+            self.assertNotIn(self.contest, {item['contest_id'] for item in live})
+            closed = json.loads(_request(port, path + '?history=1', headers=session)[1])['items']
+            item, = [item for item in closed if item['contest_id'] == self.contest]
+            self.assertEqual((item['revision'], item['lifecycle'], item['match']), (2, 'finalized', 'confirmed'))
+
+    def test_local_pilot_opens_read_only_catalog_and_reference_without_a_session(self):
+        lifecycle = _envelope(lifecycle_snapshot(contest_id=self.contest), self.sequence, LIFECYCLE_VERSION)
+        reference = _reference_at(self.contest, 1)
+        offering_id = reference['effective_scope']['offering_id']
+        catalog, session_path = '/api/catalog/concursos', '/api/account'
+        with _running_api(self.directory, self.token, enable=True, preview=True, pilot=True) as port:
+            self.assertEqual(_deliver(port, lifecycle)[0], 200)
+            self.assertEqual(_deliver(port, _envelope(reference, self.sequence + 1))[0], 200)
+            status, raw, headers = _request(port, '/api/catalog/access')
+            self.assertEqual((status, json.loads(raw)['access']), (200, 'pilot'))
+            self.assertEqual(_request(port, session_path)[0], 401)
+            self.assertEqual(_request(port, session_path + '/options')[0], 401)
+            self.assertEqual(_request(port, f'{_REFERENCES}/{offering_id}')[0], 200)
+            self.assertEqual(_request(port, _REFERENCES)[0], 200)
+            status, raw, headers = _request(port, catalog)
+            self.assertEqual((status, headers['cache-control'], json.loads(raw)['scope']), (200, 'no-store', 'pilot'))
+            self.assertFalse(any(key == 'set-cookie' for key in headers))
+            session, _ = _login(port)
+            status, raw, _ = _request(port, catalog, headers=session)
+            self.assertEqual((status, json.loads(raw)['scope']), (200, 'personal'))
+
+        with _running_api(self.directory, self.token, enable=True, preview=True, pilot=True, mode='public') as port:
+            self.assertEqual(json.loads(_request(port, '/api/catalog/access')[1])['access'], 'closed')
+            self.assertEqual(_request(port, catalog)[0], 404)
+            self.assertEqual(_request(port, f'{_REFERENCES}/{offering_id}')[0], 404)
 
     def test_reviewed_replacement_replays_and_exact_hold_hides_only_its_scope(self):
         payload = reviewed_payload()

@@ -2,6 +2,8 @@
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
+from lifecycle_receiver import apply_lifecycle
+from lifecycle_wire import VERSION as LIFECYCLE_VERSION
 from official_catalog_wire import validate_envelope
 from official_hold_wire import VERSION as AUTHORITY_HOLD_VERSION, validate_reference_binding
 from replacement_wire import VERSION as REPLACEMENT_VERSION, validate_restoration
@@ -12,6 +14,8 @@ from wire import UUID, ContractError, check, digest
 def receive_official(connection, message, *, fail_before_commit=False):
     """Commit a validated official revision through the shared iaia event lane."""
     validate_envelope(message)
+    if message['schema_version'] == LIFECYCLE_VERSION:
+        return commit_in_order(connection, message, apply_lifecycle, fail_before_commit=fail_before_commit)
     if message['payload']['variant'] == 'identity_correction':
         raise ContractError('Official catalog identity corrections require reconciliation')
     return commit_in_order(connection, message, _apply_revision, fail_before_commit=fail_before_commit)

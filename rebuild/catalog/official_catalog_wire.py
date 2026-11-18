@@ -1,9 +1,10 @@
 """Dispatch supported official catalog envelopes to their exact codecs."""
 
 if __package__:
-    from . import official_hold_wire, official_wire, replacement_wire
+    from . import lifecycle_wire, official_hold_wire, official_wire, replacement_wire
     from .wire import ContractError
 else:
+    import lifecycle_wire
     import official_hold_wire
     import official_wire
     import replacement_wire
@@ -15,6 +16,7 @@ _VALIDATORS = {
     official_hold_wire.VERSION: official_hold_wire.validate_envelope,
     replacement_wire.VERSION: replacement_wire.validate_envelope,
     official_wire.AREA_FREE_VERSION: official_wire.validate_area_free_envelope,
+    lifecycle_wire.VERSION: lifecycle_wire.validate_envelope,
     official_wire.MULTIPAGE_VERSION: official_wire.validate_multipage_envelope,
 }
 VERSIONS = tuple(_VALIDATORS)

@@ -1,104 +1,94 @@
-import React, { useEffect, useState } from 'react';
-import { createRoot } from 'react-dom/client';
+import React, {useEffect, useState} from 'react';
+import {createRoot} from 'react-dom/client';
+import {AccountPanel} from './AccountPanel';
+import {CurrentContests, type ScopeEntry} from './CurrentContests';
+import {HistoricalReference} from './HistoricalReference';
+import {HistoricalReferences} from './HistoricalReferences';
+import {ReviewedReplacements} from './ReviewedReplacements';
 import './style.css';
-import { AccountPanel } from './AccountPanel';
-import { HistoricalReference } from './HistoricalReference';
-import { HistoricalReferences } from './HistoricalReferences';
-import { ReviewedReplacements } from './ReviewedReplacements';
 
-type Item = { id: string; demonstration: string; synchronized_at: string; snapshot: {
-  revision: number; source_checked_at: number;
-  facts: {fact_id: string; value: string; evidence_id: string}[];
-  evidence: {evidence_id: string; document_digest: string; page: number}[];
-}};
-type Page = {items: Item[]; next_cursor: string | null; fixture_only: boolean};
+type Access = {access: 'pilot'; scope: ScopeEntry[]} | {access: 'account' | 'closed'};
+type View = 'catalog' | 'closed' | 'history' | 'reference' | 'account';
+
+const pageHeadings: Record<View, [string, string?]> = {
+  catalog: ['Concursos oficiais', 'Acompanhe os atos publicados, da preparação à homologação.'],
+  closed: ['Concursos encerrados', 'Atos oficiais de homologação e cancelamento.'],
+  history: ['Histórico', 'Consulte editais e cargos preservados com suas fontes oficiais.'],
+  reference: ['Referência histórica'],
+  account: ['Área pessoal', 'Entre para editar suas preferências ou consultar seus documentos.'],
+};
+
+function pageView(query: URLSearchParams): View {
+  if (query.has('referencia')) return 'reference';
+  if (query.get('historico') === '1') return 'history';
+  if (query.get('encerrados') === '1') return 'closed';
+  if (query.get('conta') === '1') return 'account';
+  return 'catalog';
+}
+
+function Masthead({view, mode}: {view: View; mode: Access['access'] | undefined}) {
+  const links = [
+    {view: 'catalog', path: '/', label: 'Catálogo'},
+    {view: 'history', path: '/?historico=1', label: 'Histórico'},
+    {view: 'closed', path: '/?encerrados=1', label: 'Encerrados'},
+    {view: 'account', path: '/?conta=1', label: 'Área pessoal'},
+  ];
+  return <header className="masthead">
+    <a className="wordmark" href="/" aria-label="Dentro, início">dentro<span>.</span></a>
+    <nav aria-label="Catálogo" className="masthead-nav">
+      {links.map(link => <a key={link.view} href={link.path}
+        aria-current={view === link.view || (view === 'reference' && link.view === 'history') ? 'page' : undefined}>
+        {link.label}
+      </a>)}
+    </nav>
+    {mode === 'pilot' && <span className="edition-label">Consulta piloto</span>}
+  </header>;
+}
 
 function App() {
   const query = new URLSearchParams(window.location.search);
-  const referenceId = query.get('referencia');
-  const historical = query.get('historico') === '1';
+  const view = pageView(query);
+  const [heading, description] = pageHeadings[view];
+  const [access, setAccess] = useState<Access | null>(null);
   const [signedIn, setSignedIn] = useState(false);
-  const [items, setItems] = useState<Item[]>([]);
-  const [cursor, setCursor] = useState<string | null>('');
-  const [state, setState] = useState('Carregando catálogo');
-  const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [accessError, setAccessError] = useState(false);
 
-  async function load(after: string) {
-    setBusy(true);
+  useEffect(() => {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    try {
-      const response = await fetch(`/api/catalog?limit=30&after=${encodeURIComponent(after)}`, {
-        signal: controller.signal, cache: 'no-store',
-      });
-      if (!response.ok) throw new Error('Catálogo indisponível');
-      const page: Page = await response.json();
-      if (page.fixture_only !== true || !Array.isArray(page.items)) throw new Error('Resposta inválida');
-      setItems(previous => after ? [...previous, ...page.items] : page.items);
-      setCursor(page.next_cursor);
-      setReady(true);
-      setState('Catálogo sincronizado · demonstração');
-    } catch {
-      setItems([]);
-      setCursor(null);
-      setReady(false);
-      setState('Catálogo indisponível. Recarregue para tentar novamente.');
-    } finally {
-      clearTimeout(timer);
-      setBusy(false);
-    }
-  }
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
+    void fetch('/api/catalog/access', {cache: 'no-store', signal}).then(async response => {
+      if (!response.ok) throw new Error('Catalog access unavailable');
+      setAccess(await response.json());
+    }).catch(() => { if (!controller.signal.aborted) setAccessError(true); });
+    void fetch('/api/account', {cache: 'no-store', credentials: 'same-origin', signal})
+      .then(response => { if (!controller.signal.aborted) setSignedIn(response.ok); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
 
-  useEffect(() => { if (referenceId === null && !historical) void load(''); }, [referenceId, historical]);
-
-  if (referenceId !== null) return <main>
-    <header><a href="/" aria-label="Dentro, início">dentro<span>↗</span></a><span>PRÉVIA LOCAL</span></header>
-    <section className="intro"><h1>Referência<br/>histórica.</h1>
-      <p className="description">Consulte uma publicação oficial sincronizada no ambiente de teste.</p>
+  const canRead = access?.access === 'pilot' || access?.access === 'account' && signedIn;
+  const showAccount = view === 'account' || access?.access === 'account' && !signedIn;
+  return <main className="publication">
+    <a className="skip-link" href="#conteudo">Ir ao conteúdo</a>
+    <Masthead view={view} mode={access?.access} />
+    <section className="page-heading" aria-labelledby="page-title" id="conteudo">
+      <p className="page-section">{view === 'account' ? 'Conta' : view === 'reference' ? 'Histórico' : 'Concursos públicos'}</p>
+      <h1 id="page-title">{heading}</h1>
+      {description && <p className="deck">{description}</p>}
     </section>
-    {signedIn && <nav aria-label="Catálogo"><a href="/?historico=1">Histórico</a></nav>}
-    {signedIn && <HistoricalReference key={referenceId} offeringId={referenceId} />}
-    <AccountPanel onSessionChange={setSignedIn} />
-  </main>;
-
-  if (historical) return <main>
-    <header><a href="/" aria-label="Dentro, início">dentro<span>↗</span></a><span>PRÉVIA LOCAL</span></header>
-    <section className="intro"><h1>Referências<br/>históricas.</h1>
-      <p className="description">Publicações oficiais sincronizadas nesta prévia. A seleção está indisponível.</p>
-    </section>
-    <nav aria-label="Catálogo"><a href="/">Todos</a><strong aria-current="page">Histórico</strong></nav>
-    {signedIn && <HistoricalReferences after={query.get('depois')} />}
-    <AccountPanel onSessionChange={setSignedIn} />
-  </main>;
-
-  return <main>
-    <header><a href="/" aria-label="Dentro, início">dentro<span>↗</span></a><span>DEMONSTRAÇÃO LOCAL · B2.1</span></header>
-    <section className="intro">
-      <p className="eyebrow">CONCURSOS PÚBLICOS</p><h1>Catálogo de<br/>concursos.</h1>
-      <p className="description">Consulte publicações verificadas ao entrar. A seção de demonstração usa registros simulados.</p>
-    </section>
-    <nav aria-label="Catálogo"><strong>Todos</strong>{signedIn && <a href="/?historico=1">Histórico</a>}
-      <span>Catálogo compartilhado de demonstração.</span></nav>
-    {signedIn && <ReviewedReplacements />}
-    <AccountPanel onSessionChange={setSignedIn} />
-    <p role="status" aria-live="polite">{state}</p>
-    <section aria-label="Concursos" className="catalog">
-      {items.map(item => <article key={item.id}>
-        <p className="eyebrow">{item.demonstration}</p>
-        <h2>{item.snapshot.facts[0]?.value}</h2>
-        {item.snapshot.facts.slice(1).map(fact => <p key={fact.fact_id}>{fact.value}</p>)}
-        <dl><dt>Origem da evidência</dt><dd>Documento simulado reconhecido pelo publicador; sem fonte oficial ou link oficial.</dd>
-          <dt>Verificação da simulação</dt><dd>{new Date(item.snapshot.source_checked_at * 1000).toLocaleString('pt-BR')}</dd>
-          <dt>Sincronizado no catálogo</dt><dd>{new Date(item.synchronized_at).toLocaleString('pt-BR')}</dd>
-          <dt>Revisão</dt><dd>{item.snapshot.revision}</dd></dl>
-        <details><summary>Referência da simulação</summary>{item.snapshot.evidence.map(evidence => <p key={evidence.evidence_id}>
-          Evidência {evidence.evidence_id} · página {evidence.page}<br/>SHA-256: <code>{evidence.document_digest}</code></p>)}</details>
-      </article>)}
-    </section>
-    {cursor !== null && <button disabled={busy} onClick={() => void load(cursor)}>Carregar mais</button>}
-    {!busy && ready && items.length === 0 && <p>Nenhum registro disponível.</p>}
-    <footer>Ambiente local de verificação</footer>
+    {!access && view !== 'account' && <p role="status">{accessError ? 'Catálogo indisponível.' : 'Consultando catálogo…'}</p>}
+    {access?.access === 'closed' && view !== 'account' && <p role="status">Catálogo indisponível neste ambiente.</p>}
+    {canRead && (view === 'catalog' || view === 'closed') &&
+      <CurrentContests after={query.get('depois')} history={view === 'closed'}
+        pilotScope={access?.access === 'pilot' ? access.scope : undefined} />}
+    {canRead && view === 'history' && <HistoricalReferences after={query.get('depois')} />}
+    {canRead && view === 'reference' && <HistoricalReference offeringId={query.get('referencia')!} />}
+    {showAccount && <AccountPanel onSessionChange={setSignedIn} />}
+    {view === 'account' && signedIn && <ReviewedReplacements />}
+    <footer className="colophon">
+      <a href="/" aria-label="Dentro, início">dentro<span>.</span></a>
+      <span>Concursos públicos · Evidência oficial</span>
+    </footer>
   </main>;
 }
 

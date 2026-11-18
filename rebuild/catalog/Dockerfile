@@ -1,7 +1,10 @@
 FROM dentro-runtime:local
 WORKDIR /opt/catalog
 COPY rebuild/catalog/*.py /opt/catalog/
+COPY rebuild/catalog/pilot.json /opt/catalog/pilot.json
 COPY rebuild/catalog/synthetic.json /opt/catalog/synthetic.json
+COPY rebuild/events/act_snapshots_evidence.py /opt/catalog/rebuild/events/act_snapshots_evidence.py
+COPY rebuild/institutions/source.py /opt/catalog/rebuild/institutions/source.py
 COPY rebuild/accounts /opt/catalog/rebuild/accounts
 COPY rebuild/evidence/spool.py /opt/catalog/rebuild/evidence/spool.py
 COPY rebuild/storage/verify.py rebuild/storage/fixture.txt /opt/catalog/rebuild/storage/

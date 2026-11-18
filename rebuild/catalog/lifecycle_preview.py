@@ -1,0 +1,88 @@
+"""Expose one authenticated current lifecycle card per synchronized contest."""
+
+from fastapi import APIRouter, Request
+
+from catalog_browse import catalog_preferences, preview_enabled
+from database import connect
+from lifecycle_preferences import preference_match
+from lifecycle_wire import VERSION, validate_payload
+from rebuild.accounts.router import response
+from rebuild.events.act_snapshots_evidence import act_key
+from reference_preview import _page_parameters
+from wire import ContractError, digest
+
+
+router = APIRouter()
+_PAGE = '''WITH latest AS (
+    SELECT DISTINCT ON (contest_id) contest_id,revision,payload_digest,payload,message_id,synchronized_at
+    FROM public.dentro_app_official_lifecycle_revision
+    WHERE contest_id > %s ORDER BY contest_id,revision DESC
+), page AS (
+    SELECT * FROM latest WHERE (payload->>'lifecycle' IN ('cancelled','finalized'))=%s
+    ORDER BY contest_id LIMIT %s
+)
+SELECT CASE WHEN lane.blocked_through > lane.cursor THEN FALSE
+            WHEN p.contest_id IS NULL THEN TRUE
+            ELSE COALESCE(inbox.sequence <= lane.cursor,FALSE) END,
+    p.contest_id,p.revision,p.payload_digest,p.payload,p.synchronized_at,
+    inbox.ack->>'schema_version',opening.offering_id
+FROM (VALUES (1)) AS singleton
+LEFT JOIN public.dentro_app_transfer_lane lane ON lane.stream='iaia-events'
+LEFT JOIN page p ON TRUE
+LEFT JOIN public.dentro_app_transfer_inbox inbox ON inbox.message_id=p.message_id
+LEFT JOIN LATERAL (
+    SELECT candidate.offering_id
+    FROM public.dentro_app_official_catalog_projection candidate
+    JOIN public.dentro_app_official_catalog_revision rev
+      ON (rev.contest_id,rev.revision)=(candidate.contest_id,candidate.reference_revision)
+    WHERE candidate.contest_id=p.contest_id AND candidate.withdrawal_revision IS NULL
+      AND rev.payload->>'variant'='reference'
+    ORDER BY candidate.offering_id LIMIT 1
+) opening ON TRUE
+ORDER BY p.contest_id'''
+
+
+def _present(row, preferences, territories):
+    _, contest, revision, fingerprint, payload, synchronized, version, offering = row
+    validate_payload(payload)
+    if (payload['contest_id'] != str(contest) or payload['revision'] != revision
+            or digest(payload) != fingerprint or version != VERSION):
+        raise ContractError('Lifecycle snapshot does not match the stored revision')
+    match, pending = preference_match(payload, preferences, territories=territories)
+    if match == 'excluded':
+        return None
+    history = [{'act_id': act_key(act['identity']), 'kind': act['identity']['kind'],
+                'identifier': act['identity']['identifier'],
+                'stage': act['lifecycle'], 'published_on': act['published_on'], 'source_url': act['source']['url']}
+               for act in sorted(payload['acts'], key=lambda act: act['published_on'], reverse=True)]
+    return {'contest_id': str(contest), 'revision': revision, 'institution': payload['beneficiary']['name'],
+            'lifecycle': payload['lifecycle'], 'acts': history, 'pending': pending, 'match': match,
+            'selection_eligible': False,
+            'synchronized_at': synchronized.isoformat(), 'offering_id': str(offering) if offering else None}
+
+
+@router.get('/api/catalog/concursos')
+def current_contests(request: Request):
+    """Read bounded current or terminal snapshots using the requesting account's saved filters."""
+    if not preview_enabled():
+        return response({'error': 'lifecycle_unavailable'}, 404)
+    with connect('vps') as connection:
+        preferences, territories = catalog_preferences(connection, request)
+        try:
+            query = request.query_params
+            if len(query.getlist('history')) > 1 or query.get('history', '0') not in ('0', '1'):
+                raise ContractError('Invalid lifecycle page mode')
+            page_query = type(query)([(key, value) for key, value in query.multi_items() if key != 'history'])
+            after, limit = _page_parameters(page_query)
+        except ContractError:
+            return response({'error': 'invalid_page'}, 400)
+        rows = connection.execute(_PAGE, (after, query.get('history') == '1', limit + 1)).fetchall()
+    if not all(row[0] for row in rows):
+        return response({'error': 'catalog_sync_pending'}, 503)
+    try:
+        items = [_present(row, preferences, territories) for row in rows[:limit] if row[1] is not None]
+    except ContractError:
+        return response({'error': 'lifecycle_invalid'}, 503)
+    cursor = str(rows[limit - 1][1]) if len(rows) > limit else None
+    return response({'items': [item for item in items if item is not None], 'next_cursor': cursor, 'limit': limit,
+                     'scope': 'pilot' if territories is not None else 'personal'})
