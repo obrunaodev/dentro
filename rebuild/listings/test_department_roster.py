@@ -83,6 +83,8 @@ class DepartmentRosterTests(TestCase):
             ('I – No item 4, Período de inscrições. Fica sem efeito a vaga de Computação.', False),
             ('I – No item 6, Reserva de vagas. As vagas passam a ser exclusivamente de Filosofia.', False),
             ('I – Permanecem inalteradas as demais disposições. As vagas passam a ser de Filosofia.', False),
+            ('I – Permanecem inalteradas as demais disposições. Onde se lê: requisitos atuais. '
+             'Leia-se: as vagas passam a ser de Filosofia.', False),
             ('I – No Anexo I, ficam alteradas a formação acadêmica e habilitação mínima para as vagas do código 03. '
              'As vagas do código 02 passam a ser de Filosofia.', False),
             ('I – No item 1, data de realização da prova. Onde se lê: Ciência da Computação. Leia-se: Filosofia.', False),

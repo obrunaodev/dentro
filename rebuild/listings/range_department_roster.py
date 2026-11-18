@@ -178,7 +178,9 @@ def _amendment_preserves_areas(pages, serial, year, positive_codes):
             if not exam_date_change(heading, original if old_marker else None, after if separator else None):
                 return False
             continue
-        if _preservation_statement(heading) or re.match(
+        if not old_marker and not separator and _preservation_statement(heading):
+            continue
+        if re.match(
                 r'(?:fica assegurado.{0,90}isencao|em razao da inclusao da metodologia de equidade|'
                 r'para fins de aplicacao do prazo de impugnacao)', heading):
             continue
