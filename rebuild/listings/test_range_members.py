@@ -61,6 +61,36 @@ class MemberArchiveTests(TestCase):
         self.assertEqual(found['archive_coverage'][0]['scope'], official)
         self.assertEqual(found['gaps'][-1]['reason'], 'member_archive_not_discovered')
 
+    def test_same_portal_site_field_can_enroll_its_member_path(self):
+        profile = {**PROFILE, 'member_discovery': {**RULE, 'homepage': {'container': 'div.site-oficial'}}}
+        card = 'https://www.example.gov.br/directory/orgao'
+        self.responses = {card: f'<div class="site-oficial"><a href="{SEED}">Portal</a>'
+                                '<a href="/directory/outro">Outra ficha</a></div>'.encode(),
+                          SEED: b'<a href="/outro/concursos">Concursos</a><a href="/orgao/concursos">Concursos</a>',
+                          ARCHIVE: b'<h1>Concursos</h1>'}
+        found = scan_member(card, (DAY, DAY), self._fetch(card, profile), profile)
+        self.assertEqual(self.calls, [card, SEED, ARCHIVE])
+        self.assertEqual(found['archive_coverage'][0]['scope'], SEED)
+
+    def test_subdomain_root_may_redirect_to_its_matching_portal_segment(self):
+        profile = {**PROFILE, 'member_discovery': {**RULE, 'homepage': {'container': 'div.site-oficial'}}}
+        card = 'https://www.example.gov.br/directory/orgao'
+        alias = 'https://www.orgao.example.gov.br/'
+        endpoints = {card: (200, {}, f'<div class="site-oficial"><a href="{alias}">Portal</a></div>'.encode()),
+                     alias: (302, {'location': SEED}, b''), SEED: (200, {}, b'<h1>Concursos</h1>')}
+
+        def network(url, method, body, headers, limit, deadline):
+            status, response_headers, raw = endpoints[url]
+            return Response(url, raw, status, response_headers)
+
+        fetch = OfficialFetch(card, profile, self.directory, time.monotonic() + 10, network=network)
+        self.assertEqual(scan_member(card, (DAY, DAY), fetch, profile)['archive_coverage'][0]['scope'], SEED)
+        sibling = 'https://www.example.gov.br/outro'
+        endpoints.update({alias: (302, {'location': sibling}, b''), sibling: (200, {}, b'<h1>Concursos</h1>')})
+        fetch = OfficialFetch(card, profile, self.directory, time.monotonic() + 10, network=network)
+        result = scan_member(card, (DAY, DAY), fetch, profile)
+        self.assertEqual(result['gaps'][0]['reason'], 'member_homepage_redirect_unverified')
+
     def test_agency_profile_does_not_inherit_parent_archives_or_cultural_contests(self):
         profile = {**PROFILE, 'member_discovery': {**RULE, 'homepage': {'container': 'div.site-oficial'}}}
         official = 'https://orgao.example.gov.br/unidades/conselho/'

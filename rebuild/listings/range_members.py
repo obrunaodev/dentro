@@ -61,6 +61,11 @@ def member_tasks(connection, roots, roster_run, window, bodies):
             raise ValueError('Selected roster has no database checkpoint')
         _, _, receipt, result = saved
         coverage = result.get('directory_coverage')
+        if coverage is None and saved[0] > 1 and result['state'] == 'blocked':
+            first = previous(connection, roster_run, root['id'], window[0], attempt=1)
+            if first is not None:
+                _, _, receipt, result = first
+                coverage = result.get('directory_coverage')
         if coverage is None or result['window'] != bounds or result['root'] != root:
             raise ValueError('Directory checkpoint scope or membership evidence differs')
         members = _retained_roster(coverage, result['requests'], profile['directory'], bodies)

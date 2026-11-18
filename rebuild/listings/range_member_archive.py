@@ -26,8 +26,8 @@ MAX_SECONDS = 14
 def permitted_host(url, rule):
     """Require a public-sector namespace or an explicitly reviewed official organization domain."""
     host = urlsplit(canonical_url(url)).hostname
-    return host in rule.get('official_hosts', ()) or any(host.endswith('.' + suffix)
-                                                        for suffix in rule['official_suffixes'])
+    return (host in rule.get('official_hosts', ()) or host in rule.get('shared_hosts', ())
+            or any(host.endswith('.' + suffix) for suffix in rule['official_suffixes']))
 
 
 def host_aliases(url):
@@ -49,8 +49,10 @@ def _owner_scope(url, rule):
 def _listed_homepage(response, rule):
     reader = read_archive_html(response)
     spec = rule['homepage']
+    card = urlsplit(response.url)
     containers = _nodes(reader, _selector(spec['container']))
     urls = set()
+    card_segment = card.path.strip('/').split('/', 1)[0]
     for container in containers:
         for anchor in _nodes(reader, _selector('a[href]'), container):
             if 'icon' in spec and not _nodes(reader, _selector(spec['icon']), anchor):
@@ -60,13 +62,31 @@ def _listed_homepage(response, rule):
             except ValueError:
                 continue
             parts = urlsplit(url)
-            if (parts.hostname == urlsplit(response.url).hostname or parts.query or not permitted_host(url, rule)
+            same = parts.hostname == card.hostname
+            # A directory and a member can share a portal origin. A directory-card path never enrolls the site.
+            member_segment = parts.path.strip('/').split('/', 1)[0]
+            if (same and (parts.hostname not in rule.get('shared_hosts', ()) or not member_segment or member_segment == card_segment)
+                    or parts.query or not permitted_host(url, rule)
                     or spec.get('origin_only') and parts.path != '/'):
                 continue
             urls.add(url)
     if len(urls) != 1:
         raise SourceFailure('member_profile_homepage_missing_or_ambiguous')
     return urls.pop()
+
+
+def _shared_redirects(home, rule):
+    parts = urlsplit(home)
+    source = parts.hostname.removeprefix('www.')
+    redirects = {}
+    if parts.path != '/':
+        return redirects
+    for target in rule.get('shared_hosts', ()):
+        suffix = '.' + target.removeprefix('www.')
+        short = source.removesuffix(suffix)
+        if source.endswith(suffix) and re.fullmatch(r'[a-z0-9][a-z0-9-]*', short):
+            redirects[target] = f'https://{target}/{short}'
+    return redirects
 
 
 def _member_homepage(seed, fetch, rule):
@@ -77,9 +97,14 @@ def _member_homepage(seed, fetch, rule):
         return profile, seed
     # Only the official directory's dedicated site field can authorize a new origin.
     home = _listed_homepage(profile, rule)
-    fetch.hosts = fetch.hosts | host_aliases(home)
+    redirects = _shared_redirects(home, rule)
+    aliases = host_aliases(home)
+    fetch.hosts = fetch.hosts | aliases | redirects.keys()
     response = fetch(home, parent=profile.url)
-    if urlsplit(response.url).hostname not in host_aliases(home):
+    host = urlsplit(response.url).hostname
+    if host in redirects and _in_scope(response.url, redirects[host]):
+        return response, redirects[host]
+    if host not in aliases:
         raise SourceFailure('member_homepage_redirect_unverified')
     return response, home
 
