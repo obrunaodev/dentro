@@ -24,3 +24,9 @@ python -B -m rebuild.listings.daily enroll-handoff \
 - Delivery sends catalog envelopes in order over the authenticated transfer network. A lost acknowledgment retries the same immutable event. A private event at the head waits for the existing private sender to deliver it. Neither worker skips that event. Monitor a persistent `held` or a recurring `validation_error` in the worker logs.
 
 The source worker receives the public object storage credential. The delivery worker receives the catalog transfer credential. The reconciliation worker receives only the iaia application database credential. The application API needs its own receiving credential and the official transfer feature enabled. The external catalog transfer network must resolve the approved receiver alias `api:8000`. No service here exposes a port or starts from the default Compose project.
+
+## Local preview release
+
+[`preview.compose.yaml`](preview.compose.yaml) binds the web port to loopback. Set `DENTRO_PREVIEW_ORIGIN` to the browser's stable origin, which can use a different port from the SSH destination. The sibling API can use the existing preview-only application database after verifying schema compatibility. This preserves account sessions and profile changes while the browser route moves.
+
+Before starting the catalog sender, compare the acknowledged message IDs, envelope digests and saved acknowledgments with the receiver's history. Check that the transfer network is internal and has only the intended API alias. If the browser switch fails, restore the previous SSH destination while keeping the new receiver and sender on their current ordered cursor. [Preview release verification](../../docs/verification/dentro-rebuild/preview-automation-release-20261118.md)
