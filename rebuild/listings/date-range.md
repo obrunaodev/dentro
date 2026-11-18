@@ -16,6 +16,16 @@ The reader uses TLS hostname verification and approved source-host boundaries. O
 
 The DOU reader can reach the date interface through the publisher's linked iframe when standard navigation fails. A Section 3 timeout gets one immediate 45-second canonical retry. Remaining attempts can use the linked reader alternate. All attempts use the same date and section checks and stay inside the source-day deadline. Use `--retry-gaps --retry-root federal-publication-discovery` to retry incomplete federal checkpoints without rechecking the other sources in the run.
 
+To retain PDFs for up to eight publication IDs already found in a regular Section 3 listing, select the IDs from the completed observation and run:
+
+```sh
+python -B -m rebuild.listings.range_dou_pages --run-id "$RUN" --day "$DAY" \
+  --bodies /evidence/bodies --output /new-page-evidence \
+  --publication "$OBSERVED_ID"
+```
+
+The command reads the current PostgreSQL checkpoint, rehashes and reparses the original listing, and derives the official viewer URL from its printed-page locator. The PDF must reproduce the edition number, date, section and page authentication code. Each distinct printed page is downloaded once. The export includes title correspondence, original page bytes and native text by digest. Other sections, extra editions, missing pages and failed PDF checks stay explicit. The receipt has `fact_approval=false`. Review, D1 promotion, extraction scheduling and catalog admission still require their respective proof paths.
+
 Institution profiles can enroll a directory, an archive, or both. Directory receipts record membership and its exact page digest. A member still needs its own verified publication channel before Dentro can claim archive coverage. Calendars prove the daily document inventory separately from PDF extraction. The calendar protocols accept windows of up to 31 days per run. Public indexes such as TJMG's retain verified edition dates even when the signed PDFs require CAPTCHA. A dated link caption stays a lead until the publisher confirms the identity.
 
 To check agency routes from a completed directory observation, use its run ID and exact retained body folder.
