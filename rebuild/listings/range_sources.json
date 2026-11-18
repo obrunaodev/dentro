@@ -53,6 +53,33 @@
         "url_pattern": "https://www[.]cnj[.]jus[.]br/poder-judiciario/tribunais/tribunal-regional-federal-[a-z0-9-]+/"
       }
     },
+    "mg-active-recruitment": {
+      "adapter": "portal",
+      "protocol": "institution-active-index",
+      "active_index_family": "mg",
+      "hosts": ["www.mg.gov.br", "www.planejamento.mg.gov.br"],
+      "institution_scope": "https://www.mg.gov.br/planejamento",
+      "institution_directory": {
+        "member_label": "Secretaria de Estado de Planejamento e Gestão de Minas Gerais - SEPLAG",
+        "member_discovery": {
+          "official_suffixes": ["gov.br"],
+          "homepage": {"container": "div.field--name-field-pagina-na-internet"}
+        },
+        "directory": {
+          "container": "div.view-id-estrutura_do_governo",
+          "member_row": "div.title-estrutura-governamental",
+          "members": "a",
+          "url_pattern": "https://www[.]mg[.]gov[.]br/instituicao_unidade/[A-Za-z0-9_%/-]+"
+        }
+      }
+    },
+    "bh-active-recruitment": {
+      "adapter": "portal",
+      "protocol": "institution-active-index",
+      "active_index_family": "pbh",
+      "hosts": ["prefeitura.pbh.gov.br", "dom-web.pbh.gov.br", "api-dom.pbh.gov.br",
+                "www.ibgpconcursos.com.br", "novo.ibgpconcursos.com.br"]
+    },
     "mg-executive": {
       "adapter": "portal",
       "hosts": ["www.mg.gov.br"],
@@ -89,6 +116,14 @@
       "directory_block": "elementor-element-288f3748",
       "territory": "MG",
       "jurisdiction_uf": "31"
+    },
+    "federal-labor-judiciary-df": {
+      "adapter": "portal",
+      "protocol": "court-dspace",
+      "hosts": ["www.cnj.jus.br"],
+      "directory_block": "elementor-element-288f3748",
+      "territory": "DF",
+      "jurisdiction_uf": "53"
     },
     "mg-judiciary": {
       "adapter": "portal",

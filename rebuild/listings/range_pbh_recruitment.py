@@ -18,6 +18,7 @@ NAVIGATION = tuple(HOME + path for path in (
 )) + (ARCHIVE,)
 MODALITIES = ('Concurso Público', 'Seleção Pública')
 MODE = 'field_modalidade_value'
+STATUS = 'field_situacao_processo_seletivo_value'
 MIN_DATE = 'field_data_de_publicacao_value[min]'
 MAX_DATE = 'field_data_de_publicacao_value[max]'
 COMPANY_ROUTES = {'belotur', 'bhtrans', 'pbh-ativos', 'prodabel', 'urbel'}
@@ -42,12 +43,12 @@ def _text(node):
     return ' '.join(''.join(node['text']).split())
 
 
-def _form(reader, view, mode, start, end):
+def _form(reader, view, mode, start, end, status='All'):
     form = _one(_children(reader, 'form.views-exposed-form', view), 'pbh_recruitment_form_missing')
     if form['attrs'].get('action') != '/oportunidades-de-trabalho' or form['attrs'].get('method') != 'get':
         raise SourceFailure('pbh_recruitment_form_unrecognized')
     selects = {node['attrs'].get('name'): node for node in _children(reader, 'select', form)}
-    for name, value in ((MODE, mode), ('filtro_orgao', 'All'), ('field_situacao_processo_seletivo_value', 'All')):
+    for name, value in ((MODE, mode), ('filtro_orgao', 'All'), (STATUS, status)):
         select = selects.get(name)
         if select is None:
             raise SourceFailure('pbh_recruitment_filter_missing')
@@ -77,12 +78,12 @@ def _detail_links(reader, content, url, mode):
     return links
 
 
-def _index(response, mode, start='', end=''):
+def _index(response, mode, start='', end='', *, status='All'):
     reader = read_archive_html(response)
     view = _one(_children(reader, 'div.view-display-id-page_8'), 'pbh_recruitment_view_missing')
     if 'view-id-programas_e_projetos' not in view['attrs'].get('class', '').split():
         raise SourceFailure('pbh_recruitment_view_unrecognized')
-    _form(reader, view, mode, start, end)
+    _form(reader, view, mode, start, end, status)
     if mode == 'All':
         return {}
     content = _children(reader, 'div.view-content', view)
