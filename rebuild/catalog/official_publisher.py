@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
+from .act_scope import DAILY_REFERENCE_ACTOR
 from .official_catalog_wire import validate_envelope
 from .official_projection import with_official_reference
 from .official_wire import reference_version
@@ -90,24 +91,41 @@ def _initial_review_reason(connection, contest, association):
     return None
 
 
-def _enqueue(connection, payload, *, initial=False):
+def _current_intake_locked(connection, run_id, origin_id, publication_id):
+    rows = connection.execute('''SELECT publication_id FROM public.dentro_iaia_daily_dou_intake
+        WHERE native_run_id=%s AND origin_id=%s AND state='qualified' AND conflict_at IS NULL
+        ORDER BY publication_id LIMIT 2 FOR SHARE''',(run_id,origin_id)).fetchall()
+    return len(rows)==1 and (publication_id is None or rows[0][0]==publication_id)
+
+
+def _intake_required(connection, payload):
+    proofs = (payload['opening']['proof']['review_proof_id'],payload['offering']['proof']['review_proof_id'])
+    return connection.execute('''SELECT 1 FROM public.dentro_iaia_act_scope
+        WHERE proof_id IN (%s,%s) AND reviewer=%s LIMIT 1''',(*proofs,DAILY_REFERENCE_ACTOR)).fetchone() is not None
+
+
+def _enqueue(connection, payload, *, initial=False, intake_id=None):
     if initial:
         lock_reference_scope(connection,payload['contest_id'])
     dependencies = _dependencies(connection,payload)
+    if intake_id is not None or _intake_required(connection,payload):
+        if not _current_intake_locked(connection,dependencies[-2],payload['source']['origin_id'],intake_id):
+            return {'status':'pending','contest_id':payload['contest_id'],'reason':'daily_intake_unavailable'}
     allocated = _lane(connection)
     replacement_table, = connection.execute("SELECT to_regclass('public.dentro_iaia_replacement_outbox') IS NOT NULL").fetchone()
     if replacement_table and connection.execute('''SELECT 1 FROM public.dentro_iaia_replacement_outbox
             WHERE contest_id=%s LIMIT 1''',(payload['contest_id'],)).fetchone():
         return {'status':'pending','contest_id':payload['contest_id'],'reason':'official_authority_family_conflict'}
     evidence_digest = digest({key:value for key,value in payload.items() if key!='revision'})
+    if not initial or intake_id is not None:
+        prior = _replay(connection,payload,evidence_digest,dependencies)
+        if prior is not None:
+            return prior
     if initial:
         reason = _initial_review_reason(connection,payload['contest_id'],dependencies[0])
         if reason is not None:
             return {'status':'pending','contest_id':payload['contest_id'],'reason':reason}
         return _store(connection,payload,allocated+1,evidence_digest,dependencies)
-    prior = _replay(connection,payload,evidence_digest,dependencies)
-    if prior is not None:
-        return prior
     contest = payload['contest_id']
     latest = connection.execute('''SELECT o.revision,o.act_id,o.offering_id,o.received_at,w.sequence
         FROM public.dentro_iaia_official_outbox o
@@ -133,9 +151,13 @@ def enqueue_official_reference(connection, contest_id, opening_proof_id, role_pr
     return with_official_reference(connection,contest_id,opening_proof_id,role_proof_id,_enqueue,revision=1)
 
 
-def enqueue_initial_official_reference(connection, contest_id, opening_proof_id, role_proof_id):
-    """Queue the first historical reference only when one completed review binding is available."""
+def enqueue_initial_official_reference(connection, contest_id, opening_proof_id, role_proof_id, *, intake_id=None):
+    """Queue a unique initial reference or replay exactly the same bound daily intake."""
+    if intake_id is not None and (type(intake_id) is not str or not 1<=len(intake_id)<=20
+                                  or not intake_id.isascii() or not intake_id.isdecimal()):
+        raise ValueError('Exact daily DOU publication ID required')
+
     def apply(connection,payload):
-        return _enqueue(connection,payload,initial=True)
+        return _enqueue(connection,payload,initial=True,intake_id=intake_id)
 
     return with_official_reference(connection,contest_id,opening_proof_id,role_proof_id,apply,revision=1)

@@ -14,6 +14,7 @@ from .act_scope_policy import MAX_FRAGMENTS, bind_scope, conflicts, reviewed_loc
 
 _MAX_COMPETING_SCOPES = 32
 _MAX_COMPETING_PROOFS = 32
+DAILY_REFERENCE_ACTOR = 'dentro:daily-official-reference:v1'
 
 
 def _reviewer(actor, reason):
@@ -174,26 +175,31 @@ def _prepare(connection, run_id, origin_id, locators):
     return bind_scope(snapshot, locators)
 
 
+def _retain_scope_locked(connection, locators, proof, actor, reason):
+    source = proof['source']
+    document = source['document_digest']
+    scope_id = scope_identity(document,locators)
+    proof_id = _proof_id(scope_id,proof)
+    first,last = locators.page_bounds
+    _checkpoint_fence(connection,proof,locators)
+    _lock_document(connection,document)
+    inserted = connection.execute('''INSERT INTO public.dentro_iaia_act_scope
+        (proof_id,scope_id,document_digest,run_id,origin_id,native_policy_revision,first_page,last_page,proof,reviewer,reason)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING''', (proof_id,scope_id,document,
+            source['run_id'],source['origin_id'],proof['native_policy_revision'],first,last,Jsonb(proof),actor,reason)).rowcount
+    result = _stored_state_locked(connection,proof_id,proof)
+    return {**result, 'new_proof':bool(inserted), 'read_time_evidence':True}
+
+
 def register_scope(connection, run_id, origin_id, review, actor, reason):
     """Retain one operator-reviewed locator proof and withhold credentials while its scope is contested."""
     boundary(connection)
     _reviewer(actor, reason)
     locators = reviewed_locators(review)
     proof,_ = _prepare(connection,run_id,origin_id,locators)
-    document = proof['source']['document_digest']
-    scope_id = scope_identity(document,locators)
-    proof_id = _proof_id(scope_id,proof)
-    first,last = locators.page_bounds
     with connection.transaction():
         connection.execute('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')
-        _checkpoint_fence(connection,proof,locators)
-        _lock_document(connection,document)
-        inserted = connection.execute('''INSERT INTO public.dentro_iaia_act_scope
-            (proof_id,scope_id,document_digest,run_id,origin_id,native_policy_revision,first_page,last_page,proof,reviewer,reason)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING''', (proof_id,scope_id,document,
-                run_id,origin_id,proof['native_policy_revision'],first,last,Jsonb(proof),actor,reason)).rowcount
-        result = _stored_state_locked(connection,proof_id,proof)
-    return {**result, 'new_proof':bool(inserted), 'read_time_evidence':True}
+        return _retain_scope_locked(connection,locators,proof,actor,reason)
 
 
 def read_scope(connection, proof_id):
