@@ -64,7 +64,7 @@ class MunicipalPublisherEvidenceTests(unittest.TestCase):
     def test_official_records_bind_act_issuer_and_exact_publication_date(self):
         policy, records = load_municipal_artifacts(POLICY)
         self.assertEqual(len(records), 2)
-        self.assertEqual(policy['reader_status']['state'], 'act_records_verified_page_reader_unqualified')
+        self.assertEqual(policy['reader_status']['state'], 'page_reader_qualified')
         self.assertEqual({record[2]['orgao']['poder'] for record in records}, {'E', 'L'})
         executive, legislative = policy['publisher']['observed_institutions']
         self.assertIn('C1.3 bh-structure', executive['directory_anchor_status'])
@@ -82,7 +82,7 @@ class MunicipalPublisherEvidenceTests(unittest.TestCase):
         self.assertEqual(publisher['publisher_key'], 'diario-oficial-de-belo-horizonte')
         self.assertEqual(publisher['observed_from'], '2026-11-10')
         self.assertEqual(publisher['observed_until'], '2026-11-13')
-        self.assertEqual(policy['reader_status']['state'], 'act_records_verified_page_reader_unqualified')
+        self.assertIn('No continuous date range', policy['reader_status']['period_limit'])
         issuers = []
         for item in publisher['observed_institutions']:
             aid = item['acts'][0]
@@ -96,10 +96,10 @@ class MunicipalPublisherEvidenceTests(unittest.TestCase):
         self.assertEqual(issuers, ['Secretaria Municipal de Fazenda', 'Câmara Municipal de Belo Horizonte'])
         self.assertEqual(len({item['directory_native_id'] for item in publisher['observed_institutions']}), 2)
 
-    def test_blocked_page_reader_is_machine_readable_and_bounded(self):
+    def test_protected_act_record_route_does_not_revoke_public_page_proofs(self):
         policy = json.loads(POLICY.read_text())
         gap = json.loads(ACCESS_GAP.read_text())
-        self.assertEqual(policy['reader_status']['state'], 'act_records_verified_page_reader_unqualified')
+        self.assertEqual(policy['reader_status']['state'], 'page_reader_qualified')
         self.assertEqual(gap['state'], 'public_issue_retrieval_available_act_record_protected')
         self.assertEqual(gap['checked_at'], '2026-11-16T21:51:10Z')
         self.assertEqual(gap['diagnosis']['official_homepage']['status'], 200)
