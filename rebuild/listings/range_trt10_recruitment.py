@@ -119,8 +119,8 @@ def _court_document(url, host, slug):
                 r'ano=\d{1,4}&sequencial=[1-9]\d{0,7}&id=[1-9]\d{0,9}', parsed.query))
 
 
-def _court_notices(links, dossier, host, event):
-    entries = {}
+def _court_notices(links, dossier, host, event, result):
+    entries, ambiguous = {}, set()
     for node in links:
         title = _caption(node)
         match = NOTICE.fullmatch(normalized(title))
@@ -132,15 +132,18 @@ def _court_notices(links, dossier, host, event):
                          and re.fullmatch(r'[^/]+[.]pdf', target.path.rsplit('/', 1)[-1], re.I))
         gazette = target.hostname == 'www.in.gov.br' and not target.query and DOU.fullmatch(target.path)
         if not (_court_document(url, host, dossier['slug']) or organizer_pdf or gazette):
-            raise SourceFailure('trt10_recruitment_notice_scope_unverified')
+            _gap(result, url, 'trt10_recruitment_notice_scope_unverified', stage='dossier_notice')
+            continue
         key = (int(match[1]), match[2])
         if key in entries:
-            raise SourceFailure('trt10_recruitment_notice_number_ambiguous')
+            ambiguous.add(key)
+            _gap(result, url, 'trt10_recruitment_notice_number_ambiguous', stage='dossier_notice')
+            continue
         entries[key] = {'number': key[0], 'title': title, 'url': url, 'listed_by': 'court', 'status': 'listed', **(
             {'number_year': int(key[1])} if key[1] else {})}
     if len(entries) > MAX_NOTICES:
         raise SourceFailure('trt10_recruitment_notice_budget')
-    return list(entries.values())
+    return [row for key, row in entries.items() if key not in ambiguous]
 
 
 def _native(fetch, url, parent, deadline):
@@ -340,6 +343,7 @@ def _calls(sections, dossier, host):
 
 
 def _dossier(response, record, host, profile, fetch, deadline, window, result):
+    prior_gaps = len(result['gaps'])
     sections = _sections(response)
     links = sections.get('editais e comunicados', sections.get('editais', ()))
     try:
@@ -348,14 +352,13 @@ def _dossier(response, record, host, profile, fetch, deadline, window, result):
         _gap(result, response.url, error, stage='organizer')
         event = None
     slug = EVENT.fullmatch(urlsplit(event).path)[1] if event else None
-    notices = _court_notices(links, record, host, slug)
+    notices = _court_notices(links, record, host, slug, result)
     coverage = {'kind': KIND, 'status': 'observed', 'url': response.url, 'title': record['title'],
                 'cohort_years': record['cohort_years'], 'pages': [_page(response)],
                 'notices': notices, 'acts': [], 'calls': list(_calls(sections, record, host)),
                 'registration': {'status': 'unverified'},
                 'homologation_listed': any(heading.startswith('homologacao') and rows for heading, rows in sections.items())}
     result['archive_coverage'].append(coverage)
-    prior_gaps = len(result['gaps'])
     coverage['acts'] = _acts(sections, record, host, profile['court_key'], fetch, deadline, result)
     if event:
         try:
