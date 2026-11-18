@@ -164,6 +164,13 @@ def _contest(item, profile):
     return {'code':code,'title':title,'issuer':issuer,'edition':edition.strip(),'url':url}
 
 
+def _edition_key(value):
+    match = re.fullmatch(r'([0-9]{1,8})\s*/\s*([0-9]{4})',value)
+    if match is None or not 1 <= int(match[1]) <= 9999:
+        raise ValueError('Organizer issuer row lacks an unambiguous edition')
+    return f'{int(match[1])}/{match[2]}'
+
+
 def _inventory(profile, raw, root_title, event, issuer, edition):
     envelope = decode(raw)
     if type(envelope) is not dict or set(envelope)!={'d'} or not isinstance(envelope['d'],str):
@@ -175,12 +182,15 @@ def _inventory(profile, raw, root_title, event, issuer, edition):
     for field in ('code','url'):
         if len({item[field] for item in items})!=len(items):
             raise ValueError('Duplicate event identity in the organizer inventory')
-    candidates = [item for item in items if item['url']==event or (
-                  _has_issuer(item['issuer']+' '+item['title'],issuer)
-                  and (item['edition'].lstrip('0')==edition or edition in _edition_identities(item['title'])))]
+    candidates = []
+    for item in items:
+        same_issuer = _has_issuer(item['issuer']+' '+item['title'],issuer)
+        matches = same_issuer and (_edition_key(item['edition'])==edition or edition in _edition_identities(item['title']))
+        if item['url']==event or matches:
+            candidates.append(item)
     first = items[0]
     if (candidates!=[first] or first['url']!=event or normalized(first['title'])!=root_title
-            or not _has_issuer(first['issuer'],issuer) or first['edition'].lstrip('0')!=edition):
+            or not _has_issuer(first['issuer'],issuer) or _edition_key(first['edition'])!=edition):
         raise ValueError('ASMX inventory differs from the exact first event or contains a same-edition sibling')
     return first,len(items)
 

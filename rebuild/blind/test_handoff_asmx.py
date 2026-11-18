@@ -73,9 +73,18 @@ class AsmxTests(unittest.TestCase):
             _row(1609,other_url,'Other official contest','Other issuer'),
             _row(1610,EVENT,'Other official contest','Other issuer'),
             _row(1610,other_url,'Disclosure of contest','EMATER',edition='001/2026'),
+            _row(1610,other_url,'Disclosure of contest','EMATER',edition='01 / 2026'),
         ):
             with self.subTest(candidate=candidate),self.assertRaisesRegex(ValueError,'Duplicate event|same-edition sibling'):
                 self.inventory(self.case,candidate)
+
+    def test_ambiguous_matching_issuer_editions_cannot_establish_coverage(self):
+        other_url = 'https://fundep.selecao.net.br/informacoes/74/'
+        older = _row(1610,other_url,'Disclosure of contest','EMATER',edition='01 / 2025')
+        self.assertEqual(self.inventory(self.case,older)[1],2)
+        unclear = {**older,'Nomeedital':'Editais recentes'}
+        with self.assertRaisesRegex(ValueError,'unambiguous edition'):
+            self.inventory(self.case,unclear)
 
     def test_changed_root_or_missing_trust_never_sends_post(self):
         cases = (
