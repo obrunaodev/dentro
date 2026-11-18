@@ -13,12 +13,15 @@ class RetainedBodies(dict):
 
 class TestPBHReceipt(unittest.TestCase):
     def setUp(self):
-        source = fixture.TestPBHRecruitment()
-        source.setUp()
+        self.source = fixture.TestPBHRecruitment()
+        self.source.setUp()
+        self.scan()
+
+    def scan(self):
         self.receipts, self.bodies = {}, RetainedBodies()
 
         def fetch(url, *, parent=None):
-            response = source.fetch(url, parent=parent)
+            response = self.source.fetch(url, parent=parent)
             key = digest(response.raw)
             self.bodies[key] = response.raw
             self.receipts[url] = parent, key
@@ -43,6 +46,27 @@ class TestPBHReceipt(unittest.TestCase):
     def test_rejects_different_window(self):
         self.result['window'][0] = '2026-11-01'
         with self.assertRaisesRegex(ValueError, 'PBH recruitment filter URL differs'):
+            verify_pbh_recruitment(self.result, self.receipts, self.bodies)
+
+    def test_replays_original_company_exclusion(self):
+        cohort = self.result['archive_coverage'][0]
+        cohort['excluded_company_urls'] = cohort.pop('listed_company_urls')
+        cohort['pages'] = [page for page in cohort['pages'] if page['url'] != fixture.COMPANY]
+        other = self.result['archive_coverage'][1]
+        other['excluded_company_urls'] = other.pop('listed_company_urls')
+        verify_pbh_recruitment(self.result, self.receipts, self.bodies)
+
+    def test_rejects_duplicate_modern_publication(self):
+        self.result['publications'].append(self.result['publications'][0])
+        with self.assertRaisesRegex(ValueError, 'Reported PBH archive leads differ'):
+            verify_pbh_recruitment(self.result, self.receipts, self.bodies)
+
+    def test_preserves_opening_with_recomputed_attachment_gap(self):
+        self.source.bodies[fixture.SELECTION] = self.source.bodies[fixture.SELECTION].replace('<th>Data</th>', '<th>Alterado</th>')
+        self.scan()
+        verify_pbh_recruitment(self.result, self.receipts, self.bodies)
+        self.result['gaps'].pop()
+        with self.assertRaisesRegex(ValueError, 'Unverified PBH attachment rows require a coverage gap'):
             verify_pbh_recruitment(self.result, self.receipts, self.bodies)
 
 

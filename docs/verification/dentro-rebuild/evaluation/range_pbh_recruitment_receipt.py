@@ -84,13 +84,7 @@ def _stamp(value):
         return None
 
 
-def _rows(page, mode, window, receipts, bodies, parent):
-    url = page['url']
-    markup = _markup(url, parent, receipts, bodies, sha=page['sha256'])
-    fields = [markup.text(node) for node in _classed(markup, 'lbl-licitacao')]
-    _require([s for s in fields if s.startswith('MODALIDADE:')] == ['MODALIDADE: ' + mode]
-             and [_stamp(s.removeprefix('DATA DA PUBLICAÇÃO: ')) for s in fields if s.startswith('DATA DA PUBLICAÇÃO: ')]
-             == [page['publication_date']], 'PBH detail date or modality differs')
+def _attachment_rows(markup, url, window):
     field, = _classed(markup, 'views-field-field-historico-da-licitacao')
     table = markup.one('table', inside=field, **{'data-striping': '1'})
     _require([markup.text(node) for node in markup.find('th', inside=table)] == ['Título', 'Link', 'Arquivo', 'Data'],
@@ -110,8 +104,29 @@ def _rows(page, mode, window, receipts, bodies, parent):
                      for link in markup.find('a', inside=cell, target='_blank')}
             _require(None not in links, 'Invalid PBH attachment URL')
             attachments.add((url, url, stamp, markup.text(cells[0])[:500], 'pbh_attachment_table', tuple(sorted(links))))
-    _require(count == page['attachment_rows'] and undated == page['undated_attachments'],
+    _require(count > 0, 'PBH attachment inventory is empty')
+    return count, undated, attachments
+
+
+def _rows(page, mode, window, gaps, receipts, bodies, parent):
+    url = page['url']
+    markup = _markup(url, parent, receipts, bodies, sha=page['sha256'])
+    fields = [markup.text(node) for node in _classed(markup, 'lbl-licitacao')]
+    _require([s for s in fields if s.startswith('MODALIDADE:')] == ['MODALIDADE: ' + mode]
+             and [_stamp(s.removeprefix('DATA DA PUBLICAÇÃO: ')) for s in fields if s.startswith('DATA DA PUBLICAÇÃO: ')]
+             == [page['publication_date']], 'PBH detail date or modality differs')
+    try:
+        count, undated, attachments = _attachment_rows(markup, url, window)
+    except ValueError:
+        error = page.get('attachment_error')
+        _require(error and any(g['url'] == url and g.get('scope') == 'attachments' and g['reason'] == error
+                               for g in gaps), 'Unverified PBH attachment rows require a coverage gap')
+        return set()
+    _require('attachment_error' not in page and count == page['attachment_rows'] and undated == page['undated_attachments'],
              'PBH attachment inventory counts differ from retained rows')
+    if undated:
+        _require(any(g['url'] == url and g.get('undated_attachments') == undated for g in gaps),
+                 'PBH undated attachment rows require a coverage gap')
     return attachments
 
 
@@ -120,24 +135,24 @@ def _cohort(coverage, window, gaps, receipts, bodies):
     _require(coverage['modality'] == mode, 'PBH modality differs from coverage identity')
     dated = _inventory(coverage['query'], mode, window, receipts, bodies)
     roster = _inventory(coverage['roster'], mode, None, receipts, bodies)
-    excluded = {url for url in roster if urlsplit(url).path.split('/')[1] in COMPANIES}
-    _require(dated.keys() <= roster.keys() and set(coverage['excluded_company_urls']) == excluded,
-             'PBH roster or municipal company exclusion differs')
+    companies = {url for url in roster if urlsplit(url).path.split('/')[1] in COMPANIES}
+    # Earlier receipts explicitly excluded companies. Their published claims still replay against the same bytes.
+    company_key = 'listed_company_urls' if 'listed_company_urls' in coverage else 'excluded_company_urls'
+    _require(dated.keys() <= roster.keys() and set(coverage[company_key]) == companies,
+             'PBH roster or municipal company inventory differs')
+    targets = roster.keys() - companies if company_key == 'excluded_company_urls' else roster.keys()
     pages = {p['url']: p for p in coverage['pages']}
-    missing = set(roster) - excluded - pages.keys()
-    _require(len(pages) == len(coverage['pages']) and pages.keys() <= roster.keys() - excluded
+    missing = targets - pages.keys()
+    _require(len(pages) == len(coverage['pages']) and pages.keys() <= targets
              and all(any(gap['url'] == url for gap in gaps) for url in missing), 'PBH roster details missing without a gap')
     leads = set()
     for url, page in pages.items():
         _require(urlsplit(url).path.split('/')[1] == page['issuer_route'], 'PBH issuer route differs')
         _require((url in dated) == (window[0] <= page['publication_date'] <= window[1]), 'PBH dates contradict returned results')
-        leads.update(_rows(page, mode, window, receipts, bodies, coverage['roster']['url']))
+        leads.update(_rows(page, mode, window, gaps, receipts, bodies, coverage['roster']['url']))
         if url in dated:
             leads.add((url, coverage['query']['url'], page['publication_date'], roster[url], 'pbh_edital_publication_date', ()))
-        if page['undated_attachments']:
-            _require(any(g['url'] == url and g.get('undated_attachments') == page['undated_attachments'] for g in gaps),
-                     'PBH undated attachment rows require a coverage gap')
-    uncertain = missing or any(page['undated_attachments'] for page in pages.values())
+    uncertain = missing or any(page.get('undated_attachments') or page.get('attachment_error') for page in pages.values())
     state = ('partial' if pages else 'blocked') if uncertain else 'observed'
     _require(coverage['state'] == state,
              'PBH coverage state contradicts the retained inventory')
@@ -159,7 +174,9 @@ def verify_pbh_recruitment(result, receipts, bodies):
                      any(g.get('scope') == cohort['modality'] for g in result['gaps']), 'Incomplete PBH index has no gap')
             continue
         wanted.update(_cohort(cohort, result['window'], result['gaps'], receipts, bodies))
-    actual = {(p['url'], p['listing_url'], p['date'], p['title'], p['date_origin'], tuple(p.get('attachment_urls', ())))
+    actual = [(p['url'], p['listing_url'], p['date'], p['title'], p['date_origin'], tuple(p.get('attachment_urls', ())))
               for p in result['publications'] if p.get('date_origin') in {'pbh_attachment_table', 'pbh_edital_publication_date'}
-              and p.get('kind') == 'institution_archive_lead'}
-    _require(actual == wanted, 'Reported PBH archive leads differ from retained pages')
+              and p.get('kind') == 'institution_archive_lead']
+    modern = any('listed_company_urls' in cohort for cohort in coverage)
+    _require(set(actual) == wanted and (not modern or len(actual) == len(wanted)),
+             'Reported PBH archive leads differ from retained pages')

@@ -120,7 +120,7 @@ def _attachment_rows(reader):
 
 
 def _attachments(reader, response, mode, issuer, window):
-    rows, leads, undated = _attachment_rows(reader), [], 0
+    rows, leads, undated = _attachment_rows(reader), {}, 0
     if not rows:
         raise SourceFailure('pbh_recruitment_attachment_inventory_empty')
     for cells in rows:
@@ -134,13 +134,14 @@ def _attachments(reader, response, mode, issuer, window):
         if not window[0] <= stamp <= window[1]:
             continue
         # Icon taxonomy links are metadata. Keep the detail page as the source for the row's date.
-        links = sorted({_url(node, response.url) for cell in cells[1:3]
-                        for node in _children(reader, 'a[target=_blank]', cell)})
-        leads.append({'kind': 'institution_archive_lead', 'url': response.url, 'listing_url': response.url,
-                      'title': _text(cells[0])[:500], 'date': stamp.isoformat(), 'provider_id': None,
-                      'date_origin': 'pbh_attachment_table', 'modality': mode, 'issuer_route': issuer,
-                      'attachment_urls': links})
-    return len(rows), undated, leads
+        links = tuple(sorted({_url(node, response.url) for cell in cells[1:3]
+                              for node in _children(reader, 'a[target=_blank]', cell)}))
+        title = _text(cells[0])[:500]
+        leads[stamp, title, links] = {'kind': 'institution_archive_lead', 'url': response.url,
+            'listing_url': response.url, 'title': title, 'date': stamp.isoformat(), 'provider_id': None,
+            'date_origin': 'pbh_attachment_table', 'modality': mode, 'issuer_route': issuer,
+            'attachment_urls': list(links)}
+    return len(rows), undated, list(leads.values())
 
 
 def _get(fetch, url, parent):
@@ -167,9 +168,14 @@ def _detail(fetch, url, index, mode, issuer, window):
         raise SourceFailure('pbh_recruitment_detail_modality_mismatch')
     published = _one([field.removeprefix('DATA DA PUBLICAÇÃO: ') for field in fields
                       if field.startswith('DATA DA PUBLICAÇÃO: ')], 'pbh_recruitment_detail_date_missing')
-    count, undated, leads = _attachments(reader, response, mode, issuer, window)
-    return {'url': url, 'sha256': digest(response.raw), 'publication_date': _stamp(published),
-            'attachment_rows': count, 'undated_attachments': undated}, leads
+    detail = {'url': url, 'sha256': digest(response.raw), 'publication_date': _stamp(published)}
+    # The date-filtered index and detail stamp can confirm an opening even if its separate table breaks.
+    try:
+        count, undated, leads = _attachments(reader, response, mode, issuer, window)
+    except ValueError as error:
+        detail['attachment_error'] = str(error)[:240]
+        return detail, []
+    return dict(detail, attachment_rows=count, undated_attachments=undated), leads
 
 
 def _mode(fetch, mode, window, coverage, publications, gaps):
@@ -178,12 +184,12 @@ def _mode(fetch, mode, window, coverage, publications, gaps):
     coverage.update(query={'url': bounded.url, 'sha256': digest(bounded.raw), 'result_count': len(dated)},
                     roster={'url': roster.url, 'sha256': digest(roster.raw), 'result_count': len(entries)},
                     listing_urls=[bounded.url, roster.url],
-                    excluded_company_urls=[url for url, (issuer, _) in entries.items() if issuer in COMPANY_ROUTES])
+                    listed_company_urls=[url for url, (issuer, _) in entries.items() if issuer in COMPANY_ROUTES])
     if not set(dated) <= set(entries):
         raise SourceFailure('pbh_recruitment_date_query_outside_roster')
-    for url, (issuer, title) in entries.items():
-        if issuer in COMPANY_ROUTES:
-            continue
+    # Verify in-window openings before walking the full roster for later acts on older notices.
+    for url in dict.fromkeys((*dated, *entries)):
+        issuer, title = entries[url]
         try:
             detail, leads = _detail(fetch, url, roster.url, mode, issuer, window)
             stamp = detail['publication_date']
@@ -193,7 +199,9 @@ def _mode(fetch, mode, window, coverage, publications, gaps):
             gaps.append({'url': url, 'reason': str(error)[:240], 'scope': 'detail'})
             continue
         coverage['pages'].append(dict(detail, publication_date=stamp.isoformat(), issuer_route=issuer))
-        if detail['undated_attachments']:
+        if 'attachment_error' in detail:
+            gaps.append({'url': url, 'reason': detail['attachment_error'], 'scope': 'attachments'})
+        if detail.get('undated_attachments'):
             gaps.append({'url': url, 'reason': 'pbh_recruitment_attachment_date_unavailable',
                          'scope': 'detail', 'undated_attachments': detail['undated_attachments']})
         publications.extend(leads)
@@ -213,7 +221,7 @@ def scan_pbh_recruitment(root, window, fetch, profile):
         response = _get(fetch, _nav_target(response, step), response.url)
     _index(response, 'All')
     coverage, publications = [], []
-    # The recruitment index describes the latest contests and excludes separate company channels.
+    # The portal can list individual companies even though it disclaims complete company coverage.
     gaps = [{'url': ARCHIVE, 'reason': 'pbh_recruitment_retention_and_other_channels_unverified'}]
     for key, mode in zip(('concurso', 'selecao'), MODALITIES):
         state = {'id': f'pbh-executive-{key}', 'kind': 'pbh-recruitment', 'modality': mode,

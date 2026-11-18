@@ -10,6 +10,7 @@ PROFILE = {'hosts': ['prefeitura.pbh.gov.br']}
 CONTEST = HOME + 'saude/oportunidades-de-trabalho/concurso-publico-01-2025'
 COMPANY = HOME + 'prodabel/oportunidades-de-trabalho/concurso-publico-01-2024'
 SELECTION = HOME + 'saude/oportunidades-de-trabalho/selecao-publica-02-2020'
+TEMPORARY = HOME + 'hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-67'
 CONTEST_MODE, SELECTION_MODE = MODALITIES
 LINK = 'https://dom-web.pbh.gov.br/visualizacao/ato/12345'
 
@@ -33,15 +34,16 @@ def index(mode='All', *, start='', end='', entries=(), count=None):
       </form>{contents}</div>'''
 
 
-def detail(mode, published, row_date):
+def detail(mode, published, row_date, *, repeat=1):
+    row = f'''<tr><td>Nomeação</td><td><a href="/taxonomy/term/4597">Ícone</a>
+        <a href="{LINK}" target="_blank">Ato</a></td><td></td><td>{row_date}</td></tr>'''
     return f'''<div>
       <p>criado em 04/11/2026 - atualizado em 05/11/2026</p>
       <span class="lbl-licitacao">DATA DA PUBLICAÇÃO: {published}</span>
       <span class="lbl-licitacao">MODALIDADE: {mode}</span>
       <div class="views-field-field-historico-da-licitacao"><table data-striping="1">
         <tr><th>Título</th><th>Link</th><th>Arquivo</th><th>Data</th></tr>
-        <tr><td>Nomeação</td><td><a href="/taxonomy/term/4597">Ícone</a>
-        <a href="{LINK}" target="_blank">Ato</a></td><td></td><td>{row_date}</td></tr>
+        {row * repeat}
       </table></div></div>'''
 
 
@@ -51,7 +53,9 @@ class TestPBHRecruitment(unittest.TestCase):
                        for node, child in zip((HOME, *NAVIGATION), NAVIGATION)}
         self.bodies[HOME] += f'<a href="{ARCHIVE}">Oportunidades de Trabalho</a>'
         self.bodies.update({ARCHIVE: index(), CONTEST: detail(CONTEST_MODE, '29/03/2025', '04/11/2026'),
-                            SELECTION: detail(SELECTION_MODE, '03/11/2026', '01/11/2026')})
+                            COMPANY: detail(CONTEST_MODE, '01/03/2024', '01/11/2026'),
+                            SELECTION: detail(SELECTION_MODE, '03/11/2026', '01/11/2026'),
+                            TEMPORARY: detail('Processo Seletivo Simplificado', '03/11/2026', '03/11/2026')})
         self.inventory = ((CONTEST, 'Saúde'), (COMPANY, 'Prodabel'))
         self.queried = []
 
@@ -65,18 +69,20 @@ class TestPBHRecruitment(unittest.TestCase):
             self.assertEqual(parent, ARCHIVE)
             filters = parse_qs(urlsplit(url).query)
             mode, = filters['field_modalidade_value']
-            entries = self.inventory if mode == CONTEST_MODE else ((SELECTION, 'Saúde'),)
+            entries = {CONTEST_MODE: self.inventory, SELECTION_MODE: ((SELECTION, 'Saúde'),),
+                       'Processo Seletivo Simplificado': ((TEMPORARY, 'Hospital Odilon Behrens'),)}[mode]
             if len(filters) == 1:
                 body = index(mode, entries=entries, count=self.roster_count if mode == CONTEST_MODE else None)
             else:
                 body = index(mode, start=self.echo_start, end='2026-11-08',
-                             entries=() if mode == CONTEST_MODE else entries)
+                             entries=self.dated_contests if mode == CONTEST_MODE else entries)
         return Response(url, body.encode(), 200, {})
 
     roster_count = None
     echo_start = '2026-11-02'
+    dated_contests = ()
 
-    def test_separates_edital_and_attachment_dates_and_excludes_company(self):
+    def test_separates_dates_and_reads_listed_company_without_enrolling_temporary_mode(self):
         result = scan_pbh_recruitment(HOME, WINDOW, self.fetch, PROFILE)
         self.assertEqual(result['editions'], [])
         self.assertEqual([gap['reason'] for gap in result['gaps']],
@@ -86,9 +92,29 @@ class TestPBHRecruitment(unittest.TestCase):
                           ('pbh_edital_publication_date', '2026-11-03', SELECTION)])
         self.assertEqual(result['publications'][0]['attachment_urls'], [LINK])
         self.assertEqual(result['archive_coverage'][0]['query']['result_count'], 0)
-        self.assertEqual(result['archive_coverage'][0]['excluded_company_urls'], [COMPANY])
+        self.assertEqual(result['archive_coverage'][0]['listed_company_urls'], [COMPANY])
         self.assertEqual([c['state'] for c in result['archive_coverage']], ['observed', 'observed'])
-        self.assertFalse(any(url == COMPANY for url, _ in self.queried))
+        self.assertTrue(any(url == COMPANY for url, _ in self.queried))
+        self.assertFalse(any(url == TEMPORARY or 'Simplificado' in url for url, _ in self.queried))
+
+    def test_discovers_company_edital_and_deduplicates_identical_attachment_rows(self):
+        self.dated_contests = ((COMPANY, 'Prodabel'),)
+        self.bodies[COMPANY] = detail(CONTEST_MODE, '03/11/2026', '04/11/2026', repeat=2)
+        result = scan_pbh_recruitment(HOME, WINDOW, self.fetch, PROFILE)
+        company = [p for p in result['publications'] if p['url'] == COMPANY]
+        self.assertEqual([(p['date_origin'], p['date'], p['issuer_route']) for p in company],
+                         [('pbh_attachment_table', '2026-11-04', 'prodabel'),
+                          ('pbh_edital_publication_date', '2026-11-03', 'prodabel')])
+        self.assertEqual(result['archive_coverage'][0]['pages'][0]['attachment_rows'], 2)
+
+    def test_preserves_confirmed_opening_with_unrecognized_attachment_inventory(self):
+        self.bodies[SELECTION] = self.bodies[SELECTION].replace('<th>Data</th>', '<th>Alterado</th>')
+        result = scan_pbh_recruitment(HOME, WINDOW, self.fetch, PROFILE)
+        self.assertEqual([p['date_origin'] for p in result['publications'] if p['url'] == SELECTION],
+                         ['pbh_edital_publication_date'])
+        self.assertEqual(result['archive_coverage'][1]['state'], 'partial')
+        self.assertEqual(result['gaps'][-1], {'url': SELECTION, 'scope': 'attachments',
+                                             'reason': 'pbh_recruitment_attachment_columns_unrecognized'})
 
     def test_empty_response_without_date_echo_remains_blocked(self):
         self.echo_start = '2026-11-01'
