@@ -82,6 +82,14 @@
       "archive_path": "/api/v2/diario_legislativo/pesquisa",
       "pdf_host": "mediaserver.almg.gov.br"
     },
+    "federal-labor-judiciary-mg": {
+      "adapter": "portal",
+      "protocol": "court-dspace",
+      "hosts": ["www.cnj.jus.br"],
+      "directory_block": "elementor-element-288f3748",
+      "territory": "MG",
+      "jurisdiction_uf": "31"
+    },
     "mg-judiciary": {
       "adapter": "portal",
       "protocol": "tjmg-month-calendar",
