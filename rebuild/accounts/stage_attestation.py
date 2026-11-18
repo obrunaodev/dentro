@@ -37,13 +37,13 @@ def _signed(claims, schema, credential, domain):
     return canonical({'claims': claims, 'signature': protocol._sign(credential[1], domain, claims)})
 
 
-def _verify(raw, schema, credential, domain, now):
+def _verify(raw, schema, credential, domain, now, *, maximum=protocol.REQUEST_LIFETIME):
     signed = protocol._parse(raw, {'claims': schema, 'signature': DIGEST})
     claims = signed['claims']
     protocol._verify(signed['signature'], credential[1], domain, claims)
     if claims['credential_epoch'] != credential[0]:
         raise Denied
-    protocol._fresh(claims, now, protocol.REQUEST_LIFETIME)
+    protocol._fresh(claims, now, maximum)
     return claims
 
 

@@ -19,7 +19,7 @@ from .store import Denied
 from .upload_quarantine import QuarantineAbsent, QuarantineError, put_and_verify, s3_request
 from .upload_staging import DurableStageStore, MAX_ATTEMPT_SECONDS, Stage
 
-UPLOAD_PATH = '/transfer/v1/private-pdf/upload'
+UPLOAD_PATH = private_transport.PDF_UPLOAD_PATH
 DOWNLOAD_PATH = '/transfer/v1/private-pdf/download'
 PURGE_PATH = '/transfer/v1/private-pdf/purge'
 GATE_PATH = '/transfer/v1/private-pdf/authorize'

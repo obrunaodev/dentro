@@ -44,7 +44,7 @@ class PrivateVps:
         signed = private_transport.sign(path, data, private_gateway.UPLOAD_REQUEST, transport.key('vps-gateway'))
         headers = {'Content-Type': 'application/pdf', 'Content-Length': str(upload.byte_count),
                    'X-Dentro-Private-Request': signed.decode('ascii')}
-        with transport.peer.exchange(path, file, headers, private_transport.PDF_TIMEOUT) as response:
+        with transport.peer.exchange(path, file, headers, private_transport.PDF_UPLOAD_TIMEOUT) as response:
             length = private_transport.framed_length(response, 'application/json', protocol.MAX_BODY)
             raw = response.read(length)
         result = private_transport.verify(path, raw, private_gateway.UPLOAD_RESULT,

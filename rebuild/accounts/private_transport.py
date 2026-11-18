@@ -18,9 +18,14 @@ from wire import DIGEST, UUID, VERSION, ContractError, canonical, check
 from . import upload_capability as protocol
 from .stage_attestation import _signed, _verify
 from .store import Denied
+from .upload_staging import MAX_ATTEMPT_SECONDS
 
 RPC_TIMEOUT = 5
 PDF_TIMEOUT = 24
+PDF_BODY_TIMEOUT = 18
+PDF_UPLOAD_PATH = '/transfer/v1/private-pdf/upload'
+# The signed upload request is rechecked after preflight and the bounded body read.
+PDF_UPLOAD_TIMEOUT = RPC_TIMEOUT + PDF_BODY_TIMEOUT + MAX_ATTEMPT_SECONDS + 2
 
 
 def credential(directory, name):
@@ -41,12 +46,16 @@ def _domain(path, direction):
     return f'dentro:private-service:1:{direction}:{path}\0'.encode('ascii')
 
 
+def _request_lifetime(path, request):
+    return PDF_UPLOAD_TIMEOUT if path == PDF_UPLOAD_PATH and request is None else protocol.REQUEST_LIFETIME
+
+
 def sign(path, body, schema, load, *, request=None):
     """Sign a bounded route and exact input or output body with fresh transport claims."""
     key = protocol._credential(load)
     now = protocol._now()
     claims = {'schema_version': VERSION, 'path': path, 'nonce': str(uuid4()), 'body': body,
-              'credential_epoch': key[0], 'issued_at': now, 'expires_at': now + protocol.REQUEST_LIFETIME}
+              'credential_epoch': key[0], 'issued_at': now, 'expires_at': now + _request_lifetime(path, request)}
     if request is not None:
         claims['body'] = {'result': body, 'request_digest': sha256(request).hexdigest()}
         schema = {'result': schema, 'request_digest': DIGEST}
@@ -58,7 +67,8 @@ def verify(path, raw, schema, load, *, request=None):
     if request is not None:
         schema = {'result': schema, 'request_digest': DIGEST}
     claims = _verify(raw, _schema(path, schema), protocol._credential(load),
-                     _domain(path, 'request' if request is None else 'response'), protocol._now())
+                     _domain(path, 'request' if request is None else 'response'), protocol._now(),
+                     maximum=_request_lifetime(path, request))
     body = claims['body']
     if request is None:
         return body

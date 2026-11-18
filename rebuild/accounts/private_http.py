@@ -11,7 +11,7 @@ from wire import ContractError
 
 from rebuild.evidence.spool import CHUNK_BYTES
 
-from . import upload_capability as protocol
+from . import private_transport, upload_capability as protocol
 from .store import Denied
 from .upload_quarantine import QuarantineError
 from .upload_staging import StageConflict, StageUnavailable
@@ -49,7 +49,7 @@ async def spool_request(request, size, checksum):
     file = TemporaryFile()
     try:
         left, hasher = size, sha256()
-        async with asyncio.timeout(18):
+        async with asyncio.timeout(private_transport.PDF_BODY_TIMEOUT):
             async for chunk in request.stream():
                 if len(chunk) > left:
                     raise ContractError('Unexpected PDF request length')
