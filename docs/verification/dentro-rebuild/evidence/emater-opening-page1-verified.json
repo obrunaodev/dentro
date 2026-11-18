@@ -1,0 +1,207 @@
+{
+  "first_d2": {
+    "run_id": "05ebef43ed0f0af9a327226ced52570b7e21096542d2d5faef2474cbb067b212",
+    "results": [
+      {
+        "status": "checkpointed",
+        "cache_hit": false,
+        "page": 1,
+        "state": "native_evidence",
+        "candidate_id": "63936c4ea1c43e4db52abd56c0d999c959e22778d2755e772214b3c1368677a1",
+        "new_candidate": 1,
+        "new_decision": 1,
+        "policy_revision": 5
+      }
+    ]
+  },
+  "d2_replay": {
+    "run_id": "05ebef43ed0f0af9a327226ced52570b7e21096542d2d5faef2474cbb067b212",
+    "results": [
+      {
+        "status": "idle"
+      }
+    ]
+  },
+  "review_first_new": true,
+  "review_replay_new": false,
+  "opening": {
+    "notice": {
+      "date": "2026-07-29",
+      "page": 26,
+      "text_end": 3377,
+      "edition_id": 330571,
+      "text_start": 2386,
+      "checkpoint_sha256": "c4c15cf833e3e8dfea7bb378b038f14e0779c7dca18e6db0f400c78c2a953b56",
+      "page_raw_text_sha256": "0ba35b1080886e5b4c60c38e128aeff7b3e880773b67f9605d6688239f0bc948"
+    },
+    "notice_rerendered_sha256": "84f7ed5591ffdd4b754858c4c72f3ddc17a5d24b8896b976379f9dfcece52a03",
+    "issuer_path": [
+      {
+        "url": "https://www.emater.mg.gov.br/",
+        "parent": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-07-29",
+        "scan_page": 1,
+        "body_digest": "c1230f7567b8fa602b38f6ce42e89483d00995fbe4ad38256d6b6fdcebcfe0c2"
+      },
+      {
+        "url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+        "parent": "https://www.emater.mg.gov.br/",
+        "scan_page": 2,
+        "body_digest": "b07ddd7dc81479ef879530dfcea0762b2997186bd82fe775d255957d45ebc57f"
+      },
+      {
+        "url": "https://www.emater.mg.gov.br/download.do?id=93386",
+        "parent": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+        "scan_page": 4,
+        "body_digest": "a9652ad6908191c1f3766b20386bcfb732de1b646fb22d68312feb00ef3c9316"
+      }
+    ],
+    "issuer": "A Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais – EMATER-MG",
+    "heading": "EDITAL DO CONCURSO PÚBLICO N° 01/2026, 29 DE JULHO DE 2026",
+    "source": {
+      "source_key": "c-official-emater-20260729-proof-3Se83e",
+      "origin_id": "b1cf9a9600046ec6c7caabb30eeb64da1488e6c04641eab6317fdf8eb7db60ca",
+      "receipt_binding": "db3aee632c38d1d11819866679efe61d3d4cf8275254d1e67ad39efd55771b97",
+      "document_digest": "a9652ad6908191c1f3766b20386bcfb732de1b646fb22d68312feb00ef3c9316",
+      "run_id": "05ebef43ed0f0af9a327226ced52570b7e21096542d2d5faef2474cbb067b212"
+    },
+    "current_receipt": {
+      "source_url": "https://www.emater.mg.gov.br/download.do?id=93386",
+      "final_url": "https://www.emater.mg.gov.br/download.do?id=93386",
+      "document_digest": "a9652ad6908191c1f3766b20386bcfb732de1b646fb22d68312feb00ef3c9316",
+      "scan_id": "03b835090bbdf5634dcbd7ba8d1d3f35f76f37112685c870c7bf75322470203e",
+      "receipt_page": 4,
+      "generation": 1,
+      "acquired_at": "2026-11-18T00:38:15.290182+00:00"
+    },
+    "scope_id": "383963ebde365eee2e895230626aaf0bf1f433a31373a1a65351174d2a0ded73",
+    "proof_id": "5bd18b561e803998afbc178f806e0e43507ae35a8c2c4de6e1a8556949049a67",
+    "fragment": {
+      "page": 1,
+      "candidate_id": "63936c4ea1c43e4db52abd56c0d999c959e22778d2755e772214b3c1368677a1",
+      "decision_id": "6c703f6a8ab612fa62a3d692b3e0c675f2295fe355478041d97b9ac9692009ac",
+      "decision_digest": "a67f1b99b454c1b770795cf39ac2e5837587dbb5e289766423219f53a7800b44",
+      "part": 0,
+      "start": 0,
+      "stop": 133
+    },
+    "allocation_id": "d87c2cf40017efa0380aff034c1479f14972be7ae0c4136cb827f142c4690fcd",
+    "allocation_qualification_id": "b9b83ad7c6a1e59c87d3f6629f32fa2a120ae493de633e5e02588e284866924b",
+    "allocation_cells": {
+      "title": {
+        "table": 0,
+        "cell": 78,
+        "row": 16,
+        "column": 0,
+        "page_bbox": [
+          57.45,
+          664.984764,
+          126.57,
+          674.744764
+        ],
+        "native_word_orders": [
+          358,
+          359,
+          360,
+          361
+        ],
+        "text": "Analista de Sistemas I",
+        "x_band": [
+          57.45,
+          126.57
+        ],
+        "y_band": [
+          664.984764,
+          674.744764
+        ]
+      },
+      "workplace": {
+        "table": 0,
+        "cell": 85,
+        "row": 16,
+        "column": 6,
+        "page_bbox": [
+          415.45,
+          664.984764,
+          463.082,
+          674.744764
+        ],
+        "native_word_orders": [
+          419,
+          420
+        ],
+        "text": "Belo Horizonte",
+        "x_band": [
+          415.45,
+          463.082
+        ],
+        "y_band": [
+          664.984764,
+          674.744764
+        ]
+      },
+      "title_header": {
+        "table": 0,
+        "cell": 70,
+        "row": 15,
+        "column": 0,
+        "page_bbox": [
+          64.85,
+          597.284764,
+          119.098,
+          607.044764
+        ],
+        "native_word_orders": [
+          347,
+          348
+        ],
+        "text": "Emprego Público",
+        "x_band": [
+          64.85,
+          119.098
+        ],
+        "y_band": [
+          597.284764,
+          607.044764
+        ]
+      },
+      "workplace_header": {
+        "table": 0,
+        "cell": 76,
+        "row": 15,
+        "column": 6,
+        "page_bbox": [
+          417.45,
+          597.284764,
+          461.09,
+          607.044764
+        ],
+        "native_word_orders": [
+          354,
+          355,
+          356
+        ],
+        "text": "Local da Vaga",
+        "x_band": [
+          417.45,
+          461.09
+        ],
+        "y_band": [
+          597.284764,
+          607.044764
+        ]
+      }
+    },
+    "workplace": "Belo Horizonte",
+    "role": "Analista de Sistemas I",
+    "role_page": 2,
+    "role_row": 16,
+    "negative_controls": 4,
+    "identity": {
+      "status": "pending",
+      "review_proof_id": "5bd18b561e803998afbc178f806e0e43507ae35a8c2c4de6e1a8556949049a67",
+      "contest_id": null,
+      "reason": "unsupported_source_authority"
+    },
+    "fact_approval": false
+  }
+}
