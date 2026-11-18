@@ -123,6 +123,24 @@ class MemberArchiveTests(TestCase):
         self.assertEqual(self.calls, [SEED, directory, recruitment])
         self.assertEqual(found['archive_coverage'][0]['archive_urls'], [recruitment])
 
+    def test_downloads_stay_out_of_html_walk_but_keep_explicit_dated_leads(self):
+        download = ARCHIVE + '/formulario.docx'
+        extensionless = ARCHIVE + '/ata'
+        recruitment = ARCHIVE + '/selecao'
+        self.responses = {
+            SEED: f'<a href="{ARCHIVE}">Concursos</a>'.encode(),
+            ARCHIVE: f'<h1>Concursos</h1><div class="paragraph"><a href="{download}">Concurso atual</a>'
+                     f'<time itemprop="datePublished" datetime="{DAY}"></time></div>'
+                     f'<a href="{extensionless}">Concursos</a><a href="{recruitment}">Concursos</a>'.encode(),
+            extensionless: b'PK\x03\x04\x90\x80',
+            recruitment: b'<h1>Processo Seletivo</h1>',
+        }
+        result = scan_member(SEED, (DAY, DAY), self._fetch(SEED, PROFILE), PROFILE)
+        self.assertEqual(self.calls, [SEED, ARCHIVE, extensionless, recruitment])
+        self.assertEqual([item['url'] for item in result['publications']], [download])
+        self.assertEqual(result['archive_coverage'][0]['archive_urls'], [ARCHIVE, recruitment])
+        self.assertEqual([gap['reason'] for gap in result['gaps']], ['member_archive_window_unqualified'])
+
     def test_reviewed_index_qualifies_only_its_own_window_and_keeps_secondary_gap(self):
         profile = {**PROFILE, 'member_discovery': {**RULE, 'publication_indexes': {ARCHIVE: INDEX_RULE}}}
         self.responses = {SEED: f'<a href="{ARCHIVE}">Publicações</a>'.encode()}

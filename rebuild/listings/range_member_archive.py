@@ -24,6 +24,9 @@ COLLECTION = re.compile(r'^(?:todos os |portal de )?(?:concursos?(?: publicos?| 
                         r'boleti(?:m|ns) administrativos?)$')
 DIRECTORY = {'acesso a informacao', 'transparencia', 'institucional', 'servidores', 'gestao de pessoas',
              'trabalhe conosco', 'editais e selecoes'}
+DOWNLOAD_PATH = re.compile(r'\.(?:pdf|docx?|xlsx?|pptx?|zip|png|jpe?g|gif)(?:/|$)', re.I)
+# Some publishers leave off the file extension on their download routes.
+DOWNLOAD_SIGNATURES = (b'%PDF-', b'PK\x03\x04', bytes.fromhex('d0cf11e0a1b11ae1'), b'\x89PNG\r\n\x1a\n')
 MAX_PAGES = 8
 MAX_SECONDS = 14
 
@@ -142,9 +145,12 @@ def _archive_edges(reader, response, scope, indexes):
     for node in reader.links:
         caption = normalized(' '.join(node['text']))
         url = _owned_url(node['attrs'].get('href'), response.url, scope)
-        if not url or url == response.url or urlsplit(url).query or re.search(r'\.pdf(?:/|$)', url, re.I):
+        if not url or url == response.url or urlsplit(url).query:
             continue
-        path_words = normalized(unquote(urlsplit(url).path).replace('-', ' ').replace('_', ' ')).replace('/', ' ')
+        path = unquote(urlsplit(url).path)
+        if DOWNLOAD_PATH.search(path):
+            continue
+        path_words = normalized(path.replace('-', ' ').replace('_', ' ')).replace('/', ' ')
         if EXCLUDE.search(caption + ' ' + path_words):
             continue
         if url in indexes:
@@ -189,6 +195,8 @@ def _is_collection(reader):
 def _inspect_member_page(response, scope, window, evidence, indexes, leads):
     if not _in_scope(response.url, scope):
         raise SourceFailure('member_archive_redirect_outside_scope')
+    if response.raw.startswith(DOWNLOAD_SIGNATURES):
+        return []
     reader = read_archive_html(response)
     evidence['pages'].append({'url': response.url, 'sha256': digest(response.raw)})
     if response.url in indexes:
