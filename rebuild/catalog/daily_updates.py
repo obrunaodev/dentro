@@ -1,6 +1,7 @@
 """Reconcile published authority and deliver a bounded batch of ordered catalog updates."""
 
 import argparse
+from functools import partial
 import json
 import time
 
@@ -141,17 +142,23 @@ def deliver_once(connection, endpoint, *, limit=8):
 def main():
     """Run one isolated worker slice, or poll automatically until stopped."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=('reconcile','deliver'))
+    parser.add_argument('action',choices=('reconcile','deliver','references'))
     parser.add_argument('--interval',type=int,choices=range(15,601),metavar='15–600')
     parser.add_argument('--endpoint',choices=('http://api:8000','https://api:8000'))
     args = parser.parse_args()
     if (args.action == 'deliver') != bool(args.endpoint):
         parser.error('Only delivery requires an approved endpoint')
+    operation = reconcile_once
+    if args.action=='deliver':
+        operation = partial(deliver_once,endpoint=args.endpoint)
+    if args.action=='references':
+        from .reviewed_reference_updates import publish_once
+
+        operation = publish_once
     while True:
         try:
             with connect() as connection:
-                result = (reconcile_once(connection) if args.action=='reconcile'
-                          else deliver_once(connection,args.endpoint))
+                result = operation(connection)
         except (ValueError,OSError,OperationalError,QueryCanceled) as error:
             if args.interval is None:
                 raise
