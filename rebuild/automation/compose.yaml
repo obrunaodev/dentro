@@ -1,0 +1,77 @@
+x-worker: &worker
+  image: ${DENTRO_AUTOMATION_IMAGE:?set the verified Python runtime image}
+  pull_policy: never
+  user: ${DENTRO_AUTOMATION_USER:?set the owner UID and GID}
+  working_dir: /opt/dentro
+  entrypoint: [python, -B, -m]
+  read_only: true
+  tmpfs: ["/tmp:rw,nosuid,nodev,size=64m,mode=1777"]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  cpus: 0.75
+  mem_limit: 384m
+  pids_limit: 64
+  restart: unless-stopped
+  profiles: [daily]
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+
+x-env: &iaia-env
+  DATABASE_DSN: ${DENTRO_IAIA_DSN:?set the isolated iaia application DSN}
+  DATABASE_PASSWORD_FILE: /run/secrets/database_password
+  PYTHONPATH: /opt/dentro/rebuild/catalog:/opt/dentro/rebuild/institutions:/opt/dentro
+
+services:
+  source-recheck:
+    <<: *worker
+    command: [rebuild.listings.daily, run, --work, /evidence, --interval, "60", --tls-issuers, /inputs/issuers.json, --public-pdf-storage]
+    environment:
+      <<: *iaia-env
+      S3_PUBLIC_CREDENTIAL_FILE: /run/secrets/public_storage
+      S3_PUBLIC_ENDPOINT: ${DENTRO_PUBLIC_ENDPOINT:?set the verified public evidence endpoint}
+      S3_PUBLIC_BUCKET: ${DENTRO_PUBLIC_BUCKET:?set the public evidence bucket}
+    volumes:
+      - ${DENTRO_RELEASE_ROOT:?set the clean release checkout}:/opt/dentro:ro
+      - ${DENTRO_RECHECK_EVIDENCE:?set the dedicated evidence directory}:/evidence
+      - ${DENTRO_RECHECK_CONFIG:?set the reviewed source configuration directory}:/inputs:ro
+    secrets: [database_password, public_storage]
+    networks: [iaia_database, source_egress, public_storage]
+  catalog-reconcile:
+    <<: *worker
+    command: [rebuild.catalog.daily_updates, reconcile, --interval, "60"]
+    environment: *iaia-env
+    volumes: ["${DENTRO_RELEASE_ROOT:?set the clean release checkout}:/opt/dentro:ro"]
+    secrets: [database_password]
+    networks: [iaia_database]
+  catalog-deliver:
+    <<: *worker
+    command: [rebuild.catalog.daily_updates, deliver, --interval, "60", --endpoint, "${DENTRO_CATALOG_ENDPOINT:?set the approved transfer endpoint}"]
+    environment:
+      <<: *iaia-env
+      TRANSFER_TOKEN_FILE: /run/secrets/transfer_token
+    volumes: ["${DENTRO_RELEASE_ROOT:?set the clean release checkout}:/opt/dentro:ro"]
+    secrets: [database_password, transfer_token]
+    networks: [iaia_database, catalog_transfer]
+
+secrets:
+  database_password:
+    file: ${DENTRO_IAIA_APP_PASSWORD_FILE:?set the iaia application secret path}
+  public_storage:
+    file: ${DENTRO_PUBLIC_STORAGE_CREDENTIAL_FILE:?set the scoped public object storage secret path}
+  transfer_token:
+    file: ${DENTRO_CATALOG_TOKEN_FILE:?set the catalog-only transfer secret path}
+
+networks:
+  iaia_database:
+    external: true
+    name: ${DENTRO_IAIA_DATABASE_NETWORK:?set the iaia database network}
+  source_egress:
+    external: true
+    name: ${DENTRO_SOURCE_EGRESS_NETWORK:?set the source egress network}
+  public_storage:
+    external: true
+    name: ${DENTRO_PUBLIC_STORAGE_NETWORK:?set the public object storage network}
+  catalog_transfer:
+    external: true
+    name: ${DENTRO_CATALOG_TRANSFER_NETWORK:?set the private catalog transfer network}

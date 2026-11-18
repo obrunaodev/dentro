@@ -40,11 +40,11 @@ class DynamicOfferingTests(unittest.TestCase):
 
     def synthetic(self, *, extra=(), clause=(_REGIME,), before=(), body=(), following_body=(), closed=True,
                   approved_role=_ROLE, statute_approved=True, approved_statement=None, approved_corridor=False,
-                  detached=False):
+                  detached=False, serial=None, official_page=None):
         policy = json.loads(offering_fixture._POLICY.read_bytes())
         reader,relationship = policy['reader'],policy['relationship']
         issuer = reader['issuing_authority']
-        number = str(10_000_000+uuid4().int%80_000_000)
+        number = str(10_000_000+uuid4().int%80_000_000 if serial is None else serial)
         caption = f'EDITAL Nº {number} - TRF DA 6ª REGIÃO'
         opening = [f'{caption}, DE 4 DE SETEMBRO DE 2025',
                    '2º CONCURSO PÚBLICO PARA A FORMAÇÃO DE CADASTRO DE RESERVA EM CARGOS DE TÉCNICO JUDICIÁRIO',
@@ -64,12 +64,17 @@ class DynamicOfferingTests(unittest.TestCase):
             self.assertEqual(raw.count(old),1)
             raw = raw.replace(old,new,1)
         url = f'https://pesquisa.in.gov.br/isolated-e2-dynamic/{uuid4().hex}?data=05%2F09%2F2025&pagina=1'
+        page = 1
+        if official_page is not None:
+            page = official_page
+            url = ('https://pesquisa.in.gov.br/imprensa/servlet/INPDFViewer?captchafield=firstAccess'
+                   f'&data=05%2F09%2F2025&jornal=530&pagina={page}')
         approved_statute = list(clause[:1])+[_LAW] if statute_approved else [_OPERATIVE]
         if approved_statement is not None:
             approved_statute.append(approved_statement)
         if approved_corridor:
             approved_statute.append(' '.join(scope))
-        reader.update(act_identifier=caption,act_date='2025-09-04',publication_date='2025-09-05',page=1,source_url=url,
+        reader.update(act_identifier=caption,act_date='2025-09-04',publication_date='2025-09-05',page=page,source_url=url,
                       required_text=[opening[0],issuer,approved_role,*approved_statute],publication_assertion=marker)
         reader['page_digest'] = digest(raw)
         relationship.update(publisher_key='e2-dynamic-test-'+uuid4().hex,effective_from='2025-09-05',effective_until='2025-09-05',

@@ -1,0 +1,26 @@
+# Daily official rechecks and catalog transfer
+
+Use a separate Compose project and explicitly select the `daily` profile. Apply the iaia migrations before enrolling routes. The three workers use pinned Python and PostgreSQL runtimes and need no GPU. Run `docker compose --project-name "$PROJECT" --env-file "$WORKER_CONFIG" -f rebuild/automation/compose.yaml --profile daily config --quiet` before starting them on a qualified candidate.
+
+## Enrollment and evidence
+
+- The date-range worker stores one observation per reviewed route and São Paulo calendar day. Its overlap ends on the previous completed day. An unchanged replay reuses the checkpoint and a new daily check retains its own receipts. Root identifiers and reader profiles come from the published registry, so the same command can enroll another authorized root.
+- A handoff route follows only its enrolled official notice and permitted órgão and banca paths. Configure its publication window, valid authority dates and public object storage before enrolling it. Revocation stops the next dispatch. A partial or inaccessible check remains visible in the iaia observation table and does not approve or erase a publication.
+- The checkout and `/inputs` are read-only. Put the dedicated evidence directory on the iaia NVMe. Use `/inputs/issuers.json` with `{}` if no reviewed intermediate is needed. If a host requires an intermediate, store its pinned `.der` file beside the JSON, using the normal date-range TLS rules.
+
+From the isolated source worker environment, run the existing enrolling commands with explicit route input and due dates. `pause` and `resume` control a single stored schedule key.
+
+```sh
+python -B -m rebuild.listings.daily enroll-range \
+  --roots /inputs/roots.json --root "$APPROVED_ROOT" --lookback 2 --due "$LOCAL_DAY"
+python -B -m rebuild.listings.daily enroll-handoff \
+  --source "$APPROVED_SOURCE" --listing "$APPROVED_LISTING" --due "$LOCAL_DAY"
+```
+
+## Catalog decisions
+
+- Reconciliation scans bounded batches on a durable PostgreSQL cursor. It enqueues exact withdrawals for captured official authority changes and unavailable replacement reviews. It can enqueue a newly approved replacement from the review ledger after revalidating its authority. Discovery results alone never create an approved offering.
+- A state replacement stays hidden after a hold until a new immutable review verifies both official observations and the same offering scope. There is currently no automatic renewal of an unchanged replacement review from new receipts. The receiver keeps the evidence timeline and enforces the expiry even if iaia is unavailable.
+- Delivery sends catalog envelopes in order over the authenticated transfer network. A lost acknowledgment retries the same immutable event. A private event at the head waits for the existing private sender to deliver it. Neither worker skips that event. Monitor a persistent `held` or a recurring `validation_error` in the worker logs.
+
+The source worker receives the public object storage credential. The delivery worker receives the catalog transfer credential. The reconciliation worker receives only the iaia application database credential. The application API needs its own receiving credential and the official transfer feature enabled. The external catalog transfer network must resolve the approved receiver alias `api:8000`. No service here exposes a port or starts from the default Compose project.

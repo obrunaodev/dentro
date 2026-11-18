@@ -1,0 +1,2 @@
+CREATE INDEX dentro_iaia_replacement_review_created_idx
+ ON public.dentro_iaia_handoff_replacement_row(created_at,proof_id);
