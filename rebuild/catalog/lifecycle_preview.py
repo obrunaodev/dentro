@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter, Request
 
+from availability_wire import matches_opening, validate_evidence as validate_availability
 from catalog_browse import catalog_preferences, preview_enabled
 from database import connect
 from lifecycle_preferences import preference_match
@@ -18,14 +19,19 @@ _PAGE = '''WITH latest AS (
     FROM public.dentro_app_official_lifecycle_revision
     WHERE contest_id > %s ORDER BY contest_id,revision DESC
 ), page AS (
-    SELECT * FROM latest WHERE (payload->>'lifecycle' IN ('cancelled','finalized'))=%s
+    SELECT latest.*, CASE WHEN availability.state='ongoing'
+        AND latest.payload->>'lifecycle' NOT IN ('cancelled','finalized','suspended')
+        THEN availability.observation END AS availability_observation
+    FROM latest LEFT JOIN public.dentro_app_official_availability availability USING (contest_id)
+    WHERE (payload->>'lifecycle' IN ('cancelled','finalized'))=%s
+      AND (payload->>'lifecycle' IN ('cancelled','finalized') OR availability.state IS DISTINCT FROM 'withheld')
     ORDER BY contest_id LIMIT %s
 )
 SELECT CASE WHEN lane.blocked_through > lane.cursor THEN FALSE
             WHEN p.contest_id IS NULL THEN TRUE
             ELSE COALESCE(inbox.sequence <= lane.cursor,FALSE) END,
     p.contest_id,p.revision,p.payload_digest,p.payload,p.synchronized_at,
-    inbox.ack->>'schema_version',opening.offering_id
+    inbox.ack->>'schema_version',opening.offering_id,p.availability_observation
 FROM (VALUES (1)) AS singleton
 LEFT JOIN public.dentro_app_transfer_lane lane ON lane.stream='iaia-events'
 LEFT JOIN page p ON TRUE
@@ -43,7 +49,7 @@ ORDER BY p.contest_id'''
 
 
 def _present(row, preferences, territories, *, all_areas):
-    _, contest, revision, fingerprint, payload, synchronized, version, offering = row
+    _, contest, revision, fingerprint, payload, synchronized, version, offering, observation = row
     validate_payload(payload)
     if (payload['contest_id'] != str(contest) or payload['revision'] != revision
             or digest(payload) != fingerprint or version != VERSION):
@@ -55,9 +61,14 @@ def _present(row, preferences, territories, *, all_areas):
                 'identifier': act['identity']['identifier'],
                 'stage': act['lifecycle'], 'published_on': act['published_on'], 'source_url': act['source']['url']}
                for act in sorted(payload['acts'], key=lambda act: act['published_on'], reverse=True)]
+    availability = None
+    if observation is not None and validate_availability(observation)['state'] == 'ongoing' and any(
+            matches_opening(act, observation) for act in payload['acts']):
+        availability = {'observed_on': observation['observed_on'],
+                        'source_url': observation['observation_source']['url']}
     return {'contest_id': str(contest), 'revision': revision, 'institution': payload['beneficiary']['name'],
             'lifecycle': payload['lifecycle'], 'acts': history, 'pending': pending, 'match': match,
-            'selection_eligible': False,
+            'selection_eligible': False, 'availability': availability,
             'synchronized_at': synchronized.isoformat(), 'offering_id': str(offering) if offering else None}
 
 

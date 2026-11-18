@@ -76,7 +76,7 @@ code { overflow-wrap: anywhere; font-family: var(--mono); }
 .row-meta .stage { font-weight: 700; color: var(--accent); }
 .row-content h3 { font-size: clamp(22px, 3.15vw, 40px); line-height: 1.08; overflow-wrap: anywhere; }
 .row-content > p { margin: 9px 0 0; }
-.pending-text { color: var(--muted); font-size: 14px; }
+.pending-text, .availability-note { color: var(--muted); font-size: 14px; }
 .row-content details { margin-top: 16px; }
 .row-content summary { font-size: 14px; font-weight: 700; }
 .row-content ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 7px; }

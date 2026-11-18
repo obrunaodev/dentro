@@ -21,6 +21,7 @@ import uuid
 from psycopg.errors import ForeignKeyViolation, LockNotAvailable
 
 import auth
+from availability_wire import VERSION as AVAILABILITY_VERSION
 from database import connect
 from lifecycle_wire import VERSION as LIFECYCLE_VERSION
 from official_receiver import lock_official_contest, receive_official
@@ -29,6 +30,7 @@ from rebuild.accounts.security import COOKIE
 from rebuild.accounts.store import create_account
 from wire import ContractError, canonical, digest, validate_ack
 
+from .test_availability_wire import availability_observation, opening_snapshot
 from .test_lifecycle_wire import snapshot as lifecycle_snapshot
 from .test_official_wire import _authority_hold, _multipage_reference, _reference, _retraction
 from .test_replacement_wire import hold_payload, reviewed_payload
@@ -133,6 +135,13 @@ def _login(port):
     if not cookie.startswith(COOKIE + '='):
         raise AssertionError('Reference fixture did not receive a session cookie')
     return {'Cookie': cookie}, json.loads(raw)['csrf_token']
+
+
+def _contest_ids(port, path, *, headers=None):
+    status, raw, _ = _request(port, path, headers=headers)
+    if status != 200:
+        raise AssertionError(raw)
+    return {row['contest_id'] for row in json.loads(raw)['items']}
 
 
 def _rows(query, *params):
@@ -271,6 +280,63 @@ class OfficialReceiverTests(unittest.TestCase):
             session, _ = _login(port)
             personal = json.loads(_request(port, catalog, headers=session)[1])
             self.assertEqual(json.loads(_request(port, path, headers=session)[1]), personal)
+
+    def test_scope_bound_availability_withholds_both_area_filters_without_fabricating_history(self):
+        payload = opening_snapshot(contest_id=self.contest)
+        opening = payload['acts'][0]
+        path = '/api/catalog/concursos'
+        withheld = availability_observation(opening, state='withheld')
+
+        with _running_api(self.directory, self.token, enable=True, preview=True, pilot=True) as port:
+            self.assertEqual(_deliver(port, _envelope(payload, self.sequence, LIFECYCLE_VERSION))[0], 200)
+            active = availability_observation(opening)
+            first = _envelope({'contest_id': self.contest, 'observation': active},
+                              self.sequence + 1, AVAILABILITY_VERSION)
+            self.assertEqual(json.loads(_deliver(port, first)[1])['disposition'], 'applied')
+            self.assertIn(self.contest, _contest_ids(port, path))
+            current, = [item for item in json.loads(_request(port, path)[1])['items']
+                        if item['contest_id'] == self.contest]
+            self.assertEqual(current['availability'], {
+                'observed_on': active['observed_on'], 'source_url': active['observation_source']['url'],
+            })
+            self.assertFalse(current['selection_eligible'])
+            hold = _envelope({'contest_id': self.contest, 'observation': withheld},
+                             self.sequence + 2, AVAILABILITY_VERSION)
+            receipt = _deliver(port, hold)[1]
+            self.assertEqual(json.loads(receipt)['disposition'], 'applied')
+            self.assertEqual(_deliver(port, hold)[1], receipt)
+            session, _ = _login(port)
+            for headers in (None, session):
+                for query in ('', '?area=todas', '?history=1'):
+                    self.assertNotIn(self.contest, _contest_ids(port, path + query, headers=headers))
+            delayed = {**active, 'observed_on': '2026-11-05'}
+            for offset, evidence in enumerate((active, delayed), 3):
+                message = _envelope({'contest_id': self.contest, 'observation': evidence},
+                                    self.sequence + offset, AVAILABILITY_VERSION)
+                self.assertEqual(json.loads(_deliver(port, message)[1])['disposition'], 'stale')
+            unknown = _envelope({'contest_id': _id(), 'observation': active},
+                                self.sequence + 5, AVAILABILITY_VERSION)
+            self.assertEqual(json.loads(_deliver(port, unknown)[1])['disposition'], 'denied')
+            newer = _envelope({'contest_id': self.contest, 'observation': {**active, 'observed_on': '2026-11-07'}},
+                              self.sequence + 6, AVAILABILITY_VERSION)
+            self.assertEqual(json.loads(_deliver(port, newer)[1])['disposition'], 'applied')
+            self.assertIn(self.contest, _contest_ids(port, path + '?area=todas'))
+            self.assertNotIn(self.contest, _contest_ids(port, path + '?history=1'))
+
+    def test_verified_terminal_act_archives_availability_withheld_contest(self):
+        payload = opening_snapshot(contest_id=self.contest)
+        opening = payload['acts'][0]
+        hold = {'contest_id': self.contest, 'observation': availability_observation(opening, state='withheld')}
+        final = {**opening, 'identity': {**opening['identity'], 'identifier': 'Homologação 100/2026'},
+                 'lifecycle': 'finalized', 'references': [opening['identity']], 'published_on': '2026-11-07'}
+        terminal = {**payload, 'revision': 2, 'lifecycle': 'finalized', 'acts': [opening, final]}
+        path = '/api/catalog/concursos'
+        with _running_api(self.directory, self.token, enable=True, preview=True, pilot=True) as port:
+            for offset, (data, version) in enumerate(((payload, LIFECYCLE_VERSION), (hold, AVAILABILITY_VERSION),
+                                                       (terminal, LIFECYCLE_VERSION))):
+                self.assertEqual(_deliver(port, _envelope(data, self.sequence + offset, version))[0], 200)
+            self.assertNotIn(self.contest, _contest_ids(port, path))
+            self.assertIn(self.contest, _contest_ids(port, path + '?history=1'))
 
     def test_reviewed_replacement_replays_and_exact_hold_hides_only_its_scope(self):
         payload = reviewed_payload()

@@ -23,6 +23,7 @@ const actKinds: Record<string, string> = {
 type Act = {act_id: string; kind: string; identifier: string; stage: keyof typeof stages | null; published_on: string; source_url: string};
 type Contest = {
   contest_id: string; institution: string; lifecycle: keyof typeof stages; acts: Act[];
+  availability: {observed_on: string; source_url: string} | null;
   selection_eligible: false; match: 'confirmed' | 'unresolved'; pending: (keyof typeof pendingLabels)[]; offering_id: string | null;
 };
 type Page = {items: Contest[]; next_cursor: string | null; scope: 'pilot' | 'personal'};
@@ -43,6 +44,10 @@ function ContestCard({contest}: {contest: Contest}) {
     </div>
     <div className="row-content">
       <h3>{contest.institution}</h3>
+      {contest.availability && <p className="availability-note">
+        Em andamento · verificado em <time dateTime={contest.availability.observed_on}>{formatDay(contest.availability.observed_on)}</time>
+        {' · '}<a href={contest.availability.source_url}>Fonte do status</a>
+      </p>}
       {contest.pending.length > 0 && <p className="pending-text">A confirmar: {contest.pending.map(field => pendingLabels[field]).join(', ')}</p>}
       {contest.offering_id && <p><a href={`/?referencia=${encodeURIComponent(contest.offering_id)}`}>Consultar edital e cargo</a></p>}
       {contest.acts.length === 1 ? <ActLinks acts={contest.acts} /> : <details>

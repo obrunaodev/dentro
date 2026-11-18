@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from auth import OFFICIAL_PATH, PATH, credential, headers, verify
-from catalog_browse import pilot_enabled, pilot_settings, router as browse_router
+from catalog_browse import pilot_enabled, pilot_settings, preview_enabled, router as browse_router
 from database import connect
 from lifecycle_preview import router as lifecycle_router
 from official_catalog_wire import validate_envelope as validate_official_envelope
@@ -41,6 +41,9 @@ async def lifespan(application):
             connection.execute('SELECT contest_id FROM dentro_app_official_catalog_revision LIMIT 0')
             connection.execute('SELECT offering_id FROM dentro_app_official_catalog_projection LIMIT 0')
             connection.execute('SELECT act_id FROM dentro_app_official_opening_act LIMIT 0')
+        if _official_catalog_enabled() or preview_enabled():
+            connection.execute('SELECT contest_id FROM dentro_app_official_lifecycle_revision LIMIT 0')
+            connection.execute('SELECT contest_id FROM dentro_app_official_availability LIMIT 0')
     verify_startup()
     if pilot_enabled():
         pilot_settings()

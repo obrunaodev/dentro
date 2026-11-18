@@ -7,6 +7,9 @@ from uuid import uuid4
 import psycopg
 
 from rebuild.catalog.act_delivery import publish_act
+from rebuild.catalog.availability_delivery import publish_availability
+from rebuild.catalog.delivery_outbox import _entry
+from rebuild.catalog.test_availability_wire import availability_observation
 from rebuild.events.test_act_snapshots import evidence
 
 
@@ -41,3 +44,23 @@ class ActDeliveryTests(unittest.TestCase):
         for table in ('dentro_iaia_official_act_snapshot','dentro_iaia_official_act_outbox'):
             self.assertEqual(self.connection.execute(f'SELECT count(*) FROM public.{table} WHERE contest_id=%s',
                                                       (contest,)).fetchone(),(0,))
+
+    def test_availability_requires_published_exact_opening_and_replays_same_lane_event(self):
+        gazette = 'https://dom-web.pbh.gov.br/visualizacao/ato/135791'
+        opening = evidence(uuid4().hex, stage='edital_published', facts={'official_gazette_url': gazette})
+        opening['identity']['kind'] = 'edital'
+        observed = availability_observation(opening)
+        self.assertEqual(publish_availability(self.connection, observed)['status'], 'pending')
+        accepted = publish_act(self.connection, opening)
+        wrong = deepcopy(observed)
+        wrong['source_identity']['official_gazette_url'] = None
+        self.assertEqual(publish_availability(self.connection, wrong)['status'], 'pending')
+        wrong['source_identity'].update(official_gazette_url=gazette, document_digest='3' * 64)
+        self.assertEqual(publish_availability(self.connection, wrong)['status'], 'pending')
+        first = publish_availability(self.connection, observed)
+        replay = publish_availability(self.connection, observed)
+        contest = accepted['contest_id']
+        self.assertEqual(first, {'status': 'queued', 'contest_id': contest, 'sequence': accepted['sequence'] + 1})
+        self.assertEqual(replay, {**first, 'status': 'replayed'})
+        entry = _entry(self.connection, first['sequence'])
+        self.assertEqual(entry.message['payload'], {'contest_id': contest, 'observation': observed})
