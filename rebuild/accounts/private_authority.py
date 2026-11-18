@@ -1,10 +1,11 @@
 """Keep private object publication and use behind the live VPS account fence."""
 from dataclasses import dataclass
+from hashlib import sha256
 import uuid
 
 from receiver import commit_in_order
-from wire import (DIGEST, ID, OBJECT, REV, ContractError, authorize, check,
-                  validate_envelope)
+from wire import (DIGEST, ID, OBJECT, REV, VERSION, ContractError, authorize,
+                  canonical, check, digest, validate_envelope)
 
 from .store import Conflict, Denied, identity
 from .work_quota import MAX_REVISION, mark_dispatched, reconcile_terminal
@@ -107,15 +108,20 @@ def _upload_scope(connection, token, csrf, handle):
     return ObjectRef(owner, object_id, generation, revision), max_bytes
 
 
+def _pending_upload(connection, token, csrf, handle):
+    _uuid4(handle)
+    ref, max_bytes = _upload_scope(connection, token, csrf, handle)
+    record = _pending(connection, ref)
+    if record.handle != handle or record.max_bytes != max_bytes:
+        raise Denied
+    return ref, record
+
+
 def pending_upload(connection, token, csrf, handle):
     """Resolve the current private upload and committed command from a live session and handle."""
-    _uuid4(handle)
     with connection.transaction():
-        ref, max_bytes = _upload_scope(connection, token, csrf, handle)
-        record = _pending(connection, ref)
-        if record.handle != handle or record.max_bytes != max_bytes:
-            raise Denied
-        return UploadIntent(ref, record.command_id, max_bytes)
+        ref, record = _pending_upload(connection, token, csrf, handle)
+        return UploadIntent(ref, record.command_id, record.max_bytes)
 
 
 def open_upload(connection, token, csrf, handle, command_id):
@@ -167,6 +173,12 @@ def authorize_use(connection, ref, method):
             raise Denied
 
 
+def _ingest_payload(ref, record, content_digest, byte_count):
+    return {'owner_id': str(ref.owner_id), 'object_id': ref.object_id, 'generation': ref.generation,
+            'authorization_revision': ref.authorization_revision, 'content_digest': content_digest,
+            'byte_count': byte_count, 'request_id': str(record.request_id)}
+
+
 def record_staged(connection, ref, command_id, content_digest, byte_count):
     """Bind verified quarantined bytes once and return the exact frozen private_ingest payload."""
     if type(ref) is not ObjectRef:
@@ -187,9 +199,48 @@ def record_staged(connection, ref, command_id, content_digest, byte_count):
                 (content_digest, byte_count, ref.owner_id, ref.object_id, ref.generation))
         elif (record.content_digest, record.byte_count) != (content_digest, byte_count):
             raise Conflict
-        return {'owner_id': str(ref.owner_id), 'object_id': ref.object_id, 'generation': ref.generation,
-                'authorization_revision': ref.authorization_revision, 'content_digest': content_digest,
-                'byte_count': byte_count, 'request_id': str(record.request_id)}
+        return _ingest_payload(ref, record, content_digest, byte_count)
+
+
+def _allocate_command(connection):
+    row = connection.execute("""INSERT INTO public.dentro_app_command_lane AS lane (stream,allocated)
+        VALUES ('vps-commands',1) ON CONFLICT (stream) DO UPDATE SET allocated=lane.allocated+1
+        WHERE lane.allocated<%s RETURNING allocated""", (MAX_REVISION,)).fetchone()
+    if row is None:
+        raise Conflict('The command lane sequence is exhausted')
+    return row[0]
+
+
+def _ingest_envelope(ref, record, sequence):
+    payload = _ingest_payload(ref, record, record.content_digest, record.byte_count)
+    message = {'schema_version': VERSION, 'message_id': str(record.command_id), 'kind': 'private_ingest',
+               'subject': 'vps-transfer', 'audience': 'iaia-transfer', 'stream': 'vps-commands',
+               'sequence': sequence, 'payload_digest': digest(payload), 'payload': payload}
+    return canonical(validate_envelope(message))
+
+
+def queue_private_ingest(connection, token, csrf, handle):
+    """Queue the live owner's verified upload and return the stored transfer envelope bytes."""
+    with connection.transaction():
+        ref, record = _pending_upload(connection, token, csrf, handle)
+        if record.byte_count is None or record.byte_count > record.max_bytes:
+            raise Denied
+        saved = connection.execute('''SELECT sequence,envelope,envelope_digest
+            FROM public.dentro_app_command_outbox WHERE message_id=%s''', (record.command_id,)).fetchone()
+        sequence = saved[0] if saved is not None else _allocate_command(connection)
+        # A different owner's enqueue can hold the lane while this session expires.
+        identity(connection, token, csrf)
+        _require_lane(connection)
+        envelope = _ingest_envelope(ref, record, sequence)
+        envelope_digest = sha256(envelope).hexdigest()
+        if saved is not None:
+            if saved[1:] != (envelope, envelope_digest):
+                raise Conflict('The command differs from the committed envelope')
+            return saved[1]
+        connection.execute('''INSERT INTO public.dentro_app_command_outbox
+            (sequence,message_id,envelope,envelope_digest) VALUES (%s,%s,%s,%s)''',
+            (sequence, record.command_id, envelope, envelope_digest))
+        return envelope
 
 
 def revoke_authorization(connection, owner, expected_revision):
