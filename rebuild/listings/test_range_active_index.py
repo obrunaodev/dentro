@@ -1,15 +1,88 @@
 """Check current recruitment status gating and exact institutional opening scope."""
 from datetime import date, timedelta
 import json
+from pathlib import Path
+import tempfile
 import unittest
+from urllib.parse import parse_qs, urlsplit
 
+from rebuild.institutions.source import digest
 from rebuild.listings.range_active_index import (_material_status, _mg_candidate_batch, _mg_candidate_list, _pbh_pdf_scope,
-                                                  _status, _status_date)
+                                                  _status, _status_date, scan_active_index, verify_active_availability)
 from rebuild.listings.range_http import Response, SourceFailure
 from rebuild.listings.range_ibgp_status import _matches, _status_route
+from rebuild.listings.test_range_pbh_recruitment import ARCHIVE, CONTEST, CONTEST_MODE, FILE, HOME, LINK, attachment, detail, index
+
+
+class AvailabilityFixture:
+    def __init__(self, location, *, failed=False, conflict=False, terminal=False):
+        self.location, self.failed, self.conflict, self.terminal = location, failed, conflict, terminal
+        self.receipts = []
+        self.bodies = {}
+
+    def __call__(self, url, *, parent=None):
+        states = ('Todos', 'Novos Processos Seletivos', 'Em andamento', 'Homologados')
+        selected = parse_qs(urlsplit(url).query).get('field_situacao_processo_seletivo_value', ['All'])[0]
+        if url == HOME:
+            body = f'<a href="{ARCHIVE}">Oportunidades de Trabalho</a>'
+        elif url == CONTEST:
+            title = 'Homologação do Resultado Final' if self.terminal else 'Nomeação'
+            body = detail(CONTEST_MODE, '29/03/2025', '17/11/2026',
+                          attachments=[attachment(title, '17/11/2026')])
+        else:
+            if selected == '3' and self.failed:
+                raise SourceFailure('transport_timeout')
+            listed = selected == self.location or self.conflict and selected == '1'
+            entries = ((CONTEST, 'Saúde – Edital nº 01/2025'),) if listed else ()
+            body = index('All' if selected == 'All' else CONTEST_MODE, entries=entries)
+            options = ['<option value="' + value + ('" selected>' if value == selected else '">') + label + '</option>'
+                       for value, label in zip(('All', '1', '2', '3'), states)]
+            body = body.replace('<option value="All" selected>Todos</option></select>\n        <select name="field_modalidade',
+                                ''.join(options) + '</select>\n        <select name="field_modalidade')
+        raw = body.encode()
+        self.bodies[digest(raw)] = raw
+        self.receipts.append({'url': url, 'parent': parent, 'method': 'GET', 'status': 200,
+                              'sha256': digest(raw), 'retrieved_at': '2026-11-18T12:00:00+00:00'})
+        return Response(url, raw, 200, {})
 
 
 class ActiveIndexTests(unittest.TestCase):
+    def test_availability_requires_positive_official_membership_or_terminal_caption(self):
+        as_of = date(2026, 11, 18)
+        anchor = {'detail_url': CONTEST, 'identity': {'issuer_id': 'institution:' + 'b' * 64,
+                  'kind': 'edital', 'identifier': '1/2025', 'signed_on': '2025-03-29'},
+                  'source_identity': {'url': FILE, 'official_gazette_url': LINK, 'document_digest': 'e' * 64}}
+        profile = {'active_index_family': 'pbh'}
+        for options, reasons in (
+                ({'location': '3'}, ['official_portal_homologados_membership']),
+                ({'location': '1', 'terminal': True}, ['official_portal_terminal_caption_conflict']),
+                ({'location': '3', 'failed': True}, []),
+                ({'location': '3', 'conflict': True}, []),
+                ({'location': 'absent'}, [])):
+            with self.subTest(options=options):
+                fetch = AvailabilityFixture(**options)
+                result = scan_active_index(HOME, (as_of, as_of), fetch, profile, 100, anchors=[anchor])
+                values = result['official_act_availability']
+                self.assertEqual([row['reason'] for row in values], reasons)
+                self.assertEqual(result['official_acts'], [])
+                for row in values:
+                    self.assertEqual((row['state'], row['observed_on'], row['identity']),
+                                     ('withheld', as_of.isoformat(), anchor['identity']))
+                    self.assertIn(row['observation_source']['document_digest'], {r['sha256'] for r in fetch.receipts})
+                if values:
+                    for item in result['archive_coverage']:
+                        self.assertIn(item['sha256'], fetch.bodies)
+                    result.update(root={'id': 'bh-active-recruitment'}, root_url=HOME,
+                                  requests=fetch.receipts, window=[as_of.isoformat()] * 2)
+                    with tempfile.TemporaryDirectory() as folder:
+                        path = Path(folder)
+                        for key, raw in fetch.bodies.items():
+                            (path / key).write_bytes(raw)
+                        self.assertEqual(verify_active_availability(result, path), values)
+                        values[0]['observed_on'] = '2026-12-01'
+                        with self.assertRaisesRegex(SourceFailure, 'active_index_availability_replay_mismatch'):
+                            verify_active_availability(result, path)
+
     def test_mg_rotates_older_candidates_without_losing_current_prefix(self):
         candidates = list(range(88))
         start = date(2026, 11, 18)
@@ -44,6 +117,8 @@ class ActiveIndexTests(unittest.TestCase):
 
     def test_registration_homologation_does_not_end_the_contest(self):
         item = {'attachments': [{'title': 'Homologação das inscrições'}]}
+        self.assertEqual(_status(item), 'no_terminal_act_in_observed_history')
+        item['attachments'].append({'title': 'Homologação do resultado final das inscrições'})
         self.assertEqual(_status(item), 'no_terminal_act_in_observed_history')
         item['attachments'].append({'title': 'Homologação do Resultado Final'})
         self.assertEqual(_status(item), 'closure_act_requires_original')

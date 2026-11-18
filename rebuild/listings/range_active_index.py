@@ -12,6 +12,7 @@ from rebuild.blind.handoff_html import dates, normalized
 from rebuild.events.act_snapshots_evidence import validate_evidence
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import daily_bh_gazette
+from rebuild.listings.range_active_availability import availability, index_anchors, pbh_anchors
 from rebuild.listings.range_archive import _in_scope, _nav_target, read_archive_html
 from rebuild.listings.range_court_dspace import _RetainedCourtFetch, _link, _nodes_for, _one, _text
 from rebuild.listings.range_content import _pdf_text
@@ -26,7 +27,9 @@ MAX_CANDIDATES = 32
 RECENT_EVERY_DAY = 8
 PUBLIC_NOTICE = re.compile(r'^edital (?:de abertura )?([a-z][a-z /-]+?)\s+n[º°o.]?\s*(\d{1,6})/(20\d\d)\.?$')
 TERMINAL = re.compile(r'\b(?:homologacao (?:do )?resultado final|homologa(?:cao)? (?:o )?concurso|'
-                      r'suspensao (?:do )?concurso|cancelamento|anulacao do concurso|revogacao do edital|torna sem efeito)\b')
+                      r'(?:suspensao|cancelamento|anulacao|revogacao) do (?:concurso|edital)|'
+                      r'torna sem efeito o (?:concurso|edital))\b')
+PARTIAL_RESULT = re.compile(r'\bresultado final d[aoe]s? (?:inscricoes|isencao|pedido|prova|etapa|recurso)')
 EDITAL = re.compile(r'\bedital (?:[a-z]{2,20} )?n[º°o.]?\s*0*(\d{1,6})/(20\d\d)\b')
 
 
@@ -43,7 +46,7 @@ def _single_caption(reader, base, caption, scope):
     return matches.pop()
 
 
-def _pbh_inventory(root, fetch, result, window):
+def _pbh_inventory(root, fetch, result, window, anchors):
     if root != HOME:
         raise SourceFailure('active_pbh_root_unverified')
     homepage = fetch(root)
@@ -65,9 +68,14 @@ def _pbh_inventory(root, fetch, result, window):
         locations.update(rows)
         result['archive_coverage'].append({'kind': 'active_index_roster', 'state': phase, 'listed': len(rows),
                                            'url': view.url, 'sha256': digest(view.raw)})
-        if phase != finished:
-            rosters.append((phase, view, rows))
-    for phase, view, rows in rosters:
+        rosters.append((phase, view, rows))
+    _, finished_view, finished_rows = rosters[-1]
+    for url, (_, title) in finished_rows.items():
+        anchor = anchors.get(url)
+        if anchor and _notice_identity(title) == anchor['identity']['identifier']:
+            _record_availability(result, fetch, anchor, finished_view.url, digest(finished_view.raw), 'withheld',
+                                 'official_portal_homologados_membership')
+    for phase, view, rows in rosters[:-1]:
         for url, (issuer, title) in list(rows.items())[:MAX_CANDIDATES]:
             try:
                 detail, attachments = _detail(fetch, url, view.url, MODALITIES[0], issuer, (date(1900, 1, 1), window[1]))
@@ -183,7 +191,7 @@ def _status(item):
     if item.get('pagination') or item.get('detail', {}).get('attachment_error') or item.get('detail', {}).get('undated_attachments'):
         return 'closure_check_incomplete'
     titles = [normalized(row['title']) for row in item['attachments']]
-    if any(TERMINAL.search(title) for title in titles):
+    if any(TERMINAL.search(title) and not PARTIAL_RESULT.search(title) for title in titles):
         return 'closure_act_requires_original'
     return 'no_terminal_act_in_observed_history'
 
@@ -269,6 +277,36 @@ def _status_date(status, receipts):
     return dates_seen.pop()
 
 
+def _record_availability(result, fetch, anchor, url, document, state, reason, *, expected_day=None):
+    source = {'url': url, 'document_digest': document}
+    day = _status_date({'receipts': [{'url': url, 'sha256': document}]}, fetch.receipts)
+    if expected_day is not None and day != expected_day:
+        raise SourceFailure('active_pbh_availability_day_conflict')
+    result['official_act_availability'].append(availability(anchor, day, source, state, reason))
+
+
+def _observe_pbh_availability(result, item, fetch, deadline, anchors):
+    anchor = anchors.get(item['url'])
+    if item['closure_check'] == 'closure_act_requires_original':
+        if (anchor and _notice_identity(item['title']) == anchor['identity']['identifier']
+                and item['detail']['publication_date'] == anchor['identity']['signed_on']):
+            _record_availability(result, fetch, anchor, item['url'], item['detail']['sha256'], 'withheld',
+                                 'official_portal_terminal_caption_conflict')
+        return
+    if item['closure_check'] != 'no_terminal_act_in_observed_history':
+        return
+    act, observation = _prove_pbh(item, fetch, deadline)
+    pending = {'root_url': HOME, 'official_acts': [act], 'active_candidates': [item]}
+    current, = pbh_anchors(pending)
+    if anchor is not None and anchor != current:
+        raise SourceFailure('active_pbh_prior_anchor_conflict')
+    listing, = [row for row in result['archive_coverage'] if row['url'] == item['listing_url']]
+    _record_availability(result, fetch, current, listing['url'], listing['sha256'], 'ongoing',
+                         'official_portal_active_membership', expected_day=observation['observed_on'])
+    result['official_acts'].append(act)
+    result['official_act_observations'].append(observation)
+
+
 def _prove_pbh(item, fetch, deadline):
     identity, published, article, pdf_url = _pbh_opening_source(item)
     published_act = _pbh_dom(fetch, article, item, published, identity)
@@ -301,13 +339,15 @@ def _prove_pbh(item, fetch, deadline):
     return act, observation
 
 
-def scan_active_index(root, window, fetch, profile, deadline):
+def scan_active_index(root, window, fetch, profile, deadline, *, anchors=()):
     """Read active-first candidate and closure indexes while preserving authority coverage gaps."""
     result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': [], 'active_candidates': [],
-              'official_acts': [], 'official_act_observations': []}
+              'official_acts': [], 'official_act_observations': [], 'official_act_availability': [],
+              'active_index_prior_anchors': list(anchors)}
     reader = profile['active_index_family']
     if reader == 'pbh':
-        items = _pbh_inventory(root, fetch, result, window)
+        indexed = index_anchors(anchors)
+        items = _pbh_inventory(root, fetch, result, window, indexed)
     elif reader == 'mg':
         items = _mg_inventory(root, fetch, profile, result, window)
     else:
@@ -316,11 +356,9 @@ def scan_active_index(root, window, fetch, profile, deadline):
         for item in items:
             item['closure_check'] = _status(item)
             result['active_candidates'].append(item)
-            if reader == 'pbh' and item['closure_check'] == 'no_terminal_act_in_observed_history':
+            if reader == 'pbh':
                 try:
-                    act, observation = _prove_pbh(item, fetch, deadline)
-                    result['official_acts'].append(act)
-                    result['official_act_observations'].append(observation)
+                    _observe_pbh_availability(result, item, fetch, deadline, indexed)
                 except (ValueError, OSError) as error:
                     result['gaps'].append({'reason': str(error)[:240], 'url': item['url'], 'kind': 'opening_pdf'})
     except (ValueError, OSError) as error:
@@ -329,8 +367,7 @@ def scan_active_index(root, window, fetch, profile, deadline):
     return result
 
 
-def verify_active_index_evidence(result, directory, *, profiles_path=Path(__file__).with_name('range_sources.json')):
-    """Replay an institution index and its official acts from retained exact HTTP evidence."""
+def _replay(result, directory, profiles_path):
     profiles = json.loads(profiles_path.read_bytes())['profiles']
     profile = profiles.get(result['root']['id'])
     if (profile is None or profile.get('protocol') != 'institution-active-index'
@@ -339,8 +376,24 @@ def verify_active_index_evidence(result, directory, *, profiles_path=Path(__file
     window = tuple(date.fromisoformat(day) for day in result['window'])
     with tempfile.TemporaryDirectory(prefix='dentro-active-replay-') as generated:
         fetch = _RetainedCourtFetch(result['requests'], directory.resolve(), Path(generated), profile['hosts'])
-        replay = scan_active_index(HOME, window, fetch, profile, time.monotonic() + 120)
+        replay = scan_active_index(HOME, window, fetch, profile, time.monotonic() + 120,
+                                   anchors=result.get('active_index_prior_anchors', ()))
     for key in ('official_acts', 'official_act_observations', 'active_candidates', 'archive_coverage'):
         if result[key] != replay[key]:
             raise SourceFailure('active_index_replay_observation_mismatch')
-    return replay['official_acts']
+    return replay
+
+
+def verify_active_index_evidence(result, directory, *, profiles_path=Path(__file__).with_name('range_sources.json')):
+    """Replay an institution index and its official acts from retained exact HTTP evidence."""
+    return _replay(result, directory, profiles_path)['official_acts']
+
+
+def verify_active_availability(result, directory, *, profiles_path=Path(__file__).with_name('range_sources.json')):
+    """Replay new dated availability observations independently of the procedural stage."""
+    if 'official_act_availability' not in result:
+        return []
+    observations = _replay(result, directory, profiles_path)['official_act_availability']
+    if observations != result['official_act_availability']:
+        raise SourceFailure('active_index_availability_replay_mismatch')
+    return observations
