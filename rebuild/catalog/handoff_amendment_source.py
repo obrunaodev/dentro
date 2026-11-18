@@ -123,6 +123,7 @@ def _path(connection, window, policy, notice, root, root_kind, opening, mandate,
               'receipt_checkpoint':pdf['page'],'received_at':pdf['receipt']['retrieved_at']}
     if successor:
         if ([item for item in start['edges'] if item['kind']=='event']!=[chosen]
+                or any(item['kind']=='pagination' for item in start['edges'])
                 or any(item['kind'] in ('event','pagination') for item in event['edges'])):
             raise StaleWork('Renewal requires one complete publication list per reviewed event')
         result['root_receipt'] = {key:start['receipt'][key] for key in ('retrieved_at','sha256','url')}

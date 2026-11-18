@@ -33,14 +33,21 @@ def _selected(connection, route, observation):
     source,listing,generation = (route[key] for key in ('source_key','listing_key','route_generation'))
     if schedule != _schedule(route) or scan == route['scan_id']:
         raise StaleWork('The exact successor must belong to the reviewed daily route')
+    # Settlement takes this same row lock before it writes the next observation.
+    enrolled = connection.execute('''SELECT 1 FROM public.dentro_iaia_source_recheck_schedule
+        WHERE schedule_key=%s AND kind='handoff'
+          AND target=jsonb_build_object('source',%s::text,'listing',%s::text) FOR UPDATE''',
+        (schedule,source,listing)).fetchone()
+    if enrolled is None:
+        raise StaleWork('The selected handoff has no exact daily enrollment')
     row = connection.execute('''SELECT s.inputs,s.input_revision,a.policy,a.active_inputs,o.result,o.recorded_at
         FROM public.dentro_iaia_source_recheck_observation o
-        JOIN public.dentro_iaia_source_recheck_schedule j USING (schedule_key)
         JOIN public.dentro_iaia_listing_scan s ON s.scan_id=o.result->>'scan_id'
         JOIN public.dentro_iaia_listing_route a USING (source_key,listing_key)
         JOIN public.dentro_iaia_discovery_frontier f USING (scan_id)
         WHERE o.schedule_key=%s AND o.observation_day=%s AND o.state='complete'
-          AND j.kind='handoff' AND j.target=jsonb_build_object('source',%s::text,'listing',%s::text)
+          AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_source_recheck_observation newer
+                          WHERE newer.schedule_key=o.schedule_key AND newer.observation_day>o.observation_day)
           AND s.scan_id=%s AND (s.source_key,s.listing_key,s.route_generation)=(%s,%s,%s)
           AND o.result->>'status'='complete_supported_graph' AND s.terminal
           AND o.result->'next_page'=to_jsonb(s.next_page)
@@ -48,9 +55,9 @@ def _selected(connection, route, observation):
           AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_listing_page p WHERE p.scan_id=s.scan_id
                           AND (p.discovery_evidence->'gaps' IS DISTINCT FROM '[]'::jsonb
                                OR jsonb_typeof(p.discovery_evidence->'receipt') IS DISTINCT FROM 'object'))''',
-        (schedule,day,source,listing,scan,source,listing,generation)).fetchone()
+        (schedule,day,scan,source,listing,generation)).fetchone()
     if row is None:
-        raise StaleWork('The pinned successor daily handoff is incomplete or differs from this route')
+        raise StaleWork('The pinned successor is no longer the latest completed daily handoff on this route')
     inputs,input_digest,policy,active,result,recorded_at = row
     route_fence(connection,source,listing,generation,inputs)
     revision = 1 + int(digest(canonical(['daily',schedule,day,active['revision']])),16)

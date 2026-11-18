@@ -2,8 +2,11 @@
 
 from datetime import datetime, timedelta, timezone
 import os
+from pathlib import Path
+import re
 from unittest import TestCase, skipUnless
 
+from psycopg import Connection
 from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import StaleWork
@@ -16,12 +19,25 @@ from .replacement_publisher import enqueue_replacement, reconcile_replacement
 from .replacement_row_store import renew_replacement_row, with_replacement_row
 
 
+
+def selection_connection(protocol):
+    """Return the stored candidates just as a different connection settles a later job."""
+    class ConcurrentSettlement(Connection):
+        def execute(self, query, *args, **kwargs):
+            result = super().execute(query,*args,**kwargs)
+            if 'ORDER BY observation_day DESC LIMIT 1' in query:
+                protocol()
+            return result
+
+    return ConcurrentSettlement.connect(os.environ['DATABASE_DSN'],autocommit=True,
+        password=Path(os.environ['DATABASE_PASSWORD_FILE']).read_text().strip())
+
+
 @skipUnless(os.environ.get('DENTRO_REPLACEMENT_SUCCESSOR_TEST')=='1','requires a disposable paired replacement clone')
 class ReplacementSuccessorTests(TestCase):
     def setUp(self):
         self.db = self.enterContext(connect())
-        if self.db.info.host not in ('dentro-rebuild-b11-fundepsuccessortest-iaia-db-1',
-                                     'dentro-rebuild-b11-fundepsuccessortest2-iaia-db-1'):
+        if not re.fullmatch(r'dentro-rebuild-b11-fundepsuccessortest[0-9]*-iaia-db-1',self.db.info.host):
             self.skipTest('successor fixtures require the exact isolated database')
         self.anchor,self.nomination,self.original = self.db.execute('''SELECT proof_id,nomination,evidence
             FROM public.dentro_iaia_handoff_replacement_row WHERE reviewed_anchor_id IS NULL''').fetchone()
@@ -85,7 +101,7 @@ class ReplacementSuccessorTests(TestCase):
         first = enqueue_replacement(self.db,self.anchor)
         source,listing = (self.route[key] for key in ('source_key','listing_key'))
         day, = self.db.execute("SELECT (clock_timestamp() AT TIME ZONE 'America/Sao_Paulo')::date").fetchone()
-        schedule = enroll(self.db,'handoff',[source,listing],{'source':source,'listing':listing},day)
+        schedule = enroll(self.db,'handoff',[source,listing],{'source':source,'listing':listing},day-timedelta(days=2))
         job = claim(self.db)
         self.assertEqual(job.key,schedule)
         receipt = self._scan(job)
@@ -93,16 +109,60 @@ class ReplacementSuccessorTests(TestCase):
         self.assertTrue(finish(self.db,job,'pending',receipt,datetime.now(timezone.utc)))
         outcome, = reconcile_once(self.db)['references']
         self.assertEqual((outcome['status'],outcome['sequence']),('hold_queued',first['sequence']+1))
-        self.db.execute("UPDATE public.dentro_iaia_source_recheck_schedule SET available_at=clock_timestamp() "
-                        "WHERE schedule_key=%s",(schedule,))
+        self._set_ready(self.db,schedule)
         self.assertTrue(finish(self.db,claim(self.db),'complete',receipt,None))
         self._assert_competing_and_document_changes(scan)
+        self._assert_no_unchecked_root_page(scan)
 
         self.assertEqual(reconcile_once(self.db)['status'],'cycle_complete')
         self.db.execute("UPDATE public.dentro_iaia_catalog_recheck_cursor SET next_cycle_at='-infinity'")
         restored, = reconcile_once(self.db)['references']
         self.assertEqual((restored['status'],restored['sequence']),('revision_queued',first['sequence']+2))
-        self._assert_exact_and_replayable(first,scan,restored['sequence'])
+        child = self._assert_exact_and_replayable(first,scan,restored['sequence'])
+        self._assert_newer_receiptless_day_blocks_selection_race(child,schedule)
+
+    def _set_ready(self, connection, schedule):
+        connection.execute("UPDATE public.dentro_iaia_source_recheck_schedule SET available_at=clock_timestamp() "
+                           "WHERE schedule_key=%s",(schedule,))
+
+    def _assert_no_unchecked_root_page(self, scan):
+        source = self.original['sources']['organizer']
+        root,event = source['root'],source['event_url']
+        next_page = root+'?page=2'
+        page,previous = self._edit_receipt(scan,root,lambda evidence: {
+            **evidence,'edges':[*evidence['edges'],{'kind':'pagination','url':next_page}]})
+        extra = self.db.execute('''INSERT INTO public.dentro_iaia_listing_page
+            (scan_id,page_number,source_url,body_digest,items_digest,item_count,terminal,discovery_evidence)
+            SELECT scan_id,100,%s,body_digest,items_digest,0,true,jsonb_set(discovery_evidence,'{edges}',%s)
+            FROM public.dentro_iaia_listing_page WHERE scan_id=%s AND page_number=%s RETURNING page_number''',
+            (next_page,Jsonb([{'kind':'event','url':event+'alternate/','card_heading':source['card_heading']}]),
+             scan,page)).fetchone()[0]
+        try:
+            with self.assertRaisesRegex(StaleWork,'one complete publication list'):
+                renew_replacement_row(self.db,self.anchor,lambda *_:self.fail('unchecked second event was accepted'))
+        finally:
+            self._write_evidence(scan,page,previous)
+            self.db.execute('''DELETE FROM public.dentro_iaia_listing_page
+                WHERE scan_id=%s AND page_number=%s''',(scan,extra))
+
+    def _assert_newer_receiptless_day_blocks_selection_race(self, child, schedule):
+        self._set_ready(self.db,schedule)
+        job = claim(self.db)
+        receipt = self._scan(job)
+        self.assertTrue(finish(self.db,job,'complete',receipt,None))
+
+        def settle_newer():
+            with connect() as competitor:
+                self._set_ready(competitor,schedule)
+                newer = claim(competitor)
+                self.assertTrue(finish(competitor,newer,'unavailable',{'reason':'isolated interruption'},None))
+
+        with selection_connection(settle_newer) as connection:
+            with self.assertRaisesRegex(StaleWork,'no longer the latest completed'):
+                renew_replacement_row(connection,child,lambda *_:self.fail('a superseded daily scan was used'))
+        identity, = self.db.execute('''SELECT proof_id FROM public.dentro_iaia_replacement_outbox
+            ORDER BY sequence DESC LIMIT 1''').fetchone()
+        self.assertEqual(identity,child)
 
     def _assert_competing_and_document_changes(self, scan):
         old = self.original['result']
@@ -151,3 +211,4 @@ class ReplacementSuccessorTests(TestCase):
         self.assertEqual(reconcile_replacement(self.db,child),{'status':'current'})
         with self.assertRaises(StaleWork):
             with_replacement_row(self.db,self.anchor,lambda *_:self.fail('historical proof was rebound'))
+        return child
