@@ -62,8 +62,7 @@ export function CurrentContests({after, history, allAreas, pilotScope}: {
   useEffect(() => {
     let active: AbortController | null = null;
     function refresh() {
-      if (document.hidden) return;
-      active?.abort();
+      if (active) return;
       const controller = new AbortController();
       active = controller;
       const query = new URLSearchParams({history: history ? '1' : '0'});
@@ -85,19 +84,24 @@ export function CurrentContests({after, history, allAreas, pilotScope}: {
         }).catch(() => {
           if (controller.signal.aborted) return;
           setStatus('Não foi possível atualizar a consulta.');
+        }).finally(() => {
+          active = null;
         });
     }
+    function refreshVisible() {
+      if (!document.hidden) refresh();
+    }
     refresh();
-    const timer = window.setInterval(refresh, 60_000);
-    window.addEventListener('focus', refresh);
-    window.addEventListener('pageshow', refresh);
-    document.addEventListener('visibilitychange', refresh);
+    const timer = window.setInterval(refreshVisible, 60_000);
+    window.addEventListener('focus', refreshVisible);
+    window.addEventListener('pageshow', refreshVisible);
+    document.addEventListener('visibilitychange', refreshVisible);
     return () => {
       active?.abort();
       window.clearInterval(timer);
-      window.removeEventListener('focus', refresh);
-      window.removeEventListener('pageshow', refresh);
-      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refreshVisible);
+      window.removeEventListener('pageshow', refreshVisible);
+      document.removeEventListener('visibilitychange', refreshVisible);
     };
   }, [after, history, allAreas]);
 
