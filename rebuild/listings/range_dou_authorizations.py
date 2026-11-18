@@ -3,6 +3,7 @@
 from datetime import date
 import re
 import time
+from functools import partial
 from urllib.parse import parse_qs, urlsplit
 
 from rebuild.blind.handoff_html import dates, normalized
@@ -134,7 +135,7 @@ def _receipt(url, row, raw, content_type):
             'content_type': content_type, 'retrieved_at': row['retrieved_at'], 'sha256': row['sha256'], 'raw': raw}
 
 
-def _historic_history(fetch, evidence, profiles, *, allow_generic):
+def _historic_history(fetch, evidence, profiles, *, allow_generic, deadline):
     protocol = profiles.get(evidence['beneficiary']['institution_id'])
     if evidence['lifecycle'] != 'authorized':
         return
@@ -144,7 +145,7 @@ def _historic_history(fetch, evidence, profiles, *, allow_generic):
     if protocol is None and allow_generic:
         from rebuild.listings.range_prior_edital import PROTOCOL, classify_prior_history
 
-        rows = classify_prior_history(fetch, evidence, roles, fetch.deadline)
+        rows = classify_prior_history(partial(fetch, timeout=4), evidence, roles, deadline)
         if rows:
             evidence['facts'].update(history_it=rows, history_adapter=PROTOCOL)
     elif protocol is None:
@@ -152,13 +153,13 @@ def _historic_history(fetch, evidence, profiles, *, allow_generic):
     elif protocol == 'bcb-chronological':
         from rebuild.listings.range_bcb_history import classify_bcb_history
 
-        rows = classify_bcb_history(fetch, evidence, roles, fetch.deadline)
+        rows = classify_bcb_history(fetch, evidence, roles, deadline)
         if rows:
             evidence['facts']['history_it'] = rows
     elif protocol == 'rfb-staff-archive':
         from rebuild.listings.range_rfb_history import classify_rfb_history
 
-        finding = classify_rfb_history(fetch, evidence, roles, fetch.deadline)
+        finding = classify_rfb_history(fetch, evidence, roles, deadline)
         if finding is not None:
             evidence['facts']['history_assessment'] = finding
     else:
@@ -202,7 +203,10 @@ def capture_authorizations(result, day, fetch, *, history_profiles=None):
 def _collect_historical_results(result, fetch, profiles):
     # Optional history runs only after all operative authorizations have been retained.
     generic_budget = 3
+    deadline = min(fetch.deadline, time.monotonic() + 15)
     for evidence in result['official_acts']:
+        if time.monotonic() >= deadline:
+            break
         try:
             generic = (generic_budget > 0 and evidence['lifecycle'] == 'authorized'
                        and bool(evidence['facts'].get('authorized_roles'))
@@ -210,7 +214,7 @@ def _collect_historical_results(result, fetch, profiles):
             if generic:
                 generic_budget -= 1
             candidate = {**evidence, 'facts': dict(evidence['facts'])}
-            _historic_history(fetch, candidate, profiles, allow_generic=generic)
+            _historic_history(fetch, candidate, profiles, allow_generic=generic, deadline=deadline)
             evidence['facts'] = candidate['facts']
         except (ValueError, OSError, KeyError, TypeError, TimeoutError) as error:
             result.setdefault('historical_coverage', []).append({

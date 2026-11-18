@@ -1,6 +1,7 @@
 """Verify first-party prior-edital discovery and retained replay."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import time
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -54,8 +55,8 @@ class PriorEditalTests(TestCase):
 
     def test_unfamiliar_employer_exact_role_and_replay(self):
         with patch('rebuild.listings.range_prior_edital._pdf_text', return_value=PAGES) as extract:
-            rows = classify_prior_history(self.acquire, self.act, [CAREER], 100)
-            self.assertEqual(replay_prior_history(self.proofs, self.storage, self.act, [CAREER], 100), rows)
+            rows = classify_prior_history(self.acquire, self.act, [CAREER], time.monotonic() + 10)
+            self.assertEqual(replay_prior_history(self.proofs, self.storage, self.act, [CAREER], time.monotonic() + 10), rows)
             self.assertEqual(extract.call_count, 2)
         self.assertEqual(len(rows), 1)
         self.assertEqual({k: rows[0][k] for k in ('role_title', 'source_url', 'exam_year')},
@@ -74,19 +75,19 @@ class PriorEditalTests(TestCase):
         for pages, careers, expected in cases:
             with self.subTest(careers=careers, expected=expected):
                 with patch('rebuild.listings.range_prior_edital._pdf_text', return_value=pages):
-                    rows = classify_prior_history(self.acquire, self.act, careers, 100)
+                    rows = classify_prior_history(self.acquire, self.act, careers, time.monotonic() + 10)
                 self.assertEqual([row['role_title'] for row in rows], expected)
 
     def test_wrong_publisher_or_cross_origin_cannot_supply_history(self):
         with patch('rebuild.listings.range_prior_edital._pdf_text',
                    return_value=[PAGES[0].replace(EMPLOYER, 'Outro Instituto')]):
             with self.assertRaisesRegex(SourceFailure, 'publisher_or_date'):
-                classify_prior_history(self.acquire, self.act, [CAREER], 100)
+                classify_prior_history(self.acquire, self.act, [CAREER], time.monotonic() + 10)
 
         self.proofs.clear()
         self.routes[EVENT, ARCHIVE] = '<a href="https://outside.gov.br/edital.pdf">Edital de Abertura</a>'
         with self.assertRaisesRegex(SourceFailure, 'opening_unqualified'):
-            classify_prior_history(self.acquire, self.act, [CAREER], 100)
+            classify_prior_history(self.acquire, self.act, [CAREER], time.monotonic() + 10)
         self.assertEqual([proof['url'] for proof in self.proofs], [_ROSTER, HOME, ARCHIVE, EVENT])
 
     def test_optional_unlisted_history_preserves_authorization_and_coverage(self):
@@ -94,7 +95,7 @@ class PriorEditalTests(TestCase):
         original_facts = dict(self.act['facts'])
 
         class Fetch:
-            deadline = 100
+            deadline = time.monotonic() + 10
 
             def __call__(self, url, **options):
                 raise SourceFailure('archive_unavailable')
@@ -103,3 +104,8 @@ class PriorEditalTests(TestCase):
         self.assertEqual(result['gaps'], [])
         self.assertEqual(self.act['facts'], original_facts)
         self.assertEqual(result['historical_coverage'][0]['status'], 'unresolved')
+
+    def test_elapsed_lookup_budget_performs_no_requests(self):
+        with self.assertRaisesRegex(SourceFailure, 'lookup_budget_exhausted'):
+            classify_prior_history(self.acquire, self.act, [CAREER], time.monotonic() - 1)
+        self.assertEqual(self.proofs, [])

@@ -3,6 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 import re
+import time
 from urllib.parse import urljoin, urlsplit
 
 from rebuild.blind.handoff_html import dates, normalized
@@ -33,7 +34,9 @@ _CAPTION = re.compile(r'^\s*(?:\d+(?:\.\d+)*\s+)?CARGO(?:\s+[0-9]{1,4})?\s*:\s*(
 _WORKPLACE = re.compile(r'^lotacao\s*:\s*[^:]{2,80}\s+[-–—]\s+([a-z]{2})$')
 
 
-def _get(fetch, url, parent, limit):
+def _get(fetch, url, parent, limit, deadline):
+    if time.monotonic() >= deadline:
+        raise SourceFailure('historical_prior_lookup_budget_exhausted')
     response = fetch(url, parent=parent, limit=limit)
     if response.url != url or response.status != 200 or not 0 < len(response.raw) <= limit:
         raise SourceFailure('historical_prior_source_not_direct')
@@ -65,13 +68,13 @@ def _links(response, scope):
             yield normalized(_text(node)), canonical_url(parsed._replace(scheme='https').geturl())
 
 
-def _archive_event(fetch, member, latest):
+def _archive_event(fetch, member, latest, deadline):
     scope = urlsplit(member).path
-    home = _get(fetch, member, _ROSTER, 3 * MIB)
+    home = _get(fetch, member, _ROSTER, 3 * MIB, deadline)
     archives = {url for caption, url in _links(home, scope) if caption in _ARCHIVE}
     if len(archives) != 1:
         raise SourceFailure('historical_prior_archive_unqualified')
-    archive = _get(fetch, archives.pop(), member, 3 * MIB)
+    archive = _get(fetch, archives.pop(), member, 3 * MIB, deadline)
     events = [(int(match[1]), url) for caption, url in _links(archive, scope)
               if (match := _EVENT.fullmatch(caption)) and int(match[1]) < latest]
     if not events:
@@ -80,7 +83,7 @@ def _archive_event(fetch, member, latest):
     annual = {url for observed, url in events if observed == year}
     if len(annual) != 1:
         raise SourceFailure('historical_prior_event_ambiguous')
-    event = _get(fetch, annual.pop(), archive.url, 3 * MIB)
+    event = _get(fetch, annual.pop(), archive.url, 3 * MIB, deadline)
     originals = {url for caption, url in _links(event, scope)
                  if _OPENING.match(caption) and not _NOT_OPENING.search(caption)
                  and urlsplit(url).path.endswith('.pdf')}
@@ -149,10 +152,10 @@ def classify_prior_history(fetch, authorization, roles, deadline):
     careers = {career_label(role) for role in roles if len(career_label(role).split()) >= 2}
     if not employer or authorization['lifecycle'] != 'authorized' or not careers:
         return []
-    roster = _get(fetch, _ROSTER, authorization['source']['url'], 3 * MIB)
+    roster = _get(fetch, _ROSTER, authorization['source']['url'], 3 * MIB, deadline)
     member = _member(roster, employer)
-    year, parent, url, trace = _archive_event(fetch, member, int(authorization['published_on'][:4]))
-    original = _get(fetch, url, parent, 5 * MIB)
+    year, parent, url, trace = _archive_event(fetch, member, int(authorization['published_on'][:4]), deadline)
+    original = _get(fetch, url, parent, 5 * MIB, deadline)
     if original.headers.get('content-type', '').split(';')[0] != 'application/pdf':
         raise SourceFailure('historical_prior_original_media_unqualified')
     vocabulary, vocabulary_digest = _vocabulary()
