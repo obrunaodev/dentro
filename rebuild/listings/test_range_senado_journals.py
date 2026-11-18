@@ -58,7 +58,7 @@ def edition(code, *, vehicle='DSF', primary=None, supplement=None, last=4, downl
 
 
 class SenateJournalTests(TestCase):
-    def observe(self, overrides=None, *, integrated=False):
+    def observe(self, overrides=None, *, integrated=False, archive_version=None):
         root = (page('veiculo_senado', 'veiculo', 5) + page('veiculo_congresso', 'veiculo', 9)
                 + page('data_publicacao', 'data', 4)
                 + ''.join(f'<script src="{url.removeprefix(ORIGIN)}"></script>' for url in (CALENDAR_SCRIPT, VIEWER_SCRIPT)))
@@ -100,6 +100,8 @@ class SenateJournalTests(TestCase):
                            'index_path': '/calendar', 'archive_scope': 'Prior bulletin coverage',
                            'supplements': [{'protocol': 'senado-journal-index', 'navigation': [ROOT],
                                             'archive_scope': scope}]}
+                if archive_version is not None:
+                    profile['archive_receipt_version'] = archive_version
                 task = ({'id': 'federal-legislative'}, chamber, profile, WINDOW[0])
                 result = observe(task, WINDOW, Path(folder), {}, deadline,
                                  fetch_class=lambda *args, **options: OfficialFetch(*args, **options, network=network))
@@ -234,6 +236,14 @@ class SenateJournalTests(TestCase):
         self.assertEqual(result['state'], 'partial')
         self.assertEqual([row['edition_count'] for row in result['archive_coverage']], [0, 0, 0])
         self.assertEqual([gap['reason'] for gap in result['gaps']], ['institution_archive_navigation_link_missing'])
+
+    def test_versioned_root_failure_records_each_nominal_journal_day(self):
+        chamber = 'https://chamber.example.org/'
+        result, receipts = self.observe({chamber: '<a href="/archive">Boletim</a>'}, integrated=True, archive_version=1)
+        self.assertNotIn(ROOT, receipts)
+        self.assertEqual(result['archive_receipt_version'], 1)
+        self.assertEqual([(gap['journal'], gap['nominal_date'], gap['stage']) for gap in result['gaps']], [
+            (journal, f'2026-11-{day:02}', 'navigation') for journal in ('DSF', 'DCN') for day in range(2, 5)])
 
     @skipUnless(shutil.which('pdfinfo'), 'native PDF checker unavailable')
     def test_wrong_summary_page_count_and_mime_keep_edition_inventory(self):

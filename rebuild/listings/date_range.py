@@ -87,18 +87,36 @@ def _scan_day(adapter, root, day, window, fetch, profile, deadline):
     return _extract_editions(result, fetch, deadline, pdf_from_edition)
 
 
+def _portal_root_gaps(root, window, profile, reason):
+    sample = {'reason': reason, 'url': root, 'scope': profile['archive_scope']}
+    if 'archive_receipt_version' not in profile:
+        return [sample]
+    days = [(window[0] + timedelta(days=offset)).isoformat() for offset in range((window[1] - window[0]).days + 1)]
+    protocol = profile['protocol']
+    if protocol == 'senado-journal-index':
+        return [dict(sample, kind='senado_journal_index', stage='navigation', nominal_date=day, journal=journal)
+                for journal in ('DSF', 'DCN') for day in days]
+    kinds = {'senado-basf': 'senado_basf_calendar', 'camara-journal-calendar': 'camara_journal_calendar'}
+    if protocol in kinds:
+        sample.update(kind=kinds[protocol], stage='navigation')
+    return [dict(sample, date=day) for day in days]
+
+
 def _scan_portal(root, window, fetch, profile, deadline):
     from rebuild.listings.range_registry import scan_registry
 
     try:
         result = _portal_inventory(root, window, fetch, profile, deadline)
     except (ValueError, OSError) as error:
-        result = {'editions': [], 'publications': [], 'gaps': [{'reason': str(error)[:240], 'url': root}]}
+        gaps = (_portal_root_gaps(root, window, profile, str(error)[:240]) if 'archive_receipt_version' in profile
+                else [{'reason': str(error)[:240], 'url': root}])
+        result = {'editions': [], 'publications': [], 'gaps': gaps}
     for supplement in profile.get('supplements', ()):
+        reader_profile = {**profile, **supplement}
         try:
-            found = _portal_inventory(root, window, fetch, {**profile, **supplement}, deadline)
+            found = _portal_inventory(root, window, fetch, reader_profile, deadline)
         except (ValueError, OSError) as error:
-            result['gaps'].append({'reason': str(error)[:240], 'url': root, 'scope': supplement['archive_scope']})
+            result['gaps'].extend(_portal_root_gaps(root, window, reader_profile, str(error)[:240]))
             continue
         for key in ('editions', 'publications', 'gaps', 'archive_coverage'):
             result.setdefault(key, []).extend(found.get(key, ()))
@@ -191,6 +209,8 @@ def observe(task, window, directory, cache, deadline, *, fetch_class=OfficialFet
     except (ValueError, OSError) as error:
         state = 'blocked'
         content = {'editions': [], 'publications': [], 'gaps': [{'reason': str(error)[:240], 'url': url}]}
+    if 'archive_receipt_version' in profile:
+        content['archive_receipt_version'] = profile['archive_receipt_version']
     return {'root': root, 'root_url': url, 'adapter': adapter, 'day': day.isoformat(), 'state': state,
             'window': [value.isoformat() for value in window], **content, 'requests': fetch.receipts}
 

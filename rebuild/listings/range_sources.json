@@ -16,6 +16,7 @@
     },
     "federal-legislative": {
       "adapter": "portal",
+      "archive_receipt_version": 1,
       "protocol": "daily-bulletin-calendar",
       "hosts": ["www.camara.leg.br", "www.senado.leg.br", "www12.senado.leg.br", "legis.senado.leg.br", "imagem.camara.leg.br"],
       "navigation": ["https://www.camara.leg.br/biblioteca-e-publicacoes/", "https://www.camara.leg.br/boletim-administrativo/"],

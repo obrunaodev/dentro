@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from range_receipt import (ALMG_INDEX, CAMARA_INDEX, DOM, MG, TCE_ORIGIN, TJMG_INDEX, DatedListing, archive_pdf,
-                           assess, canonical, daily_archive_window, digest, historical_handoff_match)
+                           assess, canonical, daily_archive_window, decode, digest, historical_handoff_match)
 
 
 DAY = '2026-10-04'
@@ -98,7 +98,11 @@ class ReceiptTest(unittest.TestCase):
                              self.response(SUMMARY, LOOKUP, {'success': True, 'data': [{'id': 55, 'tipo': 'A'}]})]}
 
     def evaluate(self, result, **options):
-        payload = {'run_id': '1' * 64, 'input_digest': '2' * 64, 'receipt_digest': digest(canonical(result)),
+        input_digest = options.pop('input_digest', None)
+        if input_digest is None and result['root']['id'] == 'federal-legislative':
+            legacy = {'adapter': 'portal', 'hosts': ['www.camara.leg.br']}
+            input_digest = digest(canonical([result['root'], result['root_url'], legacy, result['day']]))
+        payload = {'run_id': '1' * 64, 'input_digest': input_digest or '2' * 64, 'receipt_digest': digest(canonical(result)),
                    'attempt': 1, 'result': result}
         self.file.write_bytes(canonical(payload) + b'\n')
         return assess(self.file, self.bodies, **options)
@@ -184,6 +188,33 @@ class ReceiptTest(unittest.TestCase):
             self.evaluate({**row, 'editions': []})
         with self.assertRaisesRegex(ValueError, 'digest does not match'):
             self.evaluate({**row, 'archive_coverage': [{**coverage, 'sha256': 'e' * 64}]})
+
+    def test_versioned_federal_receipt_requires_all_journal_and_bulletin_families(self):
+        profiles = Path(__file__).resolve().parents[4] / 'rebuild/listings/range_sources.json'
+        profile = decode(profiles.read_bytes())['profiles']['federal-legislative']
+        scopes = {item['protocol']: item['archive_scope'] for item in profile['supplements']}
+        listing = CAMARA_INDEX + '?diaSelecionado=' + DAY
+        root = 'https://www.camara.leg.br/'
+        row = self.portal('federal-legislative', root, listing, {'resultado': [], 'quantidadeTotal': 0})
+        unavailable = {'reason': 'institution_archive_navigation_link_missing', 'url': root, 'stage': 'navigation'}
+        gaps = [dict(unavailable, kind=kind, scope=scopes[protocol], date=DAY) for kind, protocol in (
+            ('camara_journal_calendar', 'camara-journal-calendar'), ('senado_basf_calendar', 'senado-basf'))]
+        gaps.extend(dict(unavailable, kind='senado_journal_index', scope=scopes['senado-journal-index'],
+                         nominal_date=DAY, journal=journal) for journal in ('DSF', 'DCN'))
+        row.update(archive_receipt_version=profile['archive_receipt_version'], window=[DAY, DAY], state='partial', gaps=gaps,
+                   archive_coverage=[{'date': DAY, 'url': listing, 'sha256': row['requests'][-1]['sha256'], 'edition_count': 0}])
+        bound = digest(canonical([row['root'], root, profile, DAY]))
+        self.assertEqual(self.evaluate(row, input_digest=bound)['states'], {'partial': 1})
+        for kind in ('camara_journal_calendar', 'senado_journal_index', 'senado_basf_calendar'):
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, 'do(?:es)? not account for every requested date'):
+                self.evaluate(dict(row, gaps=[gap for gap in gaps if gap['kind'] != kind]), input_digest=bound)
+        with self.assertRaisesRegex(ValueError, 'Senate journal calendars do not account'):
+            self.evaluate(dict(row, gaps=gaps[:-1]), input_digest=bound)
+        missing_version = {key: value for key, value in row.items() if key != 'archive_receipt_version'}
+        with self.assertRaisesRegex(ValueError, 'version differs from its input profile'):
+            self.evaluate(missing_version, input_digest=bound)
+        with self.assertRaisesRegex(ValueError, 'does not match a reviewed input profile'):
+            self.evaluate(missing_version, input_digest='2' * 64)
 
     def test_tce_monthly_and_daily_pdf_links_are_date_bound(self):
         basename = '/Home/ViewDiario/2026_10_04_Diario'

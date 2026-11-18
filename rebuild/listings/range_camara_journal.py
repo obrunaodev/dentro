@@ -138,6 +138,7 @@ def scan_camara_journal(root, window, fetch, profile):
     for offset in range(span):
         day = window[0] + timedelta(days=offset)
         key = {'kind': KIND, 'scope': scope, 'date': day.isoformat(), 'url': entry.url}
+        stage = 'calendar'
         try:
             if day.year not in years:
                 years[day.year] = _year_calendar(entry, day.year, fetch)
@@ -147,10 +148,11 @@ def scan_camara_journal(root, window, fetch, profile):
             coverage = {**key, 'edition_count': int(target is not None)}
             result['archive_coverage'].append(coverage)
             if target:
+                stage = 'edition_inventory'
                 response = fetch(target, parent=listing.url)
                 edition = _primary(response, day)
                 result['editions'].append(edition)
                 coverage['edition_url'] = response.url
         except (ValueError, OSError) as error:
-            result['gaps'].append({**key, 'reason': str(error)[:240]})
+            result['gaps'].append({**key, 'reason': str(error)[:240], 'stage': stage})
     return result

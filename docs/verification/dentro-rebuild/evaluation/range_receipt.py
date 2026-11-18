@@ -501,10 +501,10 @@ def tjmg_calendar(coverage, raw, window):
             'Reported TJMG calendar dates differ from the retained listing')
 
 
-def portal_archive_evidence(result, receipts, bodies, listings):
+def portal_archive_evidence(result, receipts, bodies, listings, federal_profile=None):
     from range_camara_journal_receipt import KIND as DCD_CALENDAR, verify_camara_calendar
     from range_senado_journal_receipt import KIND as SENADO_JOURNAL, verify_senado_journal_index
-    from range_supplement_receipt import supplement_kind, supplement_provenance
+    from range_supplement_receipt import BASF, supplement_kind, supplement_provenance
     from tjmg_archive_evidence import verify_tjmg_consultation
 
     start, end = result['window']
@@ -570,18 +570,21 @@ def portal_archive_evidence(result, receipts, bodies, listings):
     for kind, dates in supplemental.items():
         daily_archive_window(result, dates, kind=kind)
     if root == 'federal-legislative':
-        _reconcile_federal_journals(result, senate_verified, dcd_days)
+        _reconcile_federal_journals(result, senate_verified, dcd_days, federal_profile)
+    if federal_profile and BASF not in supplemental:
+        daily_archive_window(result, {}, kind=BASF)
     if root == 'bh-legislative' and any(row.get('kind') == 'act' for row in result['publications']):
         require(cmbh_verified, 'CMBH act claims require verified coverage of the municipal Diário')
     if root == 'mg-legislative' and ('archive_coverage' in result or result['editions']):
         require(almg_verified or result['gaps'], 'ALMG archive completion has no retained index')
-    if root in ('federal-legislative', 'oversight-directory') and ('archive_coverage' in result or result['editions']):
+    if federal_profile or (root in ('federal-legislative', 'oversight-directory')
+                           and ('archive_coverage' in result or result['editions'])):
         daily_archive_window(result, daily)
 
 
-def _reconcile_federal_journals(result, senate_verified, dcd_days):
+def _reconcile_federal_journals(result, senate_verified, dcd_days, profile):
     from range_camara_journal_receipt import KIND, VIEWER
-    from range_senado_journal_receipt import is_senado_viewer
+    from range_senado_journal_receipt import JOURNALS, KIND as SENATE, is_senado_viewer
 
     editions = result['editions']
     dcd_editions = [(row['date'], row['url']) for row in editions if row['url'].partition('?')[0] == VIEWER]
@@ -589,11 +592,38 @@ def _reconcile_federal_journals(result, senate_verified, dcd_days):
             'Senate full PDFs require verified exact journal index coverage')
     require(sorted(dcd_editions) == sorted((day, url) for day, url in dcd_days.items() if url),
             'DCD primary editions differ from the verified date calendar')
-    if dcd_days:
-        start, end = map(date.fromisoformat, result['window'])
-        expected = {(start + timedelta(days=offset)).isoformat() for offset in range((end - start).days + 1)}
-        gaps = {gap['date'] for gap in result['gaps'] if gap.get('kind') == KIND}
-        require(dcd_days.keys() | gaps == expected, 'DCD calendar does not account for every requested date')
+    if not profile and not dcd_days:
+        return
+    start, end = map(date.fromisoformat, result['window'])
+    days = {(start + timedelta(days=offset)).isoformat() for offset in range((end - start).days + 1)}
+    gaps = [gap for gap in result['gaps'] if gap.get('kind') == KIND]
+    if not profile:
+        require(dcd_days.keys() | {gap['date'] for gap in gaps} == days,
+                'DCD calendar does not account for every requested date')
+        return
+    scopes = {row['protocol']: row['archive_scope'] for row in profile['supplements']}
+    _verify_federal_journal_gaps(result, dcd_days, days, gaps, scopes['camara-journal-calendar'])
+    if not senate_verified:
+        missing = [gap for gap in result['gaps'] if gap.get('kind') == SENATE]
+        expected = {(day, journal) for day in days for journal in JOURNALS}
+        require(len(missing) == len(expected) and {(gap['nominal_date'], gap['journal']) for gap in missing} == expected
+                and all(gap['stage'] == 'navigation' and gap['scope'] == scopes['senado-journal-index']
+                        and gap['url'] == result['root_url'] and gap['reason'] for gap in missing),
+                'Senate journal calendars do not account for every requested date and journal')
+
+
+def _verify_federal_journal_gaps(result, dcd_days, days, gaps, scope):
+    from range_camara_journal_receipt import CALENDAR
+
+    missing = [gap['date'] for gap in gaps if gap['stage'] != 'edition_inventory']
+    require(len(missing) == len(set(missing)) and dcd_days.keys().isdisjoint(missing)
+            and dcd_days.keys() | set(missing) == days, 'DCD calendar does not account for every requested date')
+    for gap in gaps:
+        stage = gap['stage']
+        expected_stage = stage == 'edition_inventory' if gap['date'] in dcd_days else stage in ('calendar', 'navigation')
+        require(gap['scope'] == scope and gap['reason'] and expected_stage
+                and (gap['url'] == result['root_url'] if stage == 'navigation'
+                     else gap['url'].partition('?')[0] == CALENDAR), 'DCD calendar has an unbound acquisition gap')
 
 
 def daily_archive_window(result, daily, *, kind=None):
@@ -613,7 +643,7 @@ def daily_archive_window(result, daily, *, kind=None):
             'Portal edition does not belong to its verified daily inventory')
 
 
-def portal_evidence(result, receipts, bodies, attachments):
+def portal_evidence(result, receipts, bodies, attachments, federal_profile=None):
     directory = result.get('directory_coverage')
     if directory is not None:
         url, key = directory['url'], hex_digest(directory['sha256'])
@@ -621,7 +651,7 @@ def portal_evidence(result, receipts, bodies, attachments):
                 'Directory coverage does not match its retained receipt or member count')
     inventory, listings = portal_editions(result, receipts, bodies)
     require(set(attachments) <= {url for url, _ in inventory.values()}, 'Portal attachment has no verified edition')
-    portal_archive_evidence(result, receipts, bodies, listings)
+    portal_archive_evidence(result, receipts, bodies, listings, federal_profile)
     return inventory
 
 
@@ -660,6 +690,26 @@ def stable_item(item, adapter, day, source):
     return (adapter, claimed), {'url': url, 'date': published, 'listing_url': listing}
 
 
+def _bound_federal_profile(row):
+    result = row['result']
+    identity = [result['root'], result['root_url']]
+    directory = Path(__file__).resolve().parent
+    source = directory.parents[3] / 'rebuild/listings/range_sources.json'
+    current = decode(source.read_bytes())['profiles']['federal-legislative']
+    if row['input_digest'] == digest(canonical([*identity, current, result['day']])):
+        version = result.get('archive_receipt_version')
+        require(type(version) is int and version == current['archive_receipt_version'],
+                'Federal archive receipt version differs from its input profile')
+        return current
+    # Historical producer profiles are frozen by revision so deleting a version or changing the
+    # requested scope cannot turn a receipt with the current input digest into a legacy receipt.
+    legacy = decode((directory / 'federal_legacy_profiles.json').read_bytes())
+    require('archive_receipt_version' not in result and any(
+        row['input_digest'] == digest(canonical([*identity, profile, result['day']])) for profile in legacy.values()),
+        'Federal archive receipt does not match a reviewed input profile')
+    return None
+
+
 def checkpoint(row, bodies):
     result = row['result']
     require(hex_digest(row['receipt_digest']) == digest(canonical(result)), 'Checkpoint receipt digest differs')
@@ -671,11 +721,12 @@ def checkpoint(row, bodies):
     start, end = result['window']
     require(day == date.fromisoformat(day).isoformat() and start <= day <= end, 'Invalid checkpoint date')
     root_url = public_url(result['root_url'])
+    federal_profile = _bound_federal_profile(row) if root['id'] == 'federal-legislative' else None
     receipts, costs = request_evidence(root_url, result['requests'], bodies)
     inventory, acts, complete = publisher_evidence(adapter, day, receipts, bodies, result['gaps'])
     attachments = attachment_evidence(adapter, result.get('attachments', []), receipts, bodies)
     if adapter == 'portal':
-        inventory = portal_evidence(result, receipts, bodies, attachments)
+        inventory = portal_evidence(result, receipts, bodies, attachments, federal_profile)
     source = {'inventory': inventory, 'acts': acts, 'attachments': attachments, 'receipts': receipts}
     stable = [found for item in result['publications'] if (found := stable_item(item, adapter, day, source))]
     require(len(stable) == len({key for key, _ in stable}), 'Duplicate stable act in checkpoint')
