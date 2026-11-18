@@ -1,5 +1,6 @@
 """Bounded public HTTPS acquisition for reviewed event-route endpoints."""
 from datetime import datetime, timezone
+from http.client import IncompleteRead
 import time
 from urllib.parse import urljoin
 from rebuild.institutions.source import PublicHTTPS, source_url, digest, MAX_RESPONSE
@@ -54,13 +55,18 @@ def fetch(url, allowed, deadline, *, connection_factory=PublicHTTPS, max_bytes=M
             while size <= max_bytes:
                 if time.monotonic() >= deadline:
                     raise TimeoutError('Event capture deadline exceeded')
-                chunk = response.read1(min(65536, max_bytes + 1 - size))
+                try:
+                    chunk = response.read1(min(65536, max_bytes + 1 - size))
+                except IncompleteRead as error:
+                    raise EventUnavailable('Official event response ended before completion') from error
                 if not chunk:
                     break
                 chunks.append(chunk)
                 size += len(chunk)
             raw = b''.join(chunks)
-            if not 0 < len(raw) <= max_bytes or response.length not in (None, 0):
+            if size <= max_bytes and response.length not in (None, 0):
+                raise EventUnavailable('Official event response ended before completion')
+            if not 0 < size <= max_bytes:
                 raise ValueError('Event response byte limit exceeded')
             return {'requested_url': requested, 'url': url, 'hops': hops, 'content_type': medium,
                     'retrieved_at': datetime.now(timezone.utc).isoformat(), 'sha256': digest(raw), 'raw': raw}
