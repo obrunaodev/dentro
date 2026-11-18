@@ -70,7 +70,24 @@ def _store(connection, payload, sequence, evidence_digest, dependencies):
     return envelope
 
 
-def _enqueue(connection, payload):
+def _initial_review_reason(connection, contest, association):
+    published,ambiguous = connection.execute('''SELECT
+        EXISTS (SELECT 1 FROM public.dentro_iaia_official_outbox WHERE contest_id=%s),
+        EXISTS (SELECT 1 FROM public.dentro_iaia_offering o
+                JOIN public.dentro_iaia_opening_act a USING (opening_proof_id)
+                JOIN public.dentro_iaia_act_scope opening ON opening.proof_id=o.opening_proof_id
+                JOIN public.dentro_iaia_act_scope role ON role.proof_id=o.role_proof_id
+                WHERE o.contest_id=%s AND o.association_id<>%s AND o.regime_proof_id IS NULL
+                  AND opening.revoked_at IS NULL AND role.revoked_at IS NULL)''',
+        (contest,contest,association)).fetchone()
+    if published:
+        return 'official_reference_already_published'
+    if ambiguous:
+        return 'multiple_reviewed_references'
+    return None
+
+
+def _enqueue(connection, payload, *, initial=False):
     dependencies = _dependencies(connection,payload)
     allocated = _lane(connection)
     replacement_table, = connection.execute("SELECT to_regclass('public.dentro_iaia_replacement_outbox') IS NOT NULL").fetchone()
@@ -78,6 +95,11 @@ def _enqueue(connection, payload):
             WHERE contest_id=%s LIMIT 1''',(payload['contest_id'],)).fetchone():
         return {'status':'pending','contest_id':payload['contest_id'],'reason':'official_authority_family_conflict'}
     evidence_digest = digest({key:value for key,value in payload.items() if key!='revision'})
+    if initial:
+        reason = _initial_review_reason(connection,payload['contest_id'],dependencies[0])
+        if reason is not None:
+            return {'status':'pending','contest_id':payload['contest_id'],'reason':reason}
+        return _store(connection,payload,allocated+1,evidence_digest,dependencies)
     prior = _replay(connection,payload,evidence_digest,dependencies)
     if prior is not None:
         return prior
@@ -104,3 +126,11 @@ def enqueue_official_reference(connection, contest_id, opening_proof_id, role_pr
     """Store or replay one official reference envelope while its source and review locks are held."""
     # A valid template enters the callback, where the shared lane serializes revision and sequence allocation.
     return with_official_reference(connection,contest_id,opening_proof_id,role_proof_id,_enqueue,revision=1)
+
+
+def enqueue_initial_official_reference(connection, contest_id, opening_proof_id, role_proof_id):
+    """Queue the first historical reference only when one completed review binding is available."""
+    def apply(connection,payload):
+        return _enqueue(connection,payload,initial=True)
+
+    return with_official_reference(connection,contest_id,opening_proof_id,role_proof_id,apply,revision=1)
