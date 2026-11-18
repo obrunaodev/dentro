@@ -74,6 +74,9 @@ def with_official_reference(connection, contest_id, opening_proof_id, role_proof
         raise ValueError('A transactional official reference operation is required')
 
     def apply(connection,act,offering):
+        if offering['observation']['role']['designation']['area'] is None:
+            # The 2.0 packet requires a printed area before revision allocation.
+            return {'status':'pending','contest_id':act['contest_id'],'reason':'official_reference_area_unprinted'}
         selected_revision = revision(connection) if callable(revision) else revision
         payload = _reference(connection,act,offering,selected_revision)
         return operation(connection,payload)

@@ -1,12 +1,14 @@
 """Check a qualified-opening grammar against the retained original CGU gazette page."""
 
 from copy import deepcopy
+import json
 from pathlib import Path
 from unittest import TestCase
 
 from rebuild.native.adapter import extract_page as native_page
 from rebuild.publishers.publisher import extract_page, validate
 from .contest_opening import derive_opening, opening_edition
+from .offering_policy import derive_role, same_opening_block
 
 
 _PDF = Path(__file__).resolve().parents[2]/'docs/verification/dentro-rebuild/evidence/cgu-opening-20261009/dou-sec3-p155.pdf'
@@ -37,7 +39,8 @@ class AuthorizedOpeningTests(TestCase):
                                       'effective_from':'2026-10-09','effective_until':'2026-10-09'}}
         cls.checksum = validate(cls.policy,raw,extract_page(raw))
         candidate = native_page(raw,1)
-        cls.words = candidate['words'][129:301]
+        cls.page_words = candidate['words']
+        cls.words = cls.page_words[129:301]
         cls.scope = {'scope_id':'test-native-opening-range',
                      'proof':{'source':{'document_digest':candidate['document_sha256']}},
                      'fragments':[{'page':1,'part':0,'words':cls.words}]}
@@ -69,3 +72,30 @@ class AuthorizedOpeningTests(TestCase):
                 else:
                     scope['proof']['source']['document_digest'] = 'b'*64
                 self.assertIsNone(derive_opening('test-c2',policy,scope))
+
+    def test_exact_cgu_specialty_without_a_printed_area(self):
+        raw = _PDF.read_bytes()
+        policy_path = _PDF.parent.parent/'cgu-registry-20261118/opening-publisher-policy.json'
+        policy = json.loads(policy_path.read_bytes())
+        bounds = {'start':710,'stop':728}
+        words = self.page_words[bounds['start']:bounds['stop']]
+        literal = ' '.join(word['text'] for word in words)
+        self.assertIn('ESPECIALIDADE: TECNOLOGIA DA INFORMAÇÃO - CIÊNCIA DE DADOS',literal)
+        scope = deepcopy(self.scope)
+        scope['fragments'][0]['words'] = words
+        self.assertIsNone(derive_role('test-c2',policy,scope))
+        policy['reader']['required_text'].append(literal)
+        self.assertEqual(validate(policy,raw,extract_page(raw)),_SHA256)
+        role = derive_role('test-c2',policy,scope)
+        self.assertEqual(role['designation'],{'area':None,'code':2,'title':'Auditor Federal de Finanças e Controle (Affc)',
+                                             'specialty':'Tecnologia da Informação - Ciência de Dados'})
+        self.assertFalse(same_opening_block(self.page_words,{'start':129,'stop':301},bounds))
+
+        for start,stop in ((710,727),(729,747),(710,747)):
+            with self.subTest(start=start,stop=stop):
+                scope['fragments'][0]['words'] = self.page_words[start:stop]
+                self.assertIsNone(derive_role('test-c2',policy,scope))
+        ambiguous = 'CARGO 2: AUDITOR - ESPECIALIDADE: TI - ESPECIALIDADE: DADOS'
+        policy['reader']['required_text'].append(ambiguous)
+        scope['fragments'][0]['words'] = [{'text':word} for word in ambiguous.split()]
+        self.assertIsNone(derive_role('test-c2',policy,scope))

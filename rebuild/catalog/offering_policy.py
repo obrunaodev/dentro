@@ -8,8 +8,10 @@ from .act_identity_policy import _printed_line
 
 
 _LABEL = r"[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9 ()'./,–-]{0,95}?"
-_ROLE = re.compile(rf'CARGO (?P<code>[1-9][0-9]{{0,3}}): (?P<title>{_LABEL}) [-–—] ÁREA: '
+_ROLE_HEAD = rf'CARGO (?P<code>[1-9][0-9]{{0,3}}): (?P<title>{_LABEL}) [-–—] '
+_ROLE = re.compile(_ROLE_HEAD + 'ÁREA: '
                    rf'(?P<area>{_LABEL}) [-–—] ESPECIALIDADE: (?P<specialty>{_LABEL})',re.I)
+_SPECIALTY_ROLE = re.compile(_ROLE_HEAD + rf'ESPECIALIDADE: (?P<specialty>{_LABEL})',re.I)
 _OTHER_ROLE = re.compile(rf'CARGO (?P<code>[1-9][0-9]{{0,3}}): {_LABEL}'
                          rf'(?: [-–—] ÁREA: {_LABEL}(?: [-–—] SEM ESPECIALIDADE)?)?',re.I)
 _PARAGRAPH = r'[1-9][0-9]{0,2}(?:\.[0-9]{1,3}){1,4}\.?'
@@ -87,10 +89,14 @@ def derive_role(qualification_id, policy, scope):
     if (reader['page_digest']!=scope['proof']['source']['document_digest']
             or literal is None or literal not in reader['required_text']):
         return None
-    match = _ROLE.fullmatch(literal)
-    if match is None or any(match[field]!=match[field].strip() for field in ('title','area','specialty')):
+    match = _ROLE.fullmatch(literal) or _SPECIALTY_ROLE.fullmatch(literal)
+    if match is None:
         return None
-    designation = {'code':int(match['code']),**{key:_label(match[key]) for key in ('title','area','specialty')}}
+    labels = match.groupdict()
+    code = int(labels.pop('code'))
+    if any(value!=value.strip() for value in labels.values()):
+        return None
+    designation = {'code':code,'area':None,**{key:_label(value) for key,value in labels.items()}}
     return {**_evidence(qualification_id,scope,literal),'designation':designation}
 
 
@@ -153,7 +159,9 @@ def _printed_flow(rows, previous):
         text = _text(line)
         if _COMPETING.match(text):
             return False
-        structured = (_role_number(text) is not None or _SECTION.fullmatch(text) or _ROLE_BODY.match(text))
+        # The last row is the selected heading. Keep the preceding context grammar unchanged.
+        selected_role = line is rows[-1] and _SPECIALTY_ROLE.fullmatch(text) is not None
+        structured = (selected_role or _role_number(text) is not None or _SECTION.fullmatch(text) or _ROLE_BODY.match(text))
         if not structured:
             prior = previous[-1]['bbox']
             # A new capitalized line needs a structural marker even after a full-width line.

@@ -13,8 +13,11 @@ from . import test_contest_identity_runtime as contest_fixture
 from . import test_offering_runtime as offering_fixture
 from .act_evidence import read_native_window
 from .act_scope import withdraw_scope
-from .contest_identity_store import assign_contest_identity
+from .contest_identity_store import assign_contest_identity, read_contest_identity
+from .official_projection import with_official_reference
+from .official_publisher import enqueue_initial_official_reference
 from .offering_store import assign_offering, read_offering
+from .opening_act_store import assign_opening_act
 
 
 _ROLE = 'CARGO 37: TÉCNICO JUDICIÁRIO - ÁREA: APOIO TÉCNICO - ESPECIALIDADE: GESTÃO DE ARQUIVOS'
@@ -40,7 +43,7 @@ class DynamicOfferingTests(unittest.TestCase):
 
     def synthetic(self, *, extra=(), clause=(_REGIME,), before=(), body=(), following_body=(), closed=True,
                   approved_role=_ROLE, statute_approved=True, approved_statement=None, approved_corridor=False,
-                  detached=False, serial=None, official_page=None):
+                  detached=False, serial=None, official_page=None, role_heading=_ROLE, other_roles=()):
         policy = json.loads(offering_fixture._POLICY.read_bytes())
         reader,relationship = policy['reader'],policy['relationship']
         issuer = reader['issuing_authority']
@@ -53,7 +56,7 @@ class DynamicOfferingTests(unittest.TestCase):
                    'dos quadros de pessoal da Justiça Federal, mediante as condições estabelecidas neste edital.']
         marker = 'Nº 35, 5 de setembro de 2025'
         scope = ['1 DAS DISPOSIÇÕES PRELIMINARES',*clause,'1.8 O cronograma será divulgado no portal oficial.',*before,
-                 '2 DOS CARGOS',_SIBLING,'REQUISITO: Ensino superior.',*extra,_ROLE,'REQUISITO: Experiência comprovada.',*body]
+                 '2 DOS CARGOS',_SIBLING,'REQUISITO: Ensino superior.',*extra,role_heading,'REQUISITO: Experiência comprovada.',*body]
         boundary = [_FOLLOWING,'REQUISITO: Formação superior.',*following_body] if closed else []
         lines = ['DIÁRIO OFICIAL DA UNIÃO',*opening,*scope,*boundary,'Seção 3',marker]
         raw = _pdf(lines)
@@ -75,7 +78,7 @@ class DynamicOfferingTests(unittest.TestCase):
         if approved_corridor:
             approved_statute.append(' '.join(scope))
         reader.update(act_identifier=caption,act_date='2025-09-04',publication_date='2025-09-05',page=page,source_url=url,
-                      required_text=[opening[0],issuer,approved_role,*approved_statute],publication_assertion=marker)
+                      required_text=[opening[0],issuer,approved_role,*other_roles,*approved_statute],publication_assertion=marker)
         reader['page_digest'] = digest(raw)
         relationship.update(publisher_key='e2-dynamic-test-'+uuid4().hex,effective_from='2025-09-05',effective_until='2025-09-05',
                             authority_evidence={'source_urls':[url],'basis':'Explicit isolated synthetic reader fixture'})
@@ -133,6 +136,34 @@ class DynamicOfferingTests(unittest.TestCase):
         withdraw_scope(self.connection,truncated,contest_fixture.ACTOR,'Isolated incomplete heading proof')
         full = self.prove(route,words,_ROLE)
         self.assertEqual(assign_offering(self.connection,opening,full)['reason'],'unsupported_scoped_identity')
+
+    def test_specialty_only_role_stays_out_of_the_reference_wire(self):
+        heading = 'CARGO 37: TÉCNICO JUDICIÁRIO - ESPECIALIDADE: GESTÃO DE ARQUIVOS'
+        route,words,opening = self.synthetic(approved_role=heading,role_heading=heading,
+                                             other_roles=(_SIBLING,),serial=6142,official_page=142)
+        role = self.prove(route,words,heading)
+        other = self.prove(route,words,_SIBLING)
+        typed = assign_offering(self.connection,opening,role)
+        self.assertEqual(typed['status'],'assigned',typed)
+        self.assertEqual(typed['observation']['role']['designation'],
+                         {'code':37,'title':'Técnico Judiciário','area':None,'specialty':'Gestão de Arquivos'})
+        self.assertEqual(read_offering(self.connection,opening,role),typed)
+        self.assertFalse(typed['selection_eligible'])
+        competing = assign_offering(self.connection,opening,other)
+        self.assertEqual(competing['status'],'assigned',competing)
+        contest = read_contest_identity(self.connection,opening)['contest_id']
+        self.assertEqual(assign_opening_act(self.connection,contest,opening)['status'],'assigned')
+
+        def unexpected(*args):
+            self.fail('Area-free offering called the 2.0 revision allocator or writer')
+
+        held = with_official_reference(self.connection,contest,opening,role,unexpected,revision=unexpected)
+        self.assertEqual(held['reason'],'official_reference_area_unprinted')
+        self.assertEqual(enqueue_initial_official_reference(self.connection,contest,opening,role),held)
+        self.assertEqual(enqueue_initial_official_reference(self.connection,contest,opening,other)['reason'],
+                         'multiple_reviewed_references')
+        self.assertEqual(self.connection.execute('SELECT sequence FROM public.dentro_iaia_official_outbox WHERE contest_id=%s',
+                                                 (contest,)).fetchall(),[])
 
     def test_intervening_act_issuer_or_detached_column_holds(self):
         options = ({'extra':('EDITAL Nº 92, DE 4 DE SETEMBRO DE 2025',)},
