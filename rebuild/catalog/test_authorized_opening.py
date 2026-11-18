@@ -114,7 +114,7 @@ class AuthorizedOpeningTests(TestCase):
         self.assertEqual(role['designation']['code'],2)
         self.assertIsNone(role['designation']['area'])
         self.assertTrue(same_opening_block(self.page_words,opening,heading))
-        for changes in (((709,'2.1.3'),),((728,'2.1.2'),(730,'2:')),
+        for changes in (((709,'2.1.3'),),((728,'2.1.2'),(730,'2:')),((659,'2.1.2'),(660,'Cargo'),(661,'2:')),
                         ((501,'2.2'),),((766,'4'),),((641,'EDITAL'),)):
             with self.subTest(changes=changes):
                 page = deepcopy(self.page_words)

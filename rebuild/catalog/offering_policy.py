@@ -22,6 +22,7 @@ _SUBSIDY = re.compile(r'SUBSÍDIO INICIAL: R\$ [0-9.]+,[0-9]{2}\b')
 _OTHER_ROLE = re.compile(rf'CARGO (?P<code>[1-9][0-9]{{0,3}}): {_LABEL}'
                          rf'(?: [-–—] ÁREA: {_LABEL}(?: [-–—] SEM ESPECIALIDADE)?)?',re.I)
 _PARAGRAPH = r'[1-9][0-9]{0,2}(?:\.[0-9]{1,3}){1,4}\.?'
+_ROLE_START = re.compile(rf'^(?:{_PARAGRAPH} )?CARGO\b',re.I)
 _NEXT_PARAGRAPH = re.compile(rf'^(?P<number>{_PARAGRAPH}) ')
 _SECTION_NUMBER = r'[1-9][0-9]{0,2}(?:\.[0-9]{1,3}){0,4}\.?'
 _SECTION = re.compile(
@@ -215,7 +216,8 @@ def _numbered_group_context(rows, previous, selected):
             or not _printed_flow(rows[:heading],previous)):
         return None
     first = next((index for index in range(heading+1,len(rows)) if _numbered_heading(_text(rows[index]))),None)
-    if first is None or not _printed_flow(rows[heading+1:first],rows[heading],group_fields=True):
+    if (first is None or any(_ROLE_START.match(_text(line)) for line in rows[:first])
+            or not _printed_flow(rows[heading+1:first],rows[heading],group_fields=True)):
         return None
     return section,rows[first-1],rows[first:]
 
