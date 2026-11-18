@@ -1,0 +1,116 @@
+{
+  "roots": [
+    {
+      "id": "federal-executive",
+      "url": "https://www.gov.br/pt-br/orgaos-do-governo",
+      "kind": "institution_directory",
+      "scope": "federal",
+      "branch": "executive"
+    },
+    {
+      "id": "federal-legislative",
+      "url": "https://www.camara.leg.br/",
+      "kind": "institution_portal",
+      "scope": "federal",
+      "branch": "legislative"
+    },
+    {
+      "id": "judiciary-directory",
+      "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+      "kind": "institution_directory",
+      "scope": "federal_and_mg",
+      "branch": "judiciary"
+    },
+    {
+      "id": "mg-executive",
+      "url": "https://www.mg.gov.br/estrutura-governamental",
+      "kind": "institution_directory",
+      "scope": "mg_state",
+      "branch": "executive"
+    },
+    {
+      "id": "mg-legislative",
+      "url": "https://www.almg.gov.br/",
+      "kind": "institution_portal",
+      "scope": "mg_state",
+      "branch": "legislative"
+    },
+    {
+      "id": "mg-judiciary",
+      "url": "https://www.tjmg.jus.br/",
+      "kind": "institution_portal",
+      "scope": "mg_state",
+      "branch": "judiciary"
+    },
+    {
+      "id": "bh-executive",
+      "url": "https://prefeitura.pbh.gov.br/",
+      "kind": "institution_directory_portal",
+      "scope": "bh_municipal",
+      "branch": "executive"
+    },
+    {
+      "id": "bh-legislative",
+      "url": "https://www.cmbh.mg.gov.br/",
+      "kind": "institution_portal",
+      "scope": "bh_municipal",
+      "branch": "legislative"
+    },
+    {
+      "id": "mg-publication",
+      "url": "https://www.jornalminasgerais.mg.gov.br/",
+      "kind": "publication_directory",
+      "scope": "mg_state",
+      "branch": "publisher"
+    },
+    {
+      "id": "bh-publication",
+      "url": "https://dom-web.pbh.gov.br/",
+      "kind": "publication_directory",
+      "scope": "bh_municipal",
+      "branch": "publisher"
+    },
+    {
+      "id": "federal-publication-discovery",
+      "url": "https://www.gov.br/pt-br/servicos/acessar-o-diario-oficial-da-uniao",
+      "kind": "publication_discovery_service",
+      "scope": "federal",
+      "branch": "publisher"
+    },
+    {
+      "id": "oversight-directory",
+      "url": "https://www.tce.mg.gov.br/Noticia/Detalhe/37",
+      "kind": "institution_directory",
+      "scope": "federal_and_mg_oversight",
+      "branch": "independent_oversight"
+    },
+    {
+      "id": "federal-labor-judiciary-mg",
+      "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+      "kind": "institution_directory_portal",
+      "scope": "federal",
+      "branch": "judiciary"
+    },
+    {
+      "id": "federal-labor-judiciary-df",
+      "url": "https://www.cnj.jus.br/poder-judiciario/tribunais/",
+      "kind": "institution_directory_portal",
+      "scope": "federal",
+      "branch": "judiciary"
+    },
+    {
+      "id": "bh-active-recruitment",
+      "url": "https://prefeitura.pbh.gov.br/",
+      "kind": "institution_directory_portal",
+      "scope": "bh_municipal",
+      "branch": "executive"
+    },
+    {
+      "id": "mg-active-recruitment",
+      "url": "https://www.mg.gov.br/estrutura-governamental",
+      "kind": "institution_directory",
+      "scope": "mg_state",
+      "branch": "executive"
+    }
+  ]
+}
