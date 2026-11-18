@@ -66,7 +66,7 @@ class AuthorizationAcquisitionTests(TestCase):
             elif parsed.path.endswith('/getTags'):
                 return Response(url, json.dumps({'serializable': {'jsonObject': self.flags}}).encode(),
                                 200, {'content-type': 'application/json'})
-            elif url == ARTICLE:
+            elif url == 'https://www.in.gov.br/web/dou/-/' + self.row['urlTitle']:
                 return Response(url, body, 200, {'content-type': 'text/html; charset=UTF-8'})
             else:
                 section = params['secao'][0].upper()
@@ -81,6 +81,23 @@ class AuthorizationAcquisitionTests(TestCase):
 
         return observe((THE_ROOT, ROOT, PROFILE, DAY), (DAY, DAY), self.bodies, {}, time.monotonic() + 10,
                        fetch_class=fetch_class)
+
+    def test_unseen_employers_and_act_urls_come_only_from_the_publisher(self):
+        cases = (('Instituto das Águas Claras', 'Presidência do Conselho de Bacias', '142', 'Autorizar a abertura de novo'),
+                 ('Fundação de Pesquisa Costeira', 'Secretaria de Pesquisa Marítima', '983', 'Fica autorizada a realização de'))
+        for name, issuer, number, verb in cases:
+            with self.subTest(name=name):
+                title = f'RESOLUÇÃO Nº {number}, DE 3 DE JULHO DE 2026'
+                slug = f'resolucao-{number}-7782{number}'
+                clause = f'{verb} concurso público para provimento de cargos no quadro de pessoal da {name}.'
+                self.row.update(urlTitle=slug, title=title, hierarchyStr=issuer, content=clause)
+                raw = article(clause,issuer=issuer).replace(TITLE.encode(),title.encode())
+                result = self.scan(raw)
+                found, = result['official_acts']
+                self.assertEqual(result['gaps'], [])
+                self.assertEqual((found['beneficiary']['name'],found['identity']['identifier']), (name,number))
+                self.assertEqual(found['source']['url'], 'https://www.in.gov.br/web/dou/-/' + slug)
+                self.assertEqual(replay_authorization(result,found,self.bodies),found)
 
     def test_extra_edition_passes_full_scan_and_exact_body_replay(self):
         raw = article()

@@ -33,3 +33,11 @@ class AuthorizationLeadTests(unittest.TestCase):
         self.assertEqual(operative_authorization('Art. 1º ' + excerpt), 'preparation')
         self.assertEqual([item['kind'] for item in authorization_leads([row, row])], ['preparation'])
         self.assertEqual(list(authorization_leads([row, dict(row, title='Resultado')])), [])
+
+    def test_opening_verb_does_not_admit_applications_appointments_or_temporary_selection(self):
+        for phrase in ('Autorizar a abertura de inscrições para concurso público.',
+                       'Autorizar a abertura de processo seletivo simplificado.',
+                       'Autorizar a nomeação de aprovados em concurso público.',
+                       'Não autorizar a abertura de concurso público.'):
+            with self.subTest(phrase=phrase):
+                self.assertIsNone(operative_authorization('Art. 1º ' + phrase))

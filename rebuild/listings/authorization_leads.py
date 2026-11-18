@@ -5,7 +5,8 @@ import re
 from rebuild.blind.handoff_html import normalized
 
 _CONCURSO = r'concurso publico'
-_DIRECT = re.compile(r'\b(?:autoriza|ficam? autorizad[ao]s?) (?:a )?realizacao (?:de|do) ' + _CONCURSO + r'\b')
+_DIRECT = re.compile(r'\b(?:autorizar?|ficam? autorizad[ao]s?) (?:a )?(?:realizacao|abertura) '
+                     r'(?:de|do) (?:novo )?' + _CONCURSO + r'\b')
 _PREPARATION = re.compile(
     r'\b(?:autoriza|ficam? autorizad[ao]s?) a adocao d[ae]s? providencias preparatorias '
     r'(?:destinadas |necessarias )?a realizacao (?:de|do) ' + _CONCURSO + r'\b'
