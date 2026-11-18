@@ -152,7 +152,7 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
     if protocol == 'dated-registration-roster':
         from rebuild.listings.range_unimontes_active import scan_unimontes
 
-        return scan_unimontes(root, window, fetch, profile, deadline)
+        return scan_unimontes(root, window, fetch, profile, deadline, anchors=anchors)
     if protocol == 'court-dspace':
         from rebuild.listings.range_court_dspace import scan_court_dspace
 
@@ -279,10 +279,11 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
                      and stored[0] == 1 and stored[3]['state'] in ('partial', 'blocked'))
             if (stored is None or retry) and new < max_tasks and time.monotonic() < deadline:
                 kwargs = {}
-                if not blind and profile.get('active_index_family') == 'pbh':
+                roster = profile.get('protocol') == 'dated-registration-roster'
+                if not blind and (profile.get('active_index_family') == 'pbh' or roster):
                     from rebuild.listings.active_anchor_store import observed_batch
 
-                    anchors, deferred = observed_batch(connection,root_id,window[1])
+                    anchors, deferred = observed_batch(connection,root_id,window[1],roster=roster)
                     kwargs = {'anchors':anchors,'deferred_anchors':deferred}
                 payload = observer(task, window, directory, cache, min(deadline, time.monotonic() + 105), **kwargs)
                 stored = commit(connection, identity, root_id, day, 2 if retry else 1, input_digest, payload)

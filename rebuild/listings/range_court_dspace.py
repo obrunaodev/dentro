@@ -368,24 +368,34 @@ def scan_court_dspace(root, window, fetch, profile, deadline):
 
 
 class _RetainedCourtFetch:
-    def __init__(self, requests, source, generated, hosts):
+    def __init__(self, requests, source, generated, hosts, *, selected_edges_only=False):
         self.source, self.directory, self.hosts = source, generated, set(hosts)
         self.receipts = requests
         self.responses = {}
+        self.ambiguity_read = False
         for item in requests:
             if item['method'] == 'GET' and item['status'] == 200:
                 edge = item['url'], item['parent']
-                if edge in self.responses and self.responses[edge] != item['sha256']:
+                captures = self.responses.setdefault(edge, set())
+                captures.add(item['sha256'])
+                if len(captures) > 1 and not selected_edges_only:
                     raise SourceFailure('court_replay_evidence_ambiguous')
-                self.responses[edge] = item['sha256']
 
     def __call__(self, url, *, parent=None, limit=3 * MIB, method='GET', body=None, headers=None):
-        key = self.responses.get((url, parent))
-        if key is None or urlsplit(url).hostname not in self.hosts or method != 'GET' or body is not None:
+        captures = self.responses.get((url, parent))
+        if not captures or urlsplit(url).hostname not in self.hosts or method != 'GET' or body is not None:
             raise SourceFailure('court_replay_edge_unavailable')
-        raw = _body(self.source, key, limit)
+        if len(captures) > 1:
+            self.ambiguity_read = True
+            self.require_unambiguous_reads()
+        raw = _body(self.source, next(iter(captures)), limit)
         content_type = 'application/pdf' if raw.startswith(b'%PDF-') else 'text/html; charset=utf-8'
         return Response(url, raw, 200, {'content-type': content_type})
+
+    def require_unambiguous_reads(self):
+        """Reject an ambiguous selected edge even if an optional read caught the failure."""
+        if self.ambiguity_read:
+            raise SourceFailure('court_replay_evidence_ambiguous')
 
 
 def verify_court_act_evidence(result, directory, *, profiles_path=Path(__file__).with_name('range_sources.json')):
