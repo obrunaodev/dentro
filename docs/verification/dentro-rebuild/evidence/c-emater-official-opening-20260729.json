@@ -1,0 +1,551 @@
+{
+  "status": "verified_official_agency_attachment_and_narrow_field_evidence",
+  "scope": "isolated C/D evidence only",
+  "runtime_commit": "61d660523316e426690d1404d820253502a87835",
+  "capture_dir": "/tmp/dentro-emater-official.3Se83e",
+  "authority": {
+    "diario": {
+      "attachment": {
+        "page_text_sha256": "5f75759cb082ace32f940a086a381fb5b9a31afcfc4722e7a3b05178f7cefdb5",
+        "pages": 39,
+        "pdf_sha256": "b89b492c756b5e8769f91ab6afad66fabf77df7829fe62fae24f07942f2321c2",
+        "source_sha256": "c8e987a77d26b4772177c35e720ae13995b0bb35b7fb8beac7668e065ced64da",
+        "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-07-29"
+      },
+      "part": {
+        "date": "2026-07-29",
+        "id": 330571,
+        "listing_parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js",
+        "listing_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-07-29",
+        "pdf_encoding": "mg-caderno-json-base64",
+        "pdf_expected_pages": 39,
+        "pdf_page_offset": 0,
+        "pdf_parent": "https://www.jornalminasgerais.mg.gov.br/main-A77B4DKJ.js",
+        "pdf_response_sha256": "c8e987a77d26b4772177c35e720ae13995b0bb35b7fb8beac7668e065ced64da",
+        "pdf_url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2026-07-29",
+        "title": "Diário do Executivo",
+        "url": "https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/330571"
+      },
+      "checkpoint_sha256": "c4c15cf833e3e8dfea7bb378b038f14e0779c7dca18e6db0f400c78c2a953b56"
+    },
+    "dates": [
+      {
+        "date": "2026-07-29",
+        "state": "checked",
+        "editions": 3,
+        "page_leads": 37,
+        "receipt_sha256": "c4c15cf833e3e8dfea7bb378b038f14e0779c7dca18e6db0f400c78c2a953b56"
+      },
+      {
+        "date": "2026-07-30",
+        "state": "checked",
+        "editions": 3,
+        "page_leads": 36,
+        "receipt_sha256": "f725964997faa764de3a6ca71edd51ed25608419e2569fa1424f55514e5af880"
+      }
+    ],
+    "notice_locator": {
+      "page": 26,
+      "date": "2026-07-29",
+      "edition_id": 330571,
+      "checkpoint_sha256": "c4c15cf833e3e8dfea7bb378b038f14e0779c7dca18e6db0f400c78c2a953b56",
+      "page_raw_text_sha256": "0ba35b1080886e5b4c60c38e128aeff7b3e880773b67f9605d6688239f0bc948",
+      "text_start": 2386,
+      "text_end": 3377
+    },
+    "notice_roots": [
+      "https://www.gestaodeconcursos.com.br/",
+      "https://www.emater.mg.gov.br/"
+    ],
+    "notice_extraction": "physical page 26, retained Poppler raw reading order, manually delimited original opening notice",
+    "bounded_tls_issuer_sha256": "8c54c334b66ba4e426772af4a3f9136c19a1aec729fdb28c535c07a5a4ef22e0"
+  },
+  "agency_attachment": {
+    "publication": {
+      "title": "Edital de Concurso Público Emater-MG 001/2026",
+      "attachments": [
+        {
+          "url": "https://www.emater.mg.gov.br/download.do?id=93386",
+          "sha256": "a9652ad6908191c1f3766b20386bcfb732de1b646fb22d68312feb00ef3c9316",
+          "status": "acquired"
+        }
+      ],
+      "provider_id": null,
+      "official_url": "https://www.emater.mg.gov.br/download.do?id=93386",
+      "publication_id": "aa55b050a7a7fc70b89d36cace618ed4777a95ebe3858438fcfe8f60e2d821d9",
+      "download_status": "acquired",
+      "publication_date": "2026-07-29",
+      "provider_namespace": null
+    },
+    "bytes": 836881,
+    "verified_receipts": [
+      {
+        "url": "https://www.emater.mg.gov.br/",
+        "hops": [
+          {
+            "url": "https://www.emater.mg.gov.br/",
+            "status": 200
+          }
+        ],
+        "sha256": "c1230f7567b8fa602b38f6ce42e89483d00995fbe4ad38256d6b6fdcebcfe0c2",
+        "content_type": "text/html",
+        "retrieved_at": "2026-11-18T00:38:12.366162+00:00",
+        "requested_url": "https://www.emater.mg.gov.br/",
+        "transport_bytes": 77107
+      },
+      {
+        "url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+        "hops": [
+          {
+            "url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+            "status": 200
+          }
+        ],
+        "sha256": "b07ddd7dc81479ef879530dfcea0762b2997186bd82fe775d255957d45ebc57f",
+        "content_type": "text/html",
+        "retrieved_at": "2026-11-18T00:38:13.403816+00:00",
+        "requested_url": "https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193",
+        "transport_bytes": 42476
+      },
+      {
+        "url": "https://www.emater.mg.gov.br/download.do?id=93386",
+        "hops": [
+          {
+            "url": "https://www.emater.mg.gov.br/download.do?id=93386",
+            "status": 200
+          }
+        ],
+        "sha256": "a9652ad6908191c1f3766b20386bcfb732de1b646fb22d68312feb00ef3c9316",
+        "content_type": "application/pdf",
+        "retrieved_at": "2026-11-18T00:38:15.290182+00:00",
+        "requested_url": "https://www.emater.mg.gov.br/download.do?id=93386",
+        "transport_bytes": 836881
+      }
+    ],
+    "durable_handoff": {
+      "scan_id": "03b835090bbdf5634dcbd7ba8d1d3f35f76f37112685c870c7bf75322470203e",
+      "next_page": 11,
+      "terminal": true,
+      "pending_tasks": 0,
+      "documents": 7,
+      "requests": 11,
+      "reserved_bytes": 4584196,
+      "status": "bounded",
+      "gaps": 7,
+      "deferred_tasks": 1,
+      "retry_waiting_tasks": 0,
+      "retry_exhausted_tasks": 0,
+      "next_retry_at": null,
+      "acquired_documents": 7
+    },
+    "d1_promotion": {
+      "publication_id": "aa55b050a7a7fc70b89d36cace618ed4777a95ebe3858438fcfe8f60e2d821d9",
+      "item_digest": "ce99987ee594cc846ca8b095d5afbffa2460c0cf80998f53ab75a91a52db144c",
+      "attachments": 1,
+      "new_bodies": 1,
+      "new_origins": 1,
+      "source": "c-official-emater-20260729-proof-3Se83e",
+      "listing": "official-opening-attachment",
+      "route_generation": 1
+    },
+    "d2_page": {
+      "status": "checkpointed",
+      "cache_hit": false,
+      "page": 2,
+      "state": "native_evidence",
+      "candidate_id": "5bd370eb672387be42eb6f80006727a9afd3033f1f6e7d6c16649eaf91279776",
+      "new_candidate": 1,
+      "new_decision": 1,
+      "policy_revision": 5
+    },
+    "d3_qualification": {
+      "status": "qualified",
+      "decision_id": "b9b83ad7c6a1e59c87d3f6629f32fa2a120ae493de633e5e02588e284866924b",
+      "layout_candidate_id": "9820b5acae1693c041960c30807998fb3b919032b709178b4f83d57cabf740d8",
+      "native_candidate_id": "5bd370eb672387be42eb6f80006727a9afd3033f1f6e7d6c16649eaf91279776",
+      "new_candidate": 1,
+      "new_decision": 1,
+      "run_id": "05ebef43ed0f0af9a327226ced52570b7e21096542d2d5faef2474cbb067b212",
+      "page": 2,
+      "native_policy_revision": 5,
+      "rule_version": 2,
+      "scan_id": "03b835090bbdf5634dcbd7ba8d1d3f35f76f37112685c870c7bf75322470203e",
+      "route_generation": 1
+    },
+    "retained_transport_manifest_sha256": "1b8d4aab73d0188b133189c8d34efdb52594a086e8fd65c7259ff47fc8673290",
+    "replay": {
+      "handoff": {
+        "scan_id": "03b835090bbdf5634dcbd7ba8d1d3f35f76f37112685c870c7bf75322470203e",
+        "next_page": 11,
+        "terminal": true,
+        "pending_tasks": 0,
+        "documents": 7,
+        "requests": 0,
+        "reserved_bytes": 0,
+        "status": "bounded",
+        "gaps": 7,
+        "deferred_tasks": 1,
+        "retry_waiting_tasks": 0,
+        "retry_exhausted_tasks": 0,
+        "next_retry_at": null,
+        "acquired_documents": 7
+      },
+      "d1": {
+        "publication_id": "aa55b050a7a7fc70b89d36cace618ed4777a95ebe3858438fcfe8f60e2d821d9",
+        "item_digest": "ce99987ee594cc846ca8b095d5afbffa2460c0cf80998f53ab75a91a52db144c",
+        "attachments": 1,
+        "new_bodies": 0,
+        "new_origins": 0,
+        "source": "c-official-emater-20260729-proof-3Se83e",
+        "listing": "official-opening-attachment",
+        "route_generation": 1
+      },
+      "d2": {
+        "status": "idle"
+      },
+      "d3": {
+        "status": "qualified",
+        "decision_id": "b9b83ad7c6a1e59c87d3f6629f32fa2a120ae493de633e5e02588e284866924b",
+        "layout_candidate_id": "9820b5acae1693c041960c30807998fb3b919032b709178b4f83d57cabf740d8",
+        "native_candidate_id": "5bd370eb672387be42eb6f80006727a9afd3033f1f6e7d6c16649eaf91279776",
+        "new_candidate": 0,
+        "new_decision": 0,
+        "run_id": "05ebef43ed0f0af9a327226ced52570b7e21096542d2d5faef2474cbb067b212",
+        "page": 2,
+        "native_policy_revision": 5,
+        "rule_version": 2,
+        "scan_id": "03b835090bbdf5634dcbd7ba8d1d3f35f76f37112685c870c7bf75322470203e",
+        "route_generation": 1
+      }
+    }
+  },
+  "workplace_evidence": {
+    "native": {
+      "scope": "same_page_physical_row_and_named_headers",
+      "fact_approval": false,
+      "document_sha256": "a9652ad6908191c1f3766b20386bcfb732de1b646fb22d68312feb00ef3c9316",
+      "page": 2,
+      "native_candidate_id": "5bd370eb672387be42eb6f80006727a9afd3033f1f6e7d6c16649eaf91279776",
+      "table_heading": {
+        "text": "Quadro II – Distribuição",
+        "orders": [
+          152,
+          153,
+          154,
+          155
+        ],
+        "bbox": [
+          42.65,
+          269.306764,
+          132.6815,
+          280.896764
+        ]
+      },
+      "group_heading": {
+        "text": "Empregos Públicos de Nível Superior",
+        "orders": [
+          342,
+          343,
+          344,
+          345,
+          346
+        ],
+        "bbox": [
+          239.05,
+          584.184764,
+          356.45,
+          593.944764
+        ]
+      },
+      "title_header": {
+        "text": "Emprego Público",
+        "orders": [
+          347,
+          348
+        ],
+        "bbox": [
+          64.85,
+          597.284764,
+          119.098,
+          607.044764
+        ]
+      },
+      "workplace_header": {
+        "text": "Local da Vaga",
+        "orders": [
+          354,
+          355,
+          356
+        ],
+        "bbox": [
+          417.45,
+          597.284764,
+          461.09,
+          607.044764
+        ]
+      },
+      "role": {
+        "text": "Analista de Sistemas I",
+        "orders": [
+          358,
+          359,
+          360,
+          361
+        ],
+        "bbox": [
+          57.45,
+          664.984764,
+          126.57,
+          674.744764
+        ]
+      },
+      "workplace": {
+        "text": "Belo Horizonte",
+        "orders": [
+          419,
+          420
+        ],
+        "bbox": [
+          415.45,
+          664.984764,
+          463.082,
+          674.744764
+        ]
+      },
+      "row_y_overlap": [
+        664.984764,
+        674.744764
+      ],
+      "workplace_header_x_overlap": [
+        417.45,
+        461.09
+      ]
+    },
+    "layout": {
+      "candidate_id": "9820b5acae1693c041960c30807998fb3b919032b709178b4f83d57cabf740d8",
+      "decision_id": "b9b83ad7c6a1e59c87d3f6629f32fa2a120ae493de633e5e02588e284866924b",
+      "rule_version": 2,
+      "cell_refs": {
+        "title_header": {
+          "table": 0,
+          "cell": 70,
+          "row": 15,
+          "column": 0,
+          "state": "native_supported",
+          "reason": null,
+          "native_word_orders": [
+            347,
+            348
+          ],
+          "source_coord_origin": "TOPLEFT",
+          "page_bbox": [
+            64.85,
+            597.284764,
+            119.098,
+            607.044764
+          ],
+          "merged": false
+        },
+        "workplace_header": {
+          "table": 0,
+          "cell": 76,
+          "row": 15,
+          "column": 6,
+          "state": "native_supported",
+          "reason": null,
+          "native_word_orders": [
+            354,
+            355,
+            356
+          ],
+          "source_coord_origin": "TOPLEFT",
+          "page_bbox": [
+            417.45,
+            597.284764,
+            461.09,
+            607.044764
+          ],
+          "merged": false
+        },
+        "role": {
+          "table": 0,
+          "cell": 78,
+          "row": 16,
+          "column": 0,
+          "state": "native_supported",
+          "reason": null,
+          "native_word_orders": [
+            358,
+            359,
+            360,
+            361
+          ],
+          "source_coord_origin": "TOPLEFT",
+          "page_bbox": [
+            57.45,
+            664.984764,
+            126.57,
+            674.744764
+          ],
+          "merged": false
+        },
+        "workplace": {
+          "table": 0,
+          "cell": 85,
+          "row": 16,
+          "column": 6,
+          "state": "native_supported",
+          "reason": null,
+          "native_word_orders": [
+            419,
+            420
+          ],
+          "source_coord_origin": "TOPLEFT",
+          "page_bbox": [
+            415.45,
+            664.984764,
+            463.082,
+            674.744764
+          ],
+          "merged": false
+        }
+      },
+      "stored_association": {
+        "table": 0,
+        "row": 16,
+        "cell_refs": [
+          78,
+          85
+        ],
+        "native_y_overlap": [
+          664.984764,
+          674.744764
+        ]
+      },
+      "fact_approval": false
+    },
+    "rejected_controls": [
+      "organizer PDF digital identity substituted for issuer PDF",
+      "Almenara selected from another row",
+      "Remuneração used as the workplace column"
+    ]
+  },
+  "organizer_copy": {
+    "independently_verified": true,
+    "normal_handoff": "deferred",
+    "agency_pdf_authority": [
+      "page 1 item 1.1 names Fundep responsibility",
+      "page 2 item 1.10 lists the publication website"
+    ],
+    "event_card": {
+      "text": "Publicado em: 29/07 /26 EMATER – Empresa de Assistência Técnica e Extensão Rural do Estado de Minas Gerais CONCURSO PÚBLICO DA EMATER-MG - EDITAL Nº 01/2026 Saiba Mais",
+      "links": [
+        "https://fundep.selecao.net.br/informacoes/71/"
+      ]
+    },
+    "event_url": "https://fundep.selecao.net.br/informacoes/71/",
+    "dated_pdf_row": {
+      "href": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/7f2b78b6-e84c-406f-bbee-2d4962e9c979.pdf",
+      "caption": "Edital nº 01/2026 - EMATER 2026 - DIVULGADO EM 29/07/2026 29/07/2026",
+      "row": "Edital nº 01/2026 - EMATER 2026 - DIVULGADO EM 29/07/2026 29/07/2026",
+      "date": "2026-07-29",
+      "ambiguous_date": false,
+      "date_error": null,
+      "date_origin": "row_text",
+      "provider_id": null,
+      "chrome": false,
+      "next": false
+    },
+    "bytes": 992772,
+    "transport_chain": [
+      {
+        "requested_url": "https://www.gestaodeconcursos.com.br/",
+        "url": "https://www.gestaodeconcursos.com.br/site/site/default.aspx",
+        "hops": [
+          {
+            "url": "https://www.gestaodeconcursos.com.br/",
+            "status": 302
+          },
+          {
+            "url": "https://www.gestaodeconcursos.com.br/site/",
+            "status": 302
+          },
+          {
+            "url": "https://www.gestaodeconcursos.com.br/site/site/default.aspx",
+            "status": 200
+          }
+        ],
+        "sha256": "438973249482ee0885de078ca589e803138abe470690bcba44d1ce3bab99b297",
+        "content_type": "text/html",
+        "transport_bytes": 53158,
+        "retrieved_at": "2026-11-18T00:38:11.026485+00:00"
+      },
+      {
+        "requested_url": "https://fundep.selecao.net.br/informacoes/71/",
+        "url": "https://fundep.selecao.net.br/informacoes/71/",
+        "hops": [
+          {
+            "url": "https://fundep.selecao.net.br/informacoes/71/",
+            "status": 200
+          }
+        ],
+        "sha256": "870da1dfa39acf7b2483d73ae8e17fcbc9868104173f7b5d4a81617ce952a3fb",
+        "content_type": "text/html",
+        "transport_bytes": 80460,
+        "retrieved_at": "2026-11-18T00:41:52.574782+00:00"
+      },
+      {
+        "requested_url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/7f2b78b6-e84c-406f-bbee-2d4962e9c979.pdf",
+        "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/7f2b78b6-e84c-406f-bbee-2d4962e9c979.pdf",
+        "hops": [
+          {
+            "url": "https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/7f2b78b6-e84c-406f-bbee-2d4962e9c979.pdf",
+            "status": 200
+          }
+        ],
+        "sha256": "c9780f72c31b4ee1d4cd2ecfca65fb0bc24326eacdd3801b69946cb5d70ae193",
+        "content_type": "application/pdf",
+        "transport_bytes": 992772,
+        "retrieved_at": "2026-11-18T00:41:52.862825+00:00"
+      }
+    ],
+    "ordinary_c_gap": {
+      "url": "https://www.gestaodeconcursos.com.br/",
+      "kind": "blocked",
+      "retry": {
+        "mode": "manual",
+        "attempts": 1,
+        "exhausted": false,
+        "not_before": null,
+        "operator_grant": false
+      },
+      "reason": "Direct source receipt required; redirects are unsupported"
+    }
+  },
+  "open_reader_gates": [
+    {
+      "boundary": "rebuild.listings.range_handoff._notice_spans",
+      "observed": "zero notice spans from both interleaved layout and raw-order text"
+    },
+    {
+      "boundary": "rebuild.blind.handoff._visit and _validated_size",
+      "observed": "notice traversal requires direct 200 receipt; Gestão returned 302, 302, 200"
+    },
+    {
+      "boundary": "rebuild.blind.handoff_html.ListingHTML.handle_starttag and rows",
+      "observed": "conflicting duplicate login-input name attributes; Saiba Mais anchor has its event title in the enclosing card"
+    },
+    {
+      "boundary": "rebuild.blind.handoff._expand_html",
+      "observed": "Fundep declares ISO-8859-1; strict UTF-8 rejects first invalid byte at offset 4088"
+    }
+  ],
+  "verification": {
+    "stock_first_layout_attempt": "Native tool deadline exceeded",
+    "stock_layout_retry_succeeded": true,
+    "tests": "Ran 46 tests in 3.877s\n\nOK",
+    "candidate_original_container_id_and_stopped_state_restored": true,
+    "candidate_state_snapshot_sha256": "a5d26e2566983c58a164e921df57c6f12f55ecbb8c504e611b920bf1957c67ab",
+    "fact_approval": false
+  }
+}
