@@ -64,3 +64,9 @@ class ActDeliveryTests(unittest.TestCase):
         self.assertEqual(replay, {**first, 'status': 'replayed'})
         entry = _entry(self.connection, first['sequence'])
         self.assertEqual(entry.message['payload'], {'contest_id': contest, 'observation': observed})
+        recapture = deepcopy(observed)
+        recapture.update(proof_id='d'*64)
+        recapture['observation_source']['document_digest'] = 'f'*64
+        self.assertEqual(publish_availability(self.connection,recapture),replay)
+        newer = availability_observation(opening,day='2026-11-07')
+        self.assertEqual(publish_availability(self.connection,newer)['sequence'],first['sequence']+1)

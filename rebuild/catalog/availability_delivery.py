@@ -27,6 +27,12 @@ def _bound_contest(connection, evidence):
     return None
 
 
+def _finding(evidence):
+    # An unrelated row can change the checksum of a shared roster while this opening still has the same status.
+    return {**{key: evidence[key] for key in ('identity','source_identity','observed_on','state','reason')},
+            'observation_source': {'url': evidence['observation_source']['url']}}
+
+
 def publish_availability(connection, evidence):
     """Queue one independently verified observation only for its published exact opening."""
     _authority(connection)
@@ -38,12 +44,15 @@ def publish_availability(connection, evidence):
         payload = {'contest_id': contest, 'observation': evidence}
         checksum = wire.digest(payload)
         allocated = _lane(connection)
+        finding = _finding(evidence)
         saved = connection.execute('''SELECT sequence,envelope,envelope_digest
-            FROM public.dentro_iaia_official_availability_outbox WHERE contest_id=%s AND evidence_digest=%s''',
-            (contest, checksum)).fetchone()
+            FROM public.dentro_iaia_official_availability_outbox WHERE contest_id=%s
+            AND envelope->'payload'->'observation' @> %s ORDER BY sequence LIMIT 1''',
+            (contest, Jsonb(finding))).fetchone()
         if saved is not None:
             sequence, envelope, envelope_digest = saved
-            if (contract.validate_envelope(envelope)['payload'] != payload or envelope['sequence'] != sequence
+            prior = contract.validate_envelope(envelope)['payload']
+            if (prior['contest_id'] != contest or _finding(prior['observation']) != finding or envelope['sequence'] != sequence
                     or wire.digest(envelope) != envelope_digest):
                 raise wire.ContractError('Committed availability envelope differs from its observation')
             return {'status': 'replayed', 'contest_id': contest, 'sequence': sequence}
