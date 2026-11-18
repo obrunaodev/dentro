@@ -126,6 +126,11 @@ def scoped_fetcher(policy, *, connection_factory=PublicHTTPS, hop_fetcher=None):
                     return {**receipt, 'pdf_spool': spool, 'sha256': spool.content_digest, 'content_type': 'application/pdf',
                             'transport_bytes': transfer_bytes + spool.size, 'retrieved_at': datetime.now(timezone.utc).isoformat()}
                 raw, medium = _response_body(response, deadline, min(HTML_BYTES, allowance))
+                if medium == 'text/html' and redirects == 'direct':
+                    content_type = response.getheader('Content-Type')
+                    if not 0 < len(content_type) <= 256 or any(not 32 <= ord(c) < 127 and c != '\t' for c in content_type):
+                        raise ValueError('Bounded literal HTML Content-Type required')
+                    receipt['http_content_type'] = content_type
                 return {**receipt, 'raw': raw, 'sha256': digest(raw), 'content_type': medium,
                         'transport_bytes': transfer_bytes + len(raw), 'retrieved_at': datetime.now(timezone.utc).isoformat()}
             finally:

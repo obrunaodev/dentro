@@ -6,6 +6,7 @@ import re
 import time
 from urllib.parse import urlsplit
 from rebuild.blind.handoff_card import CTA, card_headings
+from rebuild.blind.handoff_charset import declared_charset, verify_meta
 from rebuild.blind.handoff_html import ListingHTML, normalized
 from rebuild.blind.handoff_identity import _document_evidence, _event_authority, _redirect_event_urls
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES
@@ -253,8 +254,14 @@ def _organizer_card(parser, task, state):
 
 
 def _expand_html(receipt, task, state):
-    parser = _StaticHandoffHTML(receipt['raw'].decode('utf-8'))
     task = {**task, 'url': receipt['url']}
+    declared = None
+    if (state.get('durable') and task.get('kind') == 'event' and 'http_content_type' in receipt
+            and scope_for(state['policy'], task['url'])['kind'] == 'organizer'):
+        declared = declared_charset(receipt['http_content_type'])
+    parser = _StaticHandoffHTML(receipt['raw'].decode(declared or 'utf-8'))
+    if declared is not None:
+        verify_meta(parser.nodes, declared)
     card = _organizer_card(parser, task, state)
     useful = 0
     for row in parser.rows(task['url']):

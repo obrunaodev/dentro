@@ -186,6 +186,60 @@ class DurableHandoffTests(unittest.TestCase):
         self.assertEqual(resumed['requests'], 4)
         self.assertTrue(resumed['terminal'])
 
+    def test_declared_latin1_organizer_event_retains_bytes_and_dated_caption(self):
+        event = 'https://banca.org.br/events/7'
+        document = 'https://files.org.br/public/lista.pdf'
+        body = ('<meta charset="iso-8859-1"><li>10/11/2026 '
+                f'<a href="{document}">Relação de inscrições</a></li>').encode('iso-8859-1')
+        observed = {**receipt(event, body), 'http_content_type': 'text/html; charset=ISO-8859-1'}
+        pages = {ROOT: f'<a href="{event}">Concurso Público 007/2026</a>',
+                 event: observed, document: b'%PDF-1.4 observed'}
+
+        def fetch(url, allowed, deadline, *, max_bytes):
+            if url == event:
+                return pages[event]
+            return receipt(url, pages[url], 'application/pdf' if url == document else 'text/html')
+
+        result = self.execute(fetcher=fetch)
+        self.assertEqual(result['acquired_documents'], 1)
+        self.assertEqual(self.versions()[0][1]['title'], 'Relação de inscrições')
+        checksum, raw, header = self.connection.execute('''SELECT p.body_digest,d.raw_body,
+                p.discovery_evidence->'receipt'->>'http_content_type'
+            FROM public.dentro_iaia_listing_page p JOIN public.dentro_iaia_institution_document d
+              ON d.document_digest=p.body_digest WHERE p.scan_id=%s AND p.source_url=%s''', (result['scan_id'], event)).fetchone()
+        self.assertEqual((checksum, bytes(raw), header), (digest(body), body, observed['http_content_type']))
+
+    def test_ambiguous_or_unproven_organizer_encoding_blocks_attachment_fetch(self):
+        event = 'https://banca.org.br/events/7'
+        document = 'https://files.org.br/public/lista.pdf'
+        body = f'<li>10/11/2026 <a href="{document}">Relação</a></li>'.encode('iso-8859-1')
+        for revision, (header, meta) in enumerate((
+                (None, b'<meta charset="iso-8859-1">'),
+                ('text/html', b'<meta charset="iso-8859-1">'),
+                ('text/html; charset=windows-1252', b''),
+                ('text/html; charset=ISO-8859-1; charset=UTF-8', b''),
+                ('text/html; charset=ISO-8859-1', b'<meta charset="utf-8">'),
+                ('text/html; charset=ISO-8859-1', b'<meta http-equiv="Content-Type" content="text/html; charset=utf-8">'),
+        ), 1):
+            with self.subTest(header=header, meta=meta):
+                seen = []
+
+                def fetch(url, allowed, deadline, *, max_bytes):
+                    seen.append(url)
+                    if url == ROOT:
+                        return receipt(url, f'<a href="{event}">Concurso Público 007/2026</a>')
+                    observed = receipt(url, meta + body)
+                    if header is not None:
+                        observed['http_content_type'] = header
+                    return observed
+
+                result = self.execute(configuration(revision), fetcher=fetch)
+                self.assertEqual(seen, [ROOT, event])
+                self.assertEqual(result['acquired_documents'], 0)
+                gaps, = self.connection.execute('''SELECT discovery_evidence->'gaps'
+                    FROM public.dentro_iaia_listing_page WHERE scan_id=%s AND source_url=%s''', (result['scan_id'], event)).fetchone()
+                self.assertEqual([gap['kind'] for gap in gaps], ['blocked'])
+
     def test_unchanged_overlap_and_backdated_extra_create_only_one_version(self):
         first = self.execute(fetcher=transport(graph(), []))
         self.assertEqual(sum(page['new_versions'] for page in first['pages']), 2)
