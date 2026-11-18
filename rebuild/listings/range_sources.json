@@ -53,6 +53,24 @@
         "url_pattern": "https://www[.]cnj[.]jus[.]br/poder-judiciario/tribunais/tribunal-regional-federal-[a-z0-9-]+/"
       }
     },
+    "mg-unimontes-active": {
+      "adapter": "portal",
+      "protocol": "dated-registration-roster",
+      "institution_root": "https://unimontes.br/",
+      "hosts": [
+        "unimontes.br",
+        "concurso.unimontes.br"
+      ],
+      "registration_host": "inscricaoconcurso.unimontes.br",
+      "institution": {
+        "institution_id": "institution:da7ebd07d6b2c11611ec1a2032a59403556f067830a86340c0e4f74f3ade6239",
+        "name": "Universidade Estadual de Montes Claros",
+        "government_heading": "Governo do Estado de Minas Gerais",
+        "heading_alias": "Unimontes",
+        "permanent_declaration": "torna pública a abertura de concurso público de provas e títulos para provimento de cargos da carreira de Professor de Educação Superior",
+        "jurisdiction_uf": "31"
+      }
+    },
     "mg-active-recruitment": {
       "adapter": "portal",
       "protocol": "institution-active-index",

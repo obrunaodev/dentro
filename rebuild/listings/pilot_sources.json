@@ -111,6 +111,13 @@
       "kind": "institution_directory",
       "scope": "mg_state",
       "branch": "executive"
+    },
+    {
+      "id": "mg-unimontes-active",
+      "url": "https://unimontes.br/",
+      "kind": "institution_portal",
+      "scope": "mg_state",
+      "branch": "executive"
     }
   ]
 }
