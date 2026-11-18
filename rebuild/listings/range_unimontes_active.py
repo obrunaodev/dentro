@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 from rebuild.blind.handoff_html import dates, normalized
 from rebuild.events.act_snapshots_evidence import validate_evidence
 from rebuild.institutions.source import canonical, digest, source_url
+from rebuild.listings.faculty_specialties import closed_specialties
 from rebuild.listings.range_archive import read_archive_html
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_court_dspace import _RetainedCourtFetch, _link, _nodes_for, _text
@@ -95,7 +96,7 @@ def _rows(response, as_of, registration_host):
 
 
 def _documents(archive, serial, year):
-    original, updates = [], []
+    original, updates, tables = [], [], []
     exact = re.compile(rf'\bedital\s+(?:n[º°o.]?\s*)?0*{serial}(?:/{year})?(?![\d/])')
     reader = read_archive_html(archive)
     if any(node['attrs'].get('rel') == 'next' for node in reader.nodes):
@@ -108,6 +109,12 @@ def _documents(archive, serial, year):
             raise SourceFailure('dated_roster_terminal_act_requires_review')
         match = re.fullmatch(rf'edital 0*{serial} – (.+?) – publicado em ({_DATE})(?: \(edicao extra\))?', title)
         change = re.match(rf'\d+[ªa] retificacao – edital 0*{serial} – publicad[oa] em ({_DATE})$', title)
+        table = re.fullmatch(rf'ato complementar – edital 0*{serial} – quadro geral de vagas consolidado apos o '
+                             rf'sorteio publico – publicado em ({_DATE})', title)
+        if table:
+            date_value, = dates(table[1])
+            if date_value[:4] == year:
+                tables.append((date_value, _link(node, archive.url)))
         if change is None and 'retificacao' in title:
             raise SourceFailure('dated_roster_current_retification_unverified')
         if match or change:
@@ -122,7 +129,7 @@ def _documents(archive, serial, year):
     newest = [item for item in set(updates) if item[0] == max(stamp for stamp, _ in updates)]
     if len(newest) != 1:
         raise SourceFailure('dated_roster_current_retification_ambiguous')
-    return original[0], newest[0]
+    return original[0], newest[0], tables[0] if len(set(tables)) == 1 else None
 
 
 def _pdf(fetch, archive, url, deadline):
@@ -140,7 +147,7 @@ def _pdf(fetch, archive, url, deadline):
 
 
 def _prove(fetch, archive, institution, serial, year, department, span, as_of, deadline):
-    (published, url, named), (updated, update_url) = _documents(archive, serial, year)
+    (published, url, named), (updated, update_url), table = _documents(archive, serial, year)
     if named.replace(' e do ', ' e ') != normalized(department).replace(' e do ', ' e '):
         raise SourceFailure('dated_roster_department_unverified')
     original, checksum = _pdf(fetch, archive, url, deadline)
@@ -169,6 +176,16 @@ def _prove(fetch, archive, institution, serial, year, department, span, as_of, d
                [url, checksum, update_url, update_checksum, named, span]))},
            'facts': {'it_status': 'unresolved', 'department': department, 'registration_window': span,
                      'retification_url': update_url, 'retification_digest': update_checksum}}
+    if table is not None and published <= table[0] <= updated:
+        try:
+            closed, table_digest = _pdf(fetch, archive, table[1], deadline)
+            status, areas = closed_specialties(closed, newer_text, serial, year)
+        except (ValueError, OSError, TimeoutError):
+            status, areas = 'unresolved', []
+        if areas:
+            act['source']['proof_id'] = digest(canonical([act['source']['proof_id'], table[1], table_digest, areas]))
+            act['facts'].update(it_status=status, specialty_table_url=table[1], specialty_table_digest=table_digest,
+                                specialty_table=areas)
     validate_evidence(act)
     return act
 
