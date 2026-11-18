@@ -7,6 +7,7 @@ from rebuild.blind.handoff_html import normalized
 
 _NEXT_FIELD = re.compile(r'^(?:localidade|cargo|especialidade|area|requisitos?|atribuicoes|vagas|remuneracao|'
                          r'jornada|regime|n[.º°o]+ de vagas|[0-9]+(?:[.]| horas))\b')
+_ROW_END = re.compile(r'(?:r\$\s*[0-9.]+,[0-9]{2}|(?:[0-9]+|-)\s+(?:[0-9]+|-)\s+[0-9]+)$',re.I)
 
 
 def textual(captured,proof):
@@ -19,6 +20,10 @@ def textual(captured,proof):
     if (text[max(start,line_start):first].strip()
             or text[last:line_end if line_end>=0 else end].strip()):
         raise ValueError('Role citation stops inside the original printed line')
+    if line_end>=0 and _ROW_END.search(text[first:last]) is None:
+        following = text[line_end:end].lstrip().partition('\n')[0].strip()
+        if following and not _NEXT_FIELD.match(normalized(following)):
+            raise ValueError('Role citation has an unresolved printed continuation')
 
 
 def _adjacent(words,first,last,left,right):

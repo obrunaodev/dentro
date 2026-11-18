@@ -74,7 +74,8 @@ def _designation(designation,literal):
         value = designation[label]
         if value is None and label!='title':
             continue
-        if not _text(value,96) or (' '+_label_key(value)+' ') not in tokens:
+        if (not _text(value,96) or not _label_key(value) or (' '+_label_key(value)+' ') not in tokens
+                or _label_key(value).split()[-1] in ('a','ao','e','da','de','do','em','na','no','ou','para')):
             raise ValueError('Role designation is absent from the selected printed evidence')
     # A supplied title must delimit a complete visible label, never a prefix of a longer designation.
     parts = re.split(r'\s*[:/–—|,]+\s*|\s+-\s+|\s+(?:\d+\s+horas|n[ií]vel|curso de)\b',literal,flags=re.I)

@@ -68,11 +68,16 @@ class CompleteOpeningTests(TestCase):
             validate(data,CANDIDATE,MANIFEST,ISSUER,prove)
 
     def test_role_cannot_truncate_the_printed_title_or_specialty(self):
-        line = 'Cargo Analista Judiciário\nPróximo cargo'
+        line = 'Cargo Analista Judiciário\nVagas: 3'
         evidence = {'owned_pages':{1:(line,0,len(line))}}
         with self.assertRaisesRegex(ValueError,'inside the original printed line'):
             textual(evidence,{'page':1,'word_start':0,'word_end':2})
         textual(evidence,{'page':1,'word_start':0,'word_end':3})
+        wrapped = 'Cargo Analista\nJudiciário\nVagas: 3'
+        source = {'owned_pages':{1:(wrapped,0,len(wrapped))}}
+        with self.assertRaisesRegex(ValueError,'unresolved printed continuation'):
+            textual(source,{'page':1,'word_start':0,'word_end':2})
+        textual(source,{'page':1,'word_start':0,'word_end':3})
         data = review()
         data['designation']['specialty'] = 'Dados'
         with self.assertRaisesRegex(ValueError,'only part'):
