@@ -46,16 +46,19 @@ def source(root, adapter, url):
     return {'root': {'id': root}, 'adapter': adapter, 'root_url': url, 'day': DAY, 'state': 'partial'}
 
 
-def mg_fixture(with_marker=True):
+def mg_fixture(with_marker=True, *, publisher_heading=False):
     def page(number, *lines):
         return (f'{number} - Diário do Executivo - 21 de Março de 2025', *lines,
                 'Documento assinado eletronicamente com fundamento no Decreto',
                 f'A autenticidade pode ser verificada, sob o número 3202503210149{number}.')
 
-    start = page(1, 'CONCURSO PÚBLICO PARA PROVIMENTO DE CARGOS PERMANENTES', 'EDITAL Nº. 03/2025',
-                 'A Presidente da Fundação Municipal Permanente, torna pública a abertura das inscrições.',
+    heading = ('Fundação Municipal Permanente - FMP', 'EDITAL SGP/FMP Nº 03/2025',
+               'CONCURSO PÚBLICO PARA PROVIMENTO DE CARGOS PERMANENTES') if publisher_heading else (
+               'CONCURSO PÚBLICO PARA PROVIMENTO DE CARGOS PERMANENTES', 'EDITAL Nº. 03/2025')
+    start = page(1, *heading, 'A Presidente da Fundação Municipal Permanente, torna pública a abertura das inscrições.',
                  '1. DISPOSIÇÕES FINAIS', 'O cargo consta no Anexo I.')
-    end = page(2, 'ANEXO I', 'Analista de Registros Permanentes',
+    annex = ('ANEXOS', 'ANEXO I PROGRAMA DA SELEÇÃO') if publisher_heading else ('ANEXO I',)
+    end = page(2, *annex, 'Analista de Registros Permanentes',
                '30 cm -20 4634021 - 1' if with_marker else 'Final sem índice editorial',
                'Trecho de outra publicação')
     pdf = document(start, end)
@@ -172,6 +175,18 @@ class LocalOpeningTest(unittest.TestCase):
     def test_mg_without_press_marker_does_not_invent_terminal_boundary(self):
         payload, retained, _ = mg_fixture(with_marker=False)
         self.assertEqual(local.discover(payload, retained), [])
+
+    def test_mg_printed_publisher_heading_certifies_same_article_scope(self):
+        payload, retained, pdf = mg_fixture(publisher_heading=True)
+        candidate, = local.discover(payload, retained)
+        self.assertEqual((candidate['agency'], candidate['title'], candidate['notice_year']),
+                         ('Fundação Municipal Permanente - FMP', 'EDITAL SGP/FMP Nº 03/2025', '2025'))
+        result, artifacts = local.capture(payload, retained, candidate)
+        self.assertEqual(local.replay(result['manifest'], artifacts), result)
+        misleading = ('Fundação Outra - FO\nEDITAL SGP/FMP Nº 03/2025\n'
+                      'Concurso Público para provimento de cargos permanentes\n'
+                      'A Presidente da Fundação Municipal Permanente, torna pública a abertura das inscrições.')
+        self.assertIsNone(local._mg_opening(misleading))
 
     def test_bh_requires_same_dated_opening_row_with_both_official_links(self):
         payload, bodies = bh_fixture()

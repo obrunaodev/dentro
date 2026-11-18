@@ -25,6 +25,11 @@ MINAS_API = MINAS + 'api/v1/Jornal/'
 ROOTS = {'mg-publication': ('mg-jornal', MINAS), 'bh-executive': ('portal', HOME),
          'bh-publication': ('dom', daily_bh_gazette.PUBLISHER)}
 EDITAL = re.compile(r'edital\s+n(?:[.°ºo]+)?\s*(\d{1,4})(?:\s*/\s*(\d{4})|,?\s+de\s+\d{1,2}\s+de\s+[a-z]+\s+de\s+(\d{4}))', re.I)
+MG_NUMBERED_HEADING = re.compile(
+    r'edital [a-z][a-z0-9-]{1,15}(?:/[a-z][a-z0-9-]{1,15}){0,2} n[.°ºo]*\s*(\d{1,4})\s*/\s*(20\d\d)'
+)
+MG_PUBLISHER = re.compile(r'(?:fundacao|secretaria|universidade|instituto|departamento|autarquia) [a-z].{5,115}')
+MG_SCOPE = re.compile(r'^concurso publico (?:de provas (?:e titulos )?)?para (?:o )?provimento de cargos?\b')
 PRINTER_MARK = re.compile(r'(?m)^[ \t]*\d+(?:[.,]\d+)?\s+cm\s*-\s*\d{1,2}\s+(\d{5,12})\s*-\s*\d+[ \t]*$')
 FOOTER = re.compile(r'(?mi)^[ \t]*Documento assinado eletr[oô]nicamente com fundamento[^\n]*\n'
                     r'[^\n]*autenticidade[^\n]*número (\d+)\.[ \t]*$')
@@ -102,8 +107,25 @@ def _identity(text):
     return (str(int(match[1])), match[2] or match[3]) if match else None
 
 
+def _mg_publisher_opening(lines):
+    if (len(lines) < 4 or not MG_PUBLISHER.fullmatch(normalized(lines[0]))
+            or EXCLUDE.search(normalized(' '.join(lines[:3])))):
+        return None
+    number = MG_NUMBERED_HEADING.fullmatch(normalized(lines[1]))
+    scope_and_declaration = normalized(' '.join(lines[2:]))
+    authority = normalized(lines[0]).partition(' - ')[0]
+    if (number is None or int(number[1]) == 0 or not MG_SCOPE.match(scope_and_declaration)
+            or authority not in scope_and_declaration
+            or not re.search(r'\btorna[m]? public[oa] (?:a realizacao|a abertura)\b', scope_and_declaration)):
+        return None
+    return lines[1], lines[0], (str(int(number[1])), number[2])
+
+
 def _mg_opening(text):
     # The first body item must be the opening. Earlier acts on the same page are ambiguous here.
+    lines = [line.strip() for line in text[:1200].splitlines() if line.strip()]
+    if published := _mg_publisher_opening(lines):
+        return published
     heading = re.match(r'\s*concurso p[úu]blico\b(?:(?!\n\s*\n).){0,520}?\bedital\s+n', text, re.I | re.S)
     if not heading:
         return None
@@ -153,7 +175,8 @@ def _mg_acts(edition, pages, publication_day, *, first=1, last=None):
             continue
         active = None
         # A press marker identifies one act. All annex labels in its signed body must have a heading.
-        if marker is None or len(owned) < 2 or not _complete_annexes('\n'.join(t[a:b] for t, a, b in owned.values())):
+        if marker is None or len(owned) < 2 or not _complete_annexes(
+                '\n'.join(t[a:b] for t, a, b in owned.values()), inline=True):
             continue
         yield {'source': 'mg', 'publisher_kind': 'jornal_minas_gerais', 'date': publication_day.isoformat(),
                'publication_id': marker[1], 'title': title, 'agency': agency, 'notice_number': number,
@@ -162,11 +185,18 @@ def _mg_acts(edition, pages, publication_day, *, first=1, last=None):
                'page_end': physical}, owned
 
 
-def _complete_annexes(text):
+def _complete_annexes(text, *, inline=False):
     final = re.compile(r'\b(?:disposicoes finais|disposicoes gerais e finais|disposicoes gerais)\b')
     if not any(final.search(normalized(line)) for line in text.splitlines() if len(line) < 500):
         return False
-    annexes = list(re.finditer(r'(?mi)^[ \t]*ANEXO[ \t]+([ivxlcdm]{1,8})[ \t]*$', text))
+    divider = re.search(r'(?mi)^[ \t]*ANEXOS[ \t]*$', text) if inline else None
+    heading = r'^[ \t]*ANEXO[ \t]+([ivxlcdm]{1,8})'
+    if divider:
+        # The printed divider separates an inline annex title from its earlier contents listing.
+        pattern = re.compile(heading + r'(?:[ \t]+[A-ZÀ-Ü][^\r\n]{2,100})?[ \t]*$', re.M | re.I)
+        annexes = list(pattern.finditer(text, divider.end()))
+    else:
+        annexes = list(re.finditer(heading + r'[ \t]*$', text, re.M | re.I))
     if not annexes:
         return False
     # Later syllabi can cite annexes in separate laws, outside the original edital's own annex inventory.

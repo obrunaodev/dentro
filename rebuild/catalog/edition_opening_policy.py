@@ -7,7 +7,8 @@ from rebuild.blind.handoff_html import normalized
 from rebuild.institutions.source import canonical, digest
 
 
-_NUMBER = re.compile(r'^edital(?: de concurso publico)?(?: [a-z][a-z0-9-]{1,15})?\s+(?:n\s*[.º°oᵒ]*\s*)?([0-9]{1,4})(?:\s*/\s*([0-9]{4}))?\b')
+_NUMBER = re.compile(r'^edital(?: de concurso publico)?(?: [a-z][a-z0-9-]{1,15}(?:/[a-z][a-z0-9-]{1,15}){0,2})?'
+                     r'\s+(?:n\s*[.º°oᵒ]*\s*)?([0-9]{1,4})(?:\s*/\s*([0-9]{4}))?\b')
 _ACT = re.compile(r'\b(?:retific\w*|homolog\w*|suspens\w*|reabert\w*|prorrog\w*|revog\w*|convoca\w*|resultados?|classificacao)\b')
 _OPEN = re.compile(r'\b(?:torna[m]? public[ao] (?:a abertura das inscricoes|a realizacao|que estarao abertas as inscricoes|'
                    r'o edital que rege|a abertura)|informa[m]? que realizara[m]?|abertura das inscricoes)\b')

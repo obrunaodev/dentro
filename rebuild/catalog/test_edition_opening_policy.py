@@ -59,6 +59,7 @@ class CompleteOpeningTests(TestCase):
 
     def test_printed_year_does_not_invent_signature_day(self):
         data = review()
+        data['opening']['literal'] = 'EDITAL SGP/ISF Nº 042/2025'
         data['declaration']['literal'] = 'CONCURSO PÚBLICO DE PROVAS PARA O PROVIMENTO DE CARGOS'
         data['signature'] = None
         result = validate(data,CANDIDATE,MANIFEST,ISSUER,prove)
@@ -78,6 +79,9 @@ class CompleteOpeningTests(TestCase):
         with self.assertRaisesRegex(ValueError,'unresolved printed continuation'):
             textual(source,{'page':1,'word_start':0,'word_end':2})
         textual(source,{'page':1,'word_start':0,'word_end':3})
+        form_text = 'Especialista em Registros\nNome do\ncandidato: Número'
+        form = {'owned_pages':{1:(form_text,0,len(form_text))}}
+        textual(form,{'page':1,'word_start':0,'word_end':3})
         data = review()
         data['designation']['specialty'] = 'Dados'
         with self.assertRaisesRegex(ValueError,'only part'):
