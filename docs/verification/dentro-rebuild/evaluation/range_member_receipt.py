@@ -12,10 +12,12 @@ from urllib.parse import urlencode, urljoin, urlsplit
 from range_receipt import (Bodies, REDIRECTS, TRF4_MONTH_FORM, canonical, decode, digest, hex_digest, public_url,
                            read_lines, request_evidence, require)
 from range_member_gazette_receipt import DPMG, TCESP, verify_member_gazette
+from range_pbh_recruitment_receipt import verify_pbh_member
 
-COLLECTION = re.compile(r'(?:todos os |portal de )?(?:concursos?(?: publicos?| e (?:selecoes|editais|estagios))?|'
-                        r'processos? seletivos?(?: publicos?)?|recrutamento e selecao|oportunidades de trabalho|'
-                        r'diario (?:oficial|eletronico|da justica|de contas)(?: (?:do|da|de) [\w ]+)?|'
+COLLECTION = re.compile(r'(?:\d{1,2}(?:\.\d{1,2})*(?:[.)-]?\s+|-\s*))?(?:todos os |portal de )?'
+                        r'(?:concursos?(?: publicos?)?(?: e (?:selecoes|editais|estagios|processos seletivos))?|'
+                        r'processos? seletivos?(?: publicos?| e resultados)?|recrutamento e selecao|oportunidades de trabalho|'
+                        r'diarios? (?:oficia(?:l|is)|eletronicos?|da justica|de contas)(?: (?:do|da|de) [\w ]+)?|'
                         r'boleti(?:m|ns) administrativos?)')
 
 
@@ -555,6 +557,9 @@ def _verify_member(row, enrolled, window, rule, bodies):
             _verify_trf6(row, home, coverage[1], receipts, bodies, window)
         elif home in (DPMG, TCESP) and len(coverage) == 2:
             verify_member_gazette(row, home, window, coverage[1], receipts, bodies, MemberHTML)
+        elif (source['directory_root'] == 'bh-executive' and len(coverage) == 2
+              and coverage[1]['kind'] == 'pbh_member_recruitment_index'):
+            verify_pbh_member(row, home, scope, coverage[1], receipts, bodies)
         else:
             raise ValueError('Unexpected member archive protocol')
     else:
@@ -583,6 +588,9 @@ def _verify_member(row, enrolled, window, rule, bodies):
         if lead['kind'] != 'page_lead' or len(coverage) == 1:
             if lead.get('date_origin') == 'reviewed_member_index' or (
                     len(coverage) == 2 and coverage[1]['kind'] == lead.get('date_origin') == 'trf6_administrative_notice_index'):
+                continue
+            if (len(coverage) == 2 and coverage[1]['kind'] == 'pbh_member_recruitment_index'
+                    and lead.get('date_origin') == 'pbh_member_edital_publication_date'):
                 continue
             _lead(lead, pages, scope, window)
     filtered = archive.get('filtered_publication_index')

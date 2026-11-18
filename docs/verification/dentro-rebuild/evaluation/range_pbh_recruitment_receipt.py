@@ -1,6 +1,7 @@
 """Check the PBH recruitment receipt against retained forms, rows, and navigation."""
 from datetime import date
 import re
+import unicodedata
 from urllib.parse import parse_qs, urlsplit
 
 from range_supplement_receipt import _Markup, _linked_url, _require
@@ -12,6 +13,7 @@ RECRUITMENT = HOME + 'planejamento/gestao-de-pessoas/recrutamento-selecao'
 MODES = {'pbh-executive-concurso': 'Concurso Público', 'pbh-executive-selecao': 'Seleção Pública'}
 COMPANIES = {'belotur', 'bhtrans', 'pbh-ativos', 'prodabel', 'urbel'}
 MODE = 'field_modalidade_value'
+ISSUER = 'filtro_orgao'
 DATE_FIELDS = [f'field_data_de_publicacao_value[{edge}]' for edge in ('min', 'max')]
 ACT = r'https://dom-web[.]pbh[.]gov[.]br/visualizacao/ato/[1-9][0-9]{0,12}'
 PDF = re.escape(HOME) + r'sites/default/files/(?:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*[.]pdf'
@@ -42,15 +44,17 @@ def _navigation(receipts, bodies):
         _markup(url, parent, receipts, bodies)
 
 
-def _inventory(claim, mode, window, receipts, bodies):
+def _inventory(claim, mode, window, receipts, bodies, *, issuer='All'):
     url = claim['url']
     filters = {MODE: [mode]} | ({field: [stamp] for field, stamp in zip(DATE_FIELDS, window)} if window else {})
+    if issuer != 'All':
+        filters[ISSUER] = [issuer]
     _require(url.partition('?')[0] == INDEX and parse_qs(urlsplit(url).query) == filters,
              'PBH recruitment filter URL differs from its scope')
     markup = _markup(url, INDEX, receipts, bodies, sha=claim['sha256'])
     view, = _classed(markup, 'view-display-id-page_8')
     form = markup.one('form', inside=view, action='/oportunidades-de-trabalho', method='get')
-    for key, value in ((MODE, mode), ('filtro_orgao', 'All'), ('field_situacao_processo_seletivo_value', 'All')):
+    for key, value in ((MODE, mode), (ISSUER, issuer), ('field_situacao_processo_seletivo_value', 'All')):
         select, = [n for n in markup.find('select', inside=form) if markup.attr(n, 'name') == key]
         selected = [n for n in markup.find('option', inside=select) if 'selected' in markup.tags[n][1]]
         _require(len(selected) == 1 and markup.attr(selected[0], 'value') == value, 'PBH filter selection mismatch')
@@ -207,3 +211,70 @@ def verify_pbh_recruitment(result, receipts, bodies):
     modern = any('listed_company_urls' in cohort for cohort in coverage)
     _require(set(actual) == wanted and (not modern or len(actual) == len(wanted)),
              'Reported PBH archive leads differ from retained pages')
+
+
+def _fold(value):
+    return ''.join(letter for letter in unicodedata.normalize('NFD', value.casefold())
+                   if unicodedata.category(letter) != 'Mn')
+
+
+def _member_department(home, scope, name, coverage, receipts, bodies):
+    root = _Markup(bodies.read(receipts[home][1]))
+    _require(any(_linked_url(root.attr(node, 'href'), home) == INDEX
+                 and _fold(root.text(node)) == 'oportunidades de trabalho' for node in root.find('a')),
+             'PBH member has no official recruitment archive link')
+    baseline = _markup(INDEX, home, receipts, bodies, sha=coverage['sha256'])
+    view, = _classed(baseline, 'view-display-id-page_8')
+    department, = [node for node in baseline.find('select', inside=view) if baseline.attr(node, 'name') == ISSUER]
+    slug = urlsplit(scope).path.strip('/')
+    titles = {_fold(name), _fold(name).removeprefix('secretaria municipal de '), slug.replace('-', ' ')}
+    options = [(baseline.attr(node, 'value'), baseline.text(node)) for node in baseline.find('option', inside=department)
+               if _fold(baseline.text(node)) in titles]
+    _require(options == [(coverage['department_value'], coverage['department_label'])]
+             and coverage['department_value'].isdecimal(), 'PBH member department differs from the publisher form')
+    return slug
+
+
+def _member_query(query, mode, issuer, slug, result, receipts, bodies):
+    claim = dict(query, result_count=query['rows'])
+    rows = _inventory(claim, mode, result['window'], receipts, bodies, issuer=issuer)
+    verified, seen = [], set()
+    for detail in query['details']:
+        url, day = detail['url'], detail['date']
+        markup = _markup(url, query['url'], receipts, bodies, sha=detail['sha256'])
+        fields = [markup.text(node) for node in _classed(markup, 'lbl-licitacao')]
+        _require(url in rows and url not in seen and urlsplit(url).path.split('/')[1] == slug
+                 and result['window'][0] <= day <= result['window'][1]
+                 and [s for s in fields if s.startswith('MODALIDADE:')] == ['MODALIDADE: ' + mode]
+                 and [_stamp(s.removeprefix('DATA DA PUBLICAÇÃO: ')) for s in fields if s.startswith('DATA DA PUBLICAÇÃO: ')]
+                 == [day], 'PBH member detail does not support the issuer, modality and date')
+        seen.add(url)
+        verified.append({'kind': 'institution_archive_lead', 'url': url, 'listing_url': query['url'],
+                         'title': rows[url], 'date': day, 'date_origin': 'pbh_member_edital_publication_date', 'modality': mode})
+    missing = rows.keys() - seen
+    _require(all(any(gap['url'] == url and gap['kind'] == 'pbh_member_recruitment_index' for gap in result['gaps'])
+                 for url in missing), 'PBH member archive lost detail rows without a coverage gap')
+    return verified, bool(missing)
+
+
+def verify_pbh_member(result, home, scope, coverage, receipts, bodies):
+    """Reconstruct one member's date-filtered recruitment leads from its official source."""
+    _require(coverage['url'] == INDEX and coverage['source_url'] == home and not result['editions'],
+             'PBH member recruitment has an unexpected source')
+    slug = _member_department(home, scope, result['member_source']['member_name'], coverage, receipts, bodies)
+    by_mode = {query['modality']: query for query in coverage['queries']}
+    _require(len(by_mode) == len(coverage['queries']) and by_mode.keys() <= set(MODES.values()),
+             'PBH member recruitment includes a duplicate or extra modality')
+    leads, partial = [], False
+    for mode in MODES.values():
+        if mode not in by_mode:
+            _require(any(gap.get('modality') == mode and gap['kind'] == 'pbh_member_recruitment_index'
+                         for gap in result['gaps']), 'PBH member recruitment lost a modality')
+            partial = True
+            continue
+        verified, missing = _member_query(by_mode[mode], mode, coverage['department_value'], slug, result, receipts, bodies)
+        leads.extend(verified)
+        partial |= missing
+    _require(coverage['status'] == ('partial' if partial else 'checked')
+             and leads == [row for row in result['publications'] if row.get('date_origin') == 'pbh_member_edital_publication_date'],
+             'PBH member recruitment claim disagrees with the retained forms and publication dates')

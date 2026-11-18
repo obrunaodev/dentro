@@ -1,7 +1,9 @@
 from datetime import date
 import unittest
+from urllib.parse import parse_qs, urlsplit
 
 from rebuild.listings.range_http import Response
+from rebuild.listings.range_member_pbh import scan_pbh_member_recruitment
 from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME, MODALITIES, NAVIGATION, _blank_medical_form, scan_pbh_recruitment
 
 
@@ -16,9 +18,11 @@ LINK = 'https://dom-web.pbh.gov.br/visualizacao/ato/12345'
 FILE = HOME + 'sites/default/files/editais/edital.pdf'
 
 
-def index(mode='All', *, start='', end='', entries=(), count=None):
+def index(mode='All', *, start='', end='', entries=(), count=None, departments=(('All', 'Todos'),), issuer='All'):
     options = ''.join(f'<option value="{value}" {"selected" if mode == value else ""}>{value}</option>'
                       for value in ('All', *MODALITIES, 'Processo Seletivo Simplificado'))
+    department_options = ''.join(f'<option value="{value}" {"selected" if issuer == value else ""}>{label}</option>'
+                                 for value, label in departments)
     contents = ''.join(f'<a href="{url}">{title} - {mode}</a>' for url, title in entries)
     if contents:
         contents = (f'<div class="view-content">{contents}</div><div class="view-footer">'
@@ -27,7 +31,7 @@ def index(mode='All', *, start='', end='', entries=(), count=None):
         contents = '<div class="view-empty">Não há resultado para a pesquisa.</div>'
     return f'''<div class="view-id-programas_e_projetos view-display-id-page_8">
       <form class="views-exposed-form" action="/oportunidades-de-trabalho" method="get">
-        <select name="filtro_orgao"><option value="All" selected>Todos</option></select>
+        <select name="filtro_orgao">{department_options}</select>
         <select name="field_situacao_processo_seletivo_value"><option value="All" selected>Todos</option></select>
         <select name="field_modalidade_value">{options}</select>
         <input type="date" name="field_data_de_publicacao_value[min]" value="{start}">
@@ -63,6 +67,51 @@ class TestPBHRecruitment(unittest.TestCase):
         self.assertFalse(_blank_medical_form([head.replace('___', ''), tail]))
         self.assertFalse(_blank_medical_form([head]))
 
+    def test_member_scope_requires_publisher_department_and_owner_detail(self):
+        home = HOME + 'saude'
+        departments = (('All', 'Todos'), ('851', 'Saúde'), ('846', 'Prodabel'))
+        linked = Response(home, f'<a href="{ARCHIVE}">Oportunidades de Trabalho</a>'.encode(), 200, {})
+        attempts = []
+
+        def fetch(url, *, parent):
+            attempts.append((url, parent))
+            if url == ARCHIVE:
+                raw = index(departments=departments)
+            elif url == CONTEST:
+                raw = detail(CONTEST_MODE, '04/11/2026', '05/11/2026')
+            else:
+                values = parse_qs(urlsplit(url).query)
+                self.assertEqual(values['filtro_orgao'], ['851'])
+                mode, = values['field_modalidade_value']
+                entries = ((CONTEST, 'Saúde'), (COMPANY, 'Prodabel')) if mode == CONTEST_MODE else ()
+                raw = index(mode, start='2026-11-02', end='2026-11-08',
+                            entries=entries, departments=departments, issuer='851')
+            return Response(url, raw.encode(), 200, {})
+
+        result = {'archive_coverage': [], 'gaps': [], 'publications': []}
+        scan_pbh_member_recruitment(linked, home, 'Secretaria Municipal de Saúde', WINDOW, fetch, result)
+        index_result, = result['archive_coverage']
+        self.assertEqual(index_result['department_value'], '851')
+        self.assertEqual(index_result['status'], 'partial')
+        self.assertEqual([item['url'] for item in result['publications']], [CONTEST])
+        self.assertEqual(result['publications'][0]['date'], '2026-11-04')
+        self.assertEqual([gap['reason'] for gap in result['gaps']], ['pbh_member_recruitment_listing_outside_member'])
+        self.assertNotIn(COMPANY, [url for url, _ in attempts])
+
+    def test_member_scope_refuses_missing_or_ambiguous_department_name(self):
+        home = HOME + 'units'
+        linked = Response(home, f'<a href="{ARCHIVE}">Oportunidades de Trabalho</a>'.encode(), 200, {})
+        for departments in ((('All', 'Todos'), ('79', 'Saúde')),
+                            (('All', 'Todos'), ('79', 'Units'), ('70', 'Unidade'))):
+            def fetch(url, *, parent):
+                self.assertEqual((url, parent), (ARCHIVE, home))
+                return Response(url, index(departments=departments).encode(), 200, {})
+
+            result = {'archive_coverage': [], 'gaps': [], 'publications': []}
+            scan_pbh_member_recruitment(linked, home, 'Unidade', WINDOW, fetch, result)
+            self.assertEqual(result['archive_coverage'], [])
+            self.assertEqual([gap['reason'] for gap in result['gaps']], ['pbh_member_recruitment_department_unqualified'])
+
     def setUp(self):
         self.bodies = {node: f'<a href="{child}">Navegação</a>'
                        for node, child in zip((HOME, *NAVIGATION), NAVIGATION)}
@@ -75,8 +124,6 @@ class TestPBHRecruitment(unittest.TestCase):
         self.queried = []
 
     def fetch(self, url, *, parent=None):
-        from urllib.parse import parse_qs, urlsplit
-
         self.queried.append((url, parent))
         if not url.startswith(ARCHIVE + '?'):
             body = self.bodies[url]

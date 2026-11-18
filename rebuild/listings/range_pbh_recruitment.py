@@ -21,6 +21,7 @@ NAVIGATION = tuple(HOME + path for path in (
 MODALITIES = ('Concurso Público', 'Seleção Pública')
 MODE = 'field_modalidade_value'
 STATUS = 'field_situacao_processo_seletivo_value'
+ORGAN = 'filtro_orgao'
 MIN_DATE = 'field_data_de_publicacao_value[min]'
 MAX_DATE = 'field_data_de_publicacao_value[max]'
 COMPANY_ROUTES = {'belotur', 'bhtrans', 'pbh-ativos', 'prodabel', 'urbel'}
@@ -45,15 +46,13 @@ def _text(node):
     return ' '.join(''.join(node['text']).split())
 
 
-def _form(reader, view, mode, start, end, status='All'):
+def _form(reader, view, mode, start, end, status='All', issuer='All'):
     form = _one(_children(reader, 'form.views-exposed-form', view), 'pbh_recruitment_form_missing')
     if form['attrs'].get('action') != '/oportunidades-de-trabalho' or form['attrs'].get('method') != 'get':
         raise SourceFailure('pbh_recruitment_form_unrecognized')
-    selects = {node['attrs'].get('name'): node for node in _children(reader, 'select', form)}
-    for name, value in ((MODE, mode), ('filtro_orgao', 'All'), (STATUS, status)):
-        select = selects.get(name)
-        if select is None:
-            raise SourceFailure('pbh_recruitment_filter_missing')
+    selects = _children(reader, 'select', form)
+    for name, value in ((MODE, mode), (ORGAN, issuer), (STATUS, status)):
+        select = _one([node for node in selects if node['attrs'].get('name') == name], 'pbh_recruitment_filter_missing')
         selected = _one(_children(reader, 'option[selected]', select), 'pbh_recruitment_filter_unacknowledged')
         if selected['attrs'].get('value') != value:
             raise SourceFailure('pbh_recruitment_filter_unacknowledged')
@@ -80,12 +79,12 @@ def _detail_links(reader, content, url, mode):
     return links
 
 
-def _index(response, mode, start='', end='', *, status='All'):
+def _index(response, mode, start='', end='', *, status='All', issuer='All'):
     reader = read_archive_html(response)
     view = _one(_children(reader, 'div.view-display-id-page_8'), 'pbh_recruitment_view_missing')
     if 'view-id-programas_e_projetos' not in view['attrs'].get('class', '').split():
         raise SourceFailure('pbh_recruitment_view_unrecognized')
-    _form(reader, view, mode, start, end, status)
+    _form(reader, view, mode, start, end, status, issuer)
     if mode == 'All':
         return {}
     content = _children(reader, 'div.view-content', view)
@@ -205,24 +204,31 @@ def _get(fetch, url, parent):
     return response
 
 
-def _query(fetch, mode, window=None):
+def _query(fetch, mode, window=None, *, issuer='All'):
     start, end = (day.isoformat() for day in window) if window else ('', '')
     parameters = {MODE: mode}
     if window:
         parameters.update({MIN_DATE: start, MAX_DATE: end})
+    if issuer != 'All':
+        parameters[ORGAN] = issuer
     response = _get(fetch, ARCHIVE + '?' + urlencode(parameters), ARCHIVE)
-    return response, _index(response, mode, start, end)
+    return response, _index(response, mode, start, end, issuer=issuer)
 
 
-def _detail(fetch, url, index, mode, issuer, window, *, supporting_forms=False, current_registration=False):
-    response = _get(fetch, url, index)
-    reader = read_archive_html(response)
+def _detail_date(reader, mode):
     fields = [_text(node) for node in _children(reader, 'span.lbl-licitacao')]
     if [field for field in fields if field.startswith('MODALIDADE:')] != ['MODALIDADE: ' + mode]:
         raise SourceFailure('pbh_recruitment_detail_modality_mismatch')
     published = _one([field.removeprefix('DATA DA PUBLICAÇÃO: ') for field in fields
                       if field.startswith('DATA DA PUBLICAÇÃO: ')], 'pbh_recruitment_detail_date_missing')
-    detail = {'url': url, 'sha256': digest(response.raw), 'publication_date': _stamp(published)}
+    return fields, _stamp(published)
+
+
+def _detail(fetch, url, index, mode, issuer, window, *, supporting_forms=False, current_registration=False):
+    response = _get(fetch, url, index)
+    reader = read_archive_html(response)
+    fields, published = _detail_date(reader, mode)
+    detail = {'url': url, 'sha256': digest(response.raw), 'publication_date': published}
     if current_registration:
         periods = [field.removeprefix('PERÍODO DA INSCRIÇÃO: ') for field in fields
                    if field.startswith('PERÍODO DA INSCRIÇÃO: ')]

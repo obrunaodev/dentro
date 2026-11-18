@@ -123,6 +123,20 @@ class MemberArchiveTests(TestCase):
         self.assertEqual(self.calls, [SEED, directory, recruitment])
         self.assertEqual(found['archive_coverage'][0]['archive_urls'], [recruitment])
 
+    def test_numbered_and_combined_collection_labels_preserve_member_scope(self):
+        menu = SEED + '/pessoal'
+        archive = menu + '/editais'
+        self.responses = {
+            SEED: '<a href="/orgao/pessoal">8. Servidores (ou empregados públicos)</a>'.encode(),
+            menu: f'<a href="{archive}">8.3 Concursos e Processos Seletivos</a>'
+                  '<a href="/outro/editais">8.3 Concursos e Processos Seletivos</a>'.encode(),
+            archive: '<h1>8.3 Concursos e Processos Seletivos</h1>'.encode(),
+        }
+        found = scan_member(SEED, (DAY, DAY), self._fetch(SEED, PROFILE), PROFILE)
+        self.assertEqual(self.calls, [SEED, menu, archive])
+        self.assertEqual(found['archive_coverage'][0]['archive_urls'], [archive])
+        self.assertEqual(found['gaps'][-1]['reason'], 'member_archive_window_unqualified')
+
     def test_downloads_stay_out_of_html_walk_but_keep_explicit_dated_leads(self):
         download = ARCHIVE + '/formulario.docx'
         extensionless = ARCHIVE + '/ata'

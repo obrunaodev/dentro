@@ -15,21 +15,26 @@ from rebuild.listings.range_member_publications import filtered_member_index, pu
 
 ARCHIVE = re.compile(r'\b(?:concursos? publicos?|concursos?|processos? seletivos?(?: publicos?)?|'
                      r'recrutamento e selecao|oportunidades de trabalho|'
-                     r'diario (?:oficial|eletronico|da justica|de contas)|boleti(?:m|ns) administrativos?)\b')
+                     r'diarios? (?:oficia(?:l|is)|eletronicos?|da justica|de contas)|boleti(?:m|ns) administrativos?)\b')
 EXCLUDE = re.compile(r'\b(?:licitacoes?|residencia|selecoes? internas?|concursos? de remo[cç][aã]o|premios?|'
                      r'literatur[ae]|literarios?|videos?|presepios?|arte contemporanea|'
                      r'fornecedores|contratos? de gestao|informacoes classificadas)\b')
-COLLECTION = re.compile(r'^(?:todos os |portal de )?(?:concursos?(?: publicos?| e (?:selecoes|editais|estagios))?|'
-                        r'processos? seletivos?(?: publicos?)?|recrutamento e selecao|oportunidades de trabalho|'
-                        r'diario (?:oficial|eletronico|da justica|de contas)(?: (?:do|da|de) [\w ]+)?|'
+COLLECTION = re.compile(r'^(?:todos os |portal de )?(?:concursos?(?: publicos?)?(?: e (?:selecoes|editais|estagios|'
+                        r'processos seletivos))?|processos? seletivos?(?: publicos?| e resultados)?|'
+                        r'recrutamento e selecao|oportunidades de trabalho|'
+                        r'diarios? (?:oficia(?:l|is)|eletronicos?|da justica|de contas)(?: (?:do|da|de) [\w ]+)?|'
                         r'boleti(?:m|ns) administrativos?)$')
 DIRECTORY = {'acesso a informacao', 'transparencia', 'institucional', 'servidores', 'gestao de pessoas',
-             'trabalhe conosco', 'editais e selecoes'}
+             'trabalhe conosco', 'editais e selecoes', 'servidores ou empregados publicos',
+             'servidores (ou empregados publicos)'}
+MENU_NUMBER = re.compile(r'^\d{1,2}(?:\.\d{1,2})*(?:[.)-]?\s+|-\s*)')
 DOWNLOAD_PATH = re.compile(r'\.(?:pdf|docx?|xlsx?|pptx?|zip|png|jpe?g|gif)(?:/|$)', re.I)
 # Some publishers leave off the file extension on their download routes.
 DOWNLOAD_SIGNATURES = (b'%PDF-', b'PK\x03\x04', bytes.fromhex('d0cf11e0a1b11ae1'), b'\x89PNG\r\n\x1a\n')
 MAX_PAGES = 8
 MAX_SECONDS = 14
+# PBH can take seven seconds each to answer a member's two search forms.
+PBH_MEMBER_SECONDS = 24
 
 
 def permitted_host(url, rule):
@@ -144,7 +149,7 @@ def _owned_url(raw, base, scope):
 def _archive_edges(reader, response, scope, indexes):
     candidates = {}
     for node in reader.links:
-        caption = normalized(' '.join(node['text']))
+        caption = MENU_NUMBER.sub('', normalized(' '.join(node['text'])))
         url = _owned_url(node['attrs'].get('href'), response.url, scope)
         if not url or url == response.url or urlsplit(url).query:
             continue
@@ -187,7 +192,7 @@ def _is_collection(reader):
             continue
         if any(parent['tag'] in ('nav', 'header', 'footer', 'aside') for parent in node['parents']):
             continue
-        label = normalized(' '.join(node['text'])).partition(' | ')[0]
+        label = MENU_NUMBER.sub('', normalized(' '.join(node['text'])).partition(' | ')[0])
         if COLLECTION.fullmatch(label):
             return True
     return False
@@ -247,7 +252,9 @@ def _coverage_gap(evidence):
 
 def scan_member(seed, window, fetch, profile):
     """Follow scoped member links and preserve separate archive discovery and date gaps."""
-    fetch.deadline = min(fetch.deadline, time.monotonic() + MAX_SECONDS)
+    member_source = profile['member_source']
+    pbh = member_source.get('directory_root') == 'bh-executive'
+    fetch.deadline = min(fetch.deadline, time.monotonic() + (PBH_MEMBER_SECONDS if pbh else MAX_SECONDS))
     rule = profile['member_discovery']
     result = {'editions': [], 'publications': [], 'gaps': [], 'member_source': profile['member_source'],
               'archive_coverage': []}
@@ -266,6 +273,10 @@ def scan_member(seed, window, fetch, profile):
             evidence['filtered_publication_index'] = filtered_member_index(home, window, fetch, filtered)
         except (ValueError, OSError) as error:
             result['gaps'].append({'reason': str(error)[:240], 'url': filtered['url'], 'kind': 'member_archive'})
+    if pbh:
+        from rebuild.listings.range_member_pbh import scan_pbh_member_recruitment
+
+        scan_pbh_member_recruitment(home, scope, member_source['member_name'], window, fetch, result)
     if rule.get('trf4_administrative_editions'):
         from rebuild.listings.range_trf4_journal import scan_trf4_editions
 
