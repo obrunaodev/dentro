@@ -281,6 +281,7 @@ class OfficialReceiverTests(unittest.TestCase):
         offering_id = str(uuid.UUID(int=anchor + 1))
         payload.update(contest_id=self.contest,
                        effective_scope={'kind': 'offering', 'act_id': _id(), 'offering_id': offering_id})
+        payload['opening'].update(signed_on=None, act_date_evidence='printed_edition_year')
         payload['offering'].update(code=None, area=None, specialty=None)
         message = _envelope(payload, self.sequence, MULTIPAGE_VERSION)
         path = f'{_REFERENCES}/{offering_id}'
@@ -296,6 +297,7 @@ class OfficialReceiverTests(unittest.TestCase):
             self.assertEqual(status, 200)
             view = json.loads(raw)
             self.assertIs(view['selection_eligible'], False)
+            self.assertEqual(view['opening'], {'number': 1, 'edition_year': 2024, 'signed_on': None})
             self.assertEqual(view['offering'], {key: payload['offering'][key] for key in ('code', 'title', 'area', 'specialty')})
             self.assertEqual(view['source'], {
                 'kind': 'dom_belo_horizonte', 'publication_id': '123', 'published_on': '2024-10-11',

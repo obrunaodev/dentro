@@ -88,7 +88,7 @@ def _multipage_reference(kind='diario_oficial_da_uniao'):
     source.update(kind=kind, publication_id=publication, source_url=url, page_count=24)
     payload['source'] = source
     manifest = wire.digest(source)
-    payload['opening']['act_date_evidence'] = 'printed_declaration'
+    payload['opening'].update(edition_year=2024, act_date_evidence='printed_declaration')
     payload['opening']['proof'].update(physical_page=2, source_manifest_digest=manifest)
     payload['offering']['proof'].update(physical_page=10, start=17, stop=32, source_manifest_digest=manifest,
                                        candidate_id='0' * 64, decision_id='1' * 64, decision_digest='2' * 64)
@@ -173,6 +173,30 @@ class OfficialWireTests(unittest.TestCase):
                 for older in official_catalog_wire.VERSIONS[:-1]:
                     with self.assertRaises(wire.ContractError):
                         official_catalog_wire.validate_envelope({**message, 'schema_version': older})
+
+    def test_multipage_accepts_exact_printed_edition_year_without_inventing_a_signed_day(self):
+        payload = _multipage_reference()
+        payload['opening'].update(signed_on=None, act_date_evidence='printed_edition_year', edition_year=2023)
+        version = official_wire.MULTIPAGE_VERSION
+        message = {**_envelope(payload), 'schema_version': version}
+        decoded = official_catalog_wire.validate_envelope(wire.load_wire(wire.canonical(message)))
+        self.assertEqual(decoded, message)
+        self.assertIsNone(decoded['payload']['opening']['signed_on'])
+
+        for changes in (
+            {'edition_year': 2025}, {'edition_year': 1899}, {'edition_year': False}, {'edition_year': '2024'},
+            {'act_date_evidence': 'printed_heading'}, {'act_date_evidence': 'printed_declaration'},
+            {'signed_on': '2023-10-10'}, {'signed_on': '2024-10-10', 'act_date_evidence': 'printed_declaration'},
+            {'edition_year': 2024, 'signed_on': '2024-10-12', 'act_date_evidence': 'printed_declaration'},
+        ):
+            with self.subTest(changes=changes), self.assertRaises(wire.ContractError):
+                changed = {**payload, 'opening': {**payload['opening'], **changes}}
+                official_wire.validate_reference_payload(changed, version)
+        for key in ('edition_year', 'signed_on'):
+            with self.subTest(missing=key), self.assertRaises(wire.ContractError):
+                changed = deepcopy(payload)
+                del changed['opening'][key]
+                official_wire.validate_reference_payload(changed, version)
 
     def test_multipage_rejects_unbound_reviews_or_unconstrained_payloads(self):
         payload = _multipage_reference()

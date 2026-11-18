@@ -88,11 +88,14 @@ _BASE = {'contest_id': UUID, 'revision': REV, 'source_checked_at': _UTC, 'source
 _REFERENCE = {**_BASE, 'variant': ('enum', 'reference'), 'effective_scope': _OFFERING_SCOPE,
               'opening': _OPENING, 'offering': _OFFERING}
 _AREA_FREE_REFERENCE = {**_REFERENCE,'offering':{**_OFFERING,'area':('null',)}}
+_MULTIPAGE_OPENING = {**_OPENING, 'edition_year': ('int', 1900, 9999),
+                      'act_date_evidence': ('enum', 'printed_heading', 'printed_declaration'), 'proof': _DAILY_PROOF}
+_YEAR_ONLY_OPENING = {**_MULTIPAGE_OPENING, 'signed_on': ('null',),
+                      'act_date_evidence': ('enum', 'printed_edition_year')}
 _MULTIPAGE_REFERENCE = {
     **_REFERENCE,
     'source': _DAILY_SOURCE,
-    'opening': {**_OPENING, 'act_date_evidence': ('enum', 'printed_heading', 'printed_declaration'),
-                'proof': _DAILY_PROOF},
+    'opening': _MULTIPAGE_OPENING,
     'offering': {**_OFFERING, 'proof': _DAILY_PROOF},
 }
 _RETRACTION = {**_BASE, 'proof': _PROOF}
@@ -156,6 +159,22 @@ def _proof(proof):
         raise ContractError('catalog: empty or reversed native word range')
 
 
+def _opening_date(opening, published):
+    edition_year = opening.get('edition_year')
+    if edition_year is not None and edition_year > published.year:
+        raise ContractError('catalog: edition year is later than publication')
+    if opening['signed_on'] is None:
+        return
+    try:
+        signed = date.fromisoformat(opening['signed_on'])
+    except ValueError as error:
+        raise ContractError('catalog: invalid signed date') from error
+    if signed > published:
+        raise ContractError('catalog: signed date is later than publication')
+    if edition_year is not None and edition_year != signed.year:
+        raise ContractError('catalog: edition year differs from signed date')
+
+
 def _reference(payload, *, multipage=False):
     # Equality alone would admit integer 0 as a boolean.
     view = payload.get('view')
@@ -166,12 +185,7 @@ def _reference(payload, *, multipage=False):
     source = payload['source']
     published = (_daily_source if multipage else _source)(source, payload['source_checked_at'])
     opening, offering = payload['opening'], payload['offering']
-    try:
-        signed = date.fromisoformat(opening['signed_on'])
-    except ValueError as error:
-        raise ContractError('catalog: invalid signed date') from error
-    if signed > published:
-        raise ContractError('catalog: signed date is later than publication')
+    _opening_date(opening, published)
     if any(label != label.rstrip() for label in (offering[key] for key in ('title','area','specialty')) if label is not None):
         raise ContractError('catalog: offering labels must be trimmed')
 
@@ -259,12 +273,15 @@ def validate_area_free_payload(payload):
 
 def validate_multipage_payload(payload):
     """Validate an exact official daily reference backed by edition page reviews."""
+    opening = payload.get('opening') if type(payload) is dict else None
     offering = payload.get('offering') if type(payload) is dict else None
+    opening_rule = (_YEAR_ONLY_OPENING if type(opening) is dict and opening.get('signed_on') is None
+                    else _MULTIPAGE_OPENING)
     offering_rule = _MULTIPAGE_REFERENCE['offering']
     if type(offering) is dict:
         nullable = {key: ('null',) for key in ('code', 'area', 'specialty') if offering.get(key) is None}
         offering_rule = {**offering_rule, **nullable}
-    rule = {**_MULTIPAGE_REFERENCE, 'offering': offering_rule}
+    rule = {**_MULTIPAGE_REFERENCE, 'opening': opening_rule, 'offering': offering_rule}
     return _validate_payload(payload, rule, reference_only=True, multipage=True)
 
 

@@ -14,7 +14,7 @@ type Source = {published_on: string; source_url: string} & (
 export type Reference = {
   kind: 'historical_reference'; offering_id: string; revision: number;
   selection_eligible: false; synchronized_at: string; source_checked_at: string;
-  opening: {number: number; signed_on: string};
+  opening: {number: number} & ({signed_on: string; edition_year?: number} | {signed_on: null; edition_year: number});
   offering: {title: string; code: number | null; area: string | null; specialty: string | null};
   source: Source;
 };
@@ -98,7 +98,8 @@ function ReferenceDetails({reference}: {reference: Reference}) {
     <h2>{offering.title}</h2>
     {role.length > 0 && <p>{role.join(' · ')}</p>}
     <dl>
-      <dt>Edital de abertura</dt><dd>Nº {opening.number} · assinado em {formatDay(opening.signed_on)}</dd>
+      <dt>Edital de abertura</dt><dd>Nº {opening.number}{opening.edition_year && `/${opening.edition_year}`}
+        {opening.signed_on !== null && ` · assinado em ${formatDay(opening.signed_on)}`}</dd>
       <dt>Publicação oficial</dt><dd>{formatDay(source.published_on)} · {'kind' in source
         ? publisher : `seção ${source.section} · página ${source.printed_page}`}</dd>
       {'kind' in source && <>
