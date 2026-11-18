@@ -113,14 +113,24 @@ def _restore_artifacts(storage,directory,manifest):
     return result
 
 
+def _verified_dou_listing(work, payload, directories):
+    candidate = work['candidate']
+    identity = candidate['publication_id']
+    if (candidate not in _dou_candidates(payload)
+            or any(gap.get('publication_id') == identity for gap in payload['gaps'])):
+        raise ValueError('Retained DOU listing differs from the candidate')
+    for directory in directories:
+        # Either spool must independently replay the checkpoint's exact content-addressed listing.
+        groups, gaps = _plan(payload, work['day'], [identity], directory.resolve())
+        if not gaps and len(groups) == 1:
+            return directory
+    raise ValueError('Retained DOU listing could not be verified in either evidence directory')
+
+
 def _adapter_capture(work,payload,directory,fetcher):
     candidate = work['candidate']
     if work['source']=='dou':
         from rebuild.listings import daily_dou_continuation as reader
-        groups,gaps = _plan(payload,work['day'],[candidate['publication_id']],directory.resolve())
-        if (candidate not in _dou_candidates(payload) or gaps or len(groups)!=1
-                or any(gap.get('publication_id')==candidate['publication_id'] for gap in payload['gaps'])):
-            raise ValueError('Retained DOU listing differs from the candidate')
         if fetcher is fetch:
             # The public DOU HTML requires explicit content negotiation while its print endpoint serves PDF.
             fetcher = partial(fetch,accept='*/*')
@@ -133,10 +143,13 @@ def _adapter_capture(work,payload,directory,fetcher):
 
 def _capture(connection,work,bodies,directory,storage,fetcher):
     payload = store.checkpoint(connection,work)
-    if work['source']=='dou' and (reference := known_reference(connection,work['candidate'])) is not None:
-        recovered = _recover_existing(connection,work,payload,bodies,directory,storage,fetcher,reference)
-        if recovered is not None:
-            return recovered
+    if work['source']=='dou':
+        bodies = _verified_dou_listing(work,payload,(bodies,directory/'legacy-editions'/'bodies'))
+        reference = known_reference(connection,work['candidate'])
+        if reference is not None:
+            recovered = _recover_existing(connection,work,directory,storage,fetcher,reference)
+            if recovered is not None:
+                return recovered
     capture,raw = _adapter_capture(work,payload,bodies,fetcher)
     if not 2<=capture['page_count']<=2000:
         raise ValueError('At least two authentic physical pages are required')
@@ -148,12 +161,9 @@ def _capture(connection,work,bodies,directory,storage,fetcher):
     return store.capture(connection,work,manifest)
 
 
-def _recover_existing(connection,work,payload,bodies,directory,storage,fetcher,reference):
+def _recover_existing(connection,work,directory,storage,fetcher,reference):
     sequence,opening,_,_,_ = reference
     candidate = work['candidate']
-    groups,gaps = _plan(payload,work['day'],[candidate['publication_id']],bodies.resolve())
-    if candidate not in _dou_candidates(payload) or gaps or len(groups)!=1:
-        raise ValueError('Retained DOU listing differs from the existing opening candidate')
     deadline = time.monotonic()+_ACQUISITION_TIME
     edition,page = _locator(candidate['publication'])
     first,_ = capture_page(work['day'],edition,page,deadline,fetcher)
@@ -269,7 +279,7 @@ def run_one(connection,work,directory,storage,*,fetcher=fetch):
     found = _discovery(connection,work/'bodies')
     job = store.claim(connection)
     if not job:
-        recovered = seed_legacy_opening(connection,work)
+        recovered = seed_legacy_opening(connection,directory/'legacy-editions')
         return {**(recovered or {'state':'idle'}),'discovery':found}
     try:
         if job['state']=='discovered':

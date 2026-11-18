@@ -151,3 +151,52 @@ class SettlementOrderTests(unittest.TestCase):
                              'authorization_allocation_unresolved')
         _, current, _ = authorization_locked(self.connection, initial['identity'])
         self.assertEqual(current['facts']['authorized_roles'][0]['vacancies'], 5)
+
+
+class RecoverySpoolTests(unittest.TestCase):
+    def test_idle_worker_seeds_under_writable_artifact_mount(self):
+        from pathlib import Path
+        from unittest.mock import patch
+        from rebuild.listings.daily_edition import run_one
+
+        with patch('rebuild.listings.daily_edition._discovery', return_value=None) as discovery, \
+             patch('rebuild.listings.daily_edition.store.claim', return_value=None), \
+             patch('rebuild.listings.daily_edition.seed_legacy_opening', return_value=None) as recovery:
+            connection = object()
+            self.assertEqual(run_one(connection, Path('/evidence'), Path('/artifacts'), object())['state'], 'idle')
+            discovery.assert_called_once_with(connection, Path('/evidence/bodies'))
+            recovery.assert_called_once_with(connection, Path('/artifacts/legacy-editions'))
+
+    def test_legacy_spool_replays_exact_listing_and_keeps_prior_spool_compatibility(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from rebuild.institutions.source import digest
+        from rebuild.listings.daily_edition import _dou_candidates, _verified_dou_listing
+        from rebuild.listings.range_dou import _Page, _reader, _read_section
+        from rebuild.listings.range_http import Response
+        from rebuild.listings.test_range_dou import DAY, ROUTES, listing, publication
+        from rebuild.listings.test_range_dou_pages import URL
+
+        listed = {**publication('DO3', 'edital-1234', '77'), 'artType': 'Edital de Concurso Público'}
+        raw = (ROUTES.split('<script id="params"', 1)[0] + listing('DO3', {'DO1E': False}, [listed])).encode()
+        reply = Response(URL, raw, 200, {'content-type': 'text/html'})
+        reader = _reader(_Page(raw), URL, ())
+        _, _, rows = _read_section(reader, DAY, 'DO3', URL, None, lambda *_args, **_kwargs: reply)
+        receipt = {'url': URL, 'method': 'GET', 'status': 200, 'sha256': digest(raw)}
+        payload = {'day': DAY.isoformat(), 'publications': rows, 'requests': [receipt], 'gaps': []}
+        work = {'day': DAY, 'candidate': next(_dou_candidates(payload))}
+        with TemporaryDirectory() as folder:
+            normal = Path(folder)/'evidence'/'bodies'
+            legacy = Path(folder)/'artifacts'/'legacy-editions'/'bodies'
+            normal.mkdir(parents=True)
+            legacy.mkdir(parents=True)
+            original = normal/receipt['sha256']
+            repair = legacy/receipt['sha256']
+            repair.write_bytes(raw)
+            self.assertEqual(_verified_dou_listing(work, payload, (normal, legacy)), legacy)
+            original.write_bytes(raw)
+            self.assertEqual(_verified_dou_listing(work, payload, (normal, legacy)), normal)
+            original.write_bytes(b'wrong')
+            repair.write_bytes(b'wrong')
+            with self.assertRaisesRegex(ValueError, 'could not be verified'):
+                _verified_dou_listing(work, payload, (normal, legacy))
