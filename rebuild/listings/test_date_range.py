@@ -1,6 +1,7 @@
 """Regress date planning, scoped evidence and exact PostgreSQL resume."""
 from datetime import date
 import os
+import socket
 from pathlib import Path
 import tempfile
 import time
@@ -9,7 +10,9 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from rebuild.listings.date_range import _tasks, run
-from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
+from rebuild.institutions.source import PublicHTTPS
+from rebuild.listings.range_http import AlternateAddressTimeout, OfficialFetch, Response, SourceFailure
+from rebuild.listings.range_retry_pages import RetryPages
 from rebuild.listings.runner import connect
 
 
@@ -21,6 +24,85 @@ WINDOW = date(2026, 8, 3), date(2026, 8, 4)
 
 
 class RangeHTTPTests(TestCase):
+    def test_alternate_is_used_once_only_for_public_read_timeouts(self):
+        outcomes = [AlternateAddressTimeout('transport_TimeoutError'), Response(ROOT, b'root', 200, {}),
+                    AlternateAddressTimeout('transport_TimeoutError'), AlternateAddressTimeout('transport_TimeoutError'),
+                    Response(ROOT + 'denied', b'', 403, {})]
+        def network(*args, **kwargs):
+            outcome = outcomes.pop(0)
+            if isinstance(outcome, ValueError):
+                raise outcome
+            return outcome
+        with tempfile.TemporaryDirectory() as folder:
+            fetch = OfficialFetch(ROOT, PROFILE, Path(folder), time.monotonic()+10, cache=RetryPages(), network=network)
+            self.assertEqual(fetch(ROOT).raw, b'root')
+            with self.assertRaisesRegex(SourceFailure, 'transport_TimeoutError'):
+                fetch(ROOT + 'slow', parent=ROOT)
+            with self.assertRaisesRegex(SourceFailure, 'http_403'):
+                fetch(ROOT + 'denied', parent=ROOT)
+            self.assertEqual([r['status'] for r in fetch.receipts], [None, 200, None, None, 403])
+
+    def test_endpoint_selection_checks_all_dns_answers_before_connecting(self):
+        host = 'public.example.org'
+        def resolved(ip):
+            return (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', (ip, 443))
+        conn = PublicHTTPS(host, address_penalties={(host, '1.1.1.1'): 1})
+        with patch('socket.getaddrinfo', return_value=[resolved('1.1.1.1'), resolved('8.8.8.8')]), \
+                patch('socket.create_connection', side_effect=TimeoutError) as dial:
+            with self.assertRaises(TimeoutError):
+                conn.connect()
+            self.assertEqual(dial.call_args.args[0], ('8.8.8.8', 443))
+            self.assertTrue(conn.alternative)
+        with patch('socket.getaddrinfo', return_value=[resolved('8.8.8.8'), resolved('127.0.0.1')]), \
+                patch('socket.create_connection') as dial:
+            with self.assertRaisesRegex(ValueError, 'Nonpublic'):
+                conn.connect()
+            dial.assert_not_called()
+
+    def test_retry_requires_same_parent_verified_body_and_public_get(self):
+        calls = []
+        def transport(url, method, body, headers, limit, deadline):
+            calls.append(url)
+            return Response(url, url.encode(), 200, {'content-type': 'text/html', 'set-cookie': 'private'})
+
+        with tempfile.TemporaryDirectory() as folder:
+            def start(saved=()):
+                return OfficialFetch(ROOT, PROFILE, Path(folder), time.monotonic() + 10,
+                                     cache=RetryPages(saved), network=transport)
+            first = start()
+            child = ROOT + 'list'
+            first(ROOT)
+            first(child, parent=ROOT)
+            first('https://api.example.org/private', parent=ROOT, headers={'authorization': 'Bearer private'})
+            headers = first.receipts[1]['replay_headers']
+            self.assertEqual(headers, {'content-type': 'text/html'})
+            self.assertNotIn('replay_headers', first.receipts[2])
+            retry = start(first.receipts)
+            with self.assertRaisesRegex(SourceFailure, 'unverified_source_edge'):
+                retry(child, parent=ROOT)
+            retry(ROOT)
+            retry(child, parent=ROOT)
+            self.assertEqual(retry.receipts[1], dict(first.receipts[1], cached=True))
+            self.assertEqual(len(calls), 3)
+            (Path(folder) / first.receipts[1]['sha256']).write_bytes(b'changed')
+            with self.assertRaisesRegex(SourceFailure, 'retained_retry_page_changed'):
+                retry(child, parent=ROOT)
+            (Path(folder) / first.receipts[1]['sha256']).unlink()
+            missing = start(first.receipts)
+            missing(ROOT)
+            missing(child, parent=ROOT)
+            self.assertEqual(calls[-1], child)
+
+    def test_mismatching_or_old_captures_cannot_resume_another_walk(self):
+        with tempfile.TemporaryDirectory() as folder:
+            first = OfficialFetch(ROOT, PROFILE, Path(folder), time.monotonic() + 5, cache=RetryPages(),
+                network=lambda *args: Response(ROOT, b'root', 200, {}))
+            first(ROOT)
+            receipt, = first.receipts
+            self.assertFalse(RetryPages([dict(receipt, retrieved_at='2001-01-01T00:00:00+00:00')]).captures)
+            key = (ROOT, None)
+            self.assertIsNone(RetryPages([receipt, dict(receipt, sha256='e'*64)]).captures[key])
+
     def test_unknown_parents_and_private_edge_never_reach_transport(self):
         with tempfile.TemporaryDirectory() as folder:
             def network(*args):

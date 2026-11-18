@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 from rebuild.blind.handoff_trust import canonical_url
 from rebuild.evidence.spool import transfer_deadline
 from rebuild.institutions.source import PublicHTTPS, digest
+from rebuild.listings.range_retry_pages import RetryPages
 
 
 MIB = 1024 * 1024
@@ -40,6 +41,10 @@ class Response:
 
 class SourceFailure(ValueError):
     """An observed source failure that must be shown as a coverage gap."""
+
+
+class AlternateAddressTimeout(SourceFailure):
+    """A timed-out public request with another address advertised for the same TLS hostname."""
 
 
 def _read(response, limit, deadline):
@@ -101,9 +106,9 @@ def issuer_contexts(path, hosts):
     return contexts
 
 
-def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_timeout=8):
+def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_timeout=8, address_penalties=None):
     parsed = urlsplit(url)
-    connection = PublicHTTPS(parsed.hostname, context=contexts.get(parsed.hostname),
+    connection = PublicHTTPS(parsed.hostname, context=contexts.get(parsed.hostname), address_penalties=address_penalties,
                              timeout=min(idle_timeout, max(0.1, deadline - time.monotonic())))
     try:
         with transfer_deadline(connection, deadline) as remember:
@@ -118,6 +123,12 @@ def _one_request(url, method, body, headers, limit, deadline, *, contexts, idle_
             return Response(url, raw, response.status, result)
     except SourceFailure:
         raise
+    except TimeoutError as error:
+        if address_penalties is not None and connection.endpoint and connection.alternative:
+            key = connection.endpoint
+            address_penalties[key] = address_penalties.get(key, 0) + 1
+            raise AlternateAddressTimeout('transport_TimeoutError') from error
+        raise SourceFailure('transport_TimeoutError') from error
     except (HTTPException, OSError, ValueError) as error:
         raise SourceFailure('transport_' + type(error).__name__) from error
     finally:
@@ -156,9 +167,12 @@ class OfficialFetch:
         self.bearer_hosts = frozenset(profile.get('bearer_hosts', []))
         self.token_paths = frozenset(profile.get('token_paths', []))
         self.directory, self.deadline = directory, deadline
-        self.network = network if network is not None else partial(_one_request, contexts=contexts or {})
+        penalties = {} if profile.get('resume_public_pages') else None
+        self.network = network if network is not None else partial(_one_request, contexts=contexts or {},
+                                                                   address_penalties=penalties)
         self.cache = {} if cache is None else cache
         self.seen, self.receipts = set(), []
+        self.acquisitions = {}
         self.transferred, self.requests = 0, 0
 
     def _authorization(self, url, parent, method, body, headers):
@@ -201,7 +215,7 @@ class OfficialFetch:
         url = canonical_url(url)
         if url not in self.seen:
             return None
-        saved = self.cache.get((url, 'GET', False)) or self.cache.get((url, 'GET', True))
+        saved = self.acquisitions.get(url) or self.cache.get((url, 'GET', False)) or self.cache.get((url, 'GET', True))
         if saved is None:
             return None
         blob, headers = saved
@@ -240,8 +254,21 @@ class OfficialFetch:
                 raise SourceFailure('large_journal_pdf_redirected')
         raise SourceFailure('redirect_hop_limit')
 
-    def _fetch(self, url, parent, method, body, headers, limit, timeout):
-        cache_key = (url, method, 'authorization' in headers)
+    def _fetch(self, url, parent, method, body, headers, limit, timeout, *, can_retry=True):
+        resumable = isinstance(self.cache, RetryPages)
+        cache_key = (url, method, tuple(sorted(headers.items())), parent) if resumable else (url, method, 'authorization' in headers)
+        replayable = resumable and method == 'GET' and not headers
+        if replayable and (capture := self.cache.captures.get((url, parent))):
+            path = self.directory / capture['sha256']
+            if path.is_file() and not path.is_symlink():
+                if capture['bytes'] > limit or path.stat().st_size > limit:
+                    raise SourceFailure('response_byte_limit')
+                raw = path.read_bytes()
+                if len(raw) != capture['bytes'] or digest(raw) != capture['sha256']:
+                    raise SourceFailure('retained_retry_page_changed')
+                self.receipts.append(dict(capture, cached=True))
+                self.acquisitions[url] = (capture['sha256'], capture['replay_headers'])
+                return Response(url, raw, 200, capture['replay_headers'])
         if method == 'GET' and cache_key in self.cache:
             blob, retained_headers = self.cache[cache_key]
             path = self.directory / blob
@@ -266,6 +293,8 @@ class OfficialFetch:
             self.transferred += allowance
             self.receipts.append({'url': url, 'parent': parent, 'method': method, 'status': None,
                                   'error': str(error), 'cached': False})
+            if can_retry and replayable and isinstance(error, AlternateAddressTimeout):
+                return self._fetch(url, parent, method, body, headers, limit, timeout, can_retry=False)
             raise
         self.transferred += len(response.raw)
         blob = self._record(response, parent, method)
@@ -273,4 +302,8 @@ class OfficialFetch:
             public_headers = {key: value for key, value in response.headers.items()
                               if key in ('content-type', 'content-length', 'content-encoding')}
             self.cache[cache_key] = (blob, public_headers)
+            if resumable:
+                self.acquisitions[url] = (blob, public_headers)
+            if replayable:
+                self.receipts[-1]['replay_headers'] = public_headers
         return response

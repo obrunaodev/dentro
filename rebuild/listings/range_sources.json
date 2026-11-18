@@ -24,6 +24,7 @@
     },
     "federal-legislative": {
       "adapter": "portal",
+      "resume_public_pages": true,
       "archive_receipt_version": 1,
       "protocol": "daily-bulletin-calendar",
       "hosts": ["www.camara.leg.br", "www2.camara.leg.br", "www.senado.leg.br", "www12.senado.leg.br", "legis.senado.leg.br", "imagem.camara.leg.br"],
@@ -109,8 +110,8 @@
       "adapter": "portal",
       "protocol": "institution-active-index",
       "active_index_family": "pbh",
-      "hosts": ["prefeitura.pbh.gov.br", "dom-web.pbh.gov.br", "api-dom.pbh.gov.br",
       "municipality": {"name": "Belo Horizonte", "ibge_code": "3106200"},
+      "hosts": ["prefeitura.pbh.gov.br", "dom-web.pbh.gov.br", "api-dom.pbh.gov.br",
                 "www.ibgpconcursos.com.br", "novo.ibgpconcursos.com.br"]
     },
     "mg-executive": {
@@ -178,6 +179,7 @@
     "mg-judiciary": {
       "adapter": "portal",
       "protocol": "tjmg-month-calendar",
+      "resume_public_pages": true,
       "recruitment_index": true,
       "hosts": ["www.tjmg.jus.br", "dje.tjmg.jus.br", "www8.tjmg.jus.br"],
       "landing_url": "https://www.tjmg.jus.br/portal-tjmg/",

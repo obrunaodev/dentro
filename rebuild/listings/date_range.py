@@ -14,6 +14,7 @@ from rebuild.blind.handoff_trust import canonical_url
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.range_content import inspect_edition, inspect_portal
 from rebuild.listings.range_http import OfficialFetch, issuer_contexts
+from rebuild.listings.range_retry_pages import RetryPages
 from rebuild.listings.range_store import commit, previous
 from rebuild.listings.runner import connect
 
@@ -285,7 +286,12 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
 
                     anchors, deferred = observed_batch(connection,root_id,window[1],roster=roster)
                     kwargs = {'anchors':anchors,'deferred_anchors':deferred}
-                payload = observer(task, window, directory, cache, min(deadline, time.monotonic() + 105), **kwargs)
+                task_cache = cache
+                if profile.get('resume_public_pages'):
+                    task_cache = RetryPages(stored[3].get('requests', ()) if retry else ())
+                # A single archive can use its explicit time budget. Batched roots still get a fair slice.
+                slice_seconds = 300 if isinstance(task_cache, RetryPages) and max_tasks == 1 else 105
+                payload = observer(task, window, directory, task_cache, min(deadline, time.monotonic() + slice_seconds), **kwargs)
                 stored = commit(connection, identity, root_id, day, 2 if retry else 1, input_digest, payload)
                 new += 1
             if stored is None:
