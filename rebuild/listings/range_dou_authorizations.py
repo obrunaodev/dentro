@@ -238,6 +238,7 @@ def replay_catalog_authorization(result, evidence, bodies):
     """Enrich republication evidence only when its cited original also replays from retained bytes."""
     from rebuild.events.gazette_correction import supersedes
 
+    bodies = bodies.resolve()
     act = replay_authorization(result, evidence, bodies)
     if 'official_section' not in act['facts']:
         # Verify old receipts with their original policy before deriving new facts from their exact article bytes.
