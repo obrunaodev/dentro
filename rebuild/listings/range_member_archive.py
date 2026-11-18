@@ -1,6 +1,6 @@
 """Discover member-owned archives without inferring completeness from a homepage."""
-from collections import deque
 from datetime import date
+from heapq import heappop, heappush
 import re
 import time
 from urllib.parse import unquote, urlsplit
@@ -10,23 +10,28 @@ from rebuild.blind.handoff_trust import canonical_url
 from rebuild.institutions.source import digest
 from rebuild.listings.range_archive import _in_scope, _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_http import SourceFailure
+from rebuild.listings.range_member_publications import publication_index
 
-ARCHIVE = re.compile(r'\b(?:concursos? publicos?|concursos?|recrutamento e selecao|oportunidades de trabalho|'
+ARCHIVE = re.compile(r'\b(?:concursos? publicos?|concursos?|processos? seletivos?(?: publicos?)?|'
+                     r'recrutamento e selecao|oportunidades de trabalho|'
                      r'diario (?:oficial|eletronico|da justica|de contas)|boleti(?:m|ns) administrativos?)\b')
 EXCLUDE = re.compile(r'\b(?:licitacoes?|residencia|selecoes? internas?|concursos? de remo[cç][aã]o|premios?|'
-                     r'literatur[ae]|literarios?|videos?|presepios?|arte contemporanea)\b')
+                     r'literatur[ae]|literarios?|videos?|presepios?|arte contemporanea|'
+                     r'fornecedores|contratos? de gestao|informacoes classificadas)\b')
 COLLECTION = re.compile(r'^(?:todos os |portal de )?(?:concursos?(?: publicos?| e (?:selecoes|editais|estagios))?|'
                         r'processos? seletivos?(?: publicos?)?|recrutamento e selecao|oportunidades de trabalho|'
                         r'diario (?:oficial|eletronico|da justica|de contas)(?: (?:do|da|de) [\w ]+)?|'
                         r'boleti(?:m|ns) administrativos?)$')
-MAX_PAGES = 4
+DIRECTORY = {'acesso a informacao', 'transparencia', 'institucional', 'servidores', 'gestao de pessoas',
+             'trabalhe conosco', 'editais e selecoes'}
+MAX_PAGES = 8
 MAX_SECONDS = 14
 
 
 def permitted_host(url, rule):
     """Require a public-sector namespace or an explicitly reviewed official organization domain."""
     host = urlsplit(canonical_url(url)).hostname
-    return (host in rule.get('official_hosts', ()) or host in rule.get('shared_hosts', ())
+    return (bool(host_aliases(url) & set(rule.get('official_hosts', ()))) or host in rule.get('shared_hosts', ())
             or any(host.endswith('.' + suffix) for suffix in rule['official_suffixes']))
 
 
@@ -34,6 +39,16 @@ def host_aliases(url):
     """Scope exact and www aliases to the institution's selected origin."""
     host = urlsplit(url).hostname
     return {host, host[4:] if host.startswith('www.') else 'www.' + host}
+
+
+def _home_hosts(url, rule):
+    hosts = host_aliases(url)
+    parts = urlsplit(url)
+    if parts.path == '/' and not parts.query:
+        reviewed = rule.get('home_redirect_hosts', {}).get(parts.hostname)
+        if reviewed and permitted_host('https://' + reviewed + '/', rule):
+            hosts.update(host_aliases('https://' + reviewed + '/'))
+    return hosts
 
 
 def _owner_scope(url, rule):
@@ -66,7 +81,7 @@ def _listed_homepage(response, rule):
             # A directory and a member can share a portal origin. A directory-card path never enrolls the site.
             member_segment = parts.path.strip('/').split('/', 1)[0]
             if (same and (parts.hostname not in rule.get('shared_hosts', ()) or not member_segment or member_segment == card_segment)
-                    or parts.query or not permitted_host(url, rule)
+                    or parts.query and url not in spec.get('query_urls', ()) or not permitted_host(url, rule)
                     or spec.get('origin_only') and parts.path != '/'):
                 continue
             urls.add(url)
@@ -92,13 +107,14 @@ def _shared_redirects(home, rule):
 def _member_homepage(seed, fetch, rule):
     if not permitted_host(seed, rule):
         raise SourceFailure('member_portal_host_unqualified')
+    fetch.hosts = fetch.hosts | _home_hosts(seed, rule)
     profile = fetch(seed)
     if 'homepage' not in rule:
         return profile, seed
     # Only the official directory's dedicated site field can authorize a new origin.
     home = _listed_homepage(profile, rule)
     redirects = _shared_redirects(home, rule)
-    aliases = host_aliases(home)
+    aliases = _home_hosts(home, rule)
     fetch.hosts = fetch.hosts | aliases | redirects.keys()
     response = fetch(home, parent=profile.url)
     host = urlsplit(response.url).hostname
@@ -121,8 +137,8 @@ def _owned_url(raw, base, scope):
     return None
 
 
-def _archive_edges(reader, response, scope):
-    candidates = set()
+def _archive_edges(reader, response, scope, indexes):
+    candidates = {}
     for node in reader.links:
         caption = normalized(' '.join(node['text']))
         url = _owned_url(node['attrs'].get('href'), response.url, scope)
@@ -131,11 +147,18 @@ def _archive_edges(reader, response, scope):
         path_words = normalized(unquote(urlsplit(url).path).replace('-', ' ').replace('_', ' ')).replace('/', ' ')
         if EXCLUDE.search(caption + ' ' + path_words):
             continue
-        matched = ARCHIVE.search(caption)
-        if matched or ARCHIVE.search(path_words):
-            priority = 0 if ARCHIVE.fullmatch(caption) else 1 if matched else 2
-            candidates.add((priority, url))
-    return [url for _, url in sorted(candidates)]
+        if url in indexes:
+            priority = 0
+        elif COLLECTION.fullmatch(caption):
+            priority = 1
+        elif ARCHIVE.search(caption) or ARCHIVE.search(path_words):
+            priority = 2
+        elif caption in DIRECTORY:
+            priority = 3
+        else:
+            continue
+        candidates[url] = min(priority, candidates.get(url, priority))
+    return sorted((priority, url) for url, priority in candidates.items())
 
 
 def _dated_leads(reader, response, scope, window):
@@ -163,6 +186,53 @@ def _is_collection(reader):
     return False
 
 
+def _inspect_member_page(response, scope, window, evidence, indexes, leads):
+    if not _in_scope(response.url, scope):
+        raise SourceFailure('member_archive_redirect_outside_scope')
+    reader = read_archive_html(response)
+    evidence['pages'].append({'url': response.url, 'sha256': digest(response.raw)})
+    if response.url in indexes:
+        index, items = publication_index(reader, response.url, window, indexes[response.url])
+        evidence.setdefault('publication_indexes', []).append(index)
+    else:
+        items = _dated_leads(reader, response, scope, window)
+    for item in items:
+        leads[item['url'], item['date']] = item
+    if _is_collection(reader) or response.url in indexes:
+        evidence['archive_urls'].append(response.url)
+    return _archive_edges(reader, response, scope, indexes)
+
+
+def _walk_member(home, scope, fetch, rule, window, evidence, result):
+    indexes = {url: index for url, index in rule.get('publication_indexes', {}).items() if _in_scope(url, scope)}
+    pending, visited, observed, leads = [(-1, 0, home.url, '')], set(), set(), {}
+    while pending and len(visited) < MAX_PAGES:
+        _, depth, url, parent = heappop(pending)
+        if url in visited or url in observed:
+            continue
+        visited.add(url)
+        try:
+            response = fetch(url, parent=parent) if parent else home
+            if response.url in observed:
+                continue
+            observed.add(response.url)
+            edges = _inspect_member_page(response, scope, window, evidence, indexes, leads)
+            if depth < 3:
+                for priority, target in edges[:MAX_PAGES]:
+                    heappush(pending, (priority, depth + 1, target, response.url))
+        except (ValueError, OSError) as error:
+            result['gaps'].append({'reason': str(error)[:240], 'url': url, 'kind': 'member_archive'})
+    return list(leads.values())
+
+
+def _coverage_gap(evidence):
+    if any(index['state'] == 'qualified' for index in evidence.get('publication_indexes', ())):
+        return 'member_other_publication_channels_unverified'
+    if evidence['archive_urls']:
+        return 'member_archive_window_unqualified'
+    return 'member_archive_not_discovered'
+
+
 def scan_member(seed, window, fetch, profile):
     """Follow scoped member links and preserve separate archive discovery and date gaps."""
     fetch.deadline = min(fetch.deadline, time.monotonic() + MAX_SECONDS)
@@ -178,28 +248,6 @@ def scan_member(seed, window, fetch, profile):
         return result
     evidence = {'kind': 'member_archive_discovery', 'scope': scope, 'pages': [], 'archive_urls': []}
     result['archive_coverage'].append(evidence)
-    pending, visited, leads = deque([(home.url, None, 0)]), set(), {}
-    while pending and len(visited) < MAX_PAGES:
-        url, parent, depth = pending.popleft()
-        if url in visited:
-            continue
-        visited.add(url)
-        try:
-            response = home if parent is None else fetch(url, parent=parent)
-            if not _in_scope(response.url, scope):
-                raise SourceFailure('member_archive_redirect_outside_scope')
-            reader = read_archive_html(response)
-            evidence['pages'].append({'url': response.url, 'sha256': digest(response.raw)})
-            if _is_collection(reader) and response.url not in evidence['archive_urls']:
-                evidence['archive_urls'].append(response.url)
-            for lead in _dated_leads(reader, response, scope, window):
-                leads[lead['url'], lead['date']] = lead
-            if depth < 2:
-                pending.extend((target, response.url, depth + 1)
-                               for target in _archive_edges(reader, response, scope)[:MAX_PAGES] if target not in visited)
-        except (ValueError, OSError) as error:
-            result['gaps'].append({'reason': str(error)[:240], 'url': url, 'kind': 'member_archive'})
-    reason = 'member_archive_window_unqualified' if evidence['archive_urls'] else 'member_archive_not_discovered'
-    result['gaps'].append({'reason': reason, 'url': home.url, 'kind': 'member_archive'})
-    result['publications'] = list(leads.values())
+    result['publications'] = _walk_member(home, scope, fetch, rule, window, evidence, result)
+    result['gaps'].append({'reason': _coverage_gap(evidence), 'url': home.url, 'kind': 'member_archive'})
     return result

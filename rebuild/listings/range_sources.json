@@ -113,9 +113,21 @@
       "hosts": ["www.mg.gov.br"],
       "member_discovery": {
         "official_suffixes": ["gov.br", "jus.br", "leg.br", "mp.br", "def.br"],
-        "official_hosts": ["www.cemig.com.br", "www.copasa.com.br", "www.mgs.srv.br", "www.bdmg.mg.gov.br"],
+        "official_hosts": ["www.cemig.com.br", "www.copasa.com.br", "www.mgs.srv.br", "www.bdmg.mg.gov.br",
+                           "www.uemg.br", "www.unimontes.br", "www.epamig.br", "fapemig.br", "feam.br"],
         "homepage": {"container": "div.field--name-field-pagina-na-internet"},
-        "shared_hosts": ["www.gov.br", "gov.br", "www.mg.gov.br", "mg.gov.br"]
+        "shared_hosts": ["www.gov.br", "gov.br", "www.mg.gov.br", "mg.gov.br"],
+        "publication_indexes": {
+          "https://www.mpmg.mp.br/portal/menu/servicos/diario-oficial/": {
+            "container": "div.content-list",
+            "rows": "div.list-item",
+            "title": "h2.title",
+            "date": "h2.title",
+            "date_style": "display",
+            "link": "a.card[href]",
+            "publication_scope": "https://www.mpmg.mp.br/diariooficial/"
+          }
+        }
       },
       "directory": {
         "scope": "MG organizational directory entries",
@@ -211,7 +223,33 @@
       "day_path": "/Home/RetornaDiarios/",
       "archive_scope": "TCE-MG Diário Oficial de Contas editions",
       "supplements": [{"protocol": "tcu-btcu", "archive_scope": "TCU public electronic bulletins"}],
-      "member_discovery": {"official_suffixes": ["gov.br", "leg.br"]},
+      "member_discovery": {
+        "official_suffixes": ["gov.br", "leg.br", "tc.br"],
+        "home_redirect_hosts": {
+          "tce.pa.gov.br": "www.tcepa.tc.br",
+          "www.tce.am.gov.br": "www.tceam.tc.br",
+          "www.tce.es.gov.br": "www.tcees.tc.br",
+          "www.tce.go.gov.br": "portal.tce.go.gov.br",
+          "www.tce.pi.gov.br": "www.tcepi.tc.br",
+          "www.tce.sc.gov.br": "www.tcesc.tc.br",
+          "www.tce.to.gov.br": "www.tceto.tc.br",
+          "www.tcm.pa.gov.br": "www.tcmpa.tc.br",
+          "www.tcm.rj.gov.br": "www.tcmrio.tc.br",
+          "www.tcm.sp.gov.br": "portal.tcm.sp.gov.br"
+        },
+        "publication_indexes": {
+          "https://www.tce.ms.gov.br/diario-oficial": {
+            "container": "div.div50Card",
+            "container_marker": "label.labelUltimasEdicoes",
+            "rows": "div.divFlexRow",
+            "title": "a[title]",
+            "date": "label.labelDataUltimasEdicoes",
+            "date_style": "display",
+            "link": "a[title]",
+            "publication_scope": "https://portal-services.tce.ms.gov.br/portal-services/diario-oficiais/download"
+          }
+        }
+      },
       "directory": {
         "scope": "TCE-MG published accounts court directory",
         "navigation": [],

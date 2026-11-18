@@ -20,6 +20,15 @@ ARCHIVE = SEED + '/concursos'
 DAY = date(2026, 11, 4)
 RULE = {'official_suffixes': ['gov.br'], 'shared_hosts': ['www.example.gov.br']}
 PROFILE = {'hosts': ['www.example.gov.br'], 'member_source': {'member_url': SEED}, 'member_discovery': RULE}
+INDEX_RULE = {'container': 'ul.inventory', 'rows': 'li', 'title': 'a[href]', 'date': 'time[itemprop]',
+              'link': 'a[href]', 'date_style': 'machine', 'publication_scope': 'https://docs.example.gov.br/notices'}
+
+
+def _index_rows(*stamps):
+    rows = ''.join(f'<li><a href="{INDEX_RULE["publication_scope"]}/{i}.pdf">Publicação {i}</a>'
+                   f'<time itemprop="datePublished" datetime="{stamp}"></time></li>'
+                   for i, stamp in enumerate(stamps))
+    return f'<h1>Concursos Públicos</h1><ul class="inventory">{rows}</ul>'.encode()
 
 
 class MemberArchiveTests(TestCase):
@@ -100,6 +109,74 @@ class MemberArchiveTests(TestCase):
         found = scan_member(SEED, (DAY, DAY), self._fetch(SEED, profile), profile)
         self.assertEqual(self.calls, [SEED, official])
         self.assertEqual(found['archive_coverage'][0]['archive_urls'], [])
+
+    def test_directory_navigation_reaches_recruitment_but_not_sibling_or_procurement(self):
+        directory = SEED + '/transparencia'
+        recruitment = SEED + '/selecao'
+        self.responses = {
+            SEED: b'<a href="/outro/concursos">Concursos</a><a href="/orgao/transparencia">Transpar\xc3\xaancia</a>',
+            directory: b'<a href="/orgao/fornecedores/processos-seletivos">Processos Seletivos</a>'
+                       b'<a href="/orgao/selecao">Processos Seletivos</a>',
+            recruitment: b'<h1>Processos Seletivos</h1>',
+        }
+        found = scan_member(SEED, (DAY, DAY), self._fetch(SEED, PROFILE), PROFILE)
+        self.assertEqual(self.calls, [SEED, directory, recruitment])
+        self.assertEqual(found['archive_coverage'][0]['archive_urls'], [recruitment])
+
+    def test_reviewed_index_qualifies_only_its_own_window_and_keeps_secondary_gap(self):
+        profile = {**PROFILE, 'member_discovery': {**RULE, 'publication_indexes': {ARCHIVE: INDEX_RULE}}}
+        self.responses = {SEED: f'<a href="{ARCHIVE}">Publicações</a>'.encode()}
+        for stamps, state, reason, count in (
+                (('2026-11-05', '2026-11-04', '2026-11-03'), 'qualified', None, 1),
+                (('2026-11-05', '2026-11-03'), 'qualified', None, 0),
+                (('2026-11-05', '2026-11-04'), 'unqualified', 'member_publication_window_unbounded', 1),
+                (('2026-11-05', '2026-11-03', '2026-11-04'), 'unqualified',
+                 'member_publication_order_or_identity_unverified', 1),
+                (('2026-11-05', 'invalid', '2026-11-03'), 'unqualified', 'member_publication_date_unqualified', 0)):
+            with self.subTest(stamps=stamps):
+                self.responses[ARCHIVE] = _index_rows(*stamps)
+                found = scan_member(SEED, (DAY, DAY), self._fetch(SEED, profile), profile)
+                index, = found['archive_coverage'][0]['publication_indexes']
+                self.assertEqual(index['state'], state)
+                self.assertEqual(index.get('reason'), reason)
+                self.assertEqual(len(found['publications']), count)
+                if state == 'qualified':
+                    self.assertEqual(found['gaps'][-1]['reason'], 'member_other_publication_channels_unverified')
+
+    def test_exact_homepage_query_stays_bound_to_the_directory_field(self):
+        home = 'https://orgao.example.gov.br/portal?view=public'
+        rule = {**RULE, 'homepage': {'container': 'div.site-oficial', 'query_urls': [home]}}
+        profile = {**PROFILE, 'member_discovery': rule}
+        self.responses = {
+            SEED: f'<div class="site-oficial"><a href="{home}">Site</a>'
+                  f'<a href="{home}&mode=other">Other</a></div>'.encode(),
+            home: b'<p>Portal</p>',
+        }
+        found = scan_member(SEED, (DAY, DAY), self._fetch(SEED, profile), profile)
+        self.assertEqual(self.calls, [SEED, home])
+        self.assertEqual(found['archive_coverage'][0]['scope'], home.split('?')[0])
+
+    def test_reviewed_homepage_migration_does_not_enroll_other_members(self):
+        seed = 'https://legacy.example.gov.br/'
+        home = 'https://court.example.tc.br/'
+        rule = {'official_suffixes': ['gov.br', 'tc.br'],
+                'home_redirect_hosts': {'legacy.example.gov.br': 'court.example.tc.br'}}
+        profile = {**PROFILE, 'hosts': ['legacy.example.gov.br'], 'member_discovery': rule}
+        location = home
+
+        def network(url, method, body, headers, limit, deadline):
+            if url == seed:
+                return Response(url, b'', 301, {'location': location})
+            self.assertEqual(url, home)
+            return Response(url, b'<h1>Concursos</h1>', 200, {})
+
+        fetch = OfficialFetch(seed, profile, self.directory, time.monotonic() + 10, network=network)
+        result = scan_member(seed, (DAY, DAY), fetch, profile)
+        self.assertEqual(result['archive_coverage'][0]['scope'], home)
+        location = 'https://another.example.tc.br/'
+        fetch = OfficialFetch(seed, profile, self.directory, time.monotonic() + 10, network=network)
+        result = scan_member(seed, (DAY, DAY), fetch, profile)
+        self.assertEqual(result['gaps'][0]['reason'], 'unverified_source_edge')
 
     def test_historical_roster_cannot_add_a_link_missing_from_its_body(self):
         raw = b'<div id="members"><a href="/orgao">Agency</a></div>'

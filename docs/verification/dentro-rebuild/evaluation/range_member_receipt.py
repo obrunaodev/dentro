@@ -26,6 +26,7 @@ class MemberHTML(HTMLParser):
     def __init__(self, raw, charset=None):
         super().__init__()
         self.nodes, self.stack, self.ignored = [], [], None
+        self.ambiguous = {}
         require(0 < len(raw) <= 3 * 1024 * 1024, 'Invalid member HTML size')
         try:
             body = raw.decode(charset or 'utf-8-sig')
@@ -47,6 +48,7 @@ class MemberHTML(HTMLParser):
         for key, value in attrs:
             if values.get(key) != value:
                 values.pop(key, None)
+                self.ambiguous.setdefault(len(self.nodes), set()).add(key)
         require(len(self.nodes) < 20000 and len(self.stack) < 80, 'Member HTML exceeds element limits')
         node = (tag, {key: value or '' for key, value in values.items()}, tuple(self.stack), [])
         self.nodes.append(node)
@@ -73,13 +75,13 @@ class MemberHTML(HTMLParser):
                 self.nodes[index][3].append(data)
 
     def select(self, selector, parent=None):
-        parsed = re.fullmatch(r'([a-z]+[a-z0-9]*)?(?:#([\w-]+))?(?:\.([\w-]+))?(?:\[([\w-]+)\])?', selector)
+        parsed = re.fullmatch(r'([a-z]+[a-z0-9]*)?(?:#([\w-]+))?(?:\.([\w-]+))?(?:\[([\w-]+)(?:=([\w-]+))?\])?', selector)
         require(parsed and any(parsed.groups()), 'Unsupported member evidence selector')
-        tag, identifier, cls, attr = parsed.groups()
+        tag, identifier, cls, attr, expected = parsed.groups()
         return [index for index, (name, attrs, parents, _) in enumerate(self.nodes)
                 if (parent is None or parent in parents) and (not tag or name == tag)
-                and (not identifier or attrs.get('id') == identifier)
-                and (not cls or cls in attrs.get('class', '').split()) and (not attr or attr in attrs)]
+                and (not identifier or attrs.get('id') == identifier) and (not cls or cls in attrs.get('class', '').split())
+                and (not attr or attr in attrs and (expected is None or expected in attrs[attr].split()))]
 
     def text(self, index):
         return ' '.join(' '.join(self.nodes[index][3]).split())
@@ -175,7 +177,19 @@ def _aliases(url):
 
 def _official(url, rule):
     host = urlsplit(url).hostname
-    return host in rule.get('official_hosts', []) or any(host.endswith('.' + suffix) for suffix in rule['official_suffixes'])
+    return (bool(_aliases(url) & set(rule.get('official_hosts', ()))) or host in rule.get('shared_hosts', ())
+            or any(host.endswith('.' + suffix) for suffix in rule['official_suffixes']))
+
+
+def _home_hosts(url, rule):
+    result, parts = _aliases(url), urlsplit(url)
+    if parts.path == '/' and not parts.query:
+        alias = rule.get('home_redirect_hosts', {}).get(parts.hostname)
+        if alias:
+            target = _url('https://' + alias + '/')
+            if _official(target, rule):
+                result.update(_aliases(target))
+    return result
 
 
 def _scope(listed, home, rule):
@@ -221,11 +235,33 @@ def _homepage_link(raw, profile, rule):
             if not url:
                 continue
             parts = urlsplit(url)
-            if (_official(url, rule) and parts.hostname != urlsplit(profile).hostname and not parts.query
+            profile_parts = urlsplit(profile)
+            first = parts.path.strip('/').split('/', 1)[0]
+            profile_first = profile_parts.path.strip('/').split('/', 1)[0]
+            same_owner = parts.hostname == profile_parts.hostname and (
+                parts.hostname not in rule.get('shared_hosts', ()) or not first or first == profile_first)
+            if (_official(url, rule) and not same_owner and (not parts.query or url in spec.get('query_urls', ()))
                     and (not spec.get('origin_only') or parts.path == '/')):
                 urls.add(url)
     require(len(urls) == 1, 'Official member profile has no unique homepage')
     return urls.pop()
+
+
+def _homepage_route(rows, start, target, parent, rule):
+    if _route(rows, start, target, parent, lambda url: urlsplit(url).hostname in _home_hosts(start, rule)):
+        return start
+    parts = urlsplit(start)
+    if parts.path == '/':
+        for shared in rule.get('shared_hosts', ()):
+            suffix = '.' + shared.removeprefix('www.')
+            member = parts.hostname.removeprefix('www.').removesuffix(suffix)
+            if not parts.hostname.endswith(suffix) or not re.fullmatch(r'[a-z0-9][a-z0-9-]*', member):
+                continue
+            target_scope = 'https://' + shared + '/' + member
+            if _route(rows, start, target, parent,
+                      lambda url: urlsplit(url).hostname in _aliases(start) or _owned(url, target_scope)):
+                return target_scope
+    return None
 
 
 def _homepage(row, seed, home, rule, receipts, bodies):
@@ -234,17 +270,19 @@ def _homepage(row, seed, home, rule, receipts, bodies):
     listed, parent = seed, None
     if 'homepage' in rule:
         for candidate in receipts:
-            if _route(rows, seed, candidate, None, lambda url: urlsplit(url).hostname in _aliases(seed)):
+            if _route(rows, seed, candidate, None, lambda url: urlsplit(url).hostname in _home_hosts(seed, rule)):
                 try:
                     listed = _homepage_link(bodies.read(receipts[candidate][1]), candidate, rule)
                 except ValueError:
                     continue
-                if _route(rows, listed, home, candidate, lambda url: urlsplit(url).hostname in _aliases(listed)):
+                selected = _homepage_route(rows, listed, home, candidate, rule)
+                if selected:
+                    listed = selected
                     parent = candidate
                     break
         require(parent is not None, 'Member homepage lacks a link from the official profile')
     else:
-        require(_route(rows, seed, home, None, lambda url: urlsplit(url).hostname in _aliases(seed)),
+        require(_route(rows, seed, home, None, lambda url: urlsplit(url).hostname in _home_hosts(seed, rule)),
                 'Member homepage lacks a route from the official roster link')
     scope = _scope(listed, home, rule)
     require(_owned(home, scope), 'Member homepage redirected outside its owner scope')
@@ -282,6 +320,70 @@ def _component(html, anchor, base):
     return None
 
 
+def _member_index_date(html, index, style):
+    if style == 'machine':
+        attrs = html.attrs(index)
+        raw = attrs.get('datetime') or attrs.get('content')
+        require(not {'datetime', 'content', 'itemprop'} & html.ambiguous.get(index, set())
+                and attrs.get('itemprop') == 'datePublished' and raw and re.fullmatch(
+            r'\d{4}-\d{2}-\d{2}(?:[T ][\d:.+-]+Z?)?', raw), 'Unqualified index publication date')
+        return date.fromisoformat(raw[:10]).isoformat()
+    parts = re.findall(r'\b(\d{2})/(\d{2})/(\d{4})\b', html.text(index))
+    require(style == 'display' and len(parts) == 1, 'Unqualified index publication date')
+    day, month, year = map(int, parts[0])
+    return date(year, month, day).isoformat()
+
+
+def _member_index_row(html, url, selections, rule):
+    require(all(len(matches) == 1 for matches in selections), 'Ambiguous member publication row')
+    stamp, link, title = (matches[0] for matches in selections)
+    target = _link(html, link, url)
+    caption = html.text(title)[:500]
+    require(target and target != url and _owned(target, rule['publication_scope']) and caption,
+            'Unqualified reviewed publication link')
+    return {'url': target, 'listing_url': url, 'date': _member_index_date(html, stamp, rule['date_style']),
+            'title': caption, 'kind': 'institution_archive_lead', 'date_origin': 'reviewed_member_index'}
+
+
+def _reviewed_index(html, url, rule, window):
+    containers = html.select(rule['container'])
+    if 'container_marker' in rule:
+        containers = [item for item in containers if html.select(rule['container_marker'], item)]
+    if len(containers) != 1:
+        return None, []
+    rows = {row: [[], [], []] for row in html.select(rule['rows'], containers[0])}
+    if not 1 <= len(rows) <= 2000:
+        return None, []
+    for column, key in enumerate(('date', 'link', 'title')):
+        for index in html.select(rule[key]):
+            owner = next((p for p in reversed((*html.nodes[index][2], index)) if p in rows), None)
+            if owner is not None:
+                rows[owner][column].append(index)
+    publications = []
+    for selections in rows.values():
+        try:
+            publications.append(_member_index_row(html, url, selections, rule))
+        except ValueError:
+            continue
+    stamps = [item['date'] for item in publications]
+    qualified = (0 < len(stamps) == len(rows) <= 2000 and stamps == sorted(stamps, reverse=True)
+                 and len({r['url'] for r in publications}) == len(rows)
+                 and stamps[-1] < window[0] <= window[1] < stamps[0])
+    proof = {'url': url, 'date_bounds': [stamps[-1], stamps[0]], 'state': 'qualified', 'rows': len(rows)} if qualified else None
+    return proof, [item for item in publications if window[0] <= item['date'] <= window[1]]
+
+
+def _indexed_publications(pages, rules, window):
+    indexes, leads = [], {}
+    for url, html in pages.items():
+        if url in rules:
+            proof, publications = _reviewed_index(html, url, rules[url], window)
+            if proof:
+                indexes.append(proof)
+            leads.update({(item['url'], item['date']): item for item in publications})
+    return indexes, sorted(leads.values(), key=lambda x: (x['url'], x['date']))
+
+
 def _verify_member(row, enrolled, window, rule, bodies):
     source = row.get('member_source')
     require(source == enrolled and tuple(row['window']) == window and row['day'] == window[0],
@@ -311,11 +413,21 @@ def _verify_member(row, enrolled, window, rule, bodies):
                                   if (start := _link(html, anchor, parent)) and _owned(start, scope)),
                 'Member archive page is not reachable from an in-scope retained link')
         pages[url] = MemberHTML(bodies.read(key))
-    collections = {url for url, html in pages.items() if _collection_heading(html)}
+    rules = rule.get('publication_indexes', {})
+    indexes, indexed_leads = _indexed_publications(pages, rules, window)
+    require([entry for entry in archive.get('publication_indexes', ()) if entry['state'] == 'qualified'] == indexes,
+            'Member archive date window differs from its reviewed index')
+    collections = {url for url, html in pages.items() if _collection_heading(html)} | (pages.keys() & rules.keys())
     require(row['state'] == 'partial' and collections == set(archive['archive_urls']),
             'Member archive claims differ from verified collection headings')
+    member_leads = [lead for lead in row['publications'] if lead['date_origin'] == 'reviewed_member_index']
+    require(sorted(member_leads, key=lambda x: (x['url'], x['date'])) == indexed_leads,
+            'Member leads differ from the reviewed publication rows')
     for lead in row['publications']:
-        _lead(lead, pages, scope, window)
+        if lead['date_origin'] != 'reviewed_member_index':
+            _lead(lead, pages, scope, window)
+    if indexes:
+        return 'dated_index_qualified'
     return 'archive_found' if archive['archive_urls'] else 'homepage_only'
 
 

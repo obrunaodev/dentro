@@ -58,12 +58,14 @@ class MemberReceiptTests(unittest.TestCase):
                        'directory_sha256': request['sha256'], 'directory_receipt': receipt,
                        'member_url': MEMBER, 'member_name': 'Agency'}
 
-    def member(self, *, home=HOME, page=COLLECTION, archive=ARCHIVE, leads=(), collections=None):
+    def member(self, *, home=HOME, page=COLLECTION, archive=ARCHIVE, leads=(), collections=None, index=None):
         requests = [self.request(MEMBER, home), self.request(archive, page, MEMBER)]
         key = 'member-' + digest(canonical(['directory', MEMBER]))
         coverage = {'kind': 'member_archive_discovery', 'scope': MEMBER,
                     'pages': [{'url': entry['url'], 'sha256': entry['sha256']} for entry in requests],
                     'archive_urls': [archive] if collections is None else collections}
+        if index is not None:
+            coverage['publication_indexes'] = [index]
         self.checkpoint(self.members, {'root': {'id': key}, 'root_url': MEMBER, 'window': WINDOW, 'day': WINDOW[0],
                                        'member_source': self.source, 'requests': requests, 'publications': leads,
                                        'archive_coverage': [coverage], 'editions': [], 'state': 'partial',
@@ -116,3 +118,23 @@ class MemberReceiptTests(unittest.TestCase):
             self.member(page=COLLECTION + ROW, leads=[lead])
             with self.subTest(lead=lead), self.assertRaisesRegex(ValueError, 'matching title and publication date'):
                 self.assess()
+
+    def test_replays_reviewed_index_and_rejects_gap_or_lead_tampering(self):
+        rule = {'container': 'ul', 'rows': 'li', 'date': 'span', 'link': 'a[href]', 'title': 'a[href]',
+                'date_style': 'display', 'publication_scope': ARCHIVE}
+        discovery = {**PROFILES['directory']['member_discovery'], 'publication_indexes': {ARCHIVE: rule}}
+        profiles = {'directory': {**PROFILES['directory'], 'member_discovery': discovery}}
+        rows = (f'<ul><li><span>09/11/2026</span><a href="{ARCHIVE}/late">Late</a></li>'
+                f'<li><span>04/11/2026</span><a href="{TARGET}">Concurso atual</a></li>'
+                f'<li><span>01/11/2026</span><a href="{ARCHIVE}/early">Early</a></li></ul>').encode()
+        indexed_lead = {**LEAD, 'date_origin': 'reviewed_member_index'}
+        proof = {'url': ARCHIVE, 'date_bounds': ['2026-11-01', '2026-11-09'], 'state': 'qualified', 'rows': 3}
+        self.member(page=rows, leads=[indexed_lead], index=proof)
+        self.assertEqual(self.assess(profiles=profiles)['groups'],
+                         {'directory': {'dated_index_qualified': 1, 'dated_leads': 1}})
+        self.member(page=rows, leads=[indexed_lead], index={**proof, 'rows': 2})
+        with self.assertRaisesRegex(ValueError, 'date window differs'):
+            self.assess(profiles=profiles)
+        self.member(page=rows, leads=[], index=proof)
+        with self.assertRaisesRegex(ValueError, 'leads differ'):
+            self.assess(profiles=profiles)
