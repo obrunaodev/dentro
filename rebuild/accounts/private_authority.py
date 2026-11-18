@@ -48,7 +48,6 @@ class _Record:
     content_digest: str | None
     byte_count: int | None
     ready_message_id: uuid.UUID | None
-    request_id: uuid.UUID
     handle: uuid.UUID
     max_bytes: int
     quota_state: str
@@ -76,7 +75,7 @@ def _latest(connection, owner, object_id, *, ready_only=False):
 
 def _record(connection, ref):
     row = connection.execute('''SELECT p.authorization_revision,p.command_id,p.content_digest,p.byte_count,
-        p.ready_message_id,q.request_id,q.handle,q.max_bytes,q.state
+        p.ready_message_id,q.handle,q.max_bytes,q.state
         FROM dentro_app_private_object p JOIN dentro_app_work_reservation q
           ON (q.owner_id,q.dispatch_id)=(p.owner_id,p.command_id)
         WHERE p.owner_id=%s AND p.object_id=%s AND p.generation=%s''',
@@ -174,9 +173,10 @@ def authorize_use(connection, ref, method):
 
 
 def _ingest_payload(ref, record, content_digest, byte_count):
+    # Transfer request IDs are lane-wide. Browser request IDs are only owner-scoped.
     return {'owner_id': str(ref.owner_id), 'object_id': ref.object_id, 'generation': ref.generation,
             'authorization_revision': ref.authorization_revision, 'content_digest': content_digest,
-            'byte_count': byte_count, 'request_id': str(record.request_id)}
+            'byte_count': byte_count, 'request_id': str(record.command_id)}
 
 
 def record_staged(connection, ref, command_id, content_digest, byte_count):

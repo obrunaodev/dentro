@@ -2,8 +2,10 @@
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import os
+from pathlib import Path
 from queue import Queue
 import re
+import runpy
 import secrets
 from threading import Barrier
 import time
@@ -99,11 +101,11 @@ class PrivateIngestOutboxTests(unittest.TestCase):
         self.assertEqual(first, self.enqueue(account, handle))
         message = validate_envelope(load_wire(first))
         payload = {'owner_id': str(account[0]), 'object_id': 'same-object', 'generation': 1, 'authorization_revision': 1,
-                   'content_digest': DIGEST, 'byte_count': 20, 'request_id': str(request)}
+                   'content_digest': DIGEST, 'byte_count': 20, 'request_id': str(intent.command_id)}
         self.assertEqual(first, canonical({'schema_version': '1.0.0', 'message_id': str(intent.command_id),
             'kind': 'private_ingest', 'subject': 'vps-transfer', 'audience': 'iaia-transfer', 'stream': 'vps-commands',
             'sequence': before[0] + 1, 'payload_digest': digest(payload), 'payload': payload}))
-        for secret in (*account[1:], str(handle)):
+        for secret in (*account[1:], str(handle), str(request)):
             self.assertNotIn(secret.encode(), first)
         self.assertEqual(self.checkpoint(), (before[0] + 1, before[1] + 1))
         with connect('vps') as connection:
@@ -134,6 +136,23 @@ class PrivateIngestOutboxTests(unittest.TestCase):
         self.assertEqual([item['payload']['owner_id'] for item in (first, second)],
                          [str(owner[0]) for owner in accounts])
         self.assertEqual(self.checkpoint(), (before[0] + 2, before[1] + 2))
+
+        contract = Path(__file__).resolve().parents[2] / 'docs/verification/dentro-rebuild/contracts/transfer_contract.py'
+        inbox = runpy.run_path(str(contract))['ReferenceInbox']('iaia-transfer')
+        context = {'service': 'vps-transfer', 'audience': 'iaia-transfer', 'stream': 'vps-commands',
+                   'method': 'deliver', 'kinds': ['private_ingest'], 'issued_at': 90, 'expires_at': 110,
+                   'credential_epoch': 1, 'current_epoch': 1}
+        with connect('vps') as connection:
+            sent = connection.execute('SELECT envelope FROM public.dentro_app_command_outbox ORDER BY sequence').fetchall()
+        receipts = {}
+        for raw, in sent:
+            receipt = inbox.receive(load_wire(raw), context)
+            receipts[receipt['message_id']] = receipt
+        for message in (first, second):
+            self.assertEqual(message['payload']['request_id'], message['message_id'])
+            self.assertEqual(receipts[message['message_id']]['disposition'], 'applied')
+            self.assertEqual(inbox.state['jobs'][message['message_id']], message['payload'])
+        self.assertEqual(inbox.state['cursor'], before[0] + 2)
 
     def test_requires_live_csrf_dispatched_exact_staged_generation_and_owner(self):
         account, other = self.account(), self.account()
