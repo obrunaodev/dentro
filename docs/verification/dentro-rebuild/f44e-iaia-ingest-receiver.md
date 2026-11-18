@@ -1,0 +1,17 @@
+# F4.4e iaia private ingest intake · 2026-11-18
+
+The backend fixture verifies bounded canonical JSON for a machine-signed `private_ingest` command. Its delivery credential and signing domain are separate from the two credentials and domains used for the VPS observation. The iaia receiver checks the `vps-commands` sequence and saved receipts before requesting any network observation. It releases its PostgreSQL transaction during the VPS request and rechecks the command, delivery credential, observation and exact verified quarantine metadata in the final transaction. [Iaia receiver](../../../rebuild/accounts/private_ingest_receiver.py) · [VPS observation](f44e-vps-ingest-authority.md)
+
+An authorized command writes the scoped, inert intent, durable v1 ACK and cursor together. An exact signed VPS denial writes the denied ACK and cursor. An unavailable or invalid VPS observation, mismatched quarantine, or aborted transaction leaves the command unacknowledged. A gap records the observed sequence without advancing the cursor. An exact authenticated retry obtains the original ACK with no VPS network request. [Ordered transaction](../../../rebuild/catalog/receiver.py) · [Iaia intent schema](../../../rebuild/migrations/iaia/0091_private_ingest_intent.sql)
+
+The receiver locks the exact quarantine row during commit. Its query for a newer stage observes the statement snapshot, which a concurrent insertion can supersede. The VPS signature is a point-in-time observation. Iaia has no owner tombstone or restore fence in this slice. The intent has no processing entry point, and the fixture has no mounted browser or service route. Authenticated sender ACK transport and fresh authorization at any later byte access or publication remain pending.
+
+## Isolated verification
+
+Two disposable PostgreSQL 16 authorities used independent internal networks and zero published host ports. The migration runner printed `PASS: app migrations applied=21 total=21`, `PASS: iaia migrations applied=91 total=91` and, on replay, `PASS: iaia migrations applied=0 total=91`. The fixture seeded quarantine metadata for synthetic owners. Earlier evidence covers verification against storage. [Stage attestation](f44c-stage-attestation-verification.md)
+
+The intake suite printed `Ran 9 tests in 14.978s` and `OK`. It exercised dropped loopback ACK replay, credential rotation, observed PostgreSQL row locks, actual termination of a blocked backend, rollback after the intent and receipt writes, gap catch-up, malformed input, scope mismatch, VPS unavailability, revocation, erasure and supersession. An earlier expanded run exposed a test helper that returned no PID. The corrected test terminated the observed backend and verified successful redelivery. [Iaia integration tests](../../../rebuild/accounts/test_private_ingest_receiver.py)
+
+Existing VPS private authority, official HTTP receiver and frozen transfer suites printed `Ran 11 tests in 26.378s`, `Ran 15 tests in 48.683s` and `Ran 23 tests in 0.759s`, each followed by `OK`. The final Iaia restart verified the identical lane, 24 receipts and 18 intents. It printed `PASS: Iaia durable restart cursor|receipts|intents|SHA-256 24|24|18|88c3519f1c45418ebb017bec4c46bce6dd105b05a9a8ca17828073bb8f5e7733`.
+
+The strongest alternative was to ask the VPS while holding the Iaia lane lock. Rechecking the ordered state after the bounded network request keeps the Iaia lane available to competing deliveries and preserves lost-ACK replay when the VPS is unavailable.
