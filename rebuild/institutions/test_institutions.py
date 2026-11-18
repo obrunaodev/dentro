@@ -41,6 +41,91 @@ def revised(capture, registry, raw=None):
     return result
 
 
+def canonical_profile_fixture(profile_html, *, directory_html=None, target='https://directory.example.gov.br/records/a'):
+    capture, registry = fixture()
+    registry['records'] = registry['records'][:1]
+    registry['sources'][0]['url'] = capture['documents'][0]['url'] = target
+    row = registry['records'][0]
+    row['native_id'] = target
+    row['locator'] = {'format': 'html', 'name': selector('h1', {'class': 'title'}),
+                      'canonical_link': True, 'proofs': [],
+                      'membership': [{'source_key': 'directory', 'selector': selector('a', {})}]}
+    directory = dict(registry['sources'][0], key='directory', url='https://directory.example.gov.br/list')
+    registry['sources'].append(directory)
+    raw = directory_html or ('<html><body><a href="/records/a">Institute A</a></body></html>').encode()
+    capture['documents'].append(dict(capture['documents'][0], source_key=directory['key'], url=directory['url'],
+                                     raw_base64=base64.b64encode(raw).decode(), sha256=digest(raw)))
+    return revised(capture, registry, profile_html.encode()), registry
+
+
+def profile_html(links, *, body='<h1 class="title">Institute A</h1>'):
+    return f'<html><head>{links}</head><body>{body}</body></html>'
+
+
+class CanonicalProfileTests(unittest.TestCase):
+    canonical = '<link rel="canonical" href="https://directory.example.gov.br/records/a" />'
+
+    def test_separate_heading_and_canonical_link_keep_the_exact_provider_key(self):
+        for link in (self.canonical, self.canonical.replace(' />', '>')):
+            capture, registry = canonical_profile_fixture(profile_html(link))
+            result = normalize(capture, registry)
+            row, = result['records']
+            expected = digest(b'synthetic-directory\0https://directory.example.gov.br/records/a')
+            self.assertEqual((row['institution_id'], row['name']), ('institution:' + expected, 'Institute A'))
+            capture['documents'][0]['retrieved_at'] = (datetime.now(timezone.utc) + timedelta(seconds=1)).isoformat()
+            self.assertEqual(normalize(capture, registry)['snapshot_digest'], result['snapshot_digest'])
+
+    def test_requires_one_canonical_link_in_head_without_ambiguity_or_base(self):
+        for links in ('', self.canonical * 2, '<base href="https://unrelated.gov.br/">' + self.canonical,
+                      self.canonical.replace('rel="canonical"', 'rel="canonical" rel="alternate"'),
+                      self.canonical.replace('rel="canonical"', 'rel="canonical alternate"'),
+                      self.canonical.replace('href=', 'href="/wrong" href='),
+                      '</head><head>' + self.canonical,
+                      '<template>' + self.canonical + '</template>'):
+            capture, registry = canonical_profile_fixture(profile_html(links))
+            with self.subTest(links=links), self.assertRaisesRegex(ValueError, 'canonical link'):
+                normalize(capture, registry)
+        capture, registry = canonical_profile_fixture(
+            profile_html('', body=self.canonical + '<h1 class="title">Institute A</h1>'))
+        with self.assertRaisesRegex(ValueError, 'canonical link'):
+            normalize(capture, registry)
+
+    def test_canonical_is_exact_absolute_clean_capture_uri(self):
+        canonical_url = 'https://directory.example.gov.br/records/a'
+        for href in ('/records/a', '//directory.example.gov.br/records/a', 'http://directory.example.gov.br/records/a',
+                     'https://other.gov.br/records/a', 'https://directory.example.gov.br/records/b',
+                     canonical_url + '/', canonical_url + '#', canonical_url + '?ref=direct'):
+            capture, registry = canonical_profile_fixture(profile_html(self.canonical.replace(canonical_url, href)))
+            with self.subTest(href=href), self.assertRaisesRegex(ValueError, 'exact captured HTTPS profile URI'):
+                normalize(capture, registry)
+        queried = canonical_url + '?ref=direct'
+        capture, registry = canonical_profile_fixture(
+            profile_html(self.canonical.replace(canonical_url, queried)), target=queried)
+        with self.assertRaisesRegex(ValueError, 'exact captured HTTPS profile URI'):
+            normalize(capture, registry)
+
+    def test_directory_and_profile_must_agree_on_exact_record(self):
+        for raw in (b'<html><body><a href="/records/b">Institute A</a></body></html>',
+                    b'<html><body><a href="/records/a">Institute B</a></body></html>',
+                    b'<html><head><base href="https://other.gov.br/"></head><body>'
+                    b'<a href="/records/a">Institute A</a></body></html>'):
+            capture, registry = canonical_profile_fixture(profile_html(self.canonical), directory_html=raw)
+            with self.subTest(raw=raw), self.assertRaisesRegex(ValueError, 'membership'):
+                normalize(capture, registry)
+        duplicate_heading = '<h1 class="title">Institute A</h1><h1 class="title">Institute B</h1>'
+        capture, registry = canonical_profile_fixture(profile_html(self.canonical, body=duplicate_heading))
+        with self.assertRaisesRegex(ValueError, 'locator absent or ambiguous'):
+            normalize(capture, registry)
+
+    def test_canonical_opt_in_cannot_remove_required_membership_or_override_legacy_locator(self):
+        for invalid in ({'membership': []}, {'canonical_link': 1}, {'identity_attribute': 'href'},
+                        {'name': selector('a', {'href': '/records/a'})}):
+            capture, registry = canonical_profile_fixture(profile_html(self.canonical))
+            registry['records'][0]['locator'].update(invalid)
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, 'Canonical profile evidence'):
+                normalize(revised(capture, registry), registry)
+
+
 class InstitutionTests(unittest.TestCase):
     def test_homonyms_and_same_host_paths_keep_distinct_ids(self):
         capture, registry = fixture()

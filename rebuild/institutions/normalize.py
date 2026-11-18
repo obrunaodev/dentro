@@ -32,12 +32,24 @@ class EvidenceHTML(HTMLParser):
     def __init__(self, text):
         super().__init__(convert_charrefs=True)
         self.stack, self.elements, self.words = [], [], []
+        self.canonical_links, self.has_base, self.head_count = [], False, 0
         self.opened_html = self.opened_body = False
         self.closed_body = self.closed_html = False
         self.feed(text)
         self.close()
         if not self.closed_body or not self.closed_html:
             raise ValueError('Incomplete HTML document')
+
+    def _record_link_context(self, tag, attrs):
+        if tag == 'head':
+            self.head_count += 1
+        if tag == 'base':
+            self.has_base = True
+        if tag == 'link' and any(key == 'rel' and 'canonical' in (value or '').casefold().split()
+                                 for key, value in attrs):
+            in_head = not self.opened_body and [row['tag'] for row in self.stack] == ['html', 'head']
+            attributes = dict(attrs)
+            self.canonical_links.append((attributes, len(attributes) != len(attrs), in_head))
 
     def handle_starttag(self, tag, attrs):
         if len(self.stack) >= 64 or len(self.elements) >= 50000:
@@ -52,6 +64,7 @@ class EvidenceHTML(HTMLParser):
             self.opened_body = True
         if self.closed_html or (self.closed_body and tag != 'html'):
             raise ValueError('Ambiguous or malformed HTML document')
+        self._record_link_context(tag, attrs)
         row = {'tag': tag, 'attrs': dict(attrs), 'parts': [], 'ambiguous': len(dict(attrs)) != len(attrs)}
         if tag in VOID:
             self.elements.append(row)
@@ -61,6 +74,7 @@ class EvidenceHTML(HTMLParser):
     def handle_startendtag(self, tag, attrs):
         if tag in ('html', 'body') or self.closed_body or len(self.elements) >= 50000:
             raise ValueError('Malformed self-closing HTML element')
+        self._record_link_context(tag, attrs)
         self.elements.append({'tag': tag, 'attrs': dict(attrs), 'parts': [], 'ambiguous': len(dict(attrs)) != len(attrs)})
 
     def handle_data(self, data):
@@ -84,13 +98,16 @@ class EvidenceHTML(HTMLParser):
             del self.stack[index:]
 
 
-def select(tree, selector):
+def select(tree, selector, *, unique=False):
+    """Read the approved field from a selected complete HTML element."""
     if not isinstance(selector, dict) or set(selector) != {'tag', 'attrs', 'occurrence', 'value'}:
         raise ValueError('Invalid HTML record locator')
     if not isinstance(selector['attrs'], dict) or type(selector['occurrence']) is not int:
         raise ValueError('Invalid HTML record selection')
     matches = [row for row in tree.elements if row['tag'] == selector['tag']
                and all(row['attrs'].get(key) == value for key, value in selector['attrs'].items())]
+    if unique and len(matches) != 1:
+        raise ValueError('Institution record locator absent or ambiguous')
     index = selector['occurrence']
     if not matches or not -len(matches) <= index < len(matches):
         raise ValueError('Institution record locator absent')
@@ -158,14 +175,39 @@ def evidence_documents(snapshot, registry):
     return documents, min(dates), max(dates)
 
 
+def _canonical_profile_uri(document):
+    tree = document['parsed']
+    # The capture URI is the identity. A page cannot substitute a different resolution base.
+    if tree.has_base or tree.head_count != 1 or len(tree.canonical_links) != 1:
+        raise ValueError('An unambiguous profile canonical link without a base element is required')
+    attrs, ambiguous, in_head = tree.canonical_links[0]
+    native = attrs.get('href')
+    if (ambiguous or not in_head or attrs['rel'].casefold().split() != ['canonical']
+            or native != document['metadata']['url'] or any(char in native for char in '?#\\')):
+        raise ValueError('Profile canonical link must equal the exact captured HTTPS profile URI')
+    source_url(native)
+    return native
+
+
 def record_evidence(record, documents):
     document = documents[record['source_key']]
     locator = record['locator']
     if record['identity_kind'] not in ('native_code', 'record_uri'):
         raise ValueError('Unsupported provider identity kind')
+    canonical_profile = 'canonical_link' in locator
+    name_locator = locator['name']
+    if canonical_profile and (locator['canonical_link'] is not True or locator['format'] != 'html'
+                              or record['identity_kind'] != 'record_uri' or 'identity_attribute' in locator
+                              or not isinstance(name_locator, dict)
+                              or name_locator.get('tag') not in ('h1', 'h2', 'h3', 'h4', 'h5', 'h6')
+                              or name_locator.get('value') != 'text'
+                              or record['provenance_kind'] == 'directory_member' and not locator.get('membership')):
+        raise ValueError('Canonical profile evidence requires one reviewed HTML heading and URI')
     if locator['format'] == 'html':
-        name, row = select(document['parsed'], locator['name'])
-        if record['identity_kind'] == 'record_uri':
+        name, row = select(document['parsed'], name_locator, unique=canonical_profile)
+        if canonical_profile:
+            native = _canonical_profile_uri(document)
+        elif record['identity_kind'] == 'record_uri':
             native = urljoin(document['metadata']['url'], row['attrs'][locator['identity_attribute']])
         else:
             identity_text, _ = select(document['parsed'], locator['identity'])
@@ -194,7 +236,11 @@ def record_evidence(record, documents):
         raise ValueError('Provider identity differs from selected record')
     for membership in locator.get('membership', []):
         directory = documents[membership['source_key']]
-        directory_name, anchor = select(directory['parsed'], membership['selector'])
+        if canonical_profile and (directory['parsed'].has_base or directory['metadata']['url'] == document['metadata']['url']):
+            raise ValueError('Canonical profile membership requires a separate directory without a base element')
+        directory_name, anchor = select(directory['parsed'], membership['selector'], unique=canonical_profile)
+        if canonical_profile and (anchor['tag'] != 'a' or not anchor['attrs'].get('href')):
+            raise ValueError('Canonical profile membership requires an exact directory anchor')
         target = urljoin(directory['metadata']['url'], anchor['attrs']['href'])
         if target != document['metadata']['url'] or directory_name != name:
             raise ValueError('Directory membership differs from institution record')

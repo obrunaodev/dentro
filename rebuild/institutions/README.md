@@ -54,6 +54,13 @@ does not guess that the replacement is the same institution.
 Selected HTML elements bind each name to its record/native code.
 CNJ's directory anchors must also link to the captured native profile and agree
 on its name.
+An HTML `record_uri` locator may set `canonical_link: true` when the profile
+prints its name in a heading and declares its URI in a separate canonical link.
+This locator requires one matching heading and one unambiguous canonical link
+in the document head. The link must exactly equal the captured HTTPS profile
+URI and omit any query or fragment. Directory members still require a separate
+captured directory anchor that resolves to that profile and matches its name.
+An HTML base element prevents either page from qualifying under this locator.
 Raw-HTML proof fragments and structured SIORG values support reviewed
 classifications; the importer does not derive legal nature from URLs.
 HTML navigation can contain unrelated malformed widgets, but duplicate
