@@ -1,0 +1,13 @@
+# Typed opening act identity by contest
+
+The typed opening act resolves its canonical row through the exact E1 contest already assigned to its current reviewed proof. Migration 0088 adds uniqueness for canonical opening rows by that contest UUID. The stored legacy authority key, advisory lock, and exact-scope alias checks still apply. Read replay validates the stored opening key from its immutable observation. Homologation and its mirror checks use their existing authority lookup.
+
+Two synthetic exact PDFs with the same printed number and different signed years went through normal C2, extraction, review and E1 assignment. Four concurrent proofs returned two opening act UUIDs, one per contest, while using the same legacy authority key. Each exact same-year receipt replayed the same act. A proof from another contest and a same-year changed date held, and PostgreSQL rejected a direct insert of a second canonical opening for one contest. The focused suite printed `Ran 2 tests in 6.164s` and `OK`.
+
+The normal migrator on a fresh 0086 copy printed `PASS: iaia migrations applied=2 total=88` using issuer migration 0087 with SHA-256 `e693d724168425ae1af161ca249f89583e80a0cef3714dd8d3fdba8389b9ee9b`. The combined opening edition, opening act, official projection, producer and homologation suite printed `Ran 29 tests in 60.810s` and `OK`. The final checkout replayed the migrator as `PASS: iaia migrations applied=0 total=88` and repeated the two focused tests with `Ran 2 tests in 9.939s` and `OK`.
+
+The retained current TRF6 proof replayed the same contest `c31bfd09-dadc-4421-abd2-86e72533ed2d` and act `e09a95b3-2e93-4584-986f-7317d5130aec` through the typed read and assign, projection and producer APIs. Its exact sequence 1 envelope retained digest `942554b29235e7e547daf49c3f3bca8a4428ba984e01ef96d905fc17d9cf3c05`. The contest, act, association, offering and outbox rows compared byte-for-byte before the index, after it and after the replay, with snapshot SHA-256 `83a4f594d45c6bba20b1bc075d268d177d60d789187cffa15db48c6db6bef0ba`. [Original signed-year receipt](e1-signed-year-verification.md)
+
+On the separate network-isolated delivery copy, the lane floor and the three retained acknowledgments also compared byte-for-byte after applying the index. The resulting snapshot SHA-256 was `a39ea63882f511848134e713c7de8e0870030683c2e0c1ff25142b844c207caf`.
+
+Changing the authority hash to include the contest UUID was the strongest alternative. The existing authority key already permits multiple anchors and protects the common writer lock, so the contest selector and partial index provide the distinction while retaining that key for aliases and history.

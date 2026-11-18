@@ -10,14 +10,18 @@ from time import monotonic
 import unittest
 from uuid import UUID, uuid4
 
+from psycopg.errors import UniqueViolation
 from psycopg.pq import TransactionStatus
+from psycopg.types.json import Jsonb
 
 from rebuild.extraction.queue import advance_policy, StaleWork
+from rebuild.institutions.source import canonical, digest
 from rebuild.listings.routes import revoke
 from rebuild.listings.runner import connect
 from . import test_act_identity_runtime as homologation
 from . import test_contest_identity_runtime as opening_fixture
 from . import test_offering_runtime as offering_fixture
+from .act_identity_policy import authority_key
 from .act_identity_store import assign_act_identity, read_act_identity
 from .act_scope import withdraw_scope
 from .contest_identity_store import assign_contest_identity, read_contest_identity
@@ -100,6 +104,60 @@ class OpeningActRuntimeTests(unittest.TestCase):
         self.assertNotEqual(first['observation']['source']['origin_id'],second['observation']['source']['origin_id'])
         for _,proof in proofs:
             self.assertEqual([(str(a),str(b)) for a,b in self.rows(proof)],[(first['act_id'],first['act_id'])])
+
+    def test_same_bare_serial_each_signed_contest_gets_a_stable_typed_act(self):
+        source = self.fixture.fixture
+        serial = str(10_000_000+uuid4().int%80_000_000)
+        editions = [source.synthetic_document(serial,year=year) for year in (2024,2025)]
+        proofs = [source.review(*source.admitted(raw,policy),((0,stop),)) for raw,policy,stop in editions*2]
+        contests = [assign_contest_identity(self.connection,proof)['contest_id'] for proof in proofs]
+        self.assertEqual(contests[:2],contests[2:])
+        self.assertNotEqual(contests[0],contests[1])
+        barrier = Barrier(len(proofs))
+
+        def assign(item):
+            with connect() as connection:
+                barrier.wait(8)
+                act = assign_opening_act(connection,*item)
+                self.assertEqual(act['status'],'assigned',act)
+                return act['act_id']
+
+        with ThreadPoolExecutor(max_workers=len(proofs)) as pool:
+            acts = list(pool.map(assign,zip(contests,proofs)))
+        self.assertEqual(acts[:2],acts[2:])
+        self.assertNotEqual(acts[0],acts[1])
+        keys = self.connection.execute('''SELECT authority_key FROM public.dentro_iaia_act_identity
+            WHERE review_proof_id=ANY(%s::char(64)[])''',(proofs,)).fetchall()
+        self.assertEqual(len(keys),4)
+        self.assertEqual(len(set(keys)),1)
+        for contest,proof,act in zip(contests,proofs,acts):
+            current = read_opening_act(self.connection,contest,proof)
+            self.assertEqual(current['act_id'],act)
+            self.assertEqual(keys[0][0],authority_key(current['observation']))
+            self.assertEqual(assign_opening_act(self.connection,contest,proof)['association'],'replayed')
+        self.assertEqual(assign_opening_act(self.connection,contests[1],proofs[0])['reason'],'contest_mismatch')
+        changed = source.synthetic(serial,year=2025,day=12)
+        self.assertEqual(assign_contest_identity(self.connection,changed)['reason'],'conflicting_opening_proof')
+        self.assertEqual(assign_opening_act(self.connection,contests[1],changed)['reason'],'contest_identity_unassigned')
+        self.assertEqual(self.rows(changed),[])
+
+    def test_database_reserves_a_canonical_typed_act_per_assigned_contest(self):
+        source = self.fixture.fixture
+        serial = str(10_000_000+uuid4().int%80_000_000)
+        raw,policy,stop = source.synthetic_document(serial)
+        first,duplicate = [source.review(*source.admitted(raw,policy),((0,stop),)) for _ in range(2)]
+        contest = assign_contest_identity(self.connection,first)['contest_id']
+        self.assertEqual(assign_contest_identity(self.connection,duplicate)['contest_id'],contest)
+        act = assign_opening_act(self.connection,contest,first)
+        observation = act['observation']
+        with self.assertRaises(UniqueViolation) as rejected,self.connection.transaction():
+            self.connection.execute('''INSERT INTO public.dentro_iaia_act_identity
+                (review_proof_id,act_id,canonical_proof_id,authority_key,observation,observation_digest)
+                VALUES (%s,%s,%s,%s,%s,%s)''',(duplicate,uuid4(),duplicate,digest(uuid4().bytes),
+                                             Jsonb(observation),digest(canonical(observation))))
+        self.assertEqual(rejected.exception.diag.constraint_name,'dentro_iaia_opening_act_contest_anchor')
+        self.assertEqual(self.rows(duplicate),[])
+        self.assertEqual(assign_opening_act(self.connection,contest,duplicate)['act_id'],act['act_id'])
 
     def test_cross_contest_and_unassigned_proofs_append_nothing(self):
         _,contest,opening,role = self.proofs()

@@ -52,12 +52,13 @@ def _checked_observation(key, observation, checksum):
 
 
 def _existing(connection, proof_id, observation):
-    row = connection.execute('''SELECT act_id,observation,observation_digest FROM public.dentro_iaia_act_identity
+    row = connection.execute('''SELECT act_id,observation,observation_digest,authority_key FROM public.dentro_iaia_act_identity
         WHERE review_proof_id=%s''',(proof_id,)).fetchone()
     if row is None:
         return None
-    act_id,stored,checksum = row
-    if _checked_observation(authority_key(observation),stored,checksum) != observation:
+    act_id,stored,checksum,saved_key = row
+    key = saved_key if observation['identity']['kind']=='opening' else authority_key(observation)
+    if _checked_observation(key,stored,checksum) != observation:
         raise StaleWork('An assigned act proof no longer replays its exact authority')
     return _result(proof_id,act_id,observation,'replayed')
 
@@ -122,10 +123,25 @@ def _mirror_status(connection, key, canonical_id, proof, observation):
     return 'mirror_proof_budget' if len(rows)>_MAX_MIRROR_PROOFS else 'current_independent_mirror_required'
 
 
+def _opening_anchors(connection, contest_id, key):
+    rows = connection.execute('''SELECT review_proof_id,act_id,observation,observation_digest,authority_key
+        FROM public.dentro_iaia_act_identity WHERE review_proof_id=canonical_proof_id
+          AND observation#>>'{identity,kind}'='opening' AND observation#>>'{identity,contest_id}'=%s
+        ORDER BY canonical_proof_id LIMIT 2''',(contest_id,)).fetchall()
+    if any(row[4]!=key for row in rows):
+        raise ValueError('Stored opening act key differs from its assigned contest proof')
+    return [row[:4] for row in rows]
+
+
 def _match(connection, proof_id, proof, key, observation):
-    anchors = connection.execute('''SELECT review_proof_id,act_id,observation,observation_digest
-        FROM public.dentro_iaia_act_identity WHERE authority_key=%s AND review_proof_id=canonical_proof_id
-        ORDER BY canonical_proof_id LIMIT 2''',(key,)).fetchall()
+    identity = observation['identity']
+    if identity['kind']=='opening':
+        # The opening caller has already verified this exact E1 contest under the proof locks.
+        anchors = _opening_anchors(connection,identity['contest_id'],key)
+    else:
+        anchors = connection.execute('''SELECT review_proof_id,act_id,observation,observation_digest
+            FROM public.dentro_iaia_act_identity WHERE authority_key=%s AND review_proof_id=canonical_proof_id
+            ORDER BY canonical_proof_id LIMIT 2''',(key,)).fetchall()
     if not anchors:
         return uuid4(),proof_id,'new'
     if len(anchors)>1:
