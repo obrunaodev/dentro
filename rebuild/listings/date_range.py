@@ -288,7 +288,8 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
                     kwargs = {'anchors':anchors,'deferred_anchors':deferred}
                 task_cache = cache
                 if profile.get('resume_public_pages'):
-                    task_cache = RetryPages(stored[3].get('requests', ()) if retry else ())
+                    prior = stored[3] if retry else {}
+                    task_cache = RetryPages(prior.get('requests', ()), prior.get('gaps', ()))
                 # A single archive can use its explicit time budget. Batched roots still get a fair slice.
                 slice_seconds = 300 if isinstance(task_cache, RetryPages) and max_tasks == 1 else 105
                 payload = observer(task, window, directory, task_cache, min(deadline, time.monotonic() + slice_seconds), **kwargs)

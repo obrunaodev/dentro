@@ -258,7 +258,9 @@ class OfficialFetch:
         resumable = isinstance(self.cache, RetryPages)
         cache_key = (url, method, tuple(sorted(headers.items())), parent) if resumable else (url, method, 'authorization' in headers)
         replayable = resumable and method == 'GET' and not headers
-        if replayable and (capture := self.cache.captures.get((url, parent))):
+        parent_digest = self.acquisitions[parent][0] if parent in self.acquisitions else None
+        capture = self.cache.captures.get((url, parent)) if replayable else None
+        if capture and 'replay_parent_digest' in capture and capture['replay_parent_digest'] == parent_digest:
             path = self.directory / capture['sha256']
             if path.is_file() and not path.is_symlink():
                 if capture['bytes'] > limit or path.stat().st_size > limit:
@@ -306,4 +308,5 @@ class OfficialFetch:
                 self.acquisitions[url] = (blob, public_headers)
             if replayable:
                 self.receipts[-1]['replay_headers'] = public_headers
+                self.receipts[-1]['replay_parent_digest'] = parent_digest
         return response

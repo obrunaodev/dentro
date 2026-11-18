@@ -103,6 +103,24 @@ class RangeHTTPTests(TestCase):
             key = (ROOT, None)
             self.assertIsNone(RetryPages([receipt, dict(receipt, sha256='e'*64)]).captures[key])
 
+    def test_pending_http_200_is_refetched_and_changed_parent_refreshes_children(self):
+        states = iter([b'root', b'in preparation', b'initial', b'published', b'final PDF'])
+        def transport(url, *_):
+            return Response(url, next(states), 200, {})
+        with tempfile.TemporaryDirectory() as folder:
+            listing, document = ROOT + 'calendar', ROOT + 'doc'
+            original = OfficialFetch(ROOT, PROFILE, Path(folder), time.monotonic()+5, cache=RetryPages(), network=transport)
+            original(ROOT)
+            original(listing, parent=ROOT)
+            original(document, parent=listing)
+            gaps = [{'url': listing, 'reason': 'edition_in_preparation'}]
+            cache = RetryPages(original.receipts, gaps)
+            retry = OfficialFetch(ROOT, PROFILE, Path(folder), time.monotonic()+5, cache=cache, network=transport)
+            retry(ROOT)
+            self.assertTrue(retry.receipts[-1]['cached'])
+            self.assertEqual(retry(listing, parent=ROOT).raw, b'published')
+            self.assertEqual(retry(document, parent=listing).raw, b'final PDF')
+
     def test_unknown_parents_and_private_edge_never_reach_transport(self):
         with tempfile.TemporaryDirectory() as folder:
             def network(*args):
