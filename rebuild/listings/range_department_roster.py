@@ -19,17 +19,33 @@ _PROCEDURE = re.compile(r'\b(?:data de realizacao|periodo de (?:inscric\w+|pedid
                         r'da apuracao da nota final|do resultado da prova|nomeacao, posse e exercicio|'
                         r'distribuicao das reservas|titulos: quadro de pontuacoes|atendimento especial|exemplo ilustrativo)\b')
 _MATERIAL = re.compile(r'\b(?:suprim\w*|exclui(?:d\w*|r)?|extin\w*|elimin\w*|cancel\w*|revog\w*|substitu\w*|'
-                       r'alterad\w*)\s+(?:(?:o|a|os|as|do|da|de)\s+)*(?:vagas?\b|'
+                       r'alterad\w*)\s+(?:(?:[oa]s?|d[oa]s?|de|unic[oa]s?|tod[oa]s?|\d+)\s+)*(?:vagas?\b|'
                        r'(?:grande )?area(?:s)? de conhecimento|cargo(?:s)?\b|especialidade(?:s)?\b)')
+
+
+def _section_links(reader, heading):
+    positions = [i for i, n in enumerate(reader.nodes) if n['tag'] in ('h1', 'h2', 'h3')
+                 and normalized(_text(n)) == heading and not _nodes_for(reader, 'a', n)
+                 and not any(p['tag'] in ('a', 'nav', 'header', 'footer')
+                             or 'page-header' in p['attrs'].get('class', '').split() for p in n['parents'])]
+    if len(positions) != 1:
+        raise SourceFailure('ongoing_roster_heading_unverified')
+    start = positions[0]
+    rank = reader.nodes[start]['tag'][1]
+    links = []
+    for node in reader.nodes[start + 1:]:
+        if re.fullmatch(r'h[1-' + rank + ']', node['tag']):
+            break
+        if node['tag'] == 'a' and not any(p['tag'] in ('footer', 'header', 'nav') for p in node['parents']):
+            links.append(node)
+    return links
 
 
 def roster_members(response):
     """Read unique departments from an explicitly current official directory."""
     reader = read_archive_html(response)
-    if not any(normalized(_text(n)) == 'concursos em andamento' for n in _nodes_for(reader, 'h2')):
-        raise SourceFailure('ongoing_roster_heading_unverified')
     members = {}
-    for node in reader.links:
+    for node in _section_links(reader, 'concursos em andamento'):
         name = normalized(_text(node))
         if not name.startswith('departamento '):
             continue
@@ -48,12 +64,12 @@ def _member_notice(response, department, as_of):
     owned = {h for h in headings if h == department or h.startswith(department + ' ')}
     if len(owned) != 1:
         raise SourceFailure('ongoing_department_identity_unverified')
-    docs = {(_link(n, response.url), normalized(_text(n))) for n in reader.links
-            if '.pdf' in n['attrs'].get('href', '').lower()}
+    docs = {(_link(n, response.url), normalized(_text(n))) for n in _section_links(reader, next(iter(owned)))
+            if n['attrs'].get('href') and not n['attrs']['href'].startswith(('#', 'mailto:', 'tel:'))}
     openings = set()
     for url, label in docs:
         match = _OPENING.fullmatch(label)
-        if match is None or match[3] not in {department, *owned}:
+        if match is None or match[3] not in {department, *owned} or not urlsplit(url).path.lower().endswith('.pdf'):
             continue
         stamp = dates(match[4])
         if len(stamp) != 1:
@@ -78,12 +94,34 @@ def _amendment_preserves_areas(pages, serial, year, positive_codes):
     if not re.search(rf'\bedital\s+n[º°o.]?\s*0*{serial}/{year}\b', text[:6500]):
         return False
     # Anything outside the narrow, attested classes requires the revised vacancy table.
-    clauses = re.split(r'(?m)^\s*[IVXL]+\s*[–-]\s*', '\n'.join(pages))[1:]
+    title = re.compile(rf'^\s*edital\s+n[º°o.]?\s*0*{serial}/{year}\s*[-–]\s*\d+[ªa]\s+retificacao$')
+    header = []
+    for line in pages[0].splitlines()[:18]:
+        if normalized(line):
+            header.append(normalized(line))
+        if title.fullmatch(normalized(line)):
+            break
+    else:
+        header = []
+    body = [pages[0]]
+    for page in pages[1:]:
+        lines = page.splitlines()
+        starts = [(i, normalized(line)) for i, line in enumerate(lines[:22]) if line.strip()]
+        # Only an exact repeated running title can be removed between ONDE SE LÊ / LEIA-SE.
+        if header and [line for _, line in starts[:len(header)]] == header:
+            lines = lines[starts[len(header)-1][0]+1:]
+        body.append('\n'.join(lines))
+    clauses = re.split(r'(?m)^\s*[IVXL]+\s*[–-]\s*', '\n'.join(body))[1:]
     if not clauses:
         return False
     for clause in clauses:
         heading = normalized(clause[:1100]).split('onde se le')[0]
-        if _MATERIAL.search(normalized(clause[:8500])):
+        if len(clause) > 99000:
+            return False
+        full = normalized(clause)
+        before, separator, after = full.partition('leia-se')
+        if _MATERIAL.search(full) or (separator and 'onde se le' in before
+                                      and _POSITIVE.search(before.split('onde se le')[-1]) and not _POSITIVE.search(after)):
             return False
         if re.match(r'(?:permanecem inalterad|ficam mantidas as demais disposicoes|fica assegurado.{0,90}isencao|'
                     r'em razao da inclusao da metodologia de equidade|para fins de aplicacao do prazo de impugnacao)', heading):

@@ -39,7 +39,7 @@ class DepartmentRosterTests(TestCase):
         with self.assertRaisesRegex(SourceFailure, 'identity'):
             _member_notice(detail, 'departamento de engenharia', date(2025, 11, 18))
         with self.assertRaisesRegex(SourceFailure, 'ambiguous'):
-            _member_notice(html('area/',content + content.replace('84', '102').replace('/edital.pdf', '/old.pdf')),
+            _member_notice(html('area/',content + content.partition('</h2>')[2].replace('84', '102').replace('/edital.pdf', '/old.pdf')),
                            name, date(2025, 11, 18))
 
     def test_untrusted_other_host_and_duplicate_member_labels_are_rejected(self):
@@ -47,6 +47,16 @@ class DepartmentRosterTests(TestCase):
             with self.subTest(url=url), self.assertRaises((SourceFailure, ValueError)):
                 roster_members(html('roster', '<h2>Concursos em andamento</h2><a href="/area/">Departamento de Letras</a>'
                                     f'<a href="{url}">Departamento de Letras</a>'))
+
+    def test_closed_section_and_html_terminal_notice_never_imply_current_membership(self):
+        page = html('roster', '<h2>Concursos em andamento</h2><a href="/a/">Departamento A</a>'
+                    '<h2>Concursos encerrados</h2><a href="/b/">Departamento B</a>')
+        self.assertEqual(list(roster_members(page)), ['departamento a'])
+        detail = html('a', '<h2>Departamento A</h2><a href="/original.pdf">'
+                      'Edital 18 – Departamento A – Publicado em 4 de maio de 2025</a>'
+                      '<a href="/resultado-oficial/">Homologação do resultado final do edital 18/2025</a>')
+        with self.assertRaisesRegex(SourceFailure, 'closure'):
+            _member_notice(detail, 'departamento a', date(2025, 7, 1))
 
     def test_degree_or_unbalanced_row_cannot_confirm_it(self):
         def sample(area, degree, totals='2   0   0   2'):
@@ -56,6 +66,8 @@ class DepartmentRosterTests(TestCase):
         self.assertEqual((opening_status(positive), positive[0]['code']), ('eligible', 1))
         self.assertNotEqual(opening_status(opening_areas(sample('HUMANAS/FILOSOFIA','Ciência da Computação'))), 'eligible')
         self.assertFalse(opening_areas(sample('EXATAS/INFORMÁTICA','Computação','2   0   0   9')))
+        bad = sample('SAÚDE/MEDICINA','Medicina')[0].replace('Observações:', '02 EXATAS/COMPUTAÇÃO   IV - Mestre   1 0 0 1\nObservações:')
+        self.assertEqual(opening_areas([bad]), [])
 
     def test_amendment_must_preserve_the_actual_it_role(self):
         head = 'Retificação do Edital nº 18/2025\n'
@@ -64,6 +76,8 @@ class DepartmentRosterTests(TestCase):
             ('II – No Anexo I, ficam alteradas a formação acadêmica e habilitação mínima para as vagas do código 03.', True),
             ('II – No Anexo I, ficam alteradas a formação acadêmica e habilitação mínima para as vagas do código 02.', False),
             ('I – No item 1, na data de realização serão excluídas as vagas referidas.', False),
+            ('I – No item 1, data de realização da prova. Fica suprimida a única vaga de Computação.', False),
+            ('I – No item 1, data de realização da prova. Onde se lê: Ciência da Computação. Leia-se: Filosofia.', False),
             ('I – No item 1, fica alterada a área de conhecimento.', False),
             ('I – Fica estabelecida nova tabela de vagas.', False),
         ):

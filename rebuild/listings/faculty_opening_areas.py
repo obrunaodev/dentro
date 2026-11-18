@@ -2,7 +2,7 @@
 import re
 
 from rebuild.blind.handoff_html import normalized
-from rebuild.listings.faculty_specialties import _AMBIGUOUS, _NON_IT, _POSITIVE
+from rebuild.listings.faculty_specialties import _POSITIVE
 
 
 def opening_areas(pages):
@@ -19,8 +19,12 @@ def opening_areas(pages):
         return []
     groups = []
     for i, line in enumerate(lines):
+        if i <= headers[0]:
+            continue
         marker = re.match(r'^\s*(\d{1,3})\s{2,}', line)
-        if marker is None or i <= headers[0]:
+        if marker is None:
+            if re.match(r'^\s*\d{1,3}\s+\S', line):
+                return []
             continue
         tail = re.search(r'\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*$', line)
         if tail is None or int(tail[1]) <= 0 or int(tail[1]) != sum(map(int, tail.groups()[1:])):
@@ -52,6 +56,4 @@ def opening_status(areas):
     """Return an IT match only from the role's own vacancy area."""
     if any(_POSITIVE.search(row['area'].split('/', 1)[-1]) for row in areas):
         return 'eligible'
-    if areas and all(_NON_IT.fullmatch(row['area']) and not _AMBIGUOUS.search(row['area']) for row in areas):
-        return 'ineligible'
     return 'unresolved'
