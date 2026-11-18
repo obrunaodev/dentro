@@ -1,0 +1,428 @@
+"""Recover complete opening acts from reviewed Minas Gerais and Belo Horizonte checkpoints."""
+from datetime import date
+from io import BytesIO
+from pathlib import Path
+import re
+import time
+from urllib.parse import urlsplit
+
+from pypdf import PdfReader
+
+from rebuild.blind.handoff_html import normalized
+from rebuild.events.transport import fetch
+from rebuild.institutions.source import MAX_RESPONSE, digest
+from rebuild.listings import daily_bh_gazette
+from rebuild.listings.range_gazettes import MG_ARCHIVE_LIMIT, pdf_from_edition
+from rebuild.listings.range_handoff import SHA256, _body
+from rebuild.listings.range_http import MAX_RESPONSE as MAX_EDITION, OfficialFetch, Response
+from rebuild.listings.range_pbh_recruitment import ARCHIVE, DOM_ACT, HOME, MODALITIES, PORTAL_PDF, _detail, _index
+
+
+MINAS = 'https://www.jornalminasgerais.mg.gov.br/'
+MINAS_API = MINAS + 'api/v1/Jornal/'
+ROOTS = {'mg-publication': ('mg-jornal', MINAS), 'bh-executive': ('portal', HOME)}
+EDITAL = re.compile(r'edital\s+n(?:[.°ºo]+)?\s*(\d{1,4})(?:\s*/\s*(\d{4})|,?\s+de\s+\d{1,2}\s+de\s+[a-z]+\s+de\s+(\d{4}))', re.I)
+PRINTER_MARK = re.compile(r'(?m)^[ \t]*\d+(?:[.,]\d+)?\s+cm\s*-\s*\d{1,2}\s+(\d{5,12})\s*-\s*\d+[ \t]*$')
+FOOTER = re.compile(r'(?mi)^[ \t]*Documento assinado eletr[oô]nicamente com fundamento[^\n]*\n'
+                    r'[^\n]*autenticidade[^\n]*número (\d+)\.[ \t]*$')
+EXCLUDE = re.compile(r'\b(?:retificacao|extrato|homologacao|comunicado|resultado|convocacao|temporari[oa])\b')
+ANNEX = re.compile(r'\banexo\s+([ivxlcdm]{1,8})\b', re.I)
+MAX_PAGES = 256
+MAX_ACT_PAGES = 80
+
+
+def _source(payload):
+    root = payload.get('root') if isinstance(payload, dict) else None
+    matched = ROOTS.get(root.get('id')) if isinstance(root, dict) else None
+    if (matched is None or matched != (payload.get('adapter'), payload.get('root_url'))
+            or payload.get('state') not in ('checked', 'partial', 'empty')):
+        raise ValueError('A settled official MG gazette or BH recruitment checkpoint is required')
+    stamp = payload.get('day')
+    if not isinstance(stamp, str) or date.fromisoformat(stamp).isoformat() != stamp:
+        raise ValueError('An exact checkpoint publication day is required')
+    return root['id'], date.fromisoformat(stamp)
+
+
+def _read(bodies, checksum, limit):
+    if not isinstance(checksum, str) or not SHA256.fullmatch(checksum):
+        raise ValueError('A retained official body digest is required')
+    raw = _body(bodies.resolve(), checksum, limit) if isinstance(bodies, Path) else bodies.get(checksum) if isinstance(bodies, dict) else bodies.read(checksum)
+    if not isinstance(raw, bytes) or not 0 < len(raw) <= limit or digest(raw) != checksum:
+        raise ValueError('Retained official body failed its byte or digest bound')
+    return raw
+
+
+def _request(payload, bodies, url, *, parent, limit, checksum=None):
+    rows = [row for row in payload['requests'] if row.get('url') == url and row.get('status') == 200
+            and row.get('method') == 'GET' and row.get('parent') == parent and row.get('sha256')]
+    if len({row['sha256'] for row in rows}) != 1 or (checksum and rows[0]['sha256'] != checksum):
+        raise ValueError('Missing or conflicting exact official GET receipt')
+    row = rows[0]
+    raw = _read(bodies, row['sha256'], limit)
+    if row['bytes'] != len(raw):
+        raise ValueError('Retained response byte count differs from its receipt')
+    return row, raw
+
+
+def _pdf(raw, limit):
+    if (not isinstance(raw, bytes) or not 0 < len(raw) <= limit or not raw.startswith(b'%PDF-')
+            or b'%%EOF' not in raw[-1024:]):
+        raise ValueError('Complete bounded original PDF required')
+    document = PdfReader(BytesIO(raw))
+    if document.is_encrypted or not 1 <= len(document.pages) <= MAX_PAGES:
+        raise ValueError('Original PDF has inaccessible or unbounded pages')
+    return document.pages
+
+
+def _edition(payload, bodies, edition):
+    url = edition['pdf_url']
+    parts = urlsplit(url)
+    expected_listing = MINAS_API + 'ObterEdicaoPorDataPublicacao?dataPublicacao=' + payload['day']
+    expected_edition = MINAS_API + 'ObterEdicaoPorId/' + str(edition['id'])
+    if (edition['date'] != payload['day'] or edition['listing_url'] != expected_listing
+            or edition['url'] != expected_edition or url not in (expected_listing, expected_edition)
+            or parts.hostname != urlsplit(MINAS).hostname or edition.get('pdf_page_offset') != 0):
+        raise ValueError('MG edition lies outside the exact-date gazette protocol')
+    if url != expected_listing:
+        _request(payload, bodies, expected_listing, parent=edition['listing_parent'], limit=MG_ARCHIVE_LIMIT)
+    recorded, archive = _request(payload, bodies, url, parent=edition['pdf_parent'], limit=MG_ARCHIVE_LIMIT,
+                                 checksum=edition['pdf_response_sha256'])
+    pdf = pdf_from_edition(archive, edition)
+    pages = _pdf(pdf, MAX_EDITION)
+    if len(pages) != edition['pdf_expected_pages']:
+        raise ValueError('MG original PDF physical page count changed')
+    return pdf, pages, recorded
+
+
+def _identity(text):
+    match = EDITAL.search(normalized(text))
+    return (str(int(match[1])), match[2] or match[3]) if match else None
+
+
+def _mg_opening(text):
+    # The first body item must be the opening. Earlier acts on the same page are ambiguous here.
+    heading = re.match(r'\s*concurso p[úu]blico\b(?:(?!\n\s*\n).){0,520}?\bedital\s+n', text, re.I | re.S)
+    if not heading:
+        return None
+    lines = [line.strip() for line in text[:950].splitlines() if line.strip()]
+    index = next((num for num, line in enumerate(lines[:7]) if _identity(line)), None)
+    if index is None or EXCLUDE.search(normalized(' '.join(lines[:index + 1]))):
+        return None
+    following = normalized(' '.join(lines[index + 1:]))
+    issuer = re.search(r'(?i)\b(?:presidente|reitor[ao]?|diretor[ao]?|secretari[oa])\s+d[aoe]\s+(.{12,240}?)\s*,',
+                       ' '.join(lines[index + 1:]))
+    if not issuer or not re.search(r'\b(?:torna[m]? public[oa]|abertura das inscricoes)\b', following):
+        return None
+    return ' '.join(lines[:index + 1]), issuer[1], _identity(lines[index])
+
+
+def _mg_interval(text, day, physical):
+    header = re.match(r'\s*([^\n]+)\n', text)
+    footer = FOOTER.search(text)
+    if not header or not footer:
+        return None
+    caption = normalized(header[1])
+    if ('diario do executivo' not in caption or not re.search(rf'\b{physical}\b', caption)
+            or not footer[1].startswith('3' + day.strftime('%Y%m%d')) or not footer[1].endswith(str(physical))):
+        return None
+    return header.end(), footer.start()
+
+
+def _mg_acts(edition, pages, publication_day, *, first=1, last=None):
+    active = None
+    for physical, page in enumerate(pages[first - 1:last], first):
+        text = page.extract_text()
+        interval = _mg_interval(text, publication_day, physical)
+        if interval is None:
+            active = None
+            continue
+        start, stop = interval
+        opening = _mg_opening(text[start:stop])
+        if opening:
+            active = (opening, {})
+        if active is None:
+            continue
+        (title, agency, (number, year)), owned = active
+        marker = PRINTER_MARK.search(text, start, stop)
+        end = marker.end() if marker else stop
+        owned[physical] = (text, start, end)
+        if marker is None and len(owned) < MAX_ACT_PAGES:
+            continue
+        active = None
+        # A press marker identifies one act. All annex labels in its signed body must have a heading.
+        if marker is None or len(owned) < 2 or not _complete_annexes('\n'.join(t[a:b] for t, a, b in owned.values())):
+            continue
+        yield {'source': 'mg', 'publisher_kind': 'jornal_minas_gerais', 'date': publication_day.isoformat(),
+               'publication_id': marker[1], 'title': title, 'agency': agency, 'notice_number': number,
+               'notice_year': year, 'listing_url': edition['listing_url'], 'gazette_url': edition['pdf_url'],
+               'source_url': edition['pdf_url'], 'edition_id': edition['id'], 'page_start': next(iter(owned)),
+               'page_end': physical}, owned
+
+
+def _complete_annexes(text):
+    final = re.compile(r'\b(?:disposicoes finais|disposicoes gerais e finais|disposicoes gerais)\b')
+    if not any(final.search(normalized(line)) for line in text.splitlines() if len(line) < 500):
+        return False
+    annexes = list(re.finditer(r'(?mi)^[ \t]*ANEXO[ \t]+([ivxlcdm]{1,8})[ \t]*$', text))
+    if not annexes:
+        return False
+    # Later syllabi can cite annexes in separate laws, outside the original edital's own annex inventory.
+    cited = {value.upper() for value in ANNEX.findall(text[:annexes[0].start()])}
+    titles = [match[1].upper() for match in annexes]
+    return titles == 'I II III IV V VI VII VIII IX X XI XII'.split()[:len(titles)] and cited <= set(titles)
+
+
+def _mg_candidates(payload, bodies, publication_day):
+    for edition in payload['editions']:
+        if normalized(edition['title']) != 'diario do executivo' or 'pdf_url' not in edition:
+            continue
+        raw, pages, receipt = _edition(payload, bodies, edition)
+        for candidate, owned in _mg_acts(edition, pages, publication_day):
+            yield candidate, (raw, len(pages), receipt, owned)
+
+
+def _portal_response(payload, bodies, url, parent, checksum=None):
+    _, raw = _request(payload, bodies, url, parent=parent, limit=MAX_RESPONSE, checksum=checksum)
+    return Response(url, raw, 200, {'content-type': 'text/html'})
+
+
+def _bh_index(payload, bodies, coverage, day):
+    bounded, roster = coverage['query'], coverage['roster']
+    exact = _portal_response(payload, bodies, bounded['url'], ARCHIVE, bounded['sha256'])
+    current = _portal_response(payload, bodies, roster['url'], ARCHIVE, roster['sha256'])
+    dated = _index(exact, MODALITIES[0], day.isoformat(), day.isoformat())
+    entries = _index(current, MODALITIES[0])
+    if not dated.keys() <= entries.keys():
+        raise ValueError('BH dated recruitments differ from the reviewed official roster')
+    return exact, current, dated
+
+
+def _bh_coverage(payload):
+    cohorts = [row for row in payload['archive_coverage'] if row.get('kind') == 'pbh-recruitment'
+               and row.get('id') == 'pbh-executive-concurso' and row.get('state') in ('partial', 'observed')]
+    if len(cohorts) > 1:
+        raise ValueError('Multiple BH opening indexes in one checkpoint')
+    return cohorts[0] if cohorts and 'query' in cohorts[0] else None
+
+
+def _bh_candidates(payload, bodies, publication_day):
+    coverage = _bh_coverage(payload)
+    if coverage is None:
+        return
+    day = publication_day.isoformat()
+    exact, roster, dated = _bh_index(payload, bodies, coverage, publication_day)
+    for url, (issuer, title) in dated.items():
+        proof = [row for row in coverage['pages'] if row['url'] == url and row['publication_date'] == day]
+        if len(proof) != 1:
+            continue
+        response = _portal_response(payload, bodies, url, roster.url, proof[0]['sha256'])
+        detail, rows = _detail(lambda url, parent: response, url, roster.url, MODALITIES[0], issuer,
+                               (publication_day, publication_day))
+        if detail['publication_date'] != publication_day or _identity(title) is None:
+            continue
+        matching = [row for row in rows if _identity(row['title']) == _identity(title)
+                    and not EXCLUDE.search(normalized(row['title']))]
+        if len(matching) != 1:
+            continue
+        candidate = _bh_candidate(matching[0], title, issuer, url, exact.url)
+        if candidate:
+            yield candidate
+
+
+def _bh_candidate(row, title, issuer, detail_url, listing_url):
+    links = row['attachment_urls']
+    acts = [url for url in links if DOM_ACT.fullmatch(url)]
+    pdfs = [url for url in links if PORTAL_PDF.fullmatch(url)]
+    if len(links) != 2 or len(acts) != 1 or len(pdfs) != 1:
+        return None
+    number, year = _identity(row['title'])
+    return {'source': 'bh', 'publisher_kind': 'dom_belo_horizonte', 'date': row['date'],
+            'publication_id': acts[0].rsplit('/', 1)[-1], 'title': title, 'agency': issuer,
+            'notice_number': number, 'notice_year': year, 'listing_url': listing_url, 'detail_url': detail_url,
+            'source_url': pdfs[0], 'gazette_url': acts[0], 'issuer_route': issuer, 'page_start': 1}
+
+
+def _bh_receipt(candidate, received, raw):
+    url = candidate['source_url']
+    if (received.get('requested_url') != url or received.get('url') != url
+            or received.get('hops') != [{'url': url, 'status': 200}]
+            or received.get('content_type') != 'application/pdf' or received.get('sha256') != digest(raw)):
+        raise ValueError('BH original attachment failed exact publisher transfer validation')
+
+
+def _bh_pages(candidate, raw, receipt):
+    _bh_receipt(candidate, receipt, raw)
+    pages = _pdf(raw, MAX_RESPONSE)
+    native = [page.extract_text() for page in pages]
+    issuer, heading = _bh_pdf_identity(candidate, native)
+    if not _complete_annexes('\n'.join(native)):
+        raise ValueError('BH original attachment lacks complete closing and annex evidence')
+    owned = {page: (text, 0, len(text)) for page, text in enumerate(native, 1)}
+    return dict(candidate, agency=issuer, page_end=len(pages), title=heading), owned
+
+
+def _bh_pdf_identity(candidate, native):
+    identity = candidate['notice_number'], candidate['notice_year']
+    opening = [line.strip() for line in native[0].splitlines() if line.strip()]
+    heading = next((line for line in opening[:6] if _identity(line) == identity), None)
+    if len(native) < 2 or not heading or 'concurso publico' not in normalized(' '.join(opening[:8])):
+        raise ValueError('BH original attachment lacks its exact opening heading')
+    agency = None
+    issuer = normalized(candidate['issuer_route']).replace('-', ' ')
+    for page, text in enumerate(native[1:], 2):
+        top = [line.strip() for line in text.splitlines() if line.strip()][:5]
+        if (len(top) < 3 or issuer not in normalized(top[0]) or _identity(top[1]) != identity
+                or top[2] != str(page) or (agency and normalized(top[0]) != normalized(agency))):
+            raise ValueError('BH attachment shows missing, mismatched or discontinuous original pagination')
+        agency = top[0]
+    return agency, heading
+
+
+def discover(payload, bodies):
+    """Derive bounded opening candidates from a committed MG or BH date checkpoint."""
+    root, publication_day = _source(payload)
+    candidates = ([candidate for candidate, _ in _mg_candidates(payload, bodies, publication_day)]
+                  if root == 'mg-publication' else list(_bh_candidates(payload, bodies, publication_day)))
+    if len({item['publication_id'] for item in candidates}) != len(candidates):
+        raise ValueError('Duplicate native opening identity in one official checkpoint')
+    return candidates
+
+
+def _capture_result(item, raw, physical_count, receipt, owned, *, dom=None, portal=None):
+    ranges = [{'page': page, 'start': start, 'end': end, 'text_sha256': digest(text[start:end].encode())}
+              for page, (text, start, end) in owned.items()]
+    manifest = {**item, 'page_count': physical_count, 'pdf_sha256': digest(raw), 'receipt': receipt, 'ranges': ranges}
+    if dom is not None:
+        manifest.update(dom=dom, portal=portal)
+    return {'manifest': manifest, 'article_text': '\n\f'.join(text[start:end] for text, start, end in owned.values()),
+            'owned_pages': owned}
+
+
+def _portal_capture(payload, retained, candidate):
+    coverage = _bh_coverage(payload)
+    detail, = [row for row in coverage['pages'] if row['url'] == candidate['detail_url']
+               and row['publication_date'] == candidate['date']]
+    exact, roster = coverage['query'], coverage['roster']
+    requests = [(exact, ARCHIVE), (roster, ARCHIVE), (detail, roster['url'])]
+    recorded = [_request(payload, retained, row['url'], parent=parent, limit=MAX_RESPONSE, checksum=row['sha256'])
+                for row, parent in requests]
+    return [row for row, _ in recorded], {row['sha256']: raw for row, raw in recorded}
+
+
+def _portal_replay(rows, bodies, manifest):
+    if not isinstance(rows, list) or len(rows) != 3:
+        raise ValueError('Three exact retained PBH recruitment responses required')
+    exact, roster, detail = rows
+    day = date.fromisoformat(manifest['date'])
+    coverage = {'id': 'pbh-executive-concurso', 'kind': 'pbh-recruitment', 'state': 'observed',
+                'query': exact, 'roster': roster, 'pages': [{**detail, 'publication_date': day.isoformat()}]}
+    payload = {'archive_coverage': [coverage], 'requests': rows}
+    matches = [item for item in _bh_candidates(payload, bodies, day)
+               if item['publication_id'] == manifest['publication_id']]
+    if len(matches) != 1:
+        raise ValueError('Retained official recruitment row does not bind the same DOM act and PDF')
+    return matches[0]
+
+
+def _bh_capture(candidate, fetcher, gazette_fetcher, portal, portal_bodies):
+    url = candidate['source_url']
+    received = fetcher(url, [url], time.monotonic() + 45, max_bytes=MAX_RESPONSE)
+    raw = received['raw']
+    receipt = {key: value for key, value in received.items() if key != 'raw'}
+    item, owned = _bh_pages(candidate, raw, receipt)
+    dom, bodies = daily_bh_gazette.capture(item, item['title'], item['agency'], fetch_class=gazette_fetcher)
+    result = _capture_result(item, raw, len(owned), receipt, owned, dom=dom, portal=portal)
+    bodies.update(portal_bodies)
+    bodies[digest(raw)] = raw
+    replay(result['manifest'], bodies)
+    return result, bodies
+
+
+def capture(payload, bodies, candidate, fetcher=fetch, *, gazette_fetcher=OfficialFetch):
+    """Revalidate one exact candidate and return its proof and digest-keyed official evidence bytes."""
+    root, publication_day = _source(payload)
+    if root == 'bh-executive':
+        if candidate not in discover(payload, bodies):
+            raise ValueError('BH candidate is not an exact unique replay of its committed checkpoint')
+        portal, portal_bodies = _portal_capture(payload, bodies, candidate)
+        return _bh_capture(candidate, fetcher, gazette_fetcher, portal, portal_bodies)
+    available = _mg_candidates(payload, bodies, publication_day)
+    exact = [(item, proof) for item, proof in available if item['publication_id'] == candidate['publication_id']]
+    if len(exact) != 1 or exact[0][0] != candidate:
+        raise ValueError('MG candidate is not an exact unique replay of its committed checkpoint')
+    item, (raw, physical_count, receipt, owned) = exact[0]
+    archive = _read(bodies, receipt['sha256'], MG_ARCHIVE_LIMIT)
+    return _capture_result(item, raw, physical_count, receipt, owned), {digest(raw): raw, receipt['sha256']: archive}
+
+
+def _mg_replay(manifest, bodies, raw):
+    pages = _pdf(raw, MAX_EDITION)
+    edition_id = manifest['edition_id']
+    day = date.fromisoformat(manifest['date'])
+    listing = MINAS_API + 'ObterEdicaoPorDataPublicacao?dataPublicacao=' + day.isoformat()
+    detail = MINAS_API + 'ObterEdicaoPorId/' + str(edition_id)
+    receipt = manifest['receipt']
+    url, checksum = receipt['url'], receipt['sha256']
+    archive = _read(bodies, checksum, MG_ARCHIVE_LIMIT)
+    if (url not in (listing, detail) or receipt.get('status') != 200 or receipt.get('method') != 'GET'
+            or receipt.get('bytes') != len(archive) or len(pages) != manifest['page_count']):
+        raise ValueError('MG official edition receipt differs from its exact article evidence')
+    edition = {'id': edition_id, 'date': day.isoformat(), 'title': 'Diário do Executivo', 'pdf_url': url,
+               'listing_url': listing, 'pdf_encoding': 'mg-caderno-json-base64', 'pdf_response_sha256': checksum,
+               'pdf_page_offset': 0, 'pdf_expected_pages': len(pages)}
+    if pdf_from_edition(archive, edition) != raw:
+        raise ValueError('MG PDF differs from its official encoded edition')
+    first, last = manifest['page_start'], manifest['page_end']
+    if (type(first) is not int or type(last) is not int or not 1 <= first < last <= len(pages)
+            or last - first >= MAX_ACT_PAGES):
+        raise ValueError('MG article bounds lie outside the exact edition')
+    matches = list(_mg_acts(edition, pages, day, first=first, last=last))
+    if len(matches) != 1:
+        raise ValueError('MG exact printed article could not be replayed uniquely')
+    (item, owned), = matches
+    return _capture_result(item, raw, len(pages), receipt, owned)
+
+
+def replay(manifest, bodies):
+    """Recompute bounded native article evidence from its exact retained official source bodies."""
+    if not isinstance(manifest, dict) or not isinstance(bodies, dict):
+        raise ValueError('Exact capture manifest and content-addressed bodies required')
+    raw = _read(bodies, manifest.get('pdf_sha256'), MAX_EDITION)
+    if manifest.get('source') == 'mg':
+        result = _mg_replay(manifest, bodies, raw)
+    elif manifest.get('source') == 'bh':
+        candidate = _portal_replay(manifest['portal'], bodies, manifest)
+        item, owned = _bh_pages(candidate, raw, manifest['receipt'])
+        declaration = daily_bh_gazette.replay(manifest['dom'], bodies, item, item['title'], item['agency'])
+        # The PDF reader can split a printed word at a text object boundary.
+        if declaration.replace(' ', '') not in normalized(owned[1][0]).replace(' ', ''):
+            raise ValueError('DOM declaration differs from the same opening in the official attachment')
+        result = _capture_result(item, raw, len(owned), manifest['receipt'], owned,
+                                 dom=manifest['dom'], portal=manifest['portal'])
+    else:
+        raise ValueError('Unsupported local gazette source')
+    if result['manifest'] != manifest:
+        raise ValueError('Retained local gazette capture manifest differs from exact native replay')
+    return result
+
+
+def literal_proof(captured, literal, *, page=None):
+    """Locate one exact literal in the owned article and return its native physical word bounds."""
+    if (not isinstance(literal, str) or not literal.strip() or len(literal) > 500
+            or page is not None and (type(page) is not int or page < 1)):
+        raise ValueError('A bounded native source literal and physical page are required')
+    words = literal.split()
+    exact = []
+    for physical, (text, start, end) in captured['owned_pages'].items():
+        if page is not None and page != physical:
+            continue
+        spans = list(re.finditer(r'\S+', text))
+        for index, span in enumerate(spans):
+            last = index + len(words)
+            if span.start() < start or last > len(spans) or spans[last - 1].end() > end:
+                continue
+            if span.group() == words[0] and [word.group() for word in spans[index:last]] == words:
+                exact.append({'page': physical, 'word_start': index, 'word_end': last, 'text': ' '.join(words)})
+    if len(exact) != 1:
+        raise ValueError('Literal does not identify one exact owned source range')
+    return exact[0]
