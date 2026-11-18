@@ -15,6 +15,30 @@ from rebuild.listings.runner import connect
 
 @skipUnless(os.environ.get('DATABASE_DSN'), 'isolated PostgreSQL candidate required')
 class FollowTests(TestCase):
+    def test_collected_joint_act_waits_for_allocation_without_redownloading(self):
+        day, as_of = date(2025, 1, 8), date(2025, 12, 31)
+        root = {'id': 'sample-' + uuid4().hex, 'kind': 'publication_directory',
+                'scope': 'federal', 'branch': 'publisher'}
+        gazette = root, 'https://www.in.gov.br/leiturajornal', {'adapter':'dou','hosts':['www.in.gov.br']}
+        joint, single = ({'url':f'https://www.in.gov.br/web/dou/-/portaria-{number}',
+                          'document_digest': digest(str(number).encode())} for number in (821,822))
+        acquisitions = []
+        def network(*_):
+            acquisitions.append(day)
+            return {'state':'checked','gaps':[], 'official_acts':[{'source':single}],
+                    'unallocated_authorizations':[{'type':'multi_beneficiary_authorization','source':joint}]}
+        with connect() as con, TemporaryDirectory() as folder:
+            for index in range(2):
+                stamp = as_of + timedelta(days=index)
+                ledger = digest(canonical([root['id'],stamp.isoformat()]))
+                candidates = [{**row, 'date':day.isoformat()} for row in (joint,single)]
+                commit(con,ledger,'index',stamp,1,digest(b'index'),
+                       {'state':'checked','gaps':[],'gazette_rechecks':candidates})
+                checked = follow(con,'index',ledger,(stamp,stamp),gazette,Path(folder),network,uuid4().hex)
+                self.assertEqual((checked['state'],checked['missing_originals'],checked['allocation_pending']),
+                                 ('incomplete',[],[joint['url']]))
+            self.assertEqual(acquisitions,[day])
+
     def test_failed_retry_preserves_positive_and_next_observation_can_recover(self):
         first = date(2024, 2, 6)
         stamp, pending = date(2026, 11, 16), ['first', 'retry', 'deferred']
