@@ -34,7 +34,6 @@ PRINTER_MARK = re.compile(r'(?m)^[ \t]*\d+(?:[.,]\d+)?\s+cm\s*-\s*\d{1,2}\s+(\d{
 FOOTER = re.compile(r'(?mi)^[ \t]*Documento assinado eletr[oô]nicamente com fundamento[^\n]*\n'
                     r'[^\n]*autenticidade[^\n]*número (\d+)\.[ \t]*$')
 EXCLUDE = re.compile(r'\b(?:retificacao|extrato|homologacao|comunicado|resultado|convocacao|temporari[oa])\b')
-ANNEX = re.compile(r'\banexo\s+([ivxlcdm]{1,8})\b', re.I)
 MAX_PAGES = 256
 MAX_ACT_PAGES = 80
 
@@ -111,18 +110,20 @@ def _mg_publisher_opening(lines):
     if (len(lines) < 4 or not MG_PUBLISHER.fullmatch(normalized(lines[0]))
             or EXCLUDE.search(normalized(' '.join(lines[:3])))):
         return None
-    number = MG_NUMBERED_HEADING.fullmatch(normalized(lines[1]))
-    scope_and_declaration = normalized(' '.join(lines[2:]))
+    heading = 2 if MG_SCOPE.match(normalized(lines[1])) else 1
+    number = MG_NUMBERED_HEADING.fullmatch(normalized(lines[heading]))
+    scope_and_declaration = normalized(' '.join(lines[1:heading] + lines[heading+1:]))
     authority = normalized(lines[0]).partition(' - ')[0]
     if (number is None or int(number[1]) == 0 or not MG_SCOPE.match(scope_and_declaration)
             or authority not in scope_and_declaration
-            or not re.search(r'\btorna[m]? public[oa] (?:a realizacao|a abertura)\b', scope_and_declaration)):
+            or not re.search(r'\btornam? public[oa],? (?:a realizacao|a abertura|que estao abertas as inscricoes)\b',
+                             scope_and_declaration)):
         return None
-    return lines[1], lines[0], (str(int(number[1])), number[2])
+    return lines[heading], lines[0], (str(int(number[1])), number[2])
 
 
 def _mg_opening(text):
-    # The first body item must be the opening. Earlier acts on the same page are ambiguous here.
+    # An opening must start at a page boundary or directly after an official press marker.
     lines = [line.strip() for line in text[:1200].splitlines() if line.strip()]
     if published := _mg_publisher_opening(lines):
         return published
@@ -147,30 +148,40 @@ def _mg_interval(text, day, physical):
     if not header or not footer:
         return None
     caption = normalized(header[1])
-    if ('diario do executivo' not in caption or not re.search(rf'\b{physical}\b', caption)
+    if ('diariodoexecutivo' not in caption.replace(' ', '') or not re.search(rf'\b{physical}\b', caption)
             or not footer[1].startswith('3' + day.strftime('%Y%m%d')) or not footer[1].endswith(str(physical))):
         return None
     return header.end(), footer.start()
 
 
-def _mg_acts(edition, pages, publication_day, *, first=1, last=None):
-    active = None
+def _mg_segments(pages, publication_day, first, last):
     for physical, page in enumerate(pages[first - 1:last], first):
         text = page.extract_text()
         interval = _mg_interval(text, publication_day, physical)
         if interval is None:
-            active = None
+            yield physical, text, None, None, None
             continue
         start, stop = interval
+        for marker in PRINTER_MARK.finditer(text, start, stop):
+            yield physical, text, start, marker.end(), marker
+            start = marker.end()
+        if text[start:stop].strip():
+            yield physical, text, start, stop, None
+
+
+def _mg_acts(edition, pages, publication_day, *, first=1, last=None):
+    active = None
+    for physical, text, start, stop, marker in _mg_segments(pages, publication_day, first, last):
+        if start is None:
+            active = None
+            continue
         opening = _mg_opening(text[start:stop])
         if opening:
             active = (opening, {})
         if active is None:
             continue
         (title, agency, (number, year)), owned = active
-        marker = PRINTER_MARK.search(text, start, stop)
-        end = marker.end() if marker else stop
-        owned[physical] = (text, start, end)
+        owned[physical] = (text, start, stop)
         if marker is None and len(owned) < MAX_ACT_PAGES:
             continue
         active = None
@@ -183,6 +194,36 @@ def _mg_acts(edition, pages, publication_day, *, first=1, last=None):
                'notice_year': year, 'listing_url': edition['listing_url'], 'gazette_url': edition['pdf_url'],
                'source_url': edition['pdf_url'], 'edition_id': edition['id'], 'page_start': next(iter(owned)),
                'page_end': physical}, owned
+
+
+def _annex_citations(text):
+    number = r'(?:[ivxlcdm]{1,8}|[1-9]\d?)\b'
+    groups = re.findall(r'\banexos?\s+(' + number + r'(?:\s*(?:,|e\b|a\b|até\b|[-–])\s*'
+                        + number + r')*)', text, re.I)
+    return {value.upper() for group in groups for value in re.findall(r'\b' + number, group, re.I)}
+
+
+def _titled_annexes(text):
+    # An early list of annex titles is not evidence that any annex was attached.
+    final = re.search(r'(?im)^[ \t]*(?:\d+[. \t-]*)?(?:DAS? |DOS? )?DISPOSIÇÕES (?:GERAIS|FINAIS)\s*$', text)
+    if not final:
+        return False
+    title = re.compile(r'(?im)^[ \t]*ANEXO[ \t]+([IVXLCDM]{1,8}|[1-9]\d?)'
+                       r'(?:[ \t]*[-–—][ \t]*|[ \t]+)([A-ZÀ-Ü][^\r\n;]{2,130})[ \t]*$')
+    headings = list(title.finditer(text, final.end()))
+    if not headings:
+        return False
+    values = [match[1].upper() for match in headings]
+    romans = 'I II III IV V VI VII VIII IX X XI XII XIII XIV XV XVI XVII XVIII XIX XX'.split()
+    expected = [str(i) for i in range(1, len(values)+1)] if values[0].isdigit() else romans[:len(values)]
+    if values != expected:
+        return False
+    cited = _annex_citations(text[:headings[0].start()])
+    equivalents = set(expected) | set(str(i) for i in range(1, len(values)+1)) | set(romans[:len(values)])
+    if not cited <= equivalents:
+        return False
+    ends = [m.start() for m in headings[1:]] + [len(text)]
+    return all(len(re.findall(r'\b[^\W\d_]{2,}\b', text[h.end():end])) >= 5 for h, end in zip(headings, ends))
 
 
 def _complete_annexes(text, *, inline=False):
@@ -198,9 +239,9 @@ def _complete_annexes(text, *, inline=False):
     else:
         annexes = list(re.finditer(heading + r'[ \t]*$', text, re.M | re.I))
     if not annexes:
-        return False
+        return inline and _titled_annexes(text)
     # Later syllabi can cite annexes in separate laws, outside the original edital's own annex inventory.
-    cited = {value.upper() for value in ANNEX.findall(text[:annexes[0].start()])}
+    cited = _annex_citations(text[:annexes[0].start()])
     titles = [match[1].upper() for match in annexes]
     return titles == 'I II III IV V VI VII VIII IX X XI XII'.split()[:len(titles)] and cited <= set(titles)
 
@@ -538,7 +579,8 @@ def _mg_replay(manifest, bodies, raw):
     if (type(first) is not int or type(last) is not int or not 1 <= first < last <= len(pages)
             or last - first >= MAX_ACT_PAGES):
         raise ValueError('MG article bounds lie outside the exact edition')
-    matches = list(_mg_acts(edition, pages, day, first=first, last=last))
+    matches = [(item, owned) for item, owned in _mg_acts(edition, pages, day, first=first, last=last)
+               if item['publication_id'] == manifest['publication_id']]
     if len(matches) != 1:
         raise ValueError('MG exact printed article could not be replayed uniquely')
     (item, owned), = matches

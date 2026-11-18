@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import time
 
-from rebuild.blind.handoff_html import normalized
+from rebuild.blind.handoff_html import dates, normalized
 from rebuild.catalog.legacy_edition_store import seed_recovery_candidate
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import daily_edition_store, daily_local_openings, date_range, range_store
@@ -22,10 +22,13 @@ from rebuild.listings.store import boundary
 
 
 JOURNAL = 'mg-publication'
-PRINT_DAY = re.compile(r'\b(\d{2})/(\d{2})/(20\d\d)\b')
-PRINT_HINT = re.compile(r'^publicacao(?:\s*/\s*divulgacao| e divulgacao)? do edital d[eo] concurso publico\b')
+PRINT_DAY = re.compile(r'\b(\d{2})/(\d{2})/(20\d\d|\d{2})\b')
+PRINT_HINT = re.compile(r'^publicacao(?:\s*/\s*divulgacao| e divulgacao)? do edital'
+                        r'(?: d[eo] concurso publico\b|(?=\s+\d{2}/)|$)')
 DATE_CELL = re.compile(r'(?:ate |em )?' + PRINT_DAY.pattern)
-DECLARATION = re.compile(r'\btornam? public[oa] (?:a realizacao|a abertura)\b')
+DECLARATION = re.compile(r'\btornam? public[oa],? (?:a realizacao|a abertura|que estao abertas as inscricoes)\b')
+OFFERED_SET = re.compile(r'\bconcurso publico para (?:o )?provimento dos cargos de '
+                         r'(.{15,370}?)(?=,? (?:do quadro de pessoal|na (?:fundacao|secretaria|universidade))\b)')
 
 
 def publication_hint(pages, require_year, through):
@@ -40,7 +43,9 @@ def publication_hint(pages, require_year, through):
             if not found and index + 1 < len(lines) and (cell := DATE_CELL.fullmatch(lines[index + 1])):
                 found = [cell.groups()]
             for day, month, year in found:
-                stamp = date(int(year), int(month), int(day))
+                if len(year) == 2 and int(year) != require_year % 100:
+                    continue
+                stamp = date(require_year if len(year) == 2 else int(year), int(month), int(day))
                 if stamp.year == require_year and stamp <= through:
                     candidates.add(stamp)
     if len(candidates) != 1:
@@ -53,16 +58,39 @@ def _opening_words(text):
     opening = DECLARATION.search(source)
     if opening is None:
         raise SourceFailure('mg_edition_opening_declaration_unverified')
+    offered = OFFERED_SET.search(source, opening.start(), opening.start() + 750)
+    if offered:
+        roles = re.findall(r'[^\W_]+', offered[1])
+        if len(roles) >= 16 and ',' in offered[1] and ' e ' in offered[1]:
+            return ['offered_roles', *roles]
     words = re.findall(r'[^\W_]+', source[opening.start():])
     if len(words) < 36:
         raise SourceFailure('mg_edition_opening_declaration_unverified')
     return words[:36]
 
 
+def _notice_key(title):
+    title = normalized(title).replace('edital de abertura ', 'edital ', 1)
+    match = daily_local_openings.MG_NUMBERED_HEADING.fullmatch(title)
+    if match:
+        return title.split(' ')[1], int(match[1]), int(match[2])
+    return None
+
+
 def _opening_row(gallery):
-    headings = {normalized(title) for title in gallery['titles']}
-    matches = [(row, page) for page, rows in _rows_by_page(gallery) for row in rows
-               if normalized(row['title']) in headings]
+    headings = {_notice_key(title) for title in gallery['titles']} - {None}
+    original, consolidated = [], []
+    for page, rows in _rows_by_page(gallery):
+        for row in rows:
+            caption = normalized(row['title'])
+            if _notice_key(caption) in headings:
+                original.append((row, page))
+            else:
+                base = re.fullmatch(r'(.+?)\s*(?:\(|-)\s*consolidado\b[^()]{0,120}\)?', caption)
+                if base and _notice_key(base[1]) in headings:
+                    consolidated.append((row, page))
+    # A consolidated document only locates a gazette day. Only the independent original can seed a contest.
+    matches = original or consolidated
     if len(matches) != 1 or len(matches[0][0]['pdf_urls']) != 1:
         raise SourceFailure('mg_edition_original_gallery_row_unverified')
     return matches[0]
@@ -76,12 +104,33 @@ def _rows_by_page(gallery):
         offset = limit
 
 
+def _gazette_excerpt(pages, identity, through):
+    for page in pages[:3]:
+        text = page.extract_text()
+        first = normalized(text.partition('\n')[0])
+        number = re.match(r'^(\d{1,4})\s*[-–]', first) or re.search(r'[-–]\s*(\d{1,4})$', first)
+        stamps = dates(first)
+        if not number or len(stamps) != 1:
+            continue
+        day = date.fromisoformat(stamps.pop())
+        interval = daily_local_openings._mg_interval(text, day, int(number[1]))
+        if not interval or day.year != identity[2] or day > through:
+            continue
+        start, stop = interval
+        for section in daily_local_openings.PRINTER_MARK.split(text[start:stop]):
+            opening = daily_local_openings._mg_opening(section)
+            if opening and _notice_key(opening[0]) == identity:
+                return day, _opening_words(section)
+    raise SourceFailure('mg_edition_gallery_pdf_identity_unverified')
+
+
 def _gallery_opening(root, gallery, directory, through, deadline):
     row, page = _opening_row(gallery)
-    title = normalized(row['title'])
-    identifier = daily_local_openings.MG_NUMBERED_HEADING.fullmatch(title)
-    if identifier is None:
+    titles = {normalized(t) for t in gallery['titles'] if _notice_key(t)}
+    if len(titles) != 1:
         raise SourceFailure('mg_edition_numbered_opening_unverified')
+    title, = titles
+    identity = _notice_key(title)
     target, = row['pdf_urls']
     _, root_url, profile = root
     fetch = OfficialFetch(root_url, profile, directory, deadline)
@@ -93,11 +142,15 @@ def _gallery_opening(root, gallery, directory, through, deadline):
         raise SourceFailure('mg_edition_gallery_pdf_response_unverified')
     pages = _pdf_text(response.raw, deadline)
     first = ' '.join(pages[:5])
-    if title not in normalized(first[:8500]):
+    if 'diariodoexecutivo' in normalized(pages[0].strip().partition('\n')[0]).replace(' ', ''):
+        day, words = _gazette_excerpt(daily_local_openings._pdf(response.raw, 8 * MIB), identity, through)
+    elif any(_notice_key(line) == identity for page in pages[:5] for line in page[:24_000].splitlines()):
+        day = publication_hint(pages, identity[2], through)
+        words = _opening_words(first)
+    else:
         raise SourceFailure('mg_edition_gallery_pdf_identity_unverified')
-    day = publication_hint(pages, int(identifier[2]), through)
     receipt = {key: value for key, value in fetch.receipts[-1].items() if key not in ('retrieved_at', 'cached')}
-    return day, title, _opening_words(first), {'page': page, 'document_url': row['url'], 'pdf': receipt}
+    return day, title, words, {'page': page, 'document_url': row['url'], 'pdf': receipt}
 
 
 def _edition_day(connection, journal, day, link, work, deadline, contexts):
@@ -119,7 +172,7 @@ def _edition_day(connection, journal, day, link, work, deadline, contexts):
 
 def _matching_opening(payload, directory, title, declaration):
     matches = [candidate for candidate in daily_local_openings.discover(payload, directory)
-               if normalized(candidate['title']) == title]
+               if _notice_key(candidate['title']) == _notice_key(title) and _notice_key(title) is not None]
     if len(matches) != 1:
         raise SourceFailure('mg_edition_exact_opening_unverified')
     candidate, = matches

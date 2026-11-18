@@ -46,7 +46,7 @@ def source(root, adapter, url):
     return {'root': {'id': root}, 'adapter': adapter, 'root_url': url, 'day': DAY, 'state': 'partial'}
 
 
-def mg_fixture(with_marker=True, *, publisher_heading=False):
+def mg_fixture(with_marker=True, *, publisher_heading=False, prior=()):
     def page(number, *lines):
         return (f'{number} - Diário do Executivo - 21 de Março de 2025', *lines,
                 'Documento assinado eletronicamente com fundamento no Decreto',
@@ -55,7 +55,7 @@ def mg_fixture(with_marker=True, *, publisher_heading=False):
     heading = ('Fundação Municipal Permanente - FMP', 'EDITAL SGP/FMP Nº 03/2025',
                'CONCURSO PÚBLICO PARA PROVIMENTO DE CARGOS PERMANENTES') if publisher_heading else (
                'CONCURSO PÚBLICO PARA PROVIMENTO DE CARGOS PERMANENTES', 'EDITAL Nº. 03/2025')
-    start = page(1, *heading, 'A Presidente da Fundação Municipal Permanente, torna pública a abertura das inscrições.',
+    start = page(1, *prior, *heading, 'A Presidente da Fundação Municipal Permanente, torna pública a abertura das inscrições.',
                  '1. DISPOSIÇÕES FINAIS', 'O cargo consta no Anexo I.')
     annex = ('ANEXOS', 'ANEXO I PROGRAMA DA SELEÇÃO') if publisher_heading else ('ANEXO I',)
     end = page(2, *annex, 'Analista de Registros Permanentes',
@@ -175,6 +175,27 @@ class LocalOpeningTest(unittest.TestCase):
     def test_mg_without_press_marker_does_not_invent_terminal_boundary(self):
         payload, retained, _ = mg_fixture(with_marker=False)
         self.assertEqual(local.discover(payload, retained), [])
+
+    def test_mg_second_act_starts_only_after_an_actual_printer_boundary(self):
+        prior = ('Outro assunto: compra de equipamentos.', '3 cm -19 9147213 - 1')
+        payload, retained, _ = mg_fixture(publisher_heading=True, prior=prior)
+        candidate, = local.discover(payload, retained)
+        result, bodies = local.capture(payload, retained, candidate)
+        self.assertNotIn('compra de equipamentos', result['article_text'])
+        self.assertEqual(local.replay(result['manifest'], bodies), result)
+        payload, retained, _ = mg_fixture(publisher_heading=True, prior=prior[:1])
+        self.assertEqual(local.discover(payload, retained), [])
+
+    def test_titled_annexes_require_ordered_content_after_final_provisions(self):
+        early = 'ANEXO I - Vagas;\nANEXO II - Requisitos;\n15. DAS DISPOSIÇÕES FINAIS\n'
+        first = 'ANEXO 1 QUADRO DE VAGAS\nAnalista regional com lotação na capital.\n'
+        second = 'ANEXO 2 REQUISITOS\nDiploma em sistemas de informação ou redes.\n'
+        self.assertTrue(local._complete_annexes(early + first + second, inline=True))
+        self.assertFalse(local._complete_annexes('Integram este edital os Anexos I e II.\n' +
+                                                 early.splitlines()[-1] + '\n' + first, inline=True))
+        for broken in (early, early + first, early + first + 'ANEXO 2 REQUISITOS',
+                       early + first + first + second):
+            self.assertFalse(local._complete_annexes(broken, inline=True))
 
     def test_mg_printed_publisher_heading_certifies_same_article_scope(self):
         payload, retained, pdf = mg_fixture(publisher_heading=True)

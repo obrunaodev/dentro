@@ -10,6 +10,36 @@ THROUGH = date(2026, 10, 12)
 
 
 class GalleryPublicationTests(unittest.TestCase):
+    def test_publication_row_accepts_abbreviated_year_only_for_matching_notice(self):
+        self.assertEqual(publication_hint(['Publicação do Edital    04/03/26'], 2026, THROUGH),
+                         date(2026, 3, 4))
+        for value in ('Publicação do Edital 04/03/25', 'Publicação do Edital de retificação 04/03/26',
+                      'Resultado da publicação do Edital 04/03/26'):
+            with self.assertRaises(SourceFailure):
+                publication_hint([value], 2026, THROUGH)
+
+    def test_explicit_opening_beats_consolidated_copy_and_ambiguous_rows_fail(self):
+        notice = 'Edital SGP/AG Nº 08/2026'
+        rows = [{'title': 'Edital de abertura SGP/AG Nº8/2026', 'pdf_urls': ['one']},
+                {'title': notice + ' (Consolidado - atos de retificação I e II)', 'pdf_urls': ['two']},
+                {'title': 'Edital OUTRA Nº8/2026', 'pdf_urls': ['foreign']}]
+        def select(rows):
+            return _opening_row({'titles': [notice], 'pages': [{'rows': len(rows)}], 'attachments': rows})[0]
+        self.assertEqual(select(rows), rows[0])
+        self.assertEqual(select(rows[1:]), rows[1])
+        with self.assertRaises(SourceFailure):
+            select([rows[1], rows[1]])
+        with self.assertRaises(SourceFailure):
+            select(rows[2:])
+
+    def test_rewritten_opening_still_requires_same_enumerated_jobs(self):
+        roles = ('Concurso Público para provimento dos cargos de Analista de Planejamento e Gestão Regional, '
+                 'Pesquisador em Economia e Políticas Públicas e Técnico em Atividades de Desenvolvimento')
+        original = 'Tornam público, que estão abertas as inscrições do ' + roles + ' na Fundação Metropolitana.'
+        updated = 'Tornam pública a abertura das inscrições do ' + roles + ', do quadro de pessoal da Fundação.'
+        self.assertEqual(_opening_words(original), _opening_words(updated))
+        self.assertNotEqual(_opening_words(original), _opening_words(updated.replace('Economia', 'Engenharia')))
+
     def test_publication_day_is_read_only_from_the_edital_publication_row(self):
         lines = ['Assinatura: 16/07/2026',
                  'Publicação/Divulgação do Edital do Concurso Público Regional',
