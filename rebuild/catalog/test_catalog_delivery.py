@@ -13,6 +13,7 @@ from urllib.error import HTTPError
 from uuid import uuid4
 
 from auth import OFFICIAL_PATH, PATH, headers, verify
+from official_wire import AREA_FREE_VERSION
 from publisher import attempt_catalog_delivery
 from wire import MAX_WIRE_BYTES, ContractError, canonical, digest
 
@@ -27,6 +28,8 @@ def _message(version):
     payload = _V1_PAYLOAD if version == '1.0.0' else _reference()
     if version == '2.1.0':
         payload = _authority_hold(payload)
+    if version == AREA_FREE_VERSION:
+        payload['offering']['area'] = None
     return {'schema_version': version, 'message_id': str(uuid4()), 'kind': 'catalog_revision',
             'subject': 'iaia-transfer', 'audience': 'vps-transfer', 'stream': 'iaia-events',
             'sequence': 1, 'payload_digest': digest(payload), 'payload': payload}
@@ -97,7 +100,8 @@ class CatalogDeliveryTests(unittest.TestCase):
         return raw, headers(raw, 'ack', path=path, original=message)
 
     def test_supported_versions_use_exact_paths_bytes_and_authenticated_receipts(self):
-        for version, path in (('1.0.0', PATH), ('2.0.0', OFFICIAL_PATH), ('2.1.0', OFFICIAL_PATH)):
+        for version, path in (('1.0.0', PATH), ('2.0.0', OFFICIAL_PATH), ('2.1.0', OFFICIAL_PATH),
+                              (AREA_FREE_VERSION, OFFICIAL_PATH)):
             with self.subTest(version=version):
                 message = _message(version)
                 receipt = _receipt(message)
@@ -109,7 +113,8 @@ class CatalogDeliveryTests(unittest.TestCase):
 
     def test_authenticated_wrong_identity_and_version_never_return_a_receipt(self):
         for version, path, other_version in (('1.0.0', PATH, '2.0.0'), ('2.0.0', OFFICIAL_PATH, '2.1.0'),
-                                             ('2.1.0', OFFICIAL_PATH, '2.0.0')):
+                                             ('2.1.0', OFFICIAL_PATH, '2.0.0'),
+                                             (AREA_FREE_VERSION, OFFICIAL_PATH, '2.0.0')):
             message = _message(version)
             receipt = _receipt(message)
             for field, wrong in (('message_id', str(uuid4())), ('schema_version', other_version)):
@@ -163,5 +168,5 @@ class CatalogDeliveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unrecognized transfer endpoint'):
             attempt_catalog_delivery(message, _ENDPOINT + '/')
         with self.assertRaisesRegex(ContractError, 'Unsupported catalog delivery version'):
-            attempt_catalog_delivery({**message, 'schema_version': '2.2.0'}, _ENDPOINT)
+            attempt_catalog_delivery({**message, 'schema_version': '2.4.0'}, _ENDPOINT)
         self.assertEqual(self.server.requests, [])

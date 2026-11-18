@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import unittest
 
-from . import official_wire, wire
+from . import official_catalog_wire, official_wire, wire
 
 
 _EVIDENCE = Path(__file__).resolve().parents[2] / (
@@ -125,6 +125,21 @@ class OfficialWireTests(unittest.TestCase):
         self.assertEqual(source['received_at'], '2026-11-16T23:08:53.989165Z')
         self.assertEqual(decoded['effective_scope'], {'kind': 'offering', 'act_id': _ACT, 'offering_id': _OFFERING})
         self.assertEqual((decoded['offering']['proof']['start'], decoded['offering']['proof']['stop']), (1472, 1485))
+
+    def test_area_free_reference_is_only_accepted_on_its_exact_version(self):
+        payload = _reference()
+        payload['offering']['area'] = None
+        message = {**_envelope(payload),'schema_version':official_wire.AREA_FREE_VERSION}
+        self.assertEqual(official_catalog_wire.validate_envelope(message),message)
+        with self.assertRaises(wire.ContractError):
+            official_catalog_wire.validate_envelope(_envelope(payload))
+        for area in ('','Área inexistente',False,0):
+            with self.subTest(area=area), self.assertRaises(wire.ContractError):
+                changed = deepcopy(payload)
+                changed['offering']['area'] = area
+                official_catalog_wire.validate_envelope({**_envelope(changed),'schema_version':message['schema_version']})
+        with self.assertRaises(wire.ContractError):
+            official_catalog_wire.validate_envelope({**_envelope(_retraction()),'schema_version':message['schema_version']})
 
     def test_schema_accepts_data_driven_reviewed_metadata(self):
         payload = _reference()

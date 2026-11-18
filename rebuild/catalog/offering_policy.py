@@ -12,6 +12,13 @@ _ROLE_HEAD = rf'CARGO (?P<code>[1-9][0-9]{{0,3}}): (?P<title>{_LABEL}) [-–—]
 _ROLE = re.compile(_ROLE_HEAD + 'ÁREA: '
                    rf'(?P<area>{_LABEL}) [-–—] ESPECIALIDADE: (?P<specialty>{_LABEL})',re.I)
 _SPECIALTY_ROLE = re.compile(_ROLE_HEAD + rf'ESPECIALIDADE: (?P<specialty>{_LABEL})',re.I)
+_NUMBERED_ROLE = re.compile(
+    rf'(?P<group>[1-9][0-9]{{0,2}}\.[1-9][0-9]{{0,2}})\.(?P<ordinal>[1-9][0-9]{{0,3}}) '
+    + _SPECIALTY_ROLE.pattern, re.I,
+)
+_NUMBERED_GROUP = re.compile(rf'(?P<group>[1-9][0-9]{{0,2}}\.[1-9][0-9]{{0,2}}) '
+                             rf'(?P<title>{_LABEL}) [-–—] TODAS AS ESPECIALIDADES',re.I)
+_SUBSIDY = re.compile(r'SUBSÍDIO INICIAL: R\$ [0-9.]+,[0-9]{2}\b')
 _OTHER_ROLE = re.compile(rf'CARGO (?P<code>[1-9][0-9]{{0,3}}): {_LABEL}'
                          rf'(?: [-–—] ÁREA: {_LABEL}(?: [-–—] SEM ESPECIALIDADE)?)?',re.I)
 _PARAGRAPH = r'[1-9][0-9]{0,2}(?:\.[0-9]{1,3}){1,4}\.?'
@@ -60,6 +67,7 @@ _COMPETING = re.compile(
 _CONNECTORS = frozenset(('a','as','ao','aos','com','da','das','de','do','dos','e','em','o','os','para','por'))
 _APPLICABILITY_WORDS = 768
 _APPLICABILITY_BYTES = 4096
+_NUMBERED_SIBLING_WORDS = 768
 
 
 def _words(scope):
@@ -82,22 +90,35 @@ def _label(value):
                     for index,word in enumerate(value.split()))
 
 
+def _numbered_heading(literal):
+    match = _NUMBERED_ROLE.fullmatch(literal)
+    return match if match is not None and match['ordinal']==match['code'] else None
+
+
 def derive_role(qualification_id, policy, scope):
     """Read an exactly approved numbered role heading from its qualified native words."""
     reader = policy['reader']
     literal = _words(scope)
-    if (reader['page_digest']!=scope['proof']['source']['document_digest']
-            or literal is None or literal not in reader['required_text']):
+    if reader['page_digest']!=scope['proof']['source']['document_digest'] or literal is None:
         return None
-    match = _ROLE.fullmatch(literal) or _SPECIALTY_ROLE.fullmatch(literal)
+    numbered = _numbered_heading(literal)
+    # The qualification checks the caption text; the native checkpoint proves the printed prefix.
+    caption = literal.partition(' ')[2] if numbered else literal
+    if caption not in reader['required_text']:
+        return None
+    match = numbered or _ROLE.fullmatch(literal) or _SPECIALTY_ROLE.fullmatch(literal)
     if match is None:
         return None
     labels = match.groupdict()
     code = int(labels.pop('code'))
+    evidence = _evidence(qualification_id,scope,literal)
+    if 'group' in labels:
+        evidence['numbered_heading'] = f"{labels['group']}.{labels['ordinal']}"
+        del labels['group'],labels['ordinal']
     if any(value!=value.strip() for value in labels.values()):
         return None
     designation = {'code':code,'area':None,**{key:_label(value) for key,value in labels.items()}}
-    return {**_evidence(qualification_id,scope,literal),'designation':designation}
+    return {**evidence,'designation':designation}
 
 
 def derive_regime(qualification_id, policy, scope):
@@ -153,7 +174,7 @@ def _role_number(text):
     return int(match['code']) if match is not None else None
 
 
-def _printed_flow(rows, previous):
+def _printed_flow(rows, previous, *, group_fields=False):
     right = max(line[-1]['bbox'][2] for line in (previous,*rows))
     for line in rows:
         text = _text(line)
@@ -161,7 +182,8 @@ def _printed_flow(rows, previous):
             return False
         # The last row is the selected heading. Keep the preceding context grammar unchanged.
         selected_role = line is rows[-1] and _SPECIALTY_ROLE.fullmatch(text) is not None
-        structured = (selected_role or _role_number(text) is not None or _SECTION.fullmatch(text) or _ROLE_BODY.match(text))
+        structured = (selected_role or _role_number(text) is not None or _SECTION.fullmatch(text) or _ROLE_BODY.match(text)
+                      or group_fields and _SUBSIDY.match(text))
         if not structured:
             prior = previous[-1]['bbox']
             # A new capitalized line needs a structural marker even after a full-width line.
@@ -182,6 +204,48 @@ def _next_line(words, start):
     return [] if row is None else list(row[1])
 
 
+def _numbered_group_context(rows, previous, selected):
+    heading = next((index for index,line in enumerate(rows) if _NUMBERED_GROUP.fullmatch(_text(line))),None)
+    if heading is None or heading==0:
+        return None
+    group = _NUMBERED_GROUP.fullmatch(_text(rows[heading]))
+    section = group['group'].split('.')[0]
+    if ((group['group'],group['title'].casefold()) != (selected['group'],selected['title'].casefold())
+            or _text(rows[heading-1]).casefold() != f'{section} dos cargos'
+            or not _printed_flow(rows[:heading],previous)):
+        return None
+    first = next((index for index in range(heading+1,len(rows)) if _numbered_heading(_text(rows[index]))),None)
+    if first is None or not _printed_flow(rows[heading+1:first],rows[heading],group_fields=True):
+        return None
+    return section,rows[first-1],rows[first:]
+
+
+def _numbered_opening_block(words, rows, previous, selected):
+    context = _numbered_group_context(rows,previous,selected)
+    if context is None:
+        return False
+    section,preceding,headings = context
+    cursor = rows[-1][-1]['order']+1
+    limit = min(len(words),cursor+_NUMBERED_SIBLING_WORDS)
+    for _,line in groupby(words[cursor:limit],lambda word:round(word['bbox'][1])):
+        row = list(line)
+        text = _text(row)
+        if _SECTION.fullmatch(text) and text.split(' ',1)[0] == str(int(section)+1):
+            unbroken = _printed_rows(words,headings[0][0]['order'],row[-1]['order']+1)
+            return (unbroken == [*headings,row] and _flow([*headings,row],preceding)
+                    and all(_matches_numbered_sibling(line,selected,code) for code,line in enumerate(headings,1)))
+        if _numbered_heading(text) is None:
+            return False
+        headings.append(row)
+    return False
+
+
+def _matches_numbered_sibling(line, selected, code):
+    heading = _numbered_heading(_text(line))
+    return heading is not None and (heading['group'],heading['title'].casefold(),int(heading['code'])) == (
+        selected['group'],selected['title'].casefold(),code)
+
+
 def same_opening_block(words, opening, role):
     """Prove complete physical role heading in a continuous same-page opening block."""
     first,stop = opening['start'],role['stop']
@@ -196,7 +260,11 @@ def same_opening_block(words, opening, role):
         return False
     declaration = ends[opening['stop']]
     continuation = rows[declaration+1:]
-    if not _flow(continuation,rows[declaration]) or not _printed_flow(continuation,rows[declaration]):
+    if not _flow(continuation,rows[declaration]):
+        return False
+    if selected := _numbered_heading(_text(rows[-1])):
+        return _numbered_opening_block(words,continuation,rows[declaration],selected)
+    if not _printed_flow(continuation,rows[declaration]):
         return False
     following = _next_line(words,stop)
     text = _text(following)

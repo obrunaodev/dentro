@@ -4,7 +4,7 @@ export type Reference = {
   kind: 'historical_reference'; offering_id: string; revision: number;
   selection_eligible: false; synchronized_at: string; source_checked_at: string;
   opening: {number: number; signed_on: string};
-  offering: {title: string; code: number; area: string; specialty: string};
+  offering: {title: string; code: number; area: string | null; specialty: string};
   source: {published_on: string; section: number; printed_page: number; source_url: string};
 };
 
@@ -82,7 +82,7 @@ function ReferenceDetails({reference}: {reference: Reference}) {
   return <article aria-label="Referência histórica oficial">
     <p className="eyebrow">Referência histórica · seleção indisponível</p>
     <h2>{offering.title}</h2>
-    <p>Cargo {offering.code} · {offering.area} · {offering.specialty}</p>
+    <p>Cargo {offering.code}{offering.area && ` · ${offering.area}`} · {offering.specialty}</p>
     <dl>
       <dt>Edital de abertura</dt><dd>Nº {opening.number} · assinado em {formatDay(opening.signed_on)}</dd>
       <dt>Publicação oficial</dt><dd>{formatDay(source.published_on)} · seção {source.section} · página {source.printed_page}</dd>

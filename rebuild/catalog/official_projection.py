@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from rebuild.extraction.queue import StaleWork
 from .act_evidence import _native_window_locked
 from .act_scope import _load
-from .official_wire import validate_payload
+from .official_wire import reference_version, validate_reference_payload
 from .opening_act_store import with_current_opening_act
 from .wire import ContractError
 
@@ -53,7 +53,7 @@ def _reference(connection, act, offering, revision):
         raise ContractError('Official reference requires a numeric opening edition')
     opening = _locator(citation['review_proof_id'],citation['fragments'])
     source = _source(connection,observation,opening['physical_page'])
-    return validate_payload({
+    payload = {
         'variant':'reference','contest_id':act['contest_id'],'revision':revision,
         # Acquisition is the persisted source check. A replay only rechecks its current authority.
         'source_checked_at':source['received_at'],'source':source,
@@ -64,7 +64,8 @@ def _reference(connection, act, offering, revision):
         'view':{'tier':'historical_reference','lifecycle':offering['lifecycle'],'it_status':'unresolved',
                 'territorial_match':'unresolved','workplace':offer['workplace'],
                 'selection_eligible':offering['selection_eligible']},
-    })
+    }
+    return validate_reference_payload(payload,reference_version(payload))
 
 
 def with_official_reference(connection, contest_id, opening_proof_id, role_proof_id, operation, *,
@@ -74,8 +75,9 @@ def with_official_reference(connection, contest_id, opening_proof_id, role_proof
         raise ValueError('A transactional official reference operation is required')
 
     def apply(connection,act,offering):
-        if offering['observation']['role']['designation']['area'] is None:
-            # The 2.0 packet requires a printed area before revision allocation.
+        role = offering['observation']['role']
+        if role['designation']['area'] is None and 'numbered_heading' not in role:
+            # Area-free publication currently requires the verified complete numbered role group.
             return {'status':'pending','contest_id':act['contest_id'],'reason':'official_reference_area_unprinted'}
         selected_revision = revision(connection) if callable(revision) else revision
         payload = _reference(connection,act,offering,selected_revision)

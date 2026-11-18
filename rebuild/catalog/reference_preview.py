@@ -5,7 +5,7 @@ import os
 from fastapi import APIRouter, Request
 
 from database import connect
-from official_wire import validate_payload
+from official_wire import validate_reference_payload
 from rebuild.accounts.router import response
 from rebuild.accounts.security import COOKIE
 from rebuild.accounts.store import identity
@@ -18,12 +18,12 @@ _LOOKUP = '''SELECT CASE WHEN lane.blocked_through > lane.cursor THEN FALSE
                         WHEN checked.offering_id IS NULL THEN TRUE
                         ELSE COALESCE(checked.sequence <= lane.cursor,FALSE) END,
     checked.contest_id, checked.act_id, checked.offering_id, checked.reference_revision,
-    checked.synchronized_at, checked.payload_digest, checked.payload
+    checked.synchronized_at, checked.payload_digest, checked.payload, checked.schema_version
 FROM (VALUES (1)) AS singleton
 LEFT JOIN public.dentro_app_transfer_lane lane ON lane.stream='iaia-events'
 LEFT JOIN LATERAL (
     SELECT p.contest_id, p.act_id, p.offering_id, p.reference_revision, p.synchronized_at,
-           r.payload_digest, r.payload, inbox.sequence
+           r.payload_digest, r.payload, inbox.sequence, inbox.ack->>'schema_version' AS schema_version
     FROM public.dentro_app_official_catalog_projection p
     JOIN public.dentro_app_official_catalog_revision r
       ON (r.contest_id,r.revision)=(p.contest_id,p.reference_revision)
@@ -41,9 +41,9 @@ def _preview_enabled():
 
 
 def _present(row):
-    _, contest, act, offering_id, revision, synchronized_at, fingerprint, payload = row
+    _, contest, act, offering_id, revision, synchronized_at, fingerprint, payload, version = row
     offering_id = str(offering_id)
-    validate_payload(payload)
+    validate_reference_payload(payload,version)
     scope = {'kind': 'offering', 'act_id': str(act), 'offering_id': offering_id}
     if (payload['variant'] != 'reference' or payload['contest_id'] != str(contest)
             or payload['revision'] != revision or payload['effective_scope'] != scope

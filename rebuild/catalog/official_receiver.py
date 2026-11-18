@@ -100,14 +100,15 @@ def _restoration(connection, payload, hold):
 
 def _validate_authority_hold(connection, payload):
     scope, cause = payload['effective_scope'], payload['cause']
-    prior = connection.execute('''SELECT r.payload_digest,r.payload
+    prior = connection.execute('''SELECT r.payload_digest,r.payload,i.ack->>'schema_version'
         FROM dentro_app_official_catalog_revision r JOIN dentro_app_official_catalog_projection p
           ON (p.contest_id,p.reference_revision)=(r.contest_id,r.revision)
+        JOIN dentro_app_transfer_inbox i ON i.message_id=r.message_id
         WHERE r.contest_id=%s AND r.revision=%s AND p.act_id=%s AND p.offering_id=%s''',
         (payload['contest_id'], cause['reference_revision'], scope['act_id'], scope['offering_id'])).fetchone()
     if prior is None or prior[0] != cause['reference_payload_digest']:
         raise ContractError('Official authority hold does not match a stored offering reference')
-    validate_reference_binding(payload, prior[1])
+    validate_reference_binding(payload, prior[1], reference_schema=prior[2])
 
 
 def _bind_opening_act(connection, act_id, contest):

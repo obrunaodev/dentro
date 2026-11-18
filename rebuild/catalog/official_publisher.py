@@ -5,8 +5,9 @@ from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
+from .official_catalog_wire import validate_envelope
 from .official_projection import with_official_reference
-from .official_wire import VERSION, validate_envelope
+from .official_wire import reference_version
 from .reviewed_reference_scope import lock_reference_scope
 from .wire import digest
 
@@ -29,6 +30,7 @@ def _replay(connection, payload, evidence_digest, dependencies):
     sequence,message_id,revision,envelope,checksum = row[:5]
     validate_envelope(envelope)
     if (digest(envelope) != checksum or (envelope['sequence'],envelope['message_id']) != (sequence,str(message_id))
+            or envelope['schema_version'] != reference_version(payload)
             or envelope['payload'] != {**payload,'revision':revision} or row[5:] != dependencies):
         raise ValueError('Stored official revision does not match its immutable envelope')
     return envelope
@@ -53,7 +55,7 @@ def _dependencies(connection, payload):
 
 def _store(connection, payload, sequence, evidence_digest, dependencies):
     source,scope = payload['source'],payload['effective_scope']
-    envelope = {'schema_version':VERSION,'message_id':str(uuid4()),'kind':'catalog_revision','subject':'iaia-transfer',
+    envelope = {'schema_version':reference_version(payload),'message_id':str(uuid4()),'kind':'catalog_revision','subject':'iaia-transfer',
                 'audience':'vps-transfer','stream':'iaia-events','sequence':sequence,'payload_digest':digest(payload),
                 'payload':payload}
     validate_envelope(envelope)

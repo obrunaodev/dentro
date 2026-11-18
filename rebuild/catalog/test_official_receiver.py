@@ -23,7 +23,7 @@ from psycopg.errors import ForeignKeyViolation, LockNotAvailable
 import auth
 from database import connect
 from official_receiver import lock_official_contest, receive_official
-from official_wire import validate_envelope as validate_official_envelope
+from official_wire import AREA_FREE_VERSION, validate_envelope as validate_official_envelope
 from rebuild.accounts.security import COOKIE
 from rebuild.accounts.store import create_account
 from wire import ContractError, canonical, digest, validate_ack
@@ -367,6 +367,38 @@ class OfficialReceiverTests(unittest.TestCase):
             finally:
                 _rows(update, reference['payload_digest'], self.contest)
             self.assertEqual(_request(port, path, headers=session)[0], 200)
+
+    def test_signed_area_free_reference_preserves_receipt_history_and_authority_withdrawal(self):
+        payload = _reference_at(self.contest,1)
+        payload['offering']['area'] = None
+        reference = _envelope(payload,self.sequence,AREA_FREE_VERSION)
+        hold = _envelope(_authority_hold(payload),self.sequence+1,'2.1.0')
+        path = _REFERENCES+'/'+payload['effective_scope']['offering_id']
+        with _running_api(self.directory,self.token,enable=True,preview=True) as port:
+            session, _ = _login(port)
+            self.assertEqual(_deliver(port,{**reference,'schema_version':'2.0.0'})[0],409)
+            self.assertEqual(_request(port,path,headers=session)[0],404)
+            self.assertEqual(_deliver(port,reference,lose_ack=True)[:2],(200,None))
+            status,raw,signed = _deliver(port,reference)
+            self.assertEqual(status,200)
+            saved = auth.verify_official_ack(raw,signed,reference)
+            self.assertEqual(saved,_receipt(self.sequence))
+            self.assertEqual(saved['schema_version'],AREA_FREE_VERSION)
+
+            status,body,_ = _request(port,path,headers=session)
+            self.assertEqual(status,200)
+            presented = json.loads(body)
+            self.assertIsNone(presented['offering']['area'])
+            self.assertIs(presented['selection_eligible'],False)
+            status,body,_ = _request(port,_REFERENCES+'?limit=100',headers=session)
+            self.assertEqual(status,200)
+            self.assertIn(presented,json.loads(body)['items'])
+
+            self.assertEqual(_deliver(port,hold)[0],200)
+            self.assertEqual(_request(port,path,headers=session)[0],404)
+            self.assertEqual(_deliver(port,reference)[1],canonical(saved))
+            self.assertEqual(_request(port,path,headers=session)[0],404)
+        self.assertEqual(_history(self.contest),[payload,hold['payload']])
 
     def test_default_receiver_keeps_v1_and_requires_explicit_v2_enable(self):
         expected = (b'7\ndeliver\nPOST\n/transfer/v1/catalog\niaia-events\ncatalog_revision\n100\n160\n'

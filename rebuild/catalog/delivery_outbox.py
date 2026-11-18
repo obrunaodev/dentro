@@ -22,7 +22,7 @@ _TABLES = {
     official_hold_wire.VERSION:('dentro_iaia_official_withdrawal',official_hold_wire.validate_envelope),
     replacement_wire.VERSION:('dentro_iaia_replacement_outbox',replacement_wire.validate_envelope),
 }
-_RECEIPT = {**wire.ACK,'schema_version':('enum',*_TABLES)}
+_RECEIPT = {**wire.ACK,'schema_version':('enum',*_TABLES,official_wire.AREA_FREE_VERSION)}
 
 
 def _rows_query(versions):
@@ -84,6 +84,10 @@ def _entry(connection, sequence):
         raise DeliveryHeld('duplicate_sequence' if rows else 'missing_sequence')
     version,message_id,message,checksum,saved,ack,stamped = rows[0]
     validate = _TABLES[version][1]
+    if (version == official_wire.VERSION and type(message) is dict
+            and message.get('schema_version') == official_wire.AREA_FREE_VERSION):
+        # Both exact reference codecs use the same physical outbox and acknowledgment row.
+        version,validate = official_wire.AREA_FREE_VERSION,official_wire.validate_area_free_envelope
     try:
         validate(message)
     except wire.ContractError as error:
@@ -149,7 +153,10 @@ def commit_verified_ack(connection, receipt):
             return {'status':'duplicate','acknowledged_through':floor,'sequence':sequence}
         if entry.ack is not None:
             raise DeliveryHeld('head_ack_already_recorded')
-        table = sql.Identifier('public',_TABLES[entry.message['schema_version']][0])
+        version = entry.message['schema_version']
+        if version == official_wire.AREA_FREE_VERSION:
+            version = official_wire.VERSION
+        table = sql.Identifier('public',_TABLES[version][0])
         changed = connection.execute(sql.SQL('''UPDATE {} SET ack=%s,acknowledged_at=clock_timestamp()
             WHERE sequence=%s AND message_id=%s AND envelope_digest=%s AND ack IS NULL AND acknowledged_at IS NULL''')
             .format(table),(Jsonb(receipt),sequence,entry.message['message_id'],entry.checksum)).rowcount

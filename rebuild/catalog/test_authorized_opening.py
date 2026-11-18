@@ -99,3 +99,27 @@ class AuthorizedOpeningTests(TestCase):
         policy['reader']['required_text'].append(ambiguous)
         scope['fragments'][0]['words'] = [{'text':word} for word in ambiguous.split()]
         self.assertIsNone(derive_role('test-c2',policy,scope))
+
+    def test_original_complete_numbered_heading_binds_one_role_to_the_opening(self):
+        raw = _PDF.read_bytes()
+        policy = json.loads((_PDF.parent.parent/'cgu-registry-20261118/opening-publisher-policy.json').read_bytes())
+        opening,heading = {'start':129,'stop':301},{'start':709,'stop':728}
+        scope = deepcopy(self.scope)
+        words = self.page_words[heading['start']:heading['stop']]
+        scope['fragments'][0]['words'] = words
+        policy['reader']['required_text'].append(' '.join(word['text'] for word in words[1:]))
+        self.assertEqual(validate(policy,raw,extract_page(raw)),_SHA256)
+        role = derive_role('test-c2',policy,scope)
+        self.assertEqual(role['numbered_heading'],'2.1.2')
+        self.assertEqual(role['designation']['code'],2)
+        self.assertIsNone(role['designation']['area'])
+        self.assertTrue(same_opening_block(self.page_words,opening,heading))
+        for changes in (((709,'2.1.3'),),((728,'2.1.2'),(730,'2:')),
+                        ((501,'2.2'),),((766,'4'),),((641,'EDITAL'),)):
+            with self.subTest(changes=changes):
+                page = deepcopy(self.page_words)
+                for word,value in changes:
+                    page[word]['text'] = value
+                self.assertFalse(same_opening_block(page,opening,heading))
+        self.assertFalse(same_opening_block(self.page_words,opening,{**heading,'start':710}))
+        self.assertFalse(same_opening_block(self.page_words,opening,{**heading,'stop':727}))

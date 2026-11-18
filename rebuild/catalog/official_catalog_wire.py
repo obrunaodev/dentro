@@ -14,6 +14,7 @@ _VALIDATORS = {
     official_wire.VERSION: official_wire.validate_envelope,
     official_hold_wire.VERSION: official_hold_wire.validate_envelope,
     replacement_wire.VERSION: replacement_wire.validate_envelope,
+    official_wire.AREA_FREE_VERSION: official_wire.validate_area_free_envelope,
 }
 VERSIONS = tuple(_VALIDATORS)
 

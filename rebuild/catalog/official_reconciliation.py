@@ -5,9 +5,10 @@ from uuid import uuid4
 from psycopg.types.json import Jsonb
 
 from rebuild.listings.store import boundary
-from . import official_hold_wire, official_wire
+from . import official_hold_wire
 from .act_scope import _load
 from .official_holds import _read
+from .official_catalog_wire import validate_envelope
 from .official_projection import _locator
 from .official_publisher import _lane
 from .wire import UUID, check, digest
@@ -21,7 +22,7 @@ def _reference(connection, contest, sequence, revision):
     if row is None:
         raise ValueError('Missing authoritative reference at the locked contest head')
     message_id,envelope,checksum,opening,role,run_id,scan_id,origin,qualification,receipt = row
-    official_wire.validate_envelope(envelope)
+    validate_envelope(envelope)
     reference = envelope['payload']
     if (digest(envelope) != checksum or envelope['sequence'] != sequence or envelope['message_id'] != str(message_id)
             or reference['variant'] != 'reference' or (reference['contest_id'],reference['revision']) != (contest,revision)
@@ -29,7 +30,7 @@ def _reference(connection, contest, sequence, revision):
             or tuple(reference['source'][key] for key in ('origin_id','qualification_id','receipt_binding'))
             != (origin,qualification,receipt)):
         raise ValueError('Stored authoritative reference differs from its immutable dependencies')
-    return reference,run_id,scan_id
+    return reference,run_id,scan_id,envelope['schema_version']
 
 
 def _review_citation(connection, reference, run_id, proof_id):
@@ -69,7 +70,7 @@ def _route_citation(connection, reference, scan_id, kind, dependency):
 
 
 def _citation(connection, context, kind, dependency):
-    reference,run_id,scan_id = context
+    reference,run_id,scan_id,_ = context
     if kind=='review_withdrawn':
         return _review_citation(connection,reference,run_id,dependency['review_proof_id'])
     return _route_citation(connection,reference,scan_id,kind,dependency)
@@ -84,7 +85,7 @@ def _saved(connection, context, state):
         raise ValueError('Missing immutable authority withdrawal')
     message_id,envelope,checksum,kind,proof,source,listing,generation = row
     official_hold_wire.validate_envelope(envelope)
-    payload = official_hold_wire.validate_reference_binding(envelope['payload'],context[0])
+    payload = official_hold_wire.validate_reference_binding(envelope['payload'],context[0],reference_schema=context[3])
     dependency = {'review_proof_id':proof} if proof is not None else {
         'source_key':source,'listing_key':listing,'route_generation':generation}
     if (digest(envelope) != checksum or envelope['sequence'] != state['sequence'] or envelope['message_id'] != str(message_id)
@@ -105,7 +106,7 @@ def _enqueue(connection, state, sequence, context):
                 'subject':'iaia-transfer','audience':'vps-transfer','stream':'iaia-events','sequence':sequence,
                 'payload_digest':digest(payload),'payload':payload}
     official_hold_wire.validate_envelope(envelope)
-    official_hold_wire.validate_reference_binding(payload,reference)
+    official_hold_wire.validate_reference_binding(payload,reference,reference_schema=context[3])
     connection.execute('''INSERT INTO public.dentro_iaia_official_withdrawal
         (sequence,message_id,reference_sequence,cause_id,envelope,envelope_digest)
         VALUES (%s,%s,%s,%s,%s,%s)''',

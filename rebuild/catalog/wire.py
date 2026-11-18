@@ -85,6 +85,8 @@ def check(value, rule, path="root"):
                  and re.fullmatch(limits[2], value) is not None)
     elif kind == "enum":
         valid = type(value) is str and value in limits
+    elif kind == "null":
+        valid = value is None
     elif kind == "list":
         valid = type(value) is list and limits[0] <= len(value) <= limits[1]
         if valid:

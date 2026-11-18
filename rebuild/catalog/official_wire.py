@@ -10,6 +10,7 @@ else:
 
 
 VERSION = '2.0.0'
+AREA_FREE_VERSION = '2.3.0'
 _ENVELOPE = {
     'schema_version': ('enum', VERSION),
     'message_id': UUID,
@@ -74,6 +75,7 @@ _IDENTITY_CHANGES = {
 _BASE = {'contest_id': UUID, 'revision': REV, 'source_checked_at': _UTC, 'source': _SOURCE}
 _REFERENCE = {**_BASE, 'variant': ('enum', 'reference'), 'effective_scope': _OFFERING_SCOPE,
               'opening': _OPENING, 'offering': _OFFERING}
+_AREA_FREE_REFERENCE = {**_REFERENCE,'offering':{**_OFFERING,'area':('null',)}}
 _RETRACTION = {**_BASE, 'proof': _PROOF}
 
 
@@ -115,7 +117,7 @@ def _reference(payload):
         raise ContractError('catalog: invalid signed date') from error
     if signed > published:
         raise ContractError('catalog: signed date is later than publication')
-    if any(offering[key] != offering[key].rstrip() for key in ('title', 'area', 'specialty')):
+    if any(label != label.rstrip() for label in (offering[key] for key in ('title','area','specialty')) if label is not None):
         raise ContractError('catalog: offering labels must be trimmed')
 
     opening_proof, offering_proof = opening['proof'], offering['proof']
@@ -152,15 +154,12 @@ def _retraction(payload, variant):
     _proof(payload['proof'])
 
 
-def validate_payload(payload):
-    """Validate the exact official reference, withdrawal or identity correction variant."""
+def _validate_payload(payload, reference_rule, *, reference_only=False):
     variant = payload.get('variant') if type(payload) is dict else None
-    if type(variant) is not str:
-        raise ContractError('catalog: unsupported official revision variant')
     if variant == 'reference':
-        check({key: value for key, value in payload.items() if key != 'view'}, _REFERENCE)
+        check({key: value for key, value in payload.items() if key != 'view'}, reference_rule)
         _reference(payload)
-    elif variant in ('withdrawal', 'identity_correction'):
+    elif not reference_only and variant in ('withdrawal', 'identity_correction'):
         _retraction(payload, variant)
     else:
         raise ContractError('catalog: unsupported official revision variant')
@@ -174,17 +173,51 @@ def validate_payload(payload):
     return payload
 
 
-def validate_envelope(message):
-    """Validate the v2 shape, locked route and canonical payload digest."""
-    if type(message) is not dict or set(message) != {*_ENVELOPE, 'payload'}:
+def validate_payload(payload):
+    """Validate the exact 2.0 official reference, withdrawal or identity correction variant."""
+    return _validate_payload(payload,_REFERENCE)
+
+
+def validate_area_free_payload(payload):
+    """Validate a historical reference whose offering has no printed Área."""
+    return _validate_payload(payload,_AREA_FREE_REFERENCE,reference_only=True)
+
+
+def reference_version(payload):
+    """Return the wire version for an assembled historical reference."""
+    return AREA_FREE_VERSION if payload['offering']['area'] is None else VERSION
+
+
+def validate_reference_payload(payload, version):
+    """Validate a stored reference against its committed envelope version."""
+    if version == AREA_FREE_VERSION:
+        return validate_area_free_payload(payload)
+    if version == VERSION and type(payload) is dict and payload.get('variant') == 'reference':
+        return validate_payload(payload)
+    raise ContractError('catalog: unsupported historical reference')
+
+
+def _validate_envelope(message, envelope, validate):
+    if type(message) is not dict or set(message) != {*envelope, 'payload'}:
         raise ContractError('envelope: exact object keys required')
-    check({key: message[key] for key in _ENVELOPE}, _ENVELOPE)
-    payload = validate_payload(message['payload'])
+    check({key: message[key] for key in envelope}, envelope)
+    payload = validate(message['payload'])
     if digest(payload) != message['payload_digest']:
         raise ContractError('envelope: payload digest mismatch')
     if len(canonical(message)) > MAX_WIRE_BYTES:
         raise ContractError('envelope: too large')
     return message
+
+
+def validate_envelope(message):
+    """Validate the exact 2.0 shape, locked route and canonical payload digest."""
+    return _validate_envelope(message,_ENVELOPE,validate_payload)
+
+
+def validate_area_free_envelope(message):
+    """Validate the exact 2.3 envelope for a historical reference with no printed Área."""
+    envelope = {**_ENVELOPE,'schema_version':('enum',AREA_FREE_VERSION)}
+    return _validate_envelope(message,envelope,validate_area_free_payload)
 
 
 def decode_envelope(raw):

@@ -29,12 +29,10 @@ def validate_payload(payload):
     return payload
 
 
-def validate_reference_binding(payload, reference):
+def validate_reference_binding(payload, reference, *, reference_schema=official_wire.VERSION):
     """Verify that the withdrawal preserves the prior reference, source and exact permitted citation."""
     validate_payload(payload)
-    official_wire.validate_payload(reference)
-    if reference['variant'] != 'reference':
-        raise ContractError('catalog: authority withdrawal requires a prior reference')
+    official_wire.validate_reference_payload(reference,reference_schema)
     cause = payload['cause']
     fields = ('contest_id','effective_scope','source','source_checked_at')
     if (any(payload[field] != reference[field] for field in fields)
