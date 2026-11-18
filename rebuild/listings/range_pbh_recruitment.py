@@ -1,12 +1,14 @@
 """Read the PBH portal's formal concurso and seleção publication indexes."""
 from datetime import date
 import re
+import time
 from urllib.parse import urlencode, urlsplit
 
 from rebuild.blind.handoff_html import normalized
 from rebuild.institutions.source import digest
 from rebuild.listings.range_archive import _by_row, _nav_target, _nodes, _selector, _url, read_archive_html
-from rebuild.listings.range_http import SourceFailure
+from rebuild.listings.range_content import _pdf_text
+from rebuild.listings.range_http import MIB, SourceFailure
 
 
 HOME = 'https://prefeitura.pbh.gov.br/'
@@ -133,7 +135,35 @@ def _act_links(nodes):
     return tuple(sorted(set(links)))
 
 
-def _attachments(reader, response, mode, issuer, window):
+def _candidate_form(fetch, response, title, anchors):
+    if normalized(title) not in ('declaracao para exame medico', 'declaracao para exame medico admissional'):
+        return None
+    urls = [node['attrs'].get('href', '') for node in anchors
+            if not TAXONOMY.fullmatch(node['attrs'].get('href', ''))]
+    if len(urls) != 1 or not PORTAL_PDF.fullmatch(urls[0]):
+        return None
+    try:
+        pdf = fetch(urls[0], parent=response.url, limit=MIB)
+        if pdf.url != urls[0] or pdf.headers.get('content-type', '').partition(';')[0].lower() != 'application/pdf':
+            return None
+        pages = _pdf_text(pdf.raw, min(fetch.deadline, time.monotonic() + 8))
+    except (ValueError, OSError) as error:
+        return {'gap': str(error)[:240], 'url': urls[0]}
+    if not _blank_medical_form(pages):
+        return None
+    return {'kind': 'blank_candidate_form', 'title': title, 'url': pdf.url, 'sha256': digest(pdf.raw)}
+
+
+def _blank_medical_form(pages):
+    if not 1 <= len(pages) <= 12:
+        return False
+    first, last = normalized(pages[0]), normalized(pages[-1])
+    return ('declaracao para exame medico admissional' in first
+            and 'devera rubricar todas as folhas e assinar' in first and first.count('____') >= 3
+            and 'assinatura do(a) candidato(a)' in last and 'preenchimento desta declaracao' in last)
+
+
+def _attachments(reader, response, mode, issuer, window, *, supporting=None):
     rows, leads, dates, undated = _attachment_rows(reader), {}, {}, []
     if not rows:
         raise SourceFailure('pbh_recruitment_attachment_inventory_empty')
@@ -144,9 +174,12 @@ def _attachments(reader, response, mode, issuer, window):
             raise SourceFailure('pbh_recruitment_attachment_row_unrecognized')
         anchors = [node for cell in cells[1:3] for node in by_cell[id(cell)]]
         act_links = _act_links(anchors)
+        title = _text(cells[0])[:500]
         try:
             stamp = _stamp(_text(cells[-1]))
         except ValueError:
+            if supporting and _text(cells[-1]) == 'nenhum' and supporting(title, anchors):
+                continue
             undated.append(act_links)
             continue
         if act_links:
@@ -156,7 +189,6 @@ def _attachments(reader, response, mode, issuer, window):
         # Icon taxonomy links are metadata. Keep the detail page as the source for the row's date.
         links = tuple(sorted({_url(node, response.url) for node in anchors
                               if '_blank' in node['attrs'].get('target', '').split()}))
-        title = _text(cells[0])[:500]
         leads[stamp, title, links] = {'kind': 'institution_archive_lead', 'url': response.url,
             'listing_url': response.url, 'title': title, 'date': stamp.isoformat(), 'provider_id': None,
             'date_origin': 'pbh_attachment_table', 'modality': mode, 'issuer_route': issuer,
@@ -182,7 +214,7 @@ def _query(fetch, mode, window=None):
     return response, _index(response, mode, start, end)
 
 
-def _detail(fetch, url, index, mode, issuer, window):
+def _detail(fetch, url, index, mode, issuer, window, *, supporting_forms=False):
     response = _get(fetch, url, index)
     reader = read_archive_html(response)
     fields = [_text(node) for node in _children(reader, 'span.lbl-licitacao')]
@@ -191,12 +223,33 @@ def _detail(fetch, url, index, mode, issuer, window):
     published = _one([field.removeprefix('DATA DA PUBLICAÇÃO: ') for field in fields
                       if field.startswith('DATA DA PUBLICAÇÃO: ')], 'pbh_recruitment_detail_date_missing')
     detail = {'url': url, 'sha256': digest(response.raw), 'publication_date': _stamp(published)}
+    forms, failures = [], []
+    attempts = 0
+
+    def supporting(title, anchors):
+        nonlocal attempts
+        if attempts >= 2 or normalized(title) not in ('declaracao para exame medico', 'declaracao para exame medico admissional'):
+            return False
+        attempts += 1
+        result = _candidate_form(fetch, response, title, anchors)
+        if result and 'gap' in result:
+            failures.append(result)
+        elif result:
+            forms.append(result)
+            return True
+        return False
+
     # The date-filtered index and detail stamp can confirm an opening even if its separate table breaks.
     try:
-        count, undated, aliases, leads = _attachments(reader, response, mode, issuer, window)
+        count, undated, aliases, leads = _attachments(reader, response, mode, issuer, window,
+                                                       supporting=supporting if supporting_forms else None)
     except ValueError as error:
         detail['attachment_error'] = str(error)[:240]
         return detail, []
+    if forms:
+        detail['supporting_forms'] = forms
+    if failures:
+        detail['supporting_form_gaps'] = failures
     return dict(detail, attachment_rows=count, undated_attachments=undated, undated_aliases=aliases), leads
 
 
@@ -213,7 +266,7 @@ def _mode(fetch, mode, window, coverage, publications, gaps):
     for url in dict.fromkeys((*dated, *entries)):
         issuer, title = entries[url]
         try:
-            detail, leads = _detail(fetch, url, roster.url, mode, issuer, window)
+            detail, leads = _detail(fetch, url, roster.url, mode, issuer, window, supporting_forms=True)
             stamp = detail['publication_date']
             if (url in dated) != (window[0] <= stamp <= window[1]):
                 raise SourceFailure('pbh_recruitment_date_query_detail_disagreement')

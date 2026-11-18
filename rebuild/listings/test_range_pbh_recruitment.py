@@ -2,7 +2,7 @@ from datetime import date
 import unittest
 
 from rebuild.listings.range_http import Response
-from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME, MODALITIES, NAVIGATION, scan_pbh_recruitment
+from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME, MODALITIES, NAVIGATION, _blank_medical_form, scan_pbh_recruitment
 
 
 WINDOW = date(2026, 11, 2), date(2026, 11, 8)
@@ -55,6 +55,14 @@ def detail(mode, published, row_date, *, repeat=1, attachments=None):
 
 
 class TestPBHRecruitment(unittest.TestCase):
+    def test_requires_a_blank_applicant_form_not_just_its_caption(self):
+        head = ('Declaração para Exame Médico Admissional. O candidato deverá rubricar todas as folhas e assinar. '
+                'NOME: ________ CPF: _______ ENDEREÇO: _____')
+        tail = 'Encerra-se o preenchimento desta declaração. Data ASSINATURA DO(A) CANDIDATO(A)'
+        self.assertTrue(_blank_medical_form([head, tail]))
+        self.assertFalse(_blank_medical_form([head.replace('___', ''), tail]))
+        self.assertFalse(_blank_medical_form([head]))
+
     def setUp(self):
         self.bodies = {node: f'<a href="{child}">Navegação</a>'
                        for node, child in zip((HOME, *NAVIGATION), NAVIGATION)}
