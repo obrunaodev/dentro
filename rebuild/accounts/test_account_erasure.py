@@ -12,7 +12,7 @@ from rebuild.catalog.database import connect
 from wire import VERSION, digest
 
 from .account_erasure import read_account_erasure, request_account_erasure
-from .private_authority import authorize_use, open_upload, receive_ready, record_staged
+from .private_authority import authorize_use, open_upload, queue_private_ingest, receive_ready, record_staged
 from .store import Denied, create_account, identity, login_password
 from .work_quota import Limits, Work, reserve
 
@@ -38,11 +38,12 @@ class AccountErasureTests(unittest.TestCase):
     def upload(self, token, csrf):
         with connect('vps') as connection:
             item = reserve(connection, token, csrf, uuid4(), Work('upload', 'same-file', 1, 32), Limits(2, 64, 8, 60))
-            return open_upload(connection, token, csrf, item.handle, uuid4())
+            return open_upload(connection, token, csrf, item.handle, uuid4()), item.handle
 
-    def staged(self, upload):
+    def staged(self, upload, token, csrf, handle):
         with connect('vps') as connection:
             bound = record_staged(connection, upload.ref, upload.command_id, 'a' * 64, 20)
+            queue_private_ingest(connection, token, csrf, handle)
             sequence, = connection.execute('''SELECT COALESCE((SELECT cursor FROM dentro_app_transfer_lane
                 WHERE stream='iaia-events'),0)+1''').fetchone()
         payload = {key: value for key, value in bound.items() if key != 'request_id'}
@@ -62,7 +63,8 @@ class AccountErasureTests(unittest.TestCase):
         owner, token, csrf, login, password = self.account()
         other, other_token, other_csrf, _, _ = self.account()
         second_token, _, _ = login_password(lambda: connect('vps'), login, password, None)
-        upload, other_upload = self.upload(token, csrf), self.upload(other_token, other_csrf)
+        upload, _ = self.upload(token, csrf)
+        other_upload, _ = self.upload(other_token, other_csrf)
         request = uuid4()
         with connect('vps') as connection:
             intent = request_account_erasure(connection, token, csrf, request)
@@ -105,8 +107,8 @@ class AccountErasureTests(unittest.TestCase):
         for first in ('deletion', 'ready'):
             with self.subTest(first=first):
                 owner, token, csrf, _, _ = self.account()
-                upload = self.upload(token, csrf)
-                message = self.staged(upload)
+                upload, handle = self.upload(token, csrf)
+                message = self.staged(upload, token, csrf, handle)
                 if first == 'ready':
                     original = self.ready(message)
                     self.assertEqual(original['disposition'], 'applied')

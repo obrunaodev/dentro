@@ -15,3 +15,9 @@ A supplementary drill used an independently bootstrapped iaia PostgreSQL 16 cand
 After stopping and restarting the disposable VPS, the 15 stored command envelopes, their digests and sequence checkpoint matched their exact pre-restart fingerprint. The drill printed `Outbox rows=15 allocated=15 SHA-256=a1a3349c90716d999359ce3559b5c1286b0d5faf31d54aae43ace5708a17b161`.
 
 The strongest alternative was to enqueue as a side effect of attestation. An explicit enqueue keeps ingest authorization a separate owner operation and lets a live owner recover from an interruption after verified metadata commits.
+
+## Completion authority follow-up · 2026-11-18
+
+An authenticated new `private_ready` event settles the quota and publishes a pending generation only after the VPS finds the command's identical canonical envelope and SHA-256 under the owner lock. Attestation without the explicit enqueue yields a durable denied receipt. An inconsistent outbox or changed staged intent holds the incoming sequence. An already committed receipt replays before the new publication checks and preserves its original outcome. [VPS authority](../../../rebuild/accounts/private_authority.py) · [Publication cases](../../../rebuild/accounts/test_private_authority.py)
+
+A second isolated PostgreSQL 16 candidate applied all 21 migrations. Its publication, command outbox and account erasure suites reported `Ran 11 tests in 21.473s`, `Ran 8 tests in 22.839s` and `Ran 4 tests in 8.905s`, each followed by `OK`. The tests cover staging-only denial, later explicit enqueue, corrupt saved bytes and hash, staged metadata mutation, and exact receipt replay with the ingest entry absent.

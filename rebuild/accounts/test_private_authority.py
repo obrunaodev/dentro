@@ -19,7 +19,7 @@ from auth import headers
 from database import connect as connect_side
 from receiver import SequenceGap, receive
 from starlette.requests import Request
-from wire import ContractError, SCHEMAS, canonical, check, digest
+from wire import ContractError, SCHEMAS, canonical, check, digest, load_wire
 
 from . import private_authority as authority, store
 from .work_quota import Limits, Work, reserve, status
@@ -93,12 +93,18 @@ class PrivateAuthorityTests(unittest.TestCase):
                                   Work('upload', object_id, generation, 100), LIMITS)
             intent = authority.open_upload(connection, *account[1:], reservation.handle, uuid.uuid4())
         if stage:
-            return intent, self._stage(intent), reservation.handle
+            ingest = self._stage(intent)
+            self._enqueue(account, reservation.handle)
+            return intent, ingest, reservation.handle
         return intent, None, reservation.handle
 
     def _stage(self, intent):
         with connect() as connection:
             return authority.record_staged(connection, intent.ref, intent.command_id, CHECKSUM, len(BYTES))
+
+    def _enqueue(self, account, handle):
+        with connect() as connection:
+            return authority.queue_private_ingest(connection, *account[1:], handle)
 
     def _next_sequence(self):
         with connect() as connection:
@@ -149,6 +155,13 @@ class PrivateAuthorityTests(unittest.TestCase):
                         {'command_id': str(uuid.uuid4())}, {'generation': 2}):
             with self.assertRaises(ContractError):
                 self._publish(self._message(intent, ingest, **changes))
+        observed = self._message(intent, ingest)
+        denied = self._publish(observed)
+        self.assertEqual(denied['disposition'], 'denied')
+        with connect() as connection:
+            self.assertEqual(status(connection, account[1], handle).state, 'dispatched')
+        self._enqueue(account, handle)
+        self.assertEqual(self._publish(observed), denied)
         self.assertEqual(self._publish(self._message(intent, ingest))['disposition'], 'applied')
         self._use(intent.ref)
         with self.assertRaises(store.Denied):
@@ -169,6 +182,58 @@ class PrivateAuthorityTests(unittest.TestCase):
         self._use(replacement.ref)
         with self.assertRaises(store.Denied):
             self._use(original.ref)
+
+    def test_ready_rejects_tampered_envelope_digest_or_staged_record(self):
+        account = self._account()
+        intent, ingest, handle = self._upload(account)
+        ready = self._message(intent, ingest)
+        original = load_wire(self._enqueue(account, handle))
+        changed_payload = {**original['payload'], 'request_id': str(uuid.uuid4())}
+        changed = {**original, 'payload': changed_payload, 'payload_digest': digest(changed_payload)}
+        with connect() as connection:
+            connection.execute('''UPDATE public.dentro_app_command_outbox
+                SET envelope=%s,envelope_digest=%s WHERE message_id=%s''',
+                (canonical(changed), digest(changed), intent.command_id))
+        with self.assertRaisesRegex(ContractError, 'differs from the committed ingest command'):
+            self._publish(ready)
+        with connect() as connection:
+            connection.execute('''UPDATE public.dentro_app_command_outbox
+                SET envelope=%s,envelope_digest=%s WHERE message_id=%s''',
+                (canonical(original), '0' * 64, intent.command_id))
+        with self.assertRaisesRegex(ContractError, 'differs from the committed ingest command'):
+            self._publish(ready)
+        with connect() as connection:
+            connection.execute('''UPDATE public.dentro_app_command_outbox
+                SET envelope_digest=%s WHERE message_id=%s''', (digest(original), intent.command_id))
+            connection.execute('''UPDATE public.dentro_app_private_object
+                SET byte_count=%s WHERE command_id=%s''', (len(BYTES) + 1, intent.command_id))
+        changed_ready = self._message(intent, ingest, byte_count=len(BYTES) + 1)
+        with self.assertRaisesRegex(ContractError, 'differs from the committed ingest command'):
+            self._publish(changed_ready)
+        self.assertEqual(self._next_sequence(), ready['sequence'])
+        with connect() as connection:
+            self.assertEqual(status(connection, account[1], handle).state, 'dispatched')
+            connection.execute('''UPDATE public.dentro_app_private_object
+                SET byte_count=%s WHERE command_id=%s''', (len(BYTES), intent.command_id))
+        self.assertEqual(self._publish(ready)['disposition'], 'applied')
+
+    def test_recorded_ready_receipt_replays_after_ingest_record_is_absent(self):
+        account = self._account()
+        intent, ingest, _ = self._upload(account)
+        ready = self._message(intent, ingest)
+        original = self._publish(ready)
+        self.assertEqual(original['disposition'], 'applied')
+        temporary_id = uuid.uuid4()
+        with connect() as connection:
+            connection.execute('''UPDATE public.dentro_app_command_outbox SET message_id=%s WHERE message_id=%s''',
+                               (temporary_id, intent.command_id))
+        try:
+            self.assertEqual(self._publish(ready), original)
+            self.assertEqual(self._next_sequence(), ready['sequence'] + 1)
+        finally:
+            with connect() as connection:
+                connection.execute('''UPDATE public.dentro_app_command_outbox SET message_id=%s WHERE message_id=%s''',
+                                   (intent.command_id, temporary_id))
 
     def test_same_digest_is_a_separate_owner_grant_and_profile_revision_does_not_revoke_it(self):
         owner, other = self._account(), self._account()

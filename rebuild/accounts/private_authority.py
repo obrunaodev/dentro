@@ -216,7 +216,13 @@ def _ingest_envelope(ref, record, sequence):
     message = {'schema_version': VERSION, 'message_id': str(record.command_id), 'kind': 'private_ingest',
                'subject': 'vps-transfer', 'audience': 'iaia-transfer', 'stream': 'vps-commands',
                'sequence': sequence, 'payload_digest': digest(payload), 'payload': payload}
-    return canonical(validate_envelope(message))
+    raw = canonical(validate_envelope(message))
+    return raw, sha256(raw).hexdigest()
+
+
+def _saved_ingest(connection, command_id):
+    return connection.execute('''SELECT sequence,envelope,envelope_digest
+        FROM public.dentro_app_command_outbox WHERE message_id=%s''', (command_id,)).fetchone()
 
 
 def queue_private_ingest(connection, token, csrf, handle):
@@ -225,14 +231,12 @@ def queue_private_ingest(connection, token, csrf, handle):
         ref, record = _pending_upload(connection, token, csrf, handle)
         if record.byte_count is None or record.byte_count > record.max_bytes:
             raise Denied
-        saved = connection.execute('''SELECT sequence,envelope,envelope_digest
-            FROM public.dentro_app_command_outbox WHERE message_id=%s''', (record.command_id,)).fetchone()
+        saved = _saved_ingest(connection, record.command_id)
         sequence = saved[0] if saved is not None else _allocate_command(connection)
         # A different owner's enqueue can hold the lane while this session expires.
         identity(connection, token, csrf)
         _require_lane(connection)
-        envelope = _ingest_envelope(ref, record, sequence)
-        envelope_digest = sha256(envelope).hexdigest()
+        envelope, envelope_digest = _ingest_envelope(ref, record, sequence)
         if saved is not None:
             if saved[1:] != (envelope, envelope_digest):
                 raise Conflict('The command differs from the committed envelope')
@@ -285,6 +289,11 @@ def _apply_ready(connection, message):
         return 'stale'
     if record.quota_state != 'dispatched':
         return 'denied'
+    saved = _saved_ingest(connection, record.command_id)
+    if saved is None:
+        return 'denied'
+    if saved[1:] != _ingest_envelope(ref, record, saved[0]):
+        raise ContractError('Private completion differs from the committed ingest command')
     reconcile_terminal(connection, owner, record.handle, record.command_id, 'completed', record.byte_count)
     connection.execute('''UPDATE dentro_app_private_object SET ready_message_id=%s
         WHERE owner_id=%s AND object_id=%s AND generation=%s''',
