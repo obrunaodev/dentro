@@ -7,7 +7,7 @@ from psycopg.types.json import Jsonb
 from rebuild.extraction.queue import StaleWork
 from rebuild.institutions.source import canonical, digest
 from .act_identity_store import _with_current
-from .contest_opening import derive_opening, opening_key
+from .contest_opening import derive_opening, opening_edition, opening_edition_key, opening_key
 
 
 def _pending(proof_id, reason):
@@ -20,7 +20,7 @@ def _result(proof_id, contest_id, observation, association):
 
 
 def _checked_observation(key, observation, checksum):
-    if digest(canonical(observation)) != checksum or opening_key(observation) != key:
+    if digest(canonical(observation)) != checksum or key not in (opening_key(observation),opening_edition_key(observation)):
         raise ValueError('Stored contest opening differs from its immutable observation')
     return observation
 
@@ -37,17 +37,23 @@ def _existing(connection, proof_id, observation):
 
 
 def _assign_locked(connection, proof_id, _proof, observation):
-    key = opening_key(observation)
-    connection.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,1313072))',(key,))
+    family = opening_key(observation)
+    connection.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,1313072))',(family,))
     prior = _existing(connection,proof_id,observation)
     if prior is not None:
         return prior
-    anchor = connection.execute('''SELECT review_proof_id,contest_id,observation,observation_digest
-        FROM public.dentro_iaia_contest_opening WHERE anchor_key=%s''',(key,)).fetchone()
+    issuer,serial,year = opening_edition(observation)
+    anchor = connection.execute('''SELECT review_proof_id,contest_id,opening_key,observation,observation_digest
+        FROM public.dentro_iaia_contest_opening WHERE review_proof_id=anchor_proof_id
+          AND observation#>>'{issuer,institution_id}'=%s
+          AND ltrim(split_part(observation#>>'{opening,number}','/',1),'0')=%s
+          AND left(observation#>>'{opening,act_date}',4)=%s''',(issuer,str(serial),f'{year:04d}')).fetchone()
     if anchor is None:
         anchor_id,contest_id,association = proof_id,uuid4(),'new'
+        key = opening_edition_key(observation)
     else:
-        anchor_id,contest_id,stored,checksum = anchor
+        # The self-reference still requires the saved anchor key, including pre-year anchors.
+        anchor_id,contest_id,key,stored,checksum = anchor
         original = _checked_observation(key,stored,checksum)
         fields = ('scope_id','issuer','opening','subject','declaration_sha256')
         # Exact declaration and physical scope allow another receipt to support the same UUID.

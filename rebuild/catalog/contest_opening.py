@@ -1,5 +1,6 @@
 """Recognize the bounded opening declaration printed on a qualified gazette page."""
 
+from datetime import date
 from itertools import groupby
 import re
 
@@ -67,6 +68,21 @@ def derive_opening(qualification_id, policy, scope):
 
 
 def opening_key(observation):
-    """Group candidates by canonical issuer and number so changed dates or subjects hold."""
+    """Identify the legacy issuer and serial family shared by all its signed editions."""
     serial = observation['opening']['number'].partition('/')[0]
     return digest(canonical([observation['issuer']['institution_id'],int(serial)]))
+
+
+def opening_edition(observation):
+    """Identify the issuer, serial, and year printed in the original signed heading."""
+    opening = observation['opening']
+    serial,_,suffix = opening['number'].partition('/')
+    signed = date.fromisoformat(opening['act_date'])
+    if signed.isoformat()!=opening['act_date'] or (suffix and suffix!=f'{signed.year:04d}'):
+        raise ValueError('Opening edition requires an exact signed calendar year')
+    return observation['issuer']['institution_id'],int(serial),signed.year
+
+
+def opening_edition_key(observation):
+    """Give each signed edition an anchor key independent of its printed publication date."""
+    return digest(canonical(opening_edition(observation)))

@@ -2,7 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -25,7 +25,7 @@ from rebuild.listings.direct_authority import ADAPTER
 from rebuild.listings.routes import register, revoke
 from rebuild.listings.runner import connect, run
 from rebuild.migrations.migrate import apply, load_migrations
-from rebuild.publishers.publisher import extract_page, qualify
+from rebuild.publishers.publisher import extract_page, portuguese_date, qualify
 from rebuild.repair.test_vision_review_runtime import _pdf
 from . import test_act_identity_runtime as homologation
 from .act_identity_store import read_act_identity
@@ -99,30 +99,36 @@ class ContestIdentityTests(unittest.TestCase):
         promote(self.connection,self.client,source,'exact-page',*version)
         return source,self.checkpoint(source,version,raw)
 
-    def synthetic(self, number, *, day=10, subject='Analista Judiciário', ordinal='1º', body=None, stop_offset=0,
-                  region='6ª'):
+    def synthetic(self, number, *, stop_offset=0, **details):
+        raw,policy,stop = self.synthetic_document(number,**details)
+        source,run_id = self.admitted(raw,policy)
+        return self.review(source,run_id,((0,stop+stop_offset),))
+
+    def synthetic_document(self, number, *, day=10, year=2024, published_on=None, subject='Analista Judiciário',
+                           ordinal='1º', body=None, region='6ª'):
         policy = json.loads(POLICY.read_bytes())
         reader,relationship = policy['reader'],policy['relationship']
         issuer = reader['issuing_authority']
+        signed = date(year,10,day)
+        published = signed+timedelta(days=1) if published_on is None else date.fromisoformat(published_on)
         act = f'EDITAL Nº {number} - TRF DA {region} REGIÃO'
-        heading = f'{act}, DE {day} DE OUTUBRO DE 2024'
+        heading = f'{act}, DE {portuguese_date(signed)}'
         title = f'{ordinal} CONCURSO PÚBLICO PARA A FORMAÇÃO DE CADASTRO DE RESERVA EM CARGOS DE {subject.upper()}'
         if body is None:
             body = [f'O PRESIDENTE DO {issuer}, tendo em vista a Lei Federal nº 1,',
                     f'torna pública a realização de concurso público para a formação de cadastro de reserva nos cargos de {subject}',
                     'dos quadros de pessoal da Justiça Federal, mediante as condições estabelecidas neste edital.']
         lines = [heading,title,*body]
-        marker = f'Nº 198, {day+1} de outubro de 2024'
+        marker = f'Nº 198, {portuguese_date(published).lower()}'
         raw = _pdf([*lines,issuer,marker,'Seção 3'])
-        publication = f'2024-10-{day+1:02d}'
-        url = f'https://pesquisa.in.gov.br/isolated-e1-opening/{uuid4().hex}?data={day+1}%2F10%2F2024&pagina=1'
-        reader.update(act_identifier=act,act_date=f'2024-10-{day:02d}',publication_date=publication,
+        publication = published.isoformat()
+        url = f'https://pesquisa.in.gov.br/isolated-e1-opening/{uuid4().hex}?data={published:%d%%2F%m%%2F%Y}&pagina=1'
+        reader.update(act_identifier=act,act_date=signed.isoformat(),publication_date=publication,
                       page=1,page_digest=digest(raw),source_url=url,required_text=[heading,issuer],
                       publication_assertion=marker)
         relationship.update(publisher_key='e1-contest-fixture-'+uuid4().hex,effective_from=publication,
                             effective_until=publication,authority_evidence={'source_urls':[url],'basis':'Synthetic test fixture'})
-        source,run_id = self.admitted(raw,policy)
-        return self.review(source,run_id,((0,sum(len(line.split()) for line in lines)+stop_offset),))
+        return raw,policy,sum(len(line.split()) for line in lines)
 
     def rows(self, proofs):
         return self.connection.execute('''SELECT review_proof_id,contest_id,observation,anchor_proof_id
