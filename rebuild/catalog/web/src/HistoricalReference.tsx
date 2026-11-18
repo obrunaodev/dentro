@@ -8,14 +8,19 @@ const publisherNames = {
 
 type Source = {published_on: string; source_url: string} & (
   {section: number; printed_page: number} |
-  {kind: keyof typeof publisherNames; publication_id: string; page_count: number; opening_page: number; offering_page: number}
+  ({kind: keyof typeof publisherNames; publication_id: string} & (
+    {page_count: number; opening_page: number; offering_page: number} |
+    {publisher: Body; original_url: string}
+  ))
 );
+type Body = {name: string; acronym: string};
 
 export type Reference = {
   kind: 'historical_reference'; offering_id: string; revision: number;
   selection_eligible: false; synchronized_at: string; source_checked_at: string;
-  it_status?: 'unresolved'; // Older preview APIs can omit this additive field.
-  opening: {number: number} & ({signed_on: string; edition_year?: number} | {signed_on: null; edition_year: number});
+  it_status?: 'eligible' | 'ineligible' | 'unresolved'; // Older preview APIs can omit this additive field.
+  current_status?: 'unverified';
+  opening: {number: number; issuers?: Body[]} & ({signed_on: string; edition_year?: number} | {signed_on: null; edition_year: number});
   offering: {title: string; code: number | null; area: string | null; specialty: string | null};
   source: Source;
 };
@@ -23,10 +28,13 @@ export type Reference = {
 export const formatDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('pt-BR', {timeZone: 'UTC'});
 export const formatTime = (instant: string) => new Date(instant).toLocaleString('pt-BR');
 export const sourcePublisher = (source: Source) => 'kind' in source ? publisherNames[source.kind] : publisherNames.diario_oficial_da_uniao;
+export const issuerLabels = (issuers: Body[]) => issuers.map(({name, acronym}) => `${name} (${acronym})`).join(' · ');
 const refreshInterval = 60_000;
 
 export function HistoricalItStatus({status}: {status: Reference['it_status']}) {
-  return status === 'unresolved' ? <p>Classificação de TI a confirmar</p> : null;
+  const labels = {eligible: 'Cargo de TI confirmado', ineligible: 'Cargo fora de TI',
+                  unresolved: 'Classificação de TI a confirmar'};
+  return status ? <p>{labels[status]}</p> : null;
 }
 
 async function loadReference(offeringId: string, signal: AbortSignal): Promise<Reference | null> {
@@ -103,17 +111,21 @@ function ReferenceDetails({reference}: {reference: Reference}) {
     <h2>{offering.title}</h2>
     {role.length > 0 && <p>{role.join(' · ')}</p>}
     <HistoricalItStatus status={reference.it_status} />
+    {reference.current_status === 'unverified' && <p>Situação atual a confirmar</p>}
     <dl>
       <dt>Edital de abertura</dt><dd>Nº {opening.number}{opening.edition_year && `/${opening.edition_year}`}
         {opening.signed_on !== null && ` · assinado em ${formatDay(opening.signed_on)}`}</dd>
+      {opening.issuers && <><dt>Órgãos emissores</dt><dd>{issuerLabels(opening.issuers)}</dd></>}
       <dt>Publicação oficial</dt><dd>{formatDay(source.published_on)} · {'kind' in source
         ? publisher : `seção ${source.section} · página ${source.printed_page}`}</dd>
-      {'kind' in source && <>
+      {'publisher' in source && <><dt>Órgão publicador</dt><dd>{issuerLabels([source.publisher])}</dd></>}
+      {'page_count' in source && <>
         <dt>Páginas no arquivo oficial</dt><dd>Edital na página {source.opening_page} · cargo na página {source.offering_page} · {source.page_count} no total</dd>
       </>}
       <dt>Fonte consultada</dt><dd>{formatTime(reference.source_checked_at)}</dd>
       <dt>Última sincronização local</dt><dd>{formatTime(reference.synchronized_at)} · revisão {reference.revision}</dd>
     </dl>
     <a href={source.source_url}>Abrir publicação no {publisher}</a>
+    {'original_url' in source && <p><a href={source.original_url}>Abrir edital original (PDF)</a></p>}
   </article>;
 }

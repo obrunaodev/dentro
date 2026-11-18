@@ -14,6 +14,7 @@ else:
 VERSION = '2.0.0'
 AREA_FREE_VERSION = '2.3.0'
 MULTIPAGE_VERSION = '2.4.0'
+JOINT_REFERENCE_VERSION = '2.7.0'
 _ENVELOPE = {
     'schema_version': ('enum', VERSION),
     'message_id': UUID,
@@ -287,6 +288,8 @@ def validate_multipage_payload(payload):
 
 def reference_version(payload):
     """Return the wire version for an assembled historical reference."""
+    if 'issuers' in payload['opening']:
+        return JOINT_REFERENCE_VERSION
     if 'page_count' in payload['source']:
         return MULTIPAGE_VERSION
     return AREA_FREE_VERSION if payload['offering']['area'] is None else VERSION
@@ -300,6 +303,12 @@ def validate_reference_payload(payload, version):
         return validate_multipage_payload(payload)
     if version == VERSION and type(payload) is dict and payload.get('variant') == 'reference':
         return validate_payload(payload)
+    if version == JOINT_REFERENCE_VERSION:
+        if __package__:
+            from . import joint_reference_wire
+        else:
+            import joint_reference_wire
+        return joint_reference_wire.validate_payload(payload)
     raise ContractError('catalog: unsupported historical reference')
 
 

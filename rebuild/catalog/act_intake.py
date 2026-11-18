@@ -50,8 +50,14 @@ def _item(payload, checksum, ordinal, directory):
         return 'act', _evidence(payload,checksum,ordinal,directory)
     entries = payload.get('official_act_availability', [])
     position = ordinal - len(acts)
-    if not 0 <= position < len(entries) or digest(canonical(payload)) != checksum:
-        raise ValueError('Invalid availability offset or checkpoint checksum')
+    if position < 0 or digest(canonical(payload)) != checksum:
+        raise ValueError('Invalid official item offset or checkpoint checksum')
+    if position >= len(entries):
+        index = position - len(entries)
+        if not 0 <= index < len(payload.get('official_joint_openings', [])):
+            raise ValueError('Joint opening missing from the checkpoint')
+        from rebuild.listings.range_active_index import verify_joint_openings
+        return 'joint_reference', verify_joint_openings(payload, directory)[index]
     from rebuild.listings.pilot_schedule import PROFILES
     profile = json.loads(PROFILES.read_bytes())['profiles'].get(payload['root']['id'], {})
     if profile.get('protocol') == 'institution-active-index':
@@ -66,6 +72,9 @@ def _item(payload, checksum, ordinal, directory):
 
 
 def _publish_item(connection, key, payload, kind, item):
+    if kind == 'joint_reference':
+        from rebuild.catalog.joint_reference_delivery import publish_joint_reference
+        return publish_joint_reference(connection, item)
     from rebuild.listings import active_anchor_store
     if kind == 'act':
         from rebuild.catalog.edition_catalog import reconcile_authorization

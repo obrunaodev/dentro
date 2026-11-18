@@ -110,6 +110,7 @@
       "protocol": "institution-active-index",
       "active_index_family": "pbh",
       "hosts": ["prefeitura.pbh.gov.br", "dom-web.pbh.gov.br", "api-dom.pbh.gov.br",
+      "municipality": {"name": "Belo Horizonte", "ibge_code": "3106200"},
                 "www.ibgpconcursos.com.br", "novo.ibgpconcursos.com.br"]
     },
     "mg-executive": {

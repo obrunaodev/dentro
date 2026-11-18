@@ -1,5 +1,5 @@
 """Discover active-first public recruitment candidates from reviewed institution indexes."""
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 import json
 from pathlib import Path
 import re
@@ -313,7 +313,7 @@ def _record_availability(result, fetch, anchor, url, document, state, reason, *,
     result['official_act_availability'].append(availability(anchor, day, source, state, reason))
 
 
-def _observe_pbh_availability(result, item, fetch, deadline, anchors, roster_version):
+def _observe_pbh_availability(result, item, fetch, deadline, anchors, roster_version, municipality=None):
     anchor = anchors.get(item['url'])
     if item['closure_check'] == 'closure_act_requires_original':
         if anchor and _notice_identity(item['title']) == anchor['identity']['identifier']:
@@ -332,7 +332,7 @@ def _observe_pbh_availability(result, item, fetch, deadline, anchors, roster_ver
         return
     if item['closure_check'] != 'no_terminal_act_in_observed_history':
         return
-    act, observation = _prove_pbh(item, fetch, deadline, roster_version=roster_version)
+    act, observation = _prove_pbh(item, fetch, deadline, roster_version=roster_version, municipality=municipality)
     pending = {'root_url': HOME, 'official_acts': [act], 'active_candidates': [item],
                'pbh_roster_version': roster_version}
     current, = pbh_anchors(pending)
@@ -345,7 +345,7 @@ def _observe_pbh_availability(result, item, fetch, deadline, anchors, roster_ver
     result['official_act_observations'].append(observation)
 
 
-def _prove_pbh(item, fetch, deadline, *, roster_version=3):
+def _prove_pbh(item, fetch, deadline, *, roster_version=3, municipality=None):
     identity, published, article, pdf_url = _pbh_opening_source(item, roster_version=roster_version)
     published_act = _pbh_dom(fetch, article, item, published, identity, allow_plain=roster_version >= 3,
                              allow_joint=roster_version >= 6)
@@ -355,9 +355,14 @@ def _prove_pbh(item, fetch, deadline, *, roster_version=3):
         raise SourceFailure('active_pbh_opening_pdf_response_unverified')
     pages = _pdf_text(response.raw, deadline)
     if published_act['joint']:
-        from rebuild.listings.range_pbh_joint import corroborate_joint
-        item['joint_opening'] = corroborate_joint(published_act, pages, response.raw, article, pdf_url, published)
-        raise SourceFailure('active_pbh_joint_current_status_and_beneficiaries_unverified')
+        from rebuild.listings.range_pbh_joint import corroborate_joint, joint_reference
+        original = (published_act, pages, response.raw, article, pdf_url, published)
+        if roster_version < 7:
+            item['joint_opening'] = corroborate_joint(*original)
+            raise SourceFailure('active_pbh_joint_current_status_and_beneficiaries_unverified')
+        proof = joint_reference(*original, municipality)
+        item['joint_opening'] = {**proof, 'source_checked_at': _joint_check(fetch, proof)}
+        raise SourceFailure('active_pbh_joint_current_status_unverified')
     title_issuer = normalized(item['title']).partition('-edital')[0].strip()
     signed_on = published
     roles = {}
@@ -397,14 +402,23 @@ def _prove_pbh(item, fetch, deadline, *, roster_version=3):
     return act, observation
 
 
-def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh_roster_version=6):
+def _joint_check(fetch, proof):
+    stamps = [datetime.fromisoformat(receipt['retrieved_at']) for receipt in fetch.receipts
+              if receipt['url'] == proof['pdf_url'] and receipt['sha256'] == proof['pdf_digest']
+              and receipt['method'] == 'GET' and receipt['status'] == 200]
+    if len(stamps) != 1 or stamps[0].utcoffset() is None:
+        raise SourceFailure('active_pbh_joint_receipt_unverified')
+    return stamps[0].astimezone(timezone.utc).isoformat(timespec='microseconds').replace('+00:00', 'Z')
+
+
+def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh_roster_version=7):
     """Read active-first candidate and closure indexes while preserving authority coverage gaps."""
     result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': [], 'active_candidates': [],
               'official_acts': [], 'official_act_observations': [], 'official_act_availability': [],
               'active_index_prior_anchors': list(anchors)}
     reader = profile['active_index_family']
     if reader == 'pbh':
-        if type(pbh_roster_version) is not int or pbh_roster_version not in (1, 2, 3, 4, 5, 6):
+        if type(pbh_roster_version) is not int or pbh_roster_version not in (1, 2, 3, 4, 5, 6, 7):
             raise SourceFailure('active_pbh_roster_version_unqualified')
         result['pbh_roster_version'] = pbh_roster_version
         indexed = index_anchors(anchors)
@@ -419,11 +433,15 @@ def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh
             result['active_candidates'].append(item)
             if reader == 'pbh':
                 try:
-                    _observe_pbh_availability(result, item, fetch, deadline, indexed, pbh_roster_version)
+                    _observe_pbh_availability(result, item, fetch, deadline, indexed, pbh_roster_version,
+                                              municipality=profile.get('municipality'))
                 except (ValueError, OSError) as error:
                     result['gaps'].append({'reason': str(error)[:240], 'url': item['url'], 'kind': 'opening_pdf'})
     except (ValueError, OSError) as error:
         result['gaps'].append({'reason': str(error)[:240], 'url': root})
+    if reader == 'pbh' and pbh_roster_version >= 7:
+        result['official_joint_openings'] = [item['joint_opening'] for item in result['active_candidates']
+                                             if 'joint_opening' in item]
     result['gaps'].append({'reason': 'active_index_other_authorities_and_powers_unqualified', 'url': root})
     return result
 
@@ -459,3 +477,11 @@ def verify_active_availability(result, directory, *, profiles_path=Path(__file__
     if observations != result['official_act_availability']:
         raise SourceFailure('active_index_availability_replay_mismatch')
     return observations
+
+
+def verify_joint_openings(result, directory, *, profiles_path=Path(__file__).with_name('range_sources.json')):
+    """Replay jointly issued original openings from the qualified public acquisition chain."""
+    references = _replay(result, directory, profiles_path).get('official_joint_openings')
+    if references is None or references != result.get('official_joint_openings'):
+        raise SourceFailure('active_pbh_joint_replay_mismatch')
+    return references

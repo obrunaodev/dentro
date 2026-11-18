@@ -149,6 +149,12 @@ def enqueue(connection, work, decision):
             _finish(connection,work['id'],state,'legacy_opening_requires_reconciliation' if state=='held'
                     else 'official_opening_already_published')
             return {'state':state,'contest_id':str(contest)}
+        if work['source'] == 'bh':
+            _lane(connection)
+            if _joint_anchor(connection, work['candidate']['gazette_url']):
+                issue = 'joint_opening_requires_reconciliation'
+                _finish(connection, work['id'], 'held', issue)
+                return {'state':'held','issue':issue}
         issue,contest = link_opening(connection,work,decision,authority[0],contest)
         if issue == 'authorization_reference_unassigned':
             connection.execute("""UPDATE public.dentro_iaia_daily_edition_intake
@@ -168,6 +174,12 @@ def enqueue(connection, work, decision):
         connection.execute("UPDATE public.dentro_iaia_transfer_lane SET allocated=%s WHERE stream='iaia-events'",(sequence,))
         _finish(connection,work['id'],'queued')
     return {'state':'queued','sequence':sequence,'contest_id':contest}
+
+
+def _joint_anchor(connection, gazette_url):
+    present, = connection.execute("SELECT to_regclass('public.dentro_iaia_joint_reference_outbox') IS NOT NULL").fetchone()
+    return present and connection.execute('''SELECT 1 FROM public.dentro_iaia_joint_reference_outbox
+        WHERE envelope#>>'{payload,source,source_url}'=%s LIMIT 1''', (gazette_url,)).fetchone() is not None
 
 
 

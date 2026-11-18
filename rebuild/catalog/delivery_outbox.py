@@ -8,9 +8,10 @@ from psycopg.types.json import Jsonb
 
 # The existing publisher image loads these same codecs as flat modules.
 if __package__:
-    from . import availability_wire, lifecycle_wire, official_hold_wire, official_wire, replacement_wire, wire
+    from . import availability_wire, joint_reference_wire, lifecycle_wire, official_hold_wire, official_wire, replacement_wire, wire
 else:
     import availability_wire
+    import joint_reference_wire
     import lifecycle_wire
     import official_hold_wire
     import official_wire
@@ -26,8 +27,10 @@ _TABLES = {
     official_hold_wire.VERSION:('dentro_iaia_official_withdrawal',official_hold_wire.validate_envelope),
     replacement_wire.VERSION:('dentro_iaia_replacement_outbox',replacement_wire.validate_envelope),
     official_wire.MULTIPAGE_VERSION:('dentro_iaia_daily_edition_outbox',official_wire.validate_multipage_envelope),
+    joint_reference_wire.VERSION:('dentro_iaia_joint_reference_outbox',joint_reference_wire.validate_envelope),
 }
-_OPTIONAL_VERSIONS = (availability_wire.VERSION, lifecycle_wire.VERSION, replacement_wire.VERSION, official_wire.MULTIPAGE_VERSION)
+_OPTIONAL_VERSIONS = (availability_wire.VERSION, lifecycle_wire.VERSION, replacement_wire.VERSION,
+                      official_wire.MULTIPAGE_VERSION, joint_reference_wire.VERSION)
 _RECEIPT = {**wire.ACK,'schema_version':('enum',*_TABLES,official_wire.AREA_FREE_VERSION)}
 
 

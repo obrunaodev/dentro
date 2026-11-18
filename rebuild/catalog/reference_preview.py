@@ -4,6 +4,7 @@ from fastapi import APIRouter, Request
 
 from catalog_browse import preview_enabled, require_reference_reader
 from database import connect
+from joint_reference_wire import VERSION as JOINT_REFERENCE_VERSION
 from official_wire import MULTIPAGE_VERSION, validate_reference_payload
 from rebuild.accounts.router import response
 from wire import ContractError, UUID, check, digest
@@ -68,7 +69,13 @@ def _present(row):
 
     source, opening, offering = payload['source'], payload['opening'], payload['offering']
     opening_view = {key: opening[key] for key in ('number', 'signed_on')}
-    if version == MULTIPAGE_VERSION:
+    detail = {}
+    if version == JOINT_REFERENCE_VERSION:
+        opening_view.update(edition_year=opening['edition_year'], issuers=opening['issuers'])
+        source_view = {key: source[key] for key in ('kind', 'publication_id', 'published_on', 'source_url',
+                                                    'publisher', 'original_url')}
+        detail['current_status'] = 'unverified'
+    elif version == MULTIPAGE_VERSION:
         opening_view['edition_year'] = opening['edition_year']
         source_view = {key: source[key] for key in ('kind', 'publication_id', 'published_on', 'source_url', 'page_count')}
         source_view.update(opening_page=opening['proof']['physical_page'], offering_page=offering['proof']['physical_page'])
@@ -80,7 +87,7 @@ def _present(row):
             'it_status': payload['view']['it_status'],
             'opening': opening_view,
             'offering': {key: offering[key] for key in ('code', 'title', 'area', 'specialty')},
-            'source': source_view}
+            'source': source_view, **detail}
 
 
 @router.get('/api/catalog/references')

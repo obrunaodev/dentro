@@ -170,7 +170,7 @@ class OfficialWireTests(unittest.TestCase):
                 payload['offering'].update(code=None, area=None, specialty=None)
                 message = {**_envelope(payload), 'schema_version': version}
                 self.assertEqual(official_catalog_wire.validate_envelope(message), message)
-                for older in official_catalog_wire.VERSIONS[:-1]:
+                for older in set(official_catalog_wire.VERSIONS) - {version}:
                     with self.assertRaises(wire.ContractError):
                         official_catalog_wire.validate_envelope({**message, 'schema_version': older})
 
