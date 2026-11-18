@@ -5,7 +5,7 @@ import unittest
 from rebuild.listings.range_dejt_index import (DAILY_MIRROR, DEJT_ROOT, _admin_link, _mirror_pdf,
                                                _pdf_cover, _publisher_route, admin_edition, scan_dejt_body)
 from rebuild.listings.range_http import Response, SourceFailure
-from rebuild.listings.range_tjmg_recruitment import recruitment_panels
+from rebuild.listings.range_tjmg_recruitment import _dje_copy_dates, _recruitment_documents, recruitment_panels
 
 
 def response(url, html):
@@ -97,6 +97,18 @@ class DejtIndexTests(unittest.TestCase):
 
 
 class TjmgIndexTests(unittest.TestCase):
+    def test_dje_copy_requires_printed_availability_day_and_same_contest(self):
+        lead = {'date': '2026-11-17', 'contest_identifier': '1/2026'}
+        edition = ('Diário do Judiciário Eletrônico/TJMG Administrativo '
+                   'Disponibilização: 17 de novembro de 2026\nPublicação: 18 de novembro de 2026')
+        pages = [edition, 'Concurso Público - Edital nº 01/2026']
+        self.assertEqual(_dje_copy_dates(pages, lead),
+                         {'available_on': '2026-11-17', 'published_on': '2026-11-18'})
+        with self.assertRaisesRegex(SourceFailure, 'tjmg_recruitment_dje_copy_scope_unverified'):
+            _dje_copy_dates(pages, dict(lead, date='2026-11-18'))
+        with self.assertRaisesRegex(SourceFailure, 'tjmg_recruitment_dje_copy_scope_unverified'):
+            _dje_copy_dates(pages, dict(lead, contest_identifier='2/2026'))
+
     def test_endpoint_and_status_are_independently_qualified(self):
         url = 'https://www.tjmg.jus.br/portal-tjmg/concursos-e-selecoes/'
         markup = ('<div class="collapsible-header" role="tab" id="t1" aria-controls="p1">Em andamento</div>'
@@ -118,6 +130,44 @@ class TjmgIndexTests(unittest.TestCase):
             recruitment_panels(response(url, markup.replace('servidores-c-2017.htm', 'servidores-c-2022.htm')))
         with self.assertRaisesRegex(SourceFailure, 'tjmg_recruitment_panel_record_unverified'):
             recruitment_panels(response(url, markup.replace('servidores-c-2022.htm', 'https://example.com/item.htm')))
+
+    def test_active_detail_keeps_opening_and_dated_progress_separate(self):
+        home = 'https://www.tjmg.jus.br'
+        index = home + '/portal-tjmg/concursos-e-selecoes/'
+        record = {'title': 'Concurso Magistratura - Edital 1/2026', 'identifier': '1/2026', 'url': index + 'edital.htm'}
+        archive = home + '/portal-tjmg/transparencia/concursos/edital-' + 'A' * 32 + '-00.htm'
+        attachment = home + '/lumis/portal/file/fileDownload.jsp?fileId='
+        event, opening = attachment + 'B' * 32, attachment + 'C' * 32
+        detail = f"""<main id="go-to-main"><article class="article-detail"><div class="article-header"><h1>{record['title']}</h1>
+             <h3>Situação - Em andamento</h3></div></article>
+             <div class="collapsible-header" role="tab" id="t1" aria-controls="p1">Editais e Documentos</div>
+             <div role="tabpanel" id="p1" aria-labelledby="t1"><a class="link-detail" href="{archive}">Ver todos</a></div>
+             <div class="collapsible-header" role="tab" id="t2" aria-controls="p2">Andamentos do Concurso</div>
+             <div role="tabpanel" id="p2" aria-labelledby="t2">
+               <a title="Recurso - DJe 17.11.2026" class="link-download" href="{event}">PDF</a>
+               <a title="Link antigo - DJe 17/11" class="link-download" href="{attachment + 'D' * 32}">PDF</a>
+               <a title="Link incerto - DJe 17/11/2026 *(DJe 16/11/2026)" href="{attachment + 'E' * 32}">PDF</a>
+               <a title="Retificação - DJe 17/11/2026" href="https://example.com/notice.pdf">PDF</a></div></main>"""
+        opening_list = f"""<div class="br-jus-tjmg-portal-service-concursos-linkListAll">
+            <a title="Edital 01/2026 - DJe 16/1/2026" class="link-download" href="{opening}">Edital</a>
+            <ul class="pagination"><li>2</li></ul></div>"""
+        pages = {record['url']: response(record['url'], detail), archive: response(archive, opening_list)}
+        seen = []
+
+        def fetch(url, *, parent):
+            seen.append((url, parent))
+            return pages[url]
+
+        result = {'archive_coverage': [], 'publications': [], 'gaps': []}
+        day = date(2026, 11, 17)
+        _recruitment_documents(fetch, response(index, '<p>Index</p>'), record, (day, day), result)
+        self.assertEqual(seen, [(record['url'], index), (archive, record['url'])])
+        coverage, = result['archive_coverage']
+        self.assertEqual(coverage['status'], 'partial')
+        self.assertEqual([lead['url'] for lead in coverage['opening_sources']], [opening])
+        self.assertEqual([lead['url'] for lead in result['publications']], [event])
+        self.assertEqual(result['publications'][0]['date_origin'], 'tjmg_dje_caption')
+        self.assertEqual(result['gaps'][0]['reason'], 'tjmg_recruitment_archive_pagination_unverified')
 
 
 if __name__ == '__main__':
