@@ -22,6 +22,7 @@ _EMPLOYER = re.compile(
     r'(?:do|da|dos|das) (?P<name>[^;,.:]{3,160}?)(?=[,.;:]| (?:para|conforme|nos termos|em conformidade|'
     r'observad[oa]s?|destinad[oa]s?)\b|$)', re.I,
 )
+_ACRONYM = re.compile(r'(?P<name>[^()]+) \((?P<acronym>[A-Z][A-Za-z]{1,11})\)')
 
 
 def _identity(namespace, value):
@@ -46,8 +47,24 @@ def _signed_heading(publication):
             'identifier': identifier + sep + year, 'signed_on': found.pop()}
 
 
+def _employer_name(name):
+    suffix = _ACRONYM.fullmatch(name)
+    if suffix is None:
+        return name
+    acronym = suffix['acronym'].lower()
+    # Initials and word prefixes cover printed acronyms such as legislative and foundation names.
+    prefixes = {''}
+    for word in re.findall(r'[a-z]+', normalized(suffix['name'])):
+        prefixes |= {prefix + word[:length] for prefix in prefixes
+                     for length in range(1, min(len(word), len(acronym) - len(prefix)) + 1)
+                     if acronym.startswith(prefix + word[:length])}
+    if acronym not in prefixes:
+        raise ValueError('The DOU employer parenthetical does not abbreviate its printed name')
+    return suffix['name'] + ' - ' + suffix['acronym']
+
+
 def _employer(clause):
-    matches = {match['name'].strip() for match in _EMPLOYER.finditer(clause)}
+    matches = {_employer_name(match['name'].strip()) for match in _EMPLOYER.finditer(clause)}
     if len(matches) != 1:
         raise ValueError('The DOU operative article does not name one employer in a supported clause')
     name = matches.pop()
@@ -117,14 +134,22 @@ def _receipt(url, row, raw, content_type):
             'content_type': content_type, 'retrieved_at': row['retrieved_at'], 'sha256': row['sha256'], 'raw': raw}
 
 
-def _historic_history(fetch, evidence, profiles):
+def _historic_history(fetch, evidence, profiles, *, allow_generic):
     protocol = profiles.get(evidence['beneficiary']['institution_id'])
-    if protocol is None or evidence['lifecycle'] != 'authorized':
+    if evidence['lifecycle'] != 'authorized':
         return
     roles = [row['title'] for row in evidence['facts'].get('authorized_roles', ())]
     if not roles:
-        raise ValueError('Historical comparison requires a verified authorization allocation')
-    if protocol == 'bcb-chronological':
+        return
+    if protocol is None and allow_generic:
+        from rebuild.listings.range_prior_edital import PROTOCOL, classify_prior_history
+
+        rows = classify_prior_history(fetch, evidence, roles, fetch.deadline)
+        if rows:
+            evidence['facts'].update(history_it=rows, history_adapter=PROTOCOL)
+    elif protocol is None:
+        return
+    elif protocol == 'bcb-chronological':
         from rebuild.listings.range_bcb_history import classify_bcb_history
 
         rows = classify_bcb_history(fetch, evidence, roles, fetch.deadline)
@@ -166,14 +191,32 @@ def capture_authorizations(result, day, fetch, *, history_profiles=None):
             result['gaps'].append({'publication_id': identity, 'url': publication['url'], 'stage': 'original_article',
                                    'reason': str(error)[:240], 'status': 'incomplete'})
             continue
-        try:
-            _historic_history(fetch,evidence,history_profiles or {})
-        except (ValueError, OSError, KeyError, TypeError, TimeoutError) as error:
-            result['gaps'].append({'url': publication['url'], 'stage': 'historical_it',
-                                   'reason': str(error)[:240], 'status': 'incomplete'})
         result['official_acts'].append(evidence)
         result['official_act_proofs'].append(proof)
+
+    if history_profiles is not None:
+        _collect_historical_results(result, fetch, history_profiles)
     return result
+
+
+def _collect_historical_results(result, fetch, profiles):
+    # Optional history runs only after all operative authorizations have been retained.
+    generic_budget = 3
+    for evidence in result['official_acts']:
+        try:
+            generic = (generic_budget > 0 and evidence['lifecycle'] == 'authorized'
+                       and bool(evidence['facts'].get('authorized_roles'))
+                       and evidence['beneficiary']['institution_id'] not in profiles)
+            if generic:
+                generic_budget -= 1
+            candidate = {**evidence, 'facts': dict(evidence['facts'])}
+            _historic_history(fetch, candidate, profiles, allow_generic=generic)
+            evidence['facts'] = candidate['facts']
+        except (ValueError, OSError, KeyError, TypeError, TimeoutError) as error:
+            result.setdefault('historical_coverage', []).append({
+                'url': evidence['source']['url'], 'stage': 'historical_it',
+                'reason': str(error)[:240], 'status': 'unresolved',
+            })
 
 
 def _replay_listing(result, day, proof, bodies):
@@ -220,9 +263,17 @@ def replay_authorization(result, evidence, bodies):
     roles = [item['title'] for item in derived['facts'].get('authorized_roles', ())]
     if 'history_it' in evidence['facts']:
         from rebuild.listings.range_bcb_history import replay_bcb_history
+        from rebuild.listings.range_prior_edital import PROTOCOL, replay_prior_history
 
-        derived['facts']['history_it'] = replay_bcb_history(result['requests'], bodies, derived,
-                                                            roles, time.monotonic() + 55)
+        adapter = evidence['facts'].get('history_adapter')
+        if adapter == PROTOCOL:
+            rows = replay_prior_history(result['requests'], bodies, derived, roles, time.monotonic() + 55)
+            derived['facts'].update(history_it=rows, history_adapter=PROTOCOL)
+        elif adapter is None:
+            derived['facts']['history_it'] = replay_bcb_history(result['requests'], bodies, derived,
+                                                                roles, time.monotonic() + 55)
+        else:
+            raise ValueError('Unqualified prior-role archive replay')
     if 'history_assessment' in evidence['facts']:
         from rebuild.listings.range_rfb_history import replay_rfb_history
 
