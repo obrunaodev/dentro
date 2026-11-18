@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {formatDay, formatTime, type Reference} from './HistoricalReference';
+import {formatDay, formatTime, sourcePublisher, type Reference} from './HistoricalReference';
 
 const pageSize = 30;
 const refreshInterval = 60_000;
@@ -15,7 +15,8 @@ async function loadPage(after: string | null, signal: AbortSignal): Promise<Page
   if (page?.limit !== pageSize || !Array.isArray(page.items) || page.items.length > pageSize
       || !page.items.every(item => item?.kind === 'historical_reference' && item.selection_eligible === false
         && typeof item.offering_id === 'string' && uuid.test(item.offering_id)
-        && typeof item.offering?.title === 'string' && typeof item.offering?.specialty === 'string'
+        && typeof item.offering?.title === 'string'
+        && (item.offering.specialty === null || typeof item.offering.specialty === 'string')
         && Number.isSafeInteger(item.opening?.number) && Number.isFinite(Date.parse(item.source?.published_on))
         && Number.isFinite(Date.parse(item.synchronized_at)))
       || (page.next_cursor !== null && (page.items.length !== pageSize || page.next_cursor !== page.items.at(-1)?.offering_id))) {
@@ -74,6 +75,7 @@ export function HistoricalReferences({after}: {after: string | null}) {
       <h2><a href={`/?referencia=${encodeURIComponent(reference.offering_id)}`}>{reference.offering.title}</a></h2>
       {reference.offering.specialty && <p>{reference.offering.specialty}</p>}
       <p>Edital nº {reference.opening.number} · publicado em {formatDay(reference.source.published_on)}</p>
+      {'kind' in reference.source && <p>{sourcePublisher(reference.source)}</p>}
       <p>Sincronizado em {formatTime(reference.synchronized_at)}</p>
     </article>)}</div>}
     {(after !== null || page?.next_cursor) && <nav aria-label="Páginas do histórico">

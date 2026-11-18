@@ -76,6 +76,25 @@ def _reference():
     }
 
 
+def _multipage_reference(kind='diario_oficial_da_uniao'):
+    payload = _reference()
+    publication, url = {
+        'diario_oficial_da_uniao': ('591277541', 'https://www.in.gov.br/web/dou/-/edital/suplemento-591277541'),
+        'jornal_minas_gerais': ('diary-20241011-123',
+                               'https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2024-10-11'),
+        'dom_belo_horizonte': ('123', 'https://dom-web.pbh.gov.br/visualizacao/ato/123'),
+    }[kind]
+    source = {key: value for key, value in payload['source'].items() if key not in ('section', 'printed_page')}
+    source.update(kind=kind, publication_id=publication, source_url=url, page_count=24)
+    payload['source'] = source
+    manifest = wire.digest(source)
+    payload['opening']['act_date_evidence'] = 'printed_declaration'
+    payload['opening']['proof'].update(physical_page=2, source_manifest_digest=manifest)
+    payload['offering']['proof'].update(physical_page=10, start=17, stop=32, source_manifest_digest=manifest,
+                                       candidate_id='0' * 64, decision_id='1' * 64, decision_digest='2' * 64)
+    return payload
+
+
 def _envelope(payload):
     return {'schema_version': '2.0.0', 'message_id': _MESSAGE, 'kind': 'catalog_revision',
             'subject': 'iaia-transfer', 'audience': 'vps-transfer', 'stream': 'iaia-events',
@@ -140,6 +159,62 @@ class OfficialWireTests(unittest.TestCase):
                 official_catalog_wire.validate_envelope({**_envelope(changed),'schema_version':message['schema_version']})
         with self.assertRaises(wire.ContractError):
             official_catalog_wire.validate_envelope({**_envelope(_retraction()),'schema_version':message['schema_version']})
+
+    def test_multipage_reference_accepts_exact_source_kinds_and_optional_printed_fields(self):
+        version = official_wire.MULTIPAGE_VERSION
+        for kind in ('diario_oficial_da_uniao', 'jornal_minas_gerais', 'dom_belo_horizonte'):
+            with self.subTest(kind=kind):
+                payload = _multipage_reference(kind)
+                self.assertEqual(official_wire.reference_version(payload), version)
+                self.assertEqual(official_wire.validate_reference_payload(payload, version), payload)
+                payload['offering'].update(code=None, area=None, specialty=None)
+                message = {**_envelope(payload), 'schema_version': version}
+                self.assertEqual(official_catalog_wire.validate_envelope(message), message)
+                for older in official_catalog_wire.VERSIONS[:-1]:
+                    with self.assertRaises(wire.ContractError):
+                        official_catalog_wire.validate_envelope({**message, 'schema_version': older})
+
+    def test_multipage_rejects_unbound_reviews_or_unconstrained_payloads(self):
+        payload = _multipage_reference()
+        version = official_wire.MULTIPAGE_VERSION
+        for section, key, value in (
+            ('source', 'kind', 'private'), ('source', 'page_count', 2001), ('source', 'page_count', 9),
+            ('source', 'published_on', '2024-10-12'), ('source', 'origin_id', 'f' * 64),
+            ('opening', 'act_date_evidence', 'publication_date'),
+            ('opening.proof', 'source_manifest_digest', 'f' * 64), ('opening.proof', 'physical_page', 11),
+            ('offering.proof', 'review_proof_id', _OPENING_REVIEW), ('offering.proof', 'physical_page', 2),
+            ('offering.proof', 'candidate_id', payload['opening']['proof']['candidate_id']),
+            ('offering.proof', 'stop', 17), ('offering', 'code', False), ('offering', 'specialty', ''),
+            ('view', 'selection_eligible', True),
+        ):
+            with self.subTest(section=section, key=key), self.assertRaises(wire.ContractError):
+                changed = deepcopy(payload)
+                target = changed
+                for parent in section.split('.'):
+                    target = target[parent]
+                target[key] = value
+                official_catalog_wire.validate_envelope({**_envelope(changed), 'schema_version': version})
+        for legacy in (_reference(), _retraction()):
+            with self.assertRaises(wire.ContractError):
+                official_catalog_wire.validate_envelope({**_envelope(legacy), 'schema_version': version})
+
+    def test_multipage_rejects_fabricated_official_locators_even_with_bound_manifest(self):
+        for kind, locator in (
+            ('diario_oficial_da_uniao', 'https://www.in.gov.br:443/web/dou/-/edital-591277541'),
+            ('diario_oficial_da_uniao', 'https://www.in.gov.br/web/dou/-/edital/%2e%2e/ato-591277541'),
+            ('diario_oficial_da_uniao', 'https://www.in.gov.br/web/dou/-/edital-123'),
+            ('diario_oficial_da_uniao', 'https://www.in.gov.br/web/dou/-/edital-591277541#ato'),
+            ('dom_belo_horizonte', 'https://dom-web.pbh.gov.br/visualizacao/ato/124'),
+            ('dom_belo_horizonte', 'https://dom-web.pbh.gov.br@other.invalid/visualizacao/ato/123'),
+            ('jornal_minas_gerais', 'https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorDataPublicacao?dataPublicacao=2024-10-12'),
+            ('jornal_minas_gerais', 'https://www.jornalminasgerais.mg.gov.br/api/v1/Jornal/ObterEdicaoPorId/123?token=a'),
+        ):
+            with self.subTest(kind=kind, locator=locator), self.assertRaises(wire.ContractError):
+                payload = _multipage_reference(kind)
+                payload['source']['source_url'] = locator
+                for claim in ('opening', 'offering'):
+                    payload[claim]['proof']['source_manifest_digest'] = wire.digest(payload['source'])
+                official_wire.validate_multipage_payload(payload)
 
     def test_schema_accepts_data_driven_reviewed_metadata(self):
         payload = _reference()

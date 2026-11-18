@@ -5,7 +5,7 @@ import os
 from fastapi import APIRouter, Request
 
 from database import connect
-from official_wire import validate_reference_payload
+from official_wire import MULTIPAGE_VERSION, validate_reference_payload
 from rebuild.accounts.router import response
 from rebuild.accounts.security import COOKIE
 from rebuild.accounts.store import identity
@@ -51,12 +51,17 @@ def _present(row):
         raise ContractError('Historical reference does not match the stored projection')
 
     source, opening, offering = payload['source'], payload['opening'], payload['offering']
+    if version == MULTIPAGE_VERSION:
+        source_view = {key: source[key] for key in ('kind', 'publication_id', 'published_on', 'source_url', 'page_count')}
+        source_view.update(opening_page=opening['proof']['physical_page'], offering_page=offering['proof']['physical_page'])
+    else:
+        source_view = {key: source[key] for key in ('published_on', 'section', 'printed_page', 'source_url')}
     return {'kind': 'historical_reference', 'offering_id': offering_id, 'contest_id': str(contest),
             'revision': revision, 'synchronized_at': synchronized_at.isoformat(),
             'source_checked_at': payload['source_checked_at'], 'selection_eligible': False,
             'opening': {key: opening[key] for key in ('number', 'signed_on')},
             'offering': {key: offering[key] for key in ('code', 'title', 'area', 'specialty')},
-            'source': {key: source[key] for key in ('published_on', 'section', 'printed_page', 'source_url')}}
+            'source': source_view}
 
 
 @router.get('/api/catalog/references')

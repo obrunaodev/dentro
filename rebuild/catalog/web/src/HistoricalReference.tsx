@@ -1,15 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+const publisherNames = {
+  diario_oficial_da_uniao: 'Diário Oficial da União',
+  jornal_minas_gerais: 'Jornal Minas Gerais',
+  dom_belo_horizonte: 'Diário Oficial do Município de Belo Horizonte',
+};
+
+type Source = {published_on: string; source_url: string} & (
+  {section: number; printed_page: number} |
+  {kind: keyof typeof publisherNames; publication_id: string; page_count: number; opening_page: number; offering_page: number}
+);
+
 export type Reference = {
   kind: 'historical_reference'; offering_id: string; revision: number;
   selection_eligible: false; synchronized_at: string; source_checked_at: string;
   opening: {number: number; signed_on: string};
-  offering: {title: string; code: number; area: string | null; specialty: string};
-  source: {published_on: string; section: number; printed_page: number; source_url: string};
+  offering: {title: string; code: number | null; area: string | null; specialty: string | null};
+  source: Source;
 };
 
 export const formatDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('pt-BR', {timeZone: 'UTC'});
 export const formatTime = (instant: string) => new Date(instant).toLocaleString('pt-BR');
+export const sourcePublisher = (source: Source) => 'kind' in source ? publisherNames[source.kind] : publisherNames.diario_oficial_da_uniao;
 const refreshInterval = 60_000;
 
 async function loadReference(offeringId: string, signal: AbortSignal): Promise<Reference | null> {
@@ -79,16 +91,22 @@ export function HistoricalReference({offeringId}: {offeringId: string}) {
 
 function ReferenceDetails({reference}: {reference: Reference}) {
   const {offering, opening, source} = reference;
+  const publisher = sourcePublisher(source);
+  const role = [offering.code === null ? null : `Cargo ${offering.code}`, offering.area, offering.specialty].filter(Boolean);
   return <article aria-label="Referência histórica oficial">
     <p className="eyebrow">Referência histórica · seleção indisponível</p>
     <h2>{offering.title}</h2>
-    <p>Cargo {offering.code}{offering.area && ` · ${offering.area}`} · {offering.specialty}</p>
+    {role.length > 0 && <p>{role.join(' · ')}</p>}
     <dl>
       <dt>Edital de abertura</dt><dd>Nº {opening.number} · assinado em {formatDay(opening.signed_on)}</dd>
-      <dt>Publicação oficial</dt><dd>{formatDay(source.published_on)} · seção {source.section} · página {source.printed_page}</dd>
+      <dt>Publicação oficial</dt><dd>{formatDay(source.published_on)} · {'kind' in source
+        ? publisher : `seção ${source.section} · página ${source.printed_page}`}</dd>
+      {'kind' in source && <>
+        <dt>Páginas no arquivo oficial</dt><dd>Edital na página {source.opening_page} · cargo na página {source.offering_page} · {source.page_count} no total</dd>
+      </>}
       <dt>Fonte consultada</dt><dd>{formatTime(reference.source_checked_at)}</dd>
       <dt>Última sincronização local</dt><dd>{formatTime(reference.synchronized_at)} · revisão {reference.revision}</dd>
     </dl>
-    <a href={source.source_url}>Abrir publicação no Diário Oficial da União</a>
+    <a href={source.source_url}>Abrir publicação no {publisher}</a>
   </article>;
 }

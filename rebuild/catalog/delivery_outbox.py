@@ -21,7 +21,9 @@ _TABLES = {
     official_wire.VERSION:('dentro_iaia_official_outbox',official_wire.validate_envelope),
     official_hold_wire.VERSION:('dentro_iaia_official_withdrawal',official_hold_wire.validate_envelope),
     replacement_wire.VERSION:('dentro_iaia_replacement_outbox',replacement_wire.validate_envelope),
+    official_wire.MULTIPAGE_VERSION:('dentro_iaia_daily_edition_outbox',official_wire.validate_multipage_envelope),
 }
+_OPTIONAL_VERSIONS = (replacement_wire.VERSION, official_wire.MULTIPAGE_VERSION)
 _RECEIPT = {**wire.ACK,'schema_version':('enum',*_TABLES,official_wire.AREA_FREE_VERSION)}
 
 
@@ -34,8 +36,9 @@ def _rows_query(versions):
         for version in versions)
 
 
-_ROWS = _rows_query(_TABLES)
-_PRE_REPLACEMENT_ROWS = _rows_query(version for version in _TABLES if version!=replacement_wire.VERSION)
+_OPTIONAL_RELATIONS = sql.SQL('SELECT {}').format(sql.SQL(', ').join(
+    sql.SQL('to_regclass({}) IS NOT NULL').format(sql.Literal(f'public.{_TABLES[version][0]}'))
+    for version in _OPTIONAL_VERSIONS))
 
 
 class DeliveryHeld(ValueError):
@@ -77,9 +80,10 @@ def _bind_receipt(receipt, entry):
 
 
 def _entry(connection, sequence):
-    present, = connection.execute("SELECT to_regclass('public.dentro_iaia_replacement_outbox') IS NOT NULL").fetchone()
-    query, count = (_ROWS,len(_TABLES)) if present else (_PRE_REPLACEMENT_ROWS,len(_TABLES)-1)
-    rows = connection.execute(query,(sequence,)*count).fetchall()
+    present = connection.execute(_OPTIONAL_RELATIONS).fetchone()
+    absent = {version for version, exists in zip(_OPTIONAL_VERSIONS, present, strict=True) if not exists}
+    versions = [version for version in _TABLES if version not in absent]
+    rows = connection.execute(_rows_query(versions), (sequence,) * len(versions)).fetchall()
     if len(rows)!=1:
         raise DeliveryHeld('duplicate_sequence' if rows else 'missing_sequence')
     version,message_id,message,checksum,saved,ack,stamped = rows[0]

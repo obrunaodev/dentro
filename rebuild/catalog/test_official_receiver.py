@@ -23,12 +23,12 @@ from psycopg.errors import ForeignKeyViolation, LockNotAvailable
 import auth
 from database import connect
 from official_receiver import lock_official_contest, receive_official
-from official_wire import AREA_FREE_VERSION, validate_envelope as validate_official_envelope
+from official_wire import AREA_FREE_VERSION, MULTIPAGE_VERSION, validate_envelope as validate_official_envelope
 from rebuild.accounts.security import COOKIE
 from rebuild.accounts.store import create_account
 from wire import ContractError, canonical, digest, validate_ack
 
-from .test_official_wire import _authority_hold, _reference, _retraction
+from .test_official_wire import _authority_hold, _multipage_reference, _reference, _retraction
 from .test_replacement_wire import hold_payload, reviewed_payload
 
 
@@ -274,6 +274,37 @@ class OfficialReceiverTests(unittest.TestCase):
                 'Origin': f'http://127.0.0.1:{port}', 'Content-Type': 'application/json', 'X-CSRF-Token': csrf})[0], 200)
             for route in (path, _REFERENCES):
                 self.assertEqual(_request(port, route, headers=session)[0], 401)
+
+    def test_multipage_reference_lost_ack_replays_to_the_signed_in_historical_projection(self):
+        payload = _multipage_reference('dom_belo_horizonte')
+        anchor = uuid.uuid4().int & ~255
+        offering_id = str(uuid.UUID(int=anchor + 1))
+        payload.update(contest_id=self.contest,
+                       effective_scope={'kind': 'offering', 'act_id': _id(), 'offering_id': offering_id})
+        payload['offering'].update(code=None, area=None, specialty=None)
+        message = _envelope(payload, self.sequence, MULTIPAGE_VERSION)
+        path = f'{_REFERENCES}/{offering_id}'
+        with _running_api(self.directory, self.token, enable=True, preview=True) as port:
+            self.assertEqual(_deliver(port, message, lose_ack=True)[:2], (200, None))
+            saved = _receipt(self.sequence)
+            status, raw, supplied = _deliver(port, message)
+            self.assertEqual((status, raw), (200, canonical(saved)))
+            self.assertEqual(auth.verify_official_ack(raw, supplied, message), saved)
+            self.assertEqual(_request(port, path)[0], 401)
+            session, _ = _login(port)
+            status, raw, _ = _request(port, path, headers=session)
+            self.assertEqual(status, 200)
+            view = json.loads(raw)
+            self.assertIs(view['selection_eligible'], False)
+            self.assertEqual(view['offering'], {key: payload['offering'][key] for key in ('code', 'title', 'area', 'specialty')})
+            self.assertEqual(view['source'], {
+                'kind': 'dom_belo_horizonte', 'publication_id': '123', 'published_on': '2024-10-11',
+                'source_url': 'https://dom-web.pbh.gov.br/visualizacao/ato/123',
+                'page_count': 24, 'opening_page': 2, 'offering_page': 10,
+            })
+            status, raw, _ = _request(port, f'{_REFERENCES}?after={uuid.UUID(int=anchor)}&limit=1', headers=session)
+            self.assertEqual((status, json.loads(raw)['items']), (200, [view]))
+        self.assertEqual(_history(self.contest), [payload])
 
     def test_historical_reference_list_paginates_with_the_exact_reference_dto(self):
         # Adjacent UUIDs keep this fixture's page independent of existing references.
