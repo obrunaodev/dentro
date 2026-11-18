@@ -61,7 +61,7 @@ _PRESERVATION = re.compile(
 )
 _QUALIFICATION = re.compile(
     r'no anexo i(?:, quadro geral de vagas)?, ficam alteradas a formacao academica e habilitacao minima'
-    r'(?: exigida, conforme tabela capes vigente e resolucao cepex/unimontes n[º°o.]?\s*\d+, '
+    r'(?: exigida, conforme tabela capes vigente e resolucao [a-z]{2,20}/[a-z]{2,24} n[º°o.]?\s*\d+, '
     r'de \d{1,2} de [a-z]+ de 20\d\d,)? para as vagas do codigo (\d+)\.'
 )
 _MATERIAL = re.compile(r'\b(?:suprim\w*|exclui(?:d\w*|r)?|extin\w*|elimin\w*|cancel\w*|revog\w*|substitu\w*|'

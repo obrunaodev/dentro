@@ -69,6 +69,17 @@ class DepartmentRosterTests(TestCase):
         bad = sample('SAÚDE/MEDICINA','Medicina')[0].replace('Observações:', '02 EXATAS/COMPUTAÇÃO   IV - Mestre   1 0 0 1\nObservações:')
         self.assertEqual(opening_areas([bad]), [])
 
+    def test_exam_location_disclosure_can_use_any_unchanged_publisher_host(self):
+        from rebuild.listings.faculty_opening_areas import exam_date_change
+        heading = 'no item 3, das disposicoes preliminares, subitem 3.4, fica alterada a data de realizacao da prova.'
+        paragraph = ('3.4. a prova de conhecimentos sera realizada no dia 01/02/2025, '
+                     'em local e horario a serem divulgados por ato proprio no sitio oficial do concurso '
+                     'https://concursos.exemplo.edu.br.')
+        moved = paragraph.replace('01/02/2025', '02/02/2025')
+        self.assertTrue(exam_date_change(heading, paragraph, moved))
+        self.assertFalse(exam_date_change(heading, paragraph, moved.replace('exemplo.', 'outra.')))
+        self.assertFalse(exam_date_change(heading, paragraph, moved + ' ficam excluidas as vagas.'))
+
     def test_amendment_must_preserve_the_actual_it_role(self):
         head = 'Retificação do Edital nº 18/2025\n'
         for clause, valid in (

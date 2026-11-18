@@ -14,7 +14,7 @@ _EXAM_PARAGRAPH = re.compile(
     r'(?:\(…\) |\(\.\.\.\) )?(\d+(?:\.\s*\d+)+)\. a prova de conhecimentos'
     r'(?:, correspondente a prova escrita do concurso,)? sera realizada no dia \d{2}/\d{2}/20\d{2}'
     r'(?:, no turno (?:matutino|vespertino|noturno))?, em local e horario a serem divulgados por ato proprio '
-    r'no sitio oficial do concurso https://concurso\.unimontes\.br\.'
+    r'no sitio oficial do concurso https://((?:[a-z0-9]+(?:-[a-z0-9]+)*\.)+[a-z]{2,24})\.'
 )
 
 
@@ -28,8 +28,9 @@ def exam_date_change(heading, original, replacement):
     if scope[1] is None or original is None or replacement is None:
         return False
     number = scope[1].replace(' ', '')
-    return all((match := _EXAM_PARAGRAPH.fullmatch(text.strip(': '))) and match[1].replace(' ', '') == number
-               for text in (original, replacement))
+    before, after = (_EXAM_PARAGRAPH.fullmatch(text.strip(': ')) for text in (original, replacement))
+    return bool(before and after and before[1].replace(' ', '') == after[1].replace(' ', '') == number
+                and before[2] == after[2])
 
 
 def opening_areas(pages):
