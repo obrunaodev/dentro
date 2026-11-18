@@ -10,11 +10,13 @@ type Review = {
   offering: {code: number; regime: string; previous: Row; replacement: Row};
   amendment: {ordinal: string; published_on: string};
   citations: Record<'opening' | 'annex' | 'employer' | 'organizer', Citation>;
+  authority_expires_at: string;
   selection_eligible: false; lifecycle: 'verification_pending';
 };
 
 const formatCurrency = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'});
 const citationKinds = ['opening', 'annex', 'employer', 'organizer'] as const;
+const refreshInterval = 60_000;
 
 function validRow(row: Row | undefined) {
   return typeof row?.title === 'string' && typeof row.workplace === 'string' &&
@@ -27,12 +29,19 @@ function validReview(review: Review) {
   return review?.selection_eligible === false && review.lifecycle === 'verification_pending' &&
     typeof review.issuer_name === 'string' && typeof review.opening_number === 'string' &&
     typeof review.offering_id === 'string' && Number.isSafeInteger(review.offering?.code) &&
+    typeof review.authority_expires_at === 'string' && Number.isFinite(Date.parse(review.authority_expires_at)) &&
     typeof review.amendment?.ordinal === 'string' && validRow(review.offering?.previous) &&
     validRow(review.offering?.replacement) && citationKinds.every(kind => {
       const citation = review.citations?.[kind];
       return typeof citation?.source_url === 'string' && citation.pages && typeof citation.pages === 'object' &&
         Object.values(citation.pages).every(Number.isSafeInteger);
     });
+}
+
+function currentReviews(reviews: Review[]) {
+  const now = Date.now();
+  const current = reviews.filter(review => Date.parse(review.authority_expires_at) > now);
+  return current.length === reviews.length ? reviews : current;
 }
 
 function VacancyRow({version, row}: {version: string; row: Row}) {
@@ -78,24 +87,56 @@ function ReviewedCard({review}: {review: Review}) {
 
 export function ReviewedReplacements() {
   const [reviews,setReviews] = useState<Review[]>([]);
-  const [status,setStatus] = useState('');
+  const [status,setStatus] = useState('Consultando vagas verificadas…');
+  useEffect(() => {
+    if (!reviews.length) return;
+    const expires = Math.min(...reviews.map(review => Date.parse(review.authority_expires_at)));
+    const timer = window.setTimeout(() => setReviews(currentReviews), Math.max(0, expires-Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [reviews]);
+
   useEffect(() => {
     const controller = new AbortController();
+    let loading = false;
     async function load() {
-      const response = await fetch('/api/catalog/reviewed', {cache:'no-store', credentials:'same-origin',
-        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(5000)])});
-      if (response.status===404) return;
-      if (!response.ok) throw new Error('Catálogo oficial temporariamente indisponível.');
-      const value = await response.json();
-      if (!Array.isArray(value.items) || value.items.length>30 || !value.items.every(validReview)) {
-        throw new Error('Resposta inválida do catálogo oficial.');
+      setReviews(currentReviews);
+      if (loading || document.hidden) return;
+      loading = true;
+      try {
+        const response = await fetch('/api/catalog/reviewed', {cache:'no-store', credentials:'same-origin',
+          signal:AbortSignal.any([controller.signal,AbortSignal.timeout(5000)])});
+        if (controller.signal.aborted) return;
+        if (response.status===404) {
+          setReviews([]);
+          setStatus('');
+          return;
+        }
+        if (!response.ok) throw new Error('Catálogo oficial temporariamente indisponível.');
+        const value = await response.json();
+        if (!Array.isArray(value.items) || value.items.length>30 || !value.items.every(validReview)) {
+          throw new Error('Resposta inválida do catálogo oficial.');
+        }
+        if (controller.signal.aborted) return;
+        const current = currentReviews(value.items);
+        setReviews(current);
+        setStatus(current.length ? '' : 'Nenhuma vaga verificada disponível nesta prévia.');
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        // A failed read cannot establish that the previous revision is still current.
+        setReviews([]);
+        setStatus(error instanceof Error && error.name==='Error' ? error.message : 'Catálogo oficial temporariamente indisponível.');
+      } finally {
+        loading = false;
       }
-      setReviews(value.items);
     }
-    void load().catch(error => {
-      if (!controller.signal.aborted) setStatus(error.name==='Error' ? error.message : 'Catálogo oficial temporariamente indisponível.');
-    });
-    return () => controller.abort();
+    void load();
+    const timer = window.setInterval(load, refreshInterval);
+    document.addEventListener('visibilitychange', load);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', load);
+    };
   }, []);
 
   if (!reviews.length && !status) return null;

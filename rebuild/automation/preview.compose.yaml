@@ -1,0 +1,60 @@
+services:
+  api:
+    image: ${DENTRO_PREVIEW_API_IMAGE:?set the verified API image}
+    pull_policy: never
+    user: ${DENTRO_PREVIEW_USER:?set the owner UID and GID}
+    environment:
+      DATABASE_DSN: ${DENTRO_PREVIEW_APP_DSN:?set the preview application DSN}
+      DATABASE_PASSWORD_FILE: /run/secrets/database_password
+      TRANSFER_TOKEN_FILE: /run/secrets/transfer_token
+      APP_MODE: local
+      APP_ORIGIN: ${DENTRO_PREVIEW_ORIGIN:?set the loopback browser origin}
+      ENABLE_OFFICIAL_CATALOG_TRANSFER: "1"
+      ENABLE_OFFICIAL_REFERENCE_PREVIEW: "1"
+      ENABLE_REVIEWED_REPLACEMENT_PREVIEW: "1"
+    secrets: [database_password, transfer_token]
+    networks: [application, vps_database, catalog_transfer]
+    read_only: true
+    tmpfs: [/tmp:size=8m]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.5
+    mem_limit: 192m
+    pids_limit: 64
+    restart: unless-stopped
+  web:
+    image: ${DENTRO_PREVIEW_WEB_IMAGE:?set the verified web image}
+    pull_policy: never
+    user: "101:101"
+    ports: ["127.0.0.1:${DENTRO_PREVIEW_HOST_PORT:?set an unused preview port}:8080"]
+    depends_on: [api]
+    networks: [application, edge]
+    read_only: true
+    tmpfs: ["/var/cache/nginx:size=8m,uid=101,gid=101", "/var/run:size=1m,uid=101,gid=101"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    cpus: 0.25
+    mem_limit: 32m
+    pids_limit: 32
+    restart: unless-stopped
+
+secrets:
+  database_password:
+    file: ${DENTRO_PREVIEW_APP_PASSWORD_FILE:?set the preview application secret path}
+  transfer_token:
+    file: ${DENTRO_CATALOG_TOKEN_FILE:?set the preview catalog transfer secret path}
+
+networks:
+  application:
+    internal: true
+    ipam:
+      config: [{subnet: "${DENTRO_PREVIEW_APPLICATION_SUBNET:?set a dedicated application subnet}"}]
+  edge:
+    ipam:
+      config: [{subnet: "${DENTRO_PREVIEW_EDGE_SUBNET:?set a dedicated loopback web subnet}"}]
+  vps_database:
+    external: true
+    name: ${DENTRO_PREVIEW_APP_DATABASE_NETWORK:?set the preview application database network}
+  catalog_transfer:
+    external: true
+    name: ${DENTRO_CATALOG_TRANSFER_NETWORK:?set the private preview transfer network}
