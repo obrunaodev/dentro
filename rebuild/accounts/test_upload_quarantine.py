@@ -81,7 +81,9 @@ def _s3_proxy(*, truncate=False, after_put=None):
                     events.append(('GET', response.status))
                     raw = response.read(4096)
                     self.send_response(response.status)
-                    self.send_header('Content-Length', str(len(raw)))
+                    for name in ('Content-Length', 'Content-Type', 'X-Amz-Request-Id'):
+                        for value in response.headers.get_all(name, []):
+                            self.send_header(name, value)
                     self.end_headers()
                     self.wfile.write(raw)
             finally:

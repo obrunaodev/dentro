@@ -11,6 +11,7 @@ from tempfile import TemporaryFile
 from threading import Lock
 import time
 import uuid
+from xml.etree import ElementTree
 
 from rebuild.evidence.spool import CHUNK_BYTES, transfer_deadline
 from rebuild.storage.verify import HOST, signature_for_digest
@@ -24,6 +25,9 @@ from .upload_staging import DurableStageStore, Stage, StageConflict
 BUCKETS = frozenset({'f42-private-owner-a', 'f42-private-owner-b'})
 MAX_STAGES = 32
 EMPTY_DIGEST = sha256(b'').hexdigest()
+MAX_S3_ERROR = 4096
+S3_XML_PROLOG = b'<?xml version="1.0" encoding="UTF-8"?>\n'
+S3_ERROR_FIELDS = {'Code', 'Message', 'Resource', 'RequestId', 'Key', 'BucketName'}
 
 
 class QuarantineError(Exception):
@@ -69,8 +73,40 @@ def _chunks(file, deadline):
         yield data
 
 
-def _verify_read(response, stage, deadline):
-    if response.status == 404:
+def _scoped_no_such_key(response, path, deadline):
+    headers = response.headers
+    lengths, request_ids = headers.get_all('Content-Length', []), headers.get_all('X-Amz-Request-Id', [])
+    if (headers.defects or headers.get_all('Content-Type') != ['application/xml']
+            or any(name in headers for name in ('Transfer-Encoding', 'Content-Encoding', 'Content-Range', 'Trailer'))
+            or len(lengths) != 1 or not re.fullmatch(r'[1-9][0-9]{0,3}', lengths[0])
+            or int(lengths[0]) > MAX_S3_ERROR
+            or len(request_ids) != 1 or not re.fullmatch(r'[A-Za-z0-9-]{1,128}', request_ids[0])):
+        return False
+    size = int(lengths[0])
+    raw = response.read(size)
+    _remaining(deadline)
+    if len(raw) != size or not raw.startswith(S3_XML_PROLOG):
+        return False
+    # The pinned endpoint sends one UTF-8 error with scalar fields and no XML extensions.
+    payload = raw[len(S3_XML_PROLOG):]
+    if not payload.startswith(b'<Error>') or b'<!' in payload or b'<?' in payload:
+        return False
+    try:
+        error = ElementTree.fromstring(payload.decode('utf-8'))
+    except (ElementTree.ParseError, UnicodeError):
+        return False
+    if (error.tag != 'Error' or error.attrib or (error.text or '').strip()
+            or len(error) != len(S3_ERROR_FIELDS) or {field.tag for field in error} != S3_ERROR_FIELDS
+            or any(field.attrib or len(field) or not field.text or (field.tail or '').strip() for field in error)):
+        return False
+    _, bucket, key = path.split('/', 2)
+    return tuple(error.findtext(name) for name in ('Code', 'Resource', 'BucketName', 'Key', 'RequestId')) == (
+        'NoSuchKey', path, bucket, key, request_ids[0])
+
+
+def _verify_read(response, stage, path, deadline):
+    if response.status == 404 and _scoped_no_such_key(response, path, deadline):
+        _remaining(deadline)
         raise QuarantineAbsent('No object was found for the quarantine pin')
     if (response.status != 200 or response.headers.get_all('Content-Length') != [str(stage.size)]
             or 'Transfer-Encoding' in response.headers or 'Content-Encoding' in response.headers):
@@ -167,7 +203,7 @@ class FixtureQuarantine:
                 with connection.getresponse() as response:
                     _remaining(deadline)
                     if method == 'GET':
-                        _verify_read(response, stage, deadline)
+                        _verify_read(response, stage, path, deadline)
                     return response.status
         finally:
             connection.close()

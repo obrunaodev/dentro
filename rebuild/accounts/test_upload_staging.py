@@ -191,6 +191,13 @@ class DurableUploadStageTests(unittest.TestCase):
         row = self._row(cap)
         self.assertEqual((row[4], row[6]), ('pending', None))
         self.assertEqual(self._download(row)[0], 404)
+        stage = Stage(row[1], row[2], row[3])
+        with self.assertRaises(quarantine.QuarantineError) as denied:
+            self._gateway()._store_and_verify((row[0], self.credentials[1]), stage, False, None,
+                                              time.monotonic() + 3)
+        self.assertIs(type(denied.exception), quarantine.QuarantineError)
+        for value in (stage.key, stage.checksum, *self.credentials[1].values()):
+            self.assertNotIn(value, str(denied.exception))
         again, result = self._launch(cap, self.body, 'get-only')
         self._exit(again)
         self.assertEqual(result.get(timeout=2), 'QuarantineAbsent')
