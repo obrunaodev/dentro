@@ -16,25 +16,41 @@ from .edition_opening_policy import _agency_key
 # The DOU identifier is scoped to the authority in its exact publication hierarchy.
 _MGI = 'Ministério da Gestão e da Inovação em Serviços Públicos/Gabinete da Ministra'
 _MGI_ID = 'institution:' + digest(canonical(['dou-issuer-v1', normalized(_MGI)]))
-_MGI_PORTARIA = r'portaria[ /](?:mgi|gm/mgi) n\s*[º°o.]{0,3}\s*'
-_LINK = re.compile(r'\b(?:(?:em cumprimento|em atendimento) (?:a|da) (?:autorizacao concedida pela )?|'
+_ACT_CITATION = (
+    r'(?P<kind>portaria|resolucao|ato|decreto|deliberacao|decisao)'
+    r'(?:(?:/| d[aeo] )(?P<issuer>[a-z][a-z0-9 /.-]{0,119}?)| (?P<ministry>mgi|gm/mgi))?'
+    r' n\s*[º°o.]{0,3}\s*(?P<number>[0-9.]{1,13}(?:/[0-9]{4})?)'
+)
+_LINK = re.compile(r'\b(?:(?:em cumprimento|em atendimento) (?:a|da) (?:autorizacao concedida pel[ao] )?|'
                    r'tendo em vista a autorizacao por meio d[ae] )'
-                   + _MGI_PORTARIA + r'(?P<number>[0-9.]{1,13}), de (?P<date>\d{1,2} de [a-z]+ de \d{4})')
-_MGI_NUMBERED = re.compile(r'\b' + _MGI_PORTARIA + r'[0-9]')
+                   + _ACT_CITATION + r', de (?P<date>\d{1,2} de [a-z]+ de \d{4})')
+_NUMBERED = re.compile(r'\b' + _ACT_CITATION)
 _AUTHORIZATION_CONTEXT = re.compile(r'\b(?:autoriza\w+|em cumprimento|em atendimento)\b')
 _ALL = re.compile(r'^,? para (?:a realizacao deste concurso publico e )?o provimento d[ae] '
                   r'totalidade d(?:os cargos|as vagas) autorizad(?:os|as)\b')
-_AMBIGUOUS_ALLOCATION = re.compile(r'\b(?:parcial(?:mente)?|apenas|parte d[ao]s?|exclusivamente|etapa)\b')
+_AMBIGUOUS_ALLOCATION = re.compile(
+    r'\b(?:parcial(?:mente)?|apenas|parte d[ao]s?|exclusivamente|etapa)\b|'
+    r'\b[0-9]{1,2}\s*/\s*[0-9]{1,2}\s+d[aeo]s?\s+(?:cargos|vagas)\b'
+)
 _SCAN_LIMIT = 20000
 
 
-def _identity(cite):
-    number = cite['number']
+def _citation(cite):
+    number, sep, year = cite['number'].partition('/')
     if not re.fullmatch(r'(?:[0-9]{1,8}|[0-9]{1,3}(?:\.[0-9]{3}){1,2})', number):
         raise ValueError('Authorization reference number is not printed unambiguously')
     signed_on, = dates(cite['date'])
-    return {'issuer_id': _MGI_ID, 'kind': 'portaria', 'identifier': str(int(number.replace('.', ''))),
-            'signed_on': signed_on}
+    serial = int(number.replace('.', ''))
+    if serial == 0:
+        raise ValueError('Authorization serial must be positive')
+    return {'kind': cite['kind'], 'identifier': str(serial) + sep + year, 'signed_on': signed_on}
+
+
+def _source_identity(cite, citation):
+    issuer = cite['issuer'] or cite['ministry']
+    if cite['kind'] == 'portaria' and issuer in ('mgi', 'gm/mgi'):
+        return {**citation, 'issuer_id': _MGI_ID}
+    return None
 
 
 def cited_authorization(article_text):
@@ -43,16 +59,16 @@ def cited_authorization(article_text):
     if len(refs) != 1:
         return None
     try:
-        return _identity(refs[0])
+        return _source_identity(refs[0], _citation(refs[0]))
     except ValueError:
         return None
 
 
-def derive(article_text, prove, *, reviewed_role=None):
-    """Find an explicit MGI authorization fulfillment with scope proved in owned printed words."""
+def derive(article_text, prove, *, reviewed_role=None, citation_page=1):
+    """Prove an explicit authorization fulfillment using owned printed words."""
     text = normalized(article_text[:_SCAN_LIMIT])
     indications = list(_LINK.finditer(text))
-    contextual = [ref for ref in _MGI_NUMBERED.finditer(text)
+    contextual = [ref for ref in _NUMBERED.finditer(text)
                   if _AUTHORIZATION_CONTEXT.search(text[max(0, ref.start() - 90):ref.start()])]
     if not indications:
         return {'status': 'held', 'reason': 'authorization_reference_unverified'} if contextual else None
@@ -67,12 +83,17 @@ def derive(article_text, prove, *, reviewed_role=None):
     if _AMBIGUOUS_ALLOCATION.search(text[max(0, cite.start() - 160):end + 160]):
         return {'status': 'held', 'reason': 'authorization_allocation_unresolved'}
     try:
-        identity = _identity(cite)
+        citation = _citation(cite)
         literal = text[cite.start():end]
-        proof = prove(literal, 1, role=False)
+        proof = prove(literal, citation_page, role=False)
     except ValueError:
         return {'status': 'held', 'reason': 'authorization_reference_unverified'}
-    result = {'status': 'verified', 'identity': identity, 'proof': proof, 'literal': literal}
+    identity = _source_identity(cite, citation)
+    if identity is None:
+        result = {'status': 'unbound', 'citation': {**citation, 'issuer': cite['issuer']}}
+    else:
+        result = {'status': 'verified', 'identity': identity}
+    result.update(proof=proof, literal=literal)
     if allocation is not None:
         result['allocation'] = allocation
     return result
@@ -91,6 +112,44 @@ def authorization_locked(connection, identity):
     contest, snapshot, lifecycle = row
     original = next((act for act in snapshot['acts'] if act['identity'] == identity), None)
     return contest, original, lifecycle
+
+
+def _cited_issuer(identity, registry_name, facts, claimed):
+    if registry_name is not None and normalized(registry_name) == claimed:
+        return True
+    hierarchy = facts.get('official_issuer')
+    return (isinstance(hierarchy, str)
+            and identity == 'institution:' + digest(canonical(['dou-issuer-v1', normalized(hierarchy)]))
+            and claimed in {normalized(part) for part in hierarchy.split('/')})
+
+
+def bind_citation(connection, link, opening_issuer):
+    """Resolve a proved citation to one recorded authorized act and exact beneficiary."""
+    citation = link['citation']
+    identity = {key: citation[key] for key in ('kind', 'identifier', 'signed_on')}
+    rows = connection.execute('''SELECT a.identity, current.snapshot, i.name
+        FROM public.dentro_iaia_official_act_contest a
+        JOIN LATERAL (SELECT snapshot FROM public.dentro_iaia_official_act_snapshot
+            WHERE contest_id=a.contest_id ORDER BY revision DESC LIMIT 1) current ON true
+        LEFT JOIN public.dentro_iaia_institution i
+          ON i.institution_id=a.identity->>'issuer_id'
+          AND i.provenance_kind IN ('directory_member','first_party_self_description')
+        WHERE a.identity @> %s ORDER BY a.act_key LIMIT 33''', (Jsonb(identity),)).fetchall()
+    if len(rows) > 32:
+        return None, 'authorization_reference_ambiguous'
+    matches = []
+    issuer = citation['issuer']
+    for candidate, snapshot, name in rows:
+        act = next((act for act in snapshot['acts'] if act['identity'] == candidate), None)
+        if act is None or act['lifecycle'] != 'authorized' or act['beneficiary']['institution_id'] != opening_issuer:
+            continue
+        issuer_id = candidate['issuer_id']
+        if (issuer is None and issuer_id == opening_issuer
+                or issuer is not None and _cited_issuer(issuer_id, name, act['facts'], issuer)):
+            matches.append(candidate)
+    if len(matches) != 1:
+        return None, 'authorization_reference_ambiguous' if matches else 'authorization_reference_unassigned'
+    return {**link, 'status': 'verified', 'identity': matches[0]}, None
 
 
 def authorization_scope_digest(authorization):
@@ -129,7 +188,10 @@ def authorization_issue(work, decision, issuer_name, authority):
         return 'authorization_reference_unassigned'
     if work['candidate']['date'] < authority['published_on']:
         return 'authorization_opening_predates_publication'
-    if _agency_key(authority['beneficiary']['name']) != _agency_key(issuer_name):
+    if 'citation' in link:
+        if authority['beneficiary']['institution_id'] != work['approval']['review']['issuer_id']:
+            return 'authorization_beneficiary_unverified'
+    elif _agency_key(authority['beneficiary']['name']) != _agency_key(issuer_name):
         return 'authorization_beneficiary_unverified'
     allocation = link.get('allocation')
     if allocation is not None:
@@ -149,6 +211,11 @@ def link_opening(connection, work, decision, issuer_name, existing_contest):
         return None, existing_contest
     if link['status'] == 'held':
         return link['reason'], existing_contest
+    if link['status'] == 'unbound':
+        link, issue = bind_citation(connection, link, work['approval']['review']['issuer_id'])
+        if issue:
+            return issue, existing_contest
+        decision = {**decision, 'authorization_link': link}
     contest, authority, lifecycle = authorization_locked(connection, link['identity'])
     issue = authorization_issue(work, decision, issuer_name, authority)
     if issue:

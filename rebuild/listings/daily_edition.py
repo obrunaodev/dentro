@@ -189,8 +189,9 @@ def _literal_locator(work,storage,directory):
         from rebuild.listings import daily_local_openings as reader
     captured = reader.replay(manifest['capture'],raw)
 
-    def locate(literal,page,*,role):
-        proof = reader.literal_proof(captured,literal,page=page)
+    def locate(literal,page,*,role,authorization=False):
+        find = reader.authorization_proof if authorization and work['source'] != 'dou' else reader.literal_proof
+        proof = find(captured,literal,page=page)
         if work['source']=='dou':
             if role:
                 edition_role_lines.geometric(captured,proof)
@@ -200,7 +201,7 @@ def _literal_locator(work,storage,directory):
         return {'page':proof['page'],'start':proof['word_start'],'stop':proof['word_end'],
                 'page_digest':digest(canonical([manifest['document_digest'],page]))}
 
-    return locate, captured.get('article_text') if work['source']=='dou' else None
+    return locate, captured.get('article_text')
 
 
 def _assess(connection,work,review,storage,directory):
@@ -211,7 +212,10 @@ def _assess(connection,work,review,storage,directory):
     prove, article = _literal_locator(work,storage,directory)
     decision = edition_opening_policy.validate(review,work['candidate'],work['manifest'],authority[0],prove)
     if article:
-        link = edition_authorization_link.derive(article,prove,reviewed_role=decision['role'])
+        page = decision['proofs']['opening']['page']
+        link = edition_authorization_link.derive(
+            article,lambda literal, page, role: prove(literal,page,role=role,authorization=True),
+            reviewed_role=decision['role'],citation_page=page)
         if link is not None:
             decision['authorization_link'] = link
     return {'review':review,'authority':list(authority),'decision':decision}

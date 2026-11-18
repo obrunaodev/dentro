@@ -10,18 +10,22 @@ from uuid import uuid4
 import psycopg
 from psycopg.types.json import Jsonb
 
+from rebuild.blind.handoff_html import normalized
 from rebuild.catalog.act_delivery import publish_act
-from rebuild.catalog.edition_authorization_link import derive
+from rebuild.catalog.edition_authorization_link import bind_citation, derive
 from rebuild.catalog.edition_catalog import enqueue
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.daily_dou_literal import literal_proof
 from rebuild.listings.daily_dou_page_scope import tokens
+from rebuild.listings.daily_local_openings import authorization_proof
 
 DSN = os.environ.get('DENTRO_TEST_EDITION_AUTHORIZATION_DSN')
 ISSUER = 'Instituto de Serviços Federais'
 SIGNED = '2025-07-08'
 CITATION = 'em cumprimento à autorização concedida pela Portaria/MGI nº 1.234, de 7 de maio de 2025'
 FULL = CITATION + ', para o provimento da totalidade dos cargos autorizados'
+OTHER = ('em cumprimento à autorização concedida pelo Decreto da Secretaria de Serviços'
+         ' nº 73/2025, de 7 de maio de 2025, para o provimento da totalidade dos cargos autorizados')
 
 
 def prove(literal, page, *, role):
@@ -55,7 +59,7 @@ class AuthorizationCitationTests(TestCase):
 
     def test_does_not_link_a_split_citation_or_unsupported_scope(self):
         for text in (CITATION, CITATION + ', para o provimento de parte dos cargos autorizados',
-                     FULL + ' em etapa parcial', 'Publicação parcial, ' + FULL,
+                     FULL + ' em etapa parcial', 'Publicação parcial, ' + FULL, FULL + ' em 1/2 das vagas',
                      CITATION + ', que autorizou o provimento da totalidade dos cargos autorizados'):
             with self.subTest(text=text):
                 self.assertEqual(derive(text, prove)['reason'], 'authorization_allocation_unresolved')
@@ -64,6 +68,18 @@ class AuthorizationCitationTests(TestCase):
         self.assertIsNone(derive('Aplica-se a Portaria MGI nº 3, de 3 de julho de 2023.', prove))
         self.assertEqual(derive('Tendo em vista a autorização prevista na Portaria MGI nº 1.234.', prove)['reason'],
                          'authorization_reference_unverified')
+
+    def test_preserves_the_cited_kind_and_serial_fraction_for_an_unfamiliar_issuer(self):
+        self.assertEqual(derive(OTHER, prove)['citation'],
+                         {'kind': 'decreto', 'identifier': '73/2025', 'signed_on': '2025-05-07',
+                          'issuer': 'secretaria de servicos'})
+
+    def test_local_issuer_citation_binds_native_words_on_its_physical_page(self):
+        printed = 'A abertura é publicada ' + OTHER + '.'
+        captured = {'owned_pages': {5: (printed, 0, len(printed))}}
+        link = derive(printed, lambda literal, page, role: authorization_proof(captured, literal, page=page),
+                      citation_page=5)
+        self.assertEqual((link['status'], link['proof']['page'], link['proof']['word_start']), ('unbound', 5, 4))
 
 
 @skipUnless(DSN, 'Set DENTRO_TEST_EDITION_AUTHORIZATION_DSN to an isolated iaia database')
@@ -80,15 +96,20 @@ class OpeningAuthorizationRuntimeTests(TestCase):
             replacement.start()
             self.addCleanup(replacement.stop)
 
-    def seed_authorization(self, *, beneficiary=ISSUER):
+    def seed_authorization(self, *, beneficiary=ISSUER, identity=None, beneficiary_id='institution:' + '6' * 64,
+                           level='federal', official_issuer=None):
+        facts = {'it_status': 'eligible', 'workplace_ufs': ['31']}
+        if official_issuer is not None:
+            facts['official_issuer'] = official_issuer
         return publish_act(self.connection, {
-            'identity': self.link['identity'], 'references': [], 'lifecycle': 'authorized',
-            'beneficiary': {'institution_id': 'institution:' + '6' * 64, 'name': beneficiary, 'level': 'federal',
+            'identity': identity if identity is not None else self.link['identity'],
+            'references': [], 'lifecycle': 'authorized',
+            'beneficiary': {'institution_id': beneficiary_id, 'name': beneficiary, 'level': level,
                             'power': None, 'jurisdiction_uf': None, 'jurisdiction_city': None},
             'published_on': '2025-05-07',
             'source': {'url': 'https://www.in.gov.br/web/dou/-/portaria-1234-716754425',
                        'document_digest': '1' * 64, 'proof_id': '2' * 64},
-            'facts': {'it_status': 'eligible', 'workplace_ufs': ['31']},
+            'facts': facts,
         })
 
     def work(self, link, number=42):
@@ -151,3 +172,35 @@ class OpeningAuthorizationRuntimeTests(TestCase):
         opened = enqueue(self.connection, work, decision)
         self.assertEqual(opened['state'], 'queued')
         self.assertNotEqual(opened['contest_id'], first['contest_id'])
+
+    def test_resolves_external_authority_only_with_exact_beneficiary_and_unique_issuer(self):
+        link = derive(OTHER, prove)
+        opening_issuer = 'institution:' + '8' * 64
+        for department, beneficiary in (('Norte', opening_issuer), ('Sul', 'institution:' + '4' * 64),
+                                        ('Leste', opening_issuer)):
+            hierarchy = f'Governo Estadual {department}/Secretaria de Serviços'
+            authority = 'institution:' + digest(canonical(['dou-issuer-v1', normalized(hierarchy)]))
+            identity = {**{key: link['citation'][key] for key in ('kind', 'identifier', 'signed_on')},
+                        'issuer_id': authority}
+            result = self.seed_authorization(identity=identity, beneficiary_id=beneficiary, level='state',
+                                             official_issuer=hierarchy)
+            if department == 'Norte':
+                first = result['contest_id']
+                expected = identity
+            bound, issue = bind_citation(self.connection, link, opening_issuer)
+            if department != 'Leste':
+                self.assertEqual((bound['identity'], issue), (expected, None))
+            else:
+                self.assertEqual((bound, issue), (None, 'authorization_reference_ambiguous'))
+        self.assertIsNotNone(first)
+
+    def test_links_same_issuer_without_guessing_from_its_name_or_other_serials(self):
+        unlabelled = OTHER.replace(' da Secretaria de Serviços', '')
+        link = derive(unlabelled, prove)
+        issuer = 'institution:' + '8' * 64
+        identity = {'issuer_id': issuer, 'kind': 'decreto', 'identifier': '73/2025', 'signed_on': '2025-05-07'}
+        exact = self.seed_authorization(identity=identity, beneficiary_id=issuer, level='state')
+        self.seed_authorization(identity={**identity, 'identifier': '74/2025'}, beneficiary_id=issuer, level='state')
+        work, decision = self.work(link)
+        opened = enqueue(self.connection, work, decision)
+        self.assertEqual((opened['state'], opened['contest_id']), ('queued', exact['contest_id']))

@@ -563,3 +563,23 @@ def literal_proof(captured, literal, *, page=None):
     if len(exact) != 1:
         raise ValueError('Literal does not identify one exact owned source range')
     return exact[0]
+
+
+def authorization_proof(captured, literal, *, page):
+    """Bind a normalized citation to unique original words on its owned physical page."""
+    wanted = literal.split()
+    if not wanted or page not in captured['owned_pages']:
+        raise ValueError('A printed authorization and its physical page are required')
+    text, start, end = captured['owned_pages'][page]
+    words = text[start:end].split()
+    names = [normalized(word) for word in words]
+    end_word = wanted[-1].rstrip('.,;:')
+    matches = []
+    for offset, name in enumerate(names):
+        stop = offset + len(wanted)
+        if name == wanted[0] and stop <= len(names) and names[offset:stop - 1] == wanted[:-1]:
+            if names[stop - 1].rstrip('.,;:') == end_word:
+                matches.append(' '.join(words[offset:stop]))
+    if len(matches) != 1:
+        raise ValueError('Authorization must identify one exact owned source range')
+    return literal_proof(captured, matches[0], page=page)
