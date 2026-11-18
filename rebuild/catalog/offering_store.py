@@ -5,14 +5,15 @@ from uuid import uuid4
 
 from psycopg.types.json import Jsonb
 
-from rebuild.extraction.queue import _identity
+from rebuild.extraction.queue import _identity, StaleWork
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.store import boundary
+from .act_evidence import _bounded_payloads, _native_window_locked, _project_pages
 from .act_identity_store import _prepare, _with_current
 from .act_scope import _current_review_locked
 from .contest_identity_store import _existing as _existing_opening
 from .contest_opening import derive_opening
-from .offering_policy import derive_regime, derive_role
+from .offering_policy import derive_regime, derive_role, same_opening_block
 from .role_matching import ReviewedFact, match_offering
 
 
@@ -81,6 +82,24 @@ def _companions_current(connection, children, role_proof):
     return None
 
 
+def _page_words(connection, proof):
+    source = proof['source']
+    locator = proof['fragments'][0]
+    page = locator['page']
+    window = _native_window_locked(connection,source['run_id'],source['origin_id'],page,1)
+    if asdict(window.source)!=source or window.context['policy_revision']!=proof['native_policy_revision']:
+        raise StaleWork('Offering page differs from its current source and native policy')
+    if window.reasons[page] is not None:
+        return None
+    payloads = _bounded_payloads(connection,[window.checkpoints[page]])
+    selected = _project_pages(window.pages,window.checkpoints,window.reasons,payloads,window.context)[0]
+    if selected['state']!='native_evidence':
+        return None
+    if any(selected[key]!=locator[key] for key in ('candidate_id','decision_id','decision_digest')):
+        raise StaleWork('Offering page no longer selects its exact reviewed checkpoint')
+    return selected['words']
+
+
 def _with_offering(connection, opening_id, role_id, regime_id, operation):
     boundary(connection)
     for proof_id in (opening_id,role_id) if regime_id is None else (opening_id,role_id,regime_id):
@@ -92,12 +111,13 @@ def _with_offering(connection, opening_id, role_id, regime_id, operation):
     if opening is None:
         return opening_obs
     companions = [(opening_id,opening)]
-    regime_obs = None
+    regime_obs, regime_range = None,None
     if regime_id is not None:
         regime,regime_obs = _prepare(connection,regime_id,derive_regime,pending)
         if regime is None:
             return regime_obs
         companions.append((regime_id,regime))
+        regime_range = regime['fragments'][0]
 
     def apply(connection,proof_id,proof,role_obs):
         problem = _companions_current(connection,companions,proof)
@@ -106,6 +126,15 @@ def _with_offering(connection, opening_id, role_id, regime_id, operation):
         contest = _existing_opening(connection,opening_id,opening_obs)
         if contest is None:
             return _pending(proof_id,'contest_identity_unassigned')
+        if regime_obs is not None:
+            # The current C2 proof holds the same seed lock that guards institution registry writes.
+            issuer = connection.execute('''SELECT government_level FROM public.dentro_iaia_institution
+                WHERE institution_id=%s''',(opening_obs['issuer']['institution_id'],)).fetchone()
+            if issuer!=('federal',):
+                return _pending(proof_id,'federal_issuer_unverified')
+        words = _page_words(connection,proof)
+        if words is None or not same_opening_block(words,opening['fragments'][0],proof['fragments'][0],regime_range):
+            return _pending(proof_id,'opening_block_unproven')
         association_id = digest(canonical([1,opening_id,proof_id,regime_id]))
         observation = {'version':1,'contest_id':contest['contest_id'],'opening_proof_id':opening_id,
                        'role_proof_id':proof_id,'regime_proof_id':regime_id,'role':role_obs,'regime':regime_obs,
