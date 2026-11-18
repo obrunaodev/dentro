@@ -114,6 +114,11 @@ class Trt10RecruitmentTests(unittest.TestCase):
                                      'Cargo 1: Médico')
         with self.assertRaisesRegex(SourceFailure, 'allocations_unverified'):
             _allocation([mismatched])
+
+    def test_location_columns_can_interrupt_wrapped_title(self):
+        text = OPENING.replace('Tecnologia da Informação\nDistrito Federal * * * *',
+                               'Distrito Federal * * * *\nTecnologia da Informação')
+        self.assertEqual(_allocation([text]), _allocation([OPENING]))
     def run_source(self, notice=NOTICES + 'resultado.pdf', slug='EXEMPLO_25'):
         pages = _fixtures(notice, slug)
 

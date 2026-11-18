@@ -238,17 +238,20 @@ def _allocation(pages):
     if '* cadastro de reserva.' not in table.splitlines():
         raise SourceFailure('trt10_recruitment_reserve_legend_unverified')
     rows = list(re.finditer(r'(?m)^cargo (\d{1,3}):\s*', table))
+    allocation = re.compile(r'\b(distrito federal|tocantins) (\d+|\*) (\d+|\*) (\d+|\*) (\d+|\*)')
+    legend = '* cadastro de reserva.'
     output = []
     for index, match in enumerate(rows):
         number = int(match[1])
         end = rows[index + 1].start() if index + 1 < len(rows) else len(table)
         block = table[match.end():end]
-        printed = re.split(r'\b(?:distrito federal|tocantins)\b', block, maxsplit=1)[0].strip()
+        # The location columns can interrupt the wrapped title in the PDF layout stream.
+        printed = allocation.sub('', block).strip().removesuffix(legend)
         full = normalized(titles.get(number, ''))
         heading = lambda value: re.sub(r'\s*[-–—:]\s*', ' - ', ' '.join(value.split()))
         if heading(printed) != heading(full):
             raise SourceFailure('trt10_recruitment_opening_allocations_unverified')
-        for area, *slots in re.findall(r'\b(distrito federal|tocantins) (\d+|\*) (\d+|\*) (\d+|\*) (\d+|\*)', block):
+        for area, *slots in allocation.findall(block):
             output.append({'cargo': number, 'title': titles.get(number), 'uf': 'DF' if area == 'distrito federal' else 'TO',
                            'original_allocation': 'reserve_only' if slots == ['*'] * 4 else 'vacancies_listed'})
     if not output or {row['cargo'] for row in output if row['title']} != {int(match[1]) for match in rows}:
