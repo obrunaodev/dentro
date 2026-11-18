@@ -204,7 +204,8 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
 
 def _extract_editions(result, fetch, deadline, decoder):
     attachments = []
-    for edition in result['editions']:
+    # Complete smaller sources before a large journal can consume the remaining shared deadline.
+    for edition in sorted(result['editions'], key=lambda item: 'pdf_limit' in item):
         leads, gaps, evidence = inspect_edition(edition, fetch, fetch.directory, deadline, decoder)
         result['publications'].extend(leads)
         result['gaps'].extend(gaps)

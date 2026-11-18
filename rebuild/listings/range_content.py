@@ -2,6 +2,7 @@
 from collections import deque
 from datetime import date
 import re
+from hashlib import sha256
 import shutil
 import tempfile
 import time
@@ -22,15 +23,34 @@ PORTAL_LIMIT = 12
 def _pdf_text(raw, deadline):
     if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-1024:]:
         raise ValueError('incomplete_pdf_envelope')
-    binary = shutil.which('pdftotext')
-    if binary is None:
-        raise ValueError('native_pdf_tool_unavailable')
     with tempfile.TemporaryDirectory(prefix='dentro-range-pdf-') as folder:
         path = Path(folder) / 'edition.pdf'
         path.write_bytes(raw)
-        output, _ = _run([binary, '-layout', '-enc', 'UTF-8', str(path), '-'],
-                         min(deadline, time.monotonic() + 25), 16 * MIB)
+        return _text_from_pdf(path, deadline)
+
+
+def _text_from_pdf(path, deadline, seconds=25):
+    binary = shutil.which('pdftotext')
+    if binary is None:
+        raise ValueError('native_pdf_tool_unavailable')
+    output, _ = _run([binary, '-layout', '-enc', 'UTF-8', str(path), '-'],
+                     min(deadline, time.monotonic() + seconds), 16 * MIB)
     return output.decode('utf-8', errors='strict').removesuffix('\f').split('\f')
+
+
+def _large_pdf_text(raw, path, expected, deadline):
+    if not raw.startswith(b'%PDF-') or b'%%EOF' not in raw[-1024:]:
+        raise ValueError('incomplete_pdf_envelope')
+    # Full journals can exceed the worker's 64 MiB temporary filesystem.
+    if path.is_symlink() or path.stat().st_size != len(raw):
+        raise ValueError('retained_publisher_pdf_integrity_mismatch')
+    source_digest = sha256()
+    with path.open('rb') as source:
+        for block in iter(lambda: source.read(MIB), b''):
+            source_digest.update(block)
+    if source_digest.hexdigest() != expected:
+        raise ValueError('retained_publisher_pdf_integrity_mismatch')
+    return _text_from_pdf(path, deadline, seconds=55)
 
 
 def inspect_edition(edition, fetch, store, deadline, decoder):
@@ -43,10 +63,11 @@ def inspect_edition(edition, fetch, store, deadline, decoder):
             gaps.append({'reason': 'edition_pdf_not_listed', 'url': edition['url']})
             continue
         try:
+            limit = part.get('pdf_limit', MAX_RESPONSE)
             response = fetch.acquired(url)
             if response is None:
                 response = fetch(url, parent=part.get('pdf_parent', edition.get('pdf_parent', edition['url'])),
-                                 limit=MAX_RESPONSE)
+                                 limit=limit)
             if 'pdf_final_url' in part and (response.url != part['pdf_final_url']
                     or response.headers.get('content-type', '').partition(';')[0].lower() != 'application/pdf'):
                 raise ValueError('publisher_pdf_response_mismatch')
@@ -54,7 +75,10 @@ def inspect_edition(edition, fetch, store, deadline, decoder):
             content = digest(raw)
             if part.get('pdf_size') and part['pdf_size'] != len(raw) or part.get('pdf_sha256') and part['pdf_sha256'] != content:
                 raise ValueError('publisher_pdf_integrity_mismatch')
-            pages = _pdf_text(raw, deadline)
+            if limit > MAX_RESPONSE:
+                pages = _large_pdf_text(raw, store / content, content, deadline)
+            else:
+                pages = _pdf_text(raw, deadline)
         except (ValueError, OSError, TimeoutError) as error:
             gaps.append({'reason': str(error)[:240], 'url': url, 'kind': 'edition_body'})
             continue

@@ -21,6 +21,7 @@ from rebuild.institutions.source import PublicHTTPS, digest
 
 MIB = 1024 * 1024
 MAX_RESPONSE = 48 * MIB
+SENADO_JOURNAL_PDF_LIMIT = 112 * MIB
 MAX_SCOPE_BYTES = 384 * MIB
 MAX_SCOPE_REQUESTS = 95
 MAX_REQUEST_SECONDS = 45
@@ -205,7 +206,12 @@ class OfficialFetch:
         url = canonical_url(url)
         parent = canonical_url(parent) if parent else None
         supplied = self._authorization(url, parent, method, body, headers)
-        if type(limit) is not int or not 1 <= limit <= MAX_RESPONSE:
+        maximum = MAX_RESPONSE
+        edition = re.fullmatch(r'https://legis[.]senado[.]leg[.]br/diarios/ver/([1-9][0-9]{0,8})', parent or '')
+        if (method == 'GET' and edition and url == 'https://legis.senado.leg.br/diarios/BuscaPaginasDiario?'
+                f'codDiario={edition[1]}&download=true'):
+            maximum = SENADO_JOURNAL_PDF_LIMIT
+        if type(limit) is not int or not 1 <= limit <= maximum:
             raise SourceFailure('invalid_response_budget')
         if timeout is not None and (type(timeout) is not int or not 1 <= timeout <= MAX_REQUEST_SECONDS):
             raise SourceFailure('invalid_request_timeout')
@@ -221,6 +227,8 @@ class OfficialFetch:
             parent, url = url, canonical_url(result.headers['location'], url)
             self.seen.add(parent)
             self._authorization(url, parent, method, body, supplied)
+            if limit > MAX_RESPONSE:
+                raise SourceFailure('large_journal_pdf_redirected')
         raise SourceFailure('redirect_hop_limit')
 
     def _fetch(self, url, parent, method, body, headers, limit, timeout):

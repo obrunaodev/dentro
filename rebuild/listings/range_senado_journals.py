@@ -12,7 +12,7 @@ from rebuild.blind.handoff_trust import canonical_url
 from rebuild.institutions.source import decode, digest
 from rebuild.listings.range_archive import _navigate, _nodes, _selector, read_archive_html
 from rebuild.listings.range_calendars import Scripts, _caption, _one
-from rebuild.listings.range_http import MAX_RESPONSE, MIB, SourceFailure
+from rebuild.listings.range_http import MAX_RESPONSE, MIB, SENADO_JOURNAL_PDF_LIMIT, SourceFailure
 from rebuild.native.adapter import _page_count
 
 
@@ -329,10 +329,14 @@ def scan_senado_journal_archive(root, window, fetch, profile, deadline):
     editions = []
     for edition in result['editions']:
         pdf_url = edition['full_pdf_url']
-        if pdf_url and edition['edition_bytes'] <= MAX_RESPONSE:
-            editions.append({'id': digest(pdf_url.encode()), 'url': edition['url'], 'date': edition['nominal_date'],
-                             'title': edition['title'], 'pdf_url': pdf_url, 'pdf_parent': edition['url'], 'pdf_final_url': pdf_url,
-                             'pdf_expected_pages': edition['edition_pages'], 'pdf_size': edition['edition_bytes']})
+        maximum = SENADO_JOURNAL_PDF_LIMIT if urlsplit(edition['url']).hostname == 'legis.senado.leg.br' else MAX_RESPONSE
+        if pdf_url and edition['edition_bytes'] <= maximum:
+            download = {'id': digest(pdf_url.encode()), 'url': edition['url'], 'date': edition['nominal_date'],
+                        'title': edition['title'], 'pdf_url': pdf_url, 'pdf_parent': edition['url'], 'pdf_final_url': pdf_url,
+                        'pdf_expected_pages': edition['edition_pages'], 'pdf_size': edition['edition_bytes']}
+            if edition['edition_bytes'] > MAX_RESPONSE:
+                download['pdf_limit'] = edition['edition_bytes']
+            editions.append(download)
             continue
         reason = ('senado_journal_edition_exceeds_response_limit' if pdf_url
                   else 'senado_journal_edition_content_unscanned')

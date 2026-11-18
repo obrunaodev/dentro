@@ -7,7 +7,7 @@ import tempfile
 import time
 from unittest import TestCase, skipUnless
 
-from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
+from rebuild.listings.range_http import MAX_RESPONSE, OfficialFetch, Response, SENADO_JOURNAL_PDF_LIMIT, SourceFailure
 from rebuild.listings.range_senado_journals import read_senado_journal_index
 
 
@@ -188,6 +188,28 @@ class SenateJournalTests(TestCase):
         issue = result['archive_coverage'][3]['editions'][0]
         self.assertIsNone(issue['full_pdf_url'])
         self.assertNotIn(FULL_PDF, receipts)
+
+    def test_larger_pdf_budget_accepts_only_the_exact_official_issue_edge(self):
+        entry = 'https://legis.senado.leg.br/diarios/ver/301'
+        download = 'https://legis.senado.leg.br/diarios/BuscaPaginasDiario?codDiario=301&download=true'
+        calls = []
+
+        def network(url, method, body, headers, limit, deadline):
+            calls.append((url, limit))
+            return Response(url, b'body', 200, {})
+
+        with tempfile.TemporaryDirectory() as folder:
+            fetch = OfficialFetch(entry, {'hosts': ['legis.senado.leg.br']}, Path(folder), time.monotonic() + 2,
+                                  network=network)
+            fetch(entry)
+            for target in (download.replace('301', '302'), download.replace('download=true', 'download=false')):
+                with self.subTest(target=target), self.assertRaisesRegex(SourceFailure, 'invalid_response_budget'):
+                    fetch(target, parent=entry, limit=MAX_RESPONSE + 1)
+            with self.assertRaisesRegex(SourceFailure, 'invalid_response_budget'):
+                fetch(download, parent=entry, limit=SENADO_JOURNAL_PDF_LIMIT + 1)
+            fetch(download, parent=entry, limit=SENADO_JOURNAL_PDF_LIMIT)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[-1], (download, SENADO_JOURNAL_PDF_LIMIT))
 
     def test_unadvertised_supplement_link_blocks_edition_inventory(self):
         html = edition(71, supplement=73).replace('/diarios/ver/73', '/diarios/ver/79')
