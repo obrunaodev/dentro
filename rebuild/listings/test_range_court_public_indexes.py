@@ -5,11 +5,19 @@ import unittest
 from rebuild.listings.range_dejt_index import (DAILY_MIRROR, DEJT_ROOT, _admin_link, _mirror_pdf,
                                                _pdf_cover, _publisher_route, admin_edition, scan_dejt_body)
 from rebuild.listings.range_http import Response, SourceFailure
-from rebuild.listings.range_tjmg_recruitment import _dje_copy_dates, _recruitment_documents, recruitment_panels
+from rebuild.listings.range_tjmg_recruitment import (_archive_pages, _dje_copy_dates, _documents,
+                                                     _recruitment_documents, recruitment_panels)
 
 
 def response(url, html):
     return Response(url, html.encode(), 200, {'content-type': 'text/html; charset=utf-8'})
+
+
+def tjmg_archive(contest, title, document, pager):
+    return f"""<div class="br-jus-tjmg-portal-service-concursos-linkListAll">
+        <section class="intro"><h1 class="heading">{title}</h1><a href="{contest}">Voltar para detalhe do concurso</a></section>
+        <ul id="relatedContentList"><li>{document}</li></ul>
+        <ul class="pagination">{pager}</ul></div>"""
 
 
 class DejtIndexTests(unittest.TestCase):
@@ -148,9 +156,9 @@ class TjmgIndexTests(unittest.TestCase):
                <a title="Link antigo - DJe 17/11" class="link-download" href="{attachment + 'D' * 32}">PDF</a>
                <a title="Link incerto - DJe 17/11/2026 *(DJe 16/11/2026)" href="{attachment + 'E' * 32}">PDF</a>
                <a title="Retificação - DJe 17/11/2026" href="https://example.com/notice.pdf">PDF</a></div></main>"""
-        opening_list = f"""<div class="br-jus-tjmg-portal-service-concursos-linkListAll">
-            <a title="Edital 01/2026 - DJe 16/1/2026" class="link-download" href="{opening}">Edital</a>
-            <ul class="pagination"><li>2</li></ul></div>"""
+        opening_list = tjmg_archive(record['url'], 'Editais e documentos',
+                                    f'<a title="Edital 01/2026 - DJe 16/1/2026" href="{opening}">Edital</a>',
+                                    '<li>2</li>')
         pages = {record['url']: response(record['url'], detail), archive: response(archive, opening_list)}
         seen = []
 
@@ -168,6 +176,43 @@ class TjmgIndexTests(unittest.TestCase):
         self.assertEqual([lead['url'] for lead in result['publications']], [event])
         self.assertEqual(result['publications'][0]['date_origin'], 'tjmg_dje_caption')
         self.assertEqual(result['gaps'][0]['reason'], 'tjmg_recruitment_archive_pagination_unverified')
+
+    def test_follows_the_numbered_href_and_reads_a_dated_document_beyond_page_one(self):
+        portal = 'https://www.tjmg.jus.br/portal-tjmg/concursos-e-selecoes/'
+        contest, first = portal + 'edital.htm', portal + 'edital-' + 'A' * 32 + '-00.htm'
+        alias, second = portal + 'lista-de-links.htm', portal + 'lista-de-links/links-pagination/2.htm'
+        first_pager = (f'<li class="active"><a href="{alias}">1</a></li><li><a href="{second}">2</a></li>'
+                       f'<li class="disabled"><a href="{second}"><i>chevron_right</i></a></li>')
+        last_pager = (f'<li><a href="{alias}">1</a></li><li class="active"><a href="{second}">2</a></li>'
+                      '<li class="disabled"><a><i>chevron_right</i></a></li>')
+        base = tjmg_archive(contest, 'Andamentos', '<a href="/old">Earlier document</a>', first_pager)
+        later_pdf = 'https://www.tjmg.jus.br/lumis/portal/file/fileDownload.jsp?fileId=' + 'C' * 32
+        later = tjmg_archive(contest, 'Andamentos', f'<a title="Decisão - DJe 17/11/2026" href="{later_pdf}">PDF</a>',
+                             last_pager)
+        calls = []
+
+        def fetch(url, *, parent, timeout):
+            calls.append((url, parent))
+            return response(url, later)
+
+        visited = list(_archive_pages(fetch, response(first, base), contest, 'progress'))
+        self.assertEqual([page.url for page, _, _ in visited], [first, second])
+        self.assertEqual(calls, [(second, first)])
+        page, reader, content = visited[1]
+        day = date(2026, 11, 17)
+        lead, = _documents(reader, content, page.url, {'identifier': '1/2026'}, (day, day), section='progress')
+        self.assertEqual((lead['url'], lead['listing_url']), (later_pdf, second))
+
+        for changed, reason in ((later.replace(contest, portal + 'other.htm'), 'archive_scope_unverified'),
+                                (later.replace('class="active"', ''), 'archive_pagination_unverified')):
+            with self.subTest(reason=reason):
+                def conflicting(url, *, parent, timeout):
+                    return response(url, changed)
+
+                pages = _archive_pages(conflicting, response(first, base), contest, 'progress')
+                self.assertEqual(next(pages)[0].url, first)
+                with self.assertRaisesRegex(SourceFailure, reason):
+                    next(pages)
 
 
 if __name__ == '__main__':

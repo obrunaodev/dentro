@@ -22,12 +22,17 @@ LEGACY_GROUP = re.compile(r'\bedit(?:al|ais) dos anos? [12]\d{3}(?:/| (?:e|a) )[
 NOTICE_DATE = re.compile(r'\bdje\s+(\d{1,2})([/.])(\d{1,2})\2(20\d{2})\b')
 OPENING = re.compile(r'edital (?:n[º°o.]?\s*)?0*(\d{1,6})/(20\d\d)\s*-\s*dje\s')
 DETAIL_ARCHIVE = re.compile(r'/portal-tjmg/(?:concursos-e-selecoes|transparencia/concursos)/[a-z0-9-]+-[0-9A-F]{32}-00[.]htm')
+PAGER_ARCHIVE = re.compile(r'/portal-tjmg/(?:concursos-e-selecoes|transparencia/concursos)/lista-de-links'
+                           r'(?:/links-pagination/([1-9][0-9]{0,2}))?(?:-[0-9A-F]{32}-00)?[.]htm')
 ATTACHMENT = re.compile(r'https://www\.tjmg\.jus\.br/lumis/portal/file/fileDownload\.jsp\?fileId=[0-9A-F]{32}')
 ARCHIVE_SECTIONS = {
     'edital e documentos': 'opening', 'editais e documentos': 'opening',
     'portarias e nomeacoes': 'appointments', 'andamento do concurso': 'progress', 'andamentos do concurso': 'progress',
 }
+ARCHIVE_HEADINGS = {**ARCHIVE_SECTIONS, 'editais e documentos publicados para este concurso': 'opening',
+                    'portaria e nomeacoes': 'appointments', 'andamentos': 'progress'}
 MAX_DETAILS_PER_CATEGORY = 4
+MAX_ARCHIVE_PAGES = 12
 MAX_DJE_COPIES = 4
 DJE_HEADER = re.compile(
     r'^diario do judiciario eletronico/tjmg [a-z0-9ªô /-]{1,40} '
@@ -157,6 +162,88 @@ def _archive_response(fetch, reader, panel, response):
     return archive
 
 
+def _archive_listing(response, contest, section):
+    reader = read_archive_html(response)
+    view = _only(_nodes_under(reader, 'div.br-jus-tjmg-portal-service-concursos-linkListAll'),
+                 'tjmg_recruitment_document_archive_unverified')
+    intro = _only(_nodes_under(reader, 'section.intro', view), 'tjmg_recruitment_archive_scope_unverified')
+    heading = _only(_nodes_under(reader, 'h1.heading', intro), 'tjmg_recruitment_archive_scope_unverified')
+    backlink = _only(_nodes_under(reader, 'a[href]', intro), 'tjmg_recruitment_archive_scope_unverified')
+    if ARCHIVE_HEADINGS.get(normalized(_caption(heading))) != section or _url(backlink, response.url) != contest:
+        raise SourceFailure('tjmg_recruitment_archive_scope_unverified')
+    body = _only(_nodes_under(reader, 'ul#relatedContentList', view), 'tjmg_recruitment_document_archive_unverified')
+    return reader, view, body
+
+
+def _pagination_target(link, url, page):
+    target = _url(link, url)
+    route = urlsplit(target)
+    match = PAGER_ARCHIVE.fullmatch(route.path)
+    if (route.hostname != urlsplit(url).hostname or route.query or match is None
+            or (int(match[1]) if match[1] else 1) != page):
+        raise SourceFailure('tjmg_recruitment_archive_pagination_unverified')
+    return target
+
+
+def _page_links(reader, view, url, page):
+    pagers = _nodes_under(reader, 'ul.pagination', view)
+    if not pagers and page == 1:
+        return {}, None
+    pager = _only(pagers, 'tjmg_recruitment_archive_pagination_unverified')
+    numbered, active, next_links = {}, [], []
+    for item in _nodes_under(reader, 'li', pager):
+        link = _only(_nodes_under(reader, 'a', item), 'tjmg_recruitment_archive_pagination_unverified')
+        if 'href' in link['ambiguous_attrs']:
+            raise SourceFailure('tjmg_recruitment_archive_pagination_unverified')
+        caption = _caption(link)
+        if caption == 'chevron_right':
+            next_links.append(_pagination_target(link, url, page + 1) if link['attrs'].get('href') else None)
+            continue
+        if caption == 'chevron_left':
+            continue
+        if not re.fullmatch(r'[1-9][0-9]{0,2}', caption) or int(caption) in numbered:
+            raise SourceFailure('tjmg_recruitment_archive_pagination_unverified')
+        number = int(caption)
+        numbered[number] = _pagination_target(link, url, number)
+        if 'active' in item['attrs'].get('class', '').split():
+            active.append(number)
+    following = numbered.get(page + 1)
+    # The publisher uses the disabled class on its chevrons even when their links work.
+    if (active != [page] or page > 1 and numbered[page] != url or next_links != [following]
+            or any(number > page for number in numbered) and following is None):
+        raise SourceFailure('tjmg_recruitment_archive_pagination_unverified')
+    return numbered, following
+
+
+def _archive_pages(fetch, response, contest, section):
+    known, seen_lists = {}, set()
+    for page in range(1, MAX_ARCHIVE_PAGES + 1):
+        reader, view, body = _archive_listing(response, contest, section)
+        links = tuple(sorted((_caption(node), node['attrs']['href']) for node in _nodes_under(reader, 'a[href]', body)))
+        if not links or links in seen_lists:
+            raise SourceFailure('tjmg_recruitment_archive_document_list_unverified')
+        seen_lists.add(links)
+        try:
+            numbered, following = _page_links(reader, view, response.url, page)
+        except (ValueError, OSError):
+            if page == 1:
+                yield response, reader, body
+            raise
+        if any(numbered[number] != known[number] for number in numbered.keys() & known.keys()):
+            raise SourceFailure('tjmg_recruitment_archive_pagination_unverified')
+        known.update(numbered)
+        yield response, reader, body
+        if following is None:
+            if any(number > page for number in known):
+                raise SourceFailure('tjmg_recruitment_archive_pagination_unverified')
+            return
+        if page == MAX_ARCHIVE_PAGES:
+            raise SourceFailure('tjmg_recruitment_archive_page_budget')
+        response = fetch(following, parent=response.url, timeout=8)
+        if response.status != 200 or response.url != following:
+            raise SourceFailure('tjmg_recruitment_archive_pagination_response_unverified')
+
+
 def _documents(reader, panel, url, record, window, *, section):
     for node in _nodes_under(reader, 'a[title]', panel):
         title = node['attrs']['title']
@@ -200,26 +287,21 @@ def _recruitment_documents(fetch, response, record, window, result):
     for section, panel in panels.items():
         for lead in _documents(reader, panel, detail.url, record, window, section=section):
             documents[lead['url']] = lead
+        archive = None
         try:
             archive = _archive_response(fetch, reader, panel, detail)
             if archive is None:
                 continue
-            listing = read_archive_html(archive)
-            body = _only(_nodes_under(listing, 'div.br-jus-tjmg-portal-service-concursos-linkListAll'),
-                         'tjmg_recruitment_document_archive_unverified')
+            for page, listing, body in _archive_pages(fetch, archive, detail.url, section):
+                coverage['listing_urls'].append(page.url)
+                coverage['pages'].append({'url': page.url, 'sha256': digest(page.raw)})
+                for lead in _documents(listing, body, page.url, record, window, section=section):
+                    documents.setdefault(lead['url'], lead)
         except (ValueError, OSError) as error:
             coverage['status'] = 'partial'
-            result['gaps'].append({'reason': str(error)[:240], 'url': detail.url, 'kind': 'tjmg_recruitment_documents',
+            result['gaps'].append({'reason': str(error)[:240], 'url': archive.url if archive else detail.url,
+                                   'kind': 'tjmg_recruitment_documents',
                                    'section': section})
-            continue
-        coverage['listing_urls'].append(archive.url)
-        coverage['pages'].append({'url': archive.url, 'sha256': digest(archive.raw)})
-        for lead in _documents(listing, body, archive.url, record, window, section=section):
-            documents.setdefault(lead['url'], lead)
-        if _nodes_under(listing, 'ul.pagination', body):
-            coverage['status'] = 'partial'
-            result['gaps'].append({'reason': 'tjmg_recruitment_archive_pagination_unverified',
-                                   'url': archive.url, 'kind': 'tjmg_recruitment_documents'})
     for lead in documents.values():
         if lead['opening']:
             coverage['opening_sources'].append(lead)
