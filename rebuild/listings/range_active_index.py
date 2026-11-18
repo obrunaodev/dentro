@@ -257,7 +257,7 @@ def _pbh_pdf_scope(pages, identity, institution, published):
         raise SourceFailure('active_pbh_opening_pdf_signature_unverified')
 
 
-def _pbh_dom(fetch, article, item, published, identity, *, allow_plain=False):
+def _pbh_dom(fetch, article, item, published, identity, *, allow_plain=False, allow_joint=False):
     candidate = {'date': published, 'publication_id': article.rsplit('/', 1)[-1], 'gazette_url': article}
 
     def linked_publisher(url, *, parent=None, **kwargs):
@@ -268,13 +268,16 @@ def _pbh_dom(fetch, article, item, published, identity, *, allow_plain=False):
     matched, envelope, _ = daily_bh_gazette._find(linked_publisher, candidate)
     act = envelope.get('data') if isinstance(envelope, dict) and envelope.get('success') is True else None
     agency = act.get('orgao') if isinstance(act, dict) else None
-    if (_notice_identity(matched['title'], allow_plain=allow_plain) != identity or not isinstance(agency, dict)
+    from rebuild.listings.range_pbh_joint import joint_heading
+    joint = joint_heading(matched['title']) if allow_joint else None
+    notice = joint[1] if joint else _notice_identity(matched['title'], allow_plain=allow_plain)
+    if (notice != identity or not isinstance(agency, dict)
             or agency.get('nome_orgao') != matched['issuer'] or agency.get('poder') != 'E'
             or type(agency.get('id')) is not int or agency['id'] <= 0 or act.get('orgao_id') != agency['id']
             or act.get('id') != int(matched['publication_id']) or act.get('edicao_id') != matched['edition_id']
             or act.get('titulo_ato') != matched['title']):
         raise SourceFailure('active_pbh_official_gazette_identity_unverified')
-    return dict(matched, issuer_id=agency['id'], issuer_abbreviation=agency.get('sigla_orgao'),
+    return dict(matched, joint=joint, issuer_id=agency['id'], issuer_abbreviation=agency.get('sigla_orgao'),
                 publisher_html=act.get('conteudo_html'))
 
 
@@ -344,12 +347,17 @@ def _observe_pbh_availability(result, item, fetch, deadline, anchors, roster_ver
 
 def _prove_pbh(item, fetch, deadline, *, roster_version=3):
     identity, published, article, pdf_url = _pbh_opening_source(item, roster_version=roster_version)
-    published_act = _pbh_dom(fetch, article, item, published, identity, allow_plain=roster_version >= 3)
+    published_act = _pbh_dom(fetch, article, item, published, identity, allow_plain=roster_version >= 3,
+                             allow_joint=roster_version >= 6)
     issuer = published_act['issuer']
     response = fetch(pdf_url, parent=item['url'], limit=8 * MIB)
     if response.url != pdf_url or response.headers.get('content-type', '').partition(';')[0] != 'application/pdf':
         raise SourceFailure('active_pbh_opening_pdf_response_unverified')
     pages = _pdf_text(response.raw, deadline)
+    if published_act['joint']:
+        from rebuild.listings.range_pbh_joint import corroborate_joint
+        item['joint_opening'] = corroborate_joint(published_act, pages, response.raw, article, pdf_url, published)
+        raise SourceFailure('active_pbh_joint_current_status_and_beneficiaries_unverified')
     title_issuer = normalized(item['title']).partition('-edital')[0].strip()
     signed_on = published
     roles = {}
@@ -389,14 +397,14 @@ def _prove_pbh(item, fetch, deadline, *, roster_version=3):
     return act, observation
 
 
-def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh_roster_version=5):
+def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh_roster_version=6):
     """Read active-first candidate and closure indexes while preserving authority coverage gaps."""
     result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': [], 'active_candidates': [],
               'official_acts': [], 'official_act_observations': [], 'official_act_availability': [],
               'active_index_prior_anchors': list(anchors)}
     reader = profile['active_index_family']
     if reader == 'pbh':
-        if type(pbh_roster_version) is not int or pbh_roster_version not in (1, 2, 3, 4, 5):
+        if type(pbh_roster_version) is not int or pbh_roster_version not in (1, 2, 3, 4, 5, 6):
             raise SourceFailure('active_pbh_roster_version_unqualified')
         result['pbh_roster_version'] = pbh_roster_version
         indexed = index_anchors(anchors)
