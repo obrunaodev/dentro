@@ -10,6 +10,7 @@ from rebuild.blind.handoff_trust import canonical_url
 from rebuild.institutions.source import digest
 from rebuild.listings.range_archive import _in_scope, _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_http import SourceFailure
+from rebuild.listings.range_member_gazettes import TCESP_KIND, TCESP_LANDING, read_member_html, scan_member_gazette
 from rebuild.listings.range_member_publications import filtered_member_index, publication_index
 
 ARCHIVE = re.compile(r'\b(?:concursos? publicos?|concursos?|processos? seletivos?(?: publicos?)?|'
@@ -197,7 +198,7 @@ def _inspect_member_page(response, scope, window, evidence, indexes, leads):
         raise SourceFailure('member_archive_redirect_outside_scope')
     if response.raw.startswith(DOWNLOAD_SIGNATURES):
         return []
-    reader = read_archive_html(response)
+    reader = read_member_html(response)
     evidence['pages'].append({'url': response.url, 'sha256': digest(response.raw)})
     if response.url in indexes:
         index, items = publication_index(reader, response.url, window, indexes[response.url])
@@ -214,6 +215,8 @@ def _inspect_member_page(response, scope, window, evidence, indexes, leads):
 def _walk_member(home, scope, fetch, rule, window, evidence, result):
     indexes = {url: index for url, index in rule.get('publication_indexes', {}).items() if _in_scope(url, scope)}
     pending, visited, observed, leads = [(-1, 0, home.url, '')], set(), set(), {}
+    if any(archive['kind'] == TCESP_KIND for archive in result['archive_coverage']):
+        observed.add(TCESP_LANDING)
     while pending and len(visited) < MAX_PAGES:
         _, depth, url, parent = heappop(pending)
         if url in visited or url in observed:
@@ -271,6 +274,7 @@ def scan_member(seed, window, fetch, profile):
         from rebuild.listings.range_trf6_notices import scan_trf6_notices
 
         scan_trf6_notices(home, window, fetch, result)
+    scan_member_gazette(home, window, fetch, result)
     result['publications'].extend(_walk_member(home, scope, fetch, rule, window, evidence, result))
     reason = 'member_other_publication_channels_unverified' if len(result['archive_coverage']) > 1 else _coverage_gap(evidence)
     result['gaps'].append({'reason': reason, 'url': home.url, 'kind': 'member_archive'})

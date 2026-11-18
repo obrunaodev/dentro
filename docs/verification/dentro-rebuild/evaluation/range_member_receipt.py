@@ -11,6 +11,7 @@ from urllib.parse import urlencode, urljoin, urlsplit
 
 from range_receipt import (Bodies, REDIRECTS, TRF4_MONTH_FORM, canonical, decode, digest, hex_digest, public_url,
                            read_lines, request_evidence, require)
+from range_member_gazette_receipt import DPMG, TCESP, verify_member_gazette
 
 COLLECTION = re.compile(r'(?:todos os |portal de )?(?:concursos?(?: publicos?| e (?:selecoes|editais|estagios))?|'
                         r'processos? seletivos?(?: publicos?)?|recrutamento e selecao|oportunidades de trabalho|'
@@ -33,7 +34,7 @@ class MemberHTML(HTMLParser):
         except UnicodeDecodeError:
             if charset:
                 raise
-            body = raw.decode('iso-8859-1')
+            body = raw.removeprefix(b'\xef\xbb\xbf').decode('iso-8859-1')
         require(body.lstrip().startswith('<'), 'Member response is not HTML')
         self.feed(body)
         self.close()
@@ -552,6 +553,8 @@ def _verify_member(row, enrolled, window, rule, bodies):
             _verify_trf4(row, coverage[1:], receipts, bodies, window)
         elif rule.get('trf6_administrative_notices') and home == 'https://portal.trf6.jus.br/' and len(coverage) == 2:
             _verify_trf6(row, home, coverage[1], receipts, bodies, window)
+        elif home in (DPMG, TCESP) and len(coverage) == 2:
+            verify_member_gazette(row, home, window, coverage[1], receipts, bodies, MemberHTML)
         else:
             raise ValueError('Unexpected member archive protocol')
     else:

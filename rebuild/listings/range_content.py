@@ -91,9 +91,12 @@ def inspect_edition(edition, fetch, store, deadline, decoder):
             if not text.strip():
                 gaps.append({'reason': 'native_pdf_text_missing', 'url': url, 'page': page})
             elif PUBLICATION.search(normalized(text)):
-                matches.append({'url': url, 'date': edition['date'], 'title': edition['title'],
-                                'kind': 'page_lead', 'edition_id': edition.get('id'), 'page': page,
-                                'pdf_sha256': content, 'page_text_sha256': text_digest})
+                lead = {'url': url, 'date': edition['date'], 'title': edition['title'],
+                        'kind': 'page_lead', 'edition_id': edition.get('id'), 'page': page,
+                        'pdf_sha256': content, 'page_text_sha256': text_digest}
+                if 'published_on' in edition:
+                    lead.update(date_basis=edition['date_basis'], published_on=edition['published_on'])
+                matches.append(lead)
     return matches, gaps, evidence
 
 
