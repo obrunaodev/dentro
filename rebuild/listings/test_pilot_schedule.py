@@ -41,5 +41,16 @@ class PilotScheduleTests(unittest.TestCase):
             self.assertEqual(enroll(date(2040,1,2)),'already_scheduled')
             self.assertEqual(enroll_pilot(connection,registry,PROFILES,date(2040,1,2),5)[0]['schedule'],
                              'configuration_differs')
+            query = " WHERE target->'root'->>'id'=%s"
+            schedules = 'public.dentro_iaia_source_recheck_schedule'
+            connection.execute(f"UPDATE {schedules} SET lease_token=%s,leased_until=now()+interval '5 minutes'"+query,
+                               (uuid4(),root['id']))
+            def refresh():
+                return enroll_pilot(connection,registry,PROFILES,date(2040,1,2),5,refresh=True)[0]['schedule']
+            self.assertEqual(refresh(),'update_deferred')
+            connection.execute(f"UPDATE {schedules} SET lease_token=NULL,leased_until=NULL"+query,(root['id'],))
+            self.assertEqual(refresh(),'reader_updated')
+            self.assertEqual(connection.execute(f"SELECT due_day,target->>'lookback' FROM {schedules}"+query,
+                                               (root['id'],)).fetchone(),(date(2040,1,1),'5'))
             connection.execute("UPDATE public.dentro_iaia_source_recheck_schedule SET enabled=false WHERE target->'root'->>'id'=%s",(root['id'],))
             self.assertEqual(enroll(date(2040,1,2)),'paused')
