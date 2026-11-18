@@ -1,5 +1,6 @@
 """Recover complete opening acts from reviewed Minas Gerais and Belo Horizonte checkpoints."""
 from datetime import date
+from urllib.parse import parse_qs
 from io import BytesIO
 from pathlib import Path
 import re
@@ -15,7 +16,8 @@ from rebuild.listings import daily_bh_gazette
 from rebuild.listings.range_gazettes import MG_ARCHIVE_LIMIT, pdf_from_edition
 from rebuild.listings.range_handoff import SHA256, _body
 from rebuild.listings.range_http import MAX_RESPONSE as MAX_EDITION, OfficialFetch, Response
-from rebuild.listings.range_pbh_recruitment import ARCHIVE, DOM_ACT, HOME, MODALITIES, PORTAL_PDF, _detail, _index
+from rebuild.listings.range_pbh_recruitment import (ARCHIVE, DOM_ACT, HOME, MAX_DATE, MIN_DATE, MODALITIES, MODE,
+                                                  PORTAL_PDF, _detail, _index)
 
 
 MINAS = 'https://www.jornalminasgerais.mg.gov.br/'
@@ -186,15 +188,31 @@ def _portal_response(payload, bodies, url, parent, checksum=None):
     return Response(url, raw, 200, {'content-type': 'text/html'})
 
 
-def _bh_index(payload, bodies, coverage, day):
+def _bh_window(query, checkpoint_window):
+    parsed = urlsplit(query)
+    fields = parse_qs(parsed.query, strict_parsing=True, keep_blank_values=True)
+    if (parsed._replace(query='').geturl() != ARCHIVE or set(fields) != {MODE, MIN_DATE, MAX_DATE}
+            or fields[MODE] != [MODALITIES[0]] or len(fields[MIN_DATE]) != 1 or len(fields[MAX_DATE]) != 1):
+        raise ValueError('PBH official concurso date filter is unrecognized')
+    start, stop = fields[MIN_DATE][0], fields[MAX_DATE][0]
+    if checkpoint_window is not None and checkpoint_window != [start, stop]:
+        raise ValueError('PBH date filter differs from its exact checkpoint window')
+    low, high = date.fromisoformat(start), date.fromisoformat(stop)
+    if (not 0 <= (high - low).days <= 365 or (start, stop) != (low.isoformat(), high.isoformat())):
+        raise ValueError('Invalid bounded PBH official recruitment dates')
+    return low, high
+
+
+def _bh_index(payload, bodies, coverage):
     bounded, roster = coverage['query'], coverage['roster']
+    window = _bh_window(bounded['url'], payload.get('window'))
     exact = _portal_response(payload, bodies, bounded['url'], ARCHIVE, bounded['sha256'])
     current = _portal_response(payload, bodies, roster['url'], ARCHIVE, roster['sha256'])
-    dated = _index(exact, MODALITIES[0], day.isoformat(), day.isoformat())
+    dated = _index(exact, MODALITIES[0], *(day.isoformat() for day in window))
     entries = _index(current, MODALITIES[0])
     if not dated.keys() <= entries.keys():
         raise ValueError('BH dated recruitments differ from the reviewed official roster')
-    return exact, current, dated
+    return exact, current, dated, window
 
 
 def _bh_coverage(payload):
@@ -205,22 +223,22 @@ def _bh_coverage(payload):
     return cohorts[0] if cohorts and 'query' in cohorts[0] else None
 
 
-def _bh_candidates(payload, bodies, publication_day):
+def _bh_candidates(payload, bodies):
     coverage = _bh_coverage(payload)
     if coverage is None:
         return
-    day = publication_day.isoformat()
-    exact, roster, dated = _bh_index(payload, bodies, coverage, publication_day)
+    exact, roster, dated, window = _bh_index(payload, bodies, coverage)
     for url, (issuer, title) in dated.items():
-        proof = [row for row in coverage['pages'] if row['url'] == url and row['publication_date'] == day]
+        proof = [row for row in coverage['pages'] if row['url'] == url]
         if len(proof) != 1:
             continue
         response = _portal_response(payload, bodies, url, roster.url, proof[0]['sha256'])
         detail, rows = _detail(lambda url, parent: response, url, roster.url, MODALITIES[0], issuer,
-                               (publication_day, publication_day))
-        if detail['publication_date'] != publication_day or _identity(title) is None:
+                               window)
+        day = detail['publication_date']
+        if day.isoformat() != proof[0]['publication_date'] or not window[0] <= day <= window[1] or _identity(title) is None:
             continue
-        matching = [row for row in rows if _identity(row['title']) == _identity(title)
+        matching = [row for row in rows if _identity(row['title']) == _identity(title) and row['date'] == day.isoformat()
                     and not EXCLUDE.search(normalized(row['title']))]
         if len(matching) != 1:
             continue
@@ -282,7 +300,7 @@ def discover(payload, bodies):
     """Derive bounded opening candidates from a committed MG or BH date checkpoint."""
     root, publication_day = _source(payload)
     candidates = ([candidate for candidate, _ in _mg_candidates(payload, bodies, publication_day)]
-                  if root == 'mg-publication' else list(_bh_candidates(payload, bodies, publication_day)))
+                  if root == 'mg-publication' else list(_bh_candidates(payload, bodies)))
     if len({item['publication_id'] for item in candidates}) != len(candidates):
         raise ValueError('Duplicate native opening identity in one official checkpoint')
     return candidates
@@ -317,7 +335,7 @@ def _portal_replay(rows, bodies, manifest):
     coverage = {'id': 'pbh-executive-concurso', 'kind': 'pbh-recruitment', 'state': 'observed',
                 'query': exact, 'roster': roster, 'pages': [{**detail, 'publication_date': day.isoformat()}]}
     payload = {'archive_coverage': [coverage], 'requests': rows}
-    matches = [item for item in _bh_candidates(payload, bodies, day)
+    matches = [item for item in _bh_candidates(payload, bodies)
                if item['publication_id'] == manifest['publication_id']]
     if len(matches) != 1:
         raise ValueError('Retained official recruitment row does not bind the same DOM act and PDF')

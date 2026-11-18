@@ -3,13 +3,14 @@ from base64 import b64encode
 from copy import deepcopy
 from io import BytesIO
 import unittest
+from urllib.parse import urlencode
 
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import daily_bh_gazette, daily_local_openings as local
-from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME
+from rebuild.listings.range_pbh_recruitment import ARCHIVE, HOME, MAX_DATE, MIN_DATE, MODE
 from rebuild.listings.test_range_gazettes import bh_edition, bh_list
 from rebuild.listings.test_range_pbh_recruitment import COMPANY, CONTEST_MODE, FILE, LINK, attachment, detail, index
 
@@ -72,16 +73,17 @@ def mg_fixture(with_marker=True):
     return payload, {digest(envelope): envelope}, pdf
 
 
-def bh_fixture(*, missing_dom=False):
-    exact, roster = ARCHIVE + '?day=' + DAY, ARCHIVE + '?mode=concurso'
+def bh_fixture(*, missing_dom=False, start=DAY, stop=DAY):
+    exact = ARCHIVE + '?' + urlencode({MODE: CONTEST_MODE, MIN_DATE: start, MAX_DATE: stop})
+    roster = ARCHIVE + '?' + urlencode({MODE: CONTEST_MODE})
     title = 'Prodabel - Edital Nº 03/2025'
-    dated = index(CONTEST_MODE, start=DAY, end=DAY, entries=((COMPANY, title),)).encode()
+    dated = index(CONTEST_MODE, start=start, end=stop, entries=((COMPANY, title),)).encode()
     entries = index(CONTEST_MODE, entries=((COMPANY, title),)).encode()
     body = detail(CONTEST_MODE, '21/03/2025', '', attachments=[
         attachment(title, '21/03/2025', act=None if missing_dom else LINK, file=FILE),
         attachment('Retificação Edital Nº 03/2025', '21/03/2025', file=HOME + 'sites/default/files/retificacao.pdf'),
     ]).encode()
-    payload = dict(source('bh-executive', 'portal', HOME), archive_coverage=[{
+    payload = dict(source('bh-executive', 'portal', HOME), day=start, window=[start, stop], archive_coverage=[{
         'id': 'pbh-executive-concurso', 'kind': 'pbh-recruitment', 'state': 'partial',
         'query': {'url': exact, 'sha256': digest(dated)}, 'roster': {'url': roster, 'sha256': digest(entries)},
         'pages': [{'url': COMPANY, 'publication_date': DAY, 'sha256': digest(body)}],
@@ -139,6 +141,12 @@ class LocalOpeningTest(unittest.TestCase):
                          ('12345', FILE, LINK))
         payload, bodies = bh_fixture(missing_dom=True)
         self.assertEqual(local.discover(payload, bodies), [])
+
+    def test_bh_preserves_exact_act_date_inside_overlap(self):
+        payload, bodies = bh_fixture(start='2025-03-20')
+        candidate, = local.discover(payload, bodies)
+        self.assertEqual(candidate['date'], DAY)
+        self.assertNotEqual(candidate['date'], payload['day'])
 
     def test_bh_replays_retained_native_dom_publication_and_rejects_wrong_issuer(self):
         candidate = {'publication_id': '12345', 'date': DAY, 'gazette_url': LINK, 'issuer_route': 'prodabel'}
