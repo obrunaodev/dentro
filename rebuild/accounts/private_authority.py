@@ -4,7 +4,7 @@ from hashlib import sha256
 import uuid
 
 from receiver import commit_in_order
-from wire import (DIGEST, ID, OBJECT, REV, VERSION, ContractError, authorize,
+from wire import (DIGEST, ID, OBJECT, REV, UUID, VERSION, ContractError, authorize,
                   canonical, check, digest, validate_envelope)
 
 from .store import Conflict, Denied, identity
@@ -245,6 +245,34 @@ def queue_private_ingest(connection, token, csrf, handle):
             (sequence,message_id,envelope,envelope_digest) VALUES (%s,%s,%s,%s)''',
             (sequence, record.command_id, envelope, envelope_digest))
         return envelope
+
+
+def observe_queued_ingest(connection, message):
+    """Check the exact saved command and its current authority for a trusted service challenge."""
+    validate_envelope(message)
+    if message['kind'] != 'private_ingest':
+        raise ContractError('Unsupported private authority observation')
+    payload, command_id = message['payload'], uuid.UUID(message['message_id'])
+    check(payload['owner_id'], UUID)
+    ref = ObjectRef(uuid.UUID(payload['owner_id']), payload['object_id'],
+                    payload['generation'], payload['authorization_revision'])
+    envelope = canonical(message)
+    expected = (message['sequence'], envelope, sha256(envelope).hexdigest())
+    with connection.transaction():
+        revision = _live_revision(connection, ref.owner_id)
+        if _saved_ingest(connection, command_id) != expected:
+            raise ContractError('Unknown committed ingest command')
+        if revision != ref.authorization_revision:
+            return 'denied'
+        _require_lane(connection)
+        try:
+            record = _pending(connection, ref)
+        except Denied:
+            return 'denied'
+        if (record.byte_count is None or record.byte_count > record.max_bytes
+                or _ingest_envelope(ref, record, message['sequence']) != expected[1:]):
+            raise ContractError('Ingest authority differs from the committed command')
+        return 'authorized'
 
 
 def revoke_authorization(connection, owner, expected_revision):
