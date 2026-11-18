@@ -22,8 +22,8 @@ def _evidence(payload, checksum, ordinal, directory):
     if payload['adapter'] == 'dou':
         # DOU HTML wrappers change between GETs. The replay verifies both the transport
         # digest and the stable document digest computed from the complete owned article.
-        from rebuild.listings.range_dou_authorizations import replay_authorization
-        return replay_authorization(payload, act, directory)
+        from rebuild.listings.range_dou_authorizations import replay_catalog_authorization
+        return replay_catalog_authorization(payload, act, directory)
     source = act['source']
     if not any(row.get('url') == source['url'] and row.get('sha256') == source['document_digest']
                and row.get('method') == 'GET' and row.get('status') == 200 for row in payload['requests']):
@@ -68,7 +68,10 @@ def _item(payload, checksum, ordinal, directory):
 def _publish_item(connection, key, payload, kind, item):
     from rebuild.listings import active_anchor_store
     if kind == 'act':
-        outcome = publish_act(connection,item)
+        from rebuild.catalog.edition_catalog import reconcile_authorization
+        outcome = reconcile_authorization(connection,item)
+        if outcome is None:
+            outcome = publish_act(connection,item)
         if outcome['status'] in ('queued','replayed'):
             active_anchor_store.remember(connection,key,payload,item)
         return outcome
@@ -79,7 +82,9 @@ def _publish_item(connection, key, payload, kind, item):
 
 
 def _claim(connection):
+    from rebuild.catalog.legacy_edition_store import release_recovered_authorization
     with connection.transaction():
+        release_recovered_authorization(connection)
         job = connection.execute('''SELECT run_id,root_id,publication_day,attempt,ordinal,tries
             FROM public.dentro_iaia_official_act_intake WHERE state='pending' AND available_at<=clock_timestamp()
             ORDER BY available_at,publication_day,run_id,root_id,ordinal LIMIT 1 FOR UPDATE SKIP LOCKED''').fetchone()

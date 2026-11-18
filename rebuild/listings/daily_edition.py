@@ -1,7 +1,7 @@
 """Progress settled official daily discoveries into exact full-edital historical references."""
 
 import argparse
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from functools import partial
 import json
 from pathlib import Path
@@ -14,12 +14,18 @@ from pypdf.errors import PdfReadError
 
 from rebuild.blind.handoff_html import normalized
 from rebuild.catalog import edition_authorization_link, edition_catalog, edition_opening_policy
+from rebuild.catalog.legacy_edition_evidence import capture_legacy_evidence
+from rebuild.catalog.legacy_edition_store import (_reference, known_reference, recovery_targets,
+                                                retain_recovery, seed_recovery_candidate)
 from rebuild.evidence.storage import StorageError
 from rebuild.events.transport import EventUnavailable, fetch
 from rebuild.institutions.source import canonical, decode, digest
 from rebuild.listings import daily_edition_store as store, runner
-from rebuild.listings import edition_role_lines
-from rebuild.listings.range_dou_pages import PUBLICATION_ID, _locator, _plan
+from rebuild.listings import date_range, edition_role_lines
+from rebuild.listings.daily_dou_store import selected_checkpoint
+from rebuild.listings.pilot_schedule import PROFILES, ROOTS
+from rebuild.listings.range_store import previous
+from rebuild.listings.range_dou_pages import PUBLICATION_ID, _locator, _plan, capture_page
 from rebuild.listings.range_http import retain
 
 
@@ -126,6 +132,10 @@ def _adapter_capture(work,payload,directory,fetcher):
 
 def _capture(connection,work,bodies,directory,storage,fetcher):
     payload = store.checkpoint(connection,work)
+    if work['source']=='dou' and (reference := known_reference(connection,work['candidate'])) is not None:
+        recovered = _recover_existing(connection,work,payload,bodies,directory,storage,fetcher,reference)
+        if recovered is not None:
+            return recovered
     capture,raw = _adapter_capture(work,payload,bodies,fetcher)
     if not 2<=capture['page_count']<=2000:
         raise ValueError('At least two authentic physical pages are required')
@@ -135,6 +145,28 @@ def _capture(connection,work,bodies,directory,storage,fetcher):
                 'document_digest':content_digest,
                 'retrieved_at':datetime.now(timezone.utc).isoformat()}
     return store.capture(connection,work,manifest)
+
+
+def _recover_existing(connection,work,payload,bodies,directory,storage,fetcher,reference):
+    sequence,opening,_,_,_ = reference
+    candidate = work['candidate']
+    groups,gaps = _plan(payload,work['day'],[candidate['publication_id']],bodies.resolve())
+    if candidate not in _dou_candidates(payload) or gaps or len(groups)!=1:
+        raise ValueError('Retained DOU listing differs from the existing opening candidate')
+    deadline = time.monotonic()+_ACQUISITION_TIME
+    edition,page = _locator(candidate['publication'])
+    first,_ = capture_page(work['day'],edition,page,deadline,fetcher)
+    try:
+        evidence,raw = capture_legacy_evidence(candidate['publication'],opening,first['raw'],fetcher,deadline)
+    except EventUnavailable:
+        raise
+    except ValueError:
+        # A legacy reference does not qualify any uncorroborated part of a new source.
+        return None
+    artifacts = _persist_artifacts(storage,directory,raw)
+    proof = {'evidence':evidence,'artifacts':artifacts,
+             'reference_sequence':sequence,'first_page_digest':first['sha256']}
+    return retain_recovery(connection,work,sequence,proof)
 
 
 def _literal_locator(work,storage,directory):
@@ -168,7 +200,7 @@ def _assess(connection,work,review,storage,directory):
     prove, article = _literal_locator(work,storage,directory)
     decision = edition_opening_policy.validate(review,work['candidate'],work['manifest'],authority[0],prove)
     if article:
-        link = edition_authorization_link.derive(article,prove)
+        link = edition_authorization_link.derive(article,prove,reviewed_role=decision['role'])
         if link is not None:
             decision['authorization_link'] = link
     return {'review':review,'authority':list(authority),'decision':decision}
@@ -184,12 +216,59 @@ def approve(connection,identity,review,storage,directory):
     return store.approve(connection,work,_assess(connection,work,review,storage,directory))
 
 
+def seed_legacy_opening(connection, work):
+    """Read at most one missing archive day before enqueuing its exact signed opening."""
+    targets = recovery_targets(connection)
+    if not targets:
+        return None
+    sources = [source for source in date_range.roots_and_profiles(ROOTS,PROFILES,[])
+               if source[2]['adapter']=='dou']
+    if len(sources) != 1:
+        raise ValueError('One enrolled DOU archive root required for legacy recovery')
+    root_id = sources[0][0]['id']
+    for target in targets:
+        sequence, envelope, *_ = target
+        day = date.fromisoformat(envelope['payload']['source']['published_on'])
+        window = day,day
+        for retry in range(3):
+            observation = f'legacy-reference-{sequence}' + (f'-{retry}' if retry else '')
+            run = date_range.run_identity(sources,window,observation)
+            row = previous(connection,run,root_id,day)
+            selected = selected_checkpoint(connection,run,root_id,day) if row else None
+            matched, seeded = _seed_retained_legacy(connection,target,run,root_id,day,selected)
+            if seeded is not None:
+                return seeded
+            if matched:
+                break
+            if row is None or row[0]==1 and row[3]['state'] in ('blocked','partial'):
+                date_range.run(connection,sources,window,observation,work,max_tasks=1,seconds=100,
+                               retry_gaps=True,export_name=f'checkpoints-{run[:32]}.jsonl')
+                selected = selected_checkpoint(connection,run,root_id,day)
+                return _seed_retained_legacy(connection,target,run,root_id,day,selected)[1]
+    return None
+
+
+def _seed_retained_legacy(connection,target,run,root,day,row):
+    if row is None or row[3]['state']=='blocked':
+        return False, None
+    attempt,_,receipt,payload = row
+    candidates = [candidate for candidate in _dou_candidates(payload) if _reference(target,candidate) is not None]
+    if len(candidates) != 1 or any(gap.get('publication_id')==candidates[0]['publication_id'] for gap in payload['gaps']):
+        return False, None
+    candidate, = candidates
+    observed = {'run':run,'root':root,'day':day,'attempt':attempt,'receipt':receipt}
+    if seed_recovery_candidate(connection,observed,candidate):
+        return True, {'state':'legacy_discovered','candidate_id':store.key(candidate)}
+    return True, None
+
+
 def run_one(connection,work,directory,storage,*,fetcher=fetch):
     """Read one settled source-day and process one independently leased full edital."""
     found = _discovery(connection,work/'bodies')
     job = store.claim(connection)
     if not job:
-        return {'state':'idle','discovery':found}
+        recovered = seed_legacy_opening(connection,work)
+        return {**(recovered or {'state':'idle'}),'discovery':found}
     try:
         if job['state']=='discovered':
             result = {'state':_capture(connection,job,work/'bodies',directory,storage,fetcher)}

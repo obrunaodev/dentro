@@ -7,7 +7,10 @@ from psycopg.types.json import Jsonb
 
 from rebuild.institutions.source import canonical, digest as provenance_digest
 from rebuild.listings import daily_edition_store as intake
-from .edition_authorization_link import link_opening
+from .act_delivery import publish_act
+from .edition_authorization_link import authorization_issue, authorization_locked, link_opening, opening_evidence
+from .edition_opening_policy import _agency_key
+from .legacy_edition_store import opening_from_recovery, pending_legacy_reference, ready_recovery
 from .official_catalog_wire import validate_envelope
 from .official_publisher import _lane
 from .reviewed_reference_scope import lock_reference_scope
@@ -165,3 +168,99 @@ def enqueue(connection, work, decision):
         connection.execute("UPDATE public.dentro_iaia_transfer_lane SET allocated=%s WHERE stream='iaia-events'",(sequence,))
         _finish(connection,work['id'],'queued')
     return {'state':'queued','sequence':sequence,'contest_id':contest}
+
+
+
+def reconcile_authorization(connection, authorization):
+    """Reuse a previously approved opening's catalog ID before publishing its authorization."""
+    if authorization['lifecycle'] != 'authorized':
+        return None
+    identity = authorization['identity']
+    with connection.transaction():
+        candidates = connection.execute(f"""SELECT {intake._READ} FROM public.dentro_iaia_daily_edition_intake
+            WHERE state IN ('existing','queued') AND conflict_at IS NULL
+              AND approval#>>'{{decision,authorization_link,status}}'='verified'
+              AND approval#>'{{decision,authorization_link,identity}}'=%s
+            ORDER BY candidate_id LIMIT 2 FOR UPDATE""", (Jsonb(identity),)).fetchall()
+        if not candidates:
+            prepared = ready_recovery(connection, authorization)
+            if prepared is None:
+                return ({'status': 'pending', 'reason': 'authorization_legacy_opening_pending'}
+                        if pending_legacy_reference(connection, authorization) else None)
+            if prepared.get('status') == 'pending':
+                return prepared
+            return _publish_link(connection, authorization, prepared['contest_id'],
+                                 lambda authority: opening_from_recovery(prepared, authority))
+        if len(candidates) != 1:
+            return {'status': 'pending', 'reason': 'authorization_multiple_opening_allocations'}
+        work = dict(zip(intake._FIELDS, candidates[0], strict=True))
+        _check_retained_opening(connection, work)
+        decision = work['approval']['decision']
+        review = work['approval']['review']
+        issuer_name = work['approval']['authority'][0]
+        contest = _retained_contest(connection, work, decision)
+        if contest is None:
+            return {'status': 'pending', 'reason': 'authorization_existing_opening_unverified'}
+        scope = _issuer_scope(connection, review['issuer_id'], issuer_name)
+        def prepare(authority):
+            issue = authorization_issue(work, decision, issuer_name, authority)
+            if issue is not None:
+                return issue, None
+            return None, opening_evidence(work, decision, authority, institution_scope=scope)
+
+        return _publish_link(connection, authorization, contest, prepare)
+
+
+class _LinkHeld(ValueError):
+    """Roll back a tentative catalog revision if its authoritative scope cannot link."""
+
+
+def _publish_link(connection, authorization, contest, prepare):
+    try:
+        with connection.transaction():
+            first = publish_act(connection, authorization, contest_id=contest)
+            if first['status'] == 'pending':
+                return first
+            _, authority, stage = authorization_locked(connection, authorization['identity'])
+            if stage in ('suspended','cancelled','finalized'):
+                raise _LinkHeld('authorization_lifecycle_requires_review')
+            issue, opening = prepare(authority)
+            if issue is not None:
+                raise _LinkHeld(issue)
+            outcome = publish_act(connection, opening, contest_id=contest)
+            if outcome['status'] == 'pending':
+                raise _LinkHeld(outcome['reason'])
+            return outcome
+    except _LinkHeld as error:
+        return {'status': 'pending', 'reason': str(error)}
+
+
+def _check_retained_opening(connection, work):
+    intake.checkpoint_locked(connection, work)
+    saved = work['approval']
+    review = saved['review']
+    authority = issuer(connection, review['issuer_id'], review['issuer_scope'], work['source'])
+    if list(authority) != saved['authority']:
+        raise ValueError('Reviewed authorization anchor no longer matches its issuer authority')
+
+
+def _retained_contest(connection, work, decision):
+    identity = work['approval']['review']['issuer_id']
+    number, year = decision['number'], decision['edition_year']
+    family = digest([identity, number])
+    connection.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,1313072))', (family,))
+    prior = _existing(connection, identity, number, year, work, decision)
+    if prior is not None:
+        return prior[2] if prior[0] == 'existing' else None
+    state, contest, _ = _legacy(connection, identity, number, year, work, decision)
+    return contest if state == 'existing' else None
+
+
+def _issuer_scope(connection, identity, issuer_name):
+    row = connection.execute("""SELECT name,government_level,power FROM public.dentro_iaia_institution
+        WHERE institution_id=%s AND provenance_kind IN ('directory_member','first_party_self_description')""",
+        (identity,)).fetchone()
+    if (row is not None and _agency_key(row[0]) == _agency_key(issuer_name)
+            and row[1] == 'federal' and row[2] in ('executive','legislative','judiciary')):
+        return row[1:]
+    return None
