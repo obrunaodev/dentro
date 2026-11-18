@@ -21,4 +21,3 @@ def apply_availability(connection, message):
             AND EXCLUDED.state='withheld' AND current.state='ongoing')''',
         (contest, evidence['observed_on'], evidence['state'], message['message_id'], Jsonb(evidence))).rowcount
     return 'applied' if changed else 'stale'
-
