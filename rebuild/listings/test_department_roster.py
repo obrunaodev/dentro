@@ -77,6 +77,14 @@ class DepartmentRosterTests(TestCase):
             ('II – No Anexo I, ficam alteradas a formação acadêmica e habilitação mínima para as vagas do código 02.', False),
             ('I – No item 1, na data de realização serão excluídas as vagas referidas.', False),
             ('I – No item 1, data de realização da prova. Fica suprimida a única vaga de Computação.', False),
+            ('I – No item 1, Data de realização da prova. Fica sem efeito a vaga de Ciência da Computação.', False),
+            ('I – No item 1, Data de realização da prova. As vagas passam a ser exclusivamente de Filosofia.', False),
+            ('I – No item 1, fica alterada a data de realização da prova. Filosofia passa a ser a única opção.', False),
+            ('I – No item 4, Período de inscrições. Fica sem efeito a vaga de Computação.', False),
+            ('I – No item 6, Reserva de vagas. As vagas passam a ser exclusivamente de Filosofia.', False),
+            ('I – Permanecem inalteradas as demais disposições. As vagas passam a ser de Filosofia.', False),
+            ('I – No Anexo I, ficam alteradas a formação acadêmica e habilitação mínima para as vagas do código 03. '
+             'As vagas do código 02 passam a ser de Filosofia.', False),
             ('I – No item 1, data de realização da prova. Onde se lê: Ciência da Computação. Leia-se: Filosofia.', False),
             ('I – No item 1, fica alterada a área de conhecimento.', False),
             ('I – Fica estabelecida nova tabela de vagas.', False),
@@ -84,6 +92,20 @@ class DepartmentRosterTests(TestCase):
             with self.subTest(clause=clause):
                 self.assertEqual(_amendment_preserves_areas([head+clause], '18','2025',{2}),valid)
         self.assertFalse(_amendment_preserves_areas([head+'I – Permanecem inalteradas as demais disposições.'], '19','2025',{2}))
+
+    def test_exam_schedule_pins_both_paragraphs_to_the_declared_subitem(self):
+        title = 'EDITAL Nº 18/2025 – 1ª RETIFICAÇÃO'
+        introduction = ('I – No item 9, Dos Procedimentos do Concurso, subitem 9.2, '
+                        'Fica alterada a data de realização da Prova de Conhecimentos, nos seguintes termos:')
+        old = ('9.2. A Prova de Conhecimentos será realizada no dia 12/06/2025, em local e horário a serem '
+               'divulgados por ato próprio no sítio oficial do Concurso https://concurso.unimontes.br.')
+        prior = f'{title}\n{introduction}\nONDE SE LÊ:\n{old}\n{title} - Página 1 de 2'
+        changed = old.replace('12/06/2025', '20/06/2025')
+        for replacement, valid in ((changed, True), (changed.replace('9.2.', '9.3.'), False),
+                                   (changed + ' As vagas passam a ser exclusivamente de Filosofia.', False)):
+            with self.subTest(replacement=replacement):
+                revised = f'{title}\nLEIA-SE:\n{replacement}\n{title} - Página 2 de 2'
+                self.assertEqual(_amendment_preserves_areas([prior, revised], '18', '2025', {2}), valid)
 
 
 @skipUnless(os.environ.get('DATABASE_DSN'), 'isolated PostgreSQL required')

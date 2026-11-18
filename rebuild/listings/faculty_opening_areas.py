@@ -5,6 +5,33 @@ from rebuild.blind.handoff_html import normalized
 from rebuild.listings.faculty_specialties import _POSITIVE
 
 
+_EXAM_DATE = re.compile(
+    r'no item \d+, (?:(?:das disposicoes preliminares|dos procedimentos do concurso), '
+    r'subitem (\d+(?:\.\s*\d+)*), )?fica alterada a data de realizacao da prova(?: de conhecimentos)?'
+    r'(?:, nos seguintes termos)?[.:]?'
+)
+_EXAM_PARAGRAPH = re.compile(
+    r'(?:\(…\) |\(\.\.\.\) )?(\d+(?:\.\s*\d+)+)\. a prova de conhecimentos'
+    r'(?:, correspondente a prova escrita do concurso,)? sera realizada no dia \d{2}/\d{2}/20\d{2}'
+    r'(?:, no turno (?:matutino|vespertino|noturno))?, em local e horario a serem divulgados por ato proprio '
+    r'no sitio oficial do concurso https://concurso\.unimontes\.br\.'
+)
+
+
+def exam_date_change(heading, original, replacement):
+    """Qualify a complete change confined to the exam's scheduling paragraph."""
+    scope = _EXAM_DATE.fullmatch(heading)
+    if scope is None:
+        return False
+    if original is replacement is None:
+        return True
+    if scope[1] is None or original is None or replacement is None:
+        return False
+    number = scope[1].replace(' ', '')
+    return all((match := _EXAM_PARAGRAPH.fullmatch(text.strip(': '))) and match[1].replace(' ', '') == number
+               for text in (original, replacement))
+
+
 def opening_areas(pages):
     """Return vacancy evidence only for a uniquely bounded, balanced specialty table."""
     section = re.split(r'(?im)^\s*ANEXO I\s*[-–]\s*QUADRO GERAL DE VAGAS\s*$', '\n'.join(pages))
