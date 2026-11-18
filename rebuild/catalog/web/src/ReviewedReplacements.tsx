@@ -10,11 +10,12 @@ type Review = {
   offering: {code: number; regime: string; previous: Row; replacement: Row};
   amendment: {ordinal: string; published_on: string};
   citations: Record<'opening' | 'annex' | 'employer' | 'organizer', Citation>;
-  authority_expires_at: string;
+  authority_expires_at: string; source_checked_at: string; revision: number;
   selection_eligible: false; lifecycle: 'verification_pending';
 };
 
 const formatCurrency = new Intl.NumberFormat('pt-BR', {style:'currency', currency:'BRL'});
+const formatCheck = new Intl.DateTimeFormat('pt-BR', {dateStyle:'short', timeStyle:'short'});
 const citationKinds = ['opening', 'annex', 'employer', 'organizer'] as const;
 const refreshInterval = 60_000;
 
@@ -30,6 +31,8 @@ function validReview(review: Review) {
     typeof review.issuer_name === 'string' && typeof review.opening_number === 'string' &&
     typeof review.offering_id === 'string' && Number.isSafeInteger(review.offering?.code) &&
     typeof review.authority_expires_at === 'string' && Number.isFinite(Date.parse(review.authority_expires_at)) &&
+    typeof review.source_checked_at === 'string' && Number.isFinite(Date.parse(review.source_checked_at)) &&
+    Number.isSafeInteger(review.revision) && review.revision > 0 &&
     typeof review.amendment?.ordinal === 'string' && validRow(review.offering?.previous) &&
     validRow(review.offering?.replacement) && citationKinds.every(kind => {
       const citation = review.citations?.[kind];
@@ -67,6 +70,7 @@ function ReviewedCard({review}: {review: Review}) {
     <p className="eyebrow">{review.issuer_name} · Edital {review.opening_number}</p>
     <h3>{offering.replacement.title} · {offering.replacement.workplace}</h3>
     <p>Cargo {offering.code} · {offering.regime} · Situação do concurso em verificação</p>
+    <p>Fontes consultadas em <time dateTime={review.source_checked_at}>{formatCheck.format(new Date(review.source_checked_at))}</time> · Revisão {review.revision}</p>
     <div className="reviewed-table">
       <table>
         <caption>Vagas no edital e na {review.amendment.ordinal} retificação</caption>

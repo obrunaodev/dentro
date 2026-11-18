@@ -10,6 +10,7 @@ export type Reference = {
 
 export const formatDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('pt-BR', {timeZone: 'UTC'});
 export const formatTime = (instant: string) => new Date(instant).toLocaleString('pt-BR');
+const refreshInterval = 60_000;
 
 async function loadReference(offeringId: string, signal: AbortSignal): Promise<Reference | null> {
   const result = await fetch(`/api/catalog/references/${encodeURIComponent(offeringId)}`, {
@@ -30,20 +31,27 @@ export function HistoricalReference({offeringId}: {offeringId: string}) {
   const [check, setCheck] = useState(0);
   const active = useRef<AbortController>(null);
 
-  function refresh() {
+  function refresh(clear = true) {
     active.current?.abort();
-    setReference(null);
-    setStatus('Verificando referência oficial.');
+    if (clear) {
+      setReference(null);
+      setStatus('Verificando referência oficial.');
+    }
     setCheck(previous => previous + 1);
   }
 
   useEffect(() => {
-    const restored = (event: PageTransitionEvent) => { if (event.persisted) refresh(); };
-    window.addEventListener('focus', refresh);
+    const verify = () => { if (!document.hidden) refresh(); };
+    const restored = (event: PageTransitionEvent) => { if (event.persisted) verify(); };
+    const timer = window.setInterval(() => { if (!document.hidden) refresh(false); }, refreshInterval);
+    window.addEventListener('focus', verify);
     window.addEventListener('pageshow', restored);
+    document.addEventListener('visibilitychange', verify);
     return () => {
-      window.removeEventListener('focus', refresh);
+      window.clearInterval(timer);
+      window.removeEventListener('focus', verify);
       window.removeEventListener('pageshow', restored);
+      document.removeEventListener('visibilitychange', verify);
     };
   }, []);
 
@@ -53,17 +61,19 @@ export function HistoricalReference({offeringId}: {offeringId: string}) {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
     void loadReference(offeringId, signal).then(item => {
       if (controller.signal.aborted) return;
-      if (item) setReference(item);
-      else setStatus('Referência indisponível.');
+      setReference(item);
+      if (!item) setStatus('Referência indisponível.');
     }).catch(() => {
-      if (!controller.signal.aborted) setStatus('Não foi possível consultar a referência.');
+      if (controller.signal.aborted) return;
+      setReference(null);
+      setStatus('Não foi possível consultar a referência.');
     });
     return () => controller.abort();
   }, [offeringId, check]);
 
   return <section aria-label="Consulta da referência">
     {reference ? <ReferenceDetails reference={reference} /> : <p role="status">{status}</p>}
-    <button type="button" onClick={refresh}>Reverificar referência</button>
+    <button type="button" onClick={() => refresh()}>Reverificar referência</button>
   </section>;
 }
 
