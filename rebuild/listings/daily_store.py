@@ -93,8 +93,9 @@ def finish(connection, job, state, result, retry_at):
         if not updated:
             return False
         connection.execute('''INSERT INTO public.dentro_iaia_source_recheck_observation
-            (schedule_key,observation_day,state,result) VALUES (%s,%s,%s,%s)
+            (schedule_key,observation_day,state,result,target) VALUES (%s,%s,%s,%s,%s)
             ON CONFLICT (schedule_key,observation_day) DO UPDATE
-            SET state=excluded.state,result=excluded.result,recorded_at=excluded.recorded_at''',
-            (job.key, job.day, state, Jsonb(result)))
+            SET state=excluded.state,result=excluded.result,recorded_at=excluded.recorded_at,
+                target=coalesce(dentro_iaia_source_recheck_observation.target,excluded.target)''',
+            (job.key, job.day, state, Jsonb(result), Jsonb(job.target)))
     return True

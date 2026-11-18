@@ -72,10 +72,10 @@ def _settled_candidates(connection, observation_day, target, result, outcome):
 def discover(connection):
     """Read one settled source schedule observation and atomically retain its new DOU leads."""
     boundary(connection)
-    row = connection.execute('''SELECT o.schedule_key,o.observation_day,s.target,o.result,o.state
+    row = connection.execute('''SELECT o.schedule_key,o.observation_day,coalesce(o.target,s.target),o.result,o.state
         FROM public.dentro_iaia_source_recheck_observation o
         JOIN public.dentro_iaia_source_recheck_schedule s USING (schedule_key)
-        WHERE s.kind='range' AND s.target->'profile'->>'adapter'='dou'
+        WHERE s.kind='range' AND coalesce(o.target,s.target)#>>'{profile,adapter}'='dou'
           AND o.state IN ('complete','incomplete') AND NOT EXISTS (
             SELECT 1 FROM public.dentro_iaia_daily_dou_read r
             WHERE r.schedule_key=o.schedule_key AND r.observation_day=o.observation_day)

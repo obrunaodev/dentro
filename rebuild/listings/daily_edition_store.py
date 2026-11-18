@@ -15,13 +15,14 @@ from rebuild.listings.store import boundary
 def unread(connection):
     """Select one settled official source-day for independent inclusion of full editais."""
     boundary(connection)
-    row = connection.execute('''SELECT s.schedule_key,o.observation_day,d.day::date,s.target,o.result
+    row = connection.execute('''SELECT s.schedule_key,o.observation_day,d.day::date,reader.target,o.result
         FROM public.dentro_iaia_source_recheck_observation o
         JOIN public.dentro_iaia_source_recheck_schedule s USING (schedule_key)
-        CROSS JOIN LATERAL generate_series(o.observation_day-(s.target->>'lookback')::int,
+        CROSS JOIN LATERAL (SELECT coalesce(o.target,s.target) AS target) reader
+        CROSS JOIN LATERAL generate_series(o.observation_day-(reader.target->>'lookback')::int,
                                            o.observation_day-1,interval '1 day') d(day)
         WHERE s.kind='range' AND o.state IN ('complete','incomplete')
-          AND s.target#>>'{profile,adapter}' IN ('dou','mg-jornal','dom')
+          AND reader.target#>>'{profile,adapter}' IN ('dou','mg-jornal','dom')
           AND NOT EXISTS (
             SELECT 1 FROM public.dentro_iaia_daily_edition_read r
             WHERE (r.schedule_key,r.observation_day,r.publication_day)=(s.schedule_key,o.observation_day,d.day::date)

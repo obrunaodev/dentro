@@ -1,26 +1,53 @@
 """Enroll approved publisher and institution roots once on the pilot's shared authority."""
 import argparse
-from datetime import date
+from datetime import date, timedelta
 import json
 from pathlib import Path
 from psycopg.types.json import Jsonb
 
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import daily_store
-from rebuild.listings.date_range import roots_and_profiles
+from rebuild.listings.date_range import roots_and_profiles, run_identity
 from rebuild.listings.runner import connect
 
 ROOTS = Path(__file__).with_name('pilot_sources.json')
 PROFILES = ROOTS.with_name('range_sources.json')
 
 
+def _preserve_legacy_targets(connection, key, target):
+    root, url, profile, lookback = (target[field] for field in ('root','url','profile','lookback'))
+    if profile['adapter'] not in ('dou','mg-jornal','dom'):
+        return
+    rows = connection.execute('''SELECT observation_day,result->>'run_id',result->>'root_id'
+        FROM public.dentro_iaia_source_recheck_observation
+        WHERE schedule_key=%s AND state IN ('complete','incomplete') AND target IS NULL''', (key,)).fetchall()
+    days = []
+    for day, run, root_id in rows:
+        first = date.fromordinal(max(date.min.toordinal(), day.toordinal() - lookback))
+        window = first, day - timedelta(days=1)
+        # Older observations may predate this configuration. Only bind a proven match.
+        if root_id == root['id'] and run == run_identity([(root,url,profile)], window, 'daily-'+day.isoformat()):
+            days.append(day)
+    if days:
+        connection.execute('''UPDATE public.dentro_iaia_source_recheck_observation SET target=%s
+            WHERE schedule_key=%s AND target IS NULL AND observation_day=ANY(%s)''', (Jsonb(target),key,days))
+
+
 def _refresh_reader(connection, key, previous, target):
-    # An in-flight observation must finish against its original configuration, including bounded retries.
-    updated = connection.execute('''UPDATE public.dentro_iaia_source_recheck_schedule AS s
-        SET target=%s WHERE schedule_key=%s AND target=%s AND enabled AND lease_token IS NULL
-        AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_source_recheck_observation o
-                        WHERE o.schedule_key=s.schedule_key AND o.observation_day=s.due_day AND o.state='pending')''',
-        (Jsonb(target),key,Jsonb(previous))).rowcount
+    with connection.transaction():
+        # Check for pending observations after acquiring the lock so a racing finish is visible.
+        locked = connection.execute('''SELECT 1 FROM public.dentro_iaia_source_recheck_schedule
+            WHERE schedule_key=%s AND target=%s AND enabled AND lease_token IS NULL FOR UPDATE''',
+            (key,Jsonb(previous))).fetchone()
+        if locked is None:
+            return 'update_deferred'
+        updated = connection.execute('''UPDATE public.dentro_iaia_source_recheck_schedule AS s
+            SET target=%s WHERE schedule_key=%s
+            AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_source_recheck_observation o
+                            WHERE o.schedule_key=s.schedule_key AND o.observation_day=s.due_day AND o.state='pending')''',
+            (Jsonb(target),key)).rowcount
+        if updated:
+            _preserve_legacy_targets(connection,key,previous)
     return 'reader_updated' if updated else 'update_deferred'
 
 
