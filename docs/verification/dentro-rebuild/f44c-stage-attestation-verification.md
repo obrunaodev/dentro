@@ -12,4 +12,6 @@ The tests use two disposable PostgreSQL 16 authorities, real loopback HTTP and s
 
 The combined suite reported `Ran 40 tests in 78.645s` and `OK`. A supplementary mixed run after adding the retry-pin case reported `FAILED (failures=1, errors=2)` with an inherited worker wait overrun and two PDF validation errors during fixture preparation. The pre-HTTP rejection case subsequently used only its required VPS setup. Runtime PDF and transport limits were unchanged. The final attestation-only run reported `Ran 10 tests in 42.662s` and `OK`. The read-only schema audit reported `0018_official_opening_act_projection.sql` on the VPS and `0084_private_upload_retry.sql` on iaia.
 
+An independent rerun on integrated commit `1ac0752` reported `Ran 41 tests in 178.893s` and `OK`. Both inherited failure cases and the VPS-only early-rejection case passed. The cause of the earlier timeouts and PDF validation errors remains unverified. The run kept existing limits and stopped its four disposable services cleanly.
+
 The strongest alternative was to let the VPS check S3 directly before writing metadata. That would extend storage credentials into account authority and would answer a different question from the committed quarantine observation. Here iaia attests its own persisted observation and the VPS retains final metadata authority.
