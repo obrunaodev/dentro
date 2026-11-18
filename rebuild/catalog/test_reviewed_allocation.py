@@ -82,9 +82,55 @@ class ReviewedAllocationPolicyTests(TestCase):
         for entry in entries[3:5]:
             entry.update(start_row_offset_idx=11, end_row_offset_idx=12)
         entries.append(cell('Local da Vaga', [20, 160, 65, 169], row=8))
-        with self.assertRaisesRegex(ValueError, 'intervening header'):
+        with self.assertRaisesRegex(ValueError, 'immediately follows'):
             self.nominate(native, layout)
         native, layout, entries = _alternate()
         entries.append(cell('Unexpected', [10, 180, 110, 190], row=8, columns=2))
         with self.assertRaisesRegex(ValueError, 'overlaps a selected'):
+            self.nominate(native, layout)
+
+    def test_unflagged_intervening_header_fails_in_layout_and_native(self):
+        for in_layout in (True, False):
+            with self.subTest(in_layout=in_layout):
+                native, layout, entries = _alternate()
+                for label, column, x in (('Função', 2, 240), ('Local de Prova', 0, 65)):
+                    tokens = label.split()
+                    box = [x, 162, x + 15 * len(tokens), 174]
+                    if in_layout:
+                        entries.append(cell(label, box, row=8, column=column))
+                    for offset, token in enumerate(tokens):
+                        left = x + offset * 15
+                        native['words'].append({'text': token, 'order': len(native['words']),
+                                                'bbox': [left, box[1], left + 12, box[3]]})
+                if in_layout:
+                    for entry in entries[3:7]:
+                        entry['start_row_offset_idx'] += 1
+                        entry['end_row_offset_idx'] += 1
+                proof = prove_cells(native, layout)
+                self.assertTrue(all(item['state'] == 'native_supported' for item in proof['cells']))
+                self.assertTrue(any(item['cell_refs'] == [3, 4] for item in proof['associations']))
+                reason = 'immediately follows' if in_layout else 'intervening native band'
+                with self.assertRaisesRegex(ValueError, reason):
+                    _select_cells(native, layout, proof, LOCATORS)
+
+    def test_native_band_in_other_column_keeps_adjacent_values_supported(self):
+        native, layout, _ = _alternate()
+        native['words'].append({'text': 'Unrelated', 'order': len(native['words']), 'bbox': [121, 162, 131, 174]})
+        self.assertEqual(self.nominate(native, layout)['workplace'], 'Serra Azul')
+
+    def test_neighbor_on_wrong_physical_row_cannot_hide_intervening_native_text(self):
+        native, layout, entries = _alternate()
+        entries.append(cell('Local de Prova', [65, 162, 110, 174], row=8, column=1))
+        for offset, token in enumerate(('Local', 'de', 'Prova')):
+            left = 65 + offset * 15
+            native['words'].append({'text': token, 'order': len(native['words']), 'bbox': [left, 162, left + 12, 174]})
+        with self.assertRaisesRegex(ValueError, 'intervening native band'):
+            self.nominate(native, layout)
+
+    def test_even_empty_nonadjacent_layout_rows_are_outside_v1(self):
+        native, layout, entries = _alternate()
+        for entry in entries[3:]:
+            entry['start_row_offset_idx'] += 1
+            entry['end_row_offset_idx'] += 1
+        with self.assertRaisesRegex(ValueError, 'immediately follows'):
             self.nominate(native, layout)
