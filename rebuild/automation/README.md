@@ -1,6 +1,6 @@
 # Daily official rechecks and catalog transfer
 
-Use a separate Compose project and explicitly select the `daily` profile. Apply the iaia migrations before enrolling routes. The three workers use pinned Python and PostgreSQL runtimes and need no GPU. Run `docker compose --project-name "$PROJECT" --env-file "$WORKER_CONFIG" -f rebuild/automation/compose.yaml --profile daily config --quiet` before starting them on a qualified candidate.
+Use a separate Compose project and explicitly select the `daily` profile. Apply the iaia migrations before enrolling routes. The workers use pinned Python and PostgreSQL runtimes and need no GPU. Run `docker compose --project-name "$PROJECT" --env-file "$WORKER_CONFIG" -f rebuild/automation/compose.yaml --profile daily config --quiet` before starting them on a qualified candidate.
 
 ## Enrollment and evidence
 
@@ -21,9 +21,10 @@ python -B -m rebuild.listings.daily enroll-handoff \
 
 - Reconciliation scans bounded batches on a durable PostgreSQL cursor. It enqueues exact withdrawals for captured official authority changes and unavailable replacement reviews. It can enqueue a newly approved replacement from the review ledger after revalidating its authority. Discovery results alone never create an approved offering.
 - A state replacement stays hidden after a hold until a new immutable proof verifies both official observations and the same offering scope. A complete scheduled handoff can renew a previous human review when both official renditions, the opening and its annex are unchanged, the reviewed date window covers both new checks, and neither event shows a competing publication. The proof ledger links the human review to the explicitly selected scan. The receiver keeps the evidence timeline and enforces the expiry even if iaia is unavailable.
+- The historical-reference worker publishes the first supported DOU reference from a completed exact role and opening review. It leaves selection disabled and holds competing reviews for adjudication.
 - Delivery sends catalog envelopes in order over the authenticated transfer network. A lost acknowledgment retries the same immutable event. A private event at the head waits for the existing private sender to deliver it. Neither worker skips that event. Monitor a persistent `held` or a recurring `validation_error` in the worker logs.
 
-The source worker receives the public object storage credential. The delivery worker receives the catalog transfer credential. The reconciliation worker receives only the iaia application database credential. The application API needs its own receiving credential and the official transfer feature enabled. The external catalog transfer network must resolve the approved receiver alias `api:8000`. No service here exposes a port or starts from the default Compose project.
+The source worker receives the public object storage credential. The delivery worker receives the catalog transfer credential. Reconciliation and historical-reference publishing receive only the iaia application database credential. The application API needs its own receiving credential and the official transfer feature enabled. The external catalog transfer network must resolve the approved receiver alias `api:8000`. The daily worker profile publishes no ports.
 
 ## Local preview release
 
