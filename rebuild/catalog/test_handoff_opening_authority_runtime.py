@@ -6,12 +6,15 @@ from datetime import date
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 from threading import Event
 from time import monotonic
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
+
+from psycopg.conninfo import conninfo_to_dict
 
 from rebuild.catalog import handoff_opening_authority as authority
 from rebuild.catalog.contest_identity_store import read_contest_identity
@@ -32,7 +35,17 @@ _EVIDENCE = Path(__file__).resolve().parents[2]/'docs/verification/dentro-rebuil
 class HandoffOpeningAuthorityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        candidate = os.environ.get('DENTRO_STATE_OPENING_DISPOSABLE','')
+        if not re.fullmatch(r'dentro-rebuild-b11-handoffauthorityproof[0-9a-z]+-iaia-db-1',candidate):
+            raise unittest.SkipTest('requires an explicit disposable handoff authority database')
+        dsn = conninfo_to_dict(os.environ.get('DATABASE_DSN',''))
+        if (dsn!={'host':candidate,'port':'5432','dbname':'dentro_iaia','user':'dentro_iaia_app'}
+                or any(os.environ.get(key) for key in ('PGHOSTADDR','PGSERVICE','PGSERVICEFILE'))):
+            raise unittest.SkipTest('requires the disposable database by exact Docker hostname')
         cls.connection = connect()
+        if cls.connection.info.host!=candidate:
+            cls.connection.close()
+            raise AssertionError('Connected backend differs from the disposable database hostname')
         capture = Path(os.environ['DENTRO_STATE_OPENING_CAPTURE'])
         cls.bodies = capture/'julho-validated/bodies'
         cls.page = (capture/'diario-p26-raw.txt').read_bytes()
@@ -86,6 +99,22 @@ class HandoffOpeningAuthorityTests(unittest.TestCase):
                 self.record(self.reference,origin=origin)
         with self.assertRaisesRegex(ValueError,'precise raw page range'):
             self.record(self.reference,page=self.page+b' ')
+
+    def test_changed_text_outside_reviewed_span_rejected_with_consistent_locator(self):
+        inputs, = self.connection.execute('SELECT inputs FROM public.dentro_iaia_listing_scan WHERE scan_id=%s',
+                                          (self.receipt['scan_id'],)).fetchone()
+        notice = inputs['handoff']['notice']
+        location = notice['locator']
+        start,stop = location['text_start'],location['text_end']
+        self.assertGreater(start,0)
+        raw = self.page.decode()
+        changed = ('?' if raw[0]!='?' else '!')+raw[1:]
+        self.assertEqual(changed[start:stop],notice['text'])
+        altered = {**notice,'locator':{**location,'page_raw_text_sha256':digest(changed.encode())}}
+        part,attachment,physical = authority._range_notice(self.payload,self.reference,altered)
+        summary = authority._notice_evidence(altered,part,attachment,physical)
+        with self.assertRaisesRegex(ValueError,'full original physical page'):
+            authority._verify_print(self.bodies,changed.encode(),altered,part,summary)
 
     def test_wrong_root_and_changed_reference_digest_rejected(self):
         unrelated = replace(self.reference,root_id='isolated-other-publisher')

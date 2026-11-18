@@ -118,8 +118,13 @@ def _verify_print(bodies, page_bytes, notice, part, summary):
     extracted = subprocess.run(['pdftotext','-f',page,'-l',page,'-raw','-','-'],input=pdf,
                                capture_output=True,check=True,timeout=30).stdout
     # Poppler versions can place whitespace differently. The reviewed bytes still own the exact range.
+    if len(extracted)>1024*1024:
+        raise ValueError('Re-extracted original page exceeds its text budget')
+    original = ''.join(extracted.decode('utf-8').split())
+    if original!=''.join(raw.split()):
+        raise ValueError('Reviewed raw page differs from the full original physical page')
     excerpt = ''.join(notice['text'].split())
-    if not excerpt or len(extracted)>1024*1024 or ''.join(extracted.decode('utf-8').split()).count(excerpt)!=1:
+    if not excerpt or original.count(excerpt)!=1:
         raise ValueError('The original physical page does not select one exact reviewed excerpt')
     return [len(raw[:start].encode()),len(raw[:stop].encode())]
 
