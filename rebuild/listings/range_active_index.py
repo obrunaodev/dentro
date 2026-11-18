@@ -18,7 +18,7 @@ from rebuild.listings.range_court_dspace import _RetainedCourtFetch, _link, _nod
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_http import MIB, SourceFailure, retain
 from rebuild.listings.range_ibgp_status import official_status
-from rebuild.listings.range_mg_gallery import recover_gallery
+from rebuild.listings.range_mg_gallery import gallery_rows, recover_gallery
 from rebuild.listings.range_pbh_recruitment import (ARCHIVE, DOM_ACT, HOME, MODE, MODALITIES, PORTAL_PDF, STATUS,
                                                     _detail, _get, _index)
 from rebuild.listings.range_registry import verified_members
@@ -131,24 +131,8 @@ def _mg_archive(root, fetch, profile):
 
 def _mg_gallery(response, scope):
     reader = read_archive_html(response)
-    rows = []
-    for row in _nodes_for(reader, 'div.views-row'):
-        names = _nodes_for(reader, 'div.views-field-name', row)
-        if len(names) != 1:
-            continue
-        links = _nodes_for(reader, 'a[hreflang=pt-br]', names[0])
-        if len(links) != 1:
-            raise SourceFailure('active_mg_document_title_unverified')
-        title = _text(links[0])
-        url = _link(links[0], response.url)
-        if not _in_scope(url, scope + '/documento') or urlsplit(url).query:
-            raise SourceFailure('active_mg_document_scope_unverified')
-        targets = {_link(node, response.url) for node in _nodes_for(reader, 'a.file-download', row)}
-        pdfs = sorted(url for url in targets if _in_scope(url, 'https://www.mg.gov.br/system/files/media/')
-                      and urlsplit(url).path.endswith('.pdf') and not urlsplit(url).query)
-        rows.append({'title': title, 'url': url, 'pdf_urls': pdfs})
-    pagination = any('pager' in row['attrs'].get('class', '').split() or row['attrs'].get('rel') == 'next'
-                     for row in reader.nodes)
+    rows = gallery_rows(reader, scope, response)
+    pagination = bool(_nodes_for(reader, 'ul.js-pager__items') or _nodes_for(reader, 'a[rel=next]'))
     if not rows:
         raise SourceFailure('active_mg_document_listing_empty_unverified')
     return rows, pagination
@@ -162,7 +146,7 @@ def _mg_candidate_list(archive, scope, through, gaps):
         if identity is None or int(identity[3]) > through:
             continue
         url = _link(node, archive.url)
-        if not _in_scope(url, scope + '/busca-documentos'):
+        if url.partition('?')[0] != scope + '/busca-documentos':
             gaps.append({'reason': 'active_mg_candidate_portal_unqualified', 'url': url})
             continue
         # Legacy editorial links contain quoted text and literal accents in the query.
@@ -197,7 +181,7 @@ def _mg_inventory(root, fetch, profile, result, window):
         if response.url == url and reference is None:
             reference = response
         item = {'title': title, 'url': response.url, 'listing_url': archive.url, 'listed_phase': None,
-                'attachments': attachments, 'pagination': pagination}
+                'attachments': attachments, 'pagination': pagination, 'current_activity': 'unverified'}
         if response.url != url:
             item['archive_link_url'] = url
         yield item
@@ -368,11 +352,16 @@ def _prove_pbh(item, fetch, deadline, *, roster_version=3):
     pages = _pdf_text(response.raw, deadline)
     title_issuer = normalized(item['title']).partition('-edital')[0].strip()
     signed_on = published
+    roles = {}
     if roster_version >= 3 and article in pages[0]:
         from rebuild.listings.range_pbh_self_run import signed_municipal_opening, status_from_detail
 
         signed_on = signed_municipal_opening(pages, identity, published, published_act, article, title_issuer)
         status = status_from_detail(item, pages, published_act['publication_id'], fetch.receipts)
+        if roster_version >= 5:
+            from rebuild.listings.range_pbh_roles import offered_roles
+
+            roles = offered_roles(fetch, item, pages, published_act['publisher_html'], deadline)
     else:
         if normalized(issuer) != title_issuer:
             raise SourceFailure('active_pbh_issuer_unverified')
@@ -382,7 +371,10 @@ def _prove_pbh(item, fetch, deadline, *, roster_version=3):
         raise SourceFailure('active_pbh_ongoing_status_unqualified')
     document = digest(response.raw)
     text = retain(fetch.directory, '\f'.join(pages).encode())
-    proof = digest(canonical([identity, published, article, item['listing_url'], item['detail']['sha256'], document, text, status]))
+    owned = [identity, published, article, item['listing_url'], item['detail']['sha256'], document, text, status]
+    if roles:
+        owned.append(roles)
+    proof = digest(canonical(owned))
     institution = 'institution:' + digest(canonical(['pbh-dom-issuer', published_act['issuer_id']]))
     act = {'identity': {'issuer_id': institution, 'kind': 'edital', 'identifier': identity, 'signed_on': signed_on},
            'references': [], 'beneficiary': {'institution_id': institution, 'name': issuer, 'level': 'municipal',
@@ -390,21 +382,21 @@ def _prove_pbh(item, fetch, deadline, *, roster_version=3):
            'lifecycle': 'edital_published', 'published_on': published,
            'source': {'url': pdf_url, 'document_digest': document, 'proof_id': proof},
            'facts': {'it_status': 'unresolved', 'official_gazette_url': article,
-                     'current_status': _material_status(status), 'closure_check': item['closure_check']}}
+                     'current_status': _material_status(status), 'closure_check': item['closure_check'], **roles}}
     validate_evidence(act)
     observation = {'proof_id': proof, 'observed_on': _status_date(status, fetch.receipts),
                    'status_receipts': status['receipts']}
     return act, observation
 
 
-def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh_roster_version=4):
+def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh_roster_version=5):
     """Read active-first candidate and closure indexes while preserving authority coverage gaps."""
     result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': [], 'active_candidates': [],
               'official_acts': [], 'official_act_observations': [], 'official_act_availability': [],
               'active_index_prior_anchors': list(anchors)}
     reader = profile['active_index_family']
     if reader == 'pbh':
-        if type(pbh_roster_version) is not int or pbh_roster_version not in (1, 2, 3, 4):
+        if type(pbh_roster_version) is not int or pbh_roster_version not in (1, 2, 3, 4, 5):
             raise SourceFailure('active_pbh_roster_version_unqualified')
         result['pbh_roster_version'] = pbh_roster_version
         indexed = index_anchors(anchors)

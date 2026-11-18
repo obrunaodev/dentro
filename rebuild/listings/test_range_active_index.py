@@ -13,6 +13,7 @@ from rebuild.listings.range_active_index import (_material_status, _mg_candidate
 from rebuild.listings.range_http import Response, SourceFailure
 from rebuild.listings.range_ibgp_status import _matches, _status_route
 from rebuild.listings.range_mg_gallery import recover_gallery
+from rebuild.listings.range_pbh_roles import offered_roles
 from rebuild.listings.range_pbh_self_run import signed_municipal_opening, status_from_detail
 from rebuild.listings.test_range_pbh_recruitment import ARCHIVE, CONTEST, CONTEST_MODE, FILE, HOME, LINK, attachment, detail, index
 
@@ -290,6 +291,26 @@ class ActiveIndexTests(unittest.TestCase):
         receipts[0]['retrieved_at'] = '2027-01-20T12:00:00+00:00'
         with self.assertRaisesRegex(SourceFailure, 'active_pbh_ongoing_status_unqualified'):
             status_from_detail(item, pages, '5', receipts)
+
+    def test_complete_pbh_vacancy_annex_controls_it_classification(self):
+        headers = ('Cargo', 'Disciplina/ Especialidade', 'Habilitação Exigida', 'Área de Atuação',
+                   'Número de Vagas', 'Vagas Ampla Concorrência', 'Vagas candidatos Negros',
+                   'Vagas candidatos com deficiência', 'Jornada de Trabalho', 'Vencimento Inicial')
+        heading = 'Cargo efetivo a ser provido na PBH     Licenciatura equivalente da PND'
+        for specialty, status in (('Geografia', 'ineligible'), ('Informática', 'eligible'), ('Área interdisciplinar', None)):
+            with self.subTest(specialty=specialty):
+                cells = ('Professor Municipal', specialty, 'Licenciatura', 'Escola', '3', '1', '1', '1', '20h', 'R$ 50')
+                html = '<table>' + ''.join('<tr>' + ''.join(f'<td>{cell}</td>' for cell in row) + '</tr>'
+                                          for row in (headers, cells)) + '</table>'
+                pages = [f'ANEXO II\n{heading}\nProfessor Municipal de {specialty}    Licenciatura\nANEXO III']
+                result = offered_roles(None, {'attachments': []}, pages, html, 0)
+                self.assertEqual(result.get('it_status'), status)
+                if status:
+                    self.assertEqual(result['it_role_inventory']['rows'][0]['vacancies'], 3)
+                conflicting = [pages[0].replace('ANEXO III', 'Professor Municipal de Outra    Licenciatura\nANEXO III')]
+                self.assertEqual(offered_roles(None, {'attachments': []}, conflicting, html, 0), {})
+                revised = {'attachments': [{'title': 'Retificação ao edital', 'date': '2026-10-03'}]}
+                self.assertEqual(offered_roles(None, revised, pages, html, 0), {})
 
 
 if __name__ == '__main__':
