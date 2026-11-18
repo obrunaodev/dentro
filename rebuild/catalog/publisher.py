@@ -84,7 +84,7 @@ def _check_delivery_options(endpoint, lose_response):
         raise ValueError('Unrecognized transfer endpoint')
 
 
-def attempt_catalog_delivery(message, endpoint, *, lose_response=False):
+def attempt_catalog_delivery(message, endpoint, *, lose_response=False, correction=None):
     """Attempt one authorized catalog envelope and return its authenticated receipt."""
     _check_delivery_options(endpoint, lose_response)
     if type(message) is not dict or message.get('kind') != 'catalog_revision':
@@ -100,6 +100,10 @@ def attempt_catalog_delivery(message, endpoint, *, lose_response=False):
     validate(message)
     raw = canonical(message)
     signed = headers(raw, 'deliver', path=path, original=message)
+    if correction is not None:
+        from lifecycle_correction import correction_headers
+
+        signed.update(correction_headers(message, correction))
     request = urllib.request.Request(endpoint + path, data=raw, method='POST',
                                      headers={**signed, 'Content-Type': 'application/json'})
     # No redirects or ambient proxy can leak the transfer credential to another destination.
@@ -194,7 +198,10 @@ def _send_ordered_once(connection, endpoint, lose_response, *, allow_official):
         return {'status': 'held', 'sequence': head['sequence'], 'reason': 'private_head_requires_private_delivery'}
     if not allow_official and message['schema_version'] != VERSION:
         return {'status': 'held', 'sequence': head['sequence'], 'reason': 'official_head_requires_explicit_delivery'}
-    receipt = attempt_catalog_delivery(message, endpoint, lose_response=lose_response)
+    from lifecycle_correction_sender import correction_witness
+
+    correction = correction_witness(connection, message)
+    receipt = attempt_catalog_delivery(message, endpoint, lose_response=lose_response, correction=correction)
     return commit_verified_ack(connection, receipt)
 
 

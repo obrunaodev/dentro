@@ -23,11 +23,13 @@ from psycopg.errors import ForeignKeyViolation, LockNotAvailable
 import auth
 from availability_wire import VERSION as AVAILABILITY_VERSION
 from database import connect
+from lifecycle_correction import HEADER as CORRECTION_HEADER, correction_headers
 from lifecycle_wire import VERSION as LIFECYCLE_VERSION
 from official_receiver import lock_official_contest, receive_official
 from official_wire import AREA_FREE_VERSION, MULTIPAGE_VERSION, validate_envelope as validate_official_envelope
 from rebuild.accounts.security import COOKIE
 from rebuild.accounts.store import create_account
+from rebuild.events.act_snapshots_evidence import act_key
 from wire import ContractError, canonical, digest, validate_ack
 
 from .test_availability_wire import availability_observation, opening_snapshot
@@ -280,6 +282,37 @@ class OfficialReceiverTests(unittest.TestCase):
             session, _ = _login(port)
             personal = json.loads(_request(port, catalog, headers=session)[1])
             self.assertEqual(json.loads(_request(port, path, headers=session)[1]), personal)
+
+    def test_detached_correction_releases_identical_immutable_envelope(self):
+        first = lifecycle_snapshot(contest_id=self.contest)
+        previous = first['acts'][0]
+        successor = {**previous, 'published_on': '2026-11-05',
+                     'source': {**previous['source'], 'url': 'https://www.in.gov.br/web/dou/-/republicacao-1400',
+                                'document_digest': '5' * 64}}
+        latest = {**first, 'revision': 2, 'acts': [successor]}
+        original = _envelope(first, self.sequence, LIFECYCLE_VERSION)
+        correction = _envelope(latest, self.sequence + 1, LIFECYCLE_VERSION)
+        proof = {'previous_payload_digest': original['payload_digest'], 'act_key': act_key(previous['identity']),
+                 'before_document': previous['source']['document_digest'],
+                 'after_document': successor['source']['document_digest'],
+                 'before_publication': previous['published_on'], 'after_publication': successor['published_on']}
+        raw = canonical(correction)
+        signed = auth.headers(raw, 'deliver', path=auth.OFFICIAL_PATH, original=correction)
+        genuine = correction_headers(correction, proof)
+        wrong_predecessor = correction_headers(correction, {**proof, 'previous_payload_digest': '1' * 64})
+        tampered = {**genuine, CORRECTION_HEADER: 'e30='}
+        blocked = (signed, {**signed, **tampered}, {**signed, **wrong_predecessor})
+        with _running_api(self.directory, self.token, enable=True, preview=True) as port:
+            self.assertEqual(_deliver(port, original)[0], 200)
+            for headers in blocked:
+                self.assertEqual(_request(port, auth.OFFICIAL_PATH, raw=raw, headers=headers)[0], 409)
+                self.assertIsNone(_receipt(self.sequence + 1))
+            transport = {**signed, **genuine}
+            status, receipt, reply = _request(port, auth.OFFICIAL_PATH, raw=raw, headers=transport)
+            self.assertEqual(status, 200)
+            self.assertEqual(auth.verify_official_ack(receipt, reply, correction)['envelope_digest'],
+                             digest(correction))
+            self.assertEqual(_request(port, auth.OFFICIAL_PATH, raw=raw, headers=transport)[1], receipt)
 
     def test_historical_it_enrichment_remains_separate_from_current_vacancies(self):
         payload = lifecycle_snapshot(contest_id=self.contest)

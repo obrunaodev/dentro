@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from auth import OFFICIAL_PATH, PATH, credential, headers, verify
 from catalog_browse import pilot_enabled, pilot_settings, preview_enabled, router as browse_router
 from database import connect
+from lifecycle_correction import read_correction_headers
 from lifecycle_preview import router as lifecycle_router
 from official_catalog_wire import validate_envelope as validate_official_envelope
 from official_receiver import receive_official
@@ -149,6 +150,10 @@ async def _transfer(request, path, validate, receive_message):
         raw = bytes(raw)
         message = validate(load_wire(raw))
         verify(raw, request.headers, 'deliver', message, path=path)
+        if path == OFFICIAL_PATH:
+            correction = read_correction_headers(message, request.headers)
+            if correction is not None:
+                receive_message = partial(receive_message, correction=correction)
         ack = await run_in_threadpool(commit_delivery, message, receive_message)
     except ContractError:
         return JSONResponse({'error': 'transfer_rejected'}, status_code=409)

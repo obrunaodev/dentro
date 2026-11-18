@@ -1,4 +1,5 @@
 """Apply official catalog revisions without changing the synthetic projection."""
+from functools import partial
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
@@ -13,13 +14,14 @@ from receiver import SequenceGap, commit_in_order
 from wire import UUID, ContractError, check, digest
 
 
-def receive_official(connection, message, *, fail_before_commit=False):
+def receive_official(connection, message, *, fail_before_commit=False, correction=None):
     """Commit a validated official revision through the shared iaia event lane."""
     validate_envelope(message)
     if message['schema_version'] == AVAILABILITY_VERSION:
         return commit_in_order(connection, message, apply_availability, fail_before_commit=fail_before_commit)
     if message['schema_version'] == LIFECYCLE_VERSION:
-        return commit_in_order(connection, message, apply_lifecycle, fail_before_commit=fail_before_commit)
+        apply = partial(apply_lifecycle, correction=correction)
+        return commit_in_order(connection, message, apply, fail_before_commit=fail_before_commit)
     if message['payload']['variant'] == 'identity_correction':
         raise ContractError('Official catalog identity corrections require reconciliation')
     return commit_in_order(connection, message, _apply_revision, fail_before_commit=fail_before_commit)

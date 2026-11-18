@@ -9,6 +9,7 @@ import psycopg
 from rebuild.catalog.act_delivery import publish_act
 from rebuild.catalog.availability_delivery import publish_availability
 from rebuild.catalog.delivery_outbox import _entry
+from rebuild.catalog.lifecycle_correction_sender import correction_witness
 from rebuild.catalog.test_availability_wire import availability_observation
 from rebuild.events.test_act_snapshots import evidence
 
@@ -70,3 +71,30 @@ class ActDeliveryTests(unittest.TestCase):
         self.assertEqual(publish_availability(self.connection,recapture),replay)
         newer = availability_observation(opening,day='2026-11-07')
         self.assertEqual(publish_availability(self.connection,newer)['sequence'],first['sequence']+1)
+
+    def test_detached_correction_reproduces_immutable_prior_and_replacement_snapshots(self):
+        old = evidence(uuid4().hex, facts={'official_locator': {'page': '20'}, 'official_section': 'DO1'})
+        old['source']['url'] = 'https://www.in.gov.br/web/dou/-/old-12345'
+        new = deepcopy(old)
+        new['published_on'] = '2026-07-02'
+        new['source'].update(url='https://www.in.gov.br/web/dou/-/new-23456', document_digest='e' * 64)
+        new['facts']['corrects_dou_locator'] = {'day': old['published_on'], 'section': 'DO1', 'page': '20'}
+        first = publish_act(self.connection, old)
+        second = publish_act(self.connection, new)
+        original = _entry(self.connection, first['sequence']).message
+        message = _entry(self.connection, second['sequence']).message
+        self.assertIsNone(correction_witness(self.connection, original))
+        witness = correction_witness(self.connection, message)
+        self.assertEqual((witness['previous_payload_digest'], witness['after_document']),
+                         (original['payload_digest'], new['source']['document_digest']))
+        self.assertEqual(_entry(self.connection, second['sequence']).message, message)
+
+    def test_correction_lookup_leaves_non_autocommit_connection_idle(self):
+        from psycopg.pq import TransactionStatus
+        from wire import ContractError
+
+        with psycopg.connect(os.environ['DENTRO_TEST_OFFICIAL_ACT_DSN']) as connection:
+            wanted = {'schema_version': '2.5.0', 'payload': {'contest_id': str(uuid4()), 'revision': 2}}
+            with self.assertRaisesRegex(ContractError, 'adjacent approved'):
+                correction_witness(connection, wanted)
+            self.assertEqual(connection.info.transaction_status, TransactionStatus.IDLE)

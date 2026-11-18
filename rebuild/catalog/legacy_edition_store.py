@@ -6,7 +6,7 @@ from rebuild.blind.handoff_html import dates, normalized
 from rebuild.events.act_snapshots_evidence import act_key
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings import daily_edition_store as intake
-from .edition_authorization_link import authorization_issue, cited_authorization
+from .edition_authorization_link import authorization_issue, authorization_scope_digest, cited_authorization
 from .edition_opening_policy import _NUMBER, _agency_key
 from .official_catalog_wire import validate_envelope
 from .reviewed_reference_scope import lock_reference_scope
@@ -16,7 +16,7 @@ from .wire import digest as envelope_digest
 _REFERENCE = '''SELECT o.sequence,o.envelope,o.envelope_digest,i.name,i.government_level,i.power
 FROM public.dentro_iaia_official_outbox o
 JOIN public.dentro_iaia_institution i ON i.institution_id=o.envelope#>>'{payload,opening,issuer_id}'
-WHERE o.ack IS NOT NULL AND NOT EXISTS (
+WHERE NOT EXISTS (
     SELECT 1 FROM public.dentro_iaia_official_withdrawal w WHERE w.reference_sequence=o.sequence
 ) AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_official_outbox newer
     WHERE newer.contest_id=o.contest_id AND newer.revision>o.revision)'''
@@ -43,7 +43,7 @@ def _reference(row, candidate):
 def known_reference(connection, candidate):
     """Find one exact previously published native anchor at the candidate's official locator."""
     publication = candidate['publication']
-    rows = connection.execute(_REFERENCE + """ AND o.envelope#>>'{payload,source,published_on}'=%s
+    rows = connection.execute(_REFERENCE + """ AND o.ack IS NOT NULL AND o.envelope#>>'{payload,source,published_on}'=%s
         AND o.envelope#>>'{payload,source,printed_page}'=%s ORDER BY o.sequence DESC LIMIT 16""",
         (publication['date'], publication['locator']['page'])).fetchall()
     matches = [bound for row in rows if (bound := _reference(row, candidate)) is not None]
@@ -90,7 +90,7 @@ def ready_recovery(connection, authorization):
         raise ValueError('Stored opening recovery differs from its immutable proof')
     intake.checkpoint_locked(connection, {'id': candidate_id, 'run': run, 'root': root, 'day': day,
                                          'attempt': attempt, 'receipt': receipt})
-    row = connection.execute(_REFERENCE + ' AND o.sequence=%s', (sequence,)).fetchone()
+    row = connection.execute(_REFERENCE + ' AND o.ack IS NOT NULL AND o.sequence=%s', (sequence,)).fetchone()
     bound = _reference(row, candidate) if row else None
     if bound is None:
         return {'status': 'pending', 'reason': 'authorization_existing_opening_unverified'}
@@ -123,7 +123,8 @@ def opening_from_recovery(prepared, authorization):
         'source': {'url': candidate['publication']['url'], 'document_digest': evidence['document_digest'],
                    'proof_id': digest(canonical(proof))},
         'facts': {'it_status': scope['it_status'], 'workplace_ufs': scope['workplace_ufs'],
-                  'registration_source': evidence['registration_source']},
+                  'registration_source': evidence['registration_source'],
+                  'authorized_scope_digest': authorization_scope_digest(authorization)},
     }
     return None, act
 
@@ -133,7 +134,7 @@ def pending_legacy_reference(connection, authorization):
     """Hold only where the original native opening explicitly cites this exact authorization."""
     rows = connection.execute(_REFERENCE + """ AND left(lower(i.name),16)=left(lower(%s),16)
         AND o.envelope#>>'{payload,source,published_on}'>=%s ORDER BY o.sequence DESC LIMIT 32""",
-        (authorization['beneficiary']['name'], authorization['published_on'])).fetchall()
+        (authorization['beneficiary']['name'], authorization['identity']['signed_on'])).fetchall()
     name = _agency_key(authorization['beneficiary']['name'])
     return any(_agency_key(row[3]) == name and _reference_authorization(connection, row) == authorization['identity']
                for row in rows)
@@ -178,7 +179,7 @@ def release_recovered_authorization(connection):
 
 def recovery_targets(connection):
     """Select a bounded tail of signed DOU references that still lack recovery proof."""
-    rows = connection.execute(_REFERENCE + """ AND o.envelope#>>'{payload,source,section}'='3'
+    rows = connection.execute(_REFERENCE + """ AND o.ack IS NOT NULL AND o.envelope#>>'{payload,source,section}'='3'
         AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_legacy_edition_recovery r
                         WHERE r.reference_sequence=o.sequence)
         ORDER BY o.sequence DESC LIMIT 24""").fetchall()

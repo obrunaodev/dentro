@@ -93,6 +93,12 @@ def authorization_locked(connection, identity):
     return contest, original, lifecycle
 
 
+def authorization_scope_digest(authorization):
+    """Bind an opening's review to its exact effective authorization material."""
+    return digest(canonical([authorization['identity'], authorization['published_on'],
+                             authorization['source']['document_digest'], authorization['facts'].get('authorized_roles')]))
+
+
 def opening_evidence(work, decision, authorization, *, institution_scope=None):
     """Construct the cited current act from one verified review and matched authorization."""
     review = work['approval']['review']
@@ -109,7 +115,8 @@ def opening_evidence(work, decision, authorization, *, institution_scope=None):
                 source=dict(url=candidate['gazette_url'], document_digest=work['manifest']['document_digest'],
                             proof_id=digest(canonical([decision['review_digest'], link]))),
                 facts={'it_status': allocation.get('it_status', 'unresolved'),
-                       'workplace_ufs': allocation.get('workplace_ufs'), 'authorization_locator': link})
+                       'workplace_ufs': allocation.get('workplace_ufs'), 'authorization_locator': link,
+                       'authorized_scope_digest': authorization_scope_digest(authorization)})
 
 
 def authorization_issue(work, decision, issuer_name, authority):
