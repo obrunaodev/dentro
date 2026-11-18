@@ -1,5 +1,7 @@
 # Daily official rechecks and catalog verification · November 18, 2026
 
+This receipt records the first isolated run. The later [preview release receipt](preview-automation-release-20261118.md) records the localhost activation and the remaining coverage checks.
+
 The [seven-source pilot](c-official-source-pilot-20261118.md) records two live acquisition runs, the new DOU PDF bridge, and the independent ALMG and Belo Horizonte evidence checks. New probes verified publication evidence without admitting a contest. The retained TRF6 replay remained a separate supported full-pipeline control.
 
 ## Daily source worker on iaia
