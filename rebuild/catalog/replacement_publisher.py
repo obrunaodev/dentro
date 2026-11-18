@@ -11,6 +11,7 @@ from rebuild.listings.runner import connect
 from rebuild.listings.store import StalePage, boundary
 from .official_publisher import _lane
 from .replacement_wire import AMENDMENT_PAGES, VERSION, validate_envelope, validate_payload, validate_restoration
+from .reviewed_reference_scope import lock_reference_scope
 from .wire import DIGEST, check, digest
 
 
@@ -73,6 +74,12 @@ def _reviewed_packet(proof):
 
 def _enqueue(connection, proof):
     contest, proof_id = proof['contest_id'],proof['proof_id']
+    lock_reference_scope(connection,contest)
+    edition_table, = connection.execute(
+        "SELECT to_regclass('public.dentro_iaia_daily_edition_outbox') IS NOT NULL").fetchone()
+    if edition_table and connection.execute('''SELECT 1 FROM public.dentro_iaia_daily_edition_outbox
+        WHERE contest_id=%s LIMIT 1''',(contest,)).fetchone():
+        return {'status':'pending','contest_id':contest,'reason':'full_edital_authority_already_published'}
     scope = _scope(proof)
     payload = {'variant':'reviewed_replacement','contest_id':contest,'effective_scope':scope,
                'replacement':_reviewed_packet(proof),'revision':1}
@@ -103,6 +110,7 @@ def enqueue_replacement(connection, proof_id):
 
 
 def _enqueue_successor(connection, successor, prior_id):
+    lock_reference_scope(connection,successor['contest_id'])
     _lane(connection)
     row = _last(connection,successor['contest_id'])
     if row is None:

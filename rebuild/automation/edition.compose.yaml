@@ -1,0 +1,10 @@
+services:
+  source-full-edital:
+    extends:
+      file: compose.yaml
+      service: source-dou-intake
+    command: [rebuild.listings.daily_edition, run, --work, /evidence, --artifacts, /artifacts, --interval, "30"]
+    cpus: 0.75
+    mem_limit: 512m
+    volumes:
+      - ${DENTRO_EDITION_ARTIFACTS:?set the dedicated complete-edital evidence directory}:/artifacts

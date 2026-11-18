@@ -35,6 +35,21 @@ The worker revalidates the current directory and exact publisher qualification, 
 
 `catalog-daily-opening` checks each qualified intake against the approved exact heading, a single complete role caption and the original native page geometry. It assigns the typed opening and role and queues a historical reference on the existing signed lane. Its status remains in the same intake ledger. Selection stays disabled. Start this worker after upgrading any existing `catalog-references` process to the same release, so both publication paths check for intake conflicts. Keep one delivery sender for the lane.
 
+## Complete editais from official gazettes
+
+Add `-f rebuild/automation/edition.compose.yaml` to the daily Compose profile and set `DENTRO_EDITION_ARTIFACTS` to a dedicated owner-only iaia directory. The worker reads the settled daily results and their original bodies. Keep the DOU, Jornal Minas Gerais and Belo Horizonte DOM schedules on this same iaia authority. Use the already reviewed issuer certificates for configured sources. The signed receiver and sender must both support 2.4 before approving any of these proposals.
+
+The DOU reader binds the complete published article to consecutive certified printed pages. Jornal Minas Gerais uses the original complete caderno and clips the edital at its printer marker. The Belo Horizonte DOM reader verifies the official act and the original issue's declared size and digest, then proves the opening and terminal printed text. The current readers hold unsupported formats, unresolved continuations and conflicting identities. Retryable missing artifacts back off without blocking other dates.
+
+The approval command accepts the exact current institution, the original heading and operative opening clause, one complete printed role, and a printed signature date when available. An edital with an explicit year and no signature date preserves the year alone. Keep approvals separate from crawler inputs.
+
+```sh
+python -B -m rebuild.listings.daily_edition approve --candidate "$CANDIDATE_ID" \
+  --review /inputs/exact-edital-review.json --artifacts /artifacts
+```
+
+The regular worker rechecks the evidence and queues one historical reference through the existing signed stream. The intake and outbox share the commit, and the receiver returns its original receipt on retry. Candidate and held states are visible in `dentro_iaia_daily_edition_intake`. If fresh evidence leaves an already-delivered historical reference in doubt, an authority operator must verify its withdrawal. Active admission and additional source formats use their own gates.
+
 ## Catalog decisions
 
 - Reconciliation scans bounded batches on a durable PostgreSQL cursor. It enqueues exact withdrawals for captured official authority changes and unavailable replacement reviews. It can enqueue a newly approved replacement from the review ledger after revalidating its authority. Discovery results alone never create an approved offering.

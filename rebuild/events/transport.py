@@ -5,14 +5,19 @@ from urllib.parse import urljoin
 from rebuild.institutions.source import PublicHTTPS, source_url, digest, MAX_RESPONSE
 
 
-def fetch(url, allowed, deadline, *, connection_factory=PublicHTTPS, max_bytes=MAX_RESPONSE):
+class EventUnavailable(ValueError):
+    """The exact official endpoint returned an unavailable or unsupported transport response."""
+
+
+def fetch(url, allowed, deadline, *, connection_factory=PublicHTTPS, max_bytes=MAX_RESPONSE, accept=None):
     """Fetch an approved endpoint and revalidate every supported redirect hop."""
     if not isinstance(allowed, list) or not 1 <= len(allowed) <= 30:
         raise ValueError('Finite approved endpoint list required')
     for endpoint in allowed:
         source_url(endpoint)
     if (not isinstance(deadline, (float, int)) or not callable(connection_factory)
-            or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_RESPONSE):
+            or type(max_bytes) is not int or not 1 <= max_bytes <= MAX_RESPONSE
+            or accept not in (None,'*/*')):
         raise ValueError('Bounded transport required')
     requested, hops = url, []
     for _ in range(4):
@@ -27,7 +32,10 @@ def fetch(url, allowed, deadline, *, connection_factory=PublicHTTPS, max_bytes=M
             path = parsed.path or '/'
             if parsed.query:
                 path += '?' + parsed.query
-            connection.request('GET', path, headers={'User-Agent': 'Dentro-event-route/1', 'Accept-Encoding': 'identity'})
+            headers = {'User-Agent':'Dentro-event-route/1','Accept-Encoding':'identity'}
+            if accept is not None:
+                headers['Accept'] = accept
+            connection.request('GET',path,headers=headers)
             response = connection.getresponse()
             hops.append({'url': url, 'status': response.status})
             if response.status in (301, 302, 303, 307, 308):
@@ -38,7 +46,7 @@ def fetch(url, allowed, deadline, *, connection_factory=PublicHTTPS, max_bytes=M
                 source_url(url)
                 continue
             if response.status != 200 or response.getheader('Content-Encoding') not in (None, 'identity'):
-                raise ValueError('Official event source unavailable or encoded')
+                raise EventUnavailable('Official event source unavailable or encoded')
             medium = response.getheader('Content-Type', '').split(';')[0].strip().lower()
             if medium not in ('application/pdf', 'text/html', 'application/json', 'application/javascript', 'text/javascript'):
                 raise ValueError('Unsupported event source medium')

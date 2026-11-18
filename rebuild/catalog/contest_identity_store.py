@@ -52,6 +52,11 @@ def _assign_locked(connection, proof_id, _proof, observation):
     if prior is not None:
         return prior
     issuer,serial,year = opening_edition(observation)
+    editions_present, = connection.execute(
+        "SELECT to_regclass('public.dentro_iaia_daily_edition_outbox') IS NOT NULL").fetchone()
+    if editions_present and connection.execute('''SELECT 1 FROM public.dentro_iaia_daily_edition_outbox
+        WHERE institution_id=%s AND opening_number=%s AND signed_year=%s''',(issuer,serial,year)).fetchone():
+        return _pending(proof_id,'official_opening_already_anchored')
     anchor = connection.execute('''SELECT review_proof_id,contest_id,opening_key,observation,observation_digest
         FROM public.dentro_iaia_contest_opening WHERE review_proof_id=anchor_proof_id
           AND observation#>>'{issuer,institution_id}'=%s

@@ -105,8 +105,12 @@ def _intake_required(connection, payload):
 
 
 def _enqueue(connection, payload, *, initial=False, intake_id=None):
-    if initial:
-        lock_reference_scope(connection,payload['contest_id'])
+    lock_reference_scope(connection,payload['contest_id'])
+    edition_table, = connection.execute(
+        "SELECT to_regclass('public.dentro_iaia_daily_edition_outbox') IS NOT NULL").fetchone()
+    if edition_table and connection.execute('''SELECT 1 FROM public.dentro_iaia_daily_edition_outbox
+        WHERE contest_id=%s LIMIT 1''',(payload['contest_id'],)).fetchone():
+        return {'status':'pending','contest_id':payload['contest_id'],'reason':'full_edital_authority_already_published'}
     dependencies = _dependencies(connection,payload)
     if intake_id is not None or _intake_required(connection,payload):
         if not _current_intake_locked(connection,dependencies[-2],payload['source']['origin_id'],intake_id):
