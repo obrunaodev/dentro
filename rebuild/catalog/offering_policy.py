@@ -14,35 +14,40 @@ _OTHER_ROLE = re.compile(rf'CARGO (?P<code>[1-9][0-9]{{0,3}}): {_LABEL}'
                          rf'(?: [-–—] ÁREA: {_LABEL}(?: [-–—] SEM ESPECIALIDADE)?)?',re.I)
 _PARAGRAPH = r'[1-9][0-9]{0,2}(?:\.[0-9]{1,3}){1,4}\.?'
 _NEXT_PARAGRAPH = re.compile(rf'^(?P<number>{_PARAGRAPH}) ')
+_SECTION_NUMBER = r'[1-9][0-9]{0,2}(?:\.[0-9]{1,3}){0,4}\.?'
 _SECTION = re.compile(
-    r'^[1-9][0-9]{0,2}(?:\.[0-9]{1,3}){0,4}\.? (?:D[AO]S? |DE )?'
+    rf'^{_SECTION_NUMBER} (?:D[AO]S? |DE )?'
     r'(?:DISPOSIÇÕES|CARGOS|REQUISITOS|VAGAS|INSCRIÇ(?:ÃO|ÕES)|ETAPAS|PROVAS|NÍVEL)(?: .+)?$',
 )
 _ITEM = re.compile(r'^[a-z]\) ',re.I)
-_ADMINISTRATIVE = re.compile(
-    r'^(?:o cronograma|a inscrição|as inscrições|a divulgação|a publicação|as datas|os horários|'
-    r'os locais|o endereço eletrônico|as demais informações|as demais condições)\b',re.I,
+_NEUTRAL_SECTION = re.compile(
+    rf'{_SECTION_NUMBER} (?:DAS DISPOSIÇÕES (?:GERAIS|PRELIMINARES)|DOS CARGOS|DAS VAGAS|DOS REQUISITOS|'
+    r'NÍVEL (?:SUPERIOR|MÉDIO|TÉCNICO))',
 )
-_REGIME_ISSUE = re.compile(
-    r'\b(?:salvo|excet\w*|ressalv\w*|exceç\w*|exclu\w*|dispens\w*|celetis\w*|clt|trabalhis\w*|'
-    r'regim\w*|estatut\w*|víncul\w*|nomea\w*|contrat\w*|admiss\w*|provimento|emprego público|'
-    r'leis?|somente|apenas|exclusiv\w*|restrit\w*|diferent\w*|divers[oa]s?|alternativ\w*|inaplic\w*|não|'
-    r'(?:normas?|regras?|condiç(?:ão|ões)) própri[oa]s?)\b',re.I,
+_NEUTRAL_SCHEDULE = re.compile(rf'{_PARAGRAPH} O cronograma será divulgado no portal(?: oficial)?\.',re.I)
+_NEUTRAL_FIELD = re.compile(
+    r'(?:REQUISITOS?: (?:(?:ensino|formação) (?:médio|superior)(?: complet[oa])?|experiência comprovada)|'
+    r'REMUNERAÇÃO: R\$ (?:[1-9][0-9]{0,2}(?:\.[0-9]{3}){0,2}|[1-9][0-9]{3,8}),[0-9]{2}|'
+    r'JORNADA(?: DE TRABALHO)?: [1-9][0-9]? horas semanais|VAGAS: [1-9][0-9]{0,3})\.?',re.I,
 )
 _LAW = r'Lei (?:Federal )?n(?:\.)?[º°] 8\.112(?:/1990|, de 11 de dezembro de 1990)'
-_REGIME = re.compile(
+_GENERAL_REGIME = re.compile(
     rf'(?P<intro>{_PARAGRAPH} (?:Os )?(?:candidatos nomeados|servidores nomeados|nomeados) '
     r'(?:estarão subordinados ao|serão subordinados ao|ficarão submetidos ao|serão regidos pelo|'
     r'estarão sujeitos ao) Regime Jurídico Único) '
     r'(?:dos Servidores Civis da União(?:, das Autarquias e das Fundações Públicas Federais)?|federal)'
     rf'(?: \((?P<parenthetical>{_LAW})(?:, e suas alterações)?\)|'
     rf', (?:nos termos da|conforme a) (?P<operative>{_LAW})(?:, e suas alterações)?)'
-    r'(?: e pela Lei Federal n(?:\.)?[º°] [0-9.]{1,12}(?:, de [0-9]{1,2} de [a-zç]{3,9} de [0-9]{4})?'
+    r'(?P<secondary> e pela Lei Federal n(?:\.)?[º°] [0-9.]{1,12}(?:, de [0-9]{1,2} de [a-zç]{3,9} de [0-9]{4})?'
     r'(?:, e suas alterações)?)?\.',re.I,
+)
+_ROLE_REGIME = re.compile(
+    rf'REGIME JURÍDICO: (?:Regime Jurídico Único federal|Estatutário federal)'
+    rf'(?: \({_LAW}\)|, nos termos da {_LAW})\.',re.I,
 )
 _ROLE_BODY = re.compile(
     r'^(?:REQUISITOS?|ATRIBUIÇÕES|DESCRIÇÃO(?: SUMÁRIA DAS ATIVIDADES)?|REMUNERAÇÃO|'
-    r'JORNADA(?: DE TRABALHO)?|VAGAS|LOTAÇÃO):',re.I,
+    r'JORNADA(?: DE TRABALHO)?|VAGAS|LOTAÇÃO|REGIME JURÍDICO):',re.I,
 )
 _COMPETING = re.compile(
     r'^(?:(?:EDITAL|PORTARIA|RESOLUÇÃO|ATO|AVISO|RETIFICAÇÃO|DESPACHO|EXTRATO|COMUNICADO|ANEXO)\b|'
@@ -90,20 +95,22 @@ def derive_role(qualification_id, policy, scope):
 
 
 def derive_regime(qualification_id, policy, scope):
-    """Require an approved operative federal appointment clause and law within it."""
+    """Require approved printed federal regime evidence before testing role applicability."""
     reader = policy['reader']
     literal = _words(scope)
     if (reader['page_digest']!=scope['proof']['source']['document_digest'] or literal is None or len(literal)>1000):
         return None
-    match = _REGIME.fullmatch(literal)
+    assertions = reader['required_text']
+    if _ROLE_REGIME.fullmatch(literal):
+        return _evidence(qualification_id,scope,literal) if literal in assertions else None
+    match = _GENERAL_REGIME.fullmatch(literal)
     if match is None:
         return None
     law = match['parenthetical'] or match['operative']
-    assertions = reader['required_text']
     if (match['intro'] not in assertions and literal not in assertions
             or not any(item in literal and law in item for item in assertions)):
         return None
-    return {**_evidence(qualification_id,scope,literal),'admission':'concurso_estatutario','jurisdiction':'federal'}
+    return _evidence(qualification_id,scope,literal)
 
 
 def _printed_rows(words, first, stop):
@@ -201,47 +208,46 @@ def _following_role(words, role, limit):
     return None
 
 
-def _neutral_statute_context(rows, first, end, selected):
-    if any(_REGIME_ISSUE.search(' '.join(part)) for part in (rows[:first],rows[end:])):
-        return False
-    for index,line in enumerate(rows):
-        if first<=index<end:
-            continue
-        marker = _NEXT_PARAGRAPH.match(line)
-        if index>=selected and marker is not None:
-            return False
-        if marker is not None and not _SECTION.fullmatch(line) and not _ADMINISTRATIVE.match(line[marker.end():]):
+def _neutral_context(lines, selected_code):
+    prior_role = 0
+    for line in lines:
+        if heading := _ROLE.fullmatch(line):
+            code = int(heading['code'])
+            if not prior_role<code<selected_code:
+                return False
+            prior_role = code
+        elif general := _GENERAL_REGIME.fullmatch(line):
+            if prior_role or general['secondary'] is not None:
+                return False
+        elif not any(form.fullmatch(line) for form in (_NEUTRAL_SECTION,_NEUTRAL_SCHEDULE,_NEUTRAL_FIELD)):
             return False
     return True
 
 
-def regime_applies_to_role(words, opening, role, regime, assertions):
-    """Require approved complete applicability through a proved following role boundary."""
+def regime_applies_to_role(words, opening, role, regime):
+    """Require a complete, explicitly statutory role body through the next printed role."""
+    if not role['stop']<=regime['start']<regime['stop']:
+        return False
     first = opening['stop']
     following = _following_role(words,role,first+_APPLICABILITY_WORDS)
     if following is None:
         return False
     boundary,stop = following
     next_body = _next_line(words,stop)
-    if _ROLE_BODY.match(_text(next_body)) is None:
+    if _NEUTRAL_FIELD.fullmatch(_text(next_body)) is None:
         return False
     rows = _printed_rows(words,first,stop)
     if rows is None or not _flow(rows[1:]+[next_body],rows[0]):
         return False
     texts = [_text(line) for line in rows]
-    scope = ' '.join(texts[:-1])
-    if len(scope.encode())>_APPLICABILITY_BYTES or scope not in assertions or not _printed_flow(rows[1:],rows[0]):
+    if len(' '.join(texts).encode())>_APPLICABILITY_BYTES:
         return False
     starts = {line[0]['order']:index for index,line in enumerate(rows)}
-    start,end = starts.get(regime['start']),starts.get(regime['stop'])
-    if start is None or end is None or start>=end or role['start'] not in starts or starts.get(boundary)!=len(rows)-1:
+    selected,statement = starts.get(role['start']),starts.get(regime['start'])
+    if selected is None or statement is None or not selected<statement<len(rows)-1 or starts.get(boundary)!=len(rows)-1:
         return False
-    selected = starts[role['start']]
-    if end>=selected or any(_role_number(text) is not None for text in texts[:start]):
+    if rows[statement][-1]['order']+1!=regime['stop'] or _ROLE_REGIME.fullmatch(texts[statement]) is None:
         return False
-    next_item = _NEXT_PARAGRAPH.match(texts[end])
-    if next_item is None:
-        return False
-    marker = tuple(map(int,words[regime['start']]['text'].rstrip('.').split('.')))
-    successor = tuple(map(int,next_item['number'].rstrip('.').split('.')))
-    return successor==(*marker[:-1],marker[-1]+1) and _neutral_statute_context(texts[:-1],start,end,selected)
+    # Every row outside the reviewed statement must have a complete supported form.
+    return (_neutral_context(texts[:selected],_role_number(texts[selected]))
+            and all(_NEUTRAL_FIELD.fullmatch(text) for text in texts[selected+1:statement]+texts[statement+1:-1]))
