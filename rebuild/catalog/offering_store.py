@@ -13,7 +13,7 @@ from .act_identity_store import _prepare, _with_current
 from .act_scope import _current_review_locked
 from .contest_identity_store import _existing as _existing_opening
 from .contest_opening import derive_opening
-from .offering_policy import derive_regime, derive_role, same_opening_block
+from .offering_policy import derive_regime, derive_role, regime_applies_to_role, same_opening_block
 from .role_matching import ReviewedFact, match_offering
 
 
@@ -111,12 +111,17 @@ def _with_offering(connection, opening_id, role_id, regime_id, operation):
     if opening is None:
         return opening_obs
     companions = [(opening_id,opening)]
-    regime_obs, regime_range = None,None
+    regime_obs, regime_range, assertions = None,None,()
     if regime_id is not None:
-        regime,regime_obs = _prepare(connection,regime_id,derive_regime,pending)
+        def appointment(qualification_id,policy,scope):
+            observation = derive_regime(qualification_id,policy,scope)
+            return None if observation is None else (observation,policy['reader']['required_text'])
+
+        regime,prepared = _prepare(connection,regime_id,appointment,pending)
         if regime is None:
-            return regime_obs
+            return prepared
         companions.append((regime_id,regime))
+        regime_obs, assertions = prepared
         regime_range = regime['fragments'][0]
 
     def apply(connection,proof_id,proof,role_obs):
@@ -126,15 +131,18 @@ def _with_offering(connection, opening_id, role_id, regime_id, operation):
         contest = _existing_opening(connection,opening_id,opening_obs)
         if contest is None:
             return _pending(proof_id,'contest_identity_unassigned')
+        words = _page_words(connection,proof)
+        declaration, heading = opening['fragments'][0],proof['fragments'][0]
+        if words is None or not same_opening_block(words,declaration,heading):
+            return _pending(proof_id,'opening_block_unproven')
         if regime_obs is not None:
             # The current C2 proof holds the same seed lock that guards institution registry writes.
             issuer = connection.execute('''SELECT government_level FROM public.dentro_iaia_institution
                 WHERE institution_id=%s''',(opening_obs['issuer']['institution_id'],)).fetchone()
             if issuer!=('federal',):
                 return _pending(proof_id,'federal_issuer_unverified')
-        words = _page_words(connection,proof)
-        if words is None or not same_opening_block(words,opening['fragments'][0],proof['fragments'][0],regime_range):
-            return _pending(proof_id,'opening_block_unproven')
+            if not regime_applies_to_role(words,declaration,heading,regime_range,assertions):
+                return _pending(proof_id,'regime_applicability_unproven')
         association_id = digest(canonical([1,opening_id,proof_id,regime_id]))
         observation = {'version':1,'contest_id':contest['contest_id'],'opening_proof_id':opening_id,
                        'role_proof_id':proof_id,'regime_proof_id':regime_id,'role':role_obs,'regime':regime_obs,

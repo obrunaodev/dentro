@@ -37,7 +37,7 @@ class OfficialProjectionTests(unittest.TestCase):
     def register(self, *, with_regime=False):
         route,contest,opening,role = self.fixture.proofs()
         regime = self.retained.review(*route,(role_fixture._REGIME,)) if with_regime else None
-        offering = self.offerings.assign(opening,role,regime)
+        offering = self.offerings.assign(opening,role)
         act = assign_opening_act(self.connection,contest,opening)
         return route,(contest,opening,role),regime,act,offering
 
@@ -50,7 +50,8 @@ class OfficialProjectionTests(unittest.TestCase):
 
     def test_retained_trf6_packet_transfers_exact_receipt_dates_and_proofs(self):
         _,proofs,regime,act,offering = self.register(with_regime=True)
-        payload = self.reference(proofs,regime=regime)
+        self.assertEqual(self.reference(proofs,regime=regime)['reason'],'regime_applicability_unproven')
+        payload = self.reference(proofs)
         manifest = self.retained.receipt
         source = payload['source']
         self.assertEqual(source['received_at'],manifest['retrieved_at'].replace('+00:00','Z'))
@@ -78,7 +79,7 @@ class OfficialProjectionTests(unittest.TestCase):
         message = {'schema_version':VERSION,'message_id':str(uuid4()),'kind':'catalog_revision','subject':'iaia-transfer',
                    'audience':'vps-transfer','stream':'iaia-events','sequence':1,'payload_digest':digest(payload),'payload':payload}
         self.assertEqual(decode_envelope(canonical(message))['payload'],payload)
-        self.assertEqual(self.reference(proofs,regime=regime),payload)
+        self.assertEqual(self.reference(proofs),payload)
 
     def test_reacquired_receipt_uses_current_instant_and_keeps_original_origin(self):
         (source,_),proofs,_,_,_ = self.register()

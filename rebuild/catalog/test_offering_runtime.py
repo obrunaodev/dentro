@@ -57,7 +57,7 @@ class OfferingRuntimeTests(unittest.TestCase):
             FROM public.dentro_iaia_offering WHERE role_proof_id=%s ORDER BY regime_proof_id NULLS FIRST''',
             (role_proof,)).fetchall()
 
-    def test_actual_typed_role_retains_uuid_when_statute_receives_separate_proof(self):
+    def test_actual_typed_role_replays_while_unqualified_continuation_holds_statute(self):
         route,opening,role = self.proofs()
         self.assertEqual(read_offering(self.connection,opening,role)['reason'],'offering_unassigned')
         first = self.assign(opening,role)
@@ -68,25 +68,21 @@ class OfferingRuntimeTests(unittest.TestCase):
         self.assertIsNone(cite['regime'])
         self.assertIsNone(cite['workplace'])
         before = match_reviewed_offering(self.connection,opening,role,self.preference,self.vocabulary)
-        self.assertEqual(before['match']['admission'],'unresolved')
         regime = self.fixture.review(*route,(_REGIME,))
-        second = self.assign(opening,role,regime)
-        self.assertEqual(second['offering_id'],first['offering_id'])
-        self.assertNotEqual(second['association_id'],first['association_id'])
-        self.assertEqual(second['observation']['regime']['admission'],'concurso_estatutario')
-        self.assertEqual(second['observation']['regime']['jurisdiction'],'federal')
-        self.assertEqual([row[2] for row in self.rows(role)],[None,regime])
-        latest = match_reviewed_offering(self.connection,opening,role,self.preference,self.vocabulary,regime_proof_id=regime)
-        self.assertEqual((latest['lifecycle'],latest['selection_eligible']),('verification_pending',False))
-        matching = latest['match']
+        pending = self.assign(opening,role,regime)
+        self.assertEqual(pending['reason'],'regime_applicability_unproven')
+        self.assertEqual(read_offering(self.connection,opening,role,regime_proof_id=regime),pending)
+        self.assertEqual([row[2] for row in self.rows(role)],[None])
+        self.assertEqual(self.assign(opening,role),first)
+        self.assertEqual((before['lifecycle'],before['selection_eligible']),('verification_pending',False))
+        matching = before['match']
         self.assertEqual((matching['admission'],matching['it_status'],matching['territorial_match'],matching['match']),
-                         ('confirmed','unresolved','unresolved','unresolved'))
-        self.assertIsNone(latest['observation']['workplace'])
+                         ('unresolved','unresolved','unresolved','unresolved'))
         for action in ('assign','read'):
             cli = subprocess.run([sys.executable,'-m','rebuild.catalog.offering_cli',action,'--opening-proof',opening,
-                                  '--role-proof',role,'--regime-proof',regime],capture_output=True,text=True,timeout=45)
+                                  '--role-proof',role],capture_output=True,text=True,timeout=45)
             self.assertEqual(cli.returncode,0,cli.stderr)
-            self.assertEqual(json.loads(cli.stdout),second)
+            self.assertEqual(json.loads(cli.stdout),first)
 
     def test_sibling_exam_location_and_it_requirement_cannot_supply_role_or_regime(self):
         route,opening,role = self.proofs()

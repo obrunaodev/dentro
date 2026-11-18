@@ -134,7 +134,7 @@ class OpeningActRuntimeTests(unittest.TestCase):
                          'opening_and_offering_require_same_current_page')
         regime = self.fixture.fixture.review(*route,(offering_fixture._REGIME,))
         self.assertEqual(with_current_opening_act(self.connection,contest,opening,role,self.unexpected,regime_proof_id=regime)['reason'],
-                         'offering_unassigned')
+                         'regime_applicability_unproven')
 
         def inspect(connection,current,selected):
             self.assertEqual(connection.info.transaction_status,TransactionStatus.INTRANS)

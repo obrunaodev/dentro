@@ -10,12 +10,24 @@ from .act_identity_policy import _printed_line
 _LABEL = r"[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9 ()'./,–-]{0,95}?"
 _ROLE = re.compile(rf'CARGO (?P<code>[1-9][0-9]{{0,3}}): (?P<title>{_LABEL}) [-–—] ÁREA: '
                    rf'(?P<area>{_LABEL}) [-–—] ESPECIALIDADE: (?P<specialty>{_LABEL})',re.I)
-_CARGO = re.compile(r'^CARGO [1-9][0-9]{0,3}:',re.I)
+_OTHER_ROLE = re.compile(rf'CARGO (?P<code>[1-9][0-9]{{0,3}}): {_LABEL}'
+                         rf'(?: [-–—] ÁREA: {_LABEL}(?: [-–—] SEM ESPECIALIDADE)?)?',re.I)
 _PARAGRAPH = r'[1-9][0-9]{0,2}(?:\.[0-9]{1,3}){1,4}\.?'
 _NEXT_PARAGRAPH = re.compile(rf'^(?P<number>{_PARAGRAPH}) ')
-_EXCEPTION = re.compile(
-    r'^(?:salvo|exceto|ressalvad[oa]s?|com exceção|excetuam-se|ficam? ressalvad[oa]s?\b|'
-    r'(?:o disposto|esta regra|este regime)\b[^.]{0,80}\bnão se aplica)\b',re.I,
+_SECTION = re.compile(
+    r'^[1-9][0-9]{0,2}(?:\.[0-9]{1,3}){0,4}\.? (?:D[AO]S? |DE )?'
+    r'(?:DISPOSIÇÕES|CARGOS|REQUISITOS|VAGAS|INSCRIÇ(?:ÃO|ÕES)|ETAPAS|PROVAS|NÍVEL)(?: .+)?$',
+)
+_ITEM = re.compile(r'^[a-z]\) ',re.I)
+_ADMINISTRATIVE = re.compile(
+    r'^(?:o cronograma|a inscrição|as inscrições|a divulgação|a publicação|as datas|os horários|'
+    r'os locais|o endereço eletrônico|as demais informações|as demais condições)\b',re.I,
+)
+_REGIME_ISSUE = re.compile(
+    r'\b(?:salvo|excet\w*|ressalv\w*|exceç\w*|exclu\w*|dispens\w*|celetis\w*|clt|trabalhis\w*|'
+    r'regim\w*|estatut\w*|víncul\w*|nomea\w*|contrat\w*|admiss\w*|provimento|emprego público|'
+    r'leis?|somente|apenas|exclusiv\w*|restrit\w*|diferent\w*|divers[oa]s?|alternativ\w*|inaplic\w*|não|'
+    r'(?:normas?|regras?|condiç(?:ão|ões)) própri[oa]s?)\b',re.I,
 )
 _LAW = r'Lei (?:Federal )?n(?:\.)?[º°] 8\.112(?:/1990|, de 11 de dezembro de 1990)'
 _REGIME = re.compile(
@@ -33,12 +45,14 @@ _ROLE_BODY = re.compile(
     r'JORNADA(?: DE TRABALHO)?|VAGAS|LOTAÇÃO):',re.I,
 )
 _COMPETING = re.compile(
-    r'^(?:(?:EDITAL|PORTARIA|RESOLUÇÃO|ATO|AVISO|RETIFICAÇÃO|DESPACHO)(?:\s|$)|'
+    r'^(?:(?:EDITAL|PORTARIA|RESOLUÇÃO|ATO|AVISO|RETIFICAÇÃO|DESPACHO|EXTRATO|COMUNICADO|ANEXO)\b|'
     r'[0-9]{1,3}[º°] CONCURSO PÚBLICO\b|(?:O|A) (?:PRESIDENTE|DIRETOR[A]?|SECRETÁRI[OA]|PROCURADOR[A]?)\b|'
     r'(?:TRIBUNAL|MINISTÉRIO|SECRETARIA|INSTITUTO|CÂMARA|PROCURADORIA|PREFEITURA|CONSELHO|'
     r'CORREGEDORIA|DEPARTAMENTO|UNIVERSIDADE|FUNDAÇÃO|ASSEMBLEIA LEGISLATIVA|GOVERNO)\b)',re.I,
 )
 _CONNECTORS = frozenset(('a','as','ao','aos','com','da','das','de','do','dos','e','em','o','os','para','por'))
+_APPLICABILITY_WORDS = 768
+_APPLICABILITY_BYTES = 4096
 
 
 def _words(scope):
@@ -121,8 +135,40 @@ def _flow(lines, anchor):
     return True
 
 
-def same_opening_block(words, opening, role, regime):
-    """Prove complete physical ranges in a continuous same-page opening block."""
+def _role_number(text):
+    match = _ROLE.fullmatch(text) or _OTHER_ROLE.fullmatch(text)
+    return int(match['code']) if match is not None else None
+
+
+def _printed_flow(rows, previous):
+    right = max(line[-1]['bbox'][2] for line in (previous,*rows))
+    for line in rows:
+        text = _text(line)
+        if _COMPETING.match(text):
+            return False
+        structured = (_role_number(text) is not None or _SECTION.fullmatch(text) or _ROLE_BODY.match(text))
+        if not structured:
+            prior = previous[-1]['bbox']
+            # A new capitalized line needs a structural marker even after a full-width line.
+            wrapped = ((text[0].islower() or text[0].isdigit()) and right-prior[2]<=max(42,5*(prior[3]-prior[1]))
+                       and not previous[-1]['text'].endswith(('.',':',';','!','?')))
+            if text.isupper() or not (_NEXT_PARAGRAPH.match(text) or _ITEM.match(text) or wrapped):
+                return False
+        previous = line
+    return True
+
+
+def _text(line):
+    return ' '.join(word['text'] for word in line)
+
+
+def _next_line(words, start):
+    row = next(groupby(words[start:],lambda word:round(word['bbox'][1])),None)
+    return [] if row is None else list(row[1])
+
+
+def same_opening_block(words, opening, role):
+    """Prove complete physical role heading in a continuous same-page opening block."""
     first,stop = opening['start'],role['stop']
     if not first<opening['stop']<=role['start']<stop<len(words):
         return False
@@ -135,23 +181,67 @@ def same_opening_block(words, opening, role, regime):
         return False
     declaration = ends[opening['stop']]
     continuation = rows[declaration+1:]
-    texts = [' '.join(word['text'] for word in line) for line in continuation]
-    if not _flow(continuation,rows[declaration]) or any(_COMPETING.match(text) for text in texts):
+    if not _flow(continuation,rows[declaration]) or not _printed_flow(continuation,rows[declaration]):
         return False
-    next_role = ' '.join(word['text'] for word in words[stop:stop+8])
-    if (not _flow([words[stop:stop+1]],rows[-1])
-            or not (_ROLE_BODY.match(next_role) or _CARGO.match(next_role) or _NEXT_PARAGRAPH.match(next_role))):
+    following = _next_line(words,stop)
+    text = _text(following)
+    return (_flow([following],rows[-1]) and (_ROLE_BODY.match(text) is not None
+            or _NEXT_PARAGRAPH.match(text) is not None or _role_number(text) is not None))
+
+
+def _following_role(words, role, limit):
+    code = _role_number(_text(words[role['start']:role['stop']]))
+    for _,group in groupby(words[role['stop']:limit],lambda word:round(word['bbox'][1])):
+        row = list(group)
+        if row[0]['text'].casefold()!='cargo':
+            continue
+        if _role_number(_text(row))!=code+1:
+            return None
+        return row[0]['order'],row[-1]['order']+1
+    return None
+
+
+def _neutral_statute_context(rows, first, end, selected):
+    if any(_REGIME_ISSUE.search(' '.join(part)) for part in (rows[:first],rows[end:])):
         return False
-    if regime is None:
-        return True
-    start,end = regime['start'],regime['stop']
-    if not (opening['stop']<=start<end<=role['start'] and start in starts and end in ends and end in starts):
+    for index,line in enumerate(rows):
+        if first<=index<end:
+            continue
+        marker = _NEXT_PARAGRAPH.match(line)
+        if index>=selected and marker is not None:
+            return False
+        if marker is not None and not _SECTION.fullmatch(line) and not _ADMINISTRATIVE.match(line[marker.end():]):
+            return False
+    return True
+
+
+def regime_applies_to_role(words, opening, role, regime, assertions):
+    """Require approved complete applicability through a proved following role boundary."""
+    first = opening['stop']
+    following = _following_role(words,role,first+_APPLICABILITY_WORDS)
+    if following is None:
         return False
-    following = texts[starts[end]-declaration-1]
-    next_item = _NEXT_PARAGRAPH.match(following)
+    boundary,stop = following
+    next_body = _next_line(words,stop)
+    if _ROLE_BODY.match(_text(next_body)) is None:
+        return False
+    rows = _printed_rows(words,first,stop)
+    if rows is None or not _flow(rows[1:]+[next_body],rows[0]):
+        return False
+    texts = [_text(line) for line in rows]
+    scope = ' '.join(texts[:-1])
+    if len(scope.encode())>_APPLICABILITY_BYTES or scope not in assertions or not _printed_flow(rows[1:],rows[0]):
+        return False
+    starts = {line[0]['order']:index for index,line in enumerate(rows)}
+    start,end = starts.get(regime['start']),starts.get(regime['stop'])
+    if start is None or end is None or start>=end or role['start'] not in starts or starts.get(boundary)!=len(rows)-1:
+        return False
+    selected = starts[role['start']]
+    if end>=selected or any(_role_number(text) is not None for text in texts[:start]):
+        return False
+    next_item = _NEXT_PARAGRAPH.match(texts[end])
     if next_item is None:
         return False
-    marker = tuple(map(int,words[start]['text'].rstrip('.').split('.')))
+    marker = tuple(map(int,words[regime['start']]['text'].rstrip('.').split('.')))
     successor = tuple(map(int,next_item['number'].rstrip('.').split('.')))
-    return (successor==(*marker[:-1],marker[-1]+1) and _EXCEPTION.match(following[next_item.end():]) is None
-            and not any(_CARGO.match(text) for text in texts[:starts[start]-declaration-1]))
+    return successor==(*marker[:-1],marker[-1]+1) and _neutral_statute_context(texts[:-1],start,end,selected)

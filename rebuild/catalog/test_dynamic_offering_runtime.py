@@ -19,6 +19,7 @@ from .offering_store import assign_offering, read_offering
 
 _ROLE = 'CARGO 37: TÉCNICO JUDICIÁRIO - ÁREA: APOIO TÉCNICO - ESPECIALIDADE: GESTÃO DE ARQUIVOS'
 _SIBLING = 'CARGO 36: TÉCNICO JUDICIÁRIO - ÁREA: APOIO TÉCNICO - ESPECIALIDADE: GESTÃO DOCUMENTAL'
+_FOLLOWING = 'CARGO 38: TÉCNICO JUDICIÁRIO - ÁREA: APOIO TÉCNICO - ESPECIALIDADE: CONTABILIDADE'
 _LAW = 'Lei nº 8.112/1990'
 _OPERATIVE = '1.7 Os servidores nomeados serão regidos pelo Regime Jurídico Único'
 _REGIME = f'{_OPERATIVE} federal, nos termos da {_LAW}.'
@@ -35,7 +36,8 @@ class DynamicOfferingTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.retained.tearDownClass()
 
-    def synthetic(self, *, extra=(), clause=(_REGIME,), approved_role=_ROLE, statute_approved=True, detached=False):
+    def synthetic(self, *, extra=(), clause=(_REGIME,), before=(), body=(), closed=True, approved_role=_ROLE,
+                  statute_approved=True, applicability_approved=True, detached=False):
         policy = json.loads(offering_fixture._POLICY.read_bytes())
         reader,relationship = policy['reader'],policy['relationship']
         issuer = reader['issuing_authority']
@@ -47,9 +49,10 @@ class DynamicOfferingTests(unittest.TestCase):
                    'torna pública a realização de concurso público para a formação de cadastro de reserva nos cargos de Técnico Judiciário',
                    'dos quadros de pessoal da Justiça Federal, mediante as condições estabelecidas neste edital.']
         marker = 'Nº 35, 5 de setembro de 2025'
-        lines = ['DIÁRIO OFICIAL DA UNIÃO',*opening,'1 DAS DISPOSIÇÕES PRELIMINARES',*clause,
-                 '1.8 As demais condições constam deste edital.','2 DOS CARGOS',_SIBLING,'REQUISITO: Ensino superior.',
-                 *extra,_ROLE,'REQUISITO: Experiência comprovada.','Seção 3',marker]
+        scope = ['1 DAS DISPOSIÇÕES PRELIMINARES',*clause,'1.8 As demais condições constam deste edital.',*before,
+                 '2 DOS CARGOS',_SIBLING,'REQUISITO: Ensino superior.',*extra,_ROLE,'REQUISITO: Experiência comprovada.',*body]
+        boundary = [_FOLLOWING,'REQUISITO: Formação superior.'] if closed else []
+        lines = ['DIÁRIO OFICIAL DA UNIÃO',*opening,*scope,*boundary,'Seção 3',marker]
         raw = _pdf(lines)
         if detached:
             # Both fixture x coordinates have the same byte length, so the PDF xref remains valid.
@@ -59,6 +62,8 @@ class DynamicOfferingTests(unittest.TestCase):
             raw = raw.replace(old,new,1)
         url = f'https://pesquisa.in.gov.br/isolated-e2-dynamic/{uuid4().hex}?data=05%2F09%2F2025&pagina=1'
         approved_statute = [clause[0],_LAW] if statute_approved else [_OPERATIVE]
+        if statute_approved and applicability_approved:
+            approved_statute.append(' '.join(scope))
         reader.update(act_identifier=caption,act_date='2025-09-04',publication_date='2025-09-05',page=1,source_url=url,
                       required_text=[opening[0],issuer,approved_role,*approved_statute],publication_assertion=marker)
         reader['page_digest'] = digest(raw)
@@ -81,8 +86,14 @@ class DynamicOfferingTests(unittest.TestCase):
         start = starts[0]
         return self.retained.review(*route,((start,start+len(wanted)),))
 
+    def regime_claims(self, role):
+        rows = self.connection.execute('''SELECT regime_proof_id FROM public.dentro_iaia_offering
+            WHERE role_proof_id=%s ORDER BY regime_proof_id NULLS FIRST''',(role,)).fetchall()
+        return [claim for claim, in rows]
+
     def test_second_qualified_digest_role_offset_and_operative_statute_replay(self):
-        route,words,opening = self.synthetic()
+        route,words,opening = self.synthetic(before=('1.9 O cronograma será divulgado no portal.',),
+                                             body=('JORNADA DE TRABALHO: 40 horas semanais.',))
         role = self.prove(route,words,_ROLE)
         regime = self.prove(route,words,_REGIME)
         self.assertNotEqual(next(word['order'] for word in words if word['text']=='37:'),1473)
@@ -94,6 +105,8 @@ class DynamicOfferingTests(unittest.TestCase):
         self.assertNotEqual(observation['role']['source']['document_digest'],self.retained.receipt['sha256'])
         self.assertEqual(observation['regime']['admission'],'concurso_estatutario')
         self.assertEqual(read_offering(self.connection,opening,role,regime_proof_id=regime),result)
+        following = self.prove(route,words,_FOLLOWING)
+        self.assertEqual(assign_offering(self.connection,opening,following)['reason'],'unsupported_scoped_identity')
         revoke(self.connection,route[0],'exact-page',1,'Isolated dynamic source withdrawal')
         with self.assertRaises(StaleWork):
             read_offering(self.connection,opening,role,regime_proof_id=regime)
@@ -111,27 +124,57 @@ class DynamicOfferingTests(unittest.TestCase):
 
     def test_intervening_act_issuer_or_detached_column_holds(self):
         options = ({'extra':('EDITAL Nº 92, DE 4 DE SETEMBRO DE 2025',)},
+                   {'extra':('EXTRATO DE EDITAL Nº 92','AGÊNCIA INTERMUNICIPAL DO VALE')},
+                   {'extra':('AGÊNCIA INTERMUNICIPAL DO VALE',)},
+                   {'extra':('Agência Intermunicipal do Vale',)},
+                   {'before':('1.9 O cronograma será divulgado no endereço eletrônico com as datas de cada prova',
+                              'Agência Intermunicipal do Vale')},
                    {'extra':('TRIBUNAL REGIONAL FEDERAL DA 4ª REGIÃO',)},
                    {'detached':True})
         for option in options:
             with self.subTest(option=option):
                 route,words,opening = self.synthetic(**option)
                 role = self.prove(route,words,_ROLE)
+                regime = self.prove(route,words,_REGIME)
                 self.assertEqual(assign_offering(self.connection,opening,role)['reason'],'opening_block_unproven')
+                self.assertEqual(assign_offering(self.connection,opening,role,regime_proof_id=regime)['reason'],
+                                 'opening_block_unproven')
+                self.assertEqual(self.regime_claims(role),[])
 
     def test_casual_law_exception_and_incomplete_operative_paragraph_hold(self):
         for clause,reason in (
             ((f'1.7 A {_LAW} foi citada no exame das inscrições.',),'unsupported_scoped_identity'),
             ((f'{_OPERATIVE} federal, salvo os casos da {_LAW}.',),'unsupported_scoped_identity'),
             ((_REGIME,'Exceto os candidatos aos cargos de nível superior.'),'opening_block_unproven'),
-            ((_REGIME,'1.7.1 Exceto os candidatos aos cargos de nível superior.'),'opening_block_unproven'),
-            ((_REGIME,'1.8 Ficam ressalvados os candidatos aos cargos de nível superior.'),'opening_block_unproven'),
+            ((_REGIME,'1.7.1 Exceto os candidatos aos cargos de nível superior.'),'regime_applicability_unproven'),
+            ((_REGIME,'1.8 Ficam ressalvados os candidatos aos cargos de nível superior.'),'regime_applicability_unproven'),
         ):
             with self.subTest(clause=clause):
                 route,words,opening = self.synthetic(clause=clause)
                 role = self.prove(route,words,_ROLE)
                 regime = self.prove(route,words,clause[0])
                 self.assertEqual(assign_offering(self.connection,opening,role,regime_proof_id=regime)['reason'],reason)
+
+    def test_later_exceptions_or_unqualified_continuation_hold_regime_only(self):
+        for option in (
+            {'before':('1.9 O disposto no item 1.7 não alcança o Cargo 37.',)},
+            {'body':('2.3 Os nomeados para este cargo ficam excluídos da regra do item 1.7.',)},
+            {'body':('ATRIBUIÇÕES: Ficam ressalvados os candidatos ao presente cargo.',)},
+            {'closed':False},
+            {'applicability_approved':False},
+        ):
+            with self.subTest(option=option):
+                route,words,opening = self.synthetic(**option)
+                role = self.prove(route,words,_ROLE)
+                regime = self.prove(route,words,_REGIME)
+                result = assign_offering(self.connection,opening,role,regime_proof_id=regime)
+                self.assertEqual(result['reason'],'regime_applicability_unproven')
+                self.assertEqual(self.regime_claims(role),[])
+                assigned = assign_offering(self.connection,opening,role)
+                self.assertEqual(assigned['status'],'assigned')
+                self.assertIsNone(assigned['observation']['regime'])
+                self.assertEqual(self.regime_claims(role),[None])
+                self.assertEqual(read_offering(self.connection,opening,role,regime_proof_id=regime),result)
 
     def test_operative_law_must_be_explicitly_approved(self):
         route,words,opening = self.synthetic(statute_approved=False)
