@@ -228,20 +228,25 @@ def record(connection, origin_id, reference, bodies, raw_page, reviewer, reason)
     return {**_result(identity,saved),'new_qualification':bool(written)}
 
 
+def _read_current(connection, qualification_id):
+    saved = _stored(connection,qualification_id)
+    if saved is None:
+        raise ValueError('Unknown handoff opening qualification')
+    origin,reference,evidence = saved[0],RangeDay(*saved[1:7]),saved[7]
+    if _identity_for(origin,reference,evidence)!=qualification_id:
+        raise ValueError('Saved handoff opening evidence digest differs')
+    expected,reviewed_notice,_ = _binding(connection,origin,reference)
+    notice = {key:value for key,value in evidence['notice'].items() if key!='byte_range'}
+    if {**evidence,'notice':notice}!=expected:
+        raise StaleWork('Saved notice or exact issuer route is no longer current')
+    return _result(qualification_id,saved), reviewed_notice
+
+
 def read(connection, qualification_id):
     """Recheck both current authorities before returning a source-only qualification."""
     boundary(connection)
     _identity(qualification_id)
     with connection.transaction():
         connection.execute('SET TRANSACTION ISOLATION LEVEL READ COMMITTED')
-        saved = _stored(connection,qualification_id)
-        if saved is None:
-            raise ValueError('Unknown handoff opening qualification')
-        origin,reference,evidence = saved[0],RangeDay(*saved[1:7]),saved[7]
-        if _identity_for(origin,reference,evidence)!=qualification_id:
-            raise ValueError('Saved handoff opening evidence digest differs')
-        expected,_,_ = _binding(connection,origin,reference)
-        notice = {key:value for key,value in evidence['notice'].items() if key!='byte_range'}
-        if {**evidence,'notice':notice}!=expected:
-            raise StaleWork('Saved notice or exact issuer route is no longer current')
-    return _result(qualification_id,saved)
+        result, _ = _read_current(connection, qualification_id)
+        return result

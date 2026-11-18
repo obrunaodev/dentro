@@ -5,7 +5,10 @@ from html.parser import HTMLParser
 import re
 from urllib.parse import urljoin
 
-from source import CAPTURE_SECONDS, MAX_CAPTURE, MAX_RESPONSE, canonical, decode, digest, source_url
+if __package__:
+    from .source import CAPTURE_SECONDS, MAX_CAPTURE, MAX_RESPONSE, canonical, decode, digest, source_url
+else:
+    from source import CAPTURE_SECONDS, MAX_CAPTURE, MAX_RESPONSE, canonical, decode, digest, source_url
 
 ENUMS = {
     'government_level': {'federal', 'state', 'federal_district', 'municipal', 'unknown'},
