@@ -43,6 +43,14 @@ def commit(connection, run_id, root_id, day, attempt, input_digest, payload):
             (run_id,root_id,publication_day,attempt,input_digest,receipt_digest,payload)
             VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING''',
             (run_id, root_id, day, attempt, input_digest, receipt, Jsonb(payload)))
+        if payload.get('official_acts'):
+            # Register offsets from the winning immutable checkpoint, including on a concurrent replay.
+            connection.execute('''INSERT INTO public.dentro_iaia_official_act_intake
+                (run_id,root_id,publication_day,attempt,ordinal)
+                SELECT run_id,root_id,publication_day,attempt,n FROM public.dentro_iaia_date_range_checkpoint
+                CROSS JOIN LATERAL generate_series(0,jsonb_array_length(payload->'official_acts')-1) n
+                WHERE run_id=%s AND root_id=%s AND publication_day=%s AND attempt=%s
+                ON CONFLICT DO NOTHING''',(run_id,root_id,day,attempt))
         stored = _lookup(connection,run_id,root_id,day)
         if stored is None or stored[1] != input_digest:
             raise RuntimeError('Range checkpoint input changed')

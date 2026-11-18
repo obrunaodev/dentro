@@ -79,16 +79,10 @@ def _scan_day(adapter, root, day, window, fetch, profile, deadline):
     if adapter == 'portal':
         return _scan_portal(root, window, fetch, profile, deadline)
     if adapter == 'dou':
-        from rebuild.listings.authorization_leads import authorization_leads
         from rebuild.listings.range_dou import scan_day
-        result = scan_day(root, day, fetch, profile=profile)
-        disputed = {gap['publication_id'] for gap in result['gaps'] if 'publication_id' in gap}
-        result['authorization_leads'] = [
-            {'publication_id': item['publication']['publication_id'], 'kind': item['kind']}
-            for item in authorization_leads(result['publications'])
-            if item['publication']['publication_id'] not in disputed
-        ]
-        return result
+        from rebuild.listings.range_dou_authorizations import capture_authorizations
+
+        return capture_authorizations(scan_day(root, day, fetch, profile=profile), day, fetch)
     from rebuild.listings.range_gazettes import pdf_from_edition, scan_bh, scan_mg
     reader = scan_bh if adapter == 'dom' else scan_mg
     result = reader(root, day, fetch, profile=profile)
@@ -147,6 +141,10 @@ def _portal_inventory(root, window, fetch, profile, deadline):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
+    if protocol == 'court-dspace':
+        from rebuild.listings.range_court_dspace import scan_court_dspace
+
+        return scan_court_dspace(root, window, fetch, profile, deadline)
     if protocol == 'senado-journal-index':
         from rebuild.listings.range_senado_journals import scan_senado_journal_archive
 

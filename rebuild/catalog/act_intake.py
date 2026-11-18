@@ -1,0 +1,99 @@
+"""Verify a retained original outside SQL locks and publish under a revocable job claim."""
+import argparse
+import json
+from pathlib import Path
+import time
+from uuid import uuid4
+
+from rebuild.institutions.source import canonical, digest
+from rebuild.listings.runner import connect
+from .act_delivery import publish_act
+
+_KEY = '(run_id,root_id,publication_day,attempt,ordinal)=(%s,%s,%s,%s,%s)'
+
+
+def _evidence(payload, checksum, ordinal, directory):
+    if digest(canonical(payload)) != checksum:
+        raise ValueError('Checkpoint checksum mismatch')
+    act = payload['official_acts'][ordinal]
+    if payload['adapter'] == 'dou':
+        # DOU HTML wrappers change between GETs. The replay verifies both the transport
+        # digest and the stable document digest computed from the complete owned article.
+        from rebuild.listings.range_dou_authorizations import replay_authorization
+        return replay_authorization(payload, act, directory)
+    source = act['source']
+    if not any(row.get('url') == source['url'] and row.get('sha256') == source['document_digest']
+               and row.get('method') == 'GET' and row.get('status') == 200 for row in payload['requests']):
+        raise ValueError('Original official act has no matching successful capture')
+    from rebuild.listings.range_court_dspace import verify_court_act_evidence
+    return verify_court_act_evidence(payload, directory)[ordinal]
+
+
+def _claim(connection):
+    with connection.transaction():
+        job = connection.execute('''SELECT run_id,root_id,publication_day,attempt,ordinal,tries
+            FROM public.dentro_iaia_official_act_intake WHERE state='pending' AND available_at<=clock_timestamp()
+            ORDER BY available_at,publication_day,run_id,root_id,ordinal LIMIT 1 FOR UPDATE SKIP LOCKED''').fetchone()
+        if job is None:
+            return None
+        *key, tries = job
+        token = uuid4()
+        # Expiry permits a new owner to verify the immutable source after process loss.
+        connection.execute("UPDATE public.dentro_iaia_official_act_intake SET claim_token=%s,"
+            "available_at=clock_timestamp()+interval '3 minutes' WHERE "+_KEY, (token,*key))
+        payload, checksum = connection.execute('''SELECT payload,receipt_digest FROM public.dentro_iaia_date_range_checkpoint
+            WHERE (run_id,root_id,publication_day,attempt)=(%s,%s,%s,%s)''',key[:4]).fetchone()
+    return key, tries, token, payload, checksum
+
+
+def process_one(connection, directory):
+    """Recheck one trusted original and preserve ambiguous associations for bounded retry."""
+    job = _claim(connection)
+    if job is None:
+        return {'state':'idle'}
+    key,tries,token,payload,checksum = job
+    try:
+        act = _evidence(payload,checksum,key[-1],directory)
+        reason = None
+    except (OSError, ValueError) as error:
+        reason = str(error)[:240] or type(error).__name__
+    with connection.transaction():
+        current = connection.execute("SELECT 1 FROM public.dentro_iaia_official_act_intake WHERE "+_KEY+
+            " AND claim_token=%s AND available_at>clock_timestamp() FOR UPDATE",(*key,token)).fetchone()
+        if current is None:
+            return {'state':'lease_lost'}
+        try:
+            outcome = publish_act(connection,act) if reason is None else {'status':'pending','reason':reason}
+        except ValueError as error:
+            outcome = {'status':'pending','reason':str(error)[:240]}
+        reason = outcome.get('reason')
+        if outcome['status'] in ('queued','replayed'):
+            state = 'delivered_to_outbox'
+        elif reason == 'unresolved_contest_reference' and tries < 4:
+            state = 'pending'
+        else:
+            state = 'held'
+        connection.execute('UPDATE public.dentro_iaia_official_act_intake SET state=%s,reason=%s,tries=tries+1,'
+            "claim_token=NULL,available_at=clock_timestamp()+(interval '15 minutes' * %s) WHERE "+_KEY,
+            (state,reason,2**tries,*key))
+    return {'state':state,**outcome}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--bodies', type=Path, required=True)
+    parser.add_argument('--interval', type=int, choices=range(5,301), metavar='5..300')
+    args = parser.parse_args()
+    with connect() as connection:
+        while True:
+            outcome = process_one(connection,args.bodies)
+            if outcome['state'] != 'idle' or args.interval is None:
+                print(json.dumps(outcome), flush=True)
+            if args.interval is None:
+                return
+            if outcome['state'] == 'idle':
+                time.sleep(args.interval)
+
+
+if __name__ == '__main__':
+    main()

@@ -8,3 +8,10 @@ services:
     mem_limit: 512m
     volumes:
       - ${DENTRO_EDITION_ARTIFACTS:?set the dedicated complete-edital evidence directory}:/artifacts
+  catalog-official-acts:
+    extends:
+      file: compose.yaml
+      service: catalog-reconcile
+    volumes:
+      - ${DENTRO_RECHECK_EVIDENCE:?set the dedicated evidence directory}:/evidence:ro
+    command: [rebuild.catalog.act_intake, --bodies, /evidence/bodies, --interval, "30"]

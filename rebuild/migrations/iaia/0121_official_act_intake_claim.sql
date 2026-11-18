@@ -1,0 +1,1 @@
+ALTER TABLE public.dentro_iaia_official_act_intake ADD COLUMN claim_token uuid
