@@ -348,6 +348,14 @@ def scan_court_dspace(root, window, fetch, profile, deadline):
     result = {'editions': [], 'publications': [], 'official_acts': [], 'official_act_evidence': [],
               'gaps': [], 'archive_coverage': []}
     channel = profile.get('court_repository', 'dspace')
+    if profile.get('staff_recruitment_archive'):
+        from rebuild.listings.range_trt10_recruitment import scan_trt10_recruitment
+
+        try:
+            home = fetch(home_url, parent=profile['court_parent'])
+            scan_trt10_recruitment(home, window, fetch, profile, deadline, result)
+        except (ValueError, OSError) as error:
+            result['gaps'].append({'reason': str(error)[:240], 'url': home_url, 'kind': 'trt10_recruitment_archive'})
     if profile.get('dejt_admin_index'):
         from rebuild.listings.range_dejt_index import scan_dejt, scan_dejt_body
 
@@ -425,7 +433,7 @@ def verify_court_act_evidence(result, directory, *, profiles_path=Path(__file__)
         # DSpace copies originate only in the repository. The independent DEJT index cannot qualify an act.
         date_kinds = {'court_recruitment_subject_search', 'court_publication_date_inventory'}
         coverage = [row for row in result['archive_coverage'] if row['kind'] in date_kinds]
-        profile = dict(profile, dejt_admin_index=False, publication_date_inventory=any(
+        profile = dict(profile, dejt_admin_index=False, staff_recruitment_archive=False, publication_date_inventory=any(
             row['kind'] == 'court_publication_date_inventory' for row in coverage))
         replay = scan_court_dspace(DIRECTORY_ROOT, window, fetch, profile, time.monotonic() + 90)
         for key in ('official_acts', 'official_act_evidence'):

@@ -170,6 +170,7 @@
       "hosts": ["www.cnj.jus.br", "dejt.jt.jus.br"],
       "dejt_admin_index": true,
       "court_repository": "normative",
+      "staff_recruitment_archive": true,
       "directory_block": "elementor-element-288f3748",
       "territory": "DF",
       "jurisdiction_uf": "53"
