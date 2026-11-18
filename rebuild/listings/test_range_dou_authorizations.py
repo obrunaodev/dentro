@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from rebuild.institutions.source import digest
 from rebuild.listings.date_range import observe
-from rebuild.listings.range_dou_authorizations import replay_authorization
+from rebuild.listings.range_dou_authorizations import _employer, replay_authorization
 from rebuild.listings.range_http import OfficialFetch, Response
 
 
@@ -121,6 +121,25 @@ class AuthorizationAcquisitionTests(TestCase):
         fake['beneficiary']['name'] = 'Receita Federal do Brasil'
         with self.assertRaisesRegex(ValueError, 'does not replay exactly'):
             replay_authorization(result, fake, self.bodies)
+
+    def test_parenthesized_acronym_replays_as_the_established_hyphenated_employer(self):
+        for name, acronym in (('Fundação Escola Nacional de Administração Pública', 'Enap'),
+                              ('Fundação Joaquim Nabuco', 'FUNDAJ'),
+                              ('Agência de Pesquisa Costeira', 'APC')):
+            with self.subTest(name=name):
+                original = CLAUSE.replace(EMPLOYER, f'{name} ({acronym}), conforme o Anexo')
+                equivalent = _employer(original.replace(f'({acronym})', f'- {acronym}'))
+                result = self.scan(article(original))
+                evidence, = result['official_acts']
+                self.assertEqual(evidence['beneficiary'], equivalent)
+                self.assertEqual(replay_authorization(result, evidence, self.bodies), evidence)
+
+    def test_does_not_accept_parenthetical_commentary_or_competing_employers(self):
+        for name in ('Agência de Pesquisa Costeira (ver Anexo)', 'Agência de Pesquisa Costeira (ANEXO)',
+                     'Agência de Pesquisa Costeira (APC) e no quadro de pessoal da Fundação do Norte (FN)',
+                     'Agência de Pesquisa Costeira (APC) (ANEXO)'):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                _employer(CLAUSE.replace(EMPLOYER, name))
 
     def test_legacy_proof_enriches_from_original_bytes_before_catalog_linking(self):
         from rebuild.listings.range_dou_authorizations import _qualified, _receipt, replay_catalog_authorization
