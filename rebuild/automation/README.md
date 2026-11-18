@@ -41,6 +41,16 @@ Add `-f rebuild/automation/edition.compose.yaml` to the daily Compose profile an
 
 The DOU reader binds the complete published article to consecutive certified printed pages. Jornal Minas Gerais uses the original complete caderno and clips the edital at its printer marker. The Belo Horizonte DOM reader verifies the official act and the original issue's declared size and digest, then proves the opening and terminal printed text. The current readers hold unsupported formats, unresolved continuations and conflicting identities. Retryable missing artifacts back off without blocking other dates.
 
+To follow a checked SEPLAG gallery into the state gazette, pass the `run_id` and `roster_run_id` returned by `rebuild.listings.range_mg_sweep`. Run the command on iaia with the full-edital worker's database and writable evidence directory. A one-off `source-recheck` container provides these mounts and publisher access.
+
+```sh
+python -B -m rebuild.listings.range_mg_edition_handoff \
+  --gallery-run "$GALLERY_RUN" --roster-run "$ROSTER_RUN" --work /evidence \
+  --tls-issuers /inputs/mg-jornal-issuers.json
+```
+
+The handoff replays the gallery and reads a publication-date hint from the original edital. It then checks the exact published heading and opening declaration against the state gazette. The gazette checkpoint retains the gallery, document and date evidence. Each match queues acquisition in the normal intake and returns its candidate ID. `next_offset` resumes the selected gallery slice. The approval and release steps below apply to historical references.
+
 The approval command accepts the exact current institution, the original heading and operative opening clause, one complete printed role, and a printed signature date when available. An edital with an explicit year and no signature date preserves the year alone. Keep approvals separate from crawler inputs.
 
 ```sh
