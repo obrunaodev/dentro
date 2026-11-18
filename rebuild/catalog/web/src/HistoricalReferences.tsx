@@ -31,8 +31,8 @@ export function HistoricalReferences({after}: {after: string | null}) {
   const active = useRef<AbortController>(null);
 
   function refresh() {
+    // Keep keyed links mounted until this check can confirm or replace the current page.
     active.current?.abort();
-    setPage(null);
     setStatus('Consultando referências históricas…');
     setCheck(previous => previous + 1);
   }
@@ -61,13 +61,15 @@ export function HistoricalReferences({after}: {after: string | null}) {
       setPage(next);
       setStatus(next.items.length ? '' : 'Nenhuma referência histórica disponível nesta página.');
     }).catch(() => {
-      if (!controller.signal.aborted) setStatus('Não foi possível consultar o histórico.');
+      if (controller.signal.aborted) return;
+      setPage(null);
+      setStatus('Não foi possível consultar o histórico.');
     });
     return () => controller.abort();
   }, [after, check]);
 
   return <section aria-label="Histórico de referências">
-    {status && <p role="status">{status}</p>}
+    {status && !page?.items.length && <p role="status">{status}</p>}
     {page && <div className="catalog">{page.items.map(reference => <article key={reference.offering_id}>
       <h2><a href={`/?referencia=${encodeURIComponent(reference.offering_id)}`}>{reference.offering.title}</a></h2>
       {reference.offering.specialty && <p>{reference.offering.specialty}</p>}
