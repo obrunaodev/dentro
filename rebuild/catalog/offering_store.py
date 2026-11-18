@@ -14,6 +14,7 @@ from .act_scope import _current_review_locked
 from .contest_identity_store import _existing as _existing_opening
 from .contest_opening import derive_opening
 from .offering_policy import derive_regime, derive_role, regime_applies_to_role, same_opening_block
+from .reviewed_reference_scope import lock_reference_scope
 from .role_matching import ReviewedFact, match_offering
 
 
@@ -39,6 +40,7 @@ def _existing(connection, association_id, observation):
 
 def _assign(connection, association_id, observation, _opening, _opening_observation):
     contest_id = observation['contest_id']
+    lock_reference_scope(connection,contest_id)
     role = observation['role']
     code = role['designation']['code']
     key = digest(canonical([contest_id,code]))

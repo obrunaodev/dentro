@@ -5,6 +5,7 @@ from uuid import UUID
 from .act_identity_store import _assign_locked, _existing as _existing_act, _pending
 from .contest_identity_store import _existing as _existing_contest, with_current_contest_opening
 from .offering_store import _existing as _existing_offering, _with_offering
+from .reviewed_reference_scope import lock_reference_scope
 
 
 def _contest_id(value):
@@ -43,6 +44,7 @@ def _read(connection, proof_id, observation):
 
 
 def _assign(connection, proof_id, proof, observation):
+    lock_reference_scope(connection,observation['identity']['contest_id'])
     result = _assign_locked(connection,proof_id,proof,observation)
     if result['status'] != 'assigned':
         return result

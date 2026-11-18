@@ -1,6 +1,9 @@
 """Exercise automatic historical reference publication on isolated PostgreSQL."""
 
+from concurrent.futures import ThreadPoolExecutor
 import os
+from queue import Queue
+from time import monotonic, sleep
 from unittest import TestCase, skipUnless
 
 from rebuild.listings.routes import revoke
@@ -9,8 +12,10 @@ from . import test_dynamic_offering_runtime as dynamic
 from . import test_official_projection as saved
 from .act_scope import withdraw_scope
 from .contest_identity_store import read_contest_identity
-from .official_publisher import enqueue_official_reference
+from .offering_store import assign_offering
+from .official_publisher import enqueue_initial_official_reference, enqueue_official_reference
 from .opening_act_store import assign_opening_act
+from .reviewed_reference_scope import lock_reference_scope
 from .reviewed_reference_updates import _LOCK, publish_once
 
 
@@ -33,12 +38,16 @@ class ReviewedReferenceTests(TestCase):
     def _new_cycle(self):
         self.db.execute("UPDATE public.dentro_iaia_reviewed_reference_cursor SET next_cycle_at='-infinity'")
 
-    def _synthetic(self, serial):
+    def _synthetic_review(self, serial):
         fixture = dynamic.DynamicOfferingTests()
         fixture.retained,fixture.connection = self.retained.retained,self.db
         route,words,opening = fixture.synthetic(serial=serial,official_page=serial-6000)
         role = fixture.prove(route,words,dynamic._ROLE)
         contest = read_contest_identity(self.db,opening)['contest_id']
+        return route,(contest,opening,role)
+
+    def _synthetic(self, serial):
+        route,(contest,opening,role) = self._synthetic_review(serial)
         assignment = self.retained.offerings.assign(opening,role)
         self.assertEqual(assignment['status'],'assigned',assignment)
         self.assertEqual(assign_opening_act(self.db,contest,opening)['status'],'assigned')
@@ -126,3 +135,36 @@ class ReviewedReferenceTests(TestCase):
         self.assertEqual(len(self._stored(current[0])),1)
         self._new_cycle()
         self.assertEqual(self._sweep()[later_id]['status'],'revision_queued')
+
+    def _after_scope_released(self, contest, operation):
+        pids = Queue(maxsize=1)
+
+        def other_session():
+            with connect() as other:
+                pids.put(other.info.backend_pid)
+                return operation(other)
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with self.db.transaction():
+                lock_reference_scope(self.db,contest)
+                result = pool.submit(other_session)
+                pid = pids.get(timeout=5)
+                deadline,blockers = monotonic()+3,[]
+                while not blockers and not result.done() and monotonic()<deadline:
+                    blockers, = self.db.execute('SELECT pg_blocking_pids(%s)',(pid,)).fetchone()
+                    if not blockers:
+                        sleep(0.01)
+                self.assertEqual(blockers,[self.db.info.backend_pid])
+                # The blocked publisher must leave the global lane free for other writers.
+                self.db.execute("SELECT allocated FROM public.dentro_iaia_transfer_lane WHERE stream='iaia-events' FOR UPDATE NOWAIT")
+            return result.result(timeout=5)
+
+    def test_competing_enrollment_and_initial_publication_take_one_scope_before_the_lane(self):
+        _,proofs = self._synthetic_review(6104)
+        contest,opening,role = proofs
+        offering = self._after_scope_released(contest,lambda c:assign_offering(c,opening,role))
+        act = self._after_scope_released(contest,lambda c:assign_opening_act(c,contest,opening))
+        self.assertEqual((offering['status'],act['status']),('assigned','assigned'))
+        message = self._after_scope_released(contest,lambda c:enqueue_initial_official_reference(c,*proofs))
+        self.assertEqual(message['payload']['effective_scope']['offering_id'],offering['offering_id'])
+        self.assertFalse(message['payload']['view']['selection_eligible'])

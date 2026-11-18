@@ -17,4 +17,6 @@ The retained DOU opening and Cargo 2 for TRF6 went through the existing native r
 
 The isolated PostgreSQL 16 migration printed `PASS: iaia migrations applied=106 total=106`. The review, sweep, publisher and envelope tests printed `Ran 18 tests in 17.371s` and `OK`. The worker tests exercised restart, late act assignment, competing review bindings, route withdrawal, and identical publication replay. The database, SeaweedFS and CPU test container used dedicated projects and volumes.
 
+The two-session scope lock test confirmed that offering assignment, opening-act assignment and initial publication wait for the same contest lock. The shared transfer lane remained available while each operation waited. The targeted PostgreSQL test printed `Ran 1 test in 2.972s` and `OK`.
+
 The strongest alternative was turning daily listing excerpts into offering records. Excerpts lack the current authority and native opening and role scopes that the publisher requires.

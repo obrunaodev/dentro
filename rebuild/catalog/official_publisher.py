@@ -7,6 +7,7 @@ from psycopg.types.json import Jsonb
 
 from .official_projection import with_official_reference
 from .official_wire import VERSION, validate_envelope
+from .reviewed_reference_scope import lock_reference_scope
 from .wire import digest
 
 
@@ -88,6 +89,8 @@ def _initial_review_reason(connection, contest, association):
 
 
 def _enqueue(connection, payload, *, initial=False):
+    if initial:
+        lock_reference_scope(connection,payload['contest_id'])
     dependencies = _dependencies(connection,payload)
     allocated = _lane(connection)
     replacement_table, = connection.execute("SELECT to_regclass('public.dentro_iaia_replacement_outbox') IS NOT NULL").fetchone()
