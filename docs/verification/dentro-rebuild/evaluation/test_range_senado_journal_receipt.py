@@ -1,9 +1,13 @@
 """Regress independent calendar classification and journal receipt reconciliation."""
 from calendar import Calendar
 from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from range_senado_journal_receipt import AVAILABLE, DAY, KIND, PENDING, _calendar_primary, _reconcile_claims
+from range_receipt import Bodies, digest
+from range_senado_journal_receipt import (AVAILABLE, DAY, KIND, MAX_FULL_PDF, PENDING, _calendar_primary,
+                                         _reconcile_claims, verify_senado_full_edition)
 
 
 STAMP = date(2026, 11, 5)
@@ -21,6 +25,22 @@ def _month(day_cell):
 
 
 class SenateJournalReceiptTests(TestCase):
+    def test_large_full_issue_has_the_advertised_identity_and_specific_size_budget(self):
+        route = '/diarios/BuscaPaginasDiario?codDiario=71&download=true'
+        pdf = 'https://legis.senado.leg.br' + route
+        html = f'<div id="modalDownload"><a href="{route.replace("&", "&amp;")}">Diário completo (98 MB)</a></div>'.encode()
+        key = digest(html)
+        edition = {'url': VIEWER, 'pdf_parent': VIEWER, 'pdf_url': pdf, 'pdf_final_url': pdf, 'id': digest(pdf.encode()),
+                   'pdf_size': MAX_FULL_PDF, 'pdf_limit': MAX_FULL_PDF}
+        with TemporaryDirectory() as folder:
+            directory = Path(folder)
+            (directory / key).write_bytes(html)
+            receipts = {VIEWER: (LISTING, key)}
+            verify_senado_full_edition(edition, receipts, Bodies(directory))
+            for changes in ({'pdf_limit': MAX_FULL_PDF - 1}, {'pdf_size': MAX_FULL_PDF + 1, 'pdf_limit': MAX_FULL_PDF + 1}):
+                with self.subTest(changes=changes), self.assertRaisesRegex(ValueError, 'byte budget'):
+                    verify_senado_full_edition({**edition, **changes}, receipts, Bodies(directory))
+
     def test_available_secondary_control_and_ambiguous_href_fail_independently(self):
         one = f'<td class="{DAY} {AVAILABLE}"><div><a href="/diarios/ver/71">{STAMP.day}</a></div></td>'
         self.assertEqual(_calendar_primary(_month(one), STAMP), (71, False))

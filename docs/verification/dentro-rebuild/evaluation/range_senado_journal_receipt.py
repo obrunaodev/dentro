@@ -24,6 +24,7 @@ SUPPLEMENT = DAY + '--suplemento'
 PENDING = DAY + '--caderno-em-elaboracao'
 PENDING_REASON = 'senado_journal_edition_in_preparation'
 MAX_BODY = 48 * 1024 * 1024
+MAX_FULL_PDF = 112 * 1024 * 1024
 JOURNALS = {'DSF': 'senado', 'DCN': 'congresso'}
 
 
@@ -260,8 +261,10 @@ def verify_senado_full_edition(edition, receipts, bodies):
     viewer, pdf = edition['url'], edition['pdf_url']
     code = viewer.rsplit('/', 1)[1]
     route = f'/diarios/BuscaPaginasDiario?codDiario={code}&download=true'
+    size = edition['pdf_size']
     require(pdf == edition['pdf_final_url'] == 'https://legis.senado.leg.br' + route and edition['pdf_parent'] == viewer
-            and edition['id'] == digest(pdf.encode()) and 0 < edition['pdf_size'] <= MAX_BODY,
+            and edition['id'] == digest(pdf.encode()) and 0 < size <= MAX_FULL_PDF
+            and (edition.get('pdf_limit') == size if size > MAX_BODY else 'pdf_limit' not in edition),
             'Senate full PDF has an unqualified identity or byte budget')
     markup = _Markup(bodies.read(receipts[viewer][1]))
     modal = markup.one('div', id='modalDownload')

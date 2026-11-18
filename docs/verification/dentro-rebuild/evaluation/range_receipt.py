@@ -455,6 +455,7 @@ def portal_documents(root, listing, raw, day):
 
 def portal_editions(result, receipts, bodies):
     from range_camara_journal_receipt import VIEWER as DCD_VIEWER, verify_camara_edition
+    from range_dejt_receipt import COURTS as LABOR_COURTS, verify_edition as verify_dejt
     from range_senado_journal_receipt import is_senado_viewer, verify_senado_full_edition
     from range_supplement_receipt import supplement_kind, supplement_pdf
 
@@ -468,6 +469,10 @@ def portal_editions(result, receipts, bodies):
                           isinstance(identity, str) and re.fullmatch(r'[0-9a-f]{64}', identity))
         require(valid_identity and identity not in inventory, 'Invalid or duplicate portal edition identity')
         require(day == date.fromisoformat(day).isoformat() and start <= day <= end, 'Portal edition is outside its window')
+        if root in LABOR_COURTS:
+            verify_dejt(edition, result, receipts, bodies)
+            inventory[identity] = (url, day)
+            continue
         if root == 'federal-legislative' and (listing.partition('?')[0] == DCD_VIEWER or is_senado_viewer(listing)):
             require(listing in receipts, 'Federal journal edition has no retained viewer')
             verify = verify_senado_full_edition if is_senado_viewer(listing) else verify_camara_edition
@@ -508,7 +513,9 @@ def tjmg_calendar(coverage, raw, window):
 
 
 def portal_archive_evidence(result, receipts, bodies, listings, federal_profile=None):
-    from range_camara_journal_receipt import KIND as DCD_CALENDAR, verify_camara_calendar
+    from range_camara_journal_receipt import (KIND as DCD_CALENDAR, SUPPLEMENTS as DCD_SUPPLEMENTS,
+                                             verify_camara_calendar, verify_camara_supplements)
+    from range_dejt_receipt import KIND as DEJT_ADMIN, verify_index as verify_dejt_index
     from range_senado_journal_receipt import KIND as SENADO_JOURNAL, verify_senado_journal_index
     from range_supplement_receipt import BASF, supplement_kind, supplement_provenance
     from tjmg_archive_evidence import verify_tjmg_consultation
@@ -555,6 +562,21 @@ def portal_archive_evidence(result, receipts, bodies, listings, federal_profile=
                     'Unexpected or duplicate DCD calendar day')
             dcd_days[day] = verify_camara_calendar(coverage, result, receipts, bodies)
             continue
+        if coverage.get('kind') == DEJT_ADMIN:
+            verify_dejt_index(coverage, root, receipts, bodies)
+            continue
+        if coverage.get('kind') == DCD_SUPPLEMENTS:
+            require(root == 'federal-legislative', 'Unexpected issuer for the Chamber supplemental inventory')
+            verify_camara_supplements(coverage, result, receipts, bodies)
+            continue
+        if coverage.get('kind') == 'camara_recruitment_index':
+            index = 'https://www2.camara.leg.br/transparencia/recursos-humanos/concursos/editais'
+            require(root == 'federal-legislative' and coverage['url'] == index
+                    and index in receipts and receipts[index][1] == hex_digest(coverage['sha256'])
+                    and coverage['window'] == result['window'] and coverage['status'] == 'observed'
+                    and any(gap['reason'] == 'camara_recruitment_publication_window_unqualified' for gap in result['gaps']),
+                    'Chamber recruitment listing has no retained partial inventory')
+            continue
         if 'sha256' not in coverage:
             continue
         day, listing, key = coverage['date'], coverage['url'], hex_digest(coverage['sha256'])
@@ -589,15 +611,20 @@ def portal_archive_evidence(result, receipts, bodies, listings, federal_profile=
 
 
 def _reconcile_federal_journals(result, senate_verified, dcd_days, profile):
-    from range_camara_journal_receipt import KIND, VIEWER
+    from range_camara_journal_receipt import KIND, SUPPLEMENTS, VIEWER
     from range_senado_journal_receipt import JOURNALS, KIND as SENATE, is_senado_viewer
 
     editions = result['editions']
-    dcd_editions = [(row['date'], row['url']) for row in editions if row['url'].partition('?')[0] == VIEWER]
+    dcd_editions = [(row['date'], row['url']) for row in editions
+                    if row['url'].partition('?')[0] == VIEWER and ' - Suplemento' not in row['title']]
     require(not any(is_senado_viewer(row['url']) for row in editions) or senate_verified,
             'Senate full PDFs require verified exact journal index coverage')
     require(sorted(dcd_editions) == sorted((day, url) for day, url in dcd_days.items() if url),
             'DCD primary editions differ from the verified date calendar')
+    supplemental = [row['url'] for row in editions if row['url'].partition('?')[0] == VIEWER and ' - Suplemento' in row['title']]
+    listed = [volume['viewer'] for index in result.get('archive_coverage', ()) if index.get('kind') == SUPPLEMENTS
+              for volume in index['volumes'] if volume['state'] == 'listed']
+    require(sorted(supplemental) == sorted(listed), 'DCD supplement bodies differ from the verified volume inventory')
     if not profile and not dcd_days:
         return
     start, end = map(date.fromisoformat, result['window'])
