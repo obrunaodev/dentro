@@ -34,6 +34,7 @@ from .test_replacement_wire import hold_payload, reviewed_payload
 
 _ROOT = Path(__file__).resolve().parents[2]
 _CATALOG = _ROOT / 'rebuild/catalog'
+_REFERENCES = '/api/catalog/references'
 
 
 def _id():
@@ -247,14 +248,17 @@ class OfficialReceiverTests(unittest.TestCase):
 
     def test_historical_reference_requires_local_enable_and_live_session(self):
         payload = _reference_at(self.contest, 1)
-        path = '/api/catalog/references/' + payload['effective_scope']['offering_id']
+        path = f"{_REFERENCES}/{payload['effective_scope']['offering_id']}"
         with _running_api(self.directory, self.token, enable=True) as port:
             self.assertEqual(_deliver(port, _envelope(payload, self.sequence))[0], 200)
-            self.assertEqual(_request(port, path)[0], 404)
+            for route in (path, _REFERENCES):
+                self.assertEqual(_request(port, route)[0], 404)
         with _running_api(self.directory, self.token, enable=True, preview=True, mode='public') as port:
-            self.assertEqual(_request(port, path)[0], 404)
+            for route in (path, _REFERENCES):
+                self.assertEqual(_request(port, route)[0], 404)
         with _running_api(self.directory, self.token, enable=True, preview=True) as port:
-            self.assertEqual(_request(port, path)[0], 401)
+            for route in (path, _REFERENCES, _REFERENCES + '?limit=invalid'):
+                self.assertEqual(_request(port, route)[0], 401)
             session, csrf = _login(port)
             self.assertEqual(_request(port, path + '?extra=1', headers=session)[0], 400)
             self.assertEqual(_request(port, '/api/catalog/references/not-a-uuid', headers=session)[0], 400)
@@ -268,7 +272,47 @@ class OfficialReceiverTests(unittest.TestCase):
             self.assertEqual(set(view['offering']), {'code', 'title', 'area', 'specialty'})
             self.assertEqual(_request(port, '/api/auth/logout', raw=b'{}', headers={**session,
                 'Origin': f'http://127.0.0.1:{port}', 'Content-Type': 'application/json', 'X-CSRF-Token': csrf})[0], 200)
-            self.assertEqual(_request(port, path, headers=session)[0], 401)
+            for route in (path, _REFERENCES):
+                self.assertEqual(_request(port, route, headers=session)[0], 401)
+
+    def test_historical_reference_list_paginates_with_the_exact_reference_dto(self):
+        # Adjacent UUIDs keep this fixture's page independent of existing references.
+        anchor = uuid.uuid4().int & ~255
+        offering_ids = [str(uuid.UUID(int=anchor + n)) for n in range(1, 32)]
+        first_path = f'{_REFERENCES}?after={uuid.UUID(int=anchor)}'
+        replacement = reviewed_payload()
+        with _running_api(self.directory, self.token, enable=True, preview=True) as port:
+            session, _ = _login(port)
+            for offset, offering_id in enumerate(offering_ids):
+                scope = {'kind': 'offering', 'act_id': _id(), 'offering_id': offering_id}
+                payload = _reference_at(_id(), 1, scope)
+                self.assertEqual(_deliver(port, _envelope(payload, self.sequence + offset))[0], 200)
+            self.assertEqual(_deliver(port, _envelope(replacement, self.sequence + 31, '2.2.0'))[0], 200)
+            status, raw, headers = _request(port, first_path, headers=session)
+            self.assertEqual((status, headers['cache-control'], headers['vary']), (200, 'no-store', 'Cookie'))
+            first = json.loads(raw)
+            self.assertEqual((first['limit'], first['next_cursor']), (30, offering_ids[29]))
+            self.assertEqual([item['offering_id'] for item in first['items']], offering_ids[:30])
+            for item in (first['items'][0], first['items'][-1]):
+                exact = _request(port, f"{_REFERENCES}/{item['offering_id']}", headers=session)
+                self.assertEqual((exact[0], json.loads(exact[1])), (200, item))
+                self.assertIs(item['selection_eligible'], False)
+            second_path = f"{_REFERENCES}?after={first['next_cursor']}&limit=1"
+            second = json.loads(_request(port, second_path, headers=session)[1])
+            self.assertEqual([item['offering_id'] for item in second['items']], offering_ids[30:])
+            all_items = json.loads(_request(port, _REFERENCES + '?limit=100', headers=session)[1])['items']
+            self.assertNotIn(replacement['effective_scope']['offering_id'], {item['offering_id'] for item in all_items})
+            end_path = _REFERENCES + '?after=ffffffff-ffff-4fff-bfff-ffffffffffff'
+            self.assertEqual(json.loads(_request(port, end_path, headers=session)[1]),
+                             {'items': [], 'next_cursor': None, 'limit': 30})
+
+    def test_historical_reference_list_rejects_invalid_page_inputs(self):
+        with _running_api(self.directory, self.token, enable=True, preview=True) as port:
+            session, _ = _login(port)
+            for query in ('limit=0', 'limit=101', 'limit=1&limit=2', 'limit=', 'limit=1.0',
+                          'after=invalid', 'after=', f'after={_id()}&after={_id()}', 'extra=1'):
+                with self.subTest(query=query):
+                    self.assertEqual(_request(port, f'{_REFERENCES}?{query}', headers=session)[0], 400)
 
     def test_historical_reference_withholds_known_gap_and_withdrawal_after_replay(self):
         payload = _reference_at(self.contest, 1)
@@ -276,42 +320,50 @@ class OfficialReceiverTests(unittest.TestCase):
         reference = _envelope(payload, self.sequence)
         skipped = _demo(_id(), self.sequence + 1)
         withdrawal = _envelope(_withdrawal(self.contest, 2, payload['effective_scope']), self.sequence + 2)
+        listed = _REFERENCES + '?limit=100'
         with _running_api(self.directory, self.token, enable=True, preview=True) as port:
             session, _ = _login(port)
             self.assertEqual(_request(port, path, headers=session)[0], 404)
             self.assertEqual(_deliver(port, reference)[0], 200)
             self.assertEqual(_request(port, path, headers=session)[0], 200)
+            self.assertIn(self.contest, {item['contest_id'] for item in json.loads(_request(port, listed, headers=session)[1])['items']})
             self.assertEqual(_deliver(port, withdrawal)[0], 409)
             self.assertEqual(_request(port, path, headers=session)[0], 503)
+            self.assertEqual(_request(port, listed, headers=session)[0], 503)
             self.assertEqual(_deliver(port, skipped)[0], 200)
             self.assertEqual(_deliver(port, withdrawal)[0], 200)
             self.assertEqual(_request(port, path, headers=session)[0], 404)
             self.assertEqual(_deliver(port, reference)[0], 200)
             self.assertEqual(_request(port, path, headers=session)[0], 404)
+            self.assertNotIn(self.contest, {item['contest_id'] for item in json.loads(_request(port, listed, headers=session)[1])['items']})
 
     def test_historical_reference_withholds_incomplete_restored_lane_and_corrupt_binding(self):
         payload = _reference_at(self.contest, 1)
         path = '/api/catalog/references/' + payload['effective_scope']['offering_id']
         reference = _envelope(payload, self.sequence)
         lane = "WHERE stream='iaia-events'"
+        listed = _REFERENCES + '?limit=100'
         with _running_api(self.directory, self.token, enable=True, preview=True) as port:
             session, _ = _login(port)
             self.assertEqual(_deliver(port, reference)[0], 200)
             cursor, blocked = _lane()
             _rows(f'UPDATE dentro_app_transfer_lane SET cursor=%s {lane} RETURNING cursor', cursor-1)
             try:
-                self.assertEqual(_request(port, path, headers=session)[0], 503)
+                for route in (path, listed):
+                    self.assertEqual(_request(port, route, headers=session)[0], 503)
             finally:
                 _rows(f'UPDATE dentro_app_transfer_lane SET cursor=%s {lane} RETURNING cursor', cursor)
             _rows(f'DELETE FROM dentro_app_transfer_lane {lane} RETURNING cursor')
             try:
-                self.assertEqual(_request(port, path, headers=session)[0], 503)
+                for route in (path, listed):
+                    self.assertEqual(_request(port, route, headers=session)[0], 503)
             finally:
                 _rows("INSERT INTO dentro_app_transfer_lane VALUES ('iaia-events',%s,%s) RETURNING cursor", cursor, blocked)
             update = 'UPDATE dentro_app_official_catalog_revision SET payload_digest=%s WHERE contest_id=%s RETURNING revision'
             _rows(update, 'f' * 64, self.contest)
             try:
-                self.assertEqual(_request(port, path, headers=session)[0], 503)
+                for route in (path, listed):
+                    self.assertEqual(_request(port, route, headers=session)[0], 503)
             finally:
                 _rows(update, reference['payload_digest'], self.contest)
             self.assertEqual(_request(port, path, headers=session)[0], 200)

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-type Reference = {
+export type Reference = {
   kind: 'historical_reference'; offering_id: string; revision: number;
   selection_eligible: false; synchronized_at: string; source_checked_at: string;
   opening: {number: number; signed_on: string};
@@ -8,8 +8,8 @@ type Reference = {
   source: {published_on: string; section: number; printed_page: number; source_url: string};
 };
 
-const formatDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('pt-BR', {timeZone: 'UTC'});
-const formatTime = (instant: string) => new Date(instant).toLocaleString('pt-BR');
+export const formatDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString('pt-BR', {timeZone: 'UTC'});
+export const formatTime = (instant: string) => new Date(instant).toLocaleString('pt-BR');
 
 async function loadReference(offeringId: string, signal: AbortSignal): Promise<Reference | null> {
   const result = await fetch(`/api/catalog/references/${encodeURIComponent(offeringId)}`, {
