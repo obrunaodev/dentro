@@ -83,6 +83,7 @@ function App() {
     {access?.access === 'closed' && view !== 'account' && <p role="status">Catálogo indisponível neste ambiente.</p>}
     {canRead && (view === 'catalog' || view === 'closed') &&
       <CurrentContests after={query.get('depois')} history={view === 'closed'}
+        allAreas={view === 'catalog' && query.get('area') === 'todas'}
         pilotScope={access?.access === 'pilot' ? access.scope : undefined} />}
     {canRead && view === 'history' && <HistoricalReferences after={query.get('depois')} />}
     {canRead && view === 'reference' && <HistoricalReference offeringId={query.get('referencia')!} />}

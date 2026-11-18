@@ -42,13 +42,13 @@ LEFT JOIN LATERAL (
 ORDER BY p.contest_id'''
 
 
-def _present(row, preferences, territories):
+def _present(row, preferences, territories, *, all_areas):
     _, contest, revision, fingerprint, payload, synchronized, version, offering = row
     validate_payload(payload)
     if (payload['contest_id'] != str(contest) or payload['revision'] != revision
             or digest(payload) != fingerprint or version != VERSION):
         raise ContractError('Lifecycle snapshot does not match the stored revision')
-    match, pending = preference_match(payload, preferences, territories=territories)
+    match, pending = preference_match(payload, preferences, territories=territories, all_areas=all_areas)
     if match == 'excluded':
         return None
     history = [{'act_id': act_key(act['identity']), 'kind': act['identity']['kind'],
@@ -70,17 +70,22 @@ def current_contests(request: Request):
         preferences, territories = catalog_preferences(connection, request)
         try:
             query = request.query_params
-            if len(query.getlist('history')) > 1 or query.get('history', '0') not in ('0', '1'):
-                raise ContractError('Invalid lifecycle page mode')
-            page_query = type(query)([(key, value) for key, value in query.multi_items() if key != 'history'])
+            for key, values in (('history', ('0', '1')), ('area', ('ti', 'todas'))):
+                if len(query.getlist(key)) > 1 or query.get(key, values[0]) not in values:
+                    raise ContractError('Invalid lifecycle page mode')
+            page_query = type(query)([(key, value) for key, value in query.multi_items()
+                                      if key not in ('history', 'area')])
             after, limit = _page_parameters(page_query)
         except ContractError:
             return response({'error': 'invalid_page'}, 400)
-        rows = connection.execute(_PAGE, (after, query.get('history') == '1', limit + 1)).fetchall()
+        history = query.get('history') == '1'
+        all_areas = territories is not None and not history and query.get('area') == 'todas'
+        rows = connection.execute(_PAGE, (after, history, limit + 1)).fetchall()
     if not all(row[0] for row in rows):
         return response({'error': 'catalog_sync_pending'}, 503)
     try:
-        items = [_present(row, preferences, territories) for row in rows[:limit] if row[1] is not None]
+        items = [_present(row, preferences, territories, all_areas=all_areas)
+                 for row in rows[:limit] if row[1] is not None]
     except ContractError:
         return response({'error': 'lifecycle_invalid'}, 503)
     cursor = str(rows[limit - 1][1]) if len(rows) > limit else None

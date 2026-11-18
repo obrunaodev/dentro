@@ -34,11 +34,11 @@ def _territory(beneficiary, workplace_ufs, states):
     return 'confirmed' if not cities or city in cities else 'excluded'
 
 
-def preference_match(payload, preferences, *, territories=None):
+def preference_match(payload, preferences, *, territories=None, all_areas=False):
     """Keep unknown locality or specialty separate from an evidence-backed match."""
     careers = preferences['careers']
     it = payload['it_status']
-    if it == 'eligible' and (not careers or 'ti' in careers):
+    if all_areas or (it == 'eligible' and (not careers or 'ti' in careers)):
         career = 'confirmed'
     elif it == 'ineligible' and careers == ['ti']:
         career = 'excluded'

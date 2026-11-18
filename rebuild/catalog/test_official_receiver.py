@@ -242,6 +242,36 @@ class OfficialReceiverTests(unittest.TestCase):
             self.assertEqual(_request(port, catalog)[0], 404)
             self.assertEqual(_request(port, f'{_REFERENCES}/{offering_id}')[0], 404)
 
+    def test_pilot_area_switch_retains_territory_and_personal_matching(self):
+        catalog = '/api/catalog/concursos'
+        facts = [('ineligible', ['31']), ('eligible', ['35']), ('unresolved', None)]
+        ids = []
+        with _running_api(self.directory, self.token, enable=True, preview=True, pilot=True) as port:
+            for offset, (it_status, workplace_ufs) in enumerate(facts):
+                payload = lifecycle_snapshot(contest_id=_id())
+                payload.update(it_status=it_status, workplace_ufs=workplace_ufs)
+                payload['acts'][0]['facts'] = {'it_status': it_status, 'workplace_ufs': workplace_ufs}
+                envelope = _envelope(payload, self.sequence + offset, LIFECYCLE_VERSION)
+                self.assertEqual(_deliver(port, envelope)[0], 200)
+                ids.append(payload['contest_id'])
+
+            non_it, outside, unknown = ids
+            default = {row['contest_id']: row for row in json.loads(_request(port, catalog)[1])['items']}
+            self.assertNotIn(non_it, default)
+            self.assertNotIn(outside, default)
+            self.assertEqual(default[unknown]['pending'], ['career', 'territory'])
+
+            path = catalog + '?area=todas'
+            broad = {row['contest_id']: row for row in json.loads(_request(port, path)[1])['items']}
+            self.assertEqual(broad[non_it]['match'], 'confirmed')
+            self.assertNotIn(outside, broad)
+            self.assertEqual(broad[unknown]['pending'], ['territory'])
+            self.assertEqual(_request(port, path + '&area=ti')[0], 400)
+
+            session, _ = _login(port)
+            personal = json.loads(_request(port, catalog, headers=session)[1])
+            self.assertEqual(json.loads(_request(port, path, headers=session)[1]), personal)
+
     def test_reviewed_replacement_replays_and_exact_hold_hides_only_its_scope(self):
         payload = reviewed_payload()
         message = _envelope(payload,self.sequence,'2.2.0')

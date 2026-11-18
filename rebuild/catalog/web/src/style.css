@@ -63,6 +63,9 @@ code { overflow-wrap: anywhere; font-family: var(--mono); }
 .catalog-scope .scope-powers { color: var(--muted); font-size: 12px; }
 .catalog-scope > a { display: inline-block; margin-top: 16px; }
 .catalog-main { grid-column: span 9; min-width: 0; border-left: 1px solid var(--rule); padding: 24px 0 30px 32px; }
+.area-switch { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 22px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.area-switch a { font-size: 14px; font-weight: 700; }
+.area-switch a[aria-current="page"] { color: var(--accent); }
 .section-title { border-bottom: 1px solid var(--ink); padding-bottom: 14px; font-size: clamp(25px, 3vw, 39px); }
 .catalog-message { margin: 0; padding-block: 18px; color: var(--muted); font-size: 15px; }
 .pending-section { margin-top: 36px; }

@@ -95,3 +95,12 @@ class LifecyclePreferencesTests(unittest.TestCase):
         self.assertEqual(preference_match(data, self.preferences, territories=territories), ('excluded', []))
         data['beneficiary'].update(level='municipal', jurisdiction_uf='31', jurisdiction_city='3106200')
         self.assertEqual(preference_match(data, self.preferences, territories=territories), ('confirmed', []))
+
+    def test_all_areas_uses_only_applicable_scope_and_territory_evidence(self):
+        data = {**snapshot(), 'it_status': 'ineligible', 'workplace_ufs': ['31']}
+        self.assertEqual(preference_match(data, self.preferences), ('excluded', []))
+        self.assertEqual(preference_match(data, self.preferences, all_areas=True), ('confirmed', []))
+        data['workplace_ufs'] = ['35']
+        self.assertEqual(preference_match(data, self.preferences, all_areas=True), ('excluded', []))
+        data.update(it_status='unresolved', workplace_ufs=None)
+        self.assertEqual(preference_match(data, self.preferences, all_areas=True), ('unresolved', ['territory']))

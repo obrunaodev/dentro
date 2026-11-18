@@ -53,8 +53,8 @@ function ContestCard({contest}: {contest: Contest}) {
   </article>;
 }
 
-export function CurrentContests({after, history, pilotScope}: {
-  after: string | null; history: boolean; pilotScope?: ScopeEntry[];
+export function CurrentContests({after, history, allAreas, pilotScope}: {
+  after: string | null; history: boolean; allAreas: boolean; pilotScope?: ScopeEntry[];
 }) {
   const [page, setPage] = useState<Page | null>(null);
   const [status, setStatus] = useState('Consultando concursos oficiais…');
@@ -68,18 +68,23 @@ export function CurrentContests({after, history, pilotScope}: {
       active = controller;
       const query = new URLSearchParams({history: history ? '1' : '0'});
       if (after) query.set('after', after);
+      if (allAreas) query.set('area', 'todas');
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
       void fetch(`/api/catalog/concursos?${query}`, {signal, credentials: 'same-origin', cache: 'no-store'})
         .then(async response => {
-          if (!response.ok) throw new Error('Contest catalog unavailable');
+          if (!response.ok) {
+            if (controller.signal.aborted) return;
+            setPage(null);
+            setStatus('Não foi possível consultar os concursos oficiais.');
+            return;
+          }
           const next: Page = await response.json();
           if (controller.signal.aborted) return;
           setPage(next);
           setStatus('');
         }).catch(() => {
           if (controller.signal.aborted) return;
-          setPage(null);
-          setStatus('Não foi possível consultar os concursos oficiais.');
+          setStatus('Não foi possível atualizar a consulta.');
         });
     }
     refresh();
@@ -94,9 +99,9 @@ export function CurrentContests({after, history, pilotScope}: {
       window.removeEventListener('pageshow', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
-  }, [after, history]);
+  }, [after, history, allAreas]);
 
-  const pagePath = history ? '/?encerrados=1' : '/';
+  const pagePath = history ? '/?encerrados=1' : allAreas && page?.scope === 'pilot' ? '/?area=todas' : '/';
   const confirmed = page?.items.filter(contest => contest.match === 'confirmed') ?? [];
   const pending = page?.items.filter(contest => contest.match === 'unresolved') ?? [];
   const showPilot = pilotScope && page?.scope !== 'personal';
@@ -104,11 +109,15 @@ export function CurrentContests({after, history, pilotScope}: {
     <aside className="catalog-scope">
       <h2>Recorte da consulta</h2>
       {showPilot ? <dl>{pilotScope.map(({label, value, powers}) =>
-        <div key={label}><dt>{label}</dt><dd>{value}</dd>
+        <div key={label}><dt>{label}</dt><dd>{!powers && allAreas ? 'Todas as áreas' : value}</dd>
           {powers && <dd className="scope-powers">{powers.join(' · ')}</dd>}</div>)}</dl> :
         <a href="/?conta=1">Preferências da conta</a>}
     </aside>
     <div className="catalog-main">
+      {page?.scope === 'pilot' && !history && <nav className="area-switch" aria-label="Área dos concursos">
+        <a href="/" aria-current={allAreas ? undefined : 'page'}>Meu recorte de TI</a>
+        <a href="/?area=todas" aria-current={allAreas ? 'page' : undefined}>Todas as áreas</a>
+      </nav>}
       {status && <p role="status" className="catalog-message">{status}</p>}
       {page && <section aria-labelledby="catalog-matches">
         <h2 id="catalog-matches" className="section-title">{history ? 'Encerrados no recorte' : 'Compatíveis com o recorte'}</h2>
@@ -121,7 +130,7 @@ export function CurrentContests({after, history, pilotScope}: {
       </section>}
       {(after || page?.next_cursor) && <nav className="pagination" aria-label="Páginas de concursos">
         {after && <a href={pagePath}>Primeira página</a>}
-        {page?.next_cursor && <a href={`${pagePath}${history ? '&' : '?'}depois=${encodeURIComponent(page.next_cursor)}`}>Próxima página →</a>}
+        {page?.next_cursor && <a href={`${pagePath}${pagePath.includes('?') ? '&' : '?'}depois=${encodeURIComponent(page.next_cursor)}`}>Próxima página →</a>}
       </nav>}
     </div>
   </div>;
