@@ -26,7 +26,7 @@
       "adapter": "portal",
       "archive_receipt_version": 1,
       "protocol": "daily-bulletin-calendar",
-      "hosts": ["www.camara.leg.br", "www.senado.leg.br", "www12.senado.leg.br", "legis.senado.leg.br", "imagem.camara.leg.br"],
+      "hosts": ["www.camara.leg.br", "www2.camara.leg.br", "www.senado.leg.br", "www12.senado.leg.br", "legis.senado.leg.br", "imagem.camara.leg.br"],
       "navigation": ["https://www.camara.leg.br/biblioteca-e-publicacoes/", "https://www.camara.leg.br/boletim-administrativo/"],
       "script": "/boletim-administrativo/boletim-administrativo.js",
       "index_path": "/boletim-administrativo/calendario",
@@ -40,11 +40,13 @@
         },
         {
           "protocol": "camara-journal-calendar",
+          "camara_recruitment_index": true,
+          "camara_journal_supplements": true,
           "archive_scope": "Diário da Câmara dos Deputados primary editions listed in the annual calendar",
           "navigation": ["https://www.camara.leg.br/biblioteca-e-publicacoes/", "https://imagem.camara.leg.br/diarios.asp?selCodColecaoCsv=D", "https://imagem.camara.leg.br/pesquisa_diario_basica.asp"]
         }
       ],
-      "additional_scope_gap": "Diário da Câmara dos Deputados supplements and separate recruitment or other publication channels outside the qualified archives"
+      "additional_scope_gap": "Other legislative publication channels outside the qualified archives"
     },
     "judiciary-directory": {
       "adapter": "portal",

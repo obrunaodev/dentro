@@ -86,11 +86,13 @@ def _day_url(listing, reader, cell, day):
     return target
 
 
-def _primary(response, day):
+def _primary(response, day, *, supplement=None):
     parts = urlsplit(response.url)
     query = parse_qs(parts.query, keep_blank_values=True)
     names = query.get('narquivo', [])
-    name = re.fullmatch(rf'DCD00{day:%Y%m%d}([0-9]{{5}})0000[.]PDF', names[0]) if len(names) == 1 else None
+    marker = '' if supplement is None else 'S' if supplement == 1 else chr(ord('A') + supplement - 2)
+    digits = 5 if supplement is None else 4
+    name = re.fullmatch(rf'DCD00{day:%Y%m%d}{marker}([0-9]{{{digits}}})0000[.]PDF', names[0]) if len(names) == 1 else None
     if (response.url.partition('?')[0] != ORIGIN + VIEWER or name is None
             or int(name[1]) < 1 or set(query) != {'narquivo', 'npagina'} or query['npagina'] != ['']):
         raise SourceFailure('camara_journal_viewer_identity_mismatch')
@@ -106,8 +108,11 @@ def _primary(response, day):
     number = int(name[1])
     # Normalize the archived host to the verified current path so all evidence refers to its exact 200 receipt.
     canonical_pdf = ORIGIN + path
+    title = f'Diário da Câmara dos Deputados nº {number}'
+    if supplement is not None:
+        title += ' - Suplemento' + ('' if supplement == 1 else ' ' + marker)
     return {'id': digest(canonical_pdf.encode()), 'url': response.url, 'date': day.isoformat(),
-            'title': f'Diário da Câmara dos Deputados nº {number}', 'pdf_url': canonical_pdf,
+            'title': title, 'pdf_url': canonical_pdf,
             'pdf_parent': response.url, 'pdf_final_url': canonical_pdf, 'pdf_advertised_url': pdf}
 
 
@@ -130,7 +135,8 @@ def scan_camara_journal(root, window, fetch, profile):
     span = (window[1] - window[0]).days + 1
     if not 1 <= span <= 31:
         raise SourceFailure('camara_journal_requires_bounded_date_window')
-    entry = _navigate(fetch(root), profile['navigation'], fetch)
+    home = fetch(root)
+    entry = _navigate(home, profile['navigation'], fetch)
     if entry.url != ENTRY:
         raise SourceFailure('camara_journal_entry_redirected')
     result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': []}
@@ -155,4 +161,15 @@ def scan_camara_journal(root, window, fetch, profile):
                 coverage['edition_url'] = response.url
         except (ValueError, OSError) as error:
             result['gaps'].append({**key, 'reason': str(error)[:240], 'stage': stage})
+    if profile.get('camara_recruitment_index'):
+        from rebuild.listings.range_camara_recruitment import scan_camara_recruitment
+
+        try:
+            scan_camara_recruitment(home, window, fetch, result)
+        except (ValueError, OSError) as error:
+            result['gaps'].append({'reason': str(error)[:240], 'url': root, 'kind': 'camara_recruitment_index'})
+    if profile.get('camara_journal_supplements'):
+        from rebuild.listings.range_camara_supplements import scan_camara_supplements
+
+        scan_camara_supplements(window, fetch, profile, result)
     return result
