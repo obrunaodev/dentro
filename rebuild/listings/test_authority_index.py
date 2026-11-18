@@ -19,12 +19,17 @@ class IndexTests(TestCase):
                            '<p><a href="https://other.example/1">Nomeação</a></p>'
                            '<p>Autoriza o provimento de candidatos já aprovados.</p></div>')
 
-    def scan(self, index=None, original=None):
+    def scan(self, index=None, original=None, *, additional=None):
         def link(caption,url):
             return f'<div id="content-core"><a href="{url}">{caption}</a></div>'.encode()
         pages = {self.root:link('2026', self.year), self.year:link('Portarias', self.index),
                  self.index:(index or self.index_html).encode(), ARTICLE:original or article()}
+        pages.update(additional or {})
+        self.requests = []
         def network(url,**options):
+            self.requests.append((url, options.get('parent')))
+            if isinstance(pages[url], Response):
+                return pages[url]
             return Response(url,pages[url],200,{'content-type':'text/html'})
         return scan_index(self.root,(date(2026,11,8),date(2026,11,9)),network,{'index_caption':'Portarias'})
 
@@ -42,6 +47,41 @@ class IndexTests(TestCase):
         wrong_host = self.scan(index=self.index_html.replace(ARTICLE,'https://other.example/not-an-act'))
         self.assertEqual(wrong_host['gazette_rechecks'],[])
         self.assertEqual(wrong_host['gaps'][0]['reason'],'authorization_index_original_source_unqualified')
+
+    def test_localized_original_must_match_the_same_canonical_article_and_printed_locator(self):
+        localized = ARTICLE.replace('/web/', '/en/web/')
+        index = self.index_html.replace(ARTICLE, localized)
+        local_body = b'<!-- localized navigation -->' + article()
+        result = self.scan(index=index, additional={localized:local_body})
+        row, = result['gazette_rechecks']
+        self.assertEqual(result['gaps'], [])
+        self.assertEqual((row['url'], row['page'], row['indexed_originals'][0]['url']), (ARTICLE, '11', localized))
+        self.assertNotEqual(row['sha256'], row['indexed_originals'][0]['sha256'])
+        self.assertEqual(self.requests[-2:], [(localized,self.index),(ARTICLE,localized)])
+        for original in (article().replace(b'Esta Portaria', b'Outra Portaria'),
+                         article().replace(b'gina: 11', b'gina: 12').replace(b'pagina=11', b'pagina=12')):
+            with self.subTest():
+                rejected = self.scan(index=index, original=original, additional={localized:local_body})
+                self.assertEqual(rejected['gazette_rechecks'], [])
+                self.assertIn('differs from its canonical publication', rejected['gaps'][0]['reason'])
+        moved = Response(ARTICLE, article(), 200, {'content-type':'text/html'})
+        self.assertFalse(self.scan(index=index, additional={localized:moved})['gazette_rechecks'])
+
+    def test_one_publication_id_cannot_name_competing_slugs_or_labels(self):
+        localized = ARTICLE.replace('/web/', '/en/web/')
+        heading = f'<p><a href="{localized}">{TITLE}</a></p><p>Autoriza a realização de concurso público.</p>'
+        for variant in (heading.replace('portaria-mgi-', 'portaria-diferente-'), heading.replace(TITLE, 'Outro título')):
+            rejected = self.scan(index=self.index_html.replace('</div>',variant+'</div>'))
+            self.assertEqual(rejected['gazette_rechecks'], [])
+            self.assertIn('Conflicting originals', rejected['gaps'][0]['reason'])
+        valid = self.scan(index=self.index_html.replace('</div>',heading+'</div>'), additional={localized:article()})
+        self.assertEqual(len(valid['gazette_rechecks']), 1)
+        for url in (localized.replace('www.in.gov.br', 'www.in.gov.br.other.example'),
+                    localized.replace('/en/', '/unknown/'), localized + '?p=1', localized + '#fragment'):
+            with self.subTest(url=url):
+                rejected = self.scan(index=self.index_html.replace(ARTICLE, url))
+                self.assertEqual(rejected['gazette_rechecks'], [])
+                self.assertEqual(rejected['gaps'][0]['reason'], 'authorization_index_original_source_unqualified')
 
 
 class AllocationTests(TestCase):

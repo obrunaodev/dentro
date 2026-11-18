@@ -32,6 +32,20 @@ def _child(response, caption):
     return scoped[0]
 
 
+def _article_address(raw):
+    parsed = urlsplit(raw)
+    if (parsed.scheme != 'https' or parsed.netloc != 'www.in.gov.br' or parsed.query or parsed.fragment
+            or canonical_url(raw) != raw):
+        raise ValueError('authorization_index_original_source_unqualified')
+    for prefix in ('/web/dou/-/', '/en/web/dou/-/'):
+        if parsed.path.startswith(prefix):
+            slug = parsed.path[len(prefix):]
+            match = SLUG.fullmatch(slug)
+            if match and not slug.startswith('/') and '//' not in slug:
+                return match[1], 'https://www.in.gov.br/web/dou/-/' + slug
+    raise ValueError('authorization_index_original_source_unqualified')
+
+
 def _candidates(response):
     reader = _page(response)
     containers = [n for n in reader.nodes if n['attrs'].get('id') == 'parent-fieldname-text']
@@ -52,28 +66,49 @@ def _candidates(response):
         if len(heading) != 1 or 'href' in heading[0]['ambiguous_attrs']:
             gaps.append({'reason':'authorization_index_heading_ambiguous', 'url':response.url})
             continue
-        url = canonical_url(heading[0]['attrs']['href'], response.url)
-        parts = urlsplit(url)
-        prefix = '/web/dou/-/'
-        if (parts.netloc != 'www.in.gov.br' or not parts.path.startswith(prefix)
-                or not SLUG.fullmatch(parts.path[len(prefix):]) or parts.query or parts.fragment):
+        url = heading[0]['attrs']['href']
+        try:
+            identifier, canonical = _article_address(url)
+        except ValueError:
             gaps.append({'reason':'authorization_index_original_source_unqualified', 'url':response.url})
             continue
-        key = _label(heading[0]), kind
-        candidates.setdefault(url,set()).add(key)
+        candidates.setdefault(identifier, set()).add((canonical, _label(heading[0]), kind, url))
     return candidates, gaps
 
 
 def _original(response, label, kind):
     fields, body, certified = _Article(response.raw).read()
-    stamp, edition, section, page, _ = fields
+    stamp, edition, section, page, issuer = fields
     signed = authorization_clause(body)
     if normalized(body.splitlines()[0]) != normalized(label) or signed is None or signed[0] != kind:
         raise ValueError('The original act differs from the indexed authorization')
-    _validate_link(certified, stamp, page, section)
+    journal = _validate_link(certified, stamp, page, section)
     return {'date':datetime.strptime(stamp,'%d/%m/%Y').date().isoformat(), 'edition':edition,
-            'section':section, 'url':response.url, 'sha256':digest(response.raw),
+            'section':section, 'page':page, 'issuer':issuer, 'journal':journal,
+            'url':response.url, 'sha256':digest(response.raw),
             'document_digest':digest(' '.join(body.split()).encode())}
+
+
+def _indexed_original(versions, parent, fetch):
+    identities = {(url, label, kind) for url, label, kind, _ in versions}
+    if len(identities) != 1:
+        raise ValueError('Conflicting originals in the annual official index')
+    canonical, label, kind = identities.pop()
+    aliases = sorted({linked for _, _, _, linked in versions if linked != canonical})
+    captures = []
+    for url in [*aliases, canonical]:
+        article = fetch(url, parent=parent, limit=MAX_ARTICLE, headers={'Accept':HTML_ACCEPT})
+        if article.url != url or article.status != 200:
+            raise ValueError('Official index article did not resolve directly')
+        captures.append(_original(article, label, kind))
+        parent = url
+    entry = captures.pop()
+    for localized in captures:
+        if any(localized[key] != entry[key] for key in ('document_digest','date','edition','section','page','issuer','journal')):
+            raise ValueError('Localized DOU original differs from its canonical publication')
+    if captures:
+        entry['indexed_originals'] = [{'url':row['url'], 'sha256':row['sha256']} for row in captures]
+    return entry
 
 
 def scan_index(root, window, fetch, profile):
@@ -86,18 +121,14 @@ def scan_index(root, window, fetch, profile):
         index = fetch(_child(annual,profile['index_caption']),parent=annual.url)
         candidates, gaps = _candidates(index)
         result['gaps'].extend(gaps)
-        for url, versions in candidates.items():
+        for versions in candidates.values():
             try:
-                if len(versions) != 1:
-                    raise ValueError('Conflicting labels in the annual official index')
-                article = fetch(url,parent=index.url,limit=MAX_ARTICLE,headers={'Accept':HTML_ACCEPT})
-                if article.url != url or article.status != 200:
-                    raise ValueError('Official index article did not resolve directly')
-                entry = _original(article,*next(iter(versions)))
+                entry = _indexed_original(versions, index.url, fetch)
                 if entry['date'] <= window[1].isoformat():
                     result['gazette_rechecks'].append(entry)
             except (OSError,ValueError) as error:
-                result['gaps'].append({'reason':str(error)[:240],'url':url,'stage':'authorization_index'})
+                result['gaps'].append({'reason':str(error)[:240],'url':min(row[3] for row in versions),
+                                       'stage':'authorization_index'})
         result['archive_coverage'].append({'scope':'published authorization headings in the annual official index',
             'url':index.url,'sha256':digest(index.raw),'linked_candidates':len(candidates),'year':year})
     return result
