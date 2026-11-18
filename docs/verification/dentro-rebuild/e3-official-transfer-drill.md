@@ -21,6 +21,22 @@ The candidate initially inherited a non-internal bridge when Compose merged the 
 
 Keeping a distinct reference schema lets the receiver preserve exact offering scope and life-cycle uncertainty. Reusing the synthetic packet's generic facts would leave that scope and the selection rule implicit.
 
+## Review withdrawal and delayed replay
+
+A fresh iaia PostgreSQL copy enqueued sequence 1 from the same reviewed official record. The normal Cargo 2 review withdrawal committed its cause, and reconciliation enqueued sequence 2. Its 2.1.0 authority hold retained the original DOU source, acquisition time, offering scope and citation. It withdraws reliance on that reviewed evidence. The publisher's original PDF remains part of the historical receipt. [Authority withdrawal verification](e3-authority-withdrawal-verification.md)
+
+An independent VPS schema 18 candidate received both original stored envelopes through the real signed API. A correctly signed request with a different prior reference digest was rejected. Dropping the valid withdrawal's first acknowledgment and replaying it produced the same durable receipt. The original 2.0.0 acknowledgment remained verifiable. Sending the older reference as a delayed new transport event returned `stale`. The final cursor was 3, with three receipts, two official revisions and one suppressed offering. That row retained reference revision 1 and withdrawal revision 2. [VPS compatibility tests](e3-official-catalog-vps.md)
+
+```text
+PASS real seq1/v2.0 reference and seq2/v2.1 authority withdrawal
+PASS valid signature with wrong prior source binding rejected before apply
+PASS exact original and withdrawal ACK bytes replayed after loss
+PASS delayed original revision was stale and same source acquisition time retained
+PASS one suppressed scope, two revisions and three receipts after stale redelivery
+```
+
+The test used the original SHA-256 hashes `095b00263fb99bdbab4d2a9c0f8cadc848c2217676bb8dcbea302f13749931e2` and `e8d566f2d5c1e6e0384ce14cb350d7c2f810a0bf248873dbd2139af8a965c534`. The candidate network was internal with no published port. The test client and server exited. The retained VPS test volume and transcripts are under `/tmp/dentro-e3-withdrawal-joint.9o4pyD`. The verified path covers explicit review withdrawal and route-generation causes on iaia. Other changes to qualification and current authority remain release gates.
+
 ## Reusable sender transport
 
 `attempt_catalog_delivery` takes an already authorized catalog envelope and returns its verified receipt. It selects the v1 path for `1.0.0` and the v2 path for `2.0.0` and `2.1.0`. It signs the canonical request, verifies that version's receipt, and accepts only the existing `http://api:8000` and `https://api:8000` endpoints. It uses a five-second socket timeout, disables proxies and redirects, bounds the response body, and rejects a declared incomplete body. The legacy job selects v1 and commits its outbox read before calling the transport. It saves the receipt in a later transaction. Unified ordered selection and authority-hold reconciliation remain separate from this operation. [Sender](../../../rebuild/catalog/publisher.py) · [2.1 receiver](e3-official-catalog-vps.md#authority-hold-withdrawal)
