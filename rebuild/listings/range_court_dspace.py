@@ -238,12 +238,20 @@ def _item_pdf(item, title, window, fetch, profile):
 def _operative_kind(text, title, institution):
     before, marker, after = text.partition('RESOLVEU,')
     clause = ORDINAL.search(after)
+    employer = normalized(institution)
     if (not marker or clause is None or normalized(title).rstrip('.') not in normalized(before)
-            or normalized(institution) not in normalized(before)):
+            or employer not in normalized(before)):
         raise SourceFailure('court_archive_first_operative_clause_unverified')
     operative = re.sub(r'^\s*autorizar\b', 'Autoriza', clause[1], flags=re.I)
-    if not normalized(operative).startswith('autoriza '):
+    normalized_clause = normalized(operative)
+    if not normalized_clause.startswith('autoriza '):
         raise SourceFailure('court_archive_first_operative_clause_unverified')
+    # A court certification can authorize work for another employer. Its header only proves the issuer.
+    scope = (r'\bconcurso publico para provimento de cargos de [a-z0-9 -]{1,160} '
+             r'do quadro permanente de pessoal do ' + re.escape(employer) + r'(?:[.]?$|, conforme [^.;]+[.]?$)')
+    if normalized_clause.count('concurso publico') != 1 or normalized_clause.count('quadro') != 1 or not re.search(
+            scope, normalized_clause):
+        raise SourceFailure('court_archive_act_beneficiary_unverified')
     return authorization_kind(operative)
 
 

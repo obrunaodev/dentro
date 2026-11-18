@@ -37,7 +37,8 @@ class CourtCopyTests(unittest.TestCase):
         excerpt = (
             f'{issuer.upper()}\n{title.upper()}\nRESOLVEU, à unanimidade:\n'
             'I) AUTORIZAR a adoção das providências preparatórias destinadas à\n'
-            'realização de concurso público para o quadro permanente.\n'
+            'realização de concurso público para provimento de cargos de Analista Judiciário '
+            f'do Quadro Permanente de Pessoal do {issuer}.\n'
             'II) APROVAR a constituição de um grupo de trabalho.'
         )
         self.assertEqual(_item_identity(title), ('resolucao administrativa', '7', date(2025, 3, 3)))
@@ -46,6 +47,9 @@ class CourtCopyTests(unittest.TestCase):
             _operative_kind(excerpt, title.replace('n. 7', 'n. 8'), issuer)
         with self.assertRaisesRegex(SourceFailure, 'court_archive_first_operative_clause_unverified'):
             _operative_kind(excerpt.replace('I) AUTORIZAR ', 'I) PROPOR AUTORIZAR '), title, issuer)
+        other = excerpt.replace(f'Pessoal do {issuer}', 'Pessoal do Tribunal Regional do Trabalho da 2ª Região')
+        with self.assertRaisesRegex(SourceFailure, 'court_archive_act_beneficiary_unverified'):
+            _operative_kind(other, title, issuer)
 
     def test_replay_checks_exact_bytes_before_parsing(self):
         with TemporaryDirectory() as folder:
