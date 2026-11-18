@@ -220,6 +220,10 @@ def _item_pdf(item, title, window, fetch, profile):
     if (fields.get('titulo') != title or normalized(profile['institution_name']) not in normalized(fields.get('autor', ''))
             or not window[0] <= published <= window[1]):
         raise SourceFailure('court_archive_item_metadata_unverified')
+    return published, _repository_pdf(item, reader, view, fetch)
+
+
+def _repository_pdf(item, reader, view, fetch):
     path = urlsplit(item.url).path
     repository, handle = path.split('/handle/', 1)
     urls = {_link(node, item.url) for node in _nodes_for(reader, 'a[href]', view)
@@ -232,7 +236,7 @@ def _item_pdf(item, title, window, fetch, profile):
     pdf = fetch(pdfs[0], parent=item.url)
     if pdf.url != pdfs[0] or pdf.headers.get('content-type', '').partition(';')[0].lower() != 'application/pdf':
         raise SourceFailure('court_archive_pdf_response_unverified')
-    return published, pdf
+    return pdf
 
 
 def _operative_kind(text, title, institution):
@@ -302,7 +306,11 @@ def _scan_dspace(root, window, fetch, profile, deadline, result):
             result['official_act_evidence'].append({'url': url, 'proof_id': act['source']['proof_id'], **evidence})
     except (ValueError, OSError) as error:
         result['gaps'].append({'reason': str(error)[:240], 'url': collection.url, 'kind': 'court_archive_search'})
-    result['gaps'].append({'reason': 'court_archive_unindexed_acts_unqualified', 'url': collection.url})
+    if profile.get('publication_date_inventory'):
+        from rebuild.listings.range_court_dates import inspect_dates
+        inspect_dates(collection, fetch, profile, window, deadline, result)
+    else:
+        result['gaps'].append({'reason': 'court_archive_unindexed_acts_unqualified', 'url': collection.url})
 
 
 def _probe_normative_repository(home, window, fetch, profile, result):
@@ -415,12 +423,14 @@ def verify_court_act_evidence(result, directory, *, profiles_path=Path(__file__)
     with tempfile.TemporaryDirectory(prefix='dentro-court-replay-') as generated:
         fetch = _RetainedCourtFetch(result['requests'], directory, Path(generated), profile['hosts'])
         # DSpace copies originate only in the repository. The independent DEJT index cannot qualify an act.
-        profile = dict(profile, dejt_admin_index=False)
+        date_kinds = {'court_recruitment_subject_search', 'court_publication_date_inventory'}
+        coverage = [row for row in result['archive_coverage'] if row['kind'] in date_kinds]
+        profile = dict(profile, dejt_admin_index=False, publication_date_inventory=any(
+            row['kind'] == 'court_publication_date_inventory' for row in coverage))
         replay = scan_court_dspace(DIRECTORY_ROOT, window, fetch, profile, time.monotonic() + 90)
         for key in ('official_acts', 'official_act_evidence'):
             if replay[key] != result[key]:
                 raise SourceFailure('court_replay_observation_mismatch')
-        coverage = [row for row in result['archive_coverage'] if row['kind'] == 'court_recruitment_subject_search']
         if coverage != replay['archive_coverage']:
             raise SourceFailure('court_replay_observation_mismatch')
         for item in replay['official_act_evidence']:

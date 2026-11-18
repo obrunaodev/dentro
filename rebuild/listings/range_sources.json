@@ -156,6 +156,7 @@
     "federal-labor-judiciary-mg": {
       "adapter": "portal",
       "protocol": "court-dspace",
+      "publication_date_inventory": true,
       "hosts": ["www.cnj.jus.br", "dejt.jt.jus.br"],
       "dejt_admin_index": true,
       "directory_block": "elementor-element-288f3748",
