@@ -26,7 +26,7 @@ type Contest = {
   selection_eligible: false; match: 'confirmed' | 'unresolved'; pending: (keyof typeof pendingLabels)[]; offering_id: string | null;
 };
 type Page = {items: Contest[]; next_cursor: string | null; scope: 'pilot' | 'personal'};
-export type ScopeEntry = {label: string; value: string};
+export type ScopeEntry = {label: string; value: string; powers?: string[]};
 
 function ActLinks({acts}: {acts: Act[]}) {
   return <ul className="act-links">{acts.map(act => <li key={act.act_id}>
@@ -103,8 +103,9 @@ export function CurrentContests({after, history, pilotScope}: {
   return <div className="catalog-layout">
     <aside className="catalog-scope">
       <h2>Recorte da consulta</h2>
-      {showPilot ? <dl>{pilotScope.map(({label, value}) =>
-        <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl> :
+      {showPilot ? <dl>{pilotScope.map(({label, value, powers}) =>
+        <div key={label}><dt>{label}</dt><dd>{value}</dd>
+          {powers && <dd className="scope-powers">{powers.join(' · ')}</dd>}</div>)}</dl> :
         <a href="/?conta=1">Preferências da conta</a>}
     </aside>
     <div className="catalog-main">

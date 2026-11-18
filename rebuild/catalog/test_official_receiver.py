@@ -221,7 +221,11 @@ class OfficialReceiverTests(unittest.TestCase):
             self.assertEqual(_deliver(port, lifecycle)[0], 200)
             self.assertEqual(_deliver(port, _envelope(reference, self.sequence + 1))[0], 200)
             status, raw, headers = _request(port, '/api/catalog/access')
-            self.assertEqual((status, json.loads(raw)['access']), (200, 'pilot'))
+            access = json.loads(raw)
+            self.assertEqual((status, access['access']), (200, 'pilot'))
+            powers = {entry['label']: entry.get('powers') for entry in access['scope']}
+            full = ['Executivo', 'Legislativo', 'Judiciário', 'Instituições independentes']
+            self.assertEqual(powers, {'Federal': full, 'Estadual': full, 'Municipal': full[:2], 'Área': None})
             self.assertEqual(_request(port, session_path)[0], 401)
             self.assertEqual(_request(port, session_path + '/options')[0], 401)
             self.assertEqual(_request(port, f'{_REFERENCES}/{offering_id}')[0], 200)

@@ -75,6 +75,9 @@ function App() {
       <p className="page-section">{view === 'account' ? 'Conta' : view === 'reference' ? 'Histórico' : 'Concursos públicos'}</p>
       <h1 id="page-title">{heading}</h1>
       {description && <p className="deck">{description}</p>}
+      {access?.access === 'pilot' && !signedIn && view !== 'account' && <p className="coverage-note">
+        <strong>Cobertura parcial</strong> <span>O catálogo reúne atos verificados em parte das fontes oficiais do recorte.</span>
+      </p>}
     </section>
     {!access && view !== 'account' && <p role="status">{accessError ? 'Catálogo indisponível.' : 'Consultando catálogo…'}</p>}
     {access?.access === 'closed' && view !== 'account' && <p role="status">Catálogo indisponível neste ambiente.</p>}

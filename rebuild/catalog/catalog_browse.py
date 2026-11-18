@@ -15,6 +15,8 @@ from rebuild.events.act_snapshots_evidence import UFS
 
 router = APIRouter()
 _PILOT_PATH = Path(__file__).with_name('pilot.json')
+_POWER_LABELS = {'executive': 'Executivo', 'legislative': 'Legislativo', 'judiciary': 'Judiciário',
+                 'independent': 'Instituições independentes'}
 
 
 @lru_cache(maxsize=1)
@@ -39,7 +41,7 @@ def pilot_settings():
             raise ValueError('Invalid pilot territory')
         scopes.append(entry)
         territories[level] = areas
-        labels.append(_scope_label(scope))
+        labels.append({**_scope_label(scope), 'powers': [_POWER_LABELS[power] for power in entry['powers']]})
     labels.append(_scope_label(career))
     return {'scopes': scopes, 'careers': [career['id']], 'states': []}, territories, labels
 

@@ -43,6 +43,8 @@ a:hover { color: var(--accent); }
 .page-section { margin: 0 0 18px; color: var(--accent); }
 h1 { margin: 0; font-size: clamp(56px, 9vw, 118px); font-weight: 750; line-height: .94; letter-spacing: -.055em; }
 .deck { margin: 26px 0 0; max-width: 42ch; font: 23px/1.35 var(--serif); color: var(--muted); }
+.coverage-note { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 22px 0 0; padding-inline-start: 12px; border-inline-start: 3px solid var(--accent); color: var(--muted); font-size: 14px; }
+.coverage-note strong { color: var(--accent); }
 h2, h3 { margin: 0; letter-spacing: -.045em; }
 p, dd { line-height: 1.55; }
 summary, button { cursor: pointer; }
@@ -58,6 +60,7 @@ code { overflow-wrap: anywhere; font-family: var(--mono); }
 .catalog-scope dl > div { display: grid; gap: 4px; padding-block: 12px; border-top: 1px solid var(--rule); }
 .catalog-scope dt { color: var(--accent); }
 .catalog-scope dd { margin: 0; font-size: 14px; }
+.catalog-scope .scope-powers { color: var(--muted); font-size: 12px; }
 .catalog-scope > a { display: inline-block; margin-top: 16px; }
 .catalog-main { grid-column: span 9; min-width: 0; border-left: 1px solid var(--rule); padding: 24px 0 30px 32px; }
 .section-title { border-bottom: 1px solid var(--ink); padding-bottom: 14px; font-size: clamp(25px, 3vw, 39px); }
