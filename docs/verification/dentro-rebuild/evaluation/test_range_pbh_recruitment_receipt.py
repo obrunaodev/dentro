@@ -77,6 +77,16 @@ class TestPBHReceipt(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unverified PBH attachment rows require a coverage gap'):
             verify_pbh_recruitment(self.result, self.receipts, self.bodies)
 
+    def test_verifies_alias_count_against_retained_dates_and_links(self):
+        rows = [fixture.attachment('Publicado', '04/11/2026', file=fixture.FILE),
+                fixture.attachment('Alias', 'nenhum', file=fixture.FILE)]
+        self.source.bodies[fixture.CONTEST] = fixture.detail(fixture.CONTEST_MODE, '29/03/2025', '', attachments=rows)
+        self.scan()
+        verify_pbh_recruitment(self.result, self.receipts, self.bodies)
+        self.result['archive_coverage'][0]['pages'][0]['undated_aliases'] = 0
+        with self.assertRaisesRegex(ValueError, 'PBH attachment inventory counts differ'):
+            verify_pbh_recruitment(self.result, self.receipts, self.bodies)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -5,7 +5,7 @@ from urllib.parse import urlencode, urlsplit
 
 from rebuild.blind.handoff_html import normalized
 from rebuild.institutions.source import digest
-from rebuild.listings.range_archive import _nav_target, _nodes, _selector, _url, read_archive_html
+from rebuild.listings.range_archive import _by_row, _nav_target, _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_http import SourceFailure
 
 
@@ -23,6 +23,9 @@ MAX_DATE = 'field_data_de_publicacao_value[max]'
 COMPANY_ROUTES = {'belotur', 'bhtrans', 'pbh-ativos', 'prodabel', 'urbel'}
 DETAIL = re.compile(r'/([a-z0-9-]+)(?:/[a-z0-9-]+)*/oportunidades-de-trabalho/[a-z0-9-]+')
 STAMP = re.compile(r'([0-9]{2})/([0-9]{2})/([0-9]{4})')
+DOM_ACT = re.compile(r'https://dom-web\.pbh\.gov\.br/visualizacao/ato/[1-9][0-9]{0,12}')
+PORTAL_PDF = re.compile(re.escape(HOME) + r'sites/default/files/(?:[\w-][\w.-]*/)*[\w-][\w.-]*\.pdf', re.ASCII)
+TAXONOMY = re.compile(r'/taxonomy/term/[0-9]+')
 
 
 def _children(reader, selector, parent=None):
@@ -119,29 +122,47 @@ def _attachment_rows(reader):
     return [cells[id(row)] for row in rows if cells[id(row)]]
 
 
+def _act_links(nodes):
+    links = [node['attrs'].get('href', '') for node in nodes
+             if not TAXONOMY.fullmatch(node['attrs'].get('href', ''))]
+    if sum(bool(DOM_ACT.fullmatch(href)) for href in links) != 1:
+        return None
+    if any(not (DOM_ACT.fullmatch(href) or PORTAL_PDF.fullmatch(href)) for href in links):
+        return None
+    return tuple(sorted(set(links)))
+
+
 def _attachments(reader, response, mode, issuer, window):
-    rows, leads, undated = _attachment_rows(reader), {}, 0
+    rows, leads, dates, undated = _attachment_rows(reader), {}, {}, []
     if not rows:
         raise SourceFailure('pbh_recruitment_attachment_inventory_empty')
+    link_cells = [cell for cells in rows for cell in cells[1:3]]
+    by_cell = _by_row(reader, _selector('a'), link_cells)
     for cells in rows:
         if len(cells) != 4 or not _text(cells[0]):
             raise SourceFailure('pbh_recruitment_attachment_row_unrecognized')
+        anchors = [node for cell in cells[1:3] for node in by_cell[id(cell)]]
+        act_links = _act_links(anchors)
         try:
             stamp = _stamp(_text(cells[-1]))
         except ValueError:
-            undated += 1
+            undated.append(act_links)
             continue
+        if act_links:
+            dates.setdefault(act_links, set()).add(stamp)
         if not window[0] <= stamp <= window[1]:
             continue
         # Icon taxonomy links are metadata. Keep the detail page as the source for the row's date.
-        links = tuple(sorted({_url(node, response.url) for cell in cells[1:3]
-                              for node in _children(reader, 'a[target=_blank]', cell)}))
+        links = tuple(sorted({_url(node, response.url) for node in anchors
+                              if '_blank' in node['attrs'].get('target', '').split()}))
         title = _text(cells[0])[:500]
         leads[stamp, title, links] = {'kind': 'institution_archive_lead', 'url': response.url,
             'listing_url': response.url, 'title': title, 'date': stamp.isoformat(), 'provider_id': None,
             'date_origin': 'pbh_attachment_table', 'modality': mode, 'issuer_route': issuer,
             'attachment_urls': list(links)}
-    return len(rows), undated, list(leads.values())
+    # The same official act and complete link set can recur under a second undated caption.
+    aliases = sum(len(dates.get(links, ())) == 1 for links in undated)
+    return len(rows), len(undated) - aliases, aliases, list(leads.values())
 
 
 def _get(fetch, url, parent):
@@ -171,11 +192,11 @@ def _detail(fetch, url, index, mode, issuer, window):
     detail = {'url': url, 'sha256': digest(response.raw), 'publication_date': _stamp(published)}
     # The date-filtered index and detail stamp can confirm an opening even if its separate table breaks.
     try:
-        count, undated, leads = _attachments(reader, response, mode, issuer, window)
+        count, undated, aliases, leads = _attachments(reader, response, mode, issuer, window)
     except ValueError as error:
         detail['attachment_error'] = str(error)[:240]
         return detail, []
-    return dict(detail, attachment_rows=count, undated_attachments=undated), leads
+    return dict(detail, attachment_rows=count, undated_attachments=undated, undated_aliases=aliases), leads
 
 
 def _mode(fetch, mode, window, coverage, publications, gaps):

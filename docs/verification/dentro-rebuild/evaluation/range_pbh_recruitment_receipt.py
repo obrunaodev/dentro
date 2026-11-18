@@ -13,6 +13,9 @@ MODES = {'pbh-executive-concurso': 'Concurso Público', 'pbh-executive-selecao':
 COMPANIES = {'belotur', 'bhtrans', 'pbh-ativos', 'prodabel', 'urbel'}
 MODE = 'field_modalidade_value'
 DATE_FIELDS = [f'field_data_de_publicacao_value[{edge}]' for edge in ('min', 'max')]
+ACT = r'https://dom-web[.]pbh[.]gov[.]br/visualizacao/ato/[1-9][0-9]{0,12}'
+PDF = re.escape(HOME) + r'sites/default/files/(?:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*[.]pdf'
+TAXONOMY = r'/taxonomy/term/[0-9]+'
 
 
 def _markup(url, parent, receipts, bodies, *, sha=None):
@@ -84,12 +87,26 @@ def _stamp(value):
         return None
 
 
-def _attachment_rows(markup, url, window):
+def _same_act_key(markup, refs):
+    if any('href' in markup.tags[link][4] for link in refs):
+        return None
+    labels = [markup.attr(link, 'href') or '' for link in refs]
+    hrefs = [href for href in labels if not re.fullmatch(TAXONOMY, href)]
+    if sum(re.fullmatch(ACT, href) is not None for href in hrefs) != 1:
+        return None
+    return frozenset(hrefs) if all(re.fullmatch(f'{ACT}|{PDF}', href) for href in hrefs) else None
+
+
+def _attachment_rows(markup, url, window, *, aliases):
     field, = _classed(markup, 'views-field-field-historico-da-licitacao')
     table = markup.one('table', inside=field, **{'data-striping': '1'})
     _require([markup.text(node) for node in markup.find('th', inside=table)] == ['Título', 'Link', 'Arquivo', 'Data'],
              'PBH attachment table has unexpected columns')
-    count, undated, attachments = 0, 0, set()
+    count, undated, by_date, attachments = 0, [], {}, set()
+    anchors = {}
+    for link in markup.find('a', inside=table):
+        owner = next((tag for tag in reversed(markup.tags[link][3]) if markup.tags[tag][0] == 'td'), None)
+        anchors.setdefault(owner, []).append(link)
     for row in markup.find('tr', inside=table):
         cells = markup.find('td', inside=row)
         if not cells:
@@ -97,15 +114,20 @@ def _attachment_rows(markup, url, window):
         _require(len(cells) == 4 and markup.text(cells[0]), 'Invalid PBH attachment row')
         count += 1
         stamp = _stamp(markup.text(cells[-1]))
+        refs = [link for cell in cells[1:3] for link in anchors.get(cell, ())]
+        key = _same_act_key(markup, refs) if aliases else None
         if stamp is None:
-            undated += 1
+            undated.append(key)
         elif window[0] <= stamp <= window[1]:
-            links = {_linked_url(markup.attr(link, 'href'), url) for cell in cells[1:3]
-                     for link in markup.find('a', inside=cell, target='_blank')}
+            links = {_linked_url(markup.attr(link, 'href'), url) for link in refs
+                     if 'target' not in markup.tags[link][4] and markup.attr(link, 'target') == '_blank'}
             _require(None not in links, 'Invalid PBH attachment URL')
             attachments.add((url, url, stamp, markup.text(cells[0])[:500], 'pbh_attachment_table', tuple(sorted(links))))
+        if stamp and key:
+            by_date.setdefault(key, set()).add(stamp)
     _require(count > 0, 'PBH attachment inventory is empty')
-    return count, undated, attachments
+    matched = sum(len(by_date.get(key, ())) == 1 for key in undated)
+    return count, len(undated) - matched, matched, attachments
 
 
 def _rows(page, mode, window, gaps, receipts, bodies, parent):
@@ -116,13 +138,14 @@ def _rows(page, mode, window, gaps, receipts, bodies, parent):
              and [_stamp(s.removeprefix('DATA DA PUBLICAÇÃO: ')) for s in fields if s.startswith('DATA DA PUBLICAÇÃO: ')]
              == [page['publication_date']], 'PBH detail date or modality differs')
     try:
-        count, undated, attachments = _attachment_rows(markup, url, window)
+        count, undated, matched, attachments = _attachment_rows(markup, url, window, aliases='undated_aliases' in page)
     except ValueError:
         error = page.get('attachment_error')
         _require(error and any(g['url'] == url and g.get('scope') == 'attachments' and g['reason'] == error
                                for g in gaps), 'Unverified PBH attachment rows require a coverage gap')
         return set()
-    _require('attachment_error' not in page and count == page['attachment_rows'] and undated == page['undated_attachments'],
+    _require('attachment_error' not in page and count == page['attachment_rows'] and undated == page['undated_attachments']
+             and matched == page.get('undated_aliases', 0),
              'PBH attachment inventory counts differ from retained rows')
     if undated:
         _require(any(g['url'] == url and g.get('undated_attachments') == undated for g in gaps),

@@ -13,6 +13,7 @@ SELECTION = HOME + 'saude/oportunidades-de-trabalho/selecao-publica-02-2020'
 TEMPORARY = HOME + 'hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/processo-seletivo-simplificado-67'
 CONTEST_MODE, SELECTION_MODE = MODALITIES
 LINK = 'https://dom-web.pbh.gov.br/visualizacao/ato/12345'
+FILE = HOME + 'sites/default/files/editais/edital.pdf'
 
 
 def index(mode='All', *, start='', end='', entries=(), count=None):
@@ -34,16 +35,22 @@ def index(mode='All', *, start='', end='', entries=(), count=None):
       </form>{contents}</div>'''
 
 
-def detail(mode, published, row_date, *, repeat=1):
-    row = f'''<tr><td>Nomeação</td><td><a href="/taxonomy/term/4597">Ícone</a>
-        <a href="{LINK}" target="_blank">Ato</a></td><td></td><td>{row_date}</td></tr>'''
+def attachment(title, stamp, *, act=LINK, file=None):
+    act_link = f'<a href="{act}" target="_blank">Ato</a>' if act else ''
+    file_link = f'<a href="{file}" target="_blank">PDF</a>' if file else ''
+    return (f'<tr><td>{title}</td><td><a href="/taxonomy/term/4597">Ícone</a>{act_link}</td>'
+            f'<td>{file_link}</td><td>{stamp}</td></tr>')
+
+
+def detail(mode, published, row_date, *, repeat=1, attachments=None):
+    contents = attachment('Nomeação', row_date) * repeat if attachments is None else ''.join(attachments)
     return f'''<div>
       <p>criado em 04/11/2026 - atualizado em 05/11/2026</p>
       <span class="lbl-licitacao">DATA DA PUBLICAÇÃO: {published}</span>
       <span class="lbl-licitacao">MODALIDADE: {mode}</span>
       <div class="views-field-field-historico-da-licitacao"><table data-striping="1">
         <tr><th>Título</th><th>Link</th><th>Arquivo</th><th>Data</th></tr>
-        {row * repeat}
+        {contents}
       </table></div></div>'''
 
 
@@ -135,6 +142,29 @@ class TestPBHRecruitment(unittest.TestCase):
         self.assertEqual(result['gaps'][1]['reason'], 'pbh_recruitment_attachment_date_unavailable')
         self.assertEqual(result['archive_coverage'][0]['pages'][0]['undated_attachments'], 1)
         self.assertEqual([item['url'] for item in result['publications']], [SELECTION])
+
+    def test_undated_alias_requires_exact_act_and_complete_attachment_links(self):
+        dated = attachment('Comunicado publicado', '04/11/2026', file=FILE)
+        alias = attachment('Alias', 'nenhum', file=FILE)
+        self.bodies[CONTEST] = detail(CONTEST_MODE, '29/03/2025', '', attachments=[dated, alias])
+        result = scan_pbh_recruitment(HOME, WINDOW, self.fetch, PROFILE)
+        self.assertEqual([p['title'] for p in result['publications'] if p['url'] == CONTEST], ['Comunicado publicado'])
+        self.assertEqual(result['archive_coverage'][0]['pages'][0]['undated_aliases'], 1)
+        self.assertEqual(result['archive_coverage'][0]['pages'][0]['undated_attachments'], 0)
+
+    def test_ambiguous_act_date_and_repeated_pdf_alone_remain_undated(self):
+        shared_file = attachment('Modelo', '04/11/2026', act=None, file=FILE)
+        for rows in (
+            [attachment('Publicado', '04/11/2026', file=FILE), attachment('Alias parcial', 'nenhum')],
+            [attachment('Publicado', '04/11/2026', file=FILE), attachment('Repetido', '05/11/2026', file=FILE),
+             attachment('Alias', 'nenhum', file=FILE)],
+            [shared_file, attachment('Modelo', 'nenhum', act=None, file=FILE)],
+        ):
+            with self.subTest(rows=rows):
+                self.bodies[CONTEST] = detail(CONTEST_MODE, '29/03/2025', '', attachments=rows)
+                result = scan_pbh_recruitment(HOME, WINDOW, self.fetch, PROFILE)
+                page = result['archive_coverage'][0]['pages'][0]
+                self.assertEqual((page['undated_attachments'], page['undated_aliases']), (1, 0))
 
 
 if __name__ == '__main__':
