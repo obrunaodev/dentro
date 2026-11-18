@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import sys
 import time
+from zoneinfo import ZoneInfo
 
 from psycopg import OperationalError
 from pypdf.errors import PdfReadError
@@ -226,12 +227,13 @@ def seed_legacy_opening(connection, work):
     if len(sources) != 1:
         raise ValueError('One enrolled DOU archive root required for legacy recovery')
     root_id = sources[0][0]['id']
+    observation_day = datetime.now(ZoneInfo('America/Sao_Paulo')).date().isoformat()
     for target in targets:
         sequence, envelope, *_ = target
         day = date.fromisoformat(envelope['payload']['source']['published_on'])
         window = day,day
-        for retry in range(3):
-            observation = f'legacy-reference-{sequence}' + (f'-{retry}' if retry else '')
+        base = f'legacy-reference-{sequence}'
+        for observation in (base, f'{base}-{observation_day}'):
             run = date_range.run_identity(sources,window,observation)
             row = previous(connection,run,root_id,day)
             selected = selected_checkpoint(connection,run,root_id,day) if row else None
