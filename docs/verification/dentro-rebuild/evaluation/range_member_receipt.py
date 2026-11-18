@@ -385,6 +385,9 @@ def _filter_count(html, rule, fields):
     for index in html.select('select', form):
         selected, = html.select('option[selected]', index)
         require(html.attrs(selected).get('value') == 'All', 'Member date-filter has a second restriction')
+    require(not any(html.attrs(index).get('value') for index in html.select('input', form)
+                    if html.attrs(index).get('type') in ('text', 'search', 'number')),
+            'Member date-filter has a second restriction')
     require(not (html.select('a[rel=next]', view) or html.select('ul.pager', view)), 'Unexpected date-filter pagination')
     rows, empty, footer = (html.select('div.view-' + label, view) for label in ('content', 'empty', 'footer'))
     if len(empty) == 1 and not rows and not footer and html.text(empty[0]) == 'Não há resultado para a pesquisa.':

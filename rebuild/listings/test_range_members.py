@@ -178,6 +178,30 @@ class MemberArchiveTests(TestCase):
         result = scan_member(seed, (DAY, DAY), fetch, profile)
         self.assertEqual(result['gaps'][0]['reason'], 'unverified_source_edge')
 
+    def test_linked_department_filter_can_verify_empty_without_claiming_member_absence(self):
+        catalog = 'https://www.example.gov.br/jobs/orgao'
+        query = catalog + '?start=2026-11-04&end=2026-11-04'
+        rule = {'url': catalog, 'view': 'div.scope', 'view_class': 'jobs',
+                'fields': ['start', 'end'], 'publication_scope': ARCHIVE}
+        profile = {**PROFILE, 'member_discovery': {**RULE, 'date_filter_indexes': {SEED: rule}}}
+        form = ('<div class="scope jobs"><form class="views-exposed-form" action="/jobs/orgao" method="get">'
+                '<input type="date" name="start" value="{start}">'
+                '<input type="date" name="end" value="{end}"></form>')
+        inventory = (f'<div class="view-content"><a href="{ARCHIVE}/1">Opening</a></div>'
+                     '<div class="view-footer">Nº de Publicações: 1</div></div>')
+        empty = '<div class="view-empty">Não há resultado para a pesquisa.</div></div>'
+        self.responses = {SEED: f'<a href="{catalog}">Jobs</a>'.encode(), catalog: (form.format(start='', end='') + inventory).encode(),
+                          query: (form.format(start=DAY.isoformat(), end=DAY.isoformat()) + empty).encode()}
+        result = scan_member(SEED, (DAY, DAY), self._fetch(SEED, profile), profile)
+        proof = result['archive_coverage'][0]['filtered_publication_index']
+        self.assertEqual(self.calls, [SEED, catalog, query])
+        self.assertEqual((proof['rows'], proof['query_rows']), (1, 0))
+        self.assertEqual(result['gaps'][-1]['reason'], 'member_other_publication_channels_unverified')
+        self.responses[query] = self.responses[query].replace(b'2026-11-04', b'2026-11-05')
+        result = scan_member(SEED, (DAY, DAY), self._fetch(SEED, profile), profile)
+        self.assertNotIn('filtered_publication_index', result['archive_coverage'][0])
+        self.assertEqual(result['gaps'][0]['reason'], 'member_publication_date_filter_unacknowledged')
+
     def test_historical_roster_cannot_add_a_link_missing_from_its_body(self):
         raw = b'<div id="members"><a href="/orgao">Agency</a></div>'
         key = digest(raw)

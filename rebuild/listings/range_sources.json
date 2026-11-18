@@ -207,7 +207,19 @@
       "adapter": "portal",
       "hosts": ["prefeitura.pbh.gov.br"],
       "supplements": [{"protocol": "pbh-recruitment", "archive_scope": "PBH formal recruitment listings and attachment histories"}],
-      "member_discovery": {"official_suffixes": ["gov.br"], "shared_hosts": ["prefeitura.pbh.gov.br"]},
+      "member_discovery": {
+        "official_suffixes": ["gov.br"],
+        "shared_hosts": ["prefeitura.pbh.gov.br"],
+        "date_filter_indexes": {
+          "https://prefeitura.pbh.gov.br/saude": {
+            "url": "https://prefeitura.pbh.gov.br/oportunidades-de-trabalho/saude",
+            "view": "div.view-display-id-page_7",
+            "view_class": "view-id-programas_e_projetos",
+            "fields": ["field_data_de_publicacao_value[min]", "field_data_de_publicacao_value[max]"],
+            "publication_scope": "https://prefeitura.pbh.gov.br/saude/oportunidades-de-trabalho"
+          }
+        }
+      },
       "directory": {
         "scope": "PBH government structure panels",
         "navigation": ["https://prefeitura.pbh.gov.br/estrutura-de-governo"],

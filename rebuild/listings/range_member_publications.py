@@ -1,8 +1,10 @@
 """Qualify a reviewed, newest-first member publication index from its bounded HTML."""
 from datetime import date
 import re
+from urllib.parse import urlencode, urlsplit
 
-from rebuild.listings.range_archive import _by_row, _in_scope, _nodes, _selector, _url
+from rebuild.institutions.source import digest
+from rebuild.listings.range_archive import _by_row, _in_scope, _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_http import SourceFailure
 
 
@@ -73,3 +75,64 @@ def publication_index(reader, url, window, rule):
     else:
         result['state'] = 'qualified'
     return result, [item for item in publications if start <= item['date'] <= end]
+
+
+def _date_filter_rows(response, rule, fields):
+    reader = read_archive_html(response)
+    view = _one(_nodes(reader, _selector(rule['view'])), 'date_filter_view')
+    if rule['view_class'] not in view['attrs'].get('class', '').split():
+        raise SourceFailure('member_publication_date_filter_view_unrecognized')
+    form = _one(_nodes(reader, _selector('form.views-exposed-form'), view), 'date_filter_form')
+    controls = _nodes(reader, _selector('input[type=date]'), form)
+    values = {node['attrs'].get('name'): node['attrs'].get('value') for node in controls}
+    if (form['attrs'].get('action') != urlsplit(rule['url']).path or form['attrs'].get('method') != 'get'
+            or len(controls) != len(fields) or values != fields):
+        raise SourceFailure('member_publication_date_filter_unacknowledged')
+    for select in _nodes(reader, _selector('select'), form):
+        choice = _one(_nodes(reader, _selector('option[selected]'), select), 'date_filter_choice')
+        if choice['attrs'].get('value') != 'All':
+            raise SourceFailure('member_publication_date_filter_restricted')
+    if any(node['attrs'].get('value') for node in _nodes(reader, _selector('input'), form)
+           if node['attrs'].get('type') in ('text', 'search', 'number')):
+        raise SourceFailure('member_publication_date_filter_restricted')
+    content, empty, footer = [_nodes(reader, _selector('div.view-' + label), view)
+                              for label in ('content', 'empty', 'footer')]
+    if _nodes(reader, _selector('a[rel=next]'), view) or _nodes(reader, _selector('ul.pager'), view):
+        raise SourceFailure('member_publication_date_filter_paged')
+    if len(empty) == 1 and not content and not footer and ' '.join(''.join(empty[0]['text']).split()) == 'Não há resultado para a pesquisa.':
+        return 0
+    links = {_url(link, response.url) for link in _nodes(reader, _selector('a[href]'), _one(content, 'date_filter_rows'))}
+    count = re.fullmatch(r'Nº de Publicações: (\d+)', ''.join(_one(footer, 'date_filter_count')['text']).strip())
+    if empty or not count or int(count[1]) != len(links) or not links or any(
+            not _in_scope(url, rule['publication_scope']) for url in links):
+        raise SourceFailure('member_publication_date_filter_results_unverified')
+    return len(links)
+
+
+def filtered_member_index(home, window, fetch, rule):
+    """Verify a member's linked date-filter view and preserve both publisher responses."""
+    reader = read_archive_html(home)
+    index = rule['url']
+    targets = set()
+    for link in reader.links:
+        try:
+            targets.add(_url(link, home.url))
+        except ValueError:
+            continue
+    if index not in targets or urlsplit(index).hostname != urlsplit(home.url).hostname:
+        raise SourceFailure('member_publication_date_filter_link_unverified')
+    baseline = fetch(index, parent=home.url)
+    if baseline.url != index:
+        raise SourceFailure('member_publication_date_filter_redirected')
+    fields = dict.fromkeys(rule['fields'], '')
+    baseline_count = _date_filter_rows(baseline, rule, fields)
+    if not baseline_count:
+        raise SourceFailure('member_publication_date_filter_baseline_empty')
+    fields = {key: value.isoformat() for key, value in zip(fields, window, strict=True)}
+    query = index + '?' + urlencode(fields)
+    response = fetch(query, parent=baseline.url)
+    if response.url != query:
+        raise SourceFailure('member_publication_date_filter_redirected')
+    return {'kind': 'member_publication_date_filter', 'state': 'qualified', 'url': index,
+            'source_url': home.url, 'sha256': digest(baseline.raw), 'rows': baseline_count,
+            'query_url': query, 'query_sha256': digest(response.raw), 'query_rows': _date_filter_rows(response, rule, fields)}

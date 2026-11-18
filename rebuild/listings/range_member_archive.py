@@ -10,7 +10,7 @@ from rebuild.blind.handoff_trust import canonical_url
 from rebuild.institutions.source import digest
 from rebuild.listings.range_archive import _in_scope, _nodes, _selector, _url, read_archive_html
 from rebuild.listings.range_http import SourceFailure
-from rebuild.listings.range_member_publications import publication_index
+from rebuild.listings.range_member_publications import filtered_member_index, publication_index
 
 ARCHIVE = re.compile(r'\b(?:concursos? publicos?|concursos?|processos? seletivos?(?: publicos?)?|'
                      r'recrutamento e selecao|oportunidades de trabalho|'
@@ -226,7 +226,8 @@ def _walk_member(home, scope, fetch, rule, window, evidence, result):
 
 
 def _coverage_gap(evidence):
-    if any(index['state'] == 'qualified' for index in evidence.get('publication_indexes', ())):
+    if 'filtered_publication_index' in evidence or any(
+            index['state'] == 'qualified' for index in evidence.get('publication_indexes', ())):
         return 'member_other_publication_channels_unverified'
     if evidence['archive_urls']:
         return 'member_archive_window_unqualified'
@@ -248,6 +249,12 @@ def scan_member(seed, window, fetch, profile):
         return result
     evidence = {'kind': 'member_archive_discovery', 'scope': scope, 'pages': [], 'archive_urls': []}
     result['archive_coverage'].append(evidence)
+    filtered = rule.get('date_filter_indexes', {}).get(scope)
+    if filtered:
+        try:
+            evidence['filtered_publication_index'] = filtered_member_index(home, window, fetch, filtered)
+        except (ValueError, OSError) as error:
+            result['gaps'].append({'reason': str(error)[:240], 'url': filtered['url'], 'kind': 'member_archive'})
     if rule.get('trf4_administrative_editions'):
         from rebuild.listings.range_trf4_journal import scan_trf4_editions
 
