@@ -1,21 +1,28 @@
 """Verify daily leases and reader checkpoints in isolated iaia PostgreSQL."""
 from datetime import timedelta
 from functools import partial
+from html import escape
 import json
 import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 import psycopg
 
 from rebuild.listings import daily, daily_store, date_range
+from rebuild.listings.pilot_schedule import PROFILES, ROOTS
 from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_mg_sweep import ROOT_ID
 from rebuild.listings.routes import register, revoke
 from rebuild.listings.runner import connect
 from rebuild.listings.test_durable_handoff import AUTHORITY, configuration, graph, transport
+from rebuild.listings.test_range_mg_sweep import ARCHIVE, SCOPE, _html, url as gallery_url
 from rebuild.blind.test_handoff import EVENT, ROOT
+
+MG_LEGACY_HOME = 'https://www.planejamento.mg.gov.br/'
 
 
 class InterruptedSettlement(psycopg.Connection):
@@ -80,6 +87,148 @@ class DailyTests(unittest.TestCase):
 
     def _range_observer(self, network):
         return partial(date_range.observe, fetch_class=partial(OfficialFetch, network=network))
+
+    def _enroll_mg(self):
+        (root, url, profile), = date_range.roots_and_profiles(ROOTS, PROFILES, [ROOT_ID])
+        root = dict(root, scope='MG gallery fixture ' + uuid4().hex)
+        registry = self.work / 'mg-roots.json'
+        registry.write_text(json.dumps({'roots': [{**root, 'url': url}]}))
+        key = daily.enroll_range(self.connection, registry, PROFILES, ROOT_ID, self.today, 2)
+        self.keys.append(key)
+        self.connection.execute('''UPDATE public.dentro_iaia_source_recheck_schedule
+            SET available_at=clock_timestamp()-interval '2 days' WHERE schedule_key=%s''', (key,))
+        return key, (root, url, profile)
+
+    def _mg_publisher(self, root, sites):
+        _, directory, profile = root
+        member = 'https://www.mg.gov.br/instituicao_unidade/seplag'
+        year = (self.today - timedelta(days=1)).year
+        links = [*sites, sites[0]]
+        offers = ''.join(f'<a href="{escape(target)}">Edital Regional nº {index}/{year}</a>'
+                         for index, target in enumerate(links, 1))
+        return {
+            directory: ('<div class="view-id-estrutura_do_governo"><div class="title-estrutura-governamental">'
+                        f'<a href="{member}">{profile["institution_directory"]["member_label"]}</a></div></div>').encode(),
+            member: f'<div class="field--name-field-pagina-na-internet"><a href="{MG_LEGACY_HOME}">Site</a></div>'.encode(),
+            SCOPE: f'<a href="{ARCHIVE}">Concursos Públicos</a>'.encode(),
+            ARCHIVE: offers.encode(),
+            **{target: _html(target, f'document-{index}') for index, target in enumerate(sites)},
+        }
+
+    def _finish_mg_slices(self, key, first, observer):
+        results = [first]
+        for _ in range(13):
+            if results[-1]['state'] != 'pending':
+                break
+            self._ready_now(key)
+            results.append(daily.run_one(self.connection, self.work, range_observer=observer))
+        return results
+
+    def test_mg_daily_sweeps_all_unique_galleries_and_releases_sibling_queue(self):
+        key, root = self._enroll_mg()
+        sibling, sibling_url = self._enroll_range('parallel')
+        sites = [gallery_url(field_tags_tid=f'Candidate {index}') for index in range(88)]
+        failures = {sites[-9], sites[-2], sites[-1]}
+        publisher = self._mg_publisher(root, sites)
+        calls = []
+
+        def network(target, *args, **kwargs):
+            calls.append(target)
+            if target == MG_LEGACY_HOME:
+                return Response(target, b'', 301, {'location': SCOPE})
+            if target in failures:
+                return Response(target, b'', 404, {})
+            return Response(target, b'[{"id":1}]' if target == sibling_url else publisher[target], 200, {})
+
+        observer = self._range_observer(network)
+        (self.work / 'checkpoints.jsonl').write_bytes(b'existing manual export')
+        with patch('rebuild.listings.range_mg_sweep.OfficialFetch', partial(OfficialFetch, network=network)):
+            first = daily.run_one(self.connection, self.work, range_observer=observer)
+            self.assertEqual((first['schedule_key'], first['state']), (key, 'pending'))
+            original = self.work / first['result']['mg_gallery_sweep']['gallery_checkpoint_file']
+            retained = original.read_bytes()
+            sibling_result = daily.run_one(self.connection, self.work, range_observer=observer)
+            self.assertEqual((sibling_result['schedule_key'], sibling_result['state']), (sibling, 'complete'))
+            results = self._finish_mg_slices(key, first, observer)
+
+        sweeps = [row['result']['mg_gallery_sweep'] for row in results]
+        self.assertEqual(len({source['run_id'] for source in sweeps}), 1)
+        self.assertTrue(all(source['new_checkpoints'] <= 8 for source in sweeps))
+        self.assertEqual(len({source[name] for source in sweeps
+                              for name in ('roster_checkpoint_file', 'gallery_checkpoint_file')}), 2 * len(sweeps))
+        final = sweeps[-1]
+        self.assertEqual((results[-1]['state'], final['state'], final['task_count'], final['listed_candidates']),
+                         ('incomplete', 'partial', 88, 89))
+        self.assertEqual(final['states'], {'blocked': 3, 'checked': 85})
+        self.assertEqual(final['retries_pending'], 0)
+        self.assertEqual(final['transient_retries_pending'], 0)
+        self.assertIn('active_index_other_authorities_and_powers_unqualified', {gap['reason'] for gap in final['scope_gaps']})
+        self.assertEqual(calls.count(ARCHIVE), 1)
+        self.assertEqual([calls.count(target) for target in sites], [2 if target in failures else 1 for target in sites])
+        self.assertEqual(original.read_bytes(), retained)
+        self.assertEqual((self.work / 'checkpoints.jsonl').read_bytes(), b'existing manual export')
+        self.assertEqual(daily.run_one(self.connection, self.work, range_observer=observer), {'state': 'idle'})
+
+    def test_mg_daily_retries_a_blocked_roster_once(self):
+        key, root = self._enroll_mg()
+        calls = []
+
+        def network(target, *args, **kwargs):
+            calls.append(target)
+            return Response(target, b'', 404, {})
+
+        with patch('rebuild.listings.range_mg_sweep.OfficialFetch', partial(OfficialFetch, network=network)):
+            first = daily.run_one(self.connection, self.work)
+            self._ready_now(key)
+            final = daily.run_one(self.connection, self.work)
+            self.assertEqual(daily.run_one(self.connection, self.work), {'state': 'idle'})
+
+        self.assertEqual((first['state'], final['state']), ('pending', 'incomplete'))
+        self.assertEqual(final['result']['mg_gallery_sweep']['state'], 'blocked')
+        self.assertEqual(final['result']['run_id'], first['result']['run_id'])
+        self.assertNotEqual(final['result']['checkpoint_file'], first['result']['checkpoint_file'])
+        self.assertEqual(calls, [root[1], root[1]])
+
+    def test_checked_mg_galleries_leave_daily_authority_scope_incomplete(self):
+        _, root = self._enroll_mg()
+        publisher = self._mg_publisher(root, [gallery_url()])
+
+        def network(target, *args, **kwargs):
+            if target == MG_LEGACY_HOME:
+                return Response(target, b'', 301, {'location': SCOPE})
+            return Response(target, publisher[target], 200, {})
+
+        with patch('rebuild.listings.range_mg_sweep.OfficialFetch', partial(OfficialFetch, network=network)):
+            result = daily.run_one(self.connection, self.work)
+        sweep = result['result']['mg_gallery_sweep']
+        self.assertEqual((result['state'], sweep['state'], sweep['task_count']), ('incomplete', 'complete', 1))
+        self.assertIn('active_index_unlisted_contests_unqualified', {gap['reason'] for gap in sweep['scope_gaps']})
+
+    def test_mg_damaged_retained_roster_settles_without_blocking_following_work(self):
+        key, root = self._enroll_mg()
+        site = gallery_url()
+        publisher = self._mg_publisher(root, [site])
+
+        def network(target, *args, **kwargs):
+            if target == MG_LEGACY_HOME:
+                return Response(target, b'', 301, {'location': SCOPE})
+            if target == site:
+                return Response(target, b'', 404, {})
+            return Response(target, publisher.get(target, b'[{"id":1}]'), 200, {})
+
+        with patch('rebuild.listings.range_mg_sweep.OfficialFetch', partial(OfficialFetch, network=network)):
+            first = daily.run_one(self.connection, self.work)
+            self.assertEqual(first['state'], 'pending')
+            roster = json.loads((self.work / first['result']['checkpoint_file']).read_bytes())['result']['gallery_roster']
+            (self.work / 'bodies' / roster['sha256']).write_bytes(b'changed test evidence')
+            self._ready_now(key)
+            blocked = daily.run_one(self.connection, self.work)
+        self.assertEqual(blocked['state'], 'incomplete')
+        self.assertEqual(blocked['result']['mg_gallery_sweep']['gaps'],
+                         [{'reason': 'Retained evidence bytes differ from their digest', 'url': ARCHIVE}])
+        sibling, _ = self._enroll_range('healthy-after-corrupt')
+        result = daily.run_one(self.connection, self.work, range_observer=self._range_observer(network))
+        self.assertEqual((result['schedule_key'], result['state']), (sibling, 'complete'))
 
     def test_claim_restart_fences_stale_settlement_and_preserves_receipt(self):
         key, _ = self._enroll_range('lease')

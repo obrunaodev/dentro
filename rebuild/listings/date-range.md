@@ -40,7 +40,9 @@ Each member gets a separate PostgreSQL checkpoint. The worker re-reads the direc
 
 ### SEPLAG contest galleries
 
-The daily active-index reader samples the SEPLAG roster. For full coverage of the numbered edital links on its `Concursos Públicos` page, run the bounded sweep with the approved source registry and reuse the same observation, dates and work directory on each invocation.
+The scheduled MG active recruitment check sweeps the verified numbered edital gallery links on SEPLAG's `Concursos Públicos` page in slices of up to eight galleries. It resumes the same PostgreSQL observation across daily claims, reuses the evidence directory and gives each claim separate roster and gallery exports. It retries an incomplete roster or gallery once. The daily observation remains `incomplete` after every listed gallery is checked because other authorities and unlisted contests remain outside this scope.
+
+To run the same sweep separately, use the approved source registry and reuse the same observation, dates and work directory on each invocation.
 
 ```sh
 python -B -m rebuild.listings.range_mg_sweep \

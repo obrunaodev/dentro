@@ -15,7 +15,7 @@ from rebuild.listings.range_active_index import PUBLIC_NOTICE, _mg_archive, _mg_
 from rebuild.listings.range_handoff import _body
 from rebuild.listings.range_http import MIB, OfficialFetch, Response, SourceFailure, issuer_contexts
 from rebuild.listings.range_mg_gallery import _form, read_gallery
-from rebuild.listings.range_members import transient_members
+from rebuild.listings.range_members import TRANSIENT, transient_members
 from rebuild.listings.runner import connect
 from rebuild.listings.store import boundary
 
@@ -148,8 +148,12 @@ def _observe_gallery(task, window, directory, cache, deadline, *, contexts, firs
     root, url, profile, _ = task
     candidate = profile['gallery']
     official = OfficialFetch(url, profile, directory, deadline, cache=cache, contexts=contexts)
-    fetch = _GalleryFetch(official, directory, [*first_requests, *prior_requests.get(root['id'], ())],
-                          candidate['archive_url'], reference)
+    try:
+        fetch = _GalleryFetch(official, directory, [*first_requests, *prior_requests.get(root['id'], ())],
+                              candidate['archive_url'], reference)
+    except SourceFailure as error:
+        return _result(task, window, 'blocked', official.receipts,
+                       gaps=[{'reason': str(error), 'url': candidate['url']}])
     observed = read_gallery(fetch, candidate['url'], candidate['institution_scope'], candidate['archive_url'], reference)
     state = ('partial' if observed['pages'] else 'blocked') if observed['gaps'] else 'checked'
     return _result(task, window, state, fetch.receipts, gallery=_gallery_material(candidate, observed),
@@ -222,13 +226,13 @@ def verify_gallery_receipt(result, directory, *, root, roster_checkpoint):
     return gallery
 
 
-def _sweep(connection, root, window, work, observation, contexts, max_tasks, deadline, retry_gaps):
+def _sweep(connection, root, window, work, observation, contexts, max_tasks, deadline, retry_gaps, exports):
     roster_observation = 'mg-gallery-roster-v1-' + observation
     roster_identity = date_range.run_identity([root], window, roster_observation)
-    roster_export = 'checkpoints-' + roster_identity[:32] + '.jsonl'
+    roster_export, gallery_export = exports or (f'checkpoints-{roster_identity[:32]}.jsonl', 'checkpoints.jsonl')
     retry = transient_members(connection, [root], window, roster_observation)
     saved = range_store.previous(connection, roster_identity, ROOT_ID, window[0])
-    if retry_gaps and saved is not None and saved[3]['state'] == 'blocked':
+    if retry_gaps and saved is not None and saved[0] == 1 and saved[3]['state'] == 'blocked':
         retry.add(ROOT_ID)
     roster_result = date_range.run(connection, [root], window, roster_observation, work, max_tasks=1,
                                    seconds=min(45, deadline - time.monotonic()), retry_gaps=bool(retry),
@@ -241,58 +245,75 @@ def _sweep(connection, root, window, work, observation, contexts, max_tasks, dea
     roster = result.get('gallery_roster')
     if roster is None:
         pending = transient_members(connection, [root], window, roster_observation)
+        if retry_gaps and saved[0] == 1 and result['state'] == 'blocked':
+            pending = True
         return dict(summary, state='pending' if pending else 'blocked', gaps=result['gaps'])
+    summary['scope_gaps'] = result['gaps']
     return _advance_galleries(connection, root, window, work, observation, contexts, max_tasks, deadline,
-                              roster, receipt, result['requests'], summary, retry_gaps)
+                              roster, receipt, result['requests'], summary, retry_gaps, gallery_export)
 
 
 def _advance_galleries(connection, root, window, work, observation, contexts, max_tasks, deadline,
-                       roster, receipt, requests, summary, retry_gaps):
+                       roster, receipt, requests, summary, retry_gaps, export_name):
     directory = (work / 'bodies').resolve()
-    tasks = _gallery_tasks(root, roster, window, directory, receipt, requests)
-    reference = _reference(roster, requests, directory)
+    try:
+        tasks = _gallery_tasks(root, roster, window, directory, receipt, requests)
+        reference = _reference(roster, requests, directory)
+    except (ValueError, FileNotFoundError) as error:
+        return dict(summary, state='blocked', gaps=[{'reason': str(error)[:240], 'url': roster['url']}])
     gallery_observation = 'mg-gallery-v1-' + observation + '-' + receipt
     identity = date_range.run_identity(tasks, window, gallery_observation)
-    retry = transient_members(connection, tasks, window, gallery_observation)
-    prior = {}
-    for metadata, _, _ in tasks:
-        key = metadata['id']
-        if key not in retry and not retry_gaps:
-            continue
-        saved = range_store.previous(connection, identity, key, window[0])
-        if saved and saved[0] == 1 and saved[3]['state'] in ('partial', 'blocked'):
-            retry.add(key)
-            prior[key] = saved[3]['requests']
+    prior, _ = _gallery_retries(connection, tasks, identity, window[0], retry_gaps)
     first = [row for row in requests if row['parent'] == roster['url'] and row['status'] in (200, 500)]
     report = date_range.run(connection, tasks, window, gallery_observation, work,
                             max_tasks=max_tasks, seconds=deadline - time.monotonic(),
-                            retry_gaps=bool(retry), retry_roots=retry,
+                            retry_gaps=bool(prior), retry_roots=prior.keys(),
                             observer=partial(_observe_gallery, contexts=contexts, first_requests=first,
-                                             reference=reference, prior_requests=prior))
-    pending = transient_members(connection, tasks, window, gallery_observation)
+                                             reference=reference, prior_requests=prior), export_name=export_name)
+    pending, transient = _gallery_retries(connection, tasks, identity, window[0], retry_gaps)
     states = report['states']
-    state = ('pending' if states.get('pending') or pending or retry_gaps and report['retries_pending'] else
+    state = ('pending' if states.get('pending') or pending else
              'partial' if states.get('partial') or states.get('blocked') else 'complete')
-    return {**summary, **report, 'state': state, 'transient_retries_pending': len(pending),
-            'listed_candidates': len(roster['candidates']), 'gallery_checkpoint_file': 'checkpoints.jsonl'}
+    return {**summary, **report, 'state': state, 'transient_retries_pending': transient, 'retries_pending': len(pending),
+            'listed_candidates': len(roster['candidates']), 'gallery_checkpoint_file': export_name}
 
 
-def advance(connection, root, window, work, observation, *, max_tasks, seconds, contexts=None, retry_gaps=False):
+def _gallery_retries(connection, tasks, identity, day, retry_gaps):
+    prior, transient = {}, 0
+    for metadata, _, _ in tasks:
+        key = metadata['id']
+        saved = range_store.previous(connection, identity, key, day)
+        if not saved or saved[0] != 1 or saved[3]['state'] not in ('partial', 'blocked'):
+            continue
+        temporary = any(gap['reason'] in TRANSIENT for gap in saved[3]['gaps'])
+        transient += temporary
+        if retry_gaps or temporary:
+            prior[key] = saved[3]['requests']
+    return prior, transient
+
+
+def advance(connection, root, window, work, observation, *, max_tasks, seconds, contexts=None, retry_gaps=False,
+            claim_token=None):
     """Checkpoint the approved MG publisher roster and resume a bounded slice of its galleries."""
     boundary(connection)
     if (root[0]['id'] != ROOT_ID or root[2].get('active_index_family') != 'mg'
             or not 0 <= (window[1] - window[0]).days <= 365
             or not isinstance(work, Path) or not re.fullmatch('[A-Za-z0-9_.-]{1,64}', observation)
             or type(max_tasks) is not int or not 1 <= max_tasks <= MAX_GALLERIES
-            or type(seconds) is not int or not 1 <= seconds <= 1800 or type(retry_gaps) is not bool):
+            or type(seconds) is not int or not 1 <= seconds <= 1800 or type(retry_gaps) is not bool
+            or claim_token is not None and (not isinstance(claim_token, str)
+                                             or not re.fullmatch('[a-f0-9]{32}', claim_token))):
         raise ValueError('Bounded SEPLAG gallery sweep inputs required')
+    # Daily leases own independent exports. The command-line workflow keeps its existing filenames.
+    exports = tuple(f'checkpoints-{digest(canonical([lane, claim_token]))[:32]}.jsonl'
+                    for lane in ('mg-gallery-roster', 'mg-gallery')) if claim_token else None
     key = date_range.run_identity([root], window, 'mg-gallery-lock-v1-' + observation)
     locked, = connection.execute('SELECT pg_try_advisory_lock(hashtextextended(%s,723106))', (key,)).fetchone()
     if not locked:
         return {'state': 'busy'}
     try:
         return _sweep(connection, root, window, work.resolve(), observation, contexts, max_tasks,
-                      time.monotonic() + seconds, retry_gaps)
+                      time.monotonic() + seconds, retry_gaps, exports)
     finally:
         connection.execute('SELECT pg_advisory_unlock(hashtextextended(%s,723106))', (key,))
 

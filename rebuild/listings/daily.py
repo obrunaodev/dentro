@@ -44,13 +44,32 @@ def _retry_in(seconds):
     return datetime.now(timezone.utc) + timedelta(seconds=seconds)
 
 
-def _range_dispatch(connection, job, work, observer):
+def _mg_dispatch(connection, job, root, window, work, observation, tls_issuers):
+    from rebuild.listings import range_mg_sweep
+
+    sweep = range_mg_sweep.advance(connection, root, window, work, observation, max_tasks=8, seconds=120,
+                                   contexts=_range_contexts(connection, tls_issuers), retry_gaps=True,
+                                   claim_token=job.token.hex)
+    receipt = {'root_id': root[0]['id'], 'phase': 'mg_galleries', 'mg_gallery_sweep': sweep}
+    if 'roster_run_id' in sweep:
+        receipt.update(run_id=sweep['roster_run_id'], checkpoint_file=sweep['roster_checkpoint_file'])
+    if sweep['state'] in ('pending', 'busy'):
+        return 'pending', receipt, _retry_in(5)
+    # Complete gallery traversal covers SEPLAG's listed editais. The day's other recruiting sources are still open.
+    return 'incomplete', receipt, None
+
+
+def _range_dispatch(connection, job, work, observer, tls_issuers):
     root, url, profile, lookback = (job.target[key] for key in ('root', 'url', 'profile', 'lookback'))
     first_day = date.fromordinal(max(date.min.toordinal(), job.day.toordinal() - lookback))
     window = (first_day, job.day - timedelta(days=1))
     roots = [(root, url, profile)]
     retry = job.previous is not None and job.previous['phase'] == 'retry'
     observation = 'daily-' + job.day.isoformat()
+    if root['id'] == 'mg-active-recruitment' and profile.get('active_index_family') == 'mg':
+        return _mg_dispatch(connection, job, roots[0], window, work, observation, tls_issuers)
+    if observer is None:
+        observer = partial(date_range.observe, contexts=_range_contexts(connection, tls_issuers))
     # Late workers cannot replace another claim's exported checkpoint file.
     export = f'checkpoints-{job.token.hex}.jsonl'
     result = date_range.run(connection, roots, window, observation, work,
@@ -111,12 +130,12 @@ def _handoff_dispatch(connection, job, fetcher, public_storage):
     return ('complete' if result['status'] == 'complete_supported_graph' else 'incomplete'), receipt, None
 
 
-def _range_observer(connection, path):
+def _range_contexts(connection, path):
     if path is None:
-        return date_range.observe
+        return None
     hosts = connection.execute('''SELECT DISTINCT jsonb_array_elements_text(target->'profile'->'hosts')
         FROM public.dentro_iaia_source_recheck_schedule WHERE kind='range' ''').fetchall()
-    return partial(date_range.observe, contexts=issuer_contexts(path, {host for host, in hosts}))
+    return issuer_contexts(path, {host for host, in hosts})
 
 
 def run_one(connection, work, *, tls_issuers=None, public_storage=None,
@@ -129,9 +148,7 @@ def run_one(connection, work, *, tls_issuers=None, public_storage=None,
     if job is None:
         return {'state': 'idle'}
     if job.kind == 'range':
-        if range_observer is None:
-            range_observer = _range_observer(connection, tls_issuers)
-        state, result, retry_at = _range_dispatch(connection, job, work, range_observer)
+        state, result, retry_at = _range_dispatch(connection, job, work, range_observer, tls_issuers)
     else:
         state, result, retry_at = _handoff_dispatch(connection, job, handoff_fetcher, public_storage)
     identity = {'schedule_key': job.key, 'observation_day': job.day.isoformat()}
