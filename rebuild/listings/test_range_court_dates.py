@@ -8,7 +8,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from rebuild.listings.range_court_dates import (_buckets, _corroborated_imprint, _items, _official_dates, _readable_ocr,
-                                               _recover_missing_pages, _temporary_judicial_assignments)
+                                               _recover_missing_pages, _scan_scope)
 from rebuild.listings.range_http import Response, SourceFailure
 
 
@@ -77,13 +77,15 @@ class CourtDateInventoryTests(TestCase):
                 _readable_ocr(raw)
 
     def test_unknown_or_recruitment_text_cannot_clear_an_undated_document(self):
-        quoted = ASSIGNMENT.replace('da Juíza', 'da “MM. Juíza')
-        self.assertTrue(_temporary_judicial_assignments([ASSIGNMENT, quoted]))
-        for page in (ASSIGNMENT + ' Edital de concurso público.', ASSIGNMENT + ' Autorizar o pagamento de diárias.',
-                     'Tribunal Regional do Trabalho. Assinado digitalmente.',
-                     ASSIGNMENT.replace('substituir', 'entrevistar')):
-            with self.subTest(page=page):
-                self.assertFalse(_temporary_judicial_assignments([ASSIGNMENT, page]))
+        def scope(second, label='201-07-16', disclosed='2012-07-15', window=(DAY, DAY)):
+            return _scan_scope([ASSIGNMENT, second], 'Resolução Administrativa', label, disclosed, window)
+        self.assertEqual(scope(ASSIGNMENT), ('corroborated_month_day_outside_window', []))
+        for second in ('II – Convocar os candidatos aprovados para posse nos cargos de Analista Judiciário.',
+                       'II – Constituir comissão organizadora para o preenchimento de vagas e formação de cadastro de reserva.'):
+            self.assertEqual(scope(ASSIGNMENT + second), ('unresolved_scanned_publication', [2]))
+        for options in ({'label':'201-07-15'}, {'label':'199-07-16'}, {'disclosed':'2012-07-32'},
+                        {'window':(DAY,date(2025,7,16))}, {'window':(date(2024,12,25),date(2025,12,24))}):
+            self.assertEqual(scope(ASSIGNMENT, **options), ('unresolved_scanned_publication', []))
 
     def test_publication_imprint_requires_explicit_unique_corroborated_date(self):
         date_parts = re.fullmatch(r'\d+-(\d+)-(\d+)', '201-10-23')

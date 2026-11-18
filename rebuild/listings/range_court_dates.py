@@ -1,6 +1,6 @@
 """Enumerate a court repository by publication date, including its undated bucket."""
 import csv
-from datetime import datetime
+from datetime import date, datetime, timedelta
 import io
 from pathlib import Path, PurePosixPath
 import re
@@ -19,8 +19,8 @@ from rebuild.listings.range_http import SourceFailure, retain
 from rebuild.native.adapter import _page_count, _run
 
 
-RECRUITMENT = re.compile(r'\b(?:concurs\w*|certame\w*|edita[li]\w*|selecao|seletiv\w*|'
-                         r'provimento|nomea\w*|contrat\w*|admiss\w*|homolog\w*)\b')
+RECRUITMENT = re.compile(r'\b(?:concurs\w*|certame\w*|edita[li]\w*|selecao|seletiv\w*|candidat\w*|'
+                         r'comissao organizadora|cadastro de reserva|provimento|nomea\w*|contrat\w*|admiss\w*|homolog\w*)\b')
 
 
 def _position(reader, seen, expected_total):
@@ -209,20 +209,35 @@ def _recover_missing_pages(raw, pages, deadline):
     return complete, recovered
 
 
-def _temporary_judicial_assignments(pages):
-    texts = [normalized(page) for page in pages]
-    if not all('tribunal regional do trabalho' in page and 'autorizar' in page for page in texts):
+def _outside_publication_month_day(label, disclosure, window):
+    """Bound a damaged year only when the publisher independently corroborates the month and day."""
+    parts = re.fullmatch(r'(\d{3})-(\d{2}-\d{2})', label)
+    if not parts or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', disclosure):
         return False
-    text = ' '.join(texts)
-    if RECRUITMENT.search(text):
+    try:
+        next_day = date.fromisoformat(disclosure) + timedelta(days=1)
+    except (ValueError, OverflowError):
         return False
-    clauses = re.split(r'\bautorizar\b\s*', text)[1:]
-    return bool(clauses) and all(
-        re.match(r'a convocacao[- ]d[oa]\W+(?:mm\W+)?juiz(?:a)?\b', clause)
-        and 'titular da' in clause and 'vara do trabalho' in clause and 'desembargador' in clause
-        and ('substituir' in clause or 'compor este trt' in clause)
-        and re.search(r'\b\d{2}[./]\d{2}\b', clause)
-        for clause in clauses)
+    year = str(next_day.year)
+    if (parts[2] != next_day.strftime('%m-%d') or
+            parts[1] not in {year[:i] + year[i + 1:] for i in range(len(year))}):
+        return False
+    # Keep every possible year. A matching month/day within the window requires the exact edition.
+    for possible_year in range(window[0].year, window[1].year + 1):
+        try:
+            possible = date.fromisoformat(f'{possible_year:04d}-{parts[2]}')
+        except ValueError:
+            continue
+        if window[0] <= possible <= window[1]:
+            return False
+    return True
+
+
+def _scan_scope(pages, title, label, disclosure, window):
+    matches = [n for n, page in enumerate(pages, 1) if RECRUITMENT.search(normalized(page))]
+    if not matches and not RECRUITMENT.search(normalized(title)) and _outside_publication_month_day(label, disclosure, window):
+        return 'corroborated_month_day_outside_window', []
+    return 'unresolved_scanned_publication', matches
 
 
 def _screen(fetch, listing, title, url, stamp, label, profile, deadline, window):
@@ -247,9 +262,13 @@ def _screen(fetch, listing, title, url, stamp, label, profile, deadline, window)
                     'basis': 'corroborated_gazette_imprint', 'matching_pages': []}, set()
         if not stamp:
             complete, numbers = _recover_missing_pages(pdf.raw, pages, deadline)
-            if not RECRUITMENT.search(normalized(title)) and _temporary_judicial_assignments(complete):
-                return {**evidence, 'date': None, 'text_digest': retain(fetch.directory, '\f'.join(complete).encode()),
-                        'basis': 'ocr_temporary_judicial_assignments', 'ocr_pages': numbers, 'matching_pages': []}, set()
+            full_text = '\f'.join(complete)
+            disclosure = fields.get('data de disponibilizacao', '')
+            basis, matches = _scan_scope(complete, title, label, disclosure, window)
+            return {**evidence, 'date': None, 'text_digest': retain(fetch.directory, full_text.encode()),
+                    'basis': basis,
+                    'reported_publication': label, 'disclosed_on': disclosure,
+                    'ocr_pages': numbers, 'matching_pages': matches}, set()
         raise SourceFailure('court_date_document_text_unverified')
     matches = [(i, p) for i, p in enumerate(pages, 1) if re.search(r'\b(?:concurso publico|certame publico)\b', normalized(p))]
     evidence.update(text_digest=retain(fetch.directory, '\f'.join(pages).encode()),
@@ -271,6 +290,8 @@ def inspect_dates(collection, fetch, profile, window, deadline, result):
                 try:
                     doc, kinds = _screen(fetch, listing, title, url, stamp, label, profile, deadline, window)
                     receipt['documents'].append(doc)
+                    if doc.get('basis') == 'unresolved_scanned_publication':
+                        raise SourceFailure('court_date_scanned_publication_needs_exact_edition')
                     if doc['matching_pages'] and not kinds:
                         if stamp:
                             result['publications'].append({'kind': 'institution_archive_lead', 'date': stamp.isoformat(),
