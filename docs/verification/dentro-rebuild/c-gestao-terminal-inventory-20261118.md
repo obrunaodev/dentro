@@ -4,7 +4,7 @@ The official Gestão homepage redirects through `/site/` to `/site/site/default.
 
 A read-only first-page POST used page 1, size 10 and index 0. The official response returned HTTP 200 and eight distinct public events. Its first row was the same EMATER Edital 01/2026 event as the static card, with Fundep event 71 and no same-issuer edition sibling. The independent index-1 probe returned the remaining seven in order. This confirms the browser's separate path for expanding the existing first card. [Fundep event](https://fundep.selecao.net.br/informacoes/71/)
 
-The standalone backend verifier checks the scoped homepage receipt, exact pagination control and official script digest before requesting one fixed API page. It rejects full or empty pages, duplicate event codes or URLs, competing editions, mismatched first cards, changed scripts and redirected resource requests. It treats a full first page as incomplete because the API supplied no snapshot identifier to bind multiple pages. The narrow verification covers this organizer section. It leaves the date authorization and the three other pages' dynamic coverage checks pending.
+The standalone backend verifier checks the scoped homepage receipt, exact pagination control and official script digest before requesting one fixed API page. It rejects full or empty pages, duplicate event codes or URLs, same-issuer edition siblings, mismatched first cards, changed scripts and redirected resource requests. It treats a full first page as incomplete because the API supplied no snapshot identifier to bind multiple pages. The narrow verification covers this organizer section. It leaves the date authorization and the three other pages' dynamic coverage checks pending.
 
 | Retained resource | SHA-256 |
 | --- | --- |
