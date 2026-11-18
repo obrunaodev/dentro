@@ -6,13 +6,19 @@ from urllib.parse import parse_qs, urlsplit
 from rebuild.blind.handoff_html import normalized
 from rebuild.blind.handoff_trust import canonical_url
 from rebuild.institutions.source import digest
-from rebuild.listings.range_archive import read_archive_html
-from rebuild.listings.range_http import SourceFailure
+from rebuild.listings.range_archive import _nodes, _selector, _url, read_archive_html
+from rebuild.listings.range_calendars import _one
+from rebuild.listings.range_content import _pdf_text
+from rebuild.listings.range_http import MAX_RESPONSE, SourceFailure
 
 
 DEJT_ROOT = 'https://dejt.jt.jus.br/dejt/'
 ADMIN_PATH = '/dejt/f/n/diariocon'
 ADMIN_LABEL = re.compile(r'edicao (\d{1,9})/(20\d\d) - caderno do trt da (\d{1,2})ª regiao - administrativo')
+NOTICES_PATH = '/dejt/f/n/ocorrencias'
+DAILY_MIRROR = 'https://diario.jt.jus.br/cadernos/dejt.html'
+MONTHS = ('janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto',
+          'setembro', 'outubro', 'novembro', 'dezembro')
 
 
 def _caption(node):
@@ -119,6 +125,77 @@ def admin_edition(response, court, window):
     return edition
 
 
+def _mirror(publisher, fetch):
+    notices = canonical_url(NOTICES_PATH, publisher.url)
+    if _targets(publisher, lambda node: _caption(node) == 'ocorrencias') != {notices}:
+        raise SourceFailure('dejt_notices_link_unverified')
+    response = fetch(notices, parent=publisher.url)
+    if response.url != notices or DAILY_MIRROR not in _targets(response, lambda node: _caption(node) == DAILY_MIRROR):
+        raise SourceFailure('dejt_contingency_link_unverified')
+    fetch.hosts = fetch.hosts | {urlsplit(DAILY_MIRROR).hostname}
+    response = fetch(DAILY_MIRROR, parent=response.url)
+    if response.url != DAILY_MIRROR:
+        raise SourceFailure('dejt_contingency_redirect_unverified')
+    return response
+
+
+def _mirror_pdf(response, court, edition):
+    reader = read_archive_html(response)
+    stamp = date.fromisoformat(edition['disclosed_on']).strftime('%d/%m/%Y')
+    heading = _one(reader, 'div#tituloPagina')
+    labels = [_caption(node) for node in _nodes(reader, _selector('div.titulo'), heading)]
+    section = _one(reader, 'div#feriadoSel')
+    legend = _one(reader, 'legend.plc-fieldset-legend', section)
+    if (labels != ['diario eletronico da justica do trabalho', stamp]
+            or _caption(legend) != f'cadernos do dia {stamp}'):
+        raise SourceFailure('dejt_contingency_day_unverified')
+    table = _one(reader, 'table.tabelaSelecao', section)
+    region = court.removeprefix('trt')
+    prefix = f'caderno do trt da {region}ª regiao - administrativo'
+    matches = []
+    for row in _nodes(reader, _selector('tr'), table):
+        cells = _nodes(reader, _selector('td.campo'), row)
+        if cells and _caption(cells[0]).startswith(prefix):
+            if len(cells) != 2 or _caption(cells[0]) != f"{prefix} - edicao {edition['number']}/{edition['year']}":
+                raise SourceFailure('dejt_contingency_edition_unverified')
+            link = _one(reader, 'a[href]', cells[1])
+            expected = canonical_url(f'Diario_A_{int(region):02d}.pdf', response.url)
+            if _caption(link) != 'baixar' or _url(link, response.url) != expected:
+                raise SourceFailure('dejt_contingency_pdf_link_unverified')
+            matches.append(expected)
+    if len(matches) != 1:
+        raise SourceFailure('dejt_contingency_edition_unverified')
+    return matches[0]
+
+
+def _pdf_cover(text, court, edition):
+    heading = normalized(text[:1800])
+    region = court.removeprefix('trt')
+    if (not heading.startswith(f'caderno administrativo tribunal regional do trabalho da {region}ª regiao ')
+            or 'diario eletronico da justica do trabalho' not in heading
+            or re.search(rf"\bn[ºo]\s*{edition['number']}/{edition['year']}\b", heading) is None):
+        raise SourceFailure('dejt_pdf_court_or_edition_unverified')
+    day = date.fromisoformat(edition['disclosed_on'])
+    if not re.search(rf'\bdata da disponibilizacao:\s*[a-z]+(?:-feira)?,\s*0?{day.day} de '
+                     rf'{MONTHS[day.month - 1]} de {day.year}\b', heading):
+        raise SourceFailure('dejt_pdf_disclosure_day_unverified')
+
+
+def scan_dejt_body(publisher, index, fetch, deadline):
+    """Bind the official contingency copy to the exact issue and disclosure date in the DEJT index."""
+    mirror = _mirror(publisher, fetch)
+    court, edition = index['court'], index['edition']
+    url = _mirror_pdf(mirror, court, edition)
+    response = fetch(url, parent=mirror.url, limit=MAX_RESPONSE)
+    if response.url != url or response.headers.get('content-type', '').partition(';')[0].lower() != 'application/pdf':
+        raise SourceFailure('dejt_contingency_pdf_response_unverified')
+    _pdf_cover(_pdf_text(response.raw, deadline)[0], court, edition)
+    return {'id': digest(f"dejt:{court}:{edition['number']}/{edition['year']}".encode()), 'url': mirror.url,
+            'date': edition['disclosed_on'], 'date_basis': index['date_basis'],
+            'title': f"DEJT {court.upper()} Administrativo {edition['number']}/{edition['year']}",
+            'pdf_url': url, 'pdf_final_url': url, 'pdf_sha256': digest(response.raw)}
+
+
 def scan_dejt(home, window, fetch, court):
     """Return one exact publicly listed administrative issue and its index provenance."""
     publisher = _publisher_route(home, fetch)
@@ -127,6 +204,6 @@ def scan_dejt(home, window, fetch, court):
     if response.url != listing:
         raise SourceFailure('dejt_admin_listing_redirect_unverified')
     edition = admin_edition(response, court, window)
-    return {'kind': 'dejt_administrative_edition_index', 'status': 'available', 'court': court,
+    return publisher, {'kind': 'dejt_administrative_edition_index', 'status': 'available', 'court': court,
             'date_basis': 'disclosure_date', 'edition': edition, 'url': listing, 'listing_urls': [listing],
             'sha256': digest(response.raw), 'window': [day.isoformat() for day in window]}

@@ -336,16 +336,24 @@ def scan_court_dspace(root, window, fetch, profile, deadline):
               'gaps': [], 'archive_coverage': []}
     channel = profile.get('court_repository', 'dspace')
     if profile.get('dejt_admin_index'):
-        from rebuild.listings.range_dejt_index import scan_dejt
+        from rebuild.listings.range_dejt_index import scan_dejt, scan_dejt_body
 
         try:
             home = fetch(home_url, parent=profile['court_parent'])
-            index = scan_dejt(home, window, fetch, profile['court_key'])
+            publisher, index = scan_dejt(home, window, fetch, profile['court_key'])
             result['archive_coverage'].append(index)
-            result['gaps'].append({'reason': 'dejt_admin_edition_body_unqualified', 'url': index['url'],
-                                   'kind': 'edition_body', 'date': index['edition']['disclosed_on']})
         except (ValueError, OSError) as error:
             result['gaps'].append({'reason': str(error)[:240], 'url': home_url, 'kind': 'dejt_admin_index'})
+        else:
+            day = index['edition']['disclosed_on']
+            if window[0] != window[1]:
+                result['gaps'].append({'reason': 'dejt_admin_other_dates_unqualified', 'url': index['url'],
+                                       'kind': 'dejt_admin_index', 'covered_on': day, 'window': index['window']})
+            try:
+                result['editions'].append(scan_dejt_body(publisher, index, fetch, deadline))
+            except (ValueError, OSError) as error:
+                result['gaps'].append({'reason': str(error)[:240], 'url': index['url'],
+                                       'kind': 'edition_body', 'date': day})
     try:
         if channel == 'dspace':
             _scan_dspace(home_url, window, fetch, profile, deadline, result)

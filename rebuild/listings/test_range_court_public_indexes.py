@@ -2,7 +2,8 @@
 from datetime import date
 import unittest
 
-from rebuild.listings.range_dejt_index import DEJT_ROOT, _admin_link, _publisher_route, admin_edition
+from rebuild.listings.range_dejt_index import (DAILY_MIRROR, DEJT_ROOT, _admin_link, _mirror_pdf,
+                                               _pdf_cover, _publisher_route, admin_edition, scan_dejt_body)
 from rebuild.listings.range_http import Response, SourceFailure
 from rebuild.listings.range_tjmg_recruitment import recruitment_panels
 
@@ -57,6 +58,42 @@ class DejtIndexTests(unittest.TestCase):
                          DEJT_ROOT + 'f/n/diariocon?pesquisacaderno=A&evento=y')
         with self.assertRaisesRegex(SourceFailure, 'dejt_admin_caption_unverified'):
             _admin_link(response(DEJT_ROOT, html.replace('pesquisacaderno=A', 'pesquisacaderno=J')))
+
+    def test_contingency_pdf_requires_same_court_issue_and_date(self):
+        issue = {'number': '1325', 'year': 2025, 'disclosed_on': '2025-03-06'}
+        body = ('<div id="tituloPagina"><div class="titulo">Diário Eletrônico da Justiça do Trabalho</div>'
+                '<div class="titulo">06/03/2025</div></div>'
+                '<div id="feriadoSel"><fieldset><legend class="plc-fieldset-legend">Cadernos do dia 06/03/2025</legend>'
+                '<table class="tabelaSelecao"><tr><td class="campo">Caderno do TRT da 7ª Região - '
+                'Administrativo - Edição 1325/2025</td><td class="campo">'
+                '<a href="Diario_A_07.pdf">Baixar</a></td></tr></table></fieldset></div>')
+        cover = ('Caderno Administrativo\nTribunal Regional do Trabalho da 7ª Região\n'
+                 'DIÁRIO ELETRÔNICO DA JUSTIÇA DO TRABALHO\n'
+                 'Nº1325/2025 Data da disponibilização: Quinta-feira, 6 de Março de 2025.')
+        self.assertEqual(_mirror_pdf(response(DAILY_MIRROR, body), 'trt7', issue),
+                         'https://diario.jt.jus.br/cadernos/Diario_A_07.pdf')
+        _pdf_cover(cover, 'trt7', issue)
+        for old, new, reason in [('06/03/2025', '05/03/2025', 'day'), ('1325/2025', '1324/2025', 'edition'),
+                                 ('Diario_A_07.pdf', 'Diario_J_07.pdf', 'pdf_link')]:
+            with self.subTest(reason=reason), self.assertRaisesRegex(SourceFailure, f'dejt_contingency_{reason}_unverified'):
+                _mirror_pdf(response(DAILY_MIRROR, body.replace(old, new)), 'trt7', issue)
+        for old, new, reason in [('6 de Março', '7 de Março', 'disclosure_day'),
+                                 ('Trabalho da 7ª', 'Trabalho da 3ª', 'court_or_edition'),
+                                 ('Nº1325', 'Nº1326', 'court_or_edition')]:
+            with self.subTest(reason=reason), self.assertRaisesRegex(SourceFailure, f'dejt_pdf_{reason}_unverified'):
+                _pdf_cover(cover.replace(old, new), 'trt7', issue)
+
+    def test_contingency_requires_the_official_notice_link(self):
+        publisher = response(DEJT_ROOT, '<a href="/dejt/f/n/ocorrencias">Ocorrências</a>')
+        calls = []
+
+        def fetch(url, *, parent):
+            calls.append((url, parent))
+            return response(url, f'<a href="https://example.com/archive">{DAILY_MIRROR}</a>')
+
+        with self.assertRaisesRegex(SourceFailure, 'dejt_contingency_link_unverified'):
+            scan_dejt_body(publisher, {}, fetch, 0)
+        self.assertEqual(calls, [(DEJT_ROOT + 'f/n/ocorrencias', DEJT_ROOT)])
 
 
 class TjmgIndexTests(unittest.TestCase):
