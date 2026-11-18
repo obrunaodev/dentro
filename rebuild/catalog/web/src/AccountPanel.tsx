@@ -31,7 +31,7 @@ async function accountRequest(path: string, method = 'GET', value?: unknown, csr
   }
 }
 
-export function AccountPanel() {
+export function AccountPanel({onSessionChange}: {onSessionChange: (active: boolean) => void}) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [csrf, setCsrf] = useState('');
   const [options, setOptions] = useState<Options | null>(null);
@@ -50,6 +50,7 @@ export function AccountPanel() {
     if (result.status === 401) {
       setProfile(null);
       setCsrf('');
+      onSessionChange(false);
       setNotice('Entre para acessar seu perfil privado.');
       return;
     }
@@ -59,6 +60,7 @@ export function AccountPanel() {
     setProfile(result.data);
     setCsrf(result.data.csrf_token);
     setOptions(choices.data);
+    onSessionChange(true);
     await Promise.all(result.data.preferences.states.map((state: {uf: string}) => loadCities(state.uf)));
     setNotice('Perfil privado carregado.');
   }
@@ -117,6 +119,7 @@ export function AccountPanel() {
       if (result.status !== 200 && result.status !== 401) throw new Error('Não foi possível encerrar a sessão.');
       setProfile(null);
       setCsrf('');
+      onSessionChange(false);
       setNotice(all ? 'Todas as suas sessões foram encerradas.' : 'Sessão encerrada.');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Não foi possível sair.');

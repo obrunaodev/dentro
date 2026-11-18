@@ -23,6 +23,8 @@ import auth
 from database import connect
 from official_receiver import lock_official_contest, receive_official
 from official_wire import validate_envelope as validate_official_envelope
+from rebuild.accounts.security import COOKIE
+from rebuild.accounts.store import create_account
 from wire import ContractError, canonical, digest, validate_ack
 
 from .test_official_wire import _authority_hold, _reference, _retraction
@@ -66,16 +68,20 @@ def _request(port, path, *, raw=None, headers=None, lose_ack=False):
 
 
 @contextmanager
-def _running_api(directory, token, *, enable):
+def _running_api(directory, token, *, enable, preview=False, mode='local'):
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
     runtime = Path(os.environ.get('DENTRO_CATALOG_TEST_RUNTIME', _CATALOG))
-    environment = {**os.environ, 'APP_MODE': 'local', 'APP_ORIGIN': f'http://127.0.0.1:{port}',
+    origin = f'http://127.0.0.1:{port}' if mode == 'local' else 'https://catalog.invalid'
+    environment = {**os.environ, 'APP_MODE': mode, 'APP_ORIGIN': origin,
                    'PYTHONPATH': f'{runtime}:{_ROOT}', 'TRANSFER_TOKEN_FILE': str(token)}
     environment.pop('ENABLE_OFFICIAL_CATALOG_TRANSFER', None)
+    environment.pop('ENABLE_OFFICIAL_REFERENCE_PREVIEW', None)
     if enable:
         environment['ENABLE_OFFICIAL_CATALOG_TRANSFER'] = '1'
+    if preview:
+        environment['ENABLE_OFFICIAL_REFERENCE_PREVIEW'] = '1'
     with (directory / 'uvicorn.log').open('w+') as log:
         process = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'api:app', '--host', '127.0.0.1',
                                     '--port', str(port), '--no-access-log'], cwd=runtime,
@@ -102,6 +108,20 @@ def _deliver(port, message, *, raw=None, lose_ack=False):
     raw = canonical(message) if raw is None else raw
     signed = auth.headers(raw, 'deliver', path=path, original=message)
     return _request(port, path, raw=raw, headers=signed, lose_ack=lose_ack)
+
+
+def _login(port):
+    login, password = 'ref_' + uuid.uuid4().hex, secrets.token_urlsafe(24)
+    with connect('vps') as connection:
+        create_account(connection, login, password, 'Reference tester')
+    status, raw, headers = _request(port, '/api/auth/login', raw=canonical({'login': login, 'password': password}),
+                                    headers={'Origin': f'http://127.0.0.1:{port}', 'Content-Type': 'application/json'})
+    if status != 200:
+        raise AssertionError('Reference fixture could not sign in')
+    cookie = headers['set-cookie'].split(';', 1)[0]
+    if not cookie.startswith(COOKIE + '='):
+        raise AssertionError('Reference fixture did not receive a session cookie')
+    return {'Cookie': cookie}, json.loads(raw)['csrf_token']
 
 
 def _rows(query, *params):
@@ -149,6 +169,77 @@ class OfficialReceiverTests(unittest.TestCase):
         self.contest = _id()
         self.before = _lane()
         self.sequence = self.before[0] + 1
+
+    def test_historical_reference_requires_local_enable_and_live_session(self):
+        payload = _reference_at(self.contest, 1)
+        path = '/api/catalog/references/' + payload['effective_scope']['offering_id']
+        with _running_api(self.directory, self.token, enable=True) as port:
+            self.assertEqual(_deliver(port, _envelope(payload, self.sequence))[0], 200)
+            self.assertEqual(_request(port, path)[0], 404)
+        with _running_api(self.directory, self.token, enable=True, preview=True, mode='public') as port:
+            self.assertEqual(_request(port, path)[0], 404)
+        with _running_api(self.directory, self.token, enable=True, preview=True) as port:
+            self.assertEqual(_request(port, path)[0], 401)
+            session, csrf = _login(port)
+            self.assertEqual(_request(port, path + '?extra=1', headers=session)[0], 400)
+            self.assertEqual(_request(port, '/api/catalog/references/not-a-uuid', headers=session)[0], 400)
+            status, raw, headers = _request(port, path, headers=session)
+            self.assertEqual((status, headers['cache-control'], headers['vary']), (200, 'no-store', 'Cookie'))
+            view = json.loads(raw)
+            self.assertEqual((view['kind'], view['contest_id'], view['revision']), ('historical_reference', self.contest, 1))
+            self.assertIs(view['selection_eligible'], False)
+            self.assertEqual(view['source']['source_url'], payload['source']['source_url'])
+            self.assertEqual(set(view['source']), {'published_on', 'section', 'printed_page', 'source_url'})
+            self.assertEqual(set(view['offering']), {'code', 'title', 'area', 'specialty'})
+            self.assertEqual(_request(port, '/api/auth/logout', raw=b'{}', headers={**session,
+                'Origin': f'http://127.0.0.1:{port}', 'Content-Type': 'application/json', 'X-CSRF-Token': csrf})[0], 200)
+            self.assertEqual(_request(port, path, headers=session)[0], 401)
+
+    def test_historical_reference_withholds_known_gap_and_withdrawal_after_replay(self):
+        payload = _reference_at(self.contest, 1)
+        path = '/api/catalog/references/' + payload['effective_scope']['offering_id']
+        reference = _envelope(payload, self.sequence)
+        skipped = _demo(_id(), self.sequence + 1)
+        withdrawal = _envelope(_withdrawal(self.contest, 2, payload['effective_scope']), self.sequence + 2)
+        with _running_api(self.directory, self.token, enable=True, preview=True) as port:
+            session, _ = _login(port)
+            self.assertEqual(_request(port, path, headers=session)[0], 404)
+            self.assertEqual(_deliver(port, reference)[0], 200)
+            self.assertEqual(_request(port, path, headers=session)[0], 200)
+            self.assertEqual(_deliver(port, withdrawal)[0], 409)
+            self.assertEqual(_request(port, path, headers=session)[0], 503)
+            self.assertEqual(_deliver(port, skipped)[0], 200)
+            self.assertEqual(_deliver(port, withdrawal)[0], 200)
+            self.assertEqual(_request(port, path, headers=session)[0], 404)
+            self.assertEqual(_deliver(port, reference)[0], 200)
+            self.assertEqual(_request(port, path, headers=session)[0], 404)
+
+    def test_historical_reference_withholds_incomplete_restored_lane_and_corrupt_binding(self):
+        payload = _reference_at(self.contest, 1)
+        path = '/api/catalog/references/' + payload['effective_scope']['offering_id']
+        reference = _envelope(payload, self.sequence)
+        lane = "WHERE stream='iaia-events'"
+        with _running_api(self.directory, self.token, enable=True, preview=True) as port:
+            session, _ = _login(port)
+            self.assertEqual(_deliver(port, reference)[0], 200)
+            cursor, blocked = _lane()
+            _rows(f'UPDATE dentro_app_transfer_lane SET cursor=%s {lane} RETURNING cursor', cursor-1)
+            try:
+                self.assertEqual(_request(port, path, headers=session)[0], 503)
+            finally:
+                _rows(f'UPDATE dentro_app_transfer_lane SET cursor=%s {lane} RETURNING cursor', cursor)
+            _rows(f'DELETE FROM dentro_app_transfer_lane {lane} RETURNING cursor')
+            try:
+                self.assertEqual(_request(port, path, headers=session)[0], 503)
+            finally:
+                _rows("INSERT INTO dentro_app_transfer_lane VALUES ('iaia-events',%s,%s) RETURNING cursor", cursor, blocked)
+            update = 'UPDATE dentro_app_official_catalog_revision SET payload_digest=%s WHERE contest_id=%s RETURNING revision'
+            _rows(update, 'f' * 64, self.contest)
+            try:
+                self.assertEqual(_request(port, path, headers=session)[0], 503)
+            finally:
+                _rows(update, reference['payload_digest'], self.contest)
+            self.assertEqual(_request(port, path, headers=session)[0], 200)
 
     def test_default_receiver_keeps_v1_and_requires_explicit_v2_enable(self):
         expected = (b'7\ndeliver\nPOST\n/transfer/v1/catalog\niaia-events\ncatalog_revision\n100\n160\n'

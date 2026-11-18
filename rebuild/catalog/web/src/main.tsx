@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import { AccountPanel } from './AccountPanel';
+import { HistoricalReference } from './HistoricalReference';
 
 type Item = { id: string; demonstration: string; synchronized_at: string; snapshot: {
   revision: number; source_checked_at: number;
@@ -11,6 +12,8 @@ type Item = { id: string; demonstration: string; synchronized_at: string; snapsh
 type Page = {items: Item[]; next_cursor: string | null; fixture_only: boolean};
 
 function App() {
+  const referenceId = new URLSearchParams(window.location.search).get('referencia');
+  const [signedIn, setSignedIn] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [cursor, setCursor] = useState<string | null>('');
   const [state, setState] = useState('Carregando catálogo');
@@ -43,7 +46,16 @@ function App() {
     }
   }
 
-  useEffect(() => { void load(''); }, []);
+  useEffect(() => { if (referenceId === null) void load(''); }, [referenceId]);
+
+  if (referenceId !== null) return <main>
+    <header><a href="/" aria-label="Dentro, início">dentro<span>↗</span></a><span>PRÉVIA LOCAL</span></header>
+    <section className="intro"><h1>Referência<br/>histórica.</h1>
+      <p className="description">Consulte uma publicação oficial sincronizada no ambiente de teste.</p>
+    </section>
+    <AccountPanel onSessionChange={setSignedIn} />
+    {signedIn && <HistoricalReference key={referenceId} offeringId={referenceId} />}
+  </main>;
 
   return <main>
     <header><a href="/" aria-label="Dentro, início">dentro<span>↗</span></a><span>DEMONSTRAÇÃO LOCAL · B2.1</span></header>
@@ -52,7 +64,7 @@ function App() {
       <p className="description">Um registro simulado percorre a publicação e a sincronização do catálogo.
         Nenhum concurso real ou documento oficial é apresentado nesta demonstração.</p>
     </section>
-    <AccountPanel />
+    <AccountPanel onSessionChange={setSignedIn} />
     <nav aria-label="Catálogo"><strong>Todos</strong><span>Catálogo compartilhado de demonstração.</span></nav>
     <p role="status" aria-live="polite">{state}</p>
     <section aria-label="Concursos" className="catalog">
