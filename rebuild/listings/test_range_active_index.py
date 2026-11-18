@@ -18,9 +18,12 @@ from rebuild.listings.test_range_pbh_recruitment import ARCHIVE, CONTEST, CONTES
 
 
 class AvailabilityFixture:
-    def __init__(self, location, *, failed=False, conflict=False, terminal=False, entries=None):
+    def __init__(self, location, *, failed=False, conflict=False, terminal=False, entries=None,
+                 attachment_date='17/11/2026', detail_retrieved='2026-11-18T12:00:00+00:00'):
         self.location, self.failed, self.conflict, self.terminal = location, failed, conflict, terminal
         self.entries = dict(entries) if entries is not None else {CONTEST: 'Saúde – Edital nº 01/2025'}
+        self.attachment_date = attachment_date
+        self.detail_retrieved = detail_retrieved
         self.receipts = []
         self.bodies = {}
 
@@ -30,9 +33,9 @@ class AvailabilityFixture:
         if url == HOME:
             body = f'<a href="{ARCHIVE}">Oportunidades de Trabalho</a>'
         elif url in self.entries:
-            title = 'Homologação do Resultado Final' if self.terminal else 'Nomeação'
+            title = 'Suspensão do Concurso' if self.terminal else 'Nomeação'
             body = detail(CONTEST_MODE, '29/03/2025', '17/11/2026',
-                          attachments=[attachment(title, '17/11/2026')])
+                          attachments=[attachment(title, self.attachment_date)])
         else:
             if selected == '3' and self.failed:
                 raise SourceFailure('transport_timeout')
@@ -45,8 +48,9 @@ class AvailabilityFixture:
                                 ''.join(options) + '</select>\n        <select name="field_modalidade')
         raw = body.encode()
         self.bodies[digest(raw)] = raw
+        retrieved = self.detail_retrieved if url in self.entries else '2026-11-18T12:00:00+00:00'
         self.receipts.append({'url': url, 'parent': parent, 'method': 'GET', 'status': 200,
-                              'sha256': digest(raw), 'retrieved_at': '2026-11-18T12:00:00+00:00'})
+                              'sha256': digest(raw), 'retrieved_at': retrieved})
         return Response(url, raw, 200, {})
 
 
@@ -111,6 +115,39 @@ class ActiveIndexTests(unittest.TestCase):
                         values[0]['observed_on'] = '2026-12-01'
                         with self.assertRaisesRegex(SourceFailure, 'active_index_availability_replay_mismatch'):
                             verify_active_availability(result, path)
+
+    def test_current_capture_checks_terminal_acts_after_the_requested_window(self):
+        day = date(2026, 11, 17)
+        anchor = {'detail_url': CONTEST, 'identity': {'issuer_id': 'institution:' + 'b' * 64,
+                  'kind': 'edital', 'identifier': '1/2025', 'signed_on': '2025-03-29'},
+                  'source_identity': {'url': FILE, 'official_gazette_url': LINK, 'document_digest': 'e' * 64}}
+        profile = {'active_index_family': 'pbh'}
+        for version, terminal in ((3, False), (4, True)):
+            with self.subTest(version=version):
+                fetch = AvailabilityFixture('1', terminal=True, attachment_date='18/11/2026')
+                result = scan_active_index(HOME, (day, day), fetch, profile, 100,
+                                           anchors=[anchor], pbh_roster_version=version)
+                detail, = result['active_candidates']
+                self.assertEqual(detail['closure_check'] == 'closure_act_requires_original', terminal)
+                values = result['official_act_availability']
+                self.assertEqual([row['state'] for row in values], ['withheld'] if terminal else [])
+                if terminal:
+                    self.assertEqual(values[0]['observed_on'], '2026-11-18')
+                result.update(root={'id': 'bh-active-recruitment'}, root_url=HOME, requests=fetch.receipts,
+                              window=[day.isoformat()] * 2)
+                with tempfile.TemporaryDirectory() as folder:
+                    path = Path(folder)
+                    for key, raw in fetch.bodies.items():
+                        (path / key).write_bytes(raw)
+                    self.assertEqual(verify_active_availability(result, path), values)
+
+    def test_current_capture_with_roster_and_detail_on_different_days_is_held(self):
+        day = date(2026, 11, 17)
+        fetch = AvailabilityFixture('1', detail_retrieved='2026-11-19T03:01:00+00:00')
+        result = scan_active_index(HOME, (day, day), fetch, {'active_index_family': 'pbh'}, 0)
+        self.assertEqual(result['active_candidates'], [])
+        self.assertEqual(result['official_act_availability'], [])
+        self.assertIn('active_pbh_history_day_conflict', [gap['reason'] for gap in result['gaps']])
 
     def test_mg_rotates_older_candidates_without_losing_current_prefix(self):
         candidates = [(f'Edital Escola nº {n}/{2026 if n <= 28 else 2025}', f'https://www.mg.gov.br/{n}')

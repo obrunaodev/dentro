@@ -72,6 +72,12 @@ def _pbh_inventory(root, fetch, result, window, anchors, roster_version):
         result['archive_coverage'].append({'kind': 'active_index_roster', 'state': phase, 'listed': len(rows),
                                            'url': view.url, 'sha256': digest(view.raw)})
         rosters.append((phase, view, rows))
+    capture_day = None
+    if roster_version >= 4:
+        sources = [{'url': view.url, 'sha256': digest(view.raw)} for _, view, _ in rosters]
+        capture_day = _status_date({'receipts': sources}, fetch.receipts)
+    # A historical discovery window can precede a closure observed by the current portal check.
+    through = date.fromisoformat(capture_day) if capture_day else window[1]
     _, finished_view, finished_rows = rosters[-1]
     for url, (_, title) in finished_rows.items():
         anchor = anchors.get(url)
@@ -87,8 +93,13 @@ def _pbh_inventory(root, fetch, result, window, anchors, roster_version):
             batch = batch[start:]
         for url, (issuer, title) in batch[:MAX_CANDIDATES]:
             try:
-                detail, attachments = _detail(fetch, url, view.url, MODALITIES[0], issuer, (date(1900, 1, 1), window[1]),
+                detail, attachments = _detail(fetch, url, view.url, MODALITIES[0], issuer, (date(1900, 1, 1), through),
                                               current_registration=roster_version >= 3)
+                if capture_day is not None:
+                    observed = _status_date({'receipts': [{'url': url, 'sha256': detail['sha256']}]}, fetch.receipts)
+                    if observed != capture_day:
+                        raise SourceFailure('active_pbh_history_day_conflict')
+                    detail['closure_observed_on'] = observed
             except (ValueError, OSError) as error:
                 result['gaps'].append({'reason': str(error)[:240], 'url': url})
                 continue
@@ -386,14 +397,14 @@ def _prove_pbh(item, fetch, deadline, *, roster_version=3):
     return act, observation
 
 
-def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh_roster_version=3):
+def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh_roster_version=4):
     """Read active-first candidate and closure indexes while preserving authority coverage gaps."""
     result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': [], 'active_candidates': [],
               'official_acts': [], 'official_act_observations': [], 'official_act_availability': [],
               'active_index_prior_anchors': list(anchors)}
     reader = profile['active_index_family']
     if reader == 'pbh':
-        if type(pbh_roster_version) is not int or pbh_roster_version not in (1, 2, 3):
+        if type(pbh_roster_version) is not int or pbh_roster_version not in (1, 2, 3, 4):
             raise SourceFailure('active_pbh_roster_version_unqualified')
         result['pbh_roster_version'] = pbh_roster_version
         indexed = index_anchors(anchors)
