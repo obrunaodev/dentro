@@ -31,7 +31,7 @@ from rebuild.accounts.store import create_account
 from wire import ContractError, canonical, digest, validate_ack
 
 from .test_availability_wire import availability_observation, opening_snapshot
-from .test_lifecycle_wire import snapshot as lifecycle_snapshot
+from .test_lifecycle_wire import historical_it_fixture, snapshot as lifecycle_snapshot
 from .test_official_wire import _authority_hold, _multipage_reference, _reference, _retraction
 from .test_replacement_wire import hold_payload, reviewed_payload
 
@@ -280,6 +280,35 @@ class OfficialReceiverTests(unittest.TestCase):
             session, _ = _login(port)
             personal = json.loads(_request(port, catalog, headers=session)[1])
             self.assertEqual(json.loads(_request(port, path, headers=session)[1]), personal)
+
+    def test_historical_it_enrichment_remains_separate_from_current_vacancies(self):
+        payload = lifecycle_snapshot(contest_id=self.contest)
+        authorization = payload['acts'][0]
+        proof = historical_it_fixture()
+        enriched = {**authorization, 'facts': {'history_it': [proof]}}
+        revision = {**payload, 'revision': 2, 'acts': [enriched]}
+        opening = {**authorization, 'identity': {**authorization['identity'], 'identifier': '101/2026'},
+                   'lifecycle': 'edital_published', 'references': [authorization['identity']],
+                   'published_on': '2026-11-06', 'facts': {'it_status': 'ineligible'}}
+        excluded = {**revision, 'revision': 3, 'acts': [enriched, opening],
+                    'lifecycle': 'edital_published', 'it_status': 'ineligible'}
+        path = '/api/catalog/concursos'
+        with _running_api(self.directory, self.token, enable=True, preview=True, pilot=True) as port:
+            for offset, snapshot in enumerate((payload, revision)):
+                self.assertEqual(_deliver(port, _envelope(snapshot, self.sequence + offset, LIFECYCLE_VERSION))[0], 200)
+            current, = [row for row in json.loads(_request(port, path)[1])['items']
+                        if row['contest_id'] == self.contest]
+            citation = {key: proof[key] for key in ('role_title', 'exam_year', 'source_url')}
+            self.assertEqual(current['history_it'], [citation])
+            self.assertEqual((current['it_status'], current['match']), ('unresolved', 'unresolved'))
+            self.assertIn('career', current['pending'])
+            self.assertFalse(current['selection_eligible'])
+            self.assertEqual(_deliver(port, _envelope(excluded, self.sequence + 2, LIFECYCLE_VERSION))[0], 200)
+            self.assertNotIn(self.contest, _contest_ids(port, path))
+            broad, = [row for row in json.loads(_request(port, path + '?area=todas')[1])['items']
+                      if row['contest_id'] == self.contest]
+            self.assertEqual((broad['history_it'], broad['it_status']), ([citation], 'ineligible'))
+            self.assertNotIn('career', broad['pending'])
 
     def test_scope_bound_availability_withholds_both_area_filters_without_fabricating_history(self):
         payload = opening_snapshot(contest_id=self.contest)

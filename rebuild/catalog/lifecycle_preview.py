@@ -48,6 +48,13 @@ LEFT JOIN LATERAL (
 ORDER BY p.contest_id'''
 
 
+def _historical_it(acts):
+    citations = {(row['exam_year'], row['role_title'], row['source_url'])
+                 for act in acts for row in act['facts'].get('history_it', ())}
+    return [{'role_title': title, 'exam_year': year, 'source_url': source}
+            for year, title, source in sorted(citations, key=lambda row: (-row[0], row[1].casefold(), row[2]))]
+
+
 def _present(row, preferences, territories, *, all_areas):
     _, contest, revision, fingerprint, payload, synchronized, version, offering, observation = row
     validate_payload(payload)
@@ -69,6 +76,7 @@ def _present(row, preferences, territories, *, all_areas):
     return {'contest_id': str(contest), 'revision': revision, 'institution': payload['beneficiary']['name'],
             'lifecycle': payload['lifecycle'], 'acts': history, 'pending': pending, 'match': match,
             'selection_eligible': False, 'availability': availability,
+            'history_it': _historical_it(payload['acts']), 'it_status': payload['it_status'],
             'synchronized_at': synchronized.isoformat(), 'offering_id': str(offering) if offering else None}
 
 

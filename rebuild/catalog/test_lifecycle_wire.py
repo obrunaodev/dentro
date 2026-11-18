@@ -21,6 +21,17 @@ def snapshot(*, contest_id='de27e7ac-be3c-41b3-8e85-a2c8b23f55bb'):
             'lifecycle': 'authorized', 'acts': [act], 'it_status': 'unresolved', 'workplace_ufs': None}
 
 
+def historical_it_fixture():
+    """Provide one test-only historical IT citation independent of current vacancies."""
+    return {
+        'role_title': 'Analista — Tecnologia da Informação',
+        'exam_year': 2024,
+        'source_url': 'https://www.in.gov.br/web/dou/-/edital-anterior-1234',
+        'document_digest': '4' * 64,
+        'proof_id': '5' * 64,
+    }
+
+
 class LifecycleWireTests(unittest.TestCase):
     def test_public_projection_excludes_internal_facts_and_uses_official_dispatcher(self):
         data = snapshot()
@@ -34,6 +45,18 @@ class LifecycleWireTests(unittest.TestCase):
         self.assertEqual(official_catalog_wire.validate_envelope(message), message)
         with self.assertRaises(wire.ContractError):
             official_catalog_wire.validate_envelope({**message, 'payload_digest': '0' * 64})
+
+    def test_keeps_typed_history_without_promoting_current_role(self):
+        data = snapshot()
+        row = historical_it_fixture()
+        data['acts'][0]['facts']['history_it'] = [row]
+        self.assertEqual(lifecycle_wire.public_snapshot(data)['acts'][0]['facts']['history_it'], [row])
+        with self.assertRaises(wire.ContractError):
+            lifecycle_wire.validate_payload({**data, 'it_status': 'eligible'})
+        for changed in ({'exam_year': 2030}, {'document_digest': 'bad'}, {'source_url': 'javascript:alert(0)'}):
+            with self.subTest(changed=changed), self.assertRaises(wire.ContractError):
+                data['acts'][0]['facts']['history_it'] = [{**row, **changed}]
+                lifecycle_wire.validate_payload(data)
 
     def test_receiving_requires_cited_findings_safe_sources_and_distinct_acts(self):
         for field, value in (('it_status','eligible'), ('workplace_ufs',['31']), ('lifecycle','finalized')):

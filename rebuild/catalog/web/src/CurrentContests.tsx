@@ -23,6 +23,8 @@ const actKinds: Record<string, string> = {
 type Act = {act_id: string; kind: string; identifier: string; stage: keyof typeof stages | null; published_on: string; source_url: string};
 type Contest = {
   contest_id: string; institution: string; lifecycle: keyof typeof stages; acts: Act[];
+  history_it?: {role_title: string; exam_year: number; source_url: string}[];
+  it_status?: 'eligible' | 'ineligible' | 'unresolved';
   availability: {observed_on: string; source_url: string} | null;
   selection_eligible: false; match: 'confirmed' | 'unresolved'; pending: (keyof typeof pendingLabels)[]; offering_id: string | null;
 };
@@ -49,6 +51,14 @@ function ContestCard({contest}: {contest: Contest}) {
         {' · '}<a href={contest.availability.source_url}>Fonte do status</a>
       </p>}
       {contest.pending.length > 0 && <p className="pending-text">A confirmar: {contest.pending.map(field => pendingLabels[field]).join(', ')}</p>}
+      {!!contest.history_it?.length && <section className="contest-history-it" aria-label="TI em concursos anteriores">
+        <h4>TI em concursos anteriores</h4>
+        <ul>{contest.history_it.map(({role_title, exam_year, source_url}) =>
+          <li key={`${exam_year}:${role_title}:${source_url}`}>
+            <span>{role_title} · {exam_year}</span> <a href={source_url}>Fonte oficial</a>
+          </li>)}</ul>
+        {contest.it_status === 'unresolved' && <p>Vagas atuais de TI a confirmar.</p>}
+      </section>}
       {contest.offering_id && <p><a href={`/?referencia=${encodeURIComponent(contest.offering_id)}`}>Consultar edital e cargo</a></p>}
       {contest.acts.length === 1 ? <ActLinks acts={contest.acts} /> : <details>
         <summary>Publicações oficiais</summary>

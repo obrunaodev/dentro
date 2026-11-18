@@ -81,6 +81,10 @@ code { overflow-wrap: anywhere; font-family: var(--mono); }
 .row-content summary { font-size: 14px; font-weight: 700; }
 .row-content ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 7px; }
 .row-content li { display: flex; gap: 6px 15px; flex-wrap: wrap; align-items: baseline; font-size: 14px; }
+.contest-history-it { margin-top: 14px; padding-inline-start: 12px; border-inline-start: 2px solid var(--rule); }
+.contest-history-it h4, .contest-history-it p { margin: 0; font-size: 14px; }
+.contest-history-it p { margin-top: 6px; color: var(--muted); }
+.row-content .contest-history-it ul { margin-top: 5px; }
 .row-content time { font: 12px/1.4 var(--mono); color: var(--muted); }
 
 .publication > section:not(.page-heading) { margin-block: 28px; }
