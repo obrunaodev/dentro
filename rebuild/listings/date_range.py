@@ -141,6 +141,10 @@ def _portal_inventory(root, window, fetch, profile, deadline):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
+    if protocol == 'institution-active-index':
+        from rebuild.listings.range_active_index import scan_active_index
+
+        return scan_active_index(root, window, fetch, profile, deadline)
     if protocol == 'court-dspace':
         from rebuild.listings.range_court_dspace import scan_court_dspace
 
