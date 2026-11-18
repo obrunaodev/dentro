@@ -15,6 +15,7 @@ const stages = {
   verification_pending: 'Etapa a confirmar',
 };
 const pendingLabels = {career: 'cargo ou especialidade', territory: 'localidade', scope: 'esfera ou poder'};
+const itLabels = {eligible: 'Cargo de TI confirmado', ineligible: 'Sem cargo de TI no edital', unresolved: 'Cargo de TI a confirmar'};
 const actKinds: Record<string, string> = {
   portaria: 'Portaria', resolucao: 'Resolução', resolucao_administrativa: 'Resolução administrativa',
   decreto: 'Decreto', edital: 'Edital', edital_abertura: 'Edital', retificacao: 'Retificação',
@@ -43,6 +44,7 @@ function ContestCard({contest}: {contest: Contest}) {
     <div className="row-meta">
       <p>Última etapa documentada</p>
       <p className="stage">{stages[contest.lifecycle]}</p>
+      {contest.it_status && <p>{itLabels[contest.it_status]}</p>}
     </div>
     <div className="row-content">
       <h3>{contest.institution}</h3>
