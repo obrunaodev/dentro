@@ -12,6 +12,12 @@
 
 - Use Conventional Commits and keep each commit focused on one logical change.
 
+# Concurso discovery
+
+- Start from the configured geography, government levels and powers, using verified official directories and publishers. Discover employers, acts, editais and organizer links from those sources. Users do not have to supply an example concurso.
+- Use examples reported by users to measure missed coverage. Keep expected employers, act numbers and document URLs in the test evidence, outside the discovery inputs.
+- Verify discovery changes with a blind run using official roots and a date range. Report the acts discovered, the contests linked and the remaining coverage gaps separately. Apply career preferences after discovery so an unknown specialty keeps its evidence.
+
 # Shared bare-metal GPU services
 
 - GPU runtime maintenance must account for Dentro, Cisca, BH Maps and any other discovered GPU consumers, including stopped containers that may run on demand.
