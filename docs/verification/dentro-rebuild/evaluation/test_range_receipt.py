@@ -99,10 +99,13 @@ class ReceiptTest(unittest.TestCase):
 
     def evaluate(self, result, **options):
         input_digest = options.pop('input_digest', None)
+        receipt_digest = digest(canonical(result))
         if input_digest is None and result['root']['id'] == 'federal-legislative':
-            legacy = {'adapter': 'portal', 'hosts': ['www.camara.leg.br']}
+            pinned = Path(__file__).with_name('federal_legacy_profiles.json')
+            legacy = decode(pinned.read_bytes())['acc5b56']
             input_digest = digest(canonical([result['root'], result['root_url'], legacy, result['day']]))
-        payload = {'run_id': '1' * 64, 'input_digest': input_digest or '2' * 64, 'receipt_digest': digest(canonical(result)),
+            options.setdefault('legacy_federal_receipts', [(input_digest, receipt_digest)])
+        payload = {'run_id': '1' * 64, 'input_digest': input_digest or '2' * 64, 'receipt_digest': receipt_digest,
                    'attempt': 1, 'result': result}
         self.file.write_bytes(canonical(payload) + b'\n')
         return assess(self.file, self.bodies, **options)
@@ -213,8 +216,30 @@ class ReceiptTest(unittest.TestCase):
         missing_version = {key: value for key, value in row.items() if key != 'archive_receipt_version'}
         with self.assertRaisesRegex(ValueError, 'version differs from its input profile'):
             self.evaluate(missing_version, input_digest=bound)
-        with self.assertRaisesRegex(ValueError, 'does not match a reviewed input profile'):
+        with self.assertRaisesRegex(ValueError, 'requires an operator-approved legacy digest pair'):
             self.evaluate(missing_version, input_digest='2' * 64)
+
+    def test_legacy_mode_requires_an_external_digest_and_rejects_unconfigured_channels(self):
+        listing = CAMARA_INDEX + '?diaSelecionado=' + DAY
+        root = 'https://www.camara.leg.br/'
+        row = self.portal('federal-legislative', root, listing, {'resultado': [], 'quantidadeTotal': 0})
+        row.update(window=[DAY, DAY], archive_coverage=[{
+            'date': DAY, 'url': listing, 'sha256': row['requests'][-1]['sha256'], 'edition_count': 0,
+        }])
+        pinned = decode(Path(__file__).with_name('federal_legacy_profiles.json').read_bytes())
+        source = digest(canonical([row['root'], root, pinned['acc5b56'], DAY]))
+        original_pair = source, digest(canonical(row))
+        with self.assertRaisesRegex(ValueError, 'requires an operator-approved legacy digest pair'):
+            self.evaluate(row, input_digest=source)
+        self.assertEqual(self.evaluate(row, input_digest=source, legacy_federal_receipts=[original_pair])['states'], {'checked': 1})
+        changed_source = digest(canonical([row['root'], root, pinned['51648c3'], DAY]))
+        with self.assertRaisesRegex(ValueError, 'requires an operator-approved legacy digest pair'):
+            self.evaluate(row, input_digest=changed_source, legacy_federal_receipts=[original_pair])
+        fabricated = dict(row, state='partial', gaps=[{'kind': 'camara_journal_calendar', 'date': DAY, 'reason': 'unavailable'}])
+        with self.assertRaisesRegex(ValueError, 'requires an operator-approved legacy digest pair'):
+            self.evaluate(fabricated, input_digest=source, legacy_federal_receipts=[original_pair])
+        with self.assertRaisesRegex(ValueError, 'claims a channel outside its pinned input profile'):
+            self.evaluate(fabricated, input_digest=source, legacy_federal_receipts=[(source, digest(canonical(fabricated)))])
 
     def test_tce_monthly_and_daily_pdf_links_are_date_bound(self):
         basename = '/Home/ViewDiario/2026_10_04_Diario'

@@ -690,7 +690,27 @@ def stable_item(item, adapter, day, source):
     return (adapter, claimed), {'url': url, 'date': published, 'listing_url': listing}
 
 
-def _bound_federal_profile(row):
+def _legacy_federal_channels(result, profile, revision):
+    from range_camara_journal_receipt import KIND as DCD, VIEWER
+    from range_senado_journal_receipt import KIND as SENATE, is_senado_viewer
+    from range_supplement_receipt import BASF, supplement_kind
+
+    protocols = {item['protocol'] for item in profile.get('supplements', ())}
+    channels = {DCD: 'camara-journal-calendar', SENATE: 'senado-journal-index', BASF: 'senado-basf'}
+    claimed = {item.get('kind') for item in [*result.get('archive_coverage', ()), *result['gaps']]}
+    require({channels[kind] for kind in claimed & channels.keys()} <= protocols,
+            'Legacy federal receipt claims a channel outside its pinned input profile')
+    for edition in result['editions']:
+        url = edition['url']
+        require((url.partition('?')[0] != VIEWER or 'camara-journal-calendar' in protocols)
+                and (not is_senado_viewer(url) or revision == '76a2750')
+                and (supplement_kind('federal-legislative', url) != BASF or 'senado-basf' in protocols),
+                'Legacy federal receipt claims an edition outside its pinned input profile')
+    require(all(urlsplit(item['url']).hostname in profile['hosts'] for item in result['requests']),
+            'Legacy federal receipt has a request outside its pinned input profile')
+
+
+def _bound_federal_profile(row, legacy_federal_receipts):
     result = row['result']
     identity = [result['root'], result['root_url']]
     directory = Path(__file__).resolve().parent
@@ -701,16 +721,19 @@ def _bound_federal_profile(row):
         require(type(version) is int and version == current['archive_receipt_version'],
                 'Federal archive receipt version differs from its input profile')
         return current
-    # Historical producer profiles are frozen by revision so deleting a version or changing the
-    # requested scope cannot turn a receipt with the current input digest into a legacy receipt.
+    require((row['input_digest'], row['receipt_digest']) in legacy_federal_receipts,
+            'Federal archive receipt requires an operator-approved legacy digest pair')
     legacy = decode((directory / 'federal_legacy_profiles.json').read_bytes())
-    require('archive_receipt_version' not in result and any(
-        row['input_digest'] == digest(canonical([*identity, profile, result['day']])) for profile in legacy.values()),
-        'Federal archive receipt does not match a reviewed input profile')
+    matching = [(revision, profile) for revision, profile in legacy.items()
+                if row['input_digest'] == digest(canonical([*identity, profile, result['day']]))]
+    require('archive_receipt_version' not in result and len(matching) == 1,
+            'Federal archive receipt does not match a reviewed input profile')
+    revision, profile = matching[0]
+    _legacy_federal_channels(result, profile, revision)
     return None
 
 
-def checkpoint(row, bodies):
+def checkpoint(row, bodies, *, legacy_federal_receipts=()):
     result = row['result']
     require(hex_digest(row['receipt_digest']) == digest(canonical(result)), 'Checkpoint receipt digest differs')
     hex_digest(row['input_digest'])
@@ -721,7 +744,7 @@ def checkpoint(row, bodies):
     start, end = result['window']
     require(day == date.fromisoformat(day).isoformat() and start <= day <= end, 'Invalid checkpoint date')
     root_url = public_url(result['root_url'])
-    federal_profile = _bound_federal_profile(row) if root['id'] == 'federal-legislative' else None
+    federal_profile = _bound_federal_profile(row, legacy_federal_receipts) if root['id'] == 'federal-legislative' else None
     receipts, costs = request_evidence(root_url, result['requests'], bodies)
     inventory, acts, complete = publisher_evidence(adapter, day, receipts, bodies, result['gaps'])
     attachments = attachment_evidence(adapter, result.get('attachments', []), receipts, bodies)
@@ -1003,8 +1026,10 @@ def _historical_handoff_ids(institutional, attachments):
     return [(labels[row['title']], row) for row in [*institutional, *attachments] if row['title'] in labels]
 
 
-def assess(checkpoints, bodies, *, handoff=(), roots=None, historical=False):
+def assess(checkpoints, bodies, *, handoff=(), roots=None, historical=False, legacy_federal_receipts=()):
     """Return validated source-day receipts, stable acts and optional sealed historical comparison."""
+    legacy_federal_receipts = frozenset((hex_digest(source), hex_digest(receipt))
+                                         for source, receipt in legacy_federal_receipts)
     rows = read_lines(checkpoints)
     require(rows, 'Range export contains no completed checkpoints')
     run_id = hex_digest(rows[0]['run_id'])
@@ -1015,7 +1040,7 @@ def assess(checkpoints, bodies, *, handoff=(), roots=None, historical=False):
     observed_roots, mg_pages = {}, {}
     for row in rows:
         require(row['run_id'] == run_id and tuple(row['result']['window']) == window, 'Mixed observations in range export')
-        report, candidates, _ = checkpoint(row, bodies)
+        report, candidates, _ = checkpoint(row, bodies, legacy_federal_receipts=legacy_federal_receipts)
         key = report['root'], report['day']
         require(key not in by_task, 'Duplicate source-day checkpoint')
         scope = (report['root_url'], report['adapter'])
@@ -1079,10 +1104,13 @@ def main():
     parser.add_argument('--roots', type=Path, help='independently supplied registry for unobserved roots')
     parser.add_argument('--handoff', type=Path, action='append', default=[], help='candidate JSONL with a sibling blobs directory')
     parser.add_argument('--historical', action='store_true', help='compare only the November 9–15 historical identities')
+    parser.add_argument('--legacy-federal-receipt', action='append', default=[], metavar='INPUT_SHA256:RECEIPT_SHA256',
+                        help='trust one federal input and receipt pair from a separate sealed archive')
     args = parser.parse_args()
     try:
         result = assess(args.checkpoints, args.bodies or args.checkpoints.parent / 'bodies',
-                        handoff=args.handoff, roots=args.roots, historical=args.historical)
+                        handoff=args.handoff, roots=args.roots, historical=args.historical,
+                        legacy_federal_receipts=[pair.split(':') for pair in args.legacy_federal_receipt])
     except (OSError, KeyError, TypeError, ValueError) as error:
         parser.exit(1, f'Range receipt rejected: {error}\n')
     print(json.dumps(result, indent=2, ensure_ascii=False))
