@@ -1,10 +1,14 @@
 """Verify counted publication-date browsing independently of subject terms."""
 from datetime import date
+from pathlib import Path
 import re
+import time
 from unittest import TestCase
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from rebuild.listings.range_court_dates import _buckets, _corroborated_imprint, _items, _official_dates
+from rebuild.listings.range_court_dates import (_buckets, _corroborated_imprint, _items, _official_dates, _readable_ocr,
+                                               _recover_missing_pages, _temporary_judicial_assignments)
 from rebuild.listings.range_http import Response, SourceFailure
 
 
@@ -15,6 +19,15 @@ QUERY = BASE + '&order=ASC&rpp=100'
 DAY = date(2025, 7, 15)
 TABLE_ID = 'aspect_artifactbrowser_ConfigurableBrowse_table_browse-by-dataPublicacao-results'
 FORM_ID = 'aspect_artifactbrowser_ConfigurableBrowse_div_browse-controls'
+ASSIGNMENT = ('Tribunal Regional do Trabalho. Autorizar a convocação da Juíza Rita Almeida, titular da Vara do Trabalho, '
+              'para substituir o Desembargador em exercício no colegiado durante os períodos de 08.10 e 12.10. '
+              'A substituição temporária observará o regimento interno e seguirá a agenda das sessões ordinárias.')
+
+
+def _tsv(text, confidence):
+    header = 'level page_num block_num par_num line_num word_num left top width height conf text'.replace(' ', '\t')
+    rows = [f'5\t1\t1\t1\t1\t{i}\t0\t0\t1\t1\t{confidence}\t{word}' for i, word in enumerate(text.split(), 1)]
+    return '\n'.join([header, *rows]).encode()
 
 
 def html(url, text):
@@ -37,6 +50,41 @@ def index_page(url, start, end, count, rows, more=''):
 
 
 class CourtDateInventoryTests(TestCase):
+    def test_needs_readable_text_from_each_missing_native_page(self):
+        native = [ASSIGNMENT, '', '\n']
+        calls = []
+
+        def run(command, deadline, limit, *, serial_omp=False):
+            self.assertTrue(deadline <= outer)
+            if command[0] == '/pdfinfo':
+                return b'Pages: 3\n', b''
+            self.assertTrue(serial_omp)
+            if command[0] == '/pdftoppm':
+                calls.append(int(command[command.index('-f') + 1]))
+                self.assertEqual(Path(command[-2]).read_bytes(), b'%PDF-\n%%EOF')
+                return b'', b''
+            self.assertEqual(command[-1], 'tsv')
+            return _tsv(ASSIGNMENT, 92), b''
+
+        outer = time.monotonic() + 2
+        with patch('rebuild.listings.range_court_dates.shutil.which', side_effect=lambda name: '/' + name), \
+                patch('rebuild.listings.range_court_dates._run', side_effect=run), \
+                patch('rebuild.native.adapter._run', side_effect=run):
+            pages, recovered = _recover_missing_pages(b'%PDF-\n%%EOF', native, outer)
+            self.assertEqual((pages, recovered, calls), ([ASSIGNMENT] * 3, [2, 3], [2, 3]))
+        for raw in (_tsv(ASSIGNMENT, 69), _tsv('Assinatura digital', 99)):
+            with self.assertRaisesRegex(SourceFailure, 'ocr_readability_unverified'):
+                _readable_ocr(raw)
+
+    def test_unknown_or_recruitment_text_cannot_clear_an_undated_document(self):
+        quoted = ASSIGNMENT.replace('da Juíza', 'da “MM. Juíza')
+        self.assertTrue(_temporary_judicial_assignments([ASSIGNMENT, quoted]))
+        for page in (ASSIGNMENT + ' Edital de concurso público.', ASSIGNMENT + ' Autorizar o pagamento de diárias.',
+                     'Tribunal Regional do Trabalho. Assinado digitalmente.',
+                     ASSIGNMENT.replace('substituir', 'entrevistar')):
+            with self.subTest(page=page):
+                self.assertFalse(_temporary_judicial_assignments([ASSIGNMENT, page]))
+
     def test_publication_imprint_requires_explicit_unique_corroborated_date(self):
         date_parts = re.fullmatch(r'\d+-(\d+)-(\d+)', '201-10-23')
         printed = 'Publicado no Diário do Estado do dia 23 de outubro de 2015.'

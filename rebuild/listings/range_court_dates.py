@@ -1,5 +1,7 @@
 """Enumerate a court repository by publication date, including its undated bucket."""
+import csv
 from datetime import datetime
+import io
 from pathlib import Path, PurePosixPath
 import re
 import shutil
@@ -14,7 +16,11 @@ from rebuild.listings.range_archive import read_archive_html
 from rebuild.listings.range_content import _pdf_text
 from rebuild.listings.range_court_dspace import _item_fields, _link, _nodes_for, _one, _text
 from rebuild.listings.range_http import SourceFailure, retain
-from rebuild.native.adapter import _run
+from rebuild.native.adapter import _page_count, _run
+
+
+RECRUITMENT = re.compile(r'\b(?:concurs\w*|certame\w*|edita[li]\w*|selecao|seletiv\w*|'
+                         r'provimento|nomea\w*|contrat\w*|admiss\w*|homolog\w*)\b')
 
 
 def _position(reader, seen, expected_total):
@@ -137,11 +143,7 @@ def _printed_archive_date(raw, page_count, title, label, deadline):
     with tempfile.TemporaryDirectory(prefix='dentro-publication-imprint-') as directory:
         path = Path(directory) / 'act.pdf'
         path.write_bytes(raw)
-        prefix = Path(directory) / 'page'
-        _run([raster, '-f', str(page_count), '-l', str(page_count), '-scale-to', '1800', '-singlefile', '-gray',
-              str(path), str(prefix)], min(deadline, time.monotonic()+8), 4096, serial_omp=True)
-        text, _ = _run([ocr, str(prefix.with_suffix('.pgm')), 'stdout', '-l', 'por', '--psm', '3'],
-                       min(deadline, time.monotonic()+12), 128*1024, serial_omp=True)
+        text = _ocr_archive_page(path, page_count, raster, ocr, deadline)
     publication = _corroborated_imprint(text.decode('utf-8'), signed.pop(), suffix)
     return (publication, text) if publication else None
 
@@ -157,6 +159,72 @@ def _corroborated_imprint(text, signed_on, suffix):
     return None
 
 
+def _ocr_archive_page(path, page, raster, ocr, deadline, *, tsv=False):
+    prefix = path.with_name('page')
+    _run([raster, '-f', str(page), '-l', str(page), '-scale-to', '1800', '-singlefile', '-gray',
+          str(path), str(prefix)], min(deadline, time.monotonic() + 8), 4096, serial_omp=True)
+    command = [ocr, str(prefix.with_suffix('.pgm')), 'stdout', '-l', 'por', '--psm', '3']
+    if tsv:
+        command.append('tsv')
+    raw, _ = _run(command, min(deadline, time.monotonic() + 12), 128 * 1024, serial_omp=True)
+    return raw
+
+
+def _readable_ocr(raw):
+    reader = csv.DictReader(io.StringIO(raw.decode('utf-8')), delimiter='\t', quoting=csv.QUOTE_NONE)
+    if reader.fieldnames != 'level page_num block_num par_num line_num word_num left top width height conf text'.split():
+        raise SourceFailure('court_date_ocr_result_unverified')
+    words, confidence = [], []
+    for row in reader:
+        if None in row or any(value is None for value in row.values()):
+            raise SourceFailure('court_date_ocr_result_unverified')
+        if row['level'] == '5' and row['text'].strip():
+            word = row['text']
+            value = float(row['conf'])
+            if row['page_num'] != '1' or not 0 <= value <= 100:
+                raise SourceFailure('court_date_ocr_result_unverified')
+            words.append(word)
+            if len(word) > 2 and word.isalpha():
+                confidence.append(value)
+    # Reject sparse or unclear scans before interpreting the absence of recruitment language.
+    if len(confidence) < 24 or sum(value >= 70 for value in confidence) * 5 < len(confidence) * 4:
+        raise SourceFailure('court_date_ocr_readability_unverified')
+    return ' '.join(words)
+
+
+def _recover_missing_pages(raw, pages, deadline):
+    tools = [shutil.which(name) for name in ('pdfinfo', 'pdftoppm', 'tesseract')]
+    if not 1 <= len(pages) <= 6 or not all(tools):
+        raise SourceFailure('court_date_document_text_unverified')
+    info, raster, ocr = tools
+    recovered = [number for number, page in enumerate(pages, 1) if not page.strip()]
+    with tempfile.TemporaryDirectory(prefix='dentro-court-date-ocr-') as directory:
+        path = Path(directory) / 'act.pdf'
+        path.write_bytes(raw)
+        if _page_count(path, info, deadline) != len(pages):
+            raise SourceFailure('court_date_ocr_page_count_unverified')
+        complete = list(pages)
+        for number in recovered:
+            complete[number - 1] = _readable_ocr(_ocr_archive_page(path, number, raster, ocr, deadline, tsv=True))
+    return complete, recovered
+
+
+def _temporary_judicial_assignments(pages):
+    texts = [normalized(page) for page in pages]
+    if not all('tribunal regional do trabalho' in page and 'autorizar' in page for page in texts):
+        return False
+    text = ' '.join(texts)
+    if RECRUITMENT.search(text):
+        return False
+    clauses = re.split(r'\bautorizar\b\s*', text)[1:]
+    return bool(clauses) and all(
+        re.match(r'a convocacao[- ]d[oa]\W+(?:mm\W+)?juiz(?:a)?\b', clause)
+        and 'titular da' in clause and 'vara do trabalho' in clause and 'desembargador' in clause
+        and ('substituir' in clause or 'compor este trt' in clause)
+        and re.search(r'\b\d{2}[./]\d{2}\b', clause)
+        for clause in clauses)
+
+
 def _screen(fetch, listing, title, url, stamp, label, profile, deadline, window):
     from rebuild.listings.range_court_dspace import _repository_pdf
     item = fetch(url, parent=listing.url)
@@ -170,17 +238,22 @@ def _screen(fetch, listing, title, url, stamp, label, profile, deadline, window)
         raise SourceFailure('court_date_member_metadata_unverified')
     pdf = _repository_pdf(item, reader, view, fetch)
     pages = _pdf_text(pdf.raw, deadline)
+    evidence = {'url': url, 'pdf_url': pdf.url, 'sha256': digest(pdf.raw), 'pages': len(pages)}
     if not pages or any(not p.strip() for p in pages):
         printed = _printed_archive_date(pdf.raw, len(pages), title, label, deadline) if not stamp else None
         if printed and not window[0].isoformat() <= printed[0] <= window[1].isoformat():
-            return {'url': url, 'pdf_url': pdf.url, 'sha256': digest(pdf.raw), 'pages': len(pages),
+            return {**evidence,
                     'date': printed[0], 'text_digest': retain(fetch.directory, printed[1]),
                     'basis': 'corroborated_gazette_imprint', 'matching_pages': []}, set()
+        if not stamp:
+            complete, numbers = _recover_missing_pages(pdf.raw, pages, deadline)
+            if not RECRUITMENT.search(normalized(title)) and _temporary_judicial_assignments(complete):
+                return {**evidence, 'date': None, 'text_digest': retain(fetch.directory, '\f'.join(complete).encode()),
+                        'basis': 'ocr_temporary_judicial_assignments', 'ocr_pages': numbers, 'matching_pages': []}, set()
         raise SourceFailure('court_date_document_text_unverified')
     matches = [(i, p) for i, p in enumerate(pages, 1) if re.search(r'\b(?:concurso publico|certame publico)\b', normalized(p))]
-    evidence = {'url': url, 'pdf_url': pdf.url, 'sha256': digest(pdf.raw), 'pages': len(pages),
-                'text_digest': retain(fetch.directory, '\f'.join(pages).encode()), 'matching_pages': [i for i,_ in matches],
-                'date': stamp.isoformat() if stamp else None}
+    evidence.update(text_digest=retain(fetch.directory, '\f'.join(pages).encode()),
+                    matching_pages=[i for i, _ in matches], date=stamp.isoformat() if stamp else None)
     kinds = {v for _, p in matches if (v := authorization_kind(p))}
     return evidence, kinds
 
