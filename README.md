@@ -8,6 +8,12 @@ A nova implementação está em [`rebuild/`](rebuild/), com bancos PostgreSQL se
 para a aplicação e o processamento. Consulte o [plano aprovado](docs/specs/dentro-rebuild/project-plan.md),
 a [arquitetura](docs/specs/dentro-rebuild/architecture.md) e o
 [registro de entregas e verificações](docs/specs/dentro-rebuild/delivery.md).
+
+A [prévia local do catálogo](http://127.0.0.1:18129/) mostra a versão implantada em
+iaia. No Mac, o LaunchAgent `com.dentro.catalog-preview-tunnel` abre o túnel SSH
+ao iniciar a sessão e reconecta após uma interrupção. As alterações aparecem
+nesse mesmo endereço depois de serem implantadas na prévia.
+
 As verificações atuais usam ambientes isolados; a reformulação ainda não foi
 implantada em produção. As seções abaixo documentam a implementação anterior,
 preservada enquanto a nova versão é construída.
