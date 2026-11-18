@@ -8,6 +8,7 @@ from rebuild.extraction.queue import StaleWork
 from rebuild.institutions.source import canonical, digest
 from .act_identity_store import _with_current
 from .contest_opening import derive_opening, opening_edition, opening_edition_key, opening_key
+from .handoff_contest_identity import with_current_handoff_opening
 
 
 def _pending(proof_id, reason):
@@ -66,14 +67,23 @@ def _assign_locked(connection, proof_id, _proof, observation):
     return _result(proof_id,contest_id,observation,association)
 
 
-def assign_contest_identity(connection, proof_id):
+def with_current_contest_opening(connection, proof_id, operation, *, pending, issuer_binding_id=None):
+    """Dispatch an opening operation through its explicitly selected current authority."""
+    if issuer_binding_id is not None:
+        return with_current_handoff_opening(connection,proof_id,issuer_binding_id,operation,pending)
+    return _with_current(connection,proof_id,operation,derive=derive_opening,pending=pending)
+
+
+def assign_contest_identity(connection, proof_id, *, issuer_binding_id=None):
     """Allocate or reuse an opaque contest ID while holding the current reviewed opening authority."""
-    return _with_current(connection,proof_id,_assign_locked,derive=derive_opening,pending=_pending)
+    return with_current_contest_opening(connection,proof_id,_assign_locked,pending=_pending,
+                                        issuer_binding_id=issuer_binding_id)
 
 
-def read_contest_identity(connection, proof_id):
+def read_contest_identity(connection, proof_id, *, issuer_binding_id=None):
     """Read a stored contest ID through its current exact opening proof."""
     def lookup(connection,proof_id,_proof,observation):
         previous = _existing(connection,proof_id,observation)
         return previous if previous is not None else _pending(proof_id,'contest_identity_unassigned')
-    return _with_current(connection,proof_id,lookup,derive=derive_opening,pending=_pending)
+    return with_current_contest_opening(connection,proof_id,lookup,pending=_pending,
+                                        issuer_binding_id=issuer_binding_id)

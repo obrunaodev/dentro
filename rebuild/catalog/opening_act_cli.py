@@ -13,10 +13,11 @@ def main():
     parser.add_argument('action',choices=('assign','read'))
     parser.add_argument('--contest-id',required=True)
     parser.add_argument('--opening-proof',required=True)
+    parser.add_argument('--issuer-binding',help='Exact reviewed handoff issuer binding for this opening')
     args = parser.parse_args()
     operation = assign_opening_act if args.action=='assign' else read_opening_act
     with connect() as connection:
-        result = operation(connection,args.contest_id,args.opening_proof)
+        result = operation(connection,args.contest_id,args.opening_proof,issuer_binding_id=args.issuer_binding)
     print(json.dumps(result,ensure_ascii=False,allow_nan=False))
 
 

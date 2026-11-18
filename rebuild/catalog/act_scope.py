@@ -200,7 +200,8 @@ def read_scope(connection, proof_id):
     """Read one current claimed scope and include exact native words only while it is uncontested."""
     boundary(connection)
     _identity(proof_id)
-    _, stored, locators, _, _, revoked = _load(connection,proof_id)
+    with connection.transaction():
+        _, stored, locators, _, _, revoked = _load(connection,proof_id)
     if revoked is not None:
         raise StaleWork('Act review was withdrawn')
     source = stored['source']

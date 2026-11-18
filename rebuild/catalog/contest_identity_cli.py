@@ -12,10 +12,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action',choices=('assign','read'))
     parser.add_argument('--proof',required=True)
+    parser.add_argument('--issuer-binding',help='Exact reviewed handoff issuer binding for this opening')
     args = parser.parse_args()
     operation = assign_contest_identity if args.action=='assign' else read_contest_identity
     with connect() as connection:
-        result = operation(connection,args.proof)
+        result = operation(connection,args.proof,issuer_binding_id=args.issuer_binding)
     print(json.dumps(result,ensure_ascii=False,allow_nan=False))
 
 

@@ -2,9 +2,8 @@
 
 from uuid import UUID
 
-from .act_identity_store import _assign_locked, _existing as _existing_act, _pending, _with_current
-from .contest_identity_store import _existing as _existing_contest
-from .contest_opening import derive_opening
+from .act_identity_store import _assign_locked, _existing as _existing_act, _pending
+from .contest_identity_store import _existing as _existing_contest, with_current_contest_opening
 from .offering_store import _existing as _existing_offering, _with_offering
 
 
@@ -53,7 +52,7 @@ def _assign(connection, proof_id, proof, observation):
     return {**linked,'association':result['association']}
 
 
-def _for_contest(connection, contest_id, proof_id, operation):
+def _for_contest(connection, contest_id, proof_id, operation, issuer_binding_id):
     expected = _contest_id(contest_id)
 
     def apply(connection,proof_id,proof,opening):
@@ -64,19 +63,20 @@ def _for_contest(connection, contest_id, proof_id, operation):
             return _pending(proof_id,'contest_mismatch')
         return operation(connection,proof_id,proof,_observation(proof_id,proof,opening,expected))
 
-    return _with_current(connection,proof_id,apply,derive=derive_opening,pending=_pending)
+    return with_current_contest_opening(connection,proof_id,apply,pending=_pending,
+                                        issuer_binding_id=issuer_binding_id)
 
 
-def assign_opening_act(connection, contest_id, opening_proof_id):
+def assign_opening_act(connection, contest_id, opening_proof_id, *, issuer_binding_id=None):
     """Atomically assign an opening act ID and link it to its current exact contest."""
-    return _for_contest(connection,contest_id,opening_proof_id,_assign)
+    return _for_contest(connection,contest_id,opening_proof_id,_assign,issuer_binding_id)
 
 
-def read_opening_act(connection, contest_id, opening_proof_id):
+def read_opening_act(connection, contest_id, opening_proof_id, *, issuer_binding_id=None):
     """Read the assigned opening act through its current exact contest proof."""
     def lookup(connection,proof_id,_proof,observation):
         return _read(connection,proof_id,observation)
-    return _for_contest(connection,contest_id,opening_proof_id,lookup)
+    return _for_contest(connection,contest_id,opening_proof_id,lookup,issuer_binding_id)
 
 
 def with_current_opening_act(connection, contest_id, opening_proof_id, role_proof_id, operation, *, regime_proof_id=None):
