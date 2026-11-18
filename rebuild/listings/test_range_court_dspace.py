@@ -5,11 +5,32 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from rebuild.institutions.source import digest
-from rebuild.listings.range_court_dspace import _RetainedCourtFetch, _item_identity, _operative_kind
-from rebuild.listings.range_http import SourceFailure
+from rebuild.listings.range_court_dspace import DIRECTORY_ROOT, _RetainedCourtFetch, _directory_member, _item_identity, _operative_kind
+from rebuild.listings.range_http import Response, SourceFailure
 
 
 class CourtCopyTests(unittest.TestCase):
+    def test_directory_selects_another_uf_and_reports_municipality_scope(self):
+        def row(number, territory):
+            return ('<div class="col-sm-4">'
+                    f'<a href="tribunal-regional-do-trabalho-da-{number}a-regiao-trt{number}/">'
+                    f'Tribunal Regional do Trabalho da {number}ª Região (TRT{number})</a>'
+                    f'<span>({territory})</span></div>')
+
+        raw = ('<div class="directory"><h4>Tribunais Regionais do Trabalho:</h4>'
+               + row(3, 'MG') + row(4, 'RS') + row(2, 'SP / Grande São Paulo')
+               + row(15, 'SP / Interior') + row(8, 'AP e PA') + '</div>').encode()
+        directory = Response(DIRECTORY_ROOT, raw, 200, {'content-type': 'text/html'})
+        profile = {'directory_block': 'directory', 'territory': 'RS', 'jurisdiction_uf': '43'}
+        name, alias, url, jurisdiction = _directory_member(directory, profile)
+        self.assertIn('4ª Região', name)
+        self.assertEqual((alias, jurisdiction), ('trt4', '43'))
+        self.assertTrue(url.endswith('/tribunal-regional-do-trabalho-da-4a-regiao-trt4/'))
+        with self.assertRaisesRegex(SourceFailure, 'court_directory_municipality_scope_unqualified'):
+            _directory_member(directory, dict(profile, territory='SP', jurisdiction_uf='35'))
+        shared = _directory_member(directory, dict(profile, territory='PA', jurisdiction_uf='15'))
+        self.assertEqual((shared[1], shared[-1]), ('trt8', None))
+
     def test_follows_numbered_disposition_after_exact_header(self):
         title = 'Resolução Administrativa n. 7, de 3 de março de 2025'
         issuer = 'Tribunal Regional do Trabalho da 1ª Região'

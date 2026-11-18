@@ -20,7 +20,6 @@ from rebuild.listings.range_http import MIB, Response, SourceFailure, retain
 RESULTS = 'div#aspect_artifactbrowser_AdvancedSearch_div_search-results'
 FORM = 'form#aspect_artifactbrowser_AdvancedSearch_div_search-query-CommunityCollection'
 DIRECTORY_ROOT = 'https://www.cnj.jus.br/poder-judiciario/tribunais/'
-ROOT_ID = 'federal-labor-judiciary-mg'
 LABOR_PROFILE_PATH = r'/poder-judiciario/tribunais/tribunal-regional-do-trabalho-da-(\d+)a-regiao-(trt\1)/'
 MONTHS = 'janeiro fevereiro marco abril maio junho julho agosto setembro outubro novembro dezembro'.split()
 ORDINAL = re.compile(r'^\s*I\)\s+(.+?)^\s*II\)', re.M | re.S)
@@ -80,10 +79,10 @@ def _search_route(root, fetch, profile):
     return collection, collection.url + '/advanced-search'
 
 
-def _regional_labor_court(root, fetch, profile):
-    if root != DIRECTORY_ROOT:
-        raise SourceFailure('court_directory_root_unqualified')
-    directory = fetch(root)
+def _directory_member(directory, profile):
+    territory = profile.get('territory')
+    if not isinstance(territory, str) or not re.fullmatch('[A-Z]{2}', territory):
+        raise SourceFailure('court_directory_territory_unqualified')
     reader = read_archive_html(directory)
     block = _one(reader, 'div.' + profile['directory_block'])
     if normalized(_text(_one(reader, 'h4', block))) != 'tribunais regionais do trabalho:':
@@ -91,18 +90,30 @@ def _regional_labor_court(root, fetch, profile):
     issuer = None
     for row in _nodes_for(reader, 'div.col-sm-4', block):
         label = _text(_one(reader, 'span', row))
-        if label != '(' + profile['territory'] + ')':
+        scope = re.fullmatch(r'\(([A-Z]{2}(?: e [A-Z]{2})*)( / [^)]+)?\)', label)
+        if scope is None or territory not in scope[1].split(' e '):
             continue
+        if scope[2]:
+            raise SourceFailure('court_directory_municipality_scope_unqualified')
         anchor = _one(reader, 'a[href]', row)
-        url = _link(anchor, directory.url, host=urlsplit(root).hostname, path=LABOR_PROFILE_PATH)
+        url = _link(anchor, directory.url, host=urlsplit(directory.url).hostname, path=LABOR_PROFILE_PATH)
         match = re.fullmatch(LABOR_PROFILE_PATH, urlsplit(url).path)
         name, _, alias = _text(anchor).rpartition(' (')
         if issuer or alias.casefold() != match[2] + ')' or not name:
             raise SourceFailure('court_directory_member_ambiguous')
-        issuer = name, match[2], url
+        issuer = name, match[2], url, profile['jurisdiction_uf'] if scope[1] == territory else None
     if issuer is None:
         raise SourceFailure('court_directory_member_unavailable')
-    name, key, url = issuer
+    return issuer
+
+
+def _regional_labor_court(root, fetch, profile):
+    if root != DIRECTORY_ROOT:
+        raise SourceFailure('court_directory_root_unqualified')
+    directory = fetch(root)
+    if directory.url != root:
+        raise SourceFailure('court_directory_redirect_unverified')
+    name, key, url, jurisdiction = _directory_member(directory, profile)
     response = fetch(url, parent=directory.url)
     if response.url != url:
         raise SourceFailure('court_directory_member_redirect_unverified')
@@ -119,7 +130,7 @@ def _regional_labor_court(root, fetch, profile):
     # The institution directory keys CNJ members by provider and their exact profile URL.
     institution_id = 'institution:' + digest(('cnj-directory\0' + response.url).encode())
     return home, {**profile, 'court_parent': response.url, 'court_key': key,
-                  'institution_id': institution_id, 'institution_name': name}
+                  'institution_id': institution_id, 'institution_name': name, 'jurisdiction_uf': jurisdiction}
 
 
 def _results_page(response, collection, query, offset):
@@ -310,12 +321,14 @@ class _RetainedCourtFetch:
         return Response(url, raw, 200, {'content-type': content_type})
 
 
-def verify_court_act_evidence(result, directory):
+def verify_court_act_evidence(result, directory, *, profiles_path=Path(__file__).with_name('range_sources.json')):
     """Rebuild the complete court observation from its retained HTTP and native text bytes."""
-    if result['root']['id'] != ROOT_ID or result['root_url'] != DIRECTORY_ROOT:
+    if result['root_url'] != DIRECTORY_ROOT:
         raise SourceFailure('court_replay_root_unqualified')
     directory = directory.resolve()
-    profile = json.loads(Path(__file__).with_name('range_sources.json').read_bytes())['profiles'][ROOT_ID]
+    profile = json.loads(profiles_path.read_bytes())['profiles'].get(result['root']['id'])
+    if profile is None or profile.get('protocol') != 'court-dspace':
+        raise SourceFailure('court_replay_profile_unqualified')
     window = tuple(date.fromisoformat(day) for day in result['window'])
     with tempfile.TemporaryDirectory(prefix='dentro-court-replay-') as generated:
         fetch = _RetainedCourtFetch(result['requests'], directory, Path(generated), profile['hosts'])
