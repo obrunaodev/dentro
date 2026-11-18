@@ -30,7 +30,30 @@ LEFT JOIN LATERAL (
 ) checked ON TRUE
 ORDER BY checked.offering_id'''
 _EXACT = _LOOKUP.format(predicate='p.offering_id=%s')
-_PAGE = _LOOKUP.format(predicate='p.offering_id>%s')
+# Match the opening link on the latest active lifecycle card before applying the page limit.
+_PAGE = _LOOKUP.format(predicate='''p.offering_id>%s AND NOT EXISTS (
+    SELECT 1
+    FROM LATERAL (
+        SELECT payload, message_id
+        FROM public.dentro_app_official_lifecycle_revision
+        WHERE contest_id=p.contest_id ORDER BY revision DESC LIMIT 1
+    ) latest
+    JOIN public.dentro_app_transfer_inbox lifecycle_inbox ON lifecycle_inbox.message_id=latest.message_id
+    LEFT JOIN public.dentro_app_official_availability availability ON availability.contest_id=p.contest_id
+    WHERE latest.payload->>'lifecycle' NOT IN ('cancelled','finalized')
+      AND availability.state IS DISTINCT FROM 'withheld'
+      AND lane.blocked_through <= lane.cursor
+      AND lifecycle_inbox.sequence <= lane.cursor AND inbox.sequence <= lane.cursor
+      AND p.offering_id = (
+        SELECT candidate.offering_id
+        FROM public.dentro_app_official_catalog_projection candidate
+        JOIN public.dentro_app_official_catalog_revision rev
+          ON (rev.contest_id,rev.revision)=(candidate.contest_id,candidate.reference_revision)
+        WHERE candidate.contest_id=p.contest_id AND candidate.withdrawal_revision IS NULL
+          AND rev.payload->>'variant'='reference'
+        ORDER BY candidate.offering_id LIMIT 1
+      )
+)''')
 
 
 def _present(row):

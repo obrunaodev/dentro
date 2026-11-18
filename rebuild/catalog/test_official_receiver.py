@@ -538,6 +538,50 @@ class OfficialReceiverTests(unittest.TestCase):
                 with self.subTest(query=query):
                     self.assertEqual(_request(port, f'{_REFERENCES}?{query}', headers=session)[0], 400)
 
+    def test_historical_list_omits_only_the_opening_link_on_the_active_card(self):
+        anchor = uuid.uuid4().int & ~255
+        opening_id, sibling_id = (str(uuid.UUID(int=anchor + n)) for n in (1, 2))
+        opening_scope = {'kind': 'offering', 'act_id': _id(), 'offering_id': opening_id}
+        sibling_scope = {**opening_scope, 'offering_id': sibling_id}
+        payload = lifecycle_snapshot(contest_id=self.contest)
+        final_act = {**payload['acts'][0], 'identity': {**payload['acts'][0]['identity'], 'identifier': '200/2026'},
+                     'references': [payload['acts'][0]['identity']], 'lifecycle': 'finalized',
+                     'published_on': '2026-11-17', 'facts': {'it_status': 'eligible', 'workplace_ufs': ['31']}}
+        finalized = {**payload, 'revision': 2, 'lifecycle': 'finalized', 'acts': [*payload['acts'], final_act],
+                     'it_status': 'eligible', 'workplace_ufs': ['31']}
+        current = '/api/catalog/concursos?limit=100'
+        listed = f'{_REFERENCES}?after={uuid.UUID(int=anchor)}&limit=1'
+        exact = f'{_REFERENCES}/{opening_id}'
+        lane = "UPDATE dentro_app_transfer_lane SET cursor=%s WHERE stream='iaia-events' RETURNING cursor"
+        with _running_api(self.directory, self.token, enable=True, preview=True) as port:
+            self.assertEqual(_request(port, listed)[0], 401)
+            session, _ = _login(port)
+            for offset, (body, version) in enumerate((
+                (_reference_at(self.contest, 1, sibling_scope), '2.0.0'),
+                (_reference_at(self.contest, 2, opening_scope), '2.0.0'),
+                (payload, LIFECYCLE_VERSION),
+            )):
+                self.assertEqual(_deliver(port, _envelope(body, self.sequence + offset, version))[0], 200)
+            status, raw, _ = _request(port, current, headers=session)
+            self.assertEqual(status, 200)
+            item, = [item for item in json.loads(raw)['items'] if item['contest_id'] == self.contest]
+            self.assertEqual(item['offering_id'], opening_id)
+            status, raw, _ = _request(port, listed, headers=session)
+            self.assertEqual((status, json.loads(raw)['items'][0]['offering_id']), (200, sibling_id))
+            self.assertEqual(_request(port, exact, headers=session)[0], 200)
+            cursor, _ = _lane()
+            _rows(lane, cursor - 1)
+            try:
+                status, raw, _ = _request(port, listed, headers=session)
+                self.assertEqual((status, json.loads(raw)['items'][0]['offering_id']), (200, opening_id))
+            finally:
+                _rows(lane, cursor)
+            self.assertEqual(_deliver(port, _envelope(finalized, cursor + 1, LIFECYCLE_VERSION))[0], 200)
+            status, raw, _ = _request(port, listed, headers=session)
+            page = json.loads(raw)
+            self.assertEqual((status, page['items'][0]['offering_id'], page['next_cursor']),
+                             (200, opening_id, opening_id))
+
     def test_historical_reference_withholds_known_gap_and_withdrawal_after_replay(self):
         payload = _reference_at(self.contest, 1)
         path = '/api/catalog/references/' + payload['effective_scope']['offering_id']
