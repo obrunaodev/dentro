@@ -57,6 +57,20 @@ def _employer(clause):
             'level': None, 'power': None, 'jurisdiction_uf': None, 'jurisdiction_city': None}
 
 
+def _article_facts(raw, text, section):
+    from rebuild.events.gazette_correction import prior_locator
+    from rebuild.listings.authorization_allocations import authorized_roles
+
+    facts = {'official_section':section}
+    prior = prior_locator(text)
+    if prior:
+        facts['corrects_dou_locator'] = prior
+    allocation = authorized_roles(raw)
+    if allocation:
+        facts['authorized_roles'] = allocation
+    return facts
+
+
 def _qualified(publication, day, receipt, listing_digest, kind, version=2):
     article = read_article_evidence(publication, day, receipt)
     text = article['text']
@@ -85,17 +99,7 @@ def _qualified(publication, day, receipt, listing_digest, kind, version=2):
                 'facts': {'official_heading': publication['title'], 'official_issuer': publication['issuer'],
                           'official_clause': operative[1], 'official_locator': publication['locator']}}
     if version == 2:
-        from rebuild.events.gazette_correction import prior_locator
-        from rebuild.listings.authorization_allocations import authorized_roles
-
-        evidence['facts']['official_section'] = publication['section']
-        prior = prior_locator(text)
-        if prior:
-            evidence['facts']['corrects_dou_locator'] = prior
-
-        allocation = authorized_roles(receipt['raw'])
-        if allocation:
-            evidence['facts']['authorized_roles'] = allocation
+        evidence['facts'].update(_article_facts(receipt['raw'],text,publication['section']))
     validate_evidence(evidence)
     return evidence, {'proof_id': proof_id, **proof}, document
 
@@ -235,6 +239,15 @@ def replay_catalog_authorization(result, evidence, bodies):
     from rebuild.events.gazette_correction import supersedes
 
     act = replay_authorization(result, evidence, bodies)
+    if 'official_section' not in act['facts']:
+        # Verify old receipts with their original policy before deriving new facts from their exact article bytes.
+        from rebuild.listings.daily_dou_article import _Article
+
+        proof = next(p for p in result['official_act_proofs'] if p['proof_id'] == act['source']['proof_id'])
+        raw = _body(bodies,proof['article_digest'],MAX_ARTICLE)
+        _, text, _ = _Article(raw).read()
+        act = {**act, 'facts':{**act['facts'],**_article_facts(raw,text,proof['section'])}}
+        validate_evidence(act)
     if 'corrects_dou_locator' not in act['facts']:
         return act
     candidates = [other for other in result['official_acts'] if supersedes(act, other)]

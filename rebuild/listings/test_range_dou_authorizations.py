@@ -105,6 +105,25 @@ class AuthorizationAcquisitionTests(TestCase):
         with self.assertRaisesRegex(ValueError, 'does not replay exactly'):
             replay_authorization(result, fake, self.bodies)
 
+    def test_legacy_proof_enriches_from_original_bytes_before_catalog_linking(self):
+        from rebuild.listings.range_dou_authorizations import _qualified, _receipt, replay_catalog_authorization
+
+        allocation = (b'<p>ANEXO</p><table><tr><td>Cargo</td><td>Total de Vagas</td></tr>'
+                      b'<tr><td>Analista</td><td>17</td></tr><tr><td>TOTAL</td><td>17</td></tr></table>')
+        raw = article().replace(b'</div>\n  <div class="informacao',allocation+b'</div>\n  <div class="informacao')
+        result = self.scan(raw)
+        publication, = result['publications']
+        receipt = next(row for row in result['requests'] if row['url']==ARTICLE)
+        digest_on_file = result['official_act_proofs'][0]['listing_digest']
+        legacy, proof, _ = _qualified(publication,DAY,_receipt(ARTICLE,receipt,raw,'text/html'),digest_on_file,'conduct',1)
+        result.update(official_acts=[legacy],official_act_proofs=[proof])
+        self.assertNotIn('authorized_roles',legacy['facts'])
+        self.assertEqual(replay_authorization(result,legacy,self.bodies),legacy)
+        catalog = replay_catalog_authorization(result,legacy,self.bodies)
+        self.assertEqual(catalog['facts']['authorized_roles'],[{'title':'Analista','vacancies':17}])
+        self.assertEqual(catalog['source'],legacy['source'])
+        self.assertNotIn('authorized_roles',legacy['facts'])
+
     def test_numbered_heading_can_have_slash_before_issuer_designation(self):
         heading = TITLE.replace('PORTARIA MGI', 'PORTARIA/MGI')
         self.row['title'] = heading
