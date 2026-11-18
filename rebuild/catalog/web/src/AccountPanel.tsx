@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { PrivateUploadPanel } from './PrivateUploadPanel';
 import './account.css';
 
 type Level = 'federal' | 'state' | 'municipal';
@@ -208,5 +209,6 @@ export function AccountPanel({onSessionChange}: {onSessionChange: (active: boole
     </form>
     <div className="account-actions"><button disabled={busy} type="button" className="secondary" onClick={() => void logout(false)}>Sair desta sessão</button>
       <button disabled={busy} type="button" className="secondary" onClick={() => void logout(true)}>Encerrar todas as minhas sessões</button></div>
+    <PrivateUploadPanel key={csrf} csrf={csrf} />
   </section>;
 }

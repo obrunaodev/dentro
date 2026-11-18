@@ -16,4 +16,7 @@
 .account-actions { display:flex; flex-wrap:wrap; gap:12px; }
 .account-panel :is(input,textarea,select):focus-visible { outline:3px solid #725316; outline-offset:3px; }
 .login-form { max-width:420px; }
+.private-uploads { border-top:1px solid #bfc3b7; padding-top:20px; margin-top:24px; }
+.private-uploads ul { list-style:none; padding:0; }
+.private-uploads li { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 16px; border-top:1px solid #bfc3b7; padding:12px 0; overflow-wrap:anywhere; }
 @media(max-width:600px) { .account-panel fieldset { padding:14px; } .account-actions button { width:100%; } }
