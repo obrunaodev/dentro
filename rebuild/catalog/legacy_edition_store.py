@@ -178,12 +178,25 @@ def release_recovered_authorization(connection):
 
 
 def recovery_targets(connection):
-    """Select a bounded tail of signed DOU references that still lack recovery proof."""
-    rows = connection.execute(_REFERENCE + """ AND o.ack IS NOT NULL AND o.envelope#>>'{payload,source,section}'='3'
-        AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_legacy_edition_recovery r
-                        WHERE r.reference_sequence=o.sequence)
-        ORDER BY o.sequence DESC LIMIT 24""").fetchall()
-    return [row for row in rows if _reference_authorization(connection, row) is not None]
+    """Rotate through unrecovered signed references and return one native-proven citation."""
+    with connection.transaction():
+        connection.execute('''INSERT INTO public.dentro_iaia_legacy_recovery_cursor (singleton)
+            VALUES (true) ON CONFLICT DO NOTHING''')
+        after, ceiling = connection.execute('''SELECT after_sequence,until_sequence
+            FROM public.dentro_iaia_legacy_recovery_cursor WHERE singleton FOR UPDATE''').fetchone()
+        if after == ceiling:
+            after = 0
+            ceiling, = connection.execute('''SELECT coalesce(max(sequence),0)
+                FROM public.dentro_iaia_official_outbox''').fetchone()
+        row = connection.execute(_REFERENCE + """ AND o.sequence>%s AND o.sequence<=%s
+            AND o.ack IS NOT NULL AND o.envelope#>>'{payload,source,section}'='3'
+            AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_legacy_edition_recovery r
+                            WHERE r.reference_sequence=o.sequence)
+            ORDER BY o.sequence LIMIT 1""", (after, ceiling)).fetchone()
+        # Advance before proof and HTTP work. Rejected or interrupted targets return on the next pass.
+        connection.execute('''UPDATE public.dentro_iaia_legacy_recovery_cursor
+            SET after_sequence=%s,until_sequence=%s WHERE singleton''', (row[0] if row else ceiling, ceiling))
+    return [row] if row and _reference_authorization(connection, row) is not None else []
 
 
 def seed_recovery_candidate(connection, observed, candidate):
