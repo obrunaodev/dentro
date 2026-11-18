@@ -136,7 +136,7 @@ def _issuer_issue(document, item, candidate):
     return edition
 
 
-def capture_edition(candidate, *, fetch_class=OfficialFetch):
+def capture_edition(candidate, *, fetched=None, fetch_class=OfficialFetch):
     """Fetch the printed issue and retain the matching entry, issue and published act proofs."""
     with TemporaryDirectory(prefix='dentro-daily-dom-') as folder:
         directory = Path(folder)
@@ -146,26 +146,34 @@ def capture_edition(candidate, *, fetch_class=OfficialFetch):
         edition = _issuer_issue(document, item, candidate)
         url = edition['pdf_url']
         parent = DAY.format(date=candidate['date'])
-        response = fetch(url, parent=parent, limit=MAX_PDF_SIZE, headers={'Referer': PUBLISHER})
-        if (response.url != url or response.status != 200
-                or response.headers.get('content-type', '').partition(';')[0] != 'application/pdf'):
-            raise ValueError('DOM printed issue did not return the exact declared PDF')
-        pdf_from_edition(response.raw, edition)
+        receipt, raw = _fetch_edition(fetch, url, parent) if fetched is None else fetched
+        _edition_receipt(edition, receipt, parent, raw)
         receipts, bodies = _record(fetch, directory, exclude=url)
-        matching = [row for row in fetch.receipts if row['url'] == url and row['status'] == 200]
-        if len(matching) != 1:
-            raise ValueError('DOM printed issue lacks its unique successful transfer receipt')
-        receipt, = matching
-        return official, receipt, receipts, {**bodies, receipt['sha256']: response.raw}
+        return official, receipt, receipts, {**bodies, receipt['sha256']: raw}
+
+
+def _fetch_edition(fetch, url, parent):
+    response = fetch(url, parent=parent, limit=MAX_PDF_SIZE, headers={'Referer': PUBLISHER}, timeout=45)
+    if (response.url != url or response.status != 200
+            or response.headers.get('content-type', '').partition(';')[0] != 'application/pdf'):
+        raise ValueError('DOM printed issue did not return the exact declared PDF')
+    matching = [row for row in fetch.receipts if row['url'] == url and row['status'] == 200]
+    if len(matching) != 1:
+        raise ValueError('DOM printed issue lacks its unique successful transfer receipt')
+    return matching[0], response.raw
+
+
+def _edition_receipt(edition, receipt, parent, raw):
+    expected = {'url': edition['pdf_url'], 'parent': parent, 'status': 200,
+                'method': 'GET', 'bytes': edition['pdf_size'], 'sha256': edition['pdf_sha256']}
+    if any(receipt.get(key) != value for key, value in expected.items()):
+        raise ValueError('DOM printed issue response differs from its exact-day declaration')
+    pdf_from_edition(raw, edition)
 
 
 def replay_edition(candidate, rows, receipt, bodies, raw):
     """Revalidate retained printed issue bytes against its actual exact-day publisher declaration."""
     item, envelope, document = _replay(rows, bodies, candidate)
     edition = _issuer_issue(document, item, candidate)
-    expected = {'url': edition['pdf_url'], 'parent': DAY.format(date=candidate['date']), 'status': 200,
-                'method': 'GET', 'bytes': edition['pdf_size'], 'sha256': edition['pdf_sha256']}
-    if any(receipt.get(key) != value for key, value in expected.items()):
-        raise ValueError('DOM printed issue response differs from its exact-day declaration')
-    pdf_from_edition(raw, edition)
+    _edition_receipt(edition, receipt, DAY.format(date=candidate['date']), raw)
     return _confirmed(item, envelope, candidate, candidate['heading'], None)

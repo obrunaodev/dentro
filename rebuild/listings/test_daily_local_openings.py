@@ -118,7 +118,7 @@ def dom_fixture(pdf=None):
     return [receipt(*row) for row in rows], {digest(raw): raw for _, _, raw in rows}
 
 
-def bh_print_fixture():
+def bh_print_fixture(*, listed_pdf=False):
     def page(number, *lines):
         return (str(number), 'SEXTA-FEIRA, 21 DE MARÇO DE 2025 DIÁRIO OFICIAL DO MUNICÍPIO', 'BELO HORIZONTE',
                 'Poder Executivo', *lines, f'Dom3.indd   {number} 20/03/2025', 'Documento assinado digitalmente',
@@ -139,14 +139,17 @@ def bh_print_fixture():
                    'pdf_size': len(raw), 'pdf_sha256': digest(raw)}])
     incoming, blobs = dom_fixture(raw)
     bodies = {row['url']: blobs[row['sha256']] for row in incoming}
-    bodies[url] = raw
+    if listed_pdf:
+        payload['requests'] = [receipt(url, daily_bh_gazette.DAY.format(date=DAY), raw)]
+    else:
+        bodies[url] = raw
 
     def factory(root, profile, directory, deadline):
-        def network(endpoint, method, body, headers, limit, deadline):
+        def network(endpoint, method, body, headers, limit, deadline, **options):
             return Response(endpoint, bodies[endpoint], 200, {'content-type': 'application/pdf' if endpoint == url else ''})
         return OfficialFetch(root, profile, directory, deadline, network=network)
 
-    return payload, factory
+    return payload, factory, {digest(raw): raw}
 
 
 class LocalOpeningTest(unittest.TestCase):
@@ -185,7 +188,7 @@ class LocalOpeningTest(unittest.TestCase):
         self.assertNotEqual(candidate['date'], payload['day'])
 
     def test_bh_daily_dom_owns_only_exact_opening_pages_without_pbhs_attachment(self):
-        payload, fetcher = bh_print_fixture()
+        payload, fetcher, _ = bh_print_fixture()
         candidate, = local.discover(payload, {})
         result, retained = local.capture(payload, {}, candidate, gazette_fetcher=fetcher)
         manifest = result['manifest']
@@ -202,6 +205,13 @@ class LocalOpeningTest(unittest.TestCase):
         changed['receipt']['bytes'] -= 1
         with self.assertRaises(ValueError):
             local.replay(changed, retained)
+
+    def test_bh_daily_reuses_exact_retained_print_issue(self):
+        payload, fetcher, checkpoint_bodies = bh_print_fixture(listed_pdf=True)
+        candidate, = local.discover(payload, checkpoint_bodies)
+        result, retained = local.capture(payload, checkpoint_bodies, candidate, gazette_fetcher=fetcher)
+        self.assertEqual(result['manifest']['receipt'], payload['requests'][0])
+        self.assertEqual(result, local.replay(result['manifest'], retained))
 
     def test_bh_replays_retained_native_dom_publication_and_rejects_wrong_issuer(self):
         candidate = {'publication_id': '12345', 'date': DAY, 'gazette_url': LINK, 'issuer_route': 'prodabel'}

@@ -455,14 +455,24 @@ def _bh_capture(candidate, fetcher, gazette_fetcher, portal, portal_bodies):
     return result, bodies
 
 
+def _bh_print_capture(payload, bodies, candidate, gazette_fetcher):
+    url = candidate['source_url']
+    parent = daily_bh_gazette.DAY.format(date=candidate['date'])
+    fetched = None
+    if any(row.get('url') == url and row.get('status') == 200 for row in payload.get('requests', ())):
+        fetched = _request(payload, bodies, url, parent=parent, limit=MAX_EDITION,
+                           checksum=candidate['edition_pdf_sha256'])
+    act, receipt, dom, staged = daily_bh_gazette.capture_edition(candidate, fetched=fetched, fetch_class=gazette_fetcher)
+    return _bh_print_result(candidate, act, receipt, dom, staged[receipt['sha256']]), staged
+
+
 def capture(payload, bodies, candidate, fetcher=fetch, *, gazette_fetcher=OfficialFetch):
     """Revalidate one exact candidate and return its proof and digest-keyed official evidence bytes."""
     root, publication_day = _source(payload)
     if root == 'bh-publication':
         if candidate not in discover(payload, bodies):
             raise ValueError('BH printed candidate does not match its committed exact-day DOM summary')
-        act, receipt, dom, staged = daily_bh_gazette.capture_edition(candidate, fetch_class=gazette_fetcher)
-        return _bh_print_result(candidate, act, receipt, dom, staged[receipt['sha256']]), staged
+        return _bh_print_capture(payload, bodies, candidate, gazette_fetcher)
     if root == 'bh-executive':
         if candidate not in discover(payload, bodies):
             raise ValueError('BH candidate is not an exact unique replay of its committed checkpoint')
