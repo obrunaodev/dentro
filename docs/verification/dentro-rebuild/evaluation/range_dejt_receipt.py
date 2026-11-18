@@ -12,6 +12,8 @@ NOTICES = DEJT + 'f/n/ocorrencias'
 MIRROR = 'https://diario.jt.jus.br/cadernos/dejt.html'
 KIND = 'dejt_administrative_edition_index'
 COURTS = {'federal-labor-judiciary-mg': 3, 'federal-labor-judiciary-df': 10}
+NORMAS = 'https://www.trt10.jus.br/normas/'
+LEGACY_NORMAS = NORMAS + '?pagina=atos_normativos/index.php'
 
 
 def verify_index(coverage, root, receipts, bodies):
@@ -61,3 +63,23 @@ def verify_edition(edition, result, receipts, bodies):
             link = markup.one('a', inside=cells[1])
             links.append((markup.text(link), markup.attr(link, 'href')))
     require(links == [('Baixar', f'Diario_A_{region:02d}.pdf')], 'DEJT mirror does not list the exact caderno')
+
+
+def verify_trt10_legacy_scope(coverage, result, receipts, bodies):
+    """Check the court's notice limiting its historical normative repository."""
+    current = 'https://atosnormativos.trt10.jus.br/'
+    require(result['root']['id'] == 'federal-labor-judiciary-df' and coverage['url'] == LEGACY_NORMAS
+            and coverage['status'] == 'observed' and coverage['current_repository'].partition('?')[0] == current,
+            'Unexpected public legacy normative source')
+    _, key = receipts[LEGACY_NORMAS]
+    require(receipts[LEGACY_NORMAS][0] == NORMAS and coverage['pages'] == [{'url': LEGACY_NORMAS, 'sha256': key}]
+            and _advertises(bodies.read(receipts[NORMAS][1]), NORMAS, 'a', 'href', LEGACY_NORMAS),
+            'Legacy normative source lacks official navigation and retained evidence')
+    markup = _Markup(bodies.read(key).decode('iso-8859-1').encode())
+    form = markup.one('form', id='trt10Search')
+    stamp = date.fromisoformat(coverage['coverage_ends_on']).strftime('%d/%m/%Y')
+    prefix = 'Sistema atualizado com atos normativos até ' + stamp
+    paragraphs = [p for p in markup.find('p', inside=form) if markup.text(p).startswith(prefix)]
+    require(len(paragraphs) == 1 and 'Para documentos posteriores a esse período' in markup.text(paragraphs[0])
+            and markup.attr(markup.one('a', inside=paragraphs[0]), 'href') in {current, current.rstrip('/')},
+            'Historical normative cutoff differs from the official source notice')

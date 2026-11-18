@@ -305,7 +305,9 @@ def _scan_dspace(root, window, fetch, profile, deadline, result):
     result['gaps'].append({'reason': 'court_archive_unindexed_acts_unqualified', 'url': collection.url})
 
 
-def _probe_normative_repository(home, fetch, profile):
+def _probe_normative_repository(home, window, fetch, profile, result):
+    from rebuild.listings.range_court_normative import observe_legacy_cutoff
+
     reader = read_archive_html(home)
     host = urlsplit(home.url).hostname
     links = {_link(node, home.url) for node in reader.links
@@ -325,8 +327,11 @@ def _probe_normative_repository(home, fetch, profile):
     try:
         fetch(url, parent=landing.url)
     except (ValueError, OSError) as error:
-        return {'reason': str(error)[:240], 'url': url, 'kind': 'court_normative_repository'}
-    return {'reason': 'court_normative_repository_index_unqualified', 'url': url, 'kind': 'court_normative_repository'}
+        reason = str(error)[:240]
+    else:
+        reason = 'court_normative_repository_index_unqualified'
+    result['gaps'].append({'reason': reason, 'url': url, 'kind': 'court_normative_repository'})
+    observe_legacy_cutoff(landing, url, window, fetch, result)
 
 
 def scan_court_dspace(root, window, fetch, profile, deadline):
@@ -359,7 +364,7 @@ def scan_court_dspace(root, window, fetch, profile, deadline):
             _scan_dspace(home_url, window, fetch, profile, deadline, result)
         elif channel == 'normative':
             home = fetch(home_url, parent=profile['court_parent'])
-            result['gaps'].append(_probe_normative_repository(home, fetch, profile))
+            _probe_normative_repository(home, window, fetch, profile, result)
         else:
             raise SourceFailure('court_repository_protocol_unqualified')
     except (ValueError, OSError) as error:

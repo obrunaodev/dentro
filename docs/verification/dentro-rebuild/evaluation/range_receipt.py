@@ -515,7 +515,7 @@ def tjmg_calendar(coverage, raw, window):
 def portal_archive_evidence(result, receipts, bodies, listings, federal_profile=None):
     from range_camara_journal_receipt import (KIND as DCD_CALENDAR, SUPPLEMENTS as DCD_SUPPLEMENTS,
                                              verify_camara_calendar, verify_camara_supplements)
-    from range_dejt_receipt import KIND as DEJT_ADMIN, verify_index as verify_dejt_index
+    from range_dejt_receipt import KIND as DEJT_ADMIN, verify_index as verify_dejt_index, verify_trt10_legacy_scope
     from range_senado_journal_receipt import KIND as SENADO_JOURNAL, verify_senado_journal_index
     from range_supplement_receipt import BASF, supplement_kind, supplement_provenance
     from tjmg_archive_evidence import verify_tjmg_consultation
@@ -564,6 +564,9 @@ def portal_archive_evidence(result, receipts, bodies, listings, federal_profile=
             continue
         if coverage.get('kind') == DEJT_ADMIN:
             verify_dejt_index(coverage, root, receipts, bodies)
+            continue
+        if coverage.get('kind') == 'court_normative_legacy_scope':
+            verify_trt10_legacy_scope(coverage, result, receipts, bodies)
             continue
         if coverage.get('kind') == DCD_SUPPLEMENTS:
             require(root == 'federal-legislative', 'Unexpected issuer for the Chamber supplemental inventory')
