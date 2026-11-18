@@ -43,7 +43,7 @@ def _page(connection, scan, url, policy, content, redirects, *, number=None):
     except ValueError as error:
         raise StaleWork('The exact current handoff hops differ from their authority') from error
     if (task['url'] != url or receipt['sha256'] != checksum or receipt['content_type'] != content
-            or content=='text/html' and (raw is None or digest(bytes(raw))!=checksum)):
+            or content=='text/html' and raw is None or raw is not None and digest(bytes(raw))!=checksum):
         raise StaleWork('Handoff task differs from its exact source receipt')
     return {'page':page,'task':task,'receipt':receipt,'edges':evidence['edges'],'body':raw}
 
@@ -66,8 +66,7 @@ def _require_no_competing_listing(edges, publication):
             raise StaleWork('A later official publication requires its own vacancy-scope review')
 
 
-def _pdf(connection, window, policy, root_kind):
-    source = window.provenance['current_receipt']
+def _pdf(connection, source, publication, policy, root_kind):
     url,scan = source['source_url'],source['scan_id']
     page = _page(connection,scan,url,policy,'application/pdf','direct',number=source['receipt_page'])
     task,receipt = page['task'],page['receipt']
@@ -76,7 +75,7 @@ def _pdf(connection, window, policy, root_kind):
             or task['issuer_bound'] is not (root_kind=='institution') or task['event_urls']!=[task['parent']]
             or edge_allowed(policy,task['parent'],url)['kind']!=kind
             or (task['document_id'],receipt['sha256'],receipt['retrieved_at'])!=
-               (window.provenance['publication_id'],source['document_digest'],source['acquired_at'])):
+               (publication,source['document_digest'],source['acquired_at'])):
         raise StaleWork('Amendment requires a direct current PDF from the selected event')
     event = _page(connection,scan,task['parent'],policy,'text/html','direct')
     dated = _edge(event,page)
@@ -99,8 +98,9 @@ def _organizer_identity(event, heading, mandate):
     return titles[0]
 
 
-def _path(connection, window, policy, notice, root, root_kind, opening, mandate):
-    pdf,event,edge = _pdf(connection,window,policy,root_kind)
+def _path(connection, window, policy, notice, root, root_kind, opening, mandate, *, successor):
+    pdf,event,edge = _pdf(connection,window.provenance['current_receipt'],
+                          window.provenance['publication_id'],policy,root_kind)
     scan = window.provenance['current_receipt']['scan_id']
     start = _page(connection,scan,root,policy,'text/html','navigation')
     task,first = event['task'],start['task']
@@ -116,11 +116,17 @@ def _path(connection, window, policy, notice, root, root_kind, opening, mandate)
         raise ValueError('The selected event lacks its issuer or reviewed organizer referral path')
     organizer_name = _organizer_identity(event,heading,mandate) if root_kind=='organizer' else None
     _require_no_competing_listing(event['edges'],edge)
-    return {'root':root,'event_url':task['url'],'event_sha256':event['receipt']['sha256'],
-            'event_checked_at':event['receipt']['retrieved_at'],'event_checkpoint':event['page'],
-            'organizer_name':organizer_name,'card_heading':heading if organizer_name is not None else None,
-            'source_url':pdf['task']['url'],'publication_date':edge['date'],'publication_caption':edge['caption'],
-            'receipt_checkpoint':pdf['page'],'received_at':pdf['receipt']['retrieved_at']}
+    result = {'root':root,'event_url':task['url'],'event_sha256':event['receipt']['sha256'],
+              'event_checked_at':event['receipt']['retrieved_at'],'event_checkpoint':event['page'],
+              'organizer_name':organizer_name,'card_heading':heading if organizer_name is not None else None,
+              'source_url':pdf['task']['url'],'publication_date':edge['date'],'publication_caption':edge['caption'],
+              'receipt_checkpoint':pdf['page'],'received_at':pdf['receipt']['retrieved_at']}
+    if successor:
+        if ([item for item in start['edges'] if item['kind']=='event']!=[chosen]
+                or any(item['kind'] in ('event','pagination') for item in event['edges'])):
+            raise StaleWork('Renewal requires one complete publication list per reviewed event')
+        result['root_receipt'] = {key:start['receipt'][key] for key in ('retrieved_at','sha256','url')}
+    return result
 
 
 def employer_annex(connection, employer, annex, source, opening):
@@ -129,9 +135,15 @@ def employer_annex(connection, employer, annex, source, opening):
         raise ValueError('The original annex requires the same verified issuer event')
     scan = employer.context['scan_id']
     inputs, = connection.execute('SELECT inputs FROM public.dentro_iaia_listing_scan WHERE scan_id=%s',(scan,)).fetchone()
-    _,event,edge = _pdf(connection,annex,inputs['handoff']['policy'],'institution')
+    return employer_attachment(connection,annex.provenance['current_receipt'],
+                               annex.provenance['publication_id'],inputs['handoff']['policy'],source,opening)
+
+
+def employer_attachment(connection, receipt, publication, policy, source, opening):
+    """Verify a direct receipt's native opening date and its placement on the same issuer event."""
+    _,event,edge = _pdf(connection,receipt,publication,policy,'institution')
     if (event['receipt']['url']!=source['event_url'] or edge['date']!=opening['publication']['publication_date']):
-        raise ValueError('Original annex date and issuer event must match the opening')
+        raise ValueError('Original attachment date and issuer event must match the opening')
     return {'source_url':edge['url'],'publication_date':edge['date'],'publication_caption':edge['caption']}
 
 
@@ -149,7 +161,7 @@ def _require_latest(connection, context, sources):
             raise StaleWork('A newer official source check requires a new reviewed replacement')
 
 
-def paired_sources(connection, employer, organizer, original, opening, referral, checked_at):
+def paired_sources(connection, employer, organizer, original, opening, referral, checked_at, *, successor=False):
     """Resolve separate official C paths under the still-current native window locks."""
     left,right = [window.provenance['current_receipt'] for window in (employer,organizer)]
     if left['scan_id']!=right['scan_id'] or left['document_digest']==right['document_digest']:
@@ -169,14 +181,15 @@ def paired_sources(connection, employer, organizer, original, opening, referral,
     organizer_root = _current_one([root for root in roots if root!=issuer_root], 'One reviewed organizer referral root is required')
     if issuer_root not in roots or set(inputs['pages'])!=set(roots):
         raise ValueError('The C roots differ from the two printed original edital referrals')
-    sources = {kind:_path(connection,window,policy,notice,root,kind,opening,referral['execution'])
+    sources = {kind:_path(connection,window,policy,notice,root,kind,opening,referral['execution'],successor=successor)
                for kind,window,root in (('institution',employer,issuer_root),('organizer',organizer,organizer_root))}
     dates = {item['publication_date'] for item in sources.values()}
     if len(dates)!=1 or dates.pop()<=opening['publication']['publication_date']:
         raise ValueError('Both event rows must identify the same later publication date')
     for item in sources.values():
         observed,received = (datetime.fromisoformat(item[key]) for key in ('event_checked_at','received_at'))
-        if not checked_at-OBSERVATION_WINDOW<=observed<=received<=checked_at:
+        renewed_root = datetime.fromisoformat(item['root_receipt']['retrieved_at']) if successor else observed
+        if not checked_at-OBSERVATION_WINDOW<=renewed_root<=observed<=received<=checked_at:
             raise StaleWork('The daily event check or its PDF receipt is outside the current observation window')
     _require_latest(connection,employer.context,sources)
     return sources

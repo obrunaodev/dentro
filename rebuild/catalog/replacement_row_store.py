@@ -21,7 +21,8 @@ from .identity import MONTHS
 from .opening_act_store import _observation, _read
 from .organizer_referral import with_organizer_referral
 from .replacement_row_policy import SECTIONS, native_row, prove
-from .replacement_row_review import document, native_page, validate_part
+from .replacement_row_review import document, validate_part
+from .replacement_successor_source import latest_successor, stable_review, successor_opening, successor_windows
 
 
 def _validate(nomination):
@@ -70,32 +71,38 @@ def _code(parts, opening, previous):
     return int(code[1])
 
 
-def _regions(connection, nomination, opening_scope, opening, referral):
+def _regions(connection, nomination, opening_scope, opening, referral, selection):
     opening_part, = opening_scope['fragments']
     run,origin = (opening_scope['source'][key] for key in ('run_id','origin_id'))
     checked_at, = connection.execute('SELECT clock_timestamp()').fetchone()
     original = _native_window_locked(connection,run,origin,opening_part['page'],1)
     active,employer = document(connection,nomination['employer'],scanned=True)
     copy,organizer = document(connection,nomination['organizer'])
-    sources = paired_sources(connection,active,copy,original,opening,referral['assertions'],checked_at)
     annex,annex_parts = document(connection,nomination['annex'])
+    renewal = None
+    if selection is not None:
+        (active,copy,annex),config,policy,recorded_at = successor_windows(connection,selection,active,copy,annex)
+    sources = paired_sources(connection,active,copy,original,opening,referral['assertions'],checked_at,
+                             successor=selection is not None)
     annex_source = employer_annex(connection,active,annex,sources['institution'],opening)
+    if selection is not None:
+        renewal = successor_opening(connection,original,annex,opening,sources,selection,config,policy,recorded_at)
     original_row,original_parts = document(connection,{'run_id':run,'origin_id':origin,**nomination['original']})
     if original_row.source!=original.source or original_parts['row']['page']<=opening_part['page']:
         raise ValueError('Original role row must follow the verified original edital declaration')
     for window,parts in ((active,employer),(copy,organizer)):
         if parts['seal']['page']!=window.context['page_count']:
             raise ValueError('The paired act seal must appear on its final physical page')
-    return (original,active,copy,annex), (original_parts,employer,organizer,annex_parts), sources,annex_source
+    return (original,active,copy,annex), (original_parts,employer,organizer,annex_parts), sources,annex_source,renewal
 
 
-def _derived(connection, nomination, referral, opening_scope, opening):
+def _derived(connection, nomination, referral, opening_scope, opening, selection):
     contest = referral['contest_id']
     opening_proof = nomination['opening_proof_id']
     act = _read(connection,opening_proof,_observation(opening_proof,opening_scope,opening,contest))
     if act['status']!='assigned':
         raise ValueError('Replacement requires a distinct assigned original opening act')
-    documents,parts,sources,annex_source = _regions(connection,nomination,opening_scope,opening,referral)
+    documents,parts,sources,annex_source,renewal = _regions(connection,nomination,opening_scope,opening,referral,selection)
     original,employer,organizer,annex = parts
     published = sources['institution']['publication_date']
     number = opening['opening']
@@ -125,6 +132,8 @@ def _derived(connection, nomination, referral, opening_scope, opening):
                 'native_policy_revision':documents[0].context['policy_revision'],
                 'route':{key:documents[1].context[key] for key in ('source_key','listing_key','route_generation','scan_id')},
                 'opening_scope':opening_scope,'publication':opening['publication']}
+    if renewal is not None:
+        evidence['renewal'] = renewal
     return evidence,issuer_id,{'title':title,'original_workplace':workplace}
 
 
@@ -154,11 +163,18 @@ def _identity_rows(connection, evidence, issuer, label, *, create):
     return str(act[0]),str(offering[0])
 
 
-def _run(connection, nomination, apply):
+def _run(connection, nomination, apply, *, selection=None):
     _validate(nomination)
 
     def locked(connection,referral,scope,opening):
-        evidence,issuer,label = _derived(connection,nomination,referral,scope,opening)
+        try:
+            evidence,issuer,label = _derived(connection,nomination,referral,scope,opening,selection)
+        except StaleWork:
+            raise
+        except ValueError as error:
+            if selection is None:
+                raise
+            raise StaleWork('The exact successor no longer verifies the reviewed source paths') from error
         identity = digest(canonical([nomination,evidence]))
         return apply(connection,identity,evidence,issuer,label)
 
@@ -170,7 +186,7 @@ def _run(connection, nomination, apply):
 
 
 def _stored(connection, identity):
-    return connection.execute('''SELECT nomination,evidence,amendment_act_id,offering_id,reviewer,reason
+    return connection.execute('''SELECT nomination,evidence,amendment_act_id,offering_id,reviewer,reason,reviewed_anchor_id,successor_scan_id
         FROM public.dentro_iaia_handoff_replacement_row WHERE proof_id=%s''',(identity,)).fetchone()
 
 
@@ -181,23 +197,70 @@ def _result(identity, evidence, act, offering):
             'authority_expires_at':(earliest+OBSERVATION_WINDOW).isoformat()}
 
 
+def _save(connection, ident, nomination, evidence, act, offering, reviewer, reason, *, anchor=None, scan=None):
+    connection.execute('''INSERT INTO public.dentro_iaia_handoff_replacement_row
+        (proof_id,opening_proof_id,referral_proof_id,issuer_binding_id,amendment_act_id,offering_id,
+         nomination,evidence,reviewer,reason,reviewed_anchor_id,successor_scan_id)
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (proof_id) DO NOTHING''',
+        (ident,nomination['opening_proof_id'],nomination['referral_proof_id'],nomination['issuer_binding_id'],
+         act,offering,Jsonb(nomination),Jsonb(evidence),reviewer,reason,anchor,scan))
+    saved = _stored(connection,ident)
+    if saved[:2]!=(nomination,evidence) or tuple(map(str,saved[2:4]))!=(act,offering) or saved[6:]!=(anchor,scan):
+        raise ValueError('Immutable reviewed replacement differs')
+
+
 def record_replacement_row(connection, nomination, reviewer, reason):
     """Record an operator reviewed replacement under the exact currently locked source authorities."""
     _reviewer(reviewer,reason)
 
     def store(connection,ident,evidence,issuer,label):
         act,offering = _identity_rows(connection,evidence,issuer,label,create=True)
-        connection.execute('''INSERT INTO public.dentro_iaia_handoff_replacement_row
-            (proof_id,opening_proof_id,referral_proof_id,issuer_binding_id,amendment_act_id,
-             offering_id,nomination,evidence,reviewer,reason) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)
-             ON CONFLICT (proof_id) DO NOTHING''',(ident,nomination['opening_proof_id'],nomination['referral_proof_id'],
-                nomination['issuer_binding_id'],act,offering,Jsonb(nomination),Jsonb(evidence),reviewer,reason))
-        saved = _stored(connection,ident)
-        if saved[:2]!=(nomination,evidence) or tuple(map(str,saved[2:4]))!=(act,offering):
-            raise ValueError('Immutable reviewed replacement differs')
+        _save(connection,ident,nomination,evidence,act,offering,reviewer,reason)
         return _result(ident,evidence,act,offering)
 
     return _run(connection,nomination,store)
+
+
+def _lineage(connection, proof_id, prior):
+    anchor_id,scan = prior[6:]
+    if anchor_id is None:
+        return proof_id,prior,None
+    anchor = _stored(connection,anchor_id)
+    renewal = prior[1]['renewal']
+    if (anchor is None or anchor[6] is not None or anchor[0]!=prior[0] or anchor[2:6]!=prior[2:6]
+            or anchor_id!=digest(canonical(list(anchor[:2])))
+            or (renewal['reviewed_proof_id'],renewal['observation']['scan_id'])!=(anchor_id,scan)):
+        raise ValueError('The successor must retain its exact human-reviewed nomination')
+    return anchor_id,anchor,{key:renewal[key] for key in ('reviewed_proof_id','observation')}
+
+
+def renew_replacement_row(connection, proof_id, operation):
+    """Use a fresh paired successor only when it replays the original human review unchanged."""
+    boundary(connection)
+    _identity(proof_id)
+    with connection.transaction():
+        prior = _stored(connection,proof_id)
+        if prior is None or proof_id!=digest(canonical(list(prior[:2]))):
+            raise ValueError('Unknown or altered replacement proof')
+        anchor_id,anchor,_ = _lineage(connection,proof_id,prior)
+        observation = latest_successor(connection,prior[1]['route'])
+    selection = {'reviewed_proof_id':anchor_id,'observation':observation}
+
+    def renew(connection,ident,evidence,issuer,label):
+        act,offering = _identity_rows(connection,evidence,issuer,label,create=False)
+        prior_checked = datetime.fromisoformat(prior[1]['result']['source_checked_at'])
+        checked = (datetime.fromisoformat(evidence['sources'][kind]['event_checked_at'])
+                   for kind in ('institution','organizer'))
+        if (any(item<=prior_checked for item in checked) or stable_review(evidence)!=stable_review(anchor[1])
+                or (act,offering)!=tuple(map(str,anchor[2:4])) or _stored(connection,proof_id)!=prior
+                or _stored(connection,anchor_id)!=anchor):
+            raise StaleWork('The successor must reverify the unchanged reviewed row with two later official receipts')
+        reviewer,reason = anchor[4:6]
+        _save(connection,ident,anchor[0],evidence,act,offering,reviewer,reason,
+              anchor=anchor_id,scan=observation['scan_id'])
+        return operation(connection,_result(ident,evidence,act,offering))
+
+    return _run(connection,anchor[0],renew,selection=selection)
 
 
 def with_replacement_row(connection, proof_id, operation):
@@ -208,17 +271,20 @@ def with_replacement_row(connection, proof_id, operation):
         raise ValueError('A transactional replacement operation is required')
     with connection.transaction():
         prior = _stored(connection,proof_id)
-    if prior is None:
-        raise ValueError('Unknown replacement review')
+        if prior is None:
+            raise ValueError('Unknown replacement review')
+        anchor_id,anchor,selection = _lineage(connection,proof_id,prior)
 
     def read(connection,ident,evidence,issuer,label):
         act,offering = _identity_rows(connection,evidence,issuer,label,create=False)
         if ((ident,evidence,act,offering)!=(proof_id,prior[1],str(prior[2]),str(prior[3]))
-                or _stored(connection,proof_id)!=prior):
+                or _stored(connection,proof_id)!=prior
+                or selection is not None and (stable_review(evidence)!=stable_review(anchor[1])
+                                              or _stored(connection,anchor_id)!=anchor)):
             raise StaleWork('The saved review differs from current replacement evidence')
         return operation(connection,_result(ident,evidence,act,offering))
 
-    return _run(connection,prior[0],read)
+    return _run(connection,prior[0],read,selection=selection)
 
 
 def main():

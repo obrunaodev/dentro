@@ -27,7 +27,7 @@ _CANDIDATES = '''SELECT sequence,kind,identity FROM (
      ORDER BY sequence LIMIT %s)
     UNION ALL
     (SELECT sequence,'replacement' AS kind,proof_id::text AS identity
-     FROM public.dentro_iaia_replacement_outbox o WHERE sequence>%s AND sequence<=%s AND variant='reviewed_replacement'
+     FROM public.dentro_iaia_replacement_outbox o WHERE sequence>%s AND sequence<=%s
        AND NOT EXISTS (SELECT 1 FROM public.dentro_iaia_replacement_outbox n
                        WHERE n.contest_id=o.contest_id AND n.revision>o.revision)
      ORDER BY sequence LIMIT %s)
@@ -75,7 +75,10 @@ def _reconcile_one(connection, sequence, kind, identity):
         # an unverified error as the reason to publish a withdrawal.
         return {**result,'status':'validation_error','error_type':type(error).__name__}
     if 'schema_version' in outcome:
-        return {**result,'status':'hold_queued','sequence':outcome['sequence']}
+        if outcome['sequence']==sequence:
+            return {**result,'status':'awaiting_current_review'}
+        status = 'revision_queued' if outcome['payload']['variant']=='reviewed_replacement' else 'hold_queued'
+        return {**result,'status':status,'sequence':outcome['sequence']}
     return {**result,'status':outcome['status']}
 
 

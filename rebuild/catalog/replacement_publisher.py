@@ -102,12 +102,32 @@ def enqueue_replacement(connection, proof_id):
     return with_replacement_row(connection,proof_id,_enqueue)
 
 
+def _enqueue_successor(connection, successor, prior_id):
+    _lane(connection)
+    row = _last(connection,successor['contest_id'])
+    if row is None:
+        raise StaleWork('The exact preceding reference was never published')
+    head = _checked(row)['payload']
+    if head['variant']=='replacement_hold':
+        current = head['proof_id']
+    else:
+        current = head['replacement']['proof_id']
+    if current!=prior_id:
+        raise StaleWork('The preceding reference no longer heads the replacement lane')
+    return _enqueue(connection,successor)
+
+
 def reconcile_replacement(connection, proof_id):
-    """Hold the exact last projection when its previously approved review is withdrawn."""
-    from .replacement_row_store import with_replacement_row
+    """Refresh the exact current head from a verified successor, or hold its stale authority."""
+    from .replacement_row_store import renew_replacement_row, with_replacement_row
 
     boundary(connection)
     check(proof_id,DIGEST)
+    try:
+        return renew_replacement_row(connection,proof_id,
+                                     lambda db,proof:_enqueue_successor(db,proof,proof_id))
+    except (StaleWork, StalePage):
+        pass
     try:
         return with_replacement_row(connection,proof_id,lambda _connection, _proof: {'status':'current'})
     except (StaleWork, StalePage):
