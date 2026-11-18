@@ -149,9 +149,12 @@ def _cohort(coverage, window, gaps, receipts, bodies):
     for url, page in pages.items():
         _require(urlsplit(url).path.split('/')[1] == page['issuer_route'], 'PBH issuer route differs')
         _require((url in dated) == (window[0] <= page['publication_date'] <= window[1]), 'PBH dates contradict returned results')
-        leads.update(_rows(page, mode, window, gaps, receipts, bodies, coverage['roster']['url']))
+        tags = mode, page['issuer_route']
+        attachments = _rows(page, mode, window, gaps, receipts, bodies, coverage['roster']['url'])
+        leads.update((*attachment, *tags) for attachment in attachments)
         if url in dated:
-            leads.add((url, coverage['query']['url'], page['publication_date'], roster[url], 'pbh_edital_publication_date', ()))
+            leads.add((url, coverage['query']['url'], page['publication_date'], roster[url],
+                       'pbh_edital_publication_date', (), *tags))
     uncertain = missing or any(page.get('undated_attachments') or page.get('attachment_error') for page in pages.values())
     state = ('partial' if pages else 'blocked') if uncertain else 'observed'
     _require(coverage['state'] == state,
@@ -174,7 +177,8 @@ def verify_pbh_recruitment(result, receipts, bodies):
                      any(g.get('scope') == cohort['modality'] for g in result['gaps']), 'Incomplete PBH index has no gap')
             continue
         wanted.update(_cohort(cohort, result['window'], result['gaps'], receipts, bodies))
-    actual = [(p['url'], p['listing_url'], p['date'], p['title'], p['date_origin'], tuple(p.get('attachment_urls', ())))
+    actual = [(p['url'], p['listing_url'], p['date'], p['title'], p['date_origin'], tuple(p.get('attachment_urls', ())),
+               p.get('modality'), p.get('issuer_route'))
               for p in result['publications'] if p.get('date_origin') in {'pbh_attachment_table', 'pbh_edital_publication_date'}
               and p.get('kind') == 'institution_archive_lead']
     modern = any('listed_company_urls' in cohort for cohort in coverage)

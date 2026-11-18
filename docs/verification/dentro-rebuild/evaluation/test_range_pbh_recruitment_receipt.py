@@ -61,6 +61,14 @@ class TestPBHReceipt(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Reported PBH archive leads differ'):
             verify_pbh_recruitment(self.result, self.receipts, self.bodies)
 
+    def test_rejects_unverified_issuer_or_modality_on_lead(self):
+        for field in ('issuer_route', 'modality'):
+            with self.subTest(field=field):
+                self.scan()
+                self.result['publications'][0][field] = 'different'
+                with self.assertRaisesRegex(ValueError, 'Reported PBH archive leads differ'):
+                    verify_pbh_recruitment(self.result, self.receipts, self.bodies)
+
     def test_preserves_opening_with_recomputed_attachment_gap(self):
         self.source.bodies[fixture.SELECTION] = self.source.bodies[fixture.SELECTION].replace('<th>Data</th>', '<th>Alterado</th>')
         self.scan()
