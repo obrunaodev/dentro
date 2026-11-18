@@ -8,9 +8,9 @@ import unittest
 from unittest.mock import patch
 
 from rebuild.listings.range_court_dspace import DIRECTORY_ROOT, scan_court_dspace
-from rebuild.listings.range_http import OfficialFetch, Response
+from rebuild.listings.range_http import OfficialFetch, Response, SourceFailure
 from rebuild.listings.range_trt10_organizer import API, CDN, SCRIPT_MARKERS, _registration
-from rebuild.listings.range_trt10_recruitment import KIND
+from rebuild.listings.range_trt10_recruitment import KIND, _allocation, _notice_identity
 
 
 ISSUER = 'Tribunal Regional do Trabalho da 10ª Região'
@@ -38,11 +38,11 @@ CERTIFICATE = ('Certidão de Julgamento - 654321\n'
 OPENING = (f'{ISSUER}\nEDITAL Nº 1 – TRT 10ª REGIÃO, DE 1 DE JULHO DE 2025\n'
            'Torna pública a realização de concurso público. O concurso será executado pelo Centro Brasileiro de Pesquisa.\n'
            '2 DOS CARGOS\nCARGO 1: ANALISTA JUDICIÁRIO – ESPECIALIDADE: TECNOLOGIA DA INFORMAÇÃO\n'
-           'REQUISITOS: diploma.\n3 DOS REQUISITOS\n4 DAS VAGAS\nCargo 1: Analista Judiciário\n'
+           'REQUISITOS: diploma.\n3 DOS REQUISITOS\n4 DAS VAGAS\nCargo 1: Analista Judiciário – Especialidade:\nTecnologia da Informação\n'
            'Distrito Federal * * * *\n* Cadastro de reserva.\n4.2 O provimento será posterior.')
 RESULT = (f'Diário Oficial da União\nPublicado em: 06/08/2025 | Seção: 3\n{ISSUER}\n'
           'EDITAL Nº 5 – TRT 10ª REGIÃO, DE 4 DE AGOSTO DE 2025')
-FOLLOWUP = f'{ISSUER}\nEDITAL Nº 7 – TRT 10ª REGIÃO, DE 7 DE AGOSTO DE 2025'
+FOLLOWUP = f'{ISSUER}\nEDITAL Nº 7 – TRT 10ª REGIÃO, DE 7 DE AGOSTO DE 2025\nConvoca os candidatos habilitados.'
 
 
 def _link(url, label):
@@ -103,6 +103,17 @@ def _fixtures(notice, slug):
 
 
 class Trt10RecruitmentTests(unittest.TestCase):
+    def test_caption_does_not_supply_lifecycle_evidence(self):
+        record = {'number': 7, 'title': 'Edital nº 7/2025 – Convocação', 'number_year': 2025}
+        text = FOLLOWUP.replace('Convoca os candidatos habilitados.', 'Divulga o resultado final.')
+        self.assertEqual(_notice_identity(text, record, ISSUER)[1], 'notice')
+        with self.assertRaisesRegex(SourceFailure, 'identity_unverified'):
+            _notice_identity(text.replace('2025', '2004'), record, ISSUER)
+    def test_allocation_same_number_cannot_change_role(self):
+        mismatched = OPENING.replace('Cargo 1: Analista Judiciário – Especialidade:\nTecnologia da Informação',
+                                     'Cargo 1: Médico')
+        with self.assertRaisesRegex(SourceFailure, 'allocations_unverified'):
+            _allocation([mismatched])
     def run_source(self, notice=NOTICES + 'resultado.pdf', slug='EXEMPLO_25'):
         pages = _fixtures(notice, slug)
 

@@ -203,18 +203,33 @@ def _notice_identity(text, record, issuer, *, header_required=True):
             (header_required and normalized(issuer) not in flat[:1500])):
         raise SourceFailure('trt10_recruitment_notice_identity_unverified')
     signed, = dates(match[2])
+    if record.get('number_year') is not None and int(signed[:4]) != int(record['number_year']):
+        raise SourceFailure('trt10_recruitment_notice_identity_unverified')
     stages = (('abertura do concurso', 'opening'), ('retificacao', 'amendment'),
               ('convocacao', 'call'), ('resultado', 'result'), ('reabertura', 'appeal'))
     label = NOTICE.fullmatch(normalized(record['title']))[3]
     stage = 'opening' if label == 'abertura' else next((kind for prefix, kind in stages if label.startswith(prefix)), 'notice')
+    # A docket caption is a discovery aid. A verified document can still have an unverified purpose.
+    if stage not in ('opening', 'notice'):
+        operative = flat[len(' '.join(lines[:match.end()].split())):]
+        patterns = {'amendment': r'\b(?:retifica|torna publica a retificacao)\b',
+                    'call': r'\b(?:convoca|torna publica a convocacao)\b',
+                    'result': r'\b(?:divulga|torna publico) o resultado\b',
+                    'appeal': r'\b(?:reabre|torna publica a reabertura)\b'}
+        if not re.search(patterns[stage], operative[:1300]):
+            stage = 'notice'
     return signed, stage, flat
 
 
 def _allocation(pages):
     document = '\n'.join(pages)
     roles = document.partition('2 DOS CARGOS')[2].partition('3 DOS REQUISITOS')[0]
-    titles = {int(number): ' '.join(title.split()) for number, title in re.findall(
-        r'^CARGO (\d{1,3}): ([^:]{1,500}?(?:[:][^:]{1,500}?){0,2})\s*^REQUISITOS?:', roles, re.M)}
+    titles = {}
+    for number, title in re.findall(
+            r'^CARGO (\d{1,3}): ([^:]{1,500}?(?:[:][^:]{1,500}?){0,2})\s*^REQUISITOS?:', roles, re.M):
+        if int(number) in titles:
+            raise SourceFailure('trt10_recruitment_opening_allocations_unverified')
+        titles[int(number)] = ' '.join(title.split())
     table = document.partition('4 DAS VAGAS')[2].partition('4.2 O provimento')[0]
     table = '\n'.join(normalized(line) for line in table.splitlines())
     if '* cadastro de reserva.' not in table.splitlines():
@@ -225,6 +240,11 @@ def _allocation(pages):
         number = int(match[1])
         end = rows[index + 1].start() if index + 1 < len(rows) else len(table)
         block = table[match.end():end]
+        printed = re.split(r'\b(?:distrito federal|tocantins)\b', block, maxsplit=1)[0].strip()
+        full = normalized(titles.get(number, ''))
+        heading = lambda value: re.sub(r'\s*[-–—:]\s*', ' - ', ' '.join(value.split()))
+        if heading(printed) != heading(full):
+            raise SourceFailure('trt10_recruitment_opening_allocations_unverified')
         for area, *slots in re.findall(r'\b(distrito federal|tocantins) (\d+|\*) (\d+|\*) (\d+|\*) (\d+|\*)', block):
             output.append({'cargo': number, 'title': titles.get(number), 'uf': 'DF' if area == 'distrito federal' else 'TO',
                            'original_allocation': 'reserve_only' if slots == ['*'] * 4 else 'vacancies_listed'})
@@ -322,7 +342,11 @@ def _calls(sections, dossier, host):
 def _dossier(response, record, host, profile, fetch, deadline, window, result):
     sections = _sections(response)
     links = sections.get('editais e comunicados', sections.get('editais', ()))
-    event = _event_link(links, record)
+    try:
+        event = _event_link(links, record)
+    except SourceFailure as error:
+        _gap(result, response.url, error, stage='organizer')
+        event = None
     slug = EVENT.fullmatch(urlsplit(event).path)[1] if event else None
     notices = _court_notices(links, record, host, slug)
     coverage = {'kind': KIND, 'status': 'observed', 'url': response.url, 'title': record['title'],
@@ -342,14 +366,14 @@ def _dossier(response, record, host, profile, fetch, deadline, window, result):
             notices.extend(additional)
         except (ValueError, OSError) as error:
             _gap(result, event, error, stage='organizer')
-        for notice in notices:
-            _check_notice(notice, notice.get('listing_url', response.url), record['url'], fetch,
-                          profile['institution_name'], window, deadline, result)
-        openings = [item for item in notices if item.get('document_stage') == 'opening']
-        if len({item['signed_on'] for item in openings}) > 1:
-            _gap(result, response.url, 'trt10_recruitment_opening_copy_disagreement', stage='dossier_notice')
-    elif max(record['cohort_years']) >= window[0].year:
+    elif not notices and max(record['cohort_years']) >= window[0].year:
         _gap(result, response.url, 'trt10_recruitment_dated_notices_unqualified', stage='dossier_notice')
+    for notice in notices:
+        _check_notice(notice, notice.get('listing_url', response.url), record['url'], fetch,
+                      profile['institution_name'], window, deadline, result)
+    openings = [item for item in notices if item.get('document_stage') == 'opening']
+    if len({item['signed_on'] for item in openings}) > 1:
+        _gap(result, response.url, 'trt10_recruitment_opening_copy_disagreement', stage='dossier_notice')
     if len(result['gaps']) > prior_gaps:
         coverage['status'] = 'partial'
 
