@@ -12,7 +12,7 @@ from rebuild.blind.handoff_trust import canonical_url
 from rebuild.institutions.source import decode, digest
 from rebuild.listings.range_archive import _navigate, _nodes, _selector, read_archive_html
 from rebuild.listings.range_calendars import Scripts, _caption, _one
-from rebuild.listings.range_http import MIB, SourceFailure
+from rebuild.listings.range_http import MAX_RESPONSE, MIB, SourceFailure
 from rebuild.native.adapter import _page_count
 
 
@@ -24,6 +24,7 @@ VEHICLES = {'DSF': 'senado', 'DCN': 'congresso'}
 DAY_CLASS = 'sf-calendario--dia'
 AVAILABLE = DAY_CLASS + '--caderno-disponivel'
 SUPPLEMENT = DAY_CLASS + '--suplemento'
+PENDING = DAY_CLASS + '--caderno-em-elaboracao'
 SUMMARY_LIMIT = 12 * MIB
 PUBLISHER_SLICE_LIMIT = 20
 
@@ -89,6 +90,10 @@ def _day_primary(reader, cell, nominal_day):
     if (classes == {DAY_CLASS} and _caption(cell) == stamp and not children
             and set(cell['attrs']) == {'class'} and not cell['ambiguous_attrs']):
         return None, False
+    if (classes == {DAY_CLASS, PENDING} and set(cell['attrs']) == {'class'} and not cell['ambiguous_attrs']
+            and _caption(cell) == stamp and len(children) == 1 and children[0]['tag'] == 'div'
+            and not children[0]['attrs'] and not children[0]['ambiguous_attrs'] and _caption(children[0]) == stamp):
+        raise SourceFailure('senado_journal_edition_in_preparation')
     anchors = [node for node in children if node['tag'] == 'a']
     if (not {DAY_CLASS, AVAILABLE} <= classes <= {DAY_CLASS, AVAILABLE, SUPPLEMENT}
             or _caption(cell) != stamp or len(anchors) != 1 or _caption(anchors[0]) != stamp):
@@ -154,7 +159,20 @@ def _edition_record(response, caderno, pagination, data, primary):
             'nominal_date': caderno['dataDiario'][:10], 'source_publication_timestamp': timestamp, 'title': label,
             'url': response.url, 'sha256': digest(response.raw), 'primary_id': data['codigoCadernoPrincipal'],
             'edition_bytes': size, 'edition_pages': total, 'summary_first_page': first, 'summary_last_page': last,
-            'publisher_slice_limit': limit}
+            'publisher_slice_limit': limit, 'full_pdf_url': _full_pdf_link(reader, response.url, caderno['codigo'])}
+
+
+def _full_pdf_link(reader, parent, identity):
+    modal = _nodes(reader, _selector('div#modalDownload'))
+    if len(modal) != 1:
+        return None
+    expected = f'{PAGES}?codDiario={identity}&download=true'
+    controls = [node for node in _nodes(reader, _selector('a'), modal[0])
+                if _caption(node).startswith('Diário completo (')]
+    if (len(controls) != 1 or 'href' in controls[0]['ambiguous_attrs']
+            or controls[0]['attrs'].get('href') != expected):
+        return None
+    return canonical_url(expected, parent)
 
 
 def _supplement_ids(response, data):
@@ -234,13 +252,15 @@ def _scan_month(group, fetch, calendar_script, publication, value, vehicle, dead
     body_hash = digest(response.raw)
     page_count = shutil.which('pdfinfo')
     for day in days:
-        key = {'journal': vehicle, 'nominal_date': day.isoformat(), 'calendar_url': url}
+        key = {'journal': vehicle, 'nominal_date': day.isoformat(), 'calendar_url': url,
+               'calendar_sha256': body_hash}
         try:
             editions = _day_editions(fetch, response, day, vehicle, cells[day.day])
         except (ValueError, OSError) as error:
-            result['gaps'].append({**key, 'reason': str(error)[:240], 'stage': 'edition_inventory'})
+            stage = 'publication_pending' if str(error) == 'senado_journal_edition_in_preparation' else 'edition_inventory'
+            result['gaps'].append({**key, 'reason': str(error)[:240], 'stage': stage})
             continue
-        result['days'].append({**key, 'calendar_sha256': body_hash, 'edition_ids': [entry['id'] for entry in editions]})
+        result['days'].append({**key, 'edition_ids': [entry['id'] for entry in editions]})
         for edition in editions:
             try:
                 edition['summary'] = _summary(fetch, edition, page_count, deadline)
@@ -288,7 +308,7 @@ def read_senado_journal_index(root, window, fetch, deadline):
 
 
 def scan_senado_journal_archive(root, window, fetch, profile, deadline):
-    """Follow the institution's journal links and emit only index coverage and body gaps."""
+    """Follow official journal links and expose in-budget full PDFs for native screening."""
     _check_window(window, fetch, deadline)
     if not isinstance(profile, dict):
         raise SourceFailure('senado_journal_navigation_unqualified')
@@ -306,9 +326,17 @@ def scan_senado_journal_archive(root, window, fetch, profile, deadline):
                 'editions': result['editions']}
     gaps = [{**gap, 'kind': ARCHIVE_KIND, 'scope': scope, 'url': gap['calendar_url']}
             for gap in result['gaps']]
-    gaps.extend({'kind': ARCHIVE_KIND, 'scope': scope, 'stage': 'edition_body',
-                 'reason': 'senado_journal_edition_content_unscanned', 'url': edition['url'],
-                 'journal': edition['journal'], 'nominal_date': edition['nominal_date'], 'edition_id': edition['id']}
-                for edition in result['editions'])
-    # Viewer HTML and summary slices never enter the full-edition PDF pipeline.
-    return {'editions': [], 'publications': [], 'archive_coverage': [coverage], 'gaps': gaps}
+    editions = []
+    for edition in result['editions']:
+        pdf_url = edition['full_pdf_url']
+        if pdf_url and edition['edition_bytes'] <= MAX_RESPONSE:
+            editions.append({'id': digest(pdf_url.encode()), 'url': edition['url'], 'date': edition['nominal_date'],
+                             'title': edition['title'], 'pdf_url': pdf_url, 'pdf_parent': edition['url'], 'pdf_final_url': pdf_url,
+                             'pdf_expected_pages': edition['edition_pages'], 'pdf_size': edition['edition_bytes']})
+            continue
+        reason = ('senado_journal_edition_exceeds_response_limit' if pdf_url
+                  else 'senado_journal_edition_content_unscanned')
+        gaps.append({'kind': ARCHIVE_KIND, 'scope': scope, 'stage': 'edition_body', 'reason': reason,
+                     'url': edition['url'], 'journal': edition['journal'], 'nominal_date': edition['nominal_date'],
+                     'edition_id': edition['id']})
+    return {'editions': editions, 'publications': [], 'archive_coverage': [coverage], 'gaps': gaps}

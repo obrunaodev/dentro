@@ -3,7 +3,7 @@ from calendar import Calendar
 from datetime import date
 from unittest import TestCase
 
-from range_senado_journal_receipt import AVAILABLE, DAY, KIND, _calendar_primary, _reconcile_claims
+from range_senado_journal_receipt import AVAILABLE, DAY, KIND, PENDING, _calendar_primary, _reconcile_claims
 
 
 STAMP = date(2026, 11, 5)
@@ -25,6 +25,11 @@ class SenateJournalReceiptTests(TestCase):
         one = f'<td class="{DAY} {AVAILABLE}"><div><a href="/diarios/ver/71">{STAMP.day}</a></div></td>'
         self.assertEqual(_calendar_primary(_month(one), STAMP), (71, False))
         self.assertEqual(_calendar_primary(_month(f'<td class="{DAY}">{STAMP.day}</td>'), STAMP), (None, False))
+        pending = f'<td class="{DAY} {PENDING}"><div>{STAMP.day}</div></td>'
+        self.assertEqual(_calendar_primary(_month(pending), STAMP), ('pending', False))
+        hidden_issue = pending.replace('</div>', '<a href="/diarios/ver/71"></a></div>')
+        with self.assertRaisesRegex(ValueError, 'issue link is ambiguous'):
+            _calendar_primary(_month(hidden_issue), STAMP)
         for altered in (one.replace('</div>', '<button data-toggle="popover"></button></div>'),
                         one.replace('href="/diarios/ver/71"', 'href="/diarios/ver/71" href="/diarios/ver/73"')):
             with self.subTest(altered=altered), self.assertRaisesRegex(ValueError, 'issue link is ambiguous'):
@@ -43,7 +48,7 @@ class SenateJournalReceiptTests(TestCase):
         self.assertEqual(list(editions.values()), [item])
         self.assertEqual(summaries, set())
         for gaps in ([], [gap, gap], [{**gap, 'url': LISTING}]):
-            with self.subTest(gaps=gaps), self.assertRaisesRegex(ValueError, 'one unscanned body gap per edition'):
+            with self.subTest(gaps=gaps), self.assertRaisesRegex(ValueError, 'one unscanned body gap or a verified full PDF'):
                 _reconcile_claims(coverage, {**result, 'gaps': gaps})
         with self.assertRaisesRegex(ValueError, 'account for every nominal date'):
             _reconcile_claims({**coverage, 'days': days[:1]}, result)

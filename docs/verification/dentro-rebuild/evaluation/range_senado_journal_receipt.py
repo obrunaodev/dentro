@@ -1,4 +1,4 @@
-"""Independently reconcile DSF/DCN index-only evidence and explicit body gaps."""
+"""Independently reconcile DSF/DCN calendars, summaries and bounded full PDFs."""
 from calendar import Calendar
 from datetime import date, timedelta
 from html.parser import HTMLParser
@@ -8,7 +8,8 @@ import subprocess
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urljoin, urlsplit
 
-from range_receipt import PublisherHTML, decode, require
+from range_receipt import PublisherHTML, decode, digest, require
+from range_supplement_receipt import _Markup
 
 
 KIND = 'senado_journal_index'
@@ -20,6 +21,9 @@ PDF_ENDPOINT = urljoin(ENTRY, 'BuscaPaginasDiario')
 DAY = 'sf-calendario--dia'
 AVAILABLE = DAY + '--caderno-disponivel'
 SUPPLEMENT = DAY + '--suplemento'
+PENDING = DAY + '--caderno-em-elaboracao'
+PENDING_REASON = 'senado_journal_edition_in_preparation'
+MAX_BODY = 48 * 1024 * 1024
 JOURNALS = {'DSF': 'senado', 'DCN': 'congresso'}
 
 
@@ -99,6 +103,8 @@ def _calendar_primary(raw, stamp):
             'Senate calendar cell is not the reported issue date')
     if classes == {DAY} and not cell.nodes:
         return None, False
+    if classes == {DAY, PENDING} and cell.nodes == [('div', [])]:
+        return 'pending', False
     nodes = cell.nodes[1:] if cell.nodes[:1] == [('div', [])] else cell.nodes
     require(classes in ({DAY, AVAILABLE}, {DAY, AVAILABLE, SUPPLEMENT}) and len(nodes) == 1 and nodes[0][0] == 'a'
             and len(nodes[0][1]) == 1 and nodes[0][1][0][0] == 'href', 'Senate calendar issue link is ambiguous')
@@ -161,16 +167,20 @@ def _verify_summary(edition, key, gaps, receipts, bodies):
             'Senate summary PDF page count differs from its reported range')
 
 
-def _day(coverage, row, routes, entries, gaps, receipts, bodies):
-    journal, day = row['journal'], row['nominal_date']
-    stamp = date.fromisoformat(day)
+def _day_cell(row, routes, receipts, bodies):
+    journal, stamp = row['journal'], date.fromisoformat(row['nominal_date'])
     listing = row['calendar_url']
     controller, publication, filters = routes
-    require(listing in coverage['listing_urls'] and receipts.get(listing) == (controller, row['calendar_sha256'])
+    require(receipts.get(listing) == (controller, row['calendar_sha256'])
             and listing.partition('?')[0] == CALENDAR and parse_qs(urlsplit(listing).query, keep_blank_values=True)
             == {'mes': [str(stamp.month)], 'ano': [str(stamp.year)], 'veiculo': [filters[journal]], 'tipo': [publication]},
             'Senate calendar is not bound to its journal and nominal month')
-    code, has_supplement = _calendar_primary(bodies.read(row['calendar_sha256']), stamp)
+    return _calendar_primary(bodies.read(row['calendar_sha256']), stamp)
+
+
+def _day(row, routes, entries, gaps, receipts, bodies):
+    journal, day, listing = row['journal'], row['nominal_date'], row['calendar_url']
+    code, has_supplement = _day_cell(row, routes, receipts, bodies)
     ids = row['edition_ids']
     require((code is None and ids == []) or (code is not None and ids and ids[0] == code),
             'Senate day edition inventory differs from the retained calendar')
@@ -193,20 +203,17 @@ def _reconcile_claims(coverage, result):
                 for offset in range((end - start).days + 1)}
     gaps = [gap for gap in result['gaps'] if gap.get('kind') == KIND]
     require(all(gap['scope'] == coverage['scope']
-                and gap['stage'] in ('calendar', 'edition_inventory', 'summary', 'edition_body') for gap in gaps),
+                and gap['stage'] in ('calendar', 'edition_inventory', 'publication_pending', 'summary', 'edition_body')
+                for gap in gaps),
             'Senate journal gap has no supported scope or stage')
-    unavailable = [(gap['journal'], gap['nominal_date']) for gap in gaps if gap['stage'] in ('calendar', 'edition_inventory')]
+    unavailable = [(gap['journal'], gap['nominal_date']) for gap in gaps
+                   if gap['stage'] in ('calendar', 'edition_inventory', 'publication_pending')]
     days = [(row['journal'], row['nominal_date']) for row in coverage['days']]
     require(len(set(days + unavailable)) == len(days + unavailable) and set(days + unavailable) == expected,
             'Senate journal observation does not account for every nominal date')
     entries = {(row['journal'], row['nominal_date'], row['id']): row for row in coverage['editions']}
-    unscanned = [((gap['journal'], gap['nominal_date'], gap['edition_id']), gap['url'])
-                 for gap in gaps if gap['stage'] == 'edition_body']
     summaries = [(gap['journal'], gap['nominal_date'], gap['edition_id']) for gap in gaps if gap['stage'] == 'summary']
-    require(len(entries) == len(coverage['editions']) == len(unscanned)
-            and dict(unscanned) == {key: row['url'] for key, row in entries.items()}
-            and all(gap['reason'] == 'senado_journal_edition_content_unscanned' for gap in gaps if gap['stage'] == 'edition_body'),
-            'Senate index requires exactly one unscanned body gap per edition')
+    _reconcile_bodies(entries, coverage, result, gaps)
     require(len(set(summaries)) == len(summaries) and set(summaries) <= entries.keys(),
             'Senate index has duplicate or unbound summary gaps')
     require(sorted({row['calendar_url'] for row in coverage['days']}) == coverage['listing_urls'],
@@ -214,8 +221,61 @@ def _reconcile_claims(coverage, result):
     return entries, set(summaries)
 
 
+def is_senado_viewer(url):
+    """Recognize the reserved official Senate and Congress issue viewer route."""
+    return re.fullmatch(re.escape(ENTRY) + r'/[1-9][0-9]{0,8}', url) is not None
+
+
+def _reconcile_bodies(entries, coverage, result, gaps):
+    claims = {row['url']: row for row in result.get('editions', []) if is_senado_viewer(row['url'])}
+    explicitly_unscanned = {row['url'] for row in entries.values() if row['url'] not in claims}
+    unscanned = {gap['url']: gap for gap in gaps if gap['stage'] == 'edition_body'}
+    require(len(entries) == len(coverage['editions'])
+            and len(unscanned) == sum(gap['stage'] == 'edition_body' for gap in gaps)
+            and set(unscanned) == explicitly_unscanned
+            and claims.keys() <= {row['url'] for row in entries.values()},
+            'Senate index requires one unscanned body gap or a verified full PDF per edition')
+    for (journal, day, identifier), row in entries.items():
+        viewer = row['url']
+        if viewer in claims:
+            claimed = claims[viewer]
+            require(claimed['pdf_url'] == row.get('full_pdf_url') and claimed['date'] == day
+                    and claimed['pdf_expected_pages'] == row['edition_pages'] and claimed['pdf_size'] == row['edition_bytes'],
+                    'Senate full PDF claim differs from the calendar edition')
+            pdf = claimed['pdf_url']
+            attested = any(item['url'] == pdf for item in result['attachments'])
+            failed = any(gap.get('kind') == 'edition_body' and gap['url'] == pdf for gap in result['gaps'])
+            require(attested != failed, 'Senate full PDF requires native evidence or its exact acquisition gap')
+        else:
+            gap = unscanned[viewer]
+            reason = ('senado_journal_edition_exceeds_response_limit' if row.get('full_pdf_url')
+                      else 'senado_journal_edition_content_unscanned')
+            require((gap['journal'], gap['nominal_date'], gap['edition_id'], gap['reason']) == (journal, day, identifier, reason)
+                    and (not row.get('full_pdf_url') or row['edition_bytes'] > MAX_BODY),
+                    'Senate unscanned body gap differs from the exact edition or byte budget')
+
+
+def verify_senado_full_edition(edition, receipts, bodies):
+    """Require the exact advertised full-journal PDF route and byte count."""
+    viewer, pdf = edition['url'], edition['pdf_url']
+    code = viewer.rsplit('/', 1)[1]
+    route = f'/diarios/BuscaPaginasDiario?codDiario={code}&download=true'
+    require(pdf == edition['pdf_final_url'] == 'https://legis.senado.leg.br' + route and edition['pdf_parent'] == viewer
+            and edition['id'] == digest(pdf.encode()) and 0 < edition['pdf_size'] <= MAX_BODY,
+            'Senate full PDF has an unqualified identity or byte budget')
+    markup = _Markup(bodies.read(receipts[viewer][1]))
+    modal = markup.one('div', id='modalDownload')
+    links = [markup.attr(node, 'href') for node in markup.find('a', inside=modal)
+             if markup.text(node).startswith('Diário completo (')]
+    require(links == [route], 'Senate full PDF is not uniquely advertised by its viewer')
+    if pdf in receipts:
+        parent, content = receipts[pdf]
+        require(parent == viewer and bodies.check(content, edition['pdf_size']) == content,
+                'Senate full PDF is unrelated to its viewer or publisher byte count')
+
+
 def verify_senado_journal_index(coverage, result, receipts, bodies):
-    """Verify rooted issue and summary receipts while requiring a body gap for every issue."""
+    """Verify exact journal availability, rooted issue and summary evidence."""
     markup = _root_chain(result, coverage, receipts, bodies)
     controller = _script(markup, 'calendario-controller', b'/diarios/resources/calendario-html?mes=', receipts, bodies)
     _script(markup, 'pdf-viewer-facade', b'/diarios/BuscaPaginasDiario?codDiario=', receipts, bodies)
@@ -223,5 +283,10 @@ def verify_senado_journal_index(coverage, result, receipts, bodies):
         journal: _filter(markup, 'veiculo_' + suffix) for journal, suffix in JOURNALS.items()}
     entries, summaries = _reconcile_claims(coverage, result)
     for row in coverage['days']:
-        _day(coverage, row, routes, entries, summaries, receipts, bodies)
+        _day(row, routes, entries, summaries, receipts, bodies)
+    for gap in result['gaps']:
+        if gap.get('kind') == KIND and gap['stage'] == 'publication_pending':
+            require(gap['reason'] == PENDING_REASON and gap['url'] == gap['calendar_url']
+                    and _day_cell(gap, routes, receipts, bodies) == ('pending', False),
+                    'Senate pending publication is absent from its retained calendar')
     require(not entries, 'Senate edition has no exact calendar binding')

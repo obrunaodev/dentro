@@ -125,6 +125,10 @@ def _portal_inventory(root, window, fetch, profile, deadline):
         from rebuild.listings.range_senado_journals import scan_senado_journal_archive
 
         return scan_senado_journal_archive(root, window, fetch, profile, deadline)
+    if protocol == 'camara-journal-calendar':
+        from rebuild.listings.range_camara_journal import scan_camara_journal
+
+        return scan_camara_journal(root, window, fetch, profile)
     if protocol == 'member-archive-discovery':
         from rebuild.listings.range_member_archive import scan_member
 

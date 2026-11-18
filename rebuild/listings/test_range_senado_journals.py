@@ -20,6 +20,7 @@ DCN = ORIGIN + '/diarios/resources/calendario-html?mes=11&ano=2026&veiculo=9&tip
 WINDOW = date(2026, 11, 2), date(2026, 11, 4)
 SUMMARY = ORIGIN + '/diarios/BuscaPaginasDiario?codDiario=71&seqPaginaInicial=3&seqPaginaFinal=4'
 SUPPLEMENT_SUMMARY = SUMMARY.replace('codDiario=71', 'codDiario=73')
+FULL_PDF = ORIGIN + '/diarios/BuscaPaginasDiario?codDiario=71&download=true'
 FIXTURE = Path(__file__).resolve().parents[2] / 'tests/fixtures/collectors/mg_two_pages.pdf'
 DAY_CLASS = 'sf-calendario--dia'
 AVAILABLE = DAY_CLASS + '--caderno-disponivel'
@@ -39,7 +40,7 @@ def calendar(day_three=None):
     return '<table class="w-100"><tbody>' + ''.join(weeks) + '</tbody></table>'
 
 
-def edition(code, *, vehicle='DSF', primary=None, supplement=None, last=4):
+def edition(code, *, vehicle='DSF', primary=None, supplement=None, last=4, download=None):
     caderno = {'codigo': code, 'sglVeiculo': vehicle, 'numero': 17, 'emElaboracao': False,
                'classe': 'Suplemento' if primary else 'CadernoPrincipal', 'qtdPaginas': 2315,
                'qtdBytesArquivo': 102813337, 'paginaSumarioInicio': 3, 'paginaSumarioFim': last,
@@ -50,7 +51,8 @@ def edition(code, *, vehicle='DSF', primary=None, supplement=None, last=4):
             'codigoCadernoPrincipal': primary, 'suplementos': [{'codigo': supplement}] if supplement else []}
     menu = (f'<div class="dropdown-menu" aria-labelledby="dropdownMenu1">'
             f'<a class="dropdown-item" href="/diarios/ver/{supplement}">Suplemento único</a></div>') if supplement else ''
-    return (f'<span id="dataPublicacao">03/11/2026</span>{menu}<button aria-label="Sumário" '
+    modal = f'<div id="modalDownload"><a href="{download}">Diário completo (98 MB)</a></div>' if download else ''
+    return (f'<span id="dataPublicacao">03/11/2026</span>{menu}{modal}<button aria-label="Sumário" '
             f'data-sequencia-pagina="3" data-sequencia-pagina-final="{last}"></button>'
             f'<script>\nvar diario = {json.dumps(data)};\n</script>')
 
@@ -151,8 +153,10 @@ class SenateJournalTests(TestCase):
         result, receipts = self.observe({DCN: calendar(pending), ROOT + '/73': edition(73, vehicle='DCN', primary=71)})
         self.assertEqual([(gap['journal'], gap['reason']) for gap in result['gaps']], [
             ('DSF', 'senado_journal_edition_identity_mismatch'),
-            ('DCN', 'senado_journal_day_inventory_unqualified'),
+            ('DCN', 'senado_journal_edition_in_preparation'),
         ])
+        self.assertEqual(result['gaps'][1]['stage'], 'publication_pending')
+        self.assertEqual(result['gaps'][1]['calendar_sha256'], receipts[DCN]['sha256'])
         self.assertEqual(len(result['days']), 4)
         self.assertEqual(result['editions'], [])
         self.assertNotIn(SUMMARY, receipts)
@@ -163,6 +167,25 @@ class SenateJournalTests(TestCase):
         gap, = result['gaps']
         self.assertEqual((gap['journal'], gap['stage']), ('DSF', 'edition_inventory'))
         self.assertEqual(len(result['days']), 5)
+
+    def test_pending_cell_with_hidden_edition_link_is_not_qualified_pending(self):
+        pending = f'<td class="{DAY_CLASS} {PENDING}"><div>3<a href="/diarios/ver/99"></a></div></td>'
+        result, receipts = self.observe({DCN: calendar(pending)})
+        gap, = result['gaps']
+        self.assertEqual((gap['stage'], gap['reason']), ('edition_inventory', 'senado_journal_day_inventory_unqualified'))
+        self.assertNotIn(ROOT + '/99', receipts)
+
+    def test_full_pdf_requires_one_exact_viewer_link_and_respects_size_limit(self):
+        download = FULL_PDF.removeprefix(ORIGIN).replace('&', '&amp;')
+        result, receipts = self.observe({ROOT + '/71': edition(71, supplement=73, download=download)}, integrated=True)
+        gap = next(gap for gap in result['gaps'] if gap.get('edition_id') == 71 and gap['stage'] == 'edition_body')
+        self.assertEqual(gap['reason'], 'senado_journal_edition_exceeds_response_limit')
+        self.assertNotIn(FULL_PDF, receipts)
+        wrong = download.replace('codDiario=71', 'codDiario=73')
+        result, receipts = self.observe({ROOT + '/71': edition(71, supplement=73, download=wrong)}, integrated=True)
+        issue = result['archive_coverage'][3]['editions'][0]
+        self.assertIsNone(issue['full_pdf_url'])
+        self.assertNotIn(FULL_PDF, receipts)
 
     def test_unadvertised_supplement_link_blocks_edition_inventory(self):
         html = edition(71, supplement=73).replace('/diarios/ver/73', '/diarios/ver/79')

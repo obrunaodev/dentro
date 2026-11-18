@@ -448,6 +448,8 @@ def portal_documents(root, listing, raw, day):
 
 
 def portal_editions(result, receipts, bodies):
+    from range_camara_journal_receipt import VIEWER as DCD_VIEWER, verify_camara_edition
+    from range_senado_journal_receipt import is_senado_viewer, verify_senado_full_edition
     from range_supplement_receipt import supplement_kind, supplement_pdf
 
     inventory, listings = {}, {}
@@ -460,6 +462,12 @@ def portal_editions(result, receipts, bodies):
                           isinstance(identity, str) and re.fullmatch(r'[0-9a-f]{64}', identity))
         require(valid_identity and identity not in inventory, 'Invalid or duplicate portal edition identity')
         require(day == date.fromisoformat(day).isoformat() and start <= day <= end, 'Portal edition is outside its window')
+        if root == 'federal-legislative' and (listing.partition('?')[0] == DCD_VIEWER or is_senado_viewer(listing)):
+            require(listing in receipts, 'Federal journal edition has no retained viewer')
+            verify = verify_senado_full_edition if is_senado_viewer(listing) else verify_camara_edition
+            verify(edition, receipts, bodies)
+            inventory[identity] = (url, day)
+            continue
         kind = supplement_kind(root, listing)
         is_pdf = supplement_pdf(kind, url) if kind else urlsplit(url).path.lower().endswith('.pdf') and not urlsplit(url).query
         require(listing in receipts and is_pdf,
@@ -494,13 +502,14 @@ def tjmg_calendar(coverage, raw, window):
 
 
 def portal_archive_evidence(result, receipts, bodies, listings):
+    from range_camara_journal_receipt import KIND as DCD_CALENDAR, verify_camara_calendar
     from range_senado_journal_receipt import KIND as SENADO_JOURNAL, verify_senado_journal_index
     from range_supplement_receipt import supplement_kind, supplement_provenance
     from tjmg_archive_evidence import verify_tjmg_consultation
 
     start, end = result['window']
     root = result['root']['id']
-    daily, supplemental = {}, {}
+    daily, supplemental, dcd_days = {}, {}, {}
     almg_verified = cmbh_verified = pbh_verified = senate_verified = False
     for coverage in result.get('archive_coverage', []):
         for page in coverage.get('pages', []):
@@ -534,6 +543,12 @@ def portal_archive_evidence(result, receipts, bodies, listings):
             require(not senate_verified, 'Unexpected duplicate Senate journal index')
             verify_senado_journal_index(coverage, result, receipts, bodies)
             senate_verified = True
+        if coverage.get('kind') == DCD_CALENDAR:
+            day = coverage['date']
+            require(root == 'federal-legislative' and start <= day <= end and day not in dcd_days,
+                    'Unexpected or duplicate DCD calendar day')
+            dcd_days[day] = verify_camara_calendar(coverage, result, receipts, bodies)
+            continue
         if 'sha256' not in coverage:
             continue
         day, listing, key = coverage['date'], coverage['url'], hex_digest(coverage['sha256'])
@@ -554,6 +569,8 @@ def portal_archive_evidence(result, receipts, bodies, listings):
         dates[day] = listing
     for kind, dates in supplemental.items():
         daily_archive_window(result, dates, kind=kind)
+    if root == 'federal-legislative':
+        _reconcile_federal_journals(result, senate_verified, dcd_days)
     if root == 'bh-legislative' and any(row.get('kind') == 'act' for row in result['publications']):
         require(cmbh_verified, 'CMBH act claims require verified coverage of the municipal Diário')
     if root == 'mg-legislative' and ('archive_coverage' in result or result['editions']):
@@ -562,7 +579,26 @@ def portal_archive_evidence(result, receipts, bodies, listings):
         daily_archive_window(result, daily)
 
 
+def _reconcile_federal_journals(result, senate_verified, dcd_days):
+    from range_camara_journal_receipt import KIND, VIEWER
+    from range_senado_journal_receipt import is_senado_viewer
+
+    editions = result['editions']
+    dcd_editions = [(row['date'], row['url']) for row in editions if row['url'].partition('?')[0] == VIEWER]
+    require(not any(is_senado_viewer(row['url']) for row in editions) or senate_verified,
+            'Senate full PDFs require verified exact journal index coverage')
+    require(sorted(dcd_editions) == sorted((day, url) for day, url in dcd_days.items() if url),
+            'DCD primary editions differ from the verified date calendar')
+    if dcd_days:
+        start, end = map(date.fromisoformat, result['window'])
+        expected = {(start + timedelta(days=offset)).isoformat() for offset in range((end - start).days + 1)}
+        gaps = {gap['date'] for gap in result['gaps'] if gap.get('kind') == KIND}
+        require(dcd_days.keys() | gaps == expected, 'DCD calendar does not account for every requested date')
+
+
 def daily_archive_window(result, daily, *, kind=None):
+    from range_camara_journal_receipt import VIEWER as DCD_VIEWER
+    from range_senado_journal_receipt import is_senado_viewer
     from range_supplement_receipt import supplement_kind
 
     start, end = map(date.fromisoformat, result['window'])
@@ -572,7 +608,8 @@ def daily_archive_window(result, daily, *, kind=None):
     require(len(gaps) == len(missing) and daily.keys().isdisjoint(missing) and (daily.keys() | missing) == expected,
             'Portal archive does not account for every requested date')
     require(all(daily.get(edition['date']) == edition['url'] for edition in result['editions']
-                if supplement_kind(result['root']['id'], edition['url']) == kind),
+                if supplement_kind(result['root']['id'], edition['url']) == kind
+                and edition['url'].partition('?')[0] != DCD_VIEWER and not is_senado_viewer(edition['url'])),
             'Portal edition does not belong to its verified daily inventory')
 
 

@@ -47,6 +47,9 @@ def inspect_edition(edition, fetch, store, deadline, decoder):
             if response is None:
                 response = fetch(url, parent=part.get('pdf_parent', edition.get('pdf_parent', edition['url'])),
                                  limit=MAX_RESPONSE)
+            if 'pdf_final_url' in part and (response.url != part['pdf_final_url']
+                    or response.headers.get('content-type', '').partition(';')[0].lower() != 'application/pdf'):
+                raise ValueError('publisher_pdf_response_mismatch')
             raw = decoder(response.raw, part)
             content = digest(raw)
             if part.get('pdf_size') and part['pdf_size'] != len(raw) or part.get('pdf_sha256') and part['pdf_sha256'] != content:
