@@ -38,6 +38,20 @@ python -B -m rebuild.listings.range_members --roots /inputs/roots.json \
 
 Each member gets a separate PostgreSQL checkpoint. The worker re-reads the directory rows from the official body before building its plan. It follows an official site link from the directory's designated field and keeps shared portal paths scoped to that member. An archive heading qualifies a candidate route. The member still has a date-window gap until its publication inventory can be proved. `--retry-transient` retries one blocked attempt for a temporary failure and preserves the original receipt. The offline `range_member_receipt.py` evaluator reconstructs the configured rosters and verifies that every member has an outcome.
 
+### SEPLAG contest galleries
+
+The daily active-index reader samples the SEPLAG roster. For full coverage of the numbered edital links on its `Concursos Públicos` page, run the bounded sweep with the approved source registry and reuse the same observation, dates and work directory on each invocation.
+
+```sh
+python -B -m rebuild.listings.range_mg_sweep \
+  --roots /inputs/roots.json --start 2026-11-09 --end 2026-11-17 \
+  --observation seplag-sweep --work /evidence --max-tasks 12 --seconds 95
+```
+
+The date range identifies the observation and provides the cutoff year for edital captions. The sweep starts at the state directory, replays the saved navigation to SEPLAG and binds each gallery checkpoint to the exact roster receipt. It follows the official pagination links until the gallery ends, recording each verified page and the documents and PDF links listed there. It reuses retained successful responses on retry. Use `--retry-gaps` to grant one additional attempt to galleries with a persistent gap. The JSON report gives the roster and gallery run IDs and the names of the corresponding checkpoint exports. `pending` indicates remaining tasks, `partial` indicates unresolved galleries, and `complete` covers the numbered links in that roster snapshot.
+
+The gallery receipts distinguish edital year and terminal-looking captions from current activity. Current activity stays `unverified` without an independently qualified source. The sweep retains leads in PostgreSQL and the local evidence export for downstream intake. The gallery coverage leaves other official channels and contests omitted by SEPLAG open.
+
 For date-qualified notices, follow the scoped handoff only after exporting the range:
 
 ```sh
