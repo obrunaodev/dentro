@@ -93,7 +93,8 @@ def _verify_page(text, day, edition, page):
         raise ValueError('DOU PDF does not confirm the exact issue, date, section and page')
 
 
-def _acquire(day, edition, page, output, deadline, fetcher):
+def capture_page(day, edition, page, deadline, fetcher):
+    """Verify an exact official PDF response and its physical printed locator."""
     url = VIEWER + '?' + urlencode({'captchafield': 'firstAccess', 'data': day.strftime('%d/%m/%Y'),
                                    'jornal': JOURNAL, 'pagina': page})
     receipt = fetcher(url, [url], deadline, max_bytes=MAX_PDF)
@@ -108,9 +109,14 @@ def _acquire(day, edition, page, output, deadline, fetcher):
         raise ValueError('DOU viewer did not return exactly one PDF page')
     text = pages[0]
     _verify_page(text, day, edition, page)
+    return receipt, text
+
+
+def _acquire(day, edition, page, output, deadline, fetcher):
+    receipt, text = capture_page(day, edition, page, deadline, fetcher)
     attachment = {'edition_number': edition, 'printed_page': page, 'section': 'DO3',
                   'receipt': {key: value for key, value in receipt.items() if key != 'raw'},
-                  'body_sha256': retain(output, raw), 'text_sha256': retain(output, text.encode())}
+                  'body_sha256': retain(output, receipt['raw']), 'text_sha256': retain(output, text.encode())}
     return attachment, normalized(text)
 
 

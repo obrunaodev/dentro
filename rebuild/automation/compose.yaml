@@ -37,6 +37,19 @@ services:
       - ${DENTRO_RECHECK_CONFIG:?set the reviewed source configuration directory}:/inputs:ro
     secrets: [database_password, public_storage]
     networks: [iaia_database, source_egress, public_storage]
+  source-dou-intake:
+    <<: *worker
+    command: [rebuild.listings.daily_qualification, run, --work, /evidence, --interval, "60"]
+    environment:
+      <<: *iaia-env
+      S3_PUBLIC_CREDENTIAL_FILE: /run/secrets/public_storage
+      S3_PUBLIC_ENDPOINT: ${DENTRO_PUBLIC_ENDPOINT:?set the verified public evidence endpoint}
+      S3_PUBLIC_BUCKET: ${DENTRO_PUBLIC_BUCKET:?set the public evidence bucket}
+    volumes:
+      - ${DENTRO_RELEASE_ROOT:?set the clean release checkout}:/opt/dentro:ro
+      - ${DENTRO_RECHECK_EVIDENCE:?set the dedicated evidence directory}:/evidence:ro
+    secrets: [database_password, public_storage]
+    networks: [iaia_database, source_egress, public_storage]
   catalog-reconcile:
     <<: *worker
     command: [rebuild.catalog.daily_updates, reconcile, --interval, "60"]

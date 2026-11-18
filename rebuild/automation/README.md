@@ -17,6 +17,22 @@ python -B -m rebuild.listings.daily enroll-handoff \
   --source "$APPROVED_SOURCE" --listing "$APPROVED_LISTING" --due "$LOCAL_DAY"
 ```
 
+## Daily DOU qualification
+
+The intake worker reads the settled DOU schedule and its retained listing bodies on the same iaia authority. Use the same `DENTRO_RECHECK_EVIDENCE` directory for both workers. The intake worker mounts it read-only. Its runtime also needs the existing Poppler and pypdf readers. The first supported scope is a regular Section 3 publication explicitly classified as a public competition edital.
+
+The worker captures an exact official PDF when the retained listing and printed title agree. Each DOU publication ID has one intake row. Overlapping daily checks preserve its first exact checkpoint. A changed title, date, issuer, printed locator or official article URL marks the occurrence as conflicted. The recorded capture remains available for review. Discovery cannot approve an issuer or create a catalog row.
+
+An authorized operator can record an exact issue policy after checking the issuer and the source. The policy must match the listed title and issuer, printed location and the captured PDF digest. The same approval can be replayed.
+
+```sh
+python -B -m rebuild.listings.daily_qualification approve \
+  --publication "$PUBLICATION_ID" --policy /inputs/exact-issue.json \
+  --reviewer "$REVIEWER" --reason "$REVIEW_REASON"
+```
+
+The worker revalidates the current directory and exact publisher qualification, stores and rehashes the PDF in public evidence storage, and runs the existing native reader. States and identifiers are recorded in `dentro_iaia_daily_dou_intake`. The worker retries a failed stage up to five times. A held occurrence or competing publisher policy requires independent adjudication. A qualified native checkpoint still needs the existing catalog opening and role validation before signed delivery.
+
 ## Catalog decisions
 
 - Reconciliation scans bounded batches on a durable PostgreSQL cursor. It enqueues exact withdrawals for captured official authority changes and unavailable replacement reviews. It can enqueue a newly approved replacement from the review ledger after revalidating its authority. Discovery results alone never create an approved offering.
@@ -24,7 +40,7 @@ python -B -m rebuild.listings.daily enroll-handoff \
 - The historical-reference worker publishes the first supported DOU reference from a completed exact role and opening review. It leaves selection disabled and holds competing reviews for adjudication.
 - Delivery sends catalog envelopes in order over the authenticated transfer network. A lost acknowledgment retries the same immutable event. A private event at the head waits for the existing private sender to deliver it. Neither worker skips that event. Monitor a persistent `held` or a recurring `validation_error` in the worker logs.
 
-The source worker receives the public object storage credential. The delivery worker receives the catalog transfer credential. Reconciliation and historical-reference publishing receive only the iaia application database credential. The application API needs its own receiving credential and the official transfer feature enabled. The external catalog transfer network must resolve the approved receiver alias `api:8000`. The daily worker profile publishes no ports.
+The source worker and DOU intake receive the public object storage credential. The delivery worker receives the catalog transfer credential. Reconciliation and historical-reference publishing receive only the iaia application database credential. The application API needs its own receiving credential and the official transfer feature enabled. The external catalog transfer network must resolve the approved receiver alias `api:8000`. The daily worker profile publishes no ports.
 
 ## Local preview release
 
