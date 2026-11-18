@@ -1,0 +1,94 @@
+"""Exercise date-independent membership, amendment scope and the official specialty column."""
+from datetime import date
+import tempfile
+from pathlib import Path
+from unittest import TestCase, skipUnless
+from uuid import uuid4
+import os
+
+from rebuild.blind.handoff_trust import canonical_url
+from rebuild.listings.faculty_opening_areas import opening_areas, opening_status
+from rebuild.listings.range_department_roster import _amendment_preserves_areas, _member_notice, roster_members
+from rebuild.listings.range_http import Response, SourceFailure
+
+
+def html(path, text):
+    return Response('https://concurso.universidade.edu.br/' + path, text.encode(), 200,
+                    {'content-type': 'text/html; charset=utf-8'})
+
+
+class DepartmentRosterTests(TestCase):
+    def test_url_preserves_escapes_and_encodes_unicode_once(self):
+        url = canonical_url('https://edital.gov.br/Nº–1%2FAnexo.pdf?campo[]=á+1')
+        self.assertEqual(url, 'https://edital.gov.br/N%C2%BA%E2%80%931%2FAnexo.pdf?campo[]=%C3%A1+1')
+        self.assertEqual(canonical_url(url), url)
+        with self.assertRaises(ValueError):
+            canonical_url('https://edital.gov.br/a/%252e%252e/b')
+
+    def test_current_membership_is_independent_of_registration_and_main_heading(self):
+        directory = html('concursos/', '<h2>Concursos em andamento</h2>'
+                         '<a href="/area/">Departamento de Estudos</a><a href="/area/">Departamento de Estudos</a>')
+        name, = roster_members(directory)
+        content = ('<h2>Departamento de Estudos Sociais</h2><a href="/edital.pdf">'
+                   'Edital 84 – Departamento de Estudos – Publicado em 3 de julho de 2025</a>')
+        detail = html('area/', content + '<a href="/inscr.pdf">Homologação das inscrições do Edital 84/2025</a>')
+        self.assertEqual(_member_notice(detail, name, date(2025, 11, 18))[:2], ('84', '2025'))
+        with self.assertRaisesRegex(SourceFailure, 'closure'):
+            _member_notice(html('area/',content + '<a href="/fim.pdf">Homologação do resultado final do Edital 84/2025</a>'),
+                           name, date(2025, 11, 18))
+        with self.assertRaisesRegex(SourceFailure, 'identity'):
+            _member_notice(detail, 'departamento de engenharia', date(2025, 11, 18))
+        with self.assertRaisesRegex(SourceFailure, 'ambiguous'):
+            _member_notice(html('area/',content + content.replace('84', '102').replace('/edital.pdf', '/old.pdf')),
+                           name, date(2025, 11, 18))
+
+    def test_untrusted_other_host_and_duplicate_member_labels_are_rejected(self):
+        for url in ('https://portal.example.org/info', '/different/'):
+            with self.subTest(url=url), self.assertRaises((SourceFailure, ValueError)):
+                roster_members(html('roster', '<h2>Concursos em andamento</h2><a href="/area/">Departamento de Letras</a>'
+                                    f'<a href="{url}">Departamento de Letras</a>'))
+
+    def test_degree_or_unbalanced_row_cannot_confirm_it(self):
+        def sample(area, degree, totals='2   0   0   2'):
+            return ['ANEXO I – QUADRO GERAL DE VAGAS\nCódigo Grande Área/Área de Conhecimento\n'
+                    f' 01   {area:39} IV - Mestre    {degree:27}  {totals}\nObservações:\n']
+        positive = opening_areas(sample('EXATAS/CIÊNCIA DA COMPUTAÇÃO','Ciência da Computação'))
+        self.assertEqual((opening_status(positive), positive[0]['code']), ('eligible', 1))
+        self.assertNotEqual(opening_status(opening_areas(sample('HUMANAS/FILOSOFIA','Ciência da Computação'))), 'eligible')
+        self.assertFalse(opening_areas(sample('EXATAS/INFORMÁTICA','Computação','2   0   0   9')))
+
+    def test_amendment_must_preserve_the_actual_it_role(self):
+        head = 'Retificação do Edital nº 18/2025\n'
+        for clause, valid in (
+            ('I – No item 1, fica alterada a data de realização da prova.', True),
+            ('II – No Anexo I, ficam alteradas a formação acadêmica e habilitação mínima para as vagas do código 03.', True),
+            ('II – No Anexo I, ficam alteradas a formação acadêmica e habilitação mínima para as vagas do código 02.', False),
+            ('I – No item 1, na data de realização serão excluídas as vagas referidas.', False),
+            ('I – No item 1, fica alterada a área de conhecimento.', False),
+            ('I – Fica estabelecida nova tabela de vagas.', False),
+        ):
+            with self.subTest(clause=clause):
+                self.assertEqual(_amendment_preserves_areas([head+clause], '18','2025',{2}),valid)
+        self.assertFalse(_amendment_preserves_areas([head+'I – Permanecem inalteradas as demais disposições.'], '19','2025',{2}))
+
+
+@skipUnless(os.environ.get('DATABASE_DSN'), 'isolated PostgreSQL required')
+class BlindDirectoryTests(TestCase):
+    def test_roots_only_run_cannot_consume_prior_catalog_anchors_or_reuse_assisted_receipt(self):
+        from rebuild.listings.date_range import run, run_identity
+        from rebuild.listings.runner import connect
+        root = {'id': 'fixture-public-directory'}
+        profile = {'adapter': 'portal', 'active_index_family': 'pbh', 'hosts': ['institution.gov.br']}
+        roots = [(root, 'https://institution.gov.br/', profile)]
+        window = date(2025, 3, 10), date(2025, 3, 10)
+        observation = 'blind-' + uuid4().hex
+        seen = []
+        def inspect(task, *_args, **kwargs):
+            seen.append(kwargs)
+            return {'state': 'checked','gaps': []}
+        with tempfile.TemporaryDirectory() as tmp, connect() as db:
+            report = run(db, roots, window, observation, Path(tmp), max_tasks=1, seconds=12, observer=inspect, blind=True)
+            self.assertEqual(seen, [{}])
+            self.assertNotEqual(report['run_id'], run_identity(roots, window, observation))
+            repeated = run(db, roots, window, observation, Path(tmp), max_tasks=1, seconds=12, observer=inspect, blind=True)
+            self.assertEqual(repeated['new_checkpoints'], 0)

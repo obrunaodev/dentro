@@ -1,6 +1,6 @@
 """Explicit source scopes constrain every discovered edge and redirect."""
 import re
-from urllib.parse import unquote, urljoin, urlsplit, urlunsplit
+from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
 from rebuild.institutions.source import source_url
 
 
@@ -17,7 +17,11 @@ def canonical_url(value, base=None):
     path = unquote(parsed.path)
     if '\\' in path or path != unquote(path) or set(path.split('/')) & {'.', '..'}:
         raise ValueError('Ambiguous source path')
-    return urlunsplit(('https', parsed.hostname.lower(), parsed.path or '/', parsed.query, ''))
+    # Encode Unicode once for the HTTP request line without reinterpreting an
+    # existing percent-encoded slash or changing the query parameter structure.
+    path = re.sub(r'[^\x00-\x7f]+', lambda m: quote(m[0], safe=''), parsed.path or '/')
+    query = re.sub(r'[^\x00-\x7f]+', lambda m: quote(m[0], safe=''), parsed.query)
+    return urlunsplit(('https', parsed.hostname.lower(), path, query, ''))
 
 
 def validate_policy(policy):

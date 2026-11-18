@@ -255,13 +255,15 @@ def run_identity(roots, window, observation):
 
 
 def run(connection, roots, window, observation, work, *, max_tasks, seconds, retry_gaps=False,
-        retry_roots=(), observer=observe, export_name='checkpoints.jsonl'):
+        retry_roots=(), observer=observe, export_name='checkpoints.jsonl', blind=False):
     """Resume unchanged checkpoints and seal a local export with their exact digests."""
     if not isinstance(export_name, str) or not re.fullmatch(r'checkpoints(?:-[0-9a-f]{32})?\.jsonl', export_name):
         raise ValueError('Invalid checkpoint export name')
     directory = work / 'bodies'
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     identity = run_identity(roots, window, observation)
+    if blind:
+        identity = digest(canonical(['official-roots-only', identity]))
     deadline = time.monotonic() + seconds
     cache, states = {}, Counter()
     new, total, retry_pending, retries = 0, 0, 0, []
@@ -277,7 +279,7 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
                      and stored[0] == 1 and stored[3]['state'] in ('partial', 'blocked'))
             if (stored is None or retry) and new < max_tasks and time.monotonic() < deadline:
                 kwargs = {}
-                if profile.get('active_index_family') == 'pbh':
+                if not blind and profile.get('active_index_family') == 'pbh':
                     from rebuild.listings.active_anchor_store import observed_batch
 
                     anchors, deferred = observed_batch(connection,root_id,window[1])
@@ -319,6 +321,7 @@ def main():
     parser.add_argument('--retry-gaps', action='store_true')
     parser.add_argument('--retry-root', action='append', default=[], help='Restrict retries to a root in this run')
     parser.add_argument('--tls-issuers', type=Path, help='Reviewed missing issuer certificates for configured hosts')
+    parser.add_argument('--blind', action='store_true', help='Discover from official roots without prior contest anchors')
     args = parser.parse_args()
     if (not 1 <= args.max_tasks <= 366 or not 1 <= args.seconds <= 1800
             or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,79}', args.observation)):
@@ -331,7 +334,7 @@ def main():
     with connect() as connection:
         result = run(connection, roots, (args.start, args.end), args.observation, args.work,
                      max_tasks=args.max_tasks, seconds=args.seconds, retry_gaps=args.retry_gaps,
-                     retry_roots=frozenset(args.retry_root),
+                     retry_roots=frozenset(args.retry_root), blind=args.blind,
                      observer=partial(observe, contexts=contexts))
     print(json.dumps(result, sort_keys=True))
 

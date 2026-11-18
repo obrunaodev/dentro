@@ -68,6 +68,7 @@
     "mg-unimontes-active": {
       "adapter": "portal",
       "protocol": "dated-registration-roster",
+      "ongoing_caption": "concursos em andamento",
       "institution_root": "https://unimontes.br/",
       "hosts": [
         "unimontes.br",

@@ -211,7 +211,7 @@ def _availability(act, roster, terminal, observed_on):
     return {**observation, 'proof_id': proof}
 
 
-def scan_unimontes(root, window, fetch, profile, deadline):
+def scan_unimontes(root, window, fetch, profile, deadline, *, member_target=None, registration_only=False):
     """Read university navigation, current registration and terminal status before qualifying bytes."""
     hosts, institution = _scope(root, profile)
     result = {'editions': [], 'publications': [], 'gaps': [], 'official_acts': [],
@@ -233,6 +233,8 @@ def scan_unimontes(root, window, fetch, profile, deadline):
     result['archive_coverage'].append({'kind': 'active_index_roster', 'state': 'inscricoes abertas',
                                        'listed': len(entries), 'url': roster.url, 'sha256': digest(roster.raw)})
     for (serial, year), (department, span, currently_open) in entries.items():
+        if member_target:
+            continue
         if not currently_open:
             # An elapsed filing window does not establish closure of the contest.
             continue
@@ -243,6 +245,28 @@ def scan_unimontes(root, window, fetch, profile, deadline):
             continue
         result['official_acts'].append(act)
         result['official_act_availability'].append(_availability(act, roster, closed, observed_on))
+    if profile.get('ongoing_caption') and not registration_only:
+        from rebuild.listings.range_department_roster import prove_member, roster_members
+        ongoing = _navigate(fetch, archive, profile['ongoing_caption'], hosts[1])
+        day = _observed_on(fetch, ongoing)
+        if day != observed_on:
+            raise SourceFailure('ongoing_roster_day_changed')
+        members = roster_members(ongoing)
+        result['archive_coverage'].append({'kind': 'ongoing_department_roster', 'listed': len(members),
+                                           'url': ongoing.url, 'sha256': digest(ongoing.raw)})
+        known = {tuple(act['identity']['identifier'].split('/')) for act in result['official_acts']}
+        for name, url in members.items():
+            if member_target and url != member_target:
+                continue
+            try:
+                act = prove_member(fetch, ongoing, name, url, institution, day, deadline, known)
+                if act is not None:
+                    result['official_acts'].append(act)
+                    result['official_act_availability'].append(_availability(act, ongoing, closed, day))
+                    if act['facts'].get('specialty_qualification') == 'attachment_unverified':
+                        result['gaps'].append({'url': url, 'reason': 'ongoing_specialty_attachment_unverified'})
+            except (ValueError, OSError, TimeoutError) as error:
+                result['gaps'].append({'url': url, 'reason': str(error)[:240]})
     return result
 
 
@@ -255,8 +279,30 @@ def replay_unimontes(result, directory, *, profiles_path=_PROFILE, availability=
     window = tuple(date.fromisoformat(day) for day in result['window'])
     with tempfile.TemporaryDirectory(prefix='dentro-dated-roster-replay-') as temporary:
         fetch = _RetainedCourtFetch(result['requests'], directory.resolve(), Path(temporary), profile['hosts'])
-        replay = scan_unimontes(result['root_url'], window, fetch, profile, time.monotonic() + 100)
+        has_departments = any(r.get('kind') == 'ongoing_department_roster' for r in result['archive_coverage'])
+        replay = scan_unimontes(result['root_url'], window, fetch, profile, time.monotonic() + 100,
+                                registration_only=not has_departments)
     inspected = ('official_acts', 'official_act_availability', 'archive_coverage')
     if any(result[key] != replay[key] for key in inspected):
         raise SourceFailure('dated_roster_replay_observation_mismatch')
     return replay['official_act_availability' if availability else 'official_acts']
+
+
+def replay_roster_item(result, directory, ordinal, *, availability=False):
+    """Requalify the selected item through its own official directory chain."""
+    profile = json.loads(_PROFILE.read_bytes())['profiles'][result['root']['id']]
+    key = 'official_act_availability' if availability else 'official_acts'
+    expected = result[key][ordinal]
+    matches = [act for act in result['official_acts'] if act['identity'] == expected['identity']]
+    if len(matches) != 1 or profile.get('protocol') != 'dated-registration-roster':
+        raise SourceFailure('dated_roster_replay_item_ambiguous')
+    target = matches[0]['facts'].get('department_index_url')
+    window = tuple(date.fromisoformat(day) for day in result['window'])
+    with tempfile.TemporaryDirectory(prefix='dentro-roster-item-') as work:
+        fetch = _RetainedCourtFetch(result['requests'], directory.resolve(), Path(work), profile['hosts'])
+        replay = scan_unimontes(result['root_url'], window, fetch, profile, time.monotonic() + 100,
+                                member_target=target, registration_only=target is None)
+    rows = [row for row in replay[key] if row['identity'] == expected['identity']]
+    if rows != [expected]:
+        raise SourceFailure('dated_roster_replay_observation_mismatch')
+    return rows[0]

@@ -39,8 +39,8 @@ def _evidence(payload, checksum, ordinal, directory):
         from rebuild.listings.range_court_dspace import verify_court_act_evidence
         return verify_court_act_evidence(payload, directory)[ordinal]
     if protocol == 'dated-registration-roster':
-        from rebuild.listings.range_unimontes_active import replay_unimontes
-        return replay_unimontes(payload, directory)[ordinal]
+        from rebuild.listings.range_unimontes_active import replay_roster_item
+        return replay_roster_item(payload, directory, ordinal)
     raise ValueError('No qualified official act verifier for this source')
 
 
@@ -58,8 +58,8 @@ def _item(payload, checksum, ordinal, directory):
         from rebuild.listings.range_active_index import verify_active_availability
         observed = verify_active_availability(payload,directory)
     elif profile.get('protocol') == 'dated-registration-roster':
-        from rebuild.listings.range_unimontes_active import replay_unimontes
-        observed = replay_unimontes(payload,directory,availability=True)
+        from rebuild.listings.range_unimontes_active import replay_roster_item
+        return 'availability', replay_roster_item(payload, directory, position, availability=True)
     else:
         raise ValueError('No qualified availability verifier for this source')
     return 'availability', observed[position]
