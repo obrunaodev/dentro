@@ -94,3 +94,25 @@ python -m unittest rebuild.listings.test_durable_handoff rebuild.listings.test_l
 Use the isolated PostgreSQL environment accepted by the existing iaia connector. `--replay-capture` explicitly substitutes the validated HTTP receipt format used by the official handoff regressions. `--replay-directory` remains the JSON-listing transport and is rejected for handoff inputs. Result JSON identifies scan/cursor, remaining eligible/deferred/waiting/exhausted task counts, the next UTC retry time, acquired/discovered counts, new-version receipts, status and persistent gap count. `terminal` means there is no eligible graph task; deferred resources remain explicit, and their presence forces `status: bounded`. Successful retries retain historical failure evidence, so the receipt never silently turns a formerly incomplete check into an unqualified complete-source claim. There is no browser interface, periodic scheduler or deployed service for this integration.
 
 Strongest alternative considered: a new leased crawl/job queue containing full graph snapshots. Rejected because the existing optimistic listing cursor and route generation can atomically preserve exact pending graph work, while normalized candidates and digest-addressed bodies avoid repeatedly copying large evidence payloads. Extraction leases remain D2 work.
+
+## Daily checks of reviewed official routes
+
+`rebuild.listings.daily` runs one due source per invocation on iaia. Enroll a date-range root from the existing reviewed registry and reader profiles, or an existing `handoff-v1` route with a reviewed authority interval. Repeat enrollment with identical inputs to recover the schedule key. A range schedule retains the reviewed reader profile it enrolled with. Pause or resume its dispatch explicitly with `pause --schedule KEY` or `resume --schedule KEY`.
+
+```sh
+python -B -m rebuild.listings.daily enroll-range --roots /inputs/roots.json \
+  --root ROOT --due 2026-11-19 --lookback 3
+python -B -m rebuild.listings.daily enroll-handoff --source SOURCE --listing LISTING \
+  --due 2026-11-19
+python -B -m rebuild.listings.daily run --work /evidence/daily --interval 60
+```
+
+Set the normal iaia database credentials before running these commands. Omitting `--interval` makes one bounded invocation. A process using `--interval` opens a fresh connection on each poll and doubles the interval after a database connection or local I/O error, up to five minutes. Use the same persistent `--work` directory across invocations. `--tls-issuers` accepts the date-range reader's reviewed intermediate certificates, and `--public-pdf-storage` uses the same object storage settings and PDF limits as the handoff runner.
+
+Due days use São Paulo calendar time. A range check covers the configured 1–31-day overlap through the day before its due day. A handoff re-reads its exact reviewed publication window. To watch dates past that window, activate an expressly reviewed route that covers those dates. Revocation or expiration records `unavailable` without contacting the source.
+
+The schedule table `dentro_iaia_source_recheck_schedule` holds the due day and next attempt time. A five-minute lease covers each reader slice, which permits up to ten tasks and 120 seconds. An interrupted process leaves the same day due and subsequent claims resume the same reader checkpoint. Only the current lease token can settle its result. A pending slice yields to other ready routes. Range checkpoints get one retry per incomplete date or portal window. Handoff follows its stored automatic retry times and completes with an explicit gap when automatic retries end. A terminal observation moves the due date forward by one day.
+
+`dentro_iaia_source_recheck_observation` holds the most recent receipt per scheduled route and day. `complete` means that the configured reader finished its bounded check. `incomplete` retains source coverage gaps. `pending` preserves work or retry time for that date. Range receipts identify the PostgreSQL run and its exact `checkpoints-*.jsonl` export beneath `--work`. Unchanged bodies reuse the same digest file in `bodies/`. Handoff receipts identify the PostgreSQL scan and route generation, and unchanged material reuses existing listing edition versions. This command has no browser interface. Extraction and catalog decisions run on their existing authorized paths.
+
+A cron invocation could construct an observation from its current calendar day every time it starts. Persisting the reviewed schedule and due day keeps each interrupted observation tied to its original checkpoint, even after midnight.

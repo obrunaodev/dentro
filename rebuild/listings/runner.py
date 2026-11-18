@@ -50,6 +50,13 @@ def run(connection, source_key, listing_key, inputs, *, max_pages=10, seconds=60
     return {'scan_id': scan_id, 'next_page': page, 'terminal': terminal, 'pages': receipts}
 
 
+def configured_public_storage():
+    """Open the same public PDF destination for manual and scheduled handoff."""
+    from rebuild.evidence.storage import PublicStorage
+    return PublicStorage(Path(os.environ['S3_PUBLIC_CREDENTIAL_FILE']),
+                         endpoint=os.environ['S3_PUBLIC_ENDPOINT'], bucket=os.environ['S3_PUBLIC_BUCKET'])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('inputs', type=Path, nargs='?')
@@ -89,11 +96,7 @@ def main():
             fetcher = retained_fetcher(args.replay_capture)
         if inputs['adapter'] == 'handoff-v1' and args.replay_directory is not None:
             parser.error('Handoff replay requires --replay-capture')
-        storage = None
-        if args.public_pdf_storage:
-            from rebuild.evidence.storage import PublicStorage
-            storage = PublicStorage(Path(os.environ['S3_PUBLIC_CREDENTIAL_FILE']),
-                                    endpoint=os.environ['S3_PUBLIC_ENDPOINT'], bucket=os.environ['S3_PUBLIC_BUCKET'])
+        storage = configured_public_storage() if args.public_pdf_storage else None
         print(json.dumps(run(connection, args.source, args.listing, inputs,
                              max_pages=args.max_pages, fetcher=fetcher, route_generation=generation,
                              retry_deferred=args.retry_deferred, public_storage=storage)))

@@ -209,14 +209,16 @@ def run_identity(roots, window, observation):
 
 
 def run(connection, roots, window, observation, work, *, max_tasks, seconds, retry_gaps=False,
-        retry_roots=(), observer=observe):
+        retry_roots=(), observer=observe, export_name='checkpoints.jsonl'):
     """Resume unchanged checkpoints and seal a local export with their exact digests."""
+    if not isinstance(export_name, str) or not re.fullmatch(r'checkpoints(?:-[0-9a-f]{32})?\.jsonl', export_name):
+        raise ValueError('Invalid checkpoint export name')
     directory = work / 'bodies'
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     identity = run_identity(roots, window, observation)
     deadline = time.monotonic() + seconds
     cache, states = {}, Counter()
-    new, total, retries = 0, 0, []
+    new, total, retry_pending, retries = 0, 0, 0, []
     with tempfile.NamedTemporaryFile(dir=work, prefix='.checkpoint-', delete=False) as stream:
         pending = Path(stream.name)
         for task in _tasks(roots, window):
@@ -234,6 +236,9 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
             if stored is None:
                 states['pending'] += 1
                 continue
+            if (stored[0] == 1 and stored[3]['state'] in ('partial', 'blocked')
+                    and (not retry_roots or root_id in retry_roots)):
+                retry_pending += 1
             stored, deferred = _export_attempt(connection, identity, root_id, day, stored)
             if deferred is not None:
                 retries.append(deferred)
@@ -243,9 +248,9 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
             states[result['state']] += 1
             stream.write(canonical({'run_id': identity, 'attempt': attempt, 'receipt_digest': receipt,
                                     'input_digest': source, 'result': result}) + b'\n')
-    pending.replace(work / 'checkpoints.jsonl')
+    pending.replace(work / export_name)
     return {'run_id': identity, 'task_count': total, 'new_checkpoints': new, 'states': dict(states),
-            'failed_retries_with_preserved_evidence': retries}
+            'retries_pending': retry_pending, 'failed_retries_with_preserved_evidence': retries}
 
 
 def main():

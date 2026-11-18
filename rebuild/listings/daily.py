@@ -1,0 +1,189 @@
+"""Claim and run one due daily check of a reviewed official source."""
+import argparse
+from datetime import date, datetime, timedelta, timezone
+from functools import partial
+import json
+from pathlib import Path
+import sys
+import time
+
+from psycopg import OperationalError
+
+from rebuild.institutions.source import canonical, digest
+from rebuild.listings import daily_store, date_range, routes, runner
+from rebuild.listings.protocol import fetch_page
+from rebuild.listings.range_http import issuer_contexts
+from rebuild.listings.store import StalePage, boundary
+
+
+def enroll_range(connection, registry, profiles, root_id, first_day, lookback):
+    """Schedule one selected source from the existing reviewed range configuration."""
+    if not isinstance(root_id, str) or not root_id or type(lookback) is not int or not 1 <= lookback <= 31:
+        raise ValueError('Select one reviewed root and a 1–31 day lookback')
+    root, url, profile = date_range.roots_and_profiles(registry, profiles, [root_id])[0]
+    return daily_store.enroll(connection, 'range', root_id,
+                              {'root': root, 'url': url, 'profile': profile, 'lookback': lookback}, first_day)
+
+
+def _handoff_bounds(policy, active):
+    return (active is not None and active['adapter'] == 'handoff-v1'
+            and policy['effective_from'] <= active['handoff']['window'][0]
+            <= active['handoff']['window'][1] <= policy['effective_until'])
+
+
+def enroll_handoff(connection, source, listing, first_day):
+    """Schedule a currently enrolled notice handoff within its reviewed date scope."""
+    _, policy, active = routes.current(connection, source, listing)
+    if not _handoff_bounds(policy, active):
+        raise ValueError('A current handoff with a reviewed publication window is required')
+    return daily_store.enroll(connection, 'handoff', [source, listing],
+                              {'source': source, 'listing': listing}, first_day)
+
+
+def _retry_in(seconds):
+    return datetime.now(timezone.utc) + timedelta(seconds=seconds)
+
+
+def _range_dispatch(connection, job, work, observer):
+    root, url, profile, lookback = (job.target[key] for key in ('root', 'url', 'profile', 'lookback'))
+    first_day = date.fromordinal(max(date.min.toordinal(), job.day.toordinal() - lookback))
+    window = (first_day, job.day - timedelta(days=1))
+    roots = [(root, url, profile)]
+    retry = job.previous is not None and job.previous['phase'] == 'retry'
+    observation = 'daily-' + job.day.isoformat()
+    # Late workers cannot replace another claim's exported checkpoint file.
+    export = f'checkpoints-{job.token.hex}.jsonl'
+    result = date_range.run(connection, roots, window, observation, work,
+                            max_tasks=10, seconds=120, retry_gaps=retry, observer=observer, export_name=export)
+    states = result['states']
+    receipt = {'root_id': root['id'], 'run_id': result['run_id'], 'checkpoint_file': export,
+               'states': states, 'task_count': result['task_count'], 'retries_pending': result['retries_pending'],
+               'failed_retries': len(result['failed_retries_with_preserved_evidence']), 'phase': 'observe'}
+    if states.get('pending'):
+        return 'pending', receipt, _retry_in(1)
+    if result['retries_pending']:
+        return 'pending', dict(receipt, phase='retry'), _retry_in(60)
+    return ('incomplete' if states.get('partial') or states.get('blocked') else 'complete'), receipt, None
+
+
+def _handoff_dispatch(connection, job, fetcher, public_storage):
+    source, listing = (job.target[key] for key in ('source', 'listing'))
+    generation, policy, active = routes.current(connection, source, listing)
+    receipt = {'source': source, 'listing': listing, 'route_generation': generation}
+    lower, upper = policy['effective_from'], policy['effective_until']
+    if not _handoff_bounds(policy, active) or not lower <= job.day.isoformat() <= job.local_day.isoformat() <= upper:
+        return 'unavailable', dict(receipt, reason='inactive_or_outside_reviewed_handoff_scope'), None
+    # The immutable handoff window stays fixed. Daily identity changes only its numeric revision.
+    revision = 1 + int(digest(canonical(['daily', job.key, job.day.isoformat(), active['revision']])), 16)
+    try:
+        result = runner.run(connection, source, listing, dict(active, revision=revision),
+                            seconds=120, route_generation=generation, fetcher=fetcher,
+                            public_storage=public_storage)
+    except StalePage:
+        return 'pending', dict(receipt, reason='handoff_cursor_or_route_changed'), _retry_in(1)
+    receipt.update({key: result[key] for key in ('scan_id', 'status', 'documents', 'acquired_documents',
+                    'next_page', 'gaps', 'pending_tasks', 'deferred_tasks', 'retry_exhausted_tasks')})
+    if result['pending_tasks']:
+        return 'pending', receipt, _retry_in(1)
+    if result['next_retry_at'] is not None:
+        return 'pending', receipt, datetime.fromisoformat(result['next_retry_at'])
+    return ('complete' if result['status'] == 'complete_supported_graph' else 'incomplete'), receipt, None
+
+
+def _range_observer(connection, path):
+    if path is None:
+        return date_range.observe
+    hosts = connection.execute('''SELECT DISTINCT jsonb_array_elements_text(target->'profile'->'hosts')
+        FROM public.dentro_iaia_source_recheck_schedule WHERE kind='range' ''').fetchall()
+    return partial(date_range.observe, contexts=issuer_contexts(path, {host for host, in hosts}))
+
+
+def run_one(connection, work, *, tls_issuers=None, public_storage=None,
+            range_observer=None, handoff_fetcher=fetch_page):
+    """Run one bounded slice and return the evidence identifiers only if the lease settles."""
+    boundary(connection)
+    if not isinstance(work, Path):
+        raise ValueError('A persistent local evidence directory is required')
+    job = daily_store.claim(connection)
+    if job is None:
+        return {'state': 'idle'}
+    if job.kind == 'range':
+        if range_observer is None:
+            range_observer = _range_observer(connection, tls_issuers)
+        state, result, retry_at = _range_dispatch(connection, job, work, range_observer)
+    else:
+        state, result, retry_at = _handoff_dispatch(connection, job, handoff_fetcher, public_storage)
+    identity = {'schedule_key': job.key, 'observation_day': job.day.isoformat()}
+    if not daily_store.finish(connection, job, state, result, retry_at):
+        return dict(identity, state='lease_lost')
+    return dict(identity, state=state, result=result, next_attempt=retry_at.isoformat() if retry_at else None)
+
+
+def _parser():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    scan = commands.add_parser('run')
+    scan.add_argument('--work', type=Path, required=True)
+    scan.add_argument('--interval', type=int, help='Poll every 5–300 seconds until stopped')
+    scan.add_argument('--tls-issuers', type=Path, help='Reviewed intermediate issuer certificates for registered roots')
+    scan.add_argument('--public-pdf-storage', action='store_true', help='Use the existing public PDF storage settings')
+    range_config = commands.add_parser('enroll-range')
+    range_config.add_argument('--roots', type=Path, required=True)
+    range_config.add_argument('--profiles', type=Path, default=Path(__file__).with_name('range_sources.json'))
+    range_config.add_argument('--root', required=True)
+    range_config.add_argument('--lookback', type=int, required=True)
+    handoff = commands.add_parser('enroll-handoff')
+    handoff.add_argument('--source', required=True)
+    handoff.add_argument('--listing', required=True)
+    for enroll in (range_config, handoff):
+        enroll.add_argument('--due', type=date.fromisoformat, required=True)
+    for command in ('pause', 'resume'):
+        commands.add_parser(command).add_argument('--schedule', required=True)
+    return parser
+
+
+def _run_command(args):
+    storage = runner.configured_public_storage() if args.public_pdf_storage else None
+    delay = args.interval
+    while True:
+        try:
+            with runner.connect() as connection:
+                result = run_one(connection, args.work, tls_issuers=args.tls_issuers, public_storage=storage)
+        except (OperationalError, OSError) as error:
+            if args.interval is None:
+                raise
+            delay = min(delay * 2, 300)
+            print(json.dumps({'state': 'worker_error', 'error': type(error).__name__, 'retry_seconds': delay}),
+                  file=sys.stderr, flush=True)
+        else:
+            print(json.dumps(result, sort_keys=True), flush=True)
+            if args.interval is None:
+                return
+            delay = args.interval
+        time.sleep(delay)
+
+
+def main():
+    parser = _parser()
+    args = parser.parse_args()
+    if args.command == 'run':
+        if args.interval is not None and not 5 <= args.interval <= 300:
+            parser.error('Polling interval must be between 5 and 300 seconds')
+        _run_command(args)
+        return
+    with runner.connect() as connection:
+        if args.command == 'enroll-range':
+            key = enroll_range(connection, args.roots, args.profiles, args.root, args.due, args.lookback)
+            result = {'schedule_key': key, 'kind': 'range'}
+        elif args.command == 'enroll-handoff':
+            key = enroll_handoff(connection, args.source, args.listing, args.due)
+            result = {'schedule_key': key, 'kind': 'handoff'}
+        else:
+            enabled = args.command == 'resume'
+            daily_store.set_enabled(connection, args.schedule, enabled)
+            result = {'schedule_key': args.schedule, 'enabled': enabled}
+    print(json.dumps(result, sort_keys=True))
+
+
+if __name__ == '__main__':
+    main()
