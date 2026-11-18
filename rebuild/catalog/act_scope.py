@@ -185,7 +185,7 @@ def _retain_scope_locked(connection, locators, proof, actor, reason):
     _lock_document(connection,document)
     inserted = connection.execute('''INSERT INTO public.dentro_iaia_act_scope
         (proof_id,scope_id,document_digest,run_id,origin_id,native_policy_revision,first_page,last_page,proof,reviewer,reason)
-        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING''', (proof_id,scope_id,document,
+        VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING''', (proof_id,scope_id,document,
             source['run_id'],source['origin_id'],proof['native_policy_revision'],first,last,Jsonb(proof),actor,reason)).rowcount
     result = _stored_state_locked(connection,proof_id,proof)
     return {**result, 'new_proof':bool(inserted), 'read_time_evidence':True}

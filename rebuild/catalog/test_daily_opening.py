@@ -108,6 +108,9 @@ class DailyOpeningTests(TestCase):
         scopes = _validated_scopes(window,direct)
         opening,role = _retain_scopes(self.connection,(_TEST_PUBLICATION,run_id,origin_id),
                                       scopes,direct['qualification_id'])
+        proofs = self.connection.execute('''SELECT proof_id,run_id,origin_id,reviewer
+            FROM public.dentro_iaia_act_scope WHERE proof_id IN (%s,%s)''',(opening,role)).fetchall()
+        self.assertCountEqual(proofs,[(proof,run_id,origin_id,DAILY_REFERENCE_ACTOR) for proof in (opening,role)])
         contest = _assign(self.connection,opening,role)
         prior = self._counts()
         # Model a changed daily listing after typed assignment and before the reference worker queues it.
