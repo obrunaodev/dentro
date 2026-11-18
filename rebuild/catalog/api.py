@@ -11,8 +11,8 @@ from starlette.concurrency import run_in_threadpool
 
 from auth import OFFICIAL_PATH, PATH, credential, headers, verify
 from database import connect
+from official_catalog_wire import validate_envelope as validate_official_envelope
 from official_receiver import receive_official
-from official_wire import validate_envelope as validate_official_envelope
 from receiver import receive
 from wire import MAX_WIRE_BYTES, ContractError, canonical, load_wire, validate_envelope
 from rebuild.accounts.router import router as account_router, verify_startup

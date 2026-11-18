@@ -11,7 +11,7 @@ from wire import (ID, MAX_WIRE_BYTES, REV, VERSION, ContractError, canonical, ch
                   load_wire, validate_ack, validate_envelope)
 from auth import OFFICIAL_PATH, PATH, headers, verify, verify_official_ack
 from database import connect
-from official_wire import VERSION as OFFICIAL_VERSION, validate_envelope as validate_official_envelope
+from official_catalog_wire import VERSIONS as OFFICIAL_VERSIONS, validate_envelope as validate_official_envelope
 
 
 
@@ -90,7 +90,7 @@ def attempt_catalog_delivery(message, endpoint, *, lose_response=False):
     version = message.get('schema_version')
     if version == VERSION:
         path, validate = PATH, validate_envelope
-    elif version == OFFICIAL_VERSION:
+    elif version in OFFICIAL_VERSIONS:
         path, validate = OFFICIAL_PATH, validate_official_envelope
     else:
         raise ContractError('Unsupported catalog delivery version')

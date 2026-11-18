@@ -44,6 +44,16 @@ class WireTests(unittest.TestCase):
         with self.assertRaises(wire.ContractError):
             wire.load_wire(b'{"sequence":' + b'9' * 5000 + b'}')
 
+    def test_official_signature_uses_the_exact_original_version(self):
+        for version in ('2.0.0', '2.1.0'):
+            with self.subTest(version=version):
+                original = {'schema_version': version}
+                expected = (f'7\nack\nPOST\n/transfer/v2/catalog\niaia-events\ncatalog_revision\n{version}\n100\n160\n'
+                            f'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n'
+                            f'{wire.digest(original)}').encode('ascii')
+                self.assertEqual(auth.assertion(b'abc', 'ack', 100, 160, 7, path=auth.OFFICIAL_PATH,
+                                                original=original), expected)
+
     def test_authentication_epoch_operation_and_bytes(self):
         message={'subject':'iaia-transfer','audience':'vps-transfer','stream':'iaia-events','kind':'catalog_revision'}
         with tempfile.TemporaryDirectory() as directory:

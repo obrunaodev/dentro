@@ -1,5 +1,7 @@
 """Exercise the isolated official receiver over real HTTP and PostgreSQL 16."""
 from contextlib import closing, contextmanager
+from hashlib import sha256
+import hmac
 from http.client import HTTPConnection
 import json
 import os
@@ -23,7 +25,7 @@ from official_receiver import lock_official_contest, receive_official
 from official_wire import validate_envelope as validate_official_envelope
 from wire import ContractError, canonical, digest, validate_ack
 
-from .test_official_wire import _reference, _retraction
+from .test_official_wire import _authority_hold, _reference, _retraction
 
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -228,6 +230,95 @@ class OfficialReceiverTests(unittest.TestCase):
                     self.assertEqual(_lane(), self.before)
                     self.assertIsNone(_receipt(self.sequence))
             self.assertEqual(_history(self.contest), [])
+            self.assertEqual(_deliver(port, message)[0], 200)
+
+    def test_authority_hold_and_2_0_historical_updates_preserve_scope_and_receipts(self):
+        sibling = _reference_at(self.contest, 1)
+        scope = {**sibling['effective_scope'], 'offering_id': _id()}
+        reference = _reference_at(self.contest, 2, scope)
+        held = _authority_hold(reference)
+        rechecked = {**reference, 'revision': 4}
+        target = self.sequence + 2
+        message = _envelope(held, target, '2.1.0')
+        with _running_api(self.directory, self.token, enable=True) as port:
+            self.assertEqual(_deliver(port, _envelope(sibling, self.sequence))[0], 200)
+            self.assertEqual(_deliver(port, _envelope(reference, self.sequence + 1))[0], 200)
+            before = _lane()
+            with connect('vps') as connection, self.assertRaisesRegex(RuntimeError, 'Injected precommit failure'):
+                receive_official(connection, message, fail_before_commit=True)
+            self.assertEqual(_lane(), before)
+            self.assertIsNone(_receipt(target))
+            self.assertEqual(_projected(self.contest)[scope['offering_id']], (scope['act_id'], 2, None))
+            self.assertEqual(_deliver(port, message, lose_ack=True)[:2], (200, None))
+            saved = _receipt(target)
+            self.assertEqual((saved['schema_version'], saved['disposition']), ('2.1.0', 'applied'))
+            self.assertEqual(_projected(self.contest)[scope['offering_id']], (scope['act_id'], 2, 3))
+            stale_reference = _envelope(reference, target + 1)
+            self.assertEqual(_deliver(port, stale_reference)[0], 200)
+            self.assertEqual(_receipt(target + 1)['disposition'], 'stale')
+            self.assertEqual(_deliver(port, _envelope(rechecked, target + 2))[0], 200)
+            status, raw_ack, received = _deliver(port, message)
+            self.assertEqual((status, raw_ack), (200, canonical(saved)))
+            self.assertEqual(auth.verify_official_ack(raw_ack, received, message), saved)
+            stale_hold = _envelope(held, target + 3, '2.1.0')
+            self.assertEqual(_deliver(port, stale_hold)[0], 200)
+            self.assertEqual((_receipt(target + 3)['schema_version'], _receipt(target + 3)['disposition']),
+                             ('2.1.0', 'stale'))
+        sibling_scope = sibling['effective_scope']
+        self.assertEqual(_projected(self.contest), {sibling_scope['offering_id']: (sibling_scope['act_id'], 1, None),
+                                                   scope['offering_id']: (scope['act_id'], 4, 3)})
+        self.assertEqual(_history(self.contest), [sibling, reference, held, rechecked])
+
+    def test_authority_hold_requires_exact_prior_key_digest_source_and_citation(self):
+        sibling = _reference_at(self.contest, 1)
+        reference = _reference_at(self.contest, 2)
+        held = _authority_hold(reference)
+        target = self.sequence + 2
+        with _running_api(self.directory, self.token, enable=True) as port:
+            self.assertEqual(_deliver(port, _envelope(sibling, self.sequence))[0], 200)
+            self.assertEqual(_deliver(port, _envelope(reference, self.sequence + 1))[0], 200)
+            before = _lane(), _projected(self.contest), _history(self.contest)
+            changes = (
+                {'effective_scope': sibling['effective_scope']},
+                {'cause': {**held['cause'], 'reference_payload_digest': 'f' * 64}},
+                {'source': {**held['source'], 'receipt_binding': 'e' * 64}},
+                {'source_checked_at': '2026-11-18T00:00:00.000000Z'},
+                {'proof': {**held['proof'], 'start': held['proof']['start'] + 1}},
+                {'cause': {**held['cause'], 'kind': 'route_replaced'}},
+            )
+            for values in changes:
+                with self.subTest(keys=values.keys()):
+                    invalid = _envelope({**held, **values}, target, '2.1.0')
+                    self.assertEqual(_deliver(port, invalid)[0], 409)
+                    self.assertIsNone(_receipt(target))
+                    self.assertEqual((_lane(), _projected(self.contest), _history(self.contest)), before)
+            self.assertEqual(_deliver(port, _envelope(held, target, '2.1.0'))[0], 200)
+            before = _lane(), _projected(self.contest), _history(self.contest)
+            prior_withdrawal = {**held, 'revision': 4, 'cause': {**held['cause'], 'reference_revision': 3,
+                                                                'reference_payload_digest': digest(held)}}
+            self.assertEqual(_deliver(port, _envelope(prior_withdrawal, target + 1, '2.1.0'))[0], 409)
+            self.assertIsNone(_receipt(target + 1))
+            self.assertEqual((_lane(), _projected(self.contest), _history(self.contest)), before)
+
+    def test_authority_hold_requires_its_version_signature_and_exact_v2_path(self):
+        reference = _reference_at(self.contest, 1)
+        prior = _envelope(reference, self.sequence)
+        message = _envelope(_authority_hold(reference, 'route_revoked'), self.sequence + 1, '2.1.0')
+        raw = canonical(message)
+        signed = auth.headers(raw, 'deliver', path=auth.OFFICIAL_PATH, original=message)
+        clock = (int(signed['X-Transfer-Issued']), int(signed['X-Transfer-Expires']), int(signed['X-Transfer-Epoch']))
+        binding = auth.assertion(raw, 'deliver', *clock, path=auth.OFFICIAL_PATH, original=message)
+        _, key = auth.credential()
+        old_signature = hmac.new(key, binding.replace(b'\n2.1.0\n', b'\n2.0.0\n'), sha256).hexdigest()
+        with _running_api(self.directory, self.token, enable=True) as port:
+            self.assertEqual(_deliver(port, prior)[0], 200)
+            before = _lane()
+            wrong_version = {**signed, 'X-Transfer-Signature': old_signature}
+            for path, headers, expected in ((auth.OFFICIAL_PATH, wrong_version, 409),
+                                            (auth.PATH, signed, 409), ('/transfer/%76%32/catalog', signed, 404)):
+                self.assertEqual(_request(port, path, raw=raw, headers=headers)[0], expected)
+                self.assertEqual(_lane(), before)
+                self.assertIsNone(_receipt(message['sequence']))
             self.assertEqual(_deliver(port, message)[0], 200)
 
     def test_scoped_withdrawal_preserves_siblings_and_survives_new_historical_references(self):

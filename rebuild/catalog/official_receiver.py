@@ -2,7 +2,8 @@
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
-from official_wire import validate_envelope
+from official_catalog_wire import validate_envelope
+from official_hold_wire import VERSION as AUTHORITY_HOLD_VERSION, validate_reference_binding
 from receiver import SequenceGap, commit_in_order
 from wire import UUID, ContractError, check
 
@@ -41,6 +42,8 @@ def _apply_revision(connection, message):
     if revision != current + 1:
         raise SequenceGap('Official catalog revision gap')
 
+    if message['schema_version'] == AUTHORITY_HOLD_VERSION:
+        _validate_authority_hold(connection, payload)
     connection.execute('''INSERT INTO dentro_app_official_catalog_revision
         (contest_id,revision,payload_digest,payload,message_id) VALUES (%s,%s,%s,%s,%s)''',
         (contest, revision, fingerprint, Jsonb(payload), message['message_id']))
@@ -51,6 +54,18 @@ def _apply_revision(connection, message):
     else:
         _withdraw(connection, contest, scope, revision)
     return 'applied'
+
+
+def _validate_authority_hold(connection, payload):
+    scope, cause = payload['effective_scope'], payload['cause']
+    prior = connection.execute('''SELECT r.payload_digest,r.payload
+        FROM dentro_app_official_catalog_revision r JOIN dentro_app_official_catalog_projection p
+          ON (p.contest_id,p.reference_revision)=(r.contest_id,r.revision)
+        WHERE r.contest_id=%s AND r.revision=%s AND p.act_id=%s AND p.offering_id=%s''',
+        (payload['contest_id'], cause['reference_revision'], scope['act_id'], scope['offering_id'])).fetchone()
+    if prior is None or prior[0] != cause['reference_payload_digest']:
+        raise ContractError('Official authority hold does not match a stored offering reference')
+    validate_reference_binding(payload, prior[1])
 
 
 def _bind_opening_act(connection, act_id, contest):

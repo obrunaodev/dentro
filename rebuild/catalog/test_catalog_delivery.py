@@ -16,15 +16,17 @@ from auth import OFFICIAL_PATH, PATH, headers, verify
 from publisher import attempt_catalog_delivery
 from wire import MAX_WIRE_BYTES, ContractError, canonical, digest
 
-from .test_official_wire import _reference
+from .test_official_wire import _authority_hold, _reference
 
 
 _ENDPOINT = 'http://api:8000'
 _V1_PAYLOAD = json.loads(Path(__file__).with_name('synthetic.json').read_bytes())['payload']
 
 
-def _message(path):
-    version, payload = ('1.0.0', _V1_PAYLOAD) if path == PATH else ('2.0.0', _reference())
+def _message(version):
+    payload = _V1_PAYLOAD if version == '1.0.0' else _reference()
+    if version == '2.1.0':
+        payload = _authority_hold(payload)
     return {'schema_version': version, 'message_id': str(uuid4()), 'kind': 'catalog_revision',
             'subject': 'iaia-transfer', 'audience': 'vps-transfer', 'stream': 'iaia-events',
             'sequence': 1, 'payload_digest': digest(payload), 'payload': payload}
@@ -94,10 +96,10 @@ class CatalogDeliveryTests(unittest.TestCase):
         raw = canonical(ack)
         return raw, headers(raw, 'ack', path=path, original=message)
 
-    def test_both_versions_use_exact_paths_bytes_and_authenticated_receipts(self):
-        for path in (PATH, OFFICIAL_PATH):
-            with self.subTest(path=path):
-                message = _message(path)
+    def test_supported_versions_use_exact_paths_bytes_and_authenticated_receipts(self):
+        for version, path in (('1.0.0', PATH), ('2.0.0', OFFICIAL_PATH), ('2.1.0', OFFICIAL_PATH)):
+            with self.subTest(version=version):
+                message = _message(version)
                 receipt = _receipt(message)
                 self._reply(*self._sign_ack(path, message, receipt))
                 self.assertEqual(attempt_catalog_delivery(message, _ENDPOINT), receipt)
@@ -106,17 +108,18 @@ class CatalogDeliveryTests(unittest.TestCase):
                 verify(raw, supplied, 'deliver', message, path=path)
 
     def test_authenticated_wrong_identity_and_version_never_return_a_receipt(self):
-        for path, other_version in ((PATH, '2.0.0'), (OFFICIAL_PATH, '1.0.0')):
-            message = _message(path)
+        for version, path, other_version in (('1.0.0', PATH, '2.0.0'), ('2.0.0', OFFICIAL_PATH, '2.1.0'),
+                                             ('2.1.0', OFFICIAL_PATH, '2.0.0')):
+            message = _message(version)
             receipt = _receipt(message)
             for field, wrong in (('message_id', str(uuid4())), ('schema_version', other_version)):
-                with self.subTest(path=path, field=field):
+                with self.subTest(version=version, field=field):
                     self._reply(*self._sign_ack(path, message, {**receipt, field: wrong}))
                     with self.assertRaises(ContractError):
                         attempt_catalog_delivery(message, _ENDPOINT)
 
     def test_response_status_can_be_lost_and_the_same_envelope_retried(self):
-        message = _message(OFFICIAL_PATH)
+        message = _message('2.1.0')
         receipt = _receipt(message)
         self._reply(*self._sign_ack(OFFICIAL_PATH, message, receipt))
         with self.assertRaisesRegex(ConnectionError, 'Injected lost response after receiver HTTP status'):
@@ -125,7 +128,7 @@ class CatalogDeliveryTests(unittest.TestCase):
         self.assertEqual([request[:2] for request in self.server.requests], [(OFFICIAL_PATH, canonical(message))] * 2)
 
     def test_truncated_framing_and_oversize_bodies_are_rejected(self):
-        message = _message(OFFICIAL_PATH)
+        message = _message('2.0.0')
         raw, signed = self._sign_ack(OFFICIAL_PATH, message, _receipt(message))
         self._reply(raw, signed, declared_length=len(raw) + 1)
         with self.assertRaisesRegex(ConnectionError, 'Incomplete transfer response body'):
@@ -135,7 +138,7 @@ class CatalogDeliveryTests(unittest.TestCase):
             attempt_catalog_delivery(message, _ENDPOINT)
 
     def test_stalled_body_hits_the_http_socket_timeout(self):
-        message = _message(OFFICIAL_PATH)
+        message = _message('2.0.0')
         self._reply(*self._sign_ack(OFFICIAL_PATH, message, _receipt(message)), stalled=True)
         with self.assertRaises(TimeoutError):
             attempt_catalog_delivery(message, _ENDPOINT)
@@ -150,15 +153,15 @@ class CatalogDeliveryTests(unittest.TestCase):
 
         self.server.reply = redirect
         with self.assertRaises(HTTPError) as error:
-            attempt_catalog_delivery(_message(PATH), _ENDPOINT)
+            attempt_catalog_delivery(_message('1.0.0'), _ENDPOINT)
         with error.exception as redirect_response:
             self.assertEqual(redirect_response.code, 307)
         self.assertEqual([request[0] for request in self.server.requests], [PATH])
 
     def test_invalid_endpoint_and_future_version_never_reach_http(self):
-        message = _message(OFFICIAL_PATH)
+        message = _message('2.1.0')
         with self.assertRaisesRegex(ValueError, 'Unrecognized transfer endpoint'):
             attempt_catalog_delivery(message, _ENDPOINT + '/')
         with self.assertRaisesRegex(ContractError, 'Unsupported catalog delivery version'):
-            attempt_catalog_delivery({**message, 'schema_version': '2.1.0'}, _ENDPOINT)
+            attempt_catalog_delivery({**message, 'schema_version': '2.2.0'}, _ENDPOINT)
         self.assertEqual(self.server.requests, [])

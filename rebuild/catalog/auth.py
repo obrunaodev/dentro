@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import time
 
-from official_wire import VERSION as OFFICIAL_VERSION, validate_envelope as validate_official_envelope
+from official_catalog_wire import VERSIONS as OFFICIAL_VERSIONS, validate_envelope as validate_official_envelope
 from wire import ACK, VERSION, ContractError, authorize, check, digest, load_wire
 
 PATH = '/transfer/v1/catalog'
@@ -34,9 +34,12 @@ def assertion(raw, operation, issued, expires, epoch, *, path=PATH, original=Non
         if type(original) is dict and 'schema_version' in original and original['schema_version'] != VERSION:
             raise ContractError('Transfer path or version denied')
         return (route + body).encode('ascii')
-    if path != OFFICIAL_PATH or type(original) is not dict or original.get('schema_version') != OFFICIAL_VERSION:
+    if path != OFFICIAL_PATH or type(original) is not dict:
         raise ContractError('Transfer path or version denied')
-    return f'{route}{OFFICIAL_VERSION}\n{body}\n{digest(original)}'.encode('ascii')
+    version = original.get('schema_version')
+    if type(version) is not str or version not in OFFICIAL_VERSIONS:
+        raise ContractError('Transfer path or version denied')
+    return f'{route}{version}\n{body}\n{digest(original)}'.encode('ascii')
 
 
 def headers(raw, operation, *, path=PATH, original=None):
@@ -76,7 +79,7 @@ def verify_official_ack(raw, supplied, original):
     receipt = load_wire(raw)
     validate_official_envelope(original)
     verify(raw, supplied, 'ack', original, path=OFFICIAL_PATH)
-    check(receipt, {**ACK, 'schema_version': ('enum', OFFICIAL_VERSION)})
+    check(receipt, {**ACK, 'schema_version': ('enum', original['schema_version'])})
     required = {'message_id': original['message_id'], 'receiver': original['audience'],
                 'stream': original['stream'], 'sequence': original['sequence'],
                 'envelope_digest': digest(original)}

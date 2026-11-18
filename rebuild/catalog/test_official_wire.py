@@ -90,6 +90,15 @@ def _retraction():
             'proof': _proof(_OPENING_REVIEW, 910, 1094), 'reason': 'amendment_unresolved'}
 
 
+def _authority_hold(reference, kind='review_withdrawn'):
+    proof = reference['offering']['proof'] if kind == 'review_withdrawn' else reference['opening']['proof']
+    payload = {key: reference[key] for key in ('contest_id', 'effective_scope', 'source', 'source_checked_at')}
+    return {**payload, 'variant': 'withdrawal', 'reason': 'authority_hold',
+            'revision': reference['revision'] + 1, 'proof': proof,
+            'cause': {'kind': kind, 'reference_revision': reference['revision'],
+                      'reference_payload_digest': wire.digest(reference)}}
+
+
 class OfficialWireTests(unittest.TestCase):
     def _reject_payload_mutations(self, payload, mutations):
         for path, value in mutations:

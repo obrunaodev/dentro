@@ -1,10 +1,10 @@
 # E3 official catalog receiver on the VPS
 
-The private `POST /transfer/v2/catalog` endpoint accepts a bounded official catalog packet when `ENABLE_OFFICIAL_CATALOG_TRANSFER=1`. It requires that exact raw path and an empty query string. The isolation trial enabled it inside the catalog container using loopback HTTP. The default runtime keeps the v2 route disabled and the web proxy blocks `/transfer/`. There is no official browser, matching or selection endpoint in this delivery. [VPS API](../../../rebuild/catalog/api.py) · [Web proxy](../../../rebuild/catalog/web/nginx.conf)
+The private `POST /transfer/v2/catalog` endpoint accepts bounded official catalog packets on versions `2.0.0` and `2.1.0` when `ENABLE_OFFICIAL_CATALOG_TRANSFER=1`. It requires that exact raw path and an empty query string. The isolation trial enabled it inside the catalog container using loopback HTTP. The default runtime keeps the v2 route disabled and the web proxy blocks `/transfer/`. There is no official browser, matching or selection endpoint in this delivery. [VPS API](../../../rebuild/catalog/api.py) · [Web proxy](../../../rebuild/catalog/web/nginx.conf)
 
 ## Receipt and ordering
 
-V1 and v2 use the same `iaia-events` cursor, gap watermark and PostgreSQL inbox. The signed request is verified before the receiver can read a saved receipt. An exact replay returns the original canonical receipt even after subsequent messages commit. The official ACK uses version `2.0.0` and identifies the original message, receiver, stream, sequence and canonical envelope digest. V1 keeps its existing signature bytes and receipt schema. [Shared commit](../../../rebuild/catalog/receiver.py) · [Authentication](../../../rebuild/catalog/auth.py)
+V1 and v2 use the same `iaia-events` cursor, gap watermark and PostgreSQL inbox. The signed request is verified before the receiver can read a saved receipt. An exact replay returns the original canonical receipt even after subsequent messages commit. The official ACK uses the original version and identifies the original message, receiver, stream, sequence and canonical envelope digest. V1 and 2.0 keep their existing signature bytes and receipt schemas. [Shared commit](../../../rebuild/catalog/receiver.py) · [Authentication](../../../rebuild/catalog/auth.py)
 
 The v2 HMAC-SHA256 input has the following ASCII lines joined by newline with no final newline. The operation is `deliver` for requests and `ack` for responses. The `original` argument to `auth.headers` is the request envelope in both directions. `auth.verify_official_ack` validates the signed response against the sender's original.
 
@@ -15,7 +15,7 @@ POST
 /transfer/v2/catalog
 iaia-events
 catalog_revision
-2.0.0
+exact schema version from the original envelope
 issued time
 expiry time
 SHA-256 of raw request or ACK bytes
@@ -62,3 +62,19 @@ PASS: app migrations applied=0 total=18
 The signed HTTP regression accepted two offerings for one opening in the same contest and rejected a fresh offering for that opening in another contest. It also checked that PostgreSQL rejects a direct cross-contest reassignment. The completed runtime rerun printed `Ran 26 tests in 18.492s` and `OK`. The first run passed the new regression, then hit Uvicorn startup and PostgreSQL connection timeouts in other tests. The rerun used the same image and command. The v1 SQL drill passed on version 18. [Runtime tests](../../../rebuild/catalog/test_official_receiver.py)
 
 An application-only ownership check was the strongest alternative. It could reject the conflict through the receipt endpoint but would leave direct writes able to create inconsistent projections. The composite foreign key makes the opening binding a database invariant.
+
+## Authority-hold withdrawal
+
+Version `2.1.0` suppresses one offering after a review or route authority hold. In the existing lane-then-contest transaction, the VPS checks the exact prior revision, contest, act and offering against the projection and stored revision digest. It verifies the prior source, source-check time and exact allowed citation before committing the withdrawal, history, receipt and cursor. The retained reference continues to identify the DOU source. Later `2.0.0` historical references cannot clear this withdrawal. [Authority packet](e3-authority-withdrawal-verification.md) · [Receiver](../../../rebuild/catalog/official_receiver.py)
+
+The built sender passed the original Iaia sequence-1 reference and sequence-2 authority hold to a fresh app-schema-18 PostgreSQL VPS over loopback HTTP on a candidate-only internal Docker network. The client verified both canonical envelope SHA-256 values before sending and discarded the first hold response after the HTTP status. The saved receipt replayed exactly. [Sender transport](e3-official-transfer-drill.md)
+
+```text
+PASS: unchanged Iaia reference committed through the 2.0 transport
+PASS: unchanged Iaia authority hold suppressed one offering and replayed its exact 2.1 receipt
+PASS: prior 2.0 receipt, DOU source, and exact recalled role citation remained intact
+```
+
+The catalog image suite printed `Ran 40 tests in 75.497s` and `OK`. It exercised wrong prior keys, digests, source and citations, wrong version signatures and paths, atomic precommit rollback, stale replays, sibling isolation, and higher 2.0 historical references after an authority hold. The separate real PostgreSQL v1 SQL regression passed. [Receiver tests](../../../rebuild/catalog/test_official_receiver.py) · [Transport tests](../../../rebuild/catalog/test_catalog_delivery.py)
+
+Reusing the 2.0 `source_withdrawn` reason was the strongest alternative. It would misstate the status of the retained PDF when only the review or acquisition route lost authority. The 2.1 receipt and history record that exact authority hold and preserve the historical source citation.
