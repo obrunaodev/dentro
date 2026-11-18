@@ -15,7 +15,10 @@ _KEY = '(run_id,root_id,publication_day,attempt,ordinal)=(%s,%s,%s,%s,%s)'
 def _evidence(payload, checksum, ordinal, directory):
     if digest(canonical(payload)) != checksum:
         raise ValueError('Checkpoint checksum mismatch')
-    act = payload['official_acts'][ordinal]
+    acts = payload.get('official_acts')
+    if not isinstance(acts, list) or type(ordinal) is not int or not 0 <= ordinal < len(acts):
+        raise ValueError('Official act missing from the checkpoint')
+    act = acts[ordinal]
     if payload['adapter'] == 'dou':
         # DOU HTML wrappers change between GETs. The replay verifies both the transport
         # digest and the stable document digest computed from the complete owned article.
@@ -25,8 +28,17 @@ def _evidence(payload, checksum, ordinal, directory):
     if not any(row.get('url') == source['url'] and row.get('sha256') == source['document_digest']
                and row.get('method') == 'GET' and row.get('status') == 200 for row in payload['requests']):
         raise ValueError('Original official act has no matching successful capture')
-    from rebuild.listings.range_court_dspace import verify_court_act_evidence
-    return verify_court_act_evidence(payload, directory)[ordinal]
+    # Select a verifier from the installed registry. Each verifier replays the source chain itself.
+    from rebuild.listings.pilot_schedule import PROFILES
+    profiles = json.loads(PROFILES.read_bytes())['profiles']
+    protocol = profiles.get(payload['root']['id'], {}).get('protocol')
+    if protocol == 'institution-active-index':
+        from rebuild.listings.range_active_index import verify_active_index_evidence
+        return verify_active_index_evidence(payload, directory)[ordinal]
+    if protocol == 'court-dspace':
+        from rebuild.listings.range_court_dspace import verify_court_act_evidence
+        return verify_court_act_evidence(payload, directory)[ordinal]
+    raise ValueError('No qualified official act verifier for this source')
 
 
 def _claim(connection):
