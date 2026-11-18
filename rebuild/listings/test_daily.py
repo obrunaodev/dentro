@@ -1,5 +1,5 @@
 """Verify daily leases and reader checkpoints in isolated iaia PostgreSQL."""
-from datetime import timedelta
+from datetime import date, timedelta
 from functools import partial
 from html import escape
 import json
@@ -12,12 +12,14 @@ from uuid import uuid4
 
 import psycopg
 
-from rebuild.listings import daily, daily_store, date_range
+from rebuild.institutions.source import digest
+from rebuild.listings import daily, daily_edition_store, daily_mg_editions, daily_store, date_range
 from rebuild.listings.pilot_schedule import PROFILES, ROOTS
 from rebuild.listings.range_http import OfficialFetch, Response
 from rebuild.listings.range_mg_sweep import ROOT_ID
 from rebuild.listings.routes import register, revoke
 from rebuild.listings.runner import connect
+from rebuild.listings.test_daily_local_openings import document, mg_fixture
 from rebuild.listings.test_durable_handoff import AUTHORITY, configuration, graph, transport
 from rebuild.listings.test_range_mg_sweep import ARCHIVE, SCOPE, _html, url as gallery_url
 from rebuild.blind.test_handoff import EVENT, ROOT
@@ -88,12 +90,12 @@ class DailyTests(unittest.TestCase):
     def _range_observer(self, network):
         return partial(date_range.observe, fetch_class=partial(OfficialFetch, network=network))
 
-    def _enroll_mg(self):
+    def _enroll_mg(self, day=None):
         (root, url, profile), = date_range.roots_and_profiles(ROOTS, PROFILES, [ROOT_ID])
         root = dict(root, scope='MG gallery fixture ' + uuid4().hex)
         registry = self.work / 'mg-roots.json'
         registry.write_text(json.dumps({'roots': [{**root, 'url': url}]}))
-        key = daily.enroll_range(self.connection, registry, PROFILES, ROOT_ID, self.today, 2)
+        key = daily.enroll_range(self.connection, registry, PROFILES, ROOT_ID, day or self.today, 2)
         self.keys.append(key)
         self.connection.execute('''UPDATE public.dentro_iaia_source_recheck_schedule
             SET available_at=clock_timestamp()-interval '2 days' WHERE schedule_key=%s''', (key,))
@@ -102,7 +104,7 @@ class DailyTests(unittest.TestCase):
     def _mg_publisher(self, root, sites):
         _, directory, profile = root
         member = 'https://www.mg.gov.br/instituicao_unidade/seplag'
-        year = (self.today - timedelta(days=1)).year
+        year = (self.today - timedelta(days=5)).year
         links = [*sites, sites[0]]
         offers = ''.join(f'<a href="{escape(target)}">Edital Regional nº {index}/{year}</a>'
                          for index, target in enumerate(links, 1))
@@ -117,7 +119,7 @@ class DailyTests(unittest.TestCase):
 
     def _finish_mg_slices(self, key, first, observer):
         results = [first]
-        for _ in range(13):
+        for _ in range(40):
             if results[-1]['state'] != 'pending':
                 break
             self._ready_now(key)
@@ -151,7 +153,8 @@ class DailyTests(unittest.TestCase):
             self.assertEqual((sibling_result['schedule_key'], sibling_result['state']), (sibling, 'complete'))
             results = self._finish_mg_slices(key, first, observer)
 
-        sweeps = [row['result']['mg_gallery_sweep'] for row in results]
+        sweeps = [row['result']['mg_gallery_sweep'] for row in results
+                  if 'mg_edition_handoff' not in row['result']]
         self.assertEqual(len({source['run_id'] for source in sweeps}), 1)
         self.assertTrue(all(source['new_checkpoints'] <= 8 for source in sweeps))
         self.assertEqual(len({source[name] for source in sweeps
@@ -162,6 +165,11 @@ class DailyTests(unittest.TestCase):
         self.assertEqual(final['states'], {'blocked': 3, 'checked': 85})
         self.assertEqual(final['retries_pending'], 0)
         self.assertEqual(final['transient_retries_pending'], 0)
+        handoffs = [row['result']['mg_edition_handoff'] for row in results
+                    if 'mg_edition_handoff' in row['result']]
+        self.assertEqual(len({handoff['input_identity'] for handoff in handoffs}), 1)
+        self.assertEqual((handoffs[-1]['state'], handoffs[-1]['inspected'], handoffs[-1]['gap_count']),
+                         ('settled', 88, 88))
         self.assertIn('active_index_other_authorities_and_powers_unqualified', {gap['reason'] for gap in final['scope_gaps']})
         self.assertEqual(calls.count(ARCHIVE), 1)
         self.assertEqual([calls.count(target) for target in sites], [2 if target in failures else 1 for target in sites])
@@ -190,8 +198,8 @@ class DailyTests(unittest.TestCase):
         self.assertEqual(calls, [root[1], root[1]])
 
     def test_checked_mg_galleries_leave_daily_authority_scope_incomplete(self):
-        _, root = self._enroll_mg()
-        publisher = self._mg_publisher(root, [gallery_url()])
+        key, root = self._enroll_mg()
+        publisher = self._mg_publisher(root, [gallery_url(field_tags_tid=uuid4().hex)])
 
         def network(target, *args, **kwargs):
             if target == MG_LEGACY_HOME:
@@ -199,10 +207,126 @@ class DailyTests(unittest.TestCase):
             return Response(target, publisher[target], 200, {})
 
         with patch('rebuild.listings.range_mg_sweep.OfficialFetch', partial(OfficialFetch, network=network)):
-            result = daily.run_one(self.connection, self.work)
+            transition = daily.run_one(self.connection, self.work)
+            self.assertEqual((transition['state'], transition['result']['phase']),
+                             ('pending', daily_mg_editions.PHASE))
+            self._ready_now(key)
+            with connect() as restarted:
+                result = daily.run_one(restarted, self.work)
         sweep = result['result']['mg_gallery_sweep']
+        self.assertEqual(sweep, transition['result']['mg_gallery_sweep'])
         self.assertEqual((result['state'], sweep['state'], sweep['task_count']), ('incomplete', 'complete', 1))
         self.assertIn('active_index_unlisted_contests_unqualified', {gap['reason'] for gap in sweep['scope_gaps']})
+
+    def test_mg_memo_requires_current_retained_gallery(self):
+        key, root = self._enroll_mg(self.today - timedelta(days=3))
+        site = gallery_url(field_tags_tid=uuid4().hex)
+        publisher = self._mg_publisher(root, [site])
+
+        def network(target, *args, **kwargs):
+            if target == MG_LEGACY_HOME:
+                return Response(target, b'', 301, {'location': SCOPE})
+            return Response(target, publisher[target], 200, {})
+
+        reused = 0
+        with patch('rebuild.listings.range_mg_sweep.OfficialFetch', partial(OfficialFetch, network=network)):
+            for damaged in (False, False, False, True):
+                self._ready_now(key)
+                transition = daily.run_one(self.connection, self.work)
+                self.assertEqual(transition['result']['phase'], daily_mg_editions.PHASE)
+                if damaged:
+                    (self.work / 'bodies' / digest(publisher[site])).write_bytes(b'damaged gallery evidence')
+                self._ready_now(key)
+                result = daily.run_one(self.connection, self.work)
+                progress = result['result']['mg_edition_handoff']
+                self.assertEqual((result['state'], progress['state'], progress['gap_count']),
+                                 ('incomplete', 'settled', 1))
+                reason = progress['gaps'][0]['reason']
+                self.assertEqual(reason, 'Retained evidence bytes differ from their digest' if damaged else
+                                 'mg_edition_original_gallery_row_unverified')
+                reused += progress['reused']
+                if damaged:
+                    self.assertEqual(progress['reused'], 0)
+        self.assertGreater(reused, 0)
+
+    def test_mg_external_handoff_gap_retries_once_and_expires_next_day(self):
+        key, root = self._enroll_mg(self.today - timedelta(days=1))
+        first, second = [gallery_url(field_tags_tid=uuid4().hex) for _ in range(2)]
+        publisher = self._mg_publisher(root, [first, second])
+        pdf = 'https://www.mg.gov.br/system/files/media/fixture-opening.pdf'
+        title = f'Edital Regional nº 2/{(self.today - timedelta(days=5)).year}'
+        publisher[second] = (publisher[second].decode().replace('>document-1</a>', f'>{title}</a>')
+                             .replace('</a></div></div>', f'</a></div><a class="file-download" href="{pdf}">PDF</a></div>')
+                             .encode())
+        downloads = []
+
+        def network(target, *args, **kwargs):
+            if target == MG_LEGACY_HOME:
+                return Response(target, b'', 301, {'location': SCOPE})
+            if target == pdf:
+                downloads.append(target)
+                return Response(target, b'', 500 if len(downloads) == 1 else 404, {})
+            return Response(target, publisher[target], 200, {})
+
+        transport = partial(OfficialFetch, network=network)
+        with (patch('rebuild.listings.range_mg_sweep.OfficialFetch', transport),
+              patch('rebuild.listings.range_mg_edition_handoff.OfficialFetch', transport)):
+            for expected in (2, 3):
+                self._ready_now(key)
+                transition = daily.run_one(self.connection, self.work)
+                results = self._finish_mg_slices(key, transition, None)
+                handoff = results[-1]['result']['mg_edition_handoff']
+                self.assertEqual((results[-1]['state'], handoff['inspected'], handoff['retry_offsets']),
+                                 ('incomplete', 2, []))
+                self.assertEqual(handoff['gaps'][-1]['reason'], 'http_404')
+                self.assertEqual(len(downloads), expected)
+
+    def test_mg_publication_hint_is_reconsidered_when_the_edition_day_arrives(self):
+        key, root = self._enroll_mg(date(2025, 3, 20))
+        site = gallery_url(field_tags_tid=uuid4().hex)
+        publisher = self._mg_publisher(root, [site])
+        publisher[ARCHIVE] = f'<a href="{escape(site)}">EDITAL SGP/FMP Nº 03/2025</a>'.encode()
+        pdf = 'https://www.mg.gov.br/system/files/media/fixture-fmp.pdf'
+        declaration = (
+            'A Presidente da Fundação Municipal Permanente torna pública a abertura das inscrições do',
+            'Concurso Público para provimento dos cargos de Analista de Registros Permanentes,',
+            'Pesquisador em Economia e Políticas Públicas e Técnico em Atividades de Desenvolvimento',
+            'do quadro de pessoal da Fundação Municipal Permanente.',
+        )
+        publication_id = str(10_000_000_000 + uuid4().int % 90_000_000_000)
+        source, retained, _ = mg_fixture(publisher_heading=True, declaration=declaration, publication_id=publication_id)
+        lookup, = source['requests']
+        bundle = lookup['parent']
+        publisher.update({
+            source['root_url']: b'<script src="main-APP.js"></script>',
+            bundle: b'Jornal/ObterEdicaoPorDataPublicacao Jornal/ObterEdicaoPorId Autenticacao/Autenticar',
+            lookup['url']: retained[lookup['sha256']],
+            pdf: document(('EDITAL SGP/FMP Nº 03/2025', 'Publicação do Edital 21/03/2025', *declaration)),
+        })
+        publisher[site] = (publisher[site].decode().replace('>document-0</a>', '>EDITAL SGP/FMP Nº 03/2025</a>')
+                           .replace('</a></div></div>', f'</a></div><a class="file-download" href="{pdf}">PDF</a></div>')
+                           .encode())
+        calls = []
+
+        def network(target, *args, **kwargs):
+            calls.append(target)
+            if target == MG_LEGACY_HOME:
+                return Response(target, b'', 301, {'location': SCOPE})
+            return Response(target, publisher[target], 200, {'content-type': 'application/pdf'} if target == pdf else {})
+
+        with patch('rebuild.listings.range_http._one_request', network):
+            for gap_count, linked in ((1, 0), (1, 0), (0, 1)):
+                self._ready_now(key)
+                transition = daily.run_one(self.connection, self.work)
+                results = self._finish_mg_slices(key, transition, None)
+                handoff = results[-1]['result']['mg_edition_handoff']
+                self.assertEqual((handoff['gap_count'], handoff['linked']), (gap_count, linked), handoff)
+                if gap_count:
+                    self.assertEqual(handoff['gaps'][0]['reason'], 'mg_edition_publication_hint_unverified')
+        self.assertEqual((calls.count(pdf), calls.count(lookup['url'])), (3, 1))
+        candidate = daily_edition_store.read(self.connection, daily_edition_store.key(
+            {'source': 'mg', 'publication_id': publication_id}))
+        self.assertEqual(candidate['candidate']['date'], '2025-03-21')
 
     def test_mg_damaged_retained_roster_settles_without_blocking_following_work(self):
         key, root = self._enroll_mg()

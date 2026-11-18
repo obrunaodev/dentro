@@ -46,7 +46,7 @@ def source(root, adapter, url):
     return {'root': {'id': root}, 'adapter': adapter, 'root_url': url, 'day': DAY, 'state': 'partial'}
 
 
-def mg_fixture(with_marker=True, *, publisher_heading=False, prior=()):
+def mg_fixture(with_marker=True, *, publisher_heading=False, prior=(), declaration=None, publication_id='4634021'):
     def page(number, *lines):
         return (f'{number} - Diário do Executivo - 21 de Março de 2025', *lines,
                 'Documento assinado eletronicamente com fundamento no Decreto',
@@ -55,11 +55,13 @@ def mg_fixture(with_marker=True, *, publisher_heading=False, prior=()):
     heading = ('Fundação Municipal Permanente - FMP', 'EDITAL SGP/FMP Nº 03/2025',
                'CONCURSO PÚBLICO PARA PROVIMENTO DE CARGOS PERMANENTES') if publisher_heading else (
                'CONCURSO PÚBLICO PARA PROVIMENTO DE CARGOS PERMANENTES', 'EDITAL Nº. 03/2025')
-    start = page(1, *prior, *heading, 'A Presidente da Fundação Municipal Permanente, torna pública a abertura das inscrições.',
+    if declaration is None:
+        declaration = ('A Presidente da Fundação Municipal Permanente, torna pública a abertura das inscrições.',)
+    start = page(1, *prior, *heading, *declaration,
                  '1. DISPOSIÇÕES FINAIS', 'O cargo consta no Anexo I.')
     annex = ('ANEXOS', 'ANEXO I PROGRAMA DA SELEÇÃO') if publisher_heading else ('ANEXO I',)
     end = page(2, *annex, 'Analista de Registros Permanentes',
-               '30 cm -20 4634021 - 1' if with_marker else 'Final sem índice editorial',
+               f'30 cm -20 {publication_id} - 1' if with_marker else 'Final sem índice editorial',
                'Trecho de outra publicação')
     pdf = document(start, end)
     publisher = local.MINAS_API + 'ObterEdicaoPorDataPublicacao?dataPublicacao=' + DAY

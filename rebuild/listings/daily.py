@@ -45,8 +45,10 @@ def _retry_in(seconds):
 
 
 def _mg_dispatch(connection, job, root, window, work, observation, tls_issuers):
-    from rebuild.listings import range_mg_sweep
+    from rebuild.listings import daily_mg_editions, range_mg_sweep
 
+    if job.previous is not None and job.previous['phase'] == daily_mg_editions.PHASE:
+        return _mg_edition_dispatch(connection, job, root, window, work, observation, tls_issuers)
     sweep = range_mg_sweep.advance(connection, root, window, work, observation, max_tasks=8, seconds=120,
                                    contexts=_range_contexts(connection, tls_issuers), retry_gaps=True,
                                    claim_token=job.token.hex)
@@ -55,7 +57,26 @@ def _mg_dispatch(connection, job, root, window, work, observation, tls_issuers):
         receipt.update(run_id=sweep['roster_run_id'], checkpoint_file=sweep['roster_checkpoint_file'])
     if sweep['state'] in ('pending', 'busy'):
         return 'pending', receipt, _retry_in(5)
-    # Complete gallery traversal covers SEPLAG's listed editais. The day's other recruiting sources are still open.
+    if sweep['state'] in ('complete', 'partial'):
+        return 'pending', dict(receipt, phase=daily_mg_editions.PHASE), _retry_in(5)
+    return 'incomplete', receipt, None
+
+
+def _mg_edition_dispatch(connection, job, root, window, work, observation, tls_issuers):
+    from rebuild.listings import daily_mg_editions
+
+    receipt = job.previous
+    contexts = _range_contexts(connection, tls_issuers)
+    try:
+        progress = daily_mg_editions.advance(connection, root, window, work, observation,
+                                             receipt['mg_gallery_sweep'], job.day,
+                                             receipt.get('mg_edition_handoff'), contexts)
+    except (ValueError, FileNotFoundError) as error:
+        progress = {**receipt.get('mg_edition_handoff', {}), 'state': 'blocked', 'reason': str(error)[:240]}
+    receipt = dict(receipt, mg_edition_handoff=progress)
+    if progress['state'] == 'pending':
+        return 'pending', receipt, _retry_in(5)
+    # The SEPLAG handoff covers its listed editais. Other recruiting sources still have coverage gaps.
     return 'incomplete', receipt, None
 
 
