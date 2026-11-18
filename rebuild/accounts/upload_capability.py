@@ -201,9 +201,13 @@ def _interrupt(sock):
         sock.shutdown(SHUT_RDWR)
 
 
-def _post_vps(port, raw):
-    deadline = time.monotonic() + VPS_TIMEOUT
-    connection = HTTPConnection('127.0.0.1', port, timeout=VPS_TIMEOUT)
+def _post_vps(port, raw, deadline):
+    started = time.monotonic()
+    cutoff = started + VPS_TIMEOUT
+    deadline = cutoff if deadline is None else min(deadline, cutoff)
+    if deadline <= started:
+        raise AuthorityUnavailable
+    connection = HTTPConnection('127.0.0.1', port, timeout=deadline - started)
     timer = None
     try:
         connection.connect()
@@ -235,7 +239,7 @@ def _post_vps(port, raw):
         connection.close()
 
 
-def iaia_preflight(method, target, raw, vps_port, load_fixture, load_service, *, clock=_now):
+def iaia_preflight(method, target, raw, vps_port, load_fixture, load_service, *, clock=_now, deadline=None):
     """Authenticate the iaia fixture call and require a fresh VPS upload observation."""
     if type(vps_port) is not int or not 1 <= vps_port <= 65535:
         raise ValueError('A valid loopback VPS fixture port is required')
@@ -244,7 +248,7 @@ def iaia_preflight(method, target, raw, vps_port, load_fixture, load_service, *,
     if fixture[1] == _credential(load_service)[1]:
         raise Denied
     outgoing = make_request(VPS, request['capability'], load_service, clock=clock)
-    response = _post_vps(vps_port, outgoing)
+    response = _post_vps(vps_port, outgoing, deadline)
     try:
         verify_receipt(VPS, outgoing, response, load_service, clock=clock)
     except (ContractError, Denied) as exc:
