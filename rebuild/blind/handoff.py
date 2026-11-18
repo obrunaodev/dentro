@@ -19,6 +19,14 @@ DEFAULT_LIMITS = {'requests': 24, 'depth': 7, 'bytes': 16 * 1024 * 1024,
                   'response_bytes': 3 * 1024 * 1024, 'seconds': 90, 'links': 1000}
 
 
+class _StaticHandoffHTML(ListingHTML):
+    def handle_starttag(self, tag, attrs):
+        if tag == 'input':
+            # Archive readers can select form inputs by name. Static handoff uses links only.
+            attrs = [(name, value) for name, value in attrs if name != 'name']
+        super().handle_starttag(tag, attrs)
+
+
 def notice_urls(text):
     """Read HTTPS or printed www addresses, including a line break after www."""
     if not isinstance(text, str) or not 0 < len(text) <= 100000:
@@ -223,7 +231,7 @@ def _follow_row(row, receipt, task, state):
 
 
 def _expand_html(receipt, task, state):
-    parser = ListingHTML(receipt['raw'].decode('utf-8'))
+    parser = _StaticHandoffHTML(receipt['raw'].decode('utf-8'))
     task = {**task, 'url': receipt['url']}
     useful = 0
     for row in parser.rows(task['url']):

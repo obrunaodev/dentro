@@ -165,6 +165,34 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual(report['status'], 'blocked')
         self.assertTrue(any('JavaScript not executed' in gap['reason'] for gap in report['gaps']))
 
+    def test_static_attachments_survive_conflicting_unused_input_names(self):
+        body = ('<form action="https://account.example.org/login">'
+                '<input name="generic-field" name="account-field" type="password" /></form>'
+                '<li>10/11/2026 <a href="a.pdf">Anexo</a></li>')
+        pages = self.graph(body)
+        pages[ROOT + 'a.pdf'] = b'%PDF-1.4 retained'
+        report = self.run_graph(pages)
+        self.assertEqual(self.requested, [ROOT, EVENT, ROOT + 'a.pdf'])
+        self.assertEqual(report['acquired_documents'], 1)
+        self.assertEqual(report['receipts'][EVENT]['sha256'], digest(body.encode()))
+        self.assertTrue(any('forms/embedded controls unexecuted' in gap['reason'] for gap in report['gaps']))
+        with self.assertRaisesRegex(ValueError, 'Conflicting duplicate HTML attributes'):
+            ListingHTML(body)
+
+    def test_static_handoff_blocks_conflicts_in_link_and_selector_attributes(self):
+        for markup in ('<a href="a.pdf" href="different.pdf">Anexo</a>',
+                       '<a href="a.pdf" data-id="2" data-id="3">Anexo</a>',
+                       '<div class="document" class="row"></div>',
+                       '<input id="first" id="second" name="unused" name="alias" />',
+                       '<input itemprop="name" itemprop="datePublished" />',
+                       '<form action="search" action="other"></form>'):
+            with self.subTest(markup=markup):
+                pages = self.graph(markup + '<li>10/11/2026 <a href="a.pdf">Anexo</a></li>')
+                report = self.run_graph(pages)
+                self.assertEqual(self.requested, [ROOT, EVENT])
+                self.assertEqual(report['documents'], [])
+                self.assertTrue(any('Conflicting duplicate HTML attributes' == gap['reason'] for gap in report['gaps']))
+
     def test_rejects_cross_host_and_same_host_scope_escape(self):
         pages = self.graph('<li>10/11/2026 <a href="https://files.org.br/public/a.pdf">Anexo</a></li>'
                            '<li>10/11/2026 <a href="https://orgao.gov.br/private/a.pdf">Anexo</a></li>')
