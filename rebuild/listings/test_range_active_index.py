@@ -19,7 +19,7 @@ class ActiveIndexTests(unittest.TestCase):
 
     def test_mg_keeps_older_numbered_notices_in_recent_first_order(self):
         scope = 'https://www.mg.gov.br/planejamento'
-        html = ('<a href="busca-documentos?q=one">Edital Escola nº 1/2024</a>'
+        html = ('<a href="busca-documentos?q=&quot;Área%20A&quot;&amp;f=2">Edital Escola nº 1/2024</a>'
                 '<a href="busca-documentos?q=two">Edital Escola nº 2/2025</a>'
                 '<a href="outro-portal?q=three">Edital Escola nº 3/2026</a>'
                 '<a href="busca-documentos?q=four">Edital Escola nº 4/2027</a>')
@@ -27,6 +27,7 @@ class ActiveIndexTests(unittest.TestCase):
         gaps = []
         found = _mg_candidate_list(response, scope, 2026, gaps)
         self.assertEqual([title for title, _ in found], ['Edital Escola nº 2/2025', 'Edital Escola nº 1/2024'])
+        self.assertEqual(found[1][1], scope + '/busca-documentos?q=%22%C3%81rea%20A%22&f=2')
         self.assertEqual(gaps, [{'reason': 'active_mg_candidate_portal_unqualified',
                                  'url': scope + '/outro-portal?q=three'}])
 

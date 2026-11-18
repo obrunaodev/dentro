@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import tempfile
 import time
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 from rebuild.blind.handoff_html import dates, normalized
@@ -136,6 +136,9 @@ def _mg_candidate_list(archive, scope, through, gaps):
         if not _in_scope(url, scope + '/busca-documentos'):
             gaps.append({'reason': 'active_mg_candidate_portal_unqualified', 'url': url})
             continue
+        # Legacy editorial links contain quoted text and literal accents in the query.
+        parts = urlsplit(url)
+        url = parts._replace(query=quote(parts.query, safe="!$&'()*+,-./:;=?@_%~")).geturl()
         if identity.groups() in candidates and candidates[identity.groups()] != (title, url):
             raise SourceFailure('active_mg_candidate_identity_ambiguous')
         candidates[identity.groups()] = title, url
