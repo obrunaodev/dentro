@@ -46,7 +46,7 @@ def _single_caption(reader, base, caption, scope):
     return matches.pop()
 
 
-def _pbh_inventory(root, fetch, result, window, anchors):
+def _pbh_inventory(root, fetch, result, window, anchors, roster_version):
     if root != HOME:
         raise SourceFailure('active_pbh_root_unverified')
     homepage = fetch(root)
@@ -76,7 +76,13 @@ def _pbh_inventory(root, fetch, result, window, anchors):
             _record_availability(result, fetch, anchor, finished_view.url, digest(finished_view.raw), 'withheld',
                                  'official_portal_homologados_membership')
     for phase, view, rows in rosters[:-1]:
-        for url, (issuer, title) in list(rows.items())[:MAX_CANDIDATES]:
+        batch = list(rows.items())
+        if roster_version == 2 and len(batch) > MAX_CANDIDATES:
+            batch.sort()
+            cycles = (len(batch) + MAX_CANDIDATES - 1) // MAX_CANDIDATES
+            start = window[1].toordinal() % cycles * MAX_CANDIDATES
+            batch = batch[start:]
+        for url, (issuer, title) in batch[:MAX_CANDIDATES]:
             try:
                 detail, attachments = _detail(fetch, url, view.url, MODALITIES[0], issuer, (date(1900, 1, 1), window[1]))
             except (ValueError, OSError) as error:
@@ -339,15 +345,18 @@ def _prove_pbh(item, fetch, deadline):
     return act, observation
 
 
-def scan_active_index(root, window, fetch, profile, deadline, *, anchors=()):
+def scan_active_index(root, window, fetch, profile, deadline, *, anchors=(), pbh_roster_version=2):
     """Read active-first candidate and closure indexes while preserving authority coverage gaps."""
     result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': [], 'active_candidates': [],
               'official_acts': [], 'official_act_observations': [], 'official_act_availability': [],
               'active_index_prior_anchors': list(anchors)}
     reader = profile['active_index_family']
     if reader == 'pbh':
+        if type(pbh_roster_version) is not int or pbh_roster_version not in (1, 2):
+            raise SourceFailure('active_pbh_roster_version_unqualified')
+        result['pbh_roster_version'] = pbh_roster_version
         indexed = index_anchors(anchors)
-        items = _pbh_inventory(root, fetch, result, window, indexed)
+        items = _pbh_inventory(root, fetch, result, window, indexed, pbh_roster_version)
     elif reader == 'mg':
         items = _mg_inventory(root, fetch, profile, result, window)
     else:
@@ -377,7 +386,8 @@ def _replay(result, directory, profiles_path):
     with tempfile.TemporaryDirectory(prefix='dentro-active-replay-') as generated:
         fetch = _RetainedCourtFetch(result['requests'], directory.resolve(), Path(generated), profile['hosts'])
         replay = scan_active_index(HOME, window, fetch, profile, time.monotonic() + 120,
-                                   anchors=result.get('active_index_prior_anchors', ()))
+                                   anchors=result.get('active_index_prior_anchors', ()),
+                                   pbh_roster_version=result.get('pbh_roster_version', 1))
     for key in ('official_acts', 'official_act_observations', 'active_candidates', 'archive_coverage'):
         if result[key] != replay[key]:
             raise SourceFailure('active_index_replay_observation_mismatch')

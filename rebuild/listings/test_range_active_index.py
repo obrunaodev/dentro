@@ -15,8 +15,9 @@ from rebuild.listings.test_range_pbh_recruitment import ARCHIVE, CONTEST, CONTES
 
 
 class AvailabilityFixture:
-    def __init__(self, location, *, failed=False, conflict=False, terminal=False):
+    def __init__(self, location, *, failed=False, conflict=False, terminal=False, entries=None):
         self.location, self.failed, self.conflict, self.terminal = location, failed, conflict, terminal
+        self.entries = dict(entries) if entries is not None else {CONTEST: 'Saúde – Edital nº 01/2025'}
         self.receipts = []
         self.bodies = {}
 
@@ -25,7 +26,7 @@ class AvailabilityFixture:
         selected = parse_qs(urlsplit(url).query).get('field_situacao_processo_seletivo_value', ['All'])[0]
         if url == HOME:
             body = f'<a href="{ARCHIVE}">Oportunidades de Trabalho</a>'
-        elif url == CONTEST:
+        elif url in self.entries:
             title = 'Homologação do Resultado Final' if self.terminal else 'Nomeação'
             body = detail(CONTEST_MODE, '29/03/2025', '17/11/2026',
                           attachments=[attachment(title, '17/11/2026')])
@@ -33,7 +34,7 @@ class AvailabilityFixture:
             if selected == '3' and self.failed:
                 raise SourceFailure('transport_timeout')
             listed = selected == self.location or self.conflict and selected == '1'
-            entries = ((CONTEST, 'Saúde – Edital nº 01/2025'),) if listed else ()
+            entries = self.entries.items() if listed else ()
             body = index('All' if selected == 'All' else CONTEST_MODE, entries=entries)
             options = ['<option value="' + value + ('" selected>' if value == selected else '">') + label + '</option>'
                        for value, label in zip(('All', '1', '2', '3'), states)]
@@ -47,6 +48,31 @@ class AvailabilityFixture:
 
 
 class ActiveIndexTests(unittest.TestCase):
+    def test_pbh_rotates_beyond_the_first_page_and_replays_legacy_selection(self):
+        entries = [(HOME + f'saude/oportunidades-de-trabalho/novo-{n:02}', f'Saúde – Edital nº {n:02}/2026')
+                   for n in range(1, 70)]
+        first = date(2026, 11, 18)
+        covered = set()
+        for offset in range(3):
+            day = first + timedelta(days=offset)
+            fetch = AvailabilityFixture('2', entries=reversed(entries))
+            result = scan_active_index(HOME, (day, day), fetch, {'active_index_family':'pbh'}, 0)
+            batch = {item['url'] for item in result['active_candidates']}
+            self.assertTrue(0 < len(batch) <= 32)
+            self.assertFalse(covered & batch)
+            covered.update(batch)
+        self.assertEqual(covered, {url for url, _ in entries})
+        legacy = AvailabilityFixture('2', entries=entries)
+        old = scan_active_index(HOME, (day, day), legacy, {'active_index_family':'pbh'}, 0, pbh_roster_version=1)
+        self.assertEqual([item['url'] for item in old['active_candidates']], [url for url, _ in entries[:32]])
+        old.pop('pbh_roster_version')
+        old.update(root={'id':'bh-active-recruitment'}, root_url=HOME,
+                   requests=legacy.receipts, window=[day.isoformat()] * 2)
+        with tempfile.TemporaryDirectory() as folder:
+            for checksum, raw in legacy.bodies.items():
+                (Path(folder) / checksum).write_bytes(raw)
+            self.assertEqual(verify_active_availability(old, Path(folder)), [])
+
     def test_availability_requires_positive_official_membership_or_terminal_caption(self):
         as_of = date(2026, 11, 18)
         anchor = {'detail_url': CONTEST, 'identity': {'issuer_id': 'institution:' + 'b' * 64,
