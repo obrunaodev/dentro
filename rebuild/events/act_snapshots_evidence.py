@@ -1,0 +1,109 @@
+"""Validate exact identifiers and bounded evidence passed by official source adapters."""
+
+from datetime import date
+import re
+
+from rebuild.institutions.source import canonical, digest, source_url
+
+LIFECYCLES = (
+    'preparatory', 'authorized', 'committee_formed', 'banca_selected', 'edital_published',
+    'registration_open', 'registration_closed', 'suspended', 'cancelled', 'finalized',
+)
+IT_STATUSES = ('unresolved', 'eligible', 'ineligible')
+UFS = frozenset('11 12 13 14 15 16 17 21 22 23 24 25 26 27 28 29 31 32 33 35 41 42 43 50 51 52 53'.split())
+HEX = r'[0-9a-f]{64}'
+
+
+def _fields(value, expected):
+    if not isinstance(value, dict) or value.keys() != set(expected.split()):
+        raise ValueError('Unexpected official act evidence fields')
+
+
+def _text(value, max_length):
+    if not isinstance(value, str) or not 1 <= len(value) <= max_length or value != value.strip():
+        raise ValueError('Expected bounded official act text')
+    if any(ord(char) < 32 or ord(char) == 127 for char in value):
+        raise ValueError('Control characters in official act identity')
+
+
+def _pattern(value, pattern):
+    if not isinstance(value, str) or not re.fullmatch(pattern, value, flags=re.ASCII):
+        raise ValueError('Invalid official act identifier or locator')
+
+
+def _date(value):
+    _pattern(value, r'[0-9]{4}-[0-9]{2}-[0-9]{2}')
+    return date.fromisoformat(value)
+
+
+def act_key(identity):
+    """Address an act by its validated official issuer, kind, printed identifier and signed date."""
+    _fields(identity, 'issuer_id kind identifier signed_on')
+    _pattern(identity['issuer_id'], 'institution:' + HEX)
+    _text(identity['kind'], 48)
+    _text(identity['identifier'], 200)
+    _date(identity['signed_on'])
+    return digest(canonical(identity))
+
+
+def _beneficiary(value):
+    _fields(value, 'institution_id name level power jurisdiction_uf jurisdiction_city')
+    _pattern(value['institution_id'], 'institution:' + HEX)
+    _text(value['name'], 160)
+    if value['level'] not in (None, 'federal', 'state', 'municipal'):
+        raise ValueError('Unknown government level')
+    if value['power'] not in (None, 'executive', 'legislative', 'judiciary', 'independent'):
+        raise ValueError('Unknown government power')
+    uf, city = value['jurisdiction_uf'], value['jurisdiction_city']
+    if uf is not None:
+        _pattern(uf, r'[0-9]{2}')
+        if uf not in UFS:
+            raise ValueError('Unknown jurisdiction UF')
+    if city is not None:
+        _pattern(city, r'[0-9]{7}')
+        if uf != city[:2]:
+            raise ValueError('Jurisdiction city differs from jurisdiction UF')
+
+
+def _facts(value):
+    if not isinstance(value, dict):
+        raise ValueError('Expected official act facts object')
+    if value.get('it_status', 'unresolved') not in IT_STATUSES:
+        raise ValueError('Unknown IT status')
+    ufs = value.get('workplace_ufs')
+    if ufs is not None and (not isinstance(ufs, list) or not 1 <= len(ufs) <= len(UFS)
+                            or any(not isinstance(uf, str) or uf not in UFS for uf in ufs)
+                            or len(set(ufs)) != len(ufs)):
+        raise ValueError('Expected distinct official workplace UFs')
+
+
+def validate_evidence(evidence):
+    """Validate evidence shape, returning its exact key and sorted explicit reference keys."""
+    _fields(evidence, 'identity references beneficiary lifecycle published_on source facts')
+    key = act_key(evidence['identity'])
+    if not isinstance(evidence['references'], list) or len(evidence['references']) > 16:
+        raise ValueError('Expected bounded explicit reference list')
+    refs = sorted(act_key(reference) for reference in evidence['references'])
+    if key in refs or len(set(refs)) != len(refs):
+        raise ValueError('Official act references itself or repeats a reference')
+    _beneficiary(evidence['beneficiary'])
+    if evidence['lifecycle'] not in (*LIFECYCLES, None):
+        raise ValueError('Unsupported official act lifecycle')
+    if _date(evidence['published_on']) < _date(evidence['identity']['signed_on']):
+        raise ValueError('Official publication predates the act')
+    source = evidence['source']
+    _fields(source, 'url document_digest proof_id')
+    source_url(source['url'])
+    _pattern(source['document_digest'], HEX)
+    _pattern(source['proof_id'], HEX)
+    _facts(evidence['facts'])
+    if len(canonical(evidence)) > 16384:
+        raise ValueError('Official act evidence exceeds the retained size limit')
+    return key, refs
+
+
+def material(evidence):
+    """Identify material evidence independently of repeat capture receipts."""
+    source = evidence['source']
+    return {**evidence, 'references': sorted(evidence['references'], key=act_key),
+            'source': {'url': source['url'], 'document_digest': source['document_digest']}}
