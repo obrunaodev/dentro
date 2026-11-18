@@ -152,7 +152,7 @@ def _select_sender_layout(connection, *, require_mixed):
             return 'mixed', None
         if migration >= 76 or any(official) or require_mixed:
             raise DeliveryHeld('incomplete_mixed_delivery_schema')
-        row = connection.execute('''SELECT sequence,message_id,envelope,envelope_digest
+        row = connection.execute('''SELECT sequence,message_id,envelope,envelope_digest,acknowledged_at
             FROM public.dentro_iaia_transfer_outbox WHERE ack IS NULL ORDER BY sequence LIMIT 1''').fetchone()
         if row is not None and (lane is None or not 1 <= row[0] <= lane[0]):
             raise DeliveryHeld('legacy_sequence_not_allocated')
@@ -160,7 +160,9 @@ def _select_sender_layout(connection, *, require_mixed):
 
 
 def _send_legacy(connection, row, endpoint, lose_response):
-    sequence, message_id, message, checksum = row
+    sequence, message_id, message, checksum, acknowledged_at = row
+    if acknowledged_at is not None:
+        raise DeliveryHeld('legacy_ack_timestamp_without_receipt')
     if type(message) is not dict or message.get('schema_version') != VERSION:
         raise ContractError('Synthetic sender requires a v1 catalog envelope')
     validate_envelope(message)

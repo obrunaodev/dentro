@@ -1,4 +1,5 @@
 """Verify the explicit sender response-loss boundary without database mutation."""
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
@@ -30,7 +31,7 @@ class LostResponseTests(unittest.TestCase):
                    'kind': 'catalog_revision', 'subject': 'iaia-transfer', 'audience': 'vps-transfer',
                    'stream': 'iaia-events', 'sequence': 1,
                    'payload_digest': digest(fixture['payload']), 'payload': fixture['payload']}
-        row = (message['sequence'], message['message_id'], message, digest(message))
+        row = (message['sequence'], message['message_id'], message, digest(message), None)
         connection = _selection_connection((False, False, False, False, False, 4), row)
         response = MagicMock()
         opener = MagicMock()
@@ -55,10 +56,24 @@ class LostResponseTests(unittest.TestCase):
         connection.execute.assert_not_called()
 
     def test_existing_job_does_not_deliver_non_v1_outbox_rows(self):
-        row = (1, str(uuid.uuid4()), {'schema_version': '2.0.0'}, 'a' * 64)
+        row = (1, str(uuid.uuid4()), {'schema_version': '2.0.0'}, 'a' * 64, None)
         connection = _selection_connection((False, False, False, False, False, 4), row)
         with patch('publisher.urllib.request.build_opener') as opener:
             with self.assertRaisesRegex(ContractError, 'Synthetic sender requires a v1 catalog envelope'):
+                send(connection, 'http://api:8000')
+        opener.assert_not_called()
+        connection.transaction.assert_called_once()
+
+    def test_legacy_head_with_ack_timestamp_but_no_receipt_stops_before_http(self):
+        fixture = json.loads(Path(__file__).with_name('synthetic.json').read_bytes())
+        payload = fixture['payload']
+        message = {'schema_version': '1.0.0', 'message_id': str(uuid.uuid4()),
+                   'kind': 'catalog_revision', 'subject': 'iaia-transfer', 'audience': 'vps-transfer',
+                   'stream': 'iaia-events', 'sequence': 1, 'payload_digest': digest(payload), 'payload': payload}
+        row = (1, message['message_id'], message, digest(message), datetime.now(timezone.utc))
+        connection = _selection_connection((False, False, False, False, False, 4), row)
+        with patch('publisher.urllib.request.build_opener') as opener:
+            with self.assertRaisesRegex(DeliveryHeld, 'legacy_ack_timestamp_without_receipt'):
                 send(connection, 'http://api:8000')
         opener.assert_not_called()
         connection.transaction.assert_called_once()
