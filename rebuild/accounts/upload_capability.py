@@ -36,7 +36,7 @@ RECEIPT_DOMAIN = b'dentro:upload-preflight-receipt:1\0'
 
 
 class AuthorityUnavailable(Exception):
-    """The fixture failed to obtain a verified live VPS response."""
+    """The fixture failed to obtain a bounded response from its authority peer."""
 
 
 def _now():
@@ -201,7 +201,7 @@ def _interrupt(sock):
         sock.shutdown(SHUT_RDWR)
 
 
-def _post_vps(port, raw, deadline):
+def _post_fixture(port, path, raw, deadline):
     started = time.monotonic()
     cutoff = started + VPS_TIMEOUT
     deadline = cutoff if deadline is None else min(deadline, cutoff)
@@ -217,13 +217,14 @@ def _post_vps(port, raw, deadline):
         timer = Timer(remaining, _interrupt, (connection.sock,))
         timer.daemon = True
         timer.start()
-        connection.request('POST', VPS[0], raw, {'Content-Type': 'application/json'})
+        connection.request('POST', path, raw, {'Content-Type': 'application/json'})
         with connection.getresponse() as response:
             if response.status == 403:
                 raise Denied
             lengths = response.headers.get_all('Content-Length', [])
             if (response.status != 200 or response.headers.get_all('Content-Type', []) != ['application/json']
-                    or 'Transfer-Encoding' in response.headers or len(lengths) != 1
+                    or response.headers.defects or len(lengths) != 1
+                    or any(name in response.headers for name in ('Transfer-Encoding', 'Content-Encoding', 'Content-Range', 'Trailer'))
                     or not lengths[0].isascii() or not lengths[0].isdecimal()
                     or len(lengths[0]) > 4 or not 1 <= int(lengths[0]) <= MAX_BODY):
                 raise AuthorityUnavailable
@@ -231,8 +232,8 @@ def _post_vps(port, raw, deadline):
             if time.monotonic() >= deadline:
                 raise AuthorityUnavailable
             return body
-    except (HTTPException, OSError) as exc:
-        raise AuthorityUnavailable from exc
+    except (HTTPException, OSError):
+        raise AuthorityUnavailable from None
     finally:
         if timer is not None:
             timer.cancel()
@@ -248,7 +249,7 @@ def iaia_preflight(method, target, raw, vps_port, load_fixture, load_service, *,
     if fixture[1] == _credential(load_service)[1]:
         raise Denied
     outgoing = make_request(VPS, request['capability'], load_service, clock=clock)
-    response = _post_vps(vps_port, outgoing, deadline)
+    response = _post_fixture(vps_port, VPS[0], outgoing, deadline)
     try:
         verify_receipt(VPS, outgoing, response, load_service, clock=clock)
     except (ContractError, Denied) as exc:

@@ -93,22 +93,38 @@ def _pending(connection, ref):
     return record
 
 
+def _upload_scope(connection, token, csrf, handle):
+    if csrf is None:
+        raise Denied
+    owner = identity(connection, token, csrf)[0]
+    revision = _live_revision(connection, owner)
+    _require_lane(connection)
+    work = connection.execute("""SELECT scope_id,scope_revision,max_bytes FROM dentro_app_work_reservation
+        WHERE owner_id=%s AND handle=%s AND kind='upload'""", (owner, handle)).fetchone()
+    if work is None:
+        raise Denied
+    object_id, generation, max_bytes = work
+    return ObjectRef(owner, object_id, generation, revision), max_bytes
+
+
+def pending_upload(connection, token, csrf, handle):
+    """Resolve the current private upload and committed command from a live session and handle."""
+    _uuid4(handle)
+    with connection.transaction():
+        ref, max_bytes = _upload_scope(connection, token, csrf, handle)
+        record = _pending(connection, ref)
+        if record.handle != handle or record.max_bytes != max_bytes:
+            raise Denied
+        return UploadIntent(ref, record.command_id, max_bytes)
+
+
 def open_upload(connection, token, csrf, handle, command_id):
     """Bind the live session's quota reservation before issuing an upload capability."""
     _uuid4(handle)
     _uuid4(command_id)
-    if csrf is None:
-        raise Denied
     with connection.transaction():
-        owner = identity(connection, token, csrf)[0]
-        authorization_revision = _live_revision(connection, owner)
-        _require_lane(connection)
-        work = connection.execute("""SELECT scope_id,scope_revision,max_bytes FROM dentro_app_work_reservation
-            WHERE owner_id=%s AND handle=%s AND kind='upload'""", (owner, handle)).fetchone()
-        if work is None:
-            raise Denied
-        object_id, generation, max_bytes = work
-        ref = ObjectRef(owner, object_id, generation, authorization_revision)
+        ref, max_bytes = _upload_scope(connection, token, csrf, handle)
+        owner, object_id, generation = ref.owner_id, ref.object_id, ref.generation
         latest = _latest(connection, owner, object_id)
         if latest == generation:
             if _pending(connection, ref).command_id != command_id:
@@ -121,7 +137,7 @@ def open_upload(connection, token, csrf, handle, command_id):
         inserted = connection.execute('''INSERT INTO dentro_app_private_object
             (owner_id,object_id,generation,authorization_revision,command_id) VALUES (%s,%s,%s,%s,%s)
             ON CONFLICT (command_id) DO NOTHING RETURNING command_id''',
-            (owner, object_id, generation, authorization_revision, command_id)).fetchone()
+            (owner, object_id, generation, ref.authorization_revision, command_id)).fetchone()
         if inserted is None:
             raise Conflict
         return UploadIntent(ref, command_id, max_bytes)

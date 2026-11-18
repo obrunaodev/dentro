@@ -6,6 +6,7 @@ from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 import secrets
+from socket import SHUT_RDWR
 from threading import Thread
 import time
 import unittest
@@ -41,12 +42,19 @@ def serve(handler, *, chunk_delay=0):
                 self.connection.settimeout(3)
                 lengths = self.headers.get_all('Content-Length', [])
                 if (self.headers.get_all('Content-Type', []) != ['application/json']
-                        or 'Transfer-Encoding' in self.headers or len(lengths) != 1
+                        or self.headers.defects or 'Transfer-Encoding' in self.headers
+                        or 'Content-Encoding' in self.headers or len(lengths) != 1
                         or not lengths[0].isascii() or not lengths[0].isdecimal()
-                        or len(lengths[0]) > 4 or int(lengths[0]) > upload.MAX_BODY):
+                        or len(lengths[0]) > 4 or not 1 <= int(lengths[0]) <= upload.MAX_BODY):
                     raise ContractError('Invalid fixture framing')
+                raw = self.rfile.read(int(lengths[0]))
+                if len(raw) != int(lengths[0]):
+                    raise ContractError('Incomplete fixture framing')
                 # The base handler normalizes leading double slashes in self.path.
-                body = handler(self.command, self.requestline.split()[1], self.rfile.read(int(lengths[0])))
+                body = handler(self.command, self.requestline.split()[1], raw)
+                if body is None:
+                    self.connection.shutdown(SHUT_RDWR)
+                    return
                 code = 200
             except (ContractError, OSError):
                 code, body = 400, b''
