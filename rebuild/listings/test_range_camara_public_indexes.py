@@ -1,11 +1,14 @@
 """Validate exact original notice dates and qualified supplement search results."""
 from datetime import date
+from io import BytesIO
 import unittest
+from zipfile import ZipFile
 
 from rebuild.listings.range_camara_journal import ENTRY, ORIGIN, _primary
-from rebuild.listings.range_camara_recruitment import _path_date, _require_signed_heading
+from rebuild.listings.range_camara_recruitment import _original, _path_date, _require_signed_heading
 from rebuild.listings.range_camara_supplements import FORM_URL, _missing, controls
 from rebuild.listings.range_http import Response, SourceFailure
+from rebuild.listings.official_word_text import paragraphs
 
 
 def response(url, html):
@@ -13,6 +16,42 @@ def response(url, html):
 
 
 class PublicIndexesTests(unittest.TestCase):
+    def test_word_original_controls_signed_date_even_if_link_implies_next_day(self):
+        main = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'
+        lines = ['CÂMARA DOS DEPUTADOS', 'EDITAL Nº 12 – CÂMARA DOS DEPUTADOS, DE 1º DE JUNHO DE 2026']
+        document = ''.join(f'<w:p><w:r><w:t>{line}</w:t></w:r></w:p>' for line in lines)
+        data = BytesIO()
+        with ZipFile(data, 'w') as package:
+            package.writestr('word/document.xml', f'<w:document xmlns:w="{main}"><w:body>{document}</w:body></w:document>')
+        url = ORIGIN + '/edital-12-2-de-junho-de-2026'
+        docx = Response(url, data.getvalue(), 200,
+                        {'content-type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})
+        row = _original({'url': url, 'issuer_code': 'cd', 'serial': '12', 'year': 2026},
+                        response(ORIGIN, ''), _path_date(url), lambda *a, **kw: docx)
+        self.assertEqual((row['date'], row['filename_date'], row['date_origin']),
+                         ('2026-06-01', '2026-06-02', 'original_act_heading'))
+        with self.assertRaises(SourceFailure):
+            paragraphs(b'not a document')
+
+    def test_routing_typo_requires_printed_full_cohort_and_matching_acronym(self):
+        record = {'serial': '18', 'year': 2026, 'cohort': 'Concurso Analista Técnico Federal', 'issuer_code': 'cd/aft'}
+        first = ('CÂMARA!DOS!DEPUTADOS!\nCARGO!DE!ANALISTA!TÉCNICO!FEDERAL!\n'
+                 'EDITAL!Nº!18!–!CD/ATF,!DE!4!DE!SETEMBRO!DE!2026!')
+        self.assertEqual(_require_signed_heading(first, record, None), (date(2026, 9, 4), 'cd/atf'))
+        with self.assertRaises(SourceFailure):
+            _require_signed_heading(first.replace('TÉCNICO!', ''), record, None)
+
+    def test_numbered_header_and_signed_dateline_win_over_cross_references(self):
+        record = {'serial': '6', 'year': 2026, 'issuer_code': 'cd'}
+        body = ('CÂMARA DOS DEPUTADOS\nEDITAL CD/SORTEIO Nº 6/2026\nEm cumprimento ao\n'
+                'EDITAL Nº 1 – CÂMARA DOS DEPUTADOS, DE 2 DE OUTUBRO DE 2026\n'
+                'Brasília, 8 de outubro de 2026.\nANEXO II\nBrasília, 2 de outubro de 2026.')
+        self.assertEqual(_require_signed_heading(body, record, None), (date(2026, 10, 8), 'cd/sorteio'))
+        with self.assertRaises(SourceFailure):
+            _require_signed_heading(body, dict(record, serial='1'), None)
+        with self.assertRaises(SourceFailure):
+            _require_signed_heading(body.replace('Brasília, 8', 'Referência de 8'), record, None)
+
     def test_supplement_options_must_match_the_official_form(self):
         options = '<option value="">---</option><option value="1">Suplemento</option>' + ''.join(
             f'<option value="{i}">Suplemento - {chr(ord("A") + i - 2)}</option>' for i in range(2, 27))
