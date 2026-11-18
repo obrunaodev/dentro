@@ -129,7 +129,9 @@ def replay(rows, bodies, candidate, heading, agency):
 def _issuer_issue(document, item, candidate):
     edition = _bh_document(document, API)
     if (item['edition_id'] != candidate['edition_id'] or item['listing_url'] != candidate['listing_url']
-            or edition['pdf_url'] != candidate['source_url']):
+            or item['issuer'] != candidate['agency'] or edition['pdf_url'] != candidate['source_url']
+            or edition['pdf_sha256'] != candidate['edition_pdf_sha256']
+            or edition['pdf_size'] != candidate['edition_pdf_size']):
         raise ValueError('DOM printed issue differs from its exact-day listed act')
     return edition
 

@@ -135,7 +135,8 @@ def bh_print_fixture():
     payload = dict(source('bh-publication', 'dom', host), publications=[{'kind': 'act', 'date': DAY,
         'title': HEADING + '\n\nCONCURSO PÚBLICO', 'edition_id': 19, 'url': LINK,
         'issuer': 'Empresa Municipal', 'listing_url': listing, 'publication_id': '12345'}],
-        editions=[{'id': 19, 'date': DAY, 'pdf_url': url, 'pdf_encoding': 'pdf'}])
+        editions=[{'id': 19, 'date': DAY, 'pdf_url': url, 'pdf_encoding': 'pdf',
+                   'pdf_size': len(raw), 'pdf_sha256': digest(raw)}])
     incoming, blobs = dom_fixture(raw)
     bodies = {row['url']: blobs[row['sha256']] for row in incoming}
     bodies[url] = raw
@@ -193,6 +194,10 @@ class LocalOpeningTest(unittest.TestCase):
         self.assertEqual(local.literal_proof(result, 'Analista de Registros Permanentes', page=2)['page'], 2)
         with self.assertRaises(ValueError):
             local.literal_proof(result, 'Trecho de outra publicação', page=2)
+        changed = deepcopy(manifest)
+        changed['edition_pdf_sha256'] = '0' * 64
+        with self.assertRaises(ValueError):
+            local.replay(changed, retained)
         changed = deepcopy(manifest)
         changed['receipt']['bytes'] -= 1
         with self.assertRaises(ValueError):

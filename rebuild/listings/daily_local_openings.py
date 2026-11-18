@@ -204,6 +204,7 @@ def _bh_print_candidates(payload, publication_day):
                'publication_id': act['publication_id'], 'title': heading, 'heading': heading, 'agency': act['issuer'],
                'notice_number': identity[0], 'notice_year': identity[1], 'listing_url': act['listing_url'],
                'gazette_url': act['url'], 'source_url': edition['pdf_url'], 'edition_id': edition['id'],
+               'edition_pdf_sha256': edition['pdf_sha256'], 'edition_pdf_size': edition['pdf_size'],
                'proof_kind': 'dom_edition'}
 
 
