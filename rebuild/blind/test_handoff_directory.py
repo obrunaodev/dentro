@@ -10,6 +10,7 @@ from rebuild.blind.handoff_capture import retained_fetcher
 from rebuild.blind.handoff_directory_week import run_directories
 from rebuild.blind.handoff_html import ListingHTML, dates
 from rebuild.blind.handoff_transport import scoped_fetcher, validate_hops
+from rebuild.blind.handoff_trust import scope_for
 from rebuild.blind.test_handoff import receipt
 
 ROOT = 'https://university.edu.br/'
@@ -303,10 +304,11 @@ class DirectoryTests(unittest.TestCase):
         scoped_path = BANK + 'separate/'
         policy = {**POLICY, 'scopes': [*POLICY['scopes'], {'id': 'separate', 'url': scoped_path, 'kind': 'organizer'}],
                   'edges': [*POLICY['edges'], ['organizer', 'separate'], ['organizer', 'school']]}
-        initial = BANK + 'old?feed=1'
-        alias = BANK + 'first?feed=1'
-        final = BANK + 'final?feed=1'
-        pages = {initial: (302, '/first?feed=1', 'text/html'), alias: (302, 'final?feed=1', 'text/html'),
+        query = '?feed=one%2Ftwo'
+        initial = BANK + 'old' + query
+        alias = BANK + 'first' + query
+        final = BANK + 'final' + query
+        pages = {initial: (302, '/first' + query, 'text/html'), alias: (302, 'final' + query, 'text/html'),
                  final: (200, None, 'text/html')}
         calls = []
 
@@ -324,8 +326,8 @@ class DirectoryTests(unittest.TestCase):
         self.assertEqual((result['requested_url'], result['url']), (initial, final))
         validate_hops(result, initial, policy, redirects='navigation')
 
-        for denied in (SCHOOL + '?feed=1', scoped_path + '?feed=1', '/final?feed=2',
-                       'http://organizer.org.br/final?feed=1', 'https://127.0.0.1/', '/%2e%2e/other?feed=1'):
+        for denied in (SCHOOL + query, scoped_path + query, '/final?feed=one%2ftwo',
+                       'http://organizer.org.br/final' + query, 'https://127.0.0.1/', '/%2e%2e/other' + query):
             with self.subTest(denied=denied):
                 calls.clear()
                 pages[alias] = (302, denied, 'text/html')
@@ -342,12 +344,52 @@ class DirectoryTests(unittest.TestCase):
                              'hops': [*result['hops'][:-1], {'url': BANK + 'final?feed=2', 'status': 200}]}
             validate_hops(changed_query, initial, policy, redirects='navigation')
 
-        pages[alias] = (302, 'final?feed=1', 'text/html')
+        pages[alias] = (302, 'final' + query, 'text/html')
         pages[final] = (200, None, 'application/pdf')
         with self.assertRaisesRegex(ValueError, 'Redirected navigation requires HTML'):
             fetch(initial, [initial], time.monotonic() + 10, max_bytes=1000, redirects='navigation')
         with self.assertRaisesRegex(ValueError, 'Redirected navigation requires HTML'):
             validate_hops({**result, 'content_type': 'application/pdf'}, initial, policy, redirects='navigation')
+
+    def test_ambiguous_navigation_paths_cannot_alias_a_restricted_scope(self):
+        restricted = {'id': 'restricted-path', 'url': BANK + 'private/', 'kind': 'restricted'}
+        policy = {**POLICY, 'scopes': [*POLICY['scopes'], restricted]}
+        initial, calls = BANK + 'directory', []
+
+        def hop(url, deadline, *, max_bytes):
+            calls.append(url)
+            response = BytesIO()
+            response.status = 302
+            response.getheader = {'Location': destination}.get
+            return response
+
+        fetch = scoped_fetcher(policy, hop_fetcher=hop)
+        self.assertEqual(scope_for(policy, BANK + 'private/item')['kind'], 'restricted')
+        error = 'Navigation redirect path has ambiguous syntax'
+        for path in ('%70rivate/item', 'private%2Fitem', '/private/item', 'private;mode=1/item'):
+            with self.subTest(path=path):
+                destination = BANK + path
+                self.assertEqual(scope_for(policy, destination)['id'], 'organizer')
+                calls.clear()
+                with self.assertRaisesRegex(ValueError, error):
+                    fetch(destination, [destination], time.monotonic() + 10, max_bytes=1000, redirects='navigation')
+                self.assertEqual(calls, [])
+                with self.assertRaisesRegex(ValueError, error):
+                    fetch(initial, [initial], time.monotonic() + 10, max_bytes=1000, redirects='navigation')
+                self.assertEqual(calls, [initial])
+
+                body = receipt(destination, '<p>HTML</p>')
+                with self.assertRaisesRegex(ValueError, error):
+                    validate_hops(body, destination, policy, redirects='navigation')
+                body.update(requested_url=initial, hops=[{'url': initial, 'status': 302}, *body['hops']])
+                with self.assertRaisesRegex(ValueError, error):
+                    validate_hops(body, initial, policy, redirects='navigation')
+
+        destination = 'private//item'
+        calls.clear()
+        with self.assertRaisesRegex(ValueError, error):
+            fetch(initial, [initial], time.monotonic() + 10, max_bytes=1000, redirects='navigation')
+        self.assertEqual(calls, [initial])
 
     def test_retained_official_replay_finds_six_required_identities_without_account_io(self):
         from rebuild.institutions.source import digest

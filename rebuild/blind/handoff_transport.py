@@ -14,14 +14,25 @@ REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 DIRECT_RECEIPT = 'Direct source receipt required; redirects are unsupported'
 
 
+def _navigation_url(url, *, base=None):
+    if not isinstance(url, str):
+        raise ValueError('Navigation URL string required')
+    path = urlsplit(url).path
+    # Origin path handling can turn aliases into a narrower scope than literal matching finds.
+    if any(marker in path for marker in ('%', '//', ';')):
+        raise ValueError('Navigation redirect path has ambiguous syntax')
+    return source_url(urljoin(base, url) if base is not None else url)
+
+
 def _check_redirect(policy, parent, child, redirects):
     if redirects == 'direct':
         raise ValueError(DIRECT_RECEIPT)
+    navigation = _navigation_url(child) if redirects == 'navigation' else None
     target_scope = edge_allowed(policy, parent, child)
     if target_scope['kind'] == 'restricted':
         raise ValueError('Restricted redirect destination is listing-only')
-    if redirects == 'navigation' and (canonical_url(child) != child
-            or target_scope != scope_for(policy, parent) or urlsplit(child).query != urlsplit(parent).query):
+    if navigation is not None and (canonical_url(child) != child
+            or target_scope != scope_for(policy, parent) or navigation.query != urlsplit(parent).query):
         raise ValueError('Navigation redirects must preserve the reviewed source scope and query')
 
 
@@ -32,7 +43,7 @@ def _redirect_location(policy, url, location, redirects):
         if any(ord(character) <= 32 or ord(character) == 127 for character in location):
             raise ValueError('Invalid navigation redirect location')
         # Validate the literal server location before printed-link normalization can upgrade HTTP.
-        source_url(urljoin(url, location))
+        _navigation_url(location, base=url)
     target = canonical_url(location, url)
     _check_redirect(policy, url, target, redirects)
     return target
@@ -70,6 +81,8 @@ def scoped_fetcher(policy, *, connection_factory=PublicHTTPS, hop_fetcher=None):
                 or type(stream_pdf) is not bool or stream_pdf and hop_fetcher is not None
                 or redirects not in ('scoped', 'navigation', 'direct')):
             raise ValueError('Exact initial URL and bounded response required')
+        if redirects == 'navigation':
+            _navigation_url(url)
         requested, hops, transfer_bytes = url, [], 0
         for _ in range(MAX_HTTP_HOPS):
             if url in [hop['url'] for hop in hops]:
@@ -136,6 +149,8 @@ def validate_hops(receipt, url, policy, *, redirects='scoped'):
             or hops[-1] != {'url': receipt.get('url'), 'status': 200}
             or len({hop['url'] for hop in hops}) != len(hops)):
         raise ValueError('Invalid scoped redirect receipt')
+    if redirects == 'navigation':
+        _navigation_url(url)
     if redirects == 'navigation' and len(hops) > 1 and receipt.get('content_type') != 'text/html':
         raise ValueError('Redirected navigation requires HTML')
     for parent, child in zip(hops, hops[1:]):
