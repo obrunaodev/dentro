@@ -7,11 +7,12 @@ contest/act association, catalog publication or production deployment.
 `cli.py` selects a bounded, explicitly named source/listing cohort from
 `dentro_iaia_listing_edition_version`. Each promotion joins its material version
 to a matching listing item, scan and `discovery_candidate` with an acquired
-attachment. The attachment must have a matching committed page receipt and
-existing `institution_document` body. The loader checks the source scan identity,
-route generation/policy, redirect receipt, PDF header, acquisition time and exact
-SHA-256 of those original bytes. Caller JSON, a candidate hash alone or a
-publication label cannot approve a document.
+attachment. The attachment must have a matching committed page receipt backed
+by an existing `institution_document` body or a verified content-addressed
+object. The loader checks the source scan identity, route generation/policy,
+redirect receipt, PDF header, acquisition time and exact SHA-256 of those
+original bytes. Caller JSON, a candidate hash alone or a publication label cannot
+approve a document.
 
 The public S3 endpoint, bucket and public-only machine credential are explicit
 operator configuration. The module reuses B3's SigV4 signer with its optional
@@ -83,15 +84,21 @@ Replace the final Python command with
 for actual S3/PostgreSQL qualification. Tests retain uniquely named synthetic
 C/D fixtures and objects, and replay the existing frozen official EMATER capture
 through normal C registration/discovery. They do not use an answer key as runtime
-input. The two oversized EMATER files and unresolved history remain C gaps.
+input.
 
-Storage responses are bounded to 8 MiB, with five-second socket timeouts and a
-ten-second response deadline. The actual C bridge keeps C's existing 3 MiB/PDF
-and 16 MiB/batch limits. Larger documents, images, multipart uploads, bucket-level
-object locking, automatic reclamation, host failure and production capacity are
-not qualified here. Concurrent legitimate PUTs may write identical physical
-chunks; tests establish one logical S3 key/body and two origins, not zero network
-retries or physical disk deduplication.
+The durable C bridge can stream up to 20 MiB for a dated link retained from its
+exact parent publication page under an enrolled institution or attachment scope.
+The live request must return the PDF directly. HTML and legacy responses keep
+their 3 MiB limit, and other streamed source PDFs keep their 8 MiB limit.
+Ordinary C invocations keep a 16 MiB byte budget. The reviewed stream may use up
+to 24 MiB including preceding requests in the same invocation. D1 verifies one
+object-backed attachment up to 20 MiB and keeps its 16 MiB multi-attachment
+budget. Storage uses five-second socket timeouts and a ten-second operation
+deadline. Native extraction has its own PDF size limit. Images, multipart
+uploads, bucket-level object locking, automatic reclamation, host failure and
+production capacity are outside this qualification. Concurrent legitimate PUTs
+may write identical physical chunks; tests establish one logical S3 key/body and
+two origins, not zero network retries or physical disk deduplication.
 
 The strongest alternative was treating C's PG byte rows as the final document
 archive. It was rejected because it would not implement the approved object-store

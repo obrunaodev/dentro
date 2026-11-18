@@ -298,6 +298,8 @@ class DirectoryTests(unittest.TestCase):
                     return b''
                 self.consumed = True
                 return b'<p>Official</p>'
+            def close(self):
+                pass
         calls, routes = [], {}
         class Connection:
             def __init__(self, host, timeout):

@@ -8,6 +8,8 @@ from rebuild.institutions.source import canonical, digest, source_url
 from rebuild.listings.store import boundary, route_fence, StalePage
 from .storage import MAX_OBJECT, PublicStorage, StorageError
 
+ATTACHMENT_BATCH_BYTES = 16 * 1024 * 1024
+
 
 @dataclass(frozen=True)
 class Attachment:
@@ -149,7 +151,7 @@ def _attachments(connection, scan, publication, item, document, policy):
     for entry in _attachment_entries(publication, item, document):
         acquired = _receipt(connection, scan, publication, entry, policy)
         size += len(acquired.raw)
-        if size > 16 * 1024 * 1024:
+        if size > ATTACHMENT_BATCH_BYTES:
             raise ValueError('C attachment batch exceeds its source byte budget')
         result.append(acquired)
     return tuple(result)
@@ -251,6 +253,7 @@ def load_version(connection, source, listing, publication, item_digest, *, stora
 
 def _load_object_version(connection, storage, source, listing, publication, item_digest):
     version = resolve_metadata(connection, source, listing, publication, item_digest)
+    allowance = MAX_OBJECT if len(version.attachments) == 1 else ATTACHMENT_BATCH_BYTES
     attachments, size = [], 0
     for item in version.attachments:
         if item.object_receipt is None:
@@ -258,13 +261,13 @@ def _load_object_version(connection, storage, source, listing, publication, item
         else:
             if item.object_receipt[0] != storage.bucket:
                 raise StorageError('Acquired PDF belongs to a different public bucket')
-            if size + item.object_receipt[1] > 16 * 1024 * 1024:
+            if size + item.object_receipt[1] > allowance:
                 raise ValueError('C attachment batch exceeds its source byte budget')
             raw = storage.read(item.content_digest)
             if raw is None or len(raw) != item.object_receipt[1] or not raw.startswith(b'%PDF-'):
                 raise StorageError('Acquired public PDF is unavailable or its length differs')
         size += len(raw)
-        if size > 16 * 1024 * 1024:
+        if size > allowance:
             raise ValueError('C attachment batch exceeds its source byte budget')
         attachments.append(Attachment(item.source_url, item.final_url, item.content_digest, raw, item.receipt_page, item.acquired_at))
     if resolve_metadata(connection, source, listing, publication, item_digest) != version:

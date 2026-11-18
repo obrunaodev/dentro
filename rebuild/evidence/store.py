@@ -2,8 +2,8 @@
 from rebuild.institutions.source import canonical, digest
 from rebuild.listings.store import boundary, StalePage
 import re
-from .source import _legacy_raw, _load_locked, _resolve_metadata_locked, _verify_first_origin, load_version, resolve_metadata
-from .storage import PublicStorage, StorageError
+from .source import ATTACHMENT_BATCH_BYTES, _legacy_raw, _load_locked, _resolve_metadata_locked, _verify_first_origin, load_version, resolve_metadata
+from .storage import MAX_OBJECT, PublicStorage, StorageError
 
 
 def record_body(connection, bucket, checksum, byte_count):
@@ -70,6 +70,7 @@ def promote(connection, storage, source, listing, publication, item_digest):
 
 
 def _promote_object_receipts(connection, storage, version):
+    allowance = MAX_OBJECT if len(version.attachments) == 1 else ATTACHMENT_BATCH_BYTES
     sizes = []
     used = 0
     for item in version.attachments:
@@ -81,7 +82,7 @@ def _promote_object_receipts(connection, storage, version):
             if bucket != storage.bucket:
                 raise StorageError('Object-backed C receipt belongs to a different public bucket')
         used += size
-        if used > 16 * 1024 * 1024:
+        if used > allowance:
             raise ValueError('C attachment batch exceeds its source byte budget')
         if item.object_receipt is None:
             proof = storage.ensure(raw)

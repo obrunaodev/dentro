@@ -9,7 +9,7 @@ from rebuild.blind.handoff_card import CTA, card_headings
 from rebuild.blind.handoff_charset import declared_charset, verify_meta
 from rebuild.blind.handoff_html import ListingHTML, normalized
 from rebuild.blind.handoff_identity import _document_evidence, _event_authority, _redirect_event_urls
-from rebuild.blind.handoff_pdf_limits import HTML_BYTES
+from rebuild.blind.handoff_pdf_limits import HTML_BYTES, INVOCATION_BYTES
 from rebuild.blind.handoff_transport import DIRECT_RECEIPT, validate_hops
 from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for, validate_policy
 from rebuild.evidence.spool import PdfSpool, ResponseLimit
@@ -17,8 +17,8 @@ from rebuild.events.transport import fetch
 from rebuild.institutions.source import digest
 from rebuild.institutions.source import canonical
 
-DEFAULT_LIMITS = {'requests': 24, 'depth': 7, 'bytes': 16 * 1024 * 1024,
-                  'response_bytes': 3 * 1024 * 1024, 'seconds': 90, 'links': 1000}
+DEFAULT_LIMITS = {'requests': 24, 'depth': 7, 'bytes': INVOCATION_BYTES,
+                  'response_bytes': HTML_BYTES, 'seconds': 90, 'links': 1000}
 
 
 class _StaticHandoffHTML(ListingHTML):

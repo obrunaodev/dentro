@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 import psycopg
@@ -21,7 +22,7 @@ from rebuild.listings.store import StalePage
 from rebuild.migrations.migrate import apply, load_migrations
 from .cli import eligible
 from .source import resolve_metadata
-from .spool import MAX_PUBLIC_PDF_BYTES
+from .spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES
 from .storage import PublicStorage, StorageError
 from .store import _promote_object_receipts, promote
 from .test_runtime import AUTHORITY, REPO
@@ -111,7 +112,7 @@ class ObjectBackedHandoffTests(unittest.TestCase):
             pages[ROOT + 'edicao'] += '<li>10/11/2026 <a href="over.pdf">Oversized fixture</a></li>'
             pages[ROOT + 'over.pdf'] = extra
 
-        def fetch(url, allowed, deadline, *, max_bytes):
+        def fetch(url, allowed, deadline, *, max_bytes, stream_pdf=None, redirects='scoped'):
             self.requests.append((url, max_bytes))
             value = pages[url]
             if not streamed:
@@ -131,14 +132,16 @@ class ObjectBackedHandoffTests(unittest.TestCase):
                     pass
 
             return scoped_fetcher(POLICY, connection_factory=LocalConnection)(
-                url, allowed, deadline, max_bytes=max_bytes, stream_pdf=max_bytes > HTML_BYTES)
+                url, allowed, deadline, max_bytes=max_bytes,
+                stream_pdf=max_bytes > HTML_BYTES if stream_pdf is None else stream_pdf, redirects=redirects)
 
         return fetch
 
-    def discover(self, storage, fetch, *, connection=None):
+    def discover(self, storage, fetch, *, connection=None, retry_deferred=False):
         connection = self.connection if connection is None else connection
-        return run(connection, self.source, self.listing, self.inputs, route_generation=1, fetcher=fetch,
-                   public_storage=storage)
+        options = {} if fetch is None else {'fetcher': fetch}
+        return run(connection, self.source, self.listing, self.inputs, route_generation=1,
+                   public_storage=storage, retry_deferred=retry_deferred, **options)
 
     def metadata_counts(self):
         return self.connection.execute('''SELECT
@@ -181,6 +184,40 @@ class ObjectBackedHandoffTests(unittest.TestCase):
         self.assertEqual(self.discover(storage, fetch)['requests'], 1)
         self.assertEqual(self.discover(storage, fetch)['requests'], 0)
         self.assertEqual((self.metadata_counts(), storage.puts), ((0, 1, 1), 1))
+
+    def test_reviewed_large_pdf_and_oversized_retry_keep_distinct_receipts(self):
+        self.raw = pdf_with_padding(19 * 1024 * 1024)
+        self.checksum = digest(self.raw)
+        storage = ObservedStorage()
+        oversized = b'%PDF-' + b'x' * (MAX_REVIEWED_PDF_BYTES - 4)
+        fetch = self.fixture_fetch(oversized, streamed=True)
+        self.assertEqual(self.discover(storage, fetch)['pending_tasks'], 1)
+        legacy = self.discover(storage, fetch)
+        self.assertEqual((legacy['deferred_tasks'], self.metadata_counts()), (2, (0, 0, 0)))
+        with patch('rebuild.blind.durable.scoped_fetcher', return_value=fetch):
+            first = self.discover(storage, None, retry_deferred=True)
+            second = self.discover(storage, None)
+            idle = self.discover(storage, None)
+            retry = self.discover(storage, None, retry_deferred=True)
+        self.assertEqual(first['scan_id'], legacy['scan_id'])
+        self.assertEqual((first['acquired_documents'], first['pending_tasks']), (1, 1))
+        self.assertEqual((second['deferred_tasks'], idle['requests'], retry['deferred_tasks']), (1, 0, 1))
+        self.assertEqual((self.metadata_counts(), storage.puts), ((0, 1, 1), 1))
+        failed = self.connection.execute('''SELECT discovery_evidence->'failure',public_body_digest
+            FROM public.dentro_iaia_listing_page WHERE scan_id=%s AND source_url=%s ORDER BY page_number''',
+            (first['scan_id'], ROOT + 'over.pdf')).fetchall()
+        self.assertEqual([(item['code'], item['limit_bytes'], item['advertised_bytes'], item['retry']['attempts'], body)
+                          for item, body in failed],
+                         [('response_byte_limit', limit, MAX_REVIEWED_PDF_BYTES + 1, attempt, None)
+                          for attempt, limit in enumerate([MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES,
+                                                          MAX_REVIEWED_PDF_BYTES], start=1)])
+        publication, material = eligible(self.connection, self.source, self.listing, 10)[0]
+        proof = resolve_metadata(self.connection, self.source, self.listing, publication, material).attachments[0]
+        self.assertEqual((proof.source_url, proof.final_url, proof.object_receipt),
+                         (ROOT + 'large.pdf', ROOT + 'large.pdf', (storage.bucket, len(self.raw))))
+        for origins in (1, 0):
+            promoted = promote(self.connection, storage, self.source, self.listing, publication, material)
+            self.assertEqual((promoted['new_bodies'], promoted['new_origins']), (0, origins))
 
     def test_revoked_route_after_verification_does_not_commit_and_mismatch_is_not_replaced(self):
         storage = ObservedStorage(after_verify=lambda: revoke(self.connection, self.source, self.listing, 1, 'Synthetic DX source revocation'))

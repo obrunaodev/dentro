@@ -4,8 +4,8 @@ from contextlib import ExitStack
 import time
 from urllib.parse import urljoin, urlsplit
 from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for
-from rebuild.blind.handoff_pdf_limits import HTML_BYTES
-from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, spool_pdf, transfer_deadline
+from rebuild.blind.handoff_pdf_limits import HTML_BYTES, REVIEWED_PDF_SCOPES
+from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES, spool_pdf, transfer_deadline
 from rebuild.institutions.source import PublicHTTPS, digest, source_url
 
 
@@ -76,7 +76,12 @@ def scoped_fetcher(policy, *, connection_factory=PublicHTTPS, hop_fetcher=None):
     if not callable(connection_factory) or hop_fetcher is not None and not callable(hop_fetcher):
         raise ValueError('HTTPS connection factory required')
     def read(url, allowed, deadline, *, max_bytes, stream_pdf=False, redirects='scoped'):
-        cap = MAX_PUBLIC_PDF_BYTES if stream_pdf else HTML_BYTES
+        cap = HTML_BYTES
+        if stream_pdf:
+            cap = MAX_PUBLIC_PDF_BYTES
+            if (type(max_bytes) is int and max_bytes > cap and redirects == 'direct'
+                    and scope_for(policy, url)['kind'] in REVIEWED_PDF_SCOPES):
+                cap = MAX_REVIEWED_PDF_BYTES
         if (allowed != [url] or type(max_bytes) is not int or not 1 <= max_bytes <= cap
                 or type(stream_pdf) is not bool or stream_pdf and hop_fetcher is not None
                 or redirects not in ('scoped', 'navigation', 'direct')):
@@ -104,6 +109,7 @@ def scoped_fetcher(policy, *, connection_factory=PublicHTTPS, hop_fetcher=None):
                     if remember_socket is not None:
                         remember_socket()
                     response = connection.getresponse()
+                    resources.callback(response.close)
                 else:
                     response = hop_fetcher(url, deadline, max_bytes=max_bytes - transfer_bytes)
                 hops.append({'url': url, 'status': response.status})

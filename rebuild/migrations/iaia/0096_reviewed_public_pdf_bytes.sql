@@ -1,0 +1,4 @@
+ALTER TABLE public.dentro_iaia_public_document_body
+ DROP CONSTRAINT dentro_iaia_public_document_body_byte_count_check,
+ ADD CONSTRAINT dentro_iaia_public_document_body_byte_count_check
+  CHECK (byte_count BETWEEN 1 AND 20971520)

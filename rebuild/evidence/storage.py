@@ -10,9 +10,9 @@ from urllib.parse import urlsplit
 
 from rebuild.storage import verify as s3_auth
 from rebuild.institutions.source import decode
-from .spool import MAX_PUBLIC_PDF_BYTES, PdfSpool, transfer_deadline, verify_stream
+from .spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES, PdfSpool, transfer_deadline, verify_stream
 
-MAX_OBJECT = MAX_PUBLIC_PDF_BYTES
+MAX_OBJECT = MAX_REVIEWED_PDF_BYTES
 
 
 class StorageError(Exception):
@@ -62,7 +62,7 @@ class PublicStorage:
         if deadline <= started:
             raise TimeoutError('Public storage request deadline exceeded')
         connection = transport(self._endpoint.hostname, self._endpoint.port, timeout=min(5, deadline - started))
-        guard = transfer_deadline(connection, deadline) if spool is not None or expected_size is not None else nullcontext()
+        guard = transfer_deadline(connection, deadline) if method == 'GET' or spool is not None else nullcontext()
         with guard as remember_socket:
             try:
                 return self._exchange(connection, path, method, checksum, raw, headers, spool, expected_size,
@@ -90,17 +90,18 @@ class PublicStorage:
                 if verified != (expected_size, checksum):
                     raise StorageError('Public object differs from its expected length or digest')
                 return response.status, b''
+            limit = MAX_OBJECT if method == 'GET' and response.status == 200 else MAX_PUBLIC_PDF_BYTES
             chunks, size = [], 0
-            while size <= MAX_OBJECT:
+            while size <= limit:
                 if time.monotonic() >= deadline:
                     raise TimeoutError('Public storage response deadline exceeded')
-                chunk = response.read1(min(65536, MAX_OBJECT + 1 - size))
+                chunk = response.read1(min(65536, limit + 1 - size))
                 if not chunk:
                     break
                 chunks.append(chunk)
                 size += len(chunk)
             data = b''.join(chunks)
-            if (len(data) > MAX_OBJECT or response.length not in (None, 0)
+            if (len(data) > limit or response.length not in (None, 0)
                     or response.getheader('Content-Encoding') not in (None, 'identity')):
                 raise StorageError('Storage response exceeds the qualified byte/encoding limit')
             return response.status, data
@@ -121,7 +122,7 @@ class PublicStorage:
 
     def ensure(self, raw):
         """Write only a computed digest key and require a full verified read before returning."""
-        if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_OBJECT or not raw.startswith(b'%PDF-'):
+        if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_PUBLIC_PDF_BYTES or not raw.startswith(b'%PDF-'):
             raise ValueError('Bounded acquired PDF bytes required')
         checksum = hashlib.sha256(raw).hexdigest()
         existing = self.read(checksum)

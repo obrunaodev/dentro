@@ -10,6 +10,7 @@ from threading import Timer
 import time
 
 MAX_PUBLIC_PDF_BYTES = 8 * 1024 * 1024
+MAX_REVIEWED_PDF_BYTES = 20 * 1024 * 1024
 CHUNK_BYTES = 64 * 1024
 
 
@@ -87,7 +88,7 @@ def _consume(response, deadline, limit, sink):
 
 def verify_stream(response, deadline, limit, *, sink=None):
     """Read and hash one complete PDF in fixed-size chunks, with an optional owned sink."""
-    if type(limit) is not int or not 1 <= limit <= MAX_PUBLIC_PDF_BYTES:
+    if type(limit) is not int or not 1 <= limit <= MAX_REVIEWED_PDF_BYTES:
         raise ValueError('Bounded PDF transfer length required')
     return _consume(response, deadline, limit, sink)
 
