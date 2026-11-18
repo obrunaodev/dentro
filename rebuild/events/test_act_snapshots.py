@@ -143,6 +143,18 @@ class SnapshotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'subsequent authorized contest'):
             validate_evidence(evidence(3, facts={'history_it': [{**previous, 'exam_year': 2028}]}))
 
+    def test_republication_requires_exact_preupgrade_original_when_section_is_unknown(self):
+        original = evidence(203, facts={'official_locator': {'page':'17'}})
+        original['source']['url'] = 'https://www.in.gov.br/web/dou/-/original-203'
+        self.record(original)
+        corrected = deepcopy(original)
+        corrected['source'].update(url='https://www.in.gov.br/web/dou/-/corrected-203', document_digest='9'*64)
+        corrected['facts'].update(official_section='DO1_EXTRA_A',official_locator={'page':'1'},
+                                 corrects_dou_locator={'day':original['published_on'],'section':'DO1','page':'17'})
+        self.assertEqual(self.record(corrected)['status'],'pending')
+        corrected['facts']['corrects_document_digest'] = original['source']['document_digest']
+        self.assertEqual(self.record(corrected)['snapshot']['revision'],2)
+
     def test_new_validated_facts_increment_revision_and_historical_replay_does_not_regress(self):
         first = evidence(1)
         self.record(first)

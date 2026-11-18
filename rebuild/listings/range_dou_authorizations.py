@@ -228,3 +228,17 @@ def replay_authorization(result, evidence, bodies):
     if (derived, observed_proof) != (evidence, proof) or _body(bodies, proof['document_digest'], MAX_ARTICLE) != document:
         raise ValueError('The retained original DOU authorization does not replay exactly')
     return evidence
+
+
+def replay_catalog_authorization(result, evidence, bodies):
+    """Enrich republication evidence only when its cited original also replays from retained bytes."""
+    from rebuild.events.gazette_correction import supersedes
+
+    act = replay_authorization(result, evidence, bodies)
+    if 'corrects_dou_locator' not in act['facts']:
+        return act
+    candidates = [other for other in result['official_acts'] if supersedes(act, other)]
+    if len(candidates) != 1:
+        return act
+    original = replay_authorization(result, candidates[0], bodies)
+    return {**act, 'facts': {**act['facts'], 'corrects_document_digest': original['source']['document_digest']}}

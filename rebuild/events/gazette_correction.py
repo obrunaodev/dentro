@@ -30,5 +30,11 @@ def supersedes(new, old):
             or new['source']['url'] == old['source']['url']
             or any(urlsplit(row['source']['url']).netloc != 'www.in.gov.br' for row in (new,old))):
         return False
-    return prior == {'day':old['published_on'],'section':old['facts'].get('official_section'),
+    section = old['facts'].get('official_section')
+    if section is None:
+        # Older receipts omitted section. Only the exact, independently replayed original can fill it.
+        if new['facts'].get('corrects_document_digest') != old['source']['document_digest']:
+            return False
+        section = prior['section']
+    return prior == {'day':old['published_on'],'section':section,
                      'page':old['facts'].get('official_locator',{}).get('page')}
