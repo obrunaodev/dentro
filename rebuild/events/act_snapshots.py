@@ -7,6 +7,7 @@ from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
 from rebuild.events.act_snapshots_evidence import LIFECYCLES, act_key, material, validate_evidence
+from rebuild.events.gazette_correction import supersedes
 from rebuild.institutions.source import canonical, digest
 
 
@@ -94,8 +95,8 @@ def _update_acts(acts, evidence, bound):
     if index is None:
         return [*acts, evidence]
     existing = acts[index]
-    if (existing['source']['document_digest'] != evidence['source']['document_digest']
-            or existing['published_on'] != evidence['published_on']
+    if ((existing['source']['document_digest'] != evidence['source']['document_digest']
+             or existing['published_on'] != evidence['published_on']) and not supersedes(evidence, existing)
             or existing['lifecycle'] != evidence['lifecycle']
             or not {act_key(ref) for ref in existing['references']} <= {act_key(ref) for ref in evidence['references']}):
         return None
@@ -109,6 +110,17 @@ def _write(connection, contest_id, evidence, key, bound):
         return _pending('missing_contest_anchor')
     if head and head['beneficiary']['institution_id'] != evidence['beneficiary']['institution_id']:
         return _pending('conflicting_contest_beneficiary')
+    if head and bound and any(supersedes(act, evidence) for act in head['acts']):
+        return {'status': 'replayed', 'snapshot': head}
+    if head and bound:
+        prior_act = next((act for act in head['acts'] if act['identity'] == evidence['identity']), None)
+        current = (prior_act['facts'] if prior_act and
+                   prior_act['source']['document_digest'] == evidence['source']['document_digest'] else {})
+        # The independent archive may be unavailable during a routine authorization recheck.
+        prior = {name: current[name] for name in ('history_it', 'history_assessment')
+                 if name in current and name not in evidence['facts']}
+        if prior:
+            evidence = {**evidence, 'facts': {**evidence['facts'], **prior}}
     value = material(evidence)
     checksum = digest(canonical(value))
     previous = _previous_material(connection, contest_id, checksum)

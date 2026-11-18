@@ -1,6 +1,13 @@
 {
   "roots": [
     {
+      "id": "federal-authorization-directory",
+      "url": "https://www.gov.br/gestao/pt-br/acesso-a-informacao/institucional/atos-normativos",
+      "kind": "institution_directory",
+      "scope": "federal",
+      "branch": "executive"
+    },
+    {
       "id": "federal-executive",
       "url": "https://www.gov.br/pt-br/orgaos-do-governo",
       "kind": "institution_directory",

@@ -108,6 +108,41 @@ class SnapshotTests(unittest.TestCase):
         wrong_employer['beneficiary']['institution_id'] = ISSUER
         self.assertEqual(self.record(wrong_employer)['reason'], 'conflicting_contest_beneficiary')
 
+    def test_republication_replaces_only_the_cited_original_in_either_order(self):
+        for n, corrected_first in [(201,False),(202,True)]:
+            original = evidence(n,facts={'official_section':'DO1','official_locator':{'page':'37'}})
+            original['source']['url'] = f'https://www.in.gov.br/web/dou/-/original-{n}'
+            correction = deepcopy(original)
+            correction['source'].update(url=f'https://www.in.gov.br/web/dou/-/corrected-{n}',document_digest='9'*64)
+            correction['facts'].update(official_section='DO1_EXTRA_A',official_locator={'page':'1'},
+                corrects_dou_locator={'day':original['published_on'],'section':'DO1','page':'37'})
+            first, second = (correction,original) if corrected_first else (original,correction)
+            anchor = self.record(first)['snapshot']
+            head = self.record(second)['snapshot']
+            self.assertEqual((head['contest_id'],head['acts']), (anchor['contest_id'],[correction]))
+            self.assertEqual(self.record(original)['status'],'replayed')
+            adversary = deepcopy(original)
+            adversary['source']['document_digest'] = '8'*64
+            adversary['facts']['official_locator']['page'] = '99'
+            self.assertEqual(self.record(adversary)['reason'],'conflicting_act_evidence')
+
+    def test_routine_authorization_rechecks_preserve_verified_history(self):
+        previous = {'role_title': 'Analista – Área: Tecnologia da Informação', 'exam_year': 2024,
+                    'source_url': 'https://www.bcb.gov.br/content/opening.pdf',
+                    'document_digest': '6' * 64, 'proof_id': '7' * 64}
+        first = evidence(1, facts={'history_it': [previous]})
+        initial = self.record(first)['snapshot']
+        changed = evidence(1, facts={'official_locator': 'página 2'})
+        revised = self.record(changed)['snapshot']
+        self.assertEqual((revised['contest_id'], revised['revision'], revised['it_status']),
+                         (initial['contest_id'], 2, 'unresolved'))
+        self.assertEqual(revised['acts'][0]['facts']['history_it'], [previous])
+        self.assertEqual(self.record(changed), {'status': 'replayed', 'snapshot': revised})
+        with self.assertRaisesRegex(ValueError, 'subsequent authorized contest'):
+            validate_evidence(evidence(2, stage='edital_published', facts={'history_it': [previous]}))
+        with self.assertRaisesRegex(ValueError, 'subsequent authorized contest'):
+            validate_evidence(evidence(3, facts={'history_it': [{**previous, 'exam_year': 2028}]}))
+
     def test_new_validated_facts_increment_revision_and_historical_replay_does_not_regress(self):
         first = evidence(1)
         self.record(first)

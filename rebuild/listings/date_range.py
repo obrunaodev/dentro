@@ -82,7 +82,8 @@ def _scan_day(adapter, root, day, window, fetch, profile, deadline, anchors=()):
         from rebuild.listings.range_dou import scan_day
         from rebuild.listings.range_dou_authorizations import capture_authorizations
 
-        return capture_authorizations(scan_day(root, day, fetch, profile=profile), day, fetch)
+        return capture_authorizations(scan_day(root, day, fetch, profile=profile), day, fetch,
+                                      history_profiles=profile.get('historical_role_archives'))
     from rebuild.listings.range_gazettes import pdf_from_edition, scan_bh, scan_mg
     reader = scan_bh if adapter == 'dom' else scan_mg
     result = reader(root, day, fetch, profile=profile)
@@ -141,6 +142,9 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
+    if protocol == 'annual-official-authorizations':
+        from rebuild.listings.range_authority_index import scan_index
+        return scan_index(root, window, fetch, profile)
     if protocol == 'institution-active-index':
         from rebuild.listings.range_active_index import scan_active_index
 

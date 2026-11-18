@@ -2,6 +2,7 @@
 
 from datetime import date
 import re
+import time
 from urllib.parse import parse_qs, urlsplit
 
 from rebuild.blind.handoff_html import dates, normalized
@@ -28,7 +29,7 @@ def _identity(namespace, value):
 
 
 def _signed_heading(publication):
-    heading = _HEADING.fullmatch(normalized(publication['title']))
+    heading = _HEADING.fullmatch(re.sub(r'\s*\(\*{1,3}\)$', '', normalized(publication['title'])))
     if heading is None:
         raise ValueError('Unsupported numbered and signed DOU authorization heading')
     kind, number, stamp = heading.groups()
@@ -56,7 +57,7 @@ def _employer(clause):
             'level': None, 'power': None, 'jurisdiction_uf': None, 'jurisdiction_city': None}
 
 
-def _qualified(publication, day, receipt, listing_digest, kind):
+def _qualified(publication, day, receipt, listing_digest, kind, version=2):
     article = read_article_evidence(publication, day, receipt)
     text = article['text']
     # Publisher banners can change on every GET. Keep raw HTTP bytes in proof and use
@@ -68,7 +69,9 @@ def _qualified(publication, day, receipt, listing_digest, kind):
     operative = authorization_clause(text)
     if operative is None or operative[0] != kind:
         raise ValueError('The DOU original Article 1 does not confirm the listed authorization')
-    proof = {'version': 1, 'publication_id': publication['publication_id'],
+    if version not in (1, 2):
+        raise ValueError('Unsupported authorization proof version')
+    proof = {'version': version, 'publication_id': publication['publication_id'],
              'listing_url': publication['listing_url'], 'listing_digest': listing_digest,
              'article_url': publication['url'], 'article_digest': receipt['sha256'], 'document_digest': document_digest,
              'section': publication['section'], 'locator': publication['locator'],
@@ -81,6 +84,18 @@ def _qualified(publication, day, receipt, listing_digest, kind):
                 'source': {'url': receipt['url'], 'document_digest': document_digest, 'proof_id': proof_id},
                 'facts': {'official_heading': publication['title'], 'official_issuer': publication['issuer'],
                           'official_clause': operative[1], 'official_locator': publication['locator']}}
+    if version == 2:
+        from rebuild.events.gazette_correction import prior_locator
+        from rebuild.listings.authorization_allocations import authorized_roles
+
+        evidence['facts']['official_section'] = publication['section']
+        prior = prior_locator(text)
+        if prior:
+            evidence['facts']['corrects_dou_locator'] = prior
+
+        allocation = authorized_roles(receipt['raw'])
+        if allocation:
+            evidence['facts']['authorized_roles'] = allocation
     validate_evidence(evidence)
     return evidence, {'proof_id': proof_id, **proof}, document
 
@@ -98,7 +113,31 @@ def _receipt(url, row, raw, content_type):
             'content_type': content_type, 'retrieved_at': row['retrieved_at'], 'sha256': row['sha256'], 'raw': raw}
 
 
-def capture_authorizations(result, day, fetch):
+def _historic_history(fetch, evidence, profiles):
+    protocol = profiles.get(evidence['beneficiary']['institution_id'])
+    if protocol is None or evidence['lifecycle'] != 'authorized':
+        return
+    roles = [row['title'] for row in evidence['facts'].get('authorized_roles', ())]
+    if not roles:
+        raise ValueError('Historical comparison requires a verified authorization allocation')
+    if protocol == 'bcb-chronological':
+        from rebuild.listings.range_bcb_history import classify_bcb_history
+
+        rows = classify_bcb_history(fetch, evidence, roles, fetch.deadline)
+        if rows:
+            evidence['facts']['history_it'] = rows
+    elif protocol == 'rfb-staff-archive':
+        from rebuild.listings.range_rfb_history import classify_rfb_history
+
+        finding = classify_rfb_history(fetch, evidence, roles, fetch.deadline)
+        if finding is not None:
+            evidence['facts']['history_assessment'] = finding
+    else:
+        raise ValueError('Historical role archive protocol is unqualified')
+    validate_evidence(evidence)
+
+
+def capture_authorizations(result, day, fetch, *, history_profiles=None):
     """Retain original article proofs for every undisputed authorization screening lead."""
     disputed = {gap['publication_id'] for gap in result['gaps'] if 'publication_id' in gap}
     result.update(authorization_leads=[], official_acts=[], official_act_proofs=[])
@@ -123,6 +162,11 @@ def capture_authorizations(result, day, fetch):
             result['gaps'].append({'publication_id': identity, 'url': publication['url'], 'stage': 'original_article',
                                    'reason': str(error)[:240], 'status': 'incomplete'})
             continue
+        try:
+            _historic_history(fetch,evidence,history_profiles or {})
+        except (ValueError, OSError, KeyError, TypeError, TimeoutError) as error:
+            result['gaps'].append({'url': publication['url'], 'stage': 'historical_it',
+                                   'reason': str(error)[:240], 'status': 'incomplete'})
         result['official_acts'].append(evidence)
         result['official_act_proofs'].append(proof)
     return result
@@ -167,7 +211,20 @@ def replay_authorization(result, evidence, bodies):
     row = _request(result['requests'], url, parent=publication['listing_url'])
     raw = _body(bodies, row['sha256'], MAX_ARTICLE)
     observed = _qualified(publication, day, _receipt(url, row, raw, 'text/html'),
-                          proof['listing_digest'], candidates[0]['kind'])
-    if observed[:2] != (evidence, proof) or _body(bodies, proof['document_digest'], MAX_ARTICLE) != observed[2]:
+                          proof['listing_digest'], candidates[0]['kind'], proof['version'])
+    derived, observed_proof, document = observed
+    roles = [item['title'] for item in derived['facts'].get('authorized_roles', ())]
+    if 'history_it' in evidence['facts']:
+        from rebuild.listings.range_bcb_history import replay_bcb_history
+
+        derived['facts']['history_it'] = replay_bcb_history(result['requests'], bodies, derived,
+                                                            roles, time.monotonic() + 55)
+    if 'history_assessment' in evidence['facts']:
+        from rebuild.listings.range_rfb_history import replay_rfb_history
+
+        derived['facts']['history_assessment'] = replay_rfb_history(result['requests'], bodies, derived,
+                                                                    roles, time.monotonic() + 55)
+    validate_evidence(derived)
+    if (derived, observed_proof) != (evidence, proof) or _body(bodies, proof['document_digest'], MAX_ARTICLE) != document:
         raise ValueError('The retained original DOU authorization does not replay exactly')
     return evidence

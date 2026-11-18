@@ -3,6 +3,7 @@
 from datetime import date
 import re
 
+from rebuild.events.historical_it_evidence import validate_history_it
 from rebuild.institutions.source import canonical, digest, source_url
 
 LIFECYCLES = (
@@ -96,7 +97,13 @@ def validate_evidence(evidence):
     source_url(source['url'])
     _pattern(source['document_digest'], HEX)
     _pattern(source['proof_id'], HEX)
-    _facts(evidence['facts'])
+    facts = evidence['facts']
+    _facts(facts)
+    if 'history_it' in facts:
+        authorized_year = int(evidence['published_on'][:4])
+        rows = validate_history_it(facts['history_it'])
+        if evidence['lifecycle'] != 'authorized' or any(row['exam_year'] > authorized_year for row in rows):
+            raise ValueError('Historical IT roles require a subsequent authorized contest')
     if len(canonical(evidence)) > 16384:
         raise ValueError('Official act evidence exceeds the retained size limit')
     return key, refs

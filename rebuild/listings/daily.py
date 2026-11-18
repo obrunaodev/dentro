@@ -63,6 +63,27 @@ def _range_dispatch(connection, job, work, observer):
         return 'pending', receipt, _retry_in(1)
     if result['retries_pending']:
         return 'pending', dict(receipt, phase='retry'), _retry_in(60)
+    if profile.get('gazette_root'):
+        from rebuild.listings import authority_rechecks, pilot_schedule
+
+        gazette, = date_range.roots_and_profiles(pilot_schedule.ROOTS,pilot_schedule.PROFILES,[profile['gazette_root']])
+        related = authority_rechecks.follow(connection,root['id'],result['run_id'],window,gazette,work,observer,job.token.hex)
+        receipt['authority'] = related
+        if related['state'] == 'pending':
+            return 'pending', dict(receipt,phase='authority'), _retry_in(3)
+        if related['state'] == 'incomplete':
+            return 'incomplete', receipt, None
+    if 'directory' in profile and 'member_discovery' in profile:
+        from rebuild.listings import nightly_roster
+
+        member_export = 'checkpoints-' + digest(canonical(['members',job.token.hex]))[:32] + '.jsonl'
+        related = nightly_roster.advance(connection,roots[0],window,result['run_id'],work,observation=observation,
+                                        export_name=member_export,observer=observer,max_tasks=4,seconds=85)
+        receipt['member_archives'] = related
+        if related['state'] == 'pending':
+            return 'pending', dict(receipt,phase='members'), _retry_in(5)
+        if related['state'] != 'complete':
+            return 'incomplete', receipt, None
     return ('incomplete' if states.get('partial') or states.get('blocked') else 'complete'), receipt, None
 
 
