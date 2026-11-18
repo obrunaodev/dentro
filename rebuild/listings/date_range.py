@@ -79,8 +79,16 @@ def _scan_day(adapter, root, day, window, fetch, profile, deadline):
     if adapter == 'portal':
         return _scan_portal(root, window, fetch, profile, deadline)
     if adapter == 'dou':
+        from rebuild.listings.authorization_leads import authorization_leads
         from rebuild.listings.range_dou import scan_day
-        return scan_day(root, day, fetch, profile=profile)
+        result = scan_day(root, day, fetch, profile=profile)
+        disputed = {gap['publication_id'] for gap in result['gaps'] if 'publication_id' in gap}
+        result['authorization_leads'] = [
+            {'publication_id': item['publication']['publication_id'], 'kind': item['kind']}
+            for item in authorization_leads(result['publications'])
+            if item['publication']['publication_id'] not in disputed
+        ]
+        return result
     from rebuild.listings.range_gazettes import pdf_from_edition, scan_bh, scan_mg
     reader = scan_bh if adapter == 'dom' else scan_mg
     result = reader(root, day, fetch, profile=profile)
