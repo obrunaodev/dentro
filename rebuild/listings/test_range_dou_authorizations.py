@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from rebuild.institutions.source import digest
 from rebuild.listings.date_range import observe
-from rebuild.listings.range_dou_authorizations import _employer, replay_authorization
+from rebuild.listings.range_dou_authorizations import _employer, replay_authorization, replay_unallocated_authorization
 from rebuild.listings.range_http import OfficialFetch, Response
 
 
@@ -56,7 +56,8 @@ class AuthorizationAcquisitionTests(TestCase):
                     'editionNumber': '123-F', 'numberPage': '11', 'hierarchyStr': ISSUER, 'content': EXCERPT}
         self.flags = {'DO1E': True}
 
-    def scan(self, body):
+    def scan(self, body, extra_articles=()):
+        articles = {self.row['urlTitle']: body, **{row['urlTitle']: raw for row, raw in extra_articles}}
         def network(url, method, _body, _headers, _limit, _deadline):
             self.assertEqual(method, 'GET')
             parsed = urlsplit(url)
@@ -66,13 +67,15 @@ class AuthorizationAcquisitionTests(TestCase):
             elif parsed.path.endswith('/getTags'):
                 return Response(url, json.dumps({'serializable': {'jsonObject': self.flags}}).encode(),
                                 200, {'content-type': 'application/json'})
-            elif url == 'https://www.in.gov.br/web/dou/-/' + self.row['urlTitle']:
-                return Response(url, body, 200, {'content-type': 'text/html; charset=UTF-8'})
+            elif parsed.path.startswith('/web/dou/-/'):
+                return Response(url, articles[parsed.path.rsplit('/', 1)[-1]],
+                                200, {'content-type': 'text/html; charset=UTF-8'})
             else:
                 section = params['secao'][0].upper()
                 extra = section == 'DO1E'
                 payload = {'dateUrl': '03-07-2026', 'section': 'DO1E,DO1_EXTRA_F' if extra else section,
-                           'typeNormDay': self.flags, 'jsonArray': [self.row] if extra else []}
+                           'typeNormDay': self.flags,
+                           'jsonArray': [self.row, *(row for row, _ in extra_articles)] if extra else []}
             raw = ROUTES + '<script id="params" type="application/json">' + json.dumps(payload) + '</script>'
             return Response(url, raw.encode(), 200, {'content-type': 'text/html'})
 
@@ -174,6 +177,39 @@ class AuthorizationAcquisitionTests(TestCase):
         result = self.scan(article(preparatory))
         evidence, = result['official_acts']
         self.assertEqual((evidence['beneficiary']['name'], evidence['lifecycle']), (EMPLOYER, 'preparatory'))
+
+    def test_shared_authorization_is_retained_once_next_to_single_employer(self):
+        for allocation in ('distribuídos nos quadros de pessoal dos seguintes órgãos',
+                           'distribuídos entre as entidades'):
+            with self.subTest(allocation=allocation):
+                clause = ('Autorizar a realização de concurso público para o provimento de nove cargos, '
+                          f'conforme especificado no Anexo desta Portaria, {allocation}: '
+                          'I - Instituto de Botânica: quatro cargos; II - Agência de Navegação: cinco cargos.')
+                heading = TITLE.replace('5.508', '5.509')
+                row = dict(self.row, title=heading, urlTitle='portaria-mgi-5.509-716755305')
+                raw = article(clause).replace(TITLE.encode(), heading.encode()).replace(
+                    b'</div>\n  <div class="informacao', b'<p>ANEXO</p><p>Distribuicao</p></div>\n  <div class="informacao')
+                result = self.scan(article(), ((row, raw),))
+                self.assertEqual((result['state'], result['gaps']), ('checked', []))
+                self.assertEqual([act['beneficiary']['name'] for act in result['official_acts']], [EMPLOYER])
+                item, = result['unallocated_authorizations']
+                self.assertNotIn('beneficiary', item)
+                self.assertEqual(item['reason'], 'allocation_across_beneficiaries_in_annex')
+                self.assertEqual(item['facts']['official_clause'], clause)
+                self.assertEqual(item['proof']['article_digest'], digest(raw))
+                self.assertEqual(replay_unallocated_authorization(result, item, self.bodies), item)
+                repeated = self.scan(article(), ((row, raw),))
+                self.assertEqual(repeated['unallocated_authorizations'], [item])
+                item['facts']['official_clause'] = 'wrong original'
+                with self.assertRaisesRegex(ValueError, 'does not replay exactly'):
+                    replay_unallocated_authorization(result, item, self.bodies)
+
+    def test_shared_authorization_without_cited_annex_remains_a_gap(self):
+        clause = ('Autorizar a realização de concurso público para o provimento de nove cargos '
+                  'distribuídos nos quadros de pessoal dos seguintes órgãos: I - Instituto de Botânica.')
+        result = self.scan(article(clause))
+        self.assertEqual((result['official_acts'], result['unallocated_authorizations']), ([], []))
+        self.assertIn('lacks its cited annex', result['gaps'][0]['reason'])
 
     def test_unsupported_article_or_mismatched_locator_creates_gap(self):
         cases = ((article('Fica autorizada a nomeação de candidatos aprovados.'), 'Article 1'),

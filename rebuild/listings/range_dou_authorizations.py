@@ -24,6 +24,10 @@ _EMPLOYER = re.compile(
     r'observad[oa]s?|destinad[oa]s?)\b|$)', re.I,
 )
 _ACRONYM = re.compile(r'(?P<name>[^()]+) \((?P<acronym>[A-Z][A-Za-z]{1,11})\)')
+_ANNEX_REF = re.compile(r'\b(?:no|nos) anexos?(?: [ivxlcdm]+)? desta (?:portaria|resolucao|decreto|decisao|deliberacao)\b')
+_PLURAL_DISTRIBUTION = re.compile(r'\bdistribuid[oa]s (?:nos quadros de pessoal dos|entre os|entre as) '
+                                  r'(?:seguintes )?(?:orgaos|entidades)\b')
+_UNALLOCATED = 'multi_beneficiary_authorization'
 
 
 def _identity(namespace, value):
@@ -109,13 +113,21 @@ def _qualified(publication, day, receipt, listing_digest, kind, version=2):
              'section': publication['section'], 'locator': publication['locator'],
              'certified_url': article['certified_url'], 'operation': operative[0]}
     proof_id = digest(canonical(proof))
-    evidence = {'identity': _signed_heading(publication), 'references': [],
-                'beneficiary': _employer(operative[1]),
-                'lifecycle': 'authorized' if kind == 'conduct' else 'preparatory',
+    evidence = {'identity': _signed_heading(publication),
                 'published_on': day.isoformat(),
                 'source': {'url': receipt['url'], 'document_digest': document_digest, 'proof_id': proof_id},
                 'facts': {'official_heading': publication['title'], 'official_issuer': publication['issuer'],
                           'official_clause': operative[1], 'official_locator': publication['locator']}}
+    instruction = normalized(operative[1]).partition(':')[0]
+    if version == 2 and kind == 'conduct' and _PLURAL_DISTRIBUTION.search(instruction):
+        if not _ANNEX_REF.search(instruction) or not any(
+                re.fullmatch(r'anexo(?: [ivxlcdm]+)?', normalized(line)) for line in text.splitlines()):
+            raise ValueError('The multi-beneficiary DOU authorization lacks its cited annex')
+        evidence.update(type=_UNALLOCATED, reason='allocation_across_beneficiaries_in_annex',
+                        proof={'proof_id': proof_id, **proof})
+        return evidence, evidence['proof'], document
+    evidence.update(references=[], beneficiary=_employer(operative[1]),
+                    lifecycle='authorized' if kind == 'conduct' else 'preparatory')
     if version == 2:
         evidence['facts'].update(_article_facts(receipt['raw'],text,publication['section']))
     validate_evidence(evidence)
@@ -170,7 +182,7 @@ def _historic_history(fetch, evidence, profiles, *, allow_generic, deadline):
 def capture_authorizations(result, day, fetch, *, history_profiles=None):
     """Retain original article proofs for every undisputed authorization screening lead."""
     disputed = {gap['publication_id'] for gap in result['gaps'] if 'publication_id' in gap}
-    result.update(authorization_leads=[], official_acts=[], official_act_proofs=[])
+    result.update(authorization_leads=[], official_acts=[], official_act_proofs=[], unallocated_authorizations=[])
     for candidate in authorization_leads(result['publications']):
         publication, kind = candidate['publication'], candidate['kind']
         identity = publication['publication_id']
@@ -192,8 +204,11 @@ def capture_authorizations(result, day, fetch, *, history_profiles=None):
             result['gaps'].append({'publication_id': identity, 'url': publication['url'], 'stage': 'original_article',
                                    'reason': str(error)[:240], 'status': 'incomplete'})
             continue
-        result['official_acts'].append(evidence)
-        result['official_act_proofs'].append(proof)
+        if evidence.get('type') == _UNALLOCATED:
+            result['unallocated_authorizations'].append(evidence)
+        else:
+            result['official_acts'].append(evidence)
+            result['official_act_proofs'].append(proof)
 
     if history_profiles is not None:
         _collect_historical_results(result, fetch, history_profiles)
@@ -243,14 +258,7 @@ def _replay_listing(result, day, proof, bodies):
     return next((row for row in publications if row['publication_id'] == proof['publication_id']), None)
 
 
-def replay_authorization(result, evidence, bodies):
-    """Rebuild an authorization using its retained listing and owned official article bytes."""
-    bodies = bodies.resolve()
-    proof_id = evidence['source']['proof_id']
-    proofs = [row for row in result['official_act_proofs'] if row['proof_id'] == proof_id]
-    if len(proofs) != 1:
-        raise ValueError('The retained authorization lacks one matching proof')
-    proof = proofs[0]
+def _replay_original(result, proof, bodies):
     if any(gap.get('publication_id') == proof['publication_id'] for gap in result['gaps']):
         raise ValueError('The retained DOU listing disputed this act')
     day = date.fromisoformat(result['day'])
@@ -264,6 +272,31 @@ def replay_authorization(result, evidence, bodies):
     observed = _qualified(publication, day, _receipt(url, row, raw, 'text/html'),
                           proof['listing_digest'], candidates[0]['kind'], proof['version'])
     derived, observed_proof, document = observed
+    if observed_proof != proof or _body(bodies, proof['document_digest'], MAX_ARTICLE) != document:
+        raise ValueError('The retained original DOU authorization does not replay exactly')
+    return derived
+
+
+def replay_unallocated_authorization(result, evidence, bodies):
+    """Verify an unallocated authorization against its exact retained original and listing."""
+    if not isinstance(evidence, dict) or evidence.get('type') != _UNALLOCATED:
+        raise ValueError('An unallocated DOU authorization is required for replay')
+    proof_id = evidence['source']['proof_id']
+    records = [row for row in result.get('unallocated_authorizations', ())
+               if row['source']['proof_id'] == proof_id]
+    if records != [evidence] or _replay_original(result, evidence['proof'], bodies.resolve()) != evidence:
+        raise ValueError('The retained unallocated DOU authorization does not replay exactly')
+    return evidence
+
+
+def replay_authorization(result, evidence, bodies):
+    """Rebuild an authorization using its retained listing and owned official article bytes."""
+    bodies = bodies.resolve()
+    proof_id = evidence['source']['proof_id']
+    proofs = [row for row in result['official_act_proofs'] if row['proof_id'] == proof_id]
+    if len(proofs) != 1:
+        raise ValueError('The retained authorization lacks one matching proof')
+    derived = _replay_original(result, proofs[0], bodies)
     roles = [item['title'] for item in derived['facts'].get('authorized_roles', ())]
     if 'history_it' in evidence['facts']:
         from rebuild.listings.range_bcb_history import replay_bcb_history
@@ -284,7 +317,7 @@ def replay_authorization(result, evidence, bodies):
         derived['facts']['history_assessment'] = replay_rfb_history(result['requests'], bodies, derived,
                                                                     roles, time.monotonic() + 55)
     validate_evidence(derived)
-    if (derived, observed_proof) != (evidence, proof) or _body(bodies, proof['document_digest'], MAX_ARTICLE) != document:
+    if derived != evidence:
         raise ValueError('The retained original DOU authorization does not replay exactly')
     return evidence
 
