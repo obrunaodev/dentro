@@ -1,0 +1,134 @@
+"""Exercise the official listing-to-original-article authorization route."""
+
+from copy import deepcopy
+from datetime import date
+from html import escape
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import time
+from unittest import TestCase
+from urllib.parse import parse_qs, urlsplit
+
+from rebuild.institutions.source import digest
+from rebuild.listings.date_range import observe
+from rebuild.listings.range_dou_authorizations import replay_authorization
+from rebuild.listings.range_http import OfficialFetch, Response
+
+
+DAY = date(2026, 7, 3)
+ROOT = 'https://www.in.gov.br/leiturajornal'
+PROFILE = {'adapter': 'dou', 'hosts': ['www.in.gov.br']}
+THE_ROOT = {'id': 'federal-dou', 'kind': 'publication_directory', 'scope': 'test', 'branch': 'publisher'}
+TITLE = 'PORTARIA MGI Nº 5.508, DE 3 DE JULHO DE 2026'
+ISSUER = 'Ministério da Gestão e da Inovação em Serviços Públicos/Gabinete da Ministra'
+EMPLOYER = 'Banco Central do Brasil'
+EXCERPT = 'Autoriza a realização de concurso público para provimento de cargos.'
+CLAUSE = 'Fica autorizada a realização de concurso público para provimento de cargos no quadro de pessoal do ' + EMPLOYER + '.'
+SLUG = 'portaria-mgi-5.508-716755304'
+ARTICLE = 'https://www.in.gov.br/web/dou/-/' + SLUG
+ROUTES = '''<script>return "/leiturajornal?data=" + date + "&secao=" + section;</script>
+<script>const url = "/o/tagsRest/tags/getTags?date=" + date;</script>
+<script>var new_url = "/web/dou/-/" + urlTitle;</script>
+<span id="badge-do1e" data-section="do1e"></span>'''
+
+
+def article(clause=CLAUSE, *, link_page='11', issuer=ISSUER):
+    link = 'http://pesquisa.in.gov.br/imprensa/jsp/visualiza/index.jsp?data=03/07/2026&jornal=613&pagina=' + link_page
+    return f'''<a id="versao-certificada" href="{escape(link)}">PDF</a>
+<article id="materia">
+  <div class="detalhes-dou">Publicado em: 03/07/2026 | Edição: 123-F | Seção: 1 - Extra F | Página: 11 Órgão: {issuer}</div>
+  <div class="texto-dou"><p class="identifica">{TITLE}</p>
+    <p>{EXCERPT}</p>
+    <p>Art. 1º {clause}</p>
+    <p>Art. 2º Esta Portaria entra em vigor na data de sua publicação.</p>
+  </div>
+  <div class="informacao-conteudo-dou">Este conteúdo não substitui o publicado na versão certificada.</div>
+</article>'''.encode()
+
+
+class AuthorizationAcquisitionTests(TestCase):
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.bodies = Path(directory.name)
+        self.row = {'urlTitle': SLUG, 'title': TITLE, 'pubDate': '03/07/2026', 'pubName': 'DO1_EXTRA_F',
+                    'editionNumber': '123-F', 'numberPage': '11', 'hierarchyStr': ISSUER, 'content': EXCERPT}
+        self.flags = {'DO1E': True}
+
+    def scan(self, body):
+        def network(url, method, _body, _headers, _limit, _deadline):
+            self.assertEqual(method, 'GET')
+            parsed = urlsplit(url)
+            params = parse_qs(parsed.query)
+            if url == ROOT:
+                payload = {}
+            elif parsed.path.endswith('/getTags'):
+                return Response(url, json.dumps({'serializable': {'jsonObject': self.flags}}).encode(),
+                                200, {'content-type': 'application/json'})
+            elif url == ARTICLE:
+                return Response(url, body, 200, {'content-type': 'text/html; charset=UTF-8'})
+            else:
+                section = params['secao'][0].upper()
+                extra = section == 'DO1E'
+                payload = {'dateUrl': '03-07-2026', 'section': 'DO1E,DO1_EXTRA_F' if extra else section,
+                           'typeNormDay': self.flags, 'jsonArray': [self.row] if extra else []}
+            raw = ROUTES + '<script id="params" type="application/json">' + json.dumps(payload) + '</script>'
+            return Response(url, raw.encode(), 200, {'content-type': 'text/html'})
+
+        def fetch_class(root, profile, directory, deadline, **options):
+            return OfficialFetch(root, profile, directory, deadline, network=network, **options)
+
+        return observe((THE_ROOT, ROOT, PROFILE, DAY), (DAY, DAY), self.bodies, {}, time.monotonic() + 10,
+                       fetch_class=fetch_class)
+
+    def test_extra_edition_passes_full_scan_and_exact_body_replay(self):
+        raw = article()
+        result = self.scan(raw)
+        self.assertEqual(result['state'], 'checked')
+        self.assertEqual(result['gaps'], [])
+        evidence, = result['official_acts']
+        proof, = result['official_act_proofs']
+        self.assertEqual((evidence['identity']['identifier'], evidence['beneficiary']['name'], evidence['lifecycle']),
+                         ('5508', EMPLOYER, 'authorized'))
+        self.assertEqual(proof['certified_url'].split('jornal=')[1], '613&pagina=11')
+        self.assertEqual(proof['article_digest'], digest(raw))
+        document = (self.bodies / evidence['source']['document_digest']).read_bytes()
+        self.assertIn(CLAUSE.encode(), document)
+        refreshed = self.scan(raw + b'<aside>New publisher banner</aside>')
+        alternate, = refreshed['official_acts']
+        self.assertEqual(alternate['source']['document_digest'], evidence['source']['document_digest'])
+        self.assertNotEqual(alternate['source']['proof_id'], evidence['source']['proof_id'])
+        self.assertEqual(replay_authorization(result, evidence, self.bodies), evidence)
+        fake = deepcopy(evidence)
+        fake['beneficiary']['name'] = 'Receita Federal do Brasil'
+        with self.assertRaisesRegex(ValueError, 'does not replay exactly'):
+            replay_authorization(result, fake, self.bodies)
+
+    def test_numbered_heading_can_have_slash_before_issuer_designation(self):
+        heading = TITLE.replace('PORTARIA MGI', 'PORTARIA/MGI')
+        self.row['title'] = heading
+        result = self.scan(article().replace(TITLE.encode(), heading.encode()))
+        evidence, = result['official_acts']
+        self.assertEqual(evidence['identity']['identifier'], '5508')
+
+    def test_preparatory_authority_is_its_own_stage(self):
+        preparatory = ('Autoriza a adoção das providências preparatórias destinadas à realização de concurso público '
+                       'para provimento de cargos no quadro de pessoal do ' + EMPLOYER + '.')
+        self.row['content'] = preparatory
+        result = self.scan(article(preparatory))
+        evidence, = result['official_acts']
+        self.assertEqual((evidence['beneficiary']['name'], evidence['lifecycle']), (EMPLOYER, 'preparatory'))
+
+    def test_unsupported_article_or_mismatched_locator_creates_gap(self):
+        cases = ((article('Fica autorizada a nomeação de candidatos aprovados.'), 'Article 1'),
+                 (article(CLAUSE, issuer='Órgão diferente'), 'exact listing'),
+                 (article(CLAUSE, link_page='12'), 'printed starting page'),
+                 (article('Fica autorizada a realização de concurso público.'), 'one employer'))
+        for raw, message in cases:
+            with self.subTest(message=message):
+                result = self.scan(raw)
+                self.assertEqual((result['state'], result['official_acts']), ('partial', []))
+                gap, = result['gaps']
+                self.assertEqual(gap['stage'], 'original_article')
+                self.assertIn(message, gap['reason'])

@@ -42,15 +42,21 @@ def authorization_leads(publications):
             yield {'kind': kind, 'publication': row}
 
 
-def operative_authorization(text):
-    """Read the authority from an original act's first numbered article."""
-    article = re.search(r'(?:^|\n)\s*art\.?\s*1[º°o]?(?=\s|[.-])\s*[.-]?\s*(.*?)'
-                        r'(?=\n\s*art\.?\s*2[º°o]?(?=\s|[.-])|\Z)',
-                        text, re.I | re.S)
-    if article is None:
+def authorization_clause(text):
+    """Return the original operative clause and kind from one unmistakable first article."""
+    articles = list(re.finditer(r'(?:^|\n)[ \t]*art\.?[ \t]*1[º°o]?(?=\s|[.-])[ \t]*[.-]?[ \t]*(.*?)'
+                                r'(?=\n[ \t]*art\.?[ \t]*[0-9]|\Z)', text, re.I | re.S))
+    if len(articles) != 1:
         return None
-    clause = normalized(article[1])
+    literal = ' '.join(articles[0][1].split())
+    clause = normalized(literal)
     if (_CHANGED.search(clause)
             or not (_DIRECT.match(clause) or _PREPARATION.match(clause))):
         return None
-    return authorization_kind(clause)
+    return authorization_kind(clause), literal
+
+
+def operative_authorization(text):
+    """Read the authority from an original act's first numbered article."""
+    result = authorization_clause(text)
+    return result[0] if result is not None else None

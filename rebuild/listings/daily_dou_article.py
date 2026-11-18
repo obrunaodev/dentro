@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlsplit
 from rebuild.blind.handoff_html import normalized
 from rebuild.institutions.source import digest, source_url
 from rebuild.listings.range_dou import SLUG
-from rebuild.listings.range_dou_pages import JOURNAL, _locator
+from rebuild.listings.range_dou_pages import JOURNAL, POSITIVE_NUMBER, _locator
 
 
 MAX_ARTICLE = 1024 * 1024
@@ -16,8 +16,9 @@ _CONTAINERS = {'detalhes-dou', 'texto-dou', 'informacao-conteudo-dou'}
 _BLOCKS = {'br', 'div', 'h1', 'h2', 'h3', 'h4', 'li', 'p', 'td', 'th', 'tr'}
 _CERTIFIED_PATH = '/imprensa/jsp/visualiza/index.jsp'
 _LABEL = 'Este conteúdo não substitui o publicado na versão certificada.'
-_DETAILS = re.compile(r'Publicado em:\s*(\d{2}/\d{2}/\d{4})\s*\|\s*Edição:\s*(\d+)\s*\|\s*'
-                      r'Seção:\s*(\d+)\s*\|\s*Página:\s*(\d+)\s*Órgão:\s*(.+)')
+_DETAILS = re.compile(r'Publicado em:\s*(\d{2}/\d{2}/\d{4})\s*\|\s*Edição:\s*([1-9][0-9]{0,3}(?:-[A-Z])?)\s*\|\s*'
+                      r'Seção:\s*([123](?: - Extra [A-Z])?)\s*\|\s*Página:\s*(\d+)\s*Órgão:\s*(.+)')
+_JOURNALS = {'1': '515', '2': '529', '3': str(JOURNAL), '1 - Extra F': '613'}
 
 
 class _Article(HTMLParser):
@@ -47,7 +48,7 @@ class _Article(HTMLParser):
                 raise ValueError('Unexpected markup inside the official DOU article')
             self.depth += int(tag == 'div')
             if tag in _BLOCKS:
-                self.current.append(' ')
+                self.current.append('\n')
         elif tag == 'div':
             classes = set((values.get('class') or '').split()) & _CONTAINERS
             if classes:
@@ -66,7 +67,7 @@ class _Article(HTMLParser):
             self.finished = True
         elif self.current is not None:
             if tag in _BLOCKS:
-                self.current.append(' ')
+                self.current.append('\n')
             if tag == 'div':
                 self.depth -= 1
                 if self.depth == 0:
@@ -80,20 +81,39 @@ class _Article(HTMLParser):
         if (self.article_count != 1 or not self.finished or self.in_article or len(self.certified_links) != 1
                 or [key for key, _ in self.parts] != ['detalhes-dou', 'texto-dou', 'informacao-conteudo-dou']):
             raise ValueError('One explicitly closed DOU article and certified page link are required')
-        details, body, label = (' '.join(''.join(parts).split()) for _, parts in self.parts)
+        details, body, label = (''.join(parts) for _, parts in self.parts)
+        details, label = (' '.join(text.split()) for text in (details, label))
+        body = '\n'.join(' '.join(line.split()) for line in body.splitlines() if line.strip())
         locator = _DETAILS.fullmatch(details)
         if locator is None or label != _LABEL or not body:
             raise ValueError('Official DOU article detail, content or closure is unavailable')
         return locator.groups(), body, self.certified_links[0]
 
 
-def _validate_link(link, day, page):
+def _validate_link(link, day, page, section):
     parsed = urlsplit(link)
+    query = parse_qs(parsed.query, keep_blank_values=True)
+    journal = query.get('jornal', [])
     if (parsed.scheme not in ('http', 'https') or parsed.netloc != 'pesquisa.in.gov.br'
             or parsed.path != _CERTIFIED_PATH or parsed.fragment
-            or parse_qs(parsed.query, keep_blank_values=True)
-               != {'data': [day], 'jornal': [str(JOURNAL)], 'pagina': [str(page)]}):
+            or query != {'data': [day], 'jornal': journal, 'pagina': [page]}
+            or len(journal) != 1 or not POSITIVE_NUMBER.fullmatch(journal[0])
+            or (section in _JOURNALS and journal[0] != _JOURNALS[section])):
         raise ValueError('DOU article certified link differs from its printed starting page')
+    return journal[0]
+
+
+def _section_label(publication):
+    section = re.fullmatch(r'DO([123])(?:_EXTRA_([A-Z]))?', publication['section'])
+    edition, page = (publication['locator'][key] for key in ('edition_number', 'page'))
+    if section is None or not POSITIVE_NUMBER.fullmatch(page):
+        raise ValueError('Unsupported DOU section or printed starting page')
+    number, extra = section.groups()
+    if extra is None and POSITIVE_NUMBER.fullmatch(edition):
+        return number
+    if extra is not None and edition.endswith('-' + extra) and POSITIVE_NUMBER.fullmatch(edition[:-2]):
+        return f'{number} - Extra {extra}'
+    raise ValueError('Unsupported DOU edition and section combination')
 
 
 def article_url(publication):
@@ -114,8 +134,8 @@ def article_url(publication):
     return url
 
 
-def read_article(publication, day, receipt):
-    """Reparse the exact listed HTML and return only the logical act's owned text."""
+def read_article_evidence(publication, day, receipt):
+    """Return the exact listed article text, layout breaks and certified starting locator."""
     url = article_url(publication)
     required = {'requested_url', 'url', 'hops', 'content_type', 'retrieved_at', 'sha256', 'raw'}
     if type(receipt) is not dict or not required <= receipt.keys() or not isinstance(receipt['retrieved_at'], str):
@@ -129,11 +149,19 @@ def read_article(publication, day, receipt):
     if acquired.tzinfo is None or acquired.utcoffset() != timezone.utc.utcoffset(acquired):
         raise ValueError('UTC DOU article acquisition timestamp required')
     details, body, link = _Article(raw).read()
-    edition, page = _locator(publication)
-    listed = (day.strftime('%d/%m/%Y'), str(edition), '3', str(page), publication['issuer'])
+    section = _section_label(publication)
+    edition, page = (publication['locator'][key] for key in ('edition_number', 'page'))
+    listed = (day.strftime('%d/%m/%Y'), edition, section, page, publication['issuer'])
     heading = normalized(publication['title'])
     if (not heading or not normalized(body[:len(publication['title']) + 32]).startswith(heading + ' ')
             or details != listed or publication['date'] != day.isoformat()):
         raise ValueError('Official DOU article differs from the exact listing')
-    _validate_link(link, details[0], page)
-    return body
+    journal = _validate_link(link, details[0], page, section)
+    return {'text': body, 'journal': journal, 'certified_url': link}
+
+
+def read_article(publication, day, receipt):
+    """Reparse the exact regular Section 3 article for the printed continuation reader."""
+    article_url(publication)
+    _locator(publication)
+    return ' '.join(read_article_evidence(publication, day, receipt)['text'].split())
