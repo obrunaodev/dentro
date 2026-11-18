@@ -20,8 +20,13 @@ try {
   await page.getByRole('button', {name: 'Entrar', exact: true}).click();
 
   const history = page.getByRole('region', {name: 'Histórico de referências'});
-  const link = history.locator(`a[href="/?referencia=${encodeURIComponent(offeringId)}"]`);
+  const detailPath = `/?referencia=${encodeURIComponent(offeringId)}`;
+  const linkSelector = `a[href="${detailPath}"]`;
+  const link = history.locator(linkSelector);
+  const itLabel = 'Classificação de TI a confirmar';
   await link.waitFor();
+  const card = history.getByRole('article').filter({has: page.locator(linkSelector)});
+  await card.getByText(itLabel, {exact: true}).waitFor();
   await link.evaluate(node => {
     const links = [...node.closest('section').querySelectorAll('article a')];
     const previous = links[links.indexOf(node) - 1] || document.querySelector('nav[aria-label="Catálogo"] a');
@@ -63,6 +68,11 @@ try {
   await history.getByText('Não foi possível consultar o histórico.', {exact: true}).waitFor();
   assert.equal(await history.getByRole('article').count(), 0);
   console.log('PASS: a failed recheck cleared the historical page in the same tab.');
+
+  await page.goto(new URL(detailPath, origin).href);
+  const detail = page.getByRole('article', {name: 'Referência histórica oficial'});
+  await detail.getByText(itLabel, {exact: true}).waitFor();
+  console.log('PASS: the historical list card and detail display the IT status on the same offering.');
 } finally {
   await browser.close();
 }

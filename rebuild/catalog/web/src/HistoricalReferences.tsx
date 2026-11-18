@@ -1,5 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {formatDay, formatTime, sourcePublisher, type Reference} from './HistoricalReference';
+import {formatDay, formatTime, HistoricalItStatus, sourcePublisher, type Reference} from './HistoricalReference';
 
 const pageSize = 30;
 const refreshInterval = 60_000;
@@ -74,6 +74,7 @@ export function HistoricalReferences({after}: {after: string | null}) {
     {page && <div className="catalog">{page.items.map(reference => <article key={reference.offering_id}>
       <h2><a href={`/?referencia=${encodeURIComponent(reference.offering_id)}`}>{reference.offering.title}</a></h2>
       {reference.offering.specialty && <p>{reference.offering.specialty}</p>}
+      <HistoricalItStatus status={reference.it_status} />
       <p>Edital nº {reference.opening.number} · publicado em {formatDay(reference.source.published_on)}</p>
       {'kind' in reference.source && <p>{sourcePublisher(reference.source)}</p>}
       <p>Sincronizado em {formatTime(reference.synchronized_at)}</p>

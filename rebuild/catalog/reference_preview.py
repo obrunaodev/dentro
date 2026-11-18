@@ -77,6 +77,7 @@ def _present(row):
     return {'kind': 'historical_reference', 'offering_id': offering_id, 'contest_id': str(contest),
             'revision': revision, 'synchronized_at': synchronized_at.isoformat(),
             'source_checked_at': payload['source_checked_at'], 'selection_eligible': False,
+            'it_status': payload['view']['it_status'],
             'opening': opening_view,
             'offering': {key: offering[key] for key in ('code', 'title', 'area', 'specialty')},
             'source': source_view}

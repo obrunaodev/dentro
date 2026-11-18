@@ -491,6 +491,7 @@ class OfficialReceiverTests(unittest.TestCase):
             view = json.loads(raw)
             self.assertEqual((view['kind'], view['contest_id'], view['revision']), ('historical_reference', self.contest, 1))
             self.assertIs(view['selection_eligible'], False)
+            self.assertEqual(view['it_status'], payload['view']['it_status'])
             self.assertEqual(view['source']['source_url'], payload['source']['source_url'])
             self.assertEqual(set(view['source']), {'published_on', 'section', 'printed_page', 'source_url'})
             self.assertEqual(set(view['offering']), {'code', 'title', 'area', 'specialty'})
@@ -521,6 +522,7 @@ class OfficialReceiverTests(unittest.TestCase):
             self.assertEqual(status, 200)
             view = json.loads(raw)
             self.assertIs(view['selection_eligible'], False)
+            self.assertEqual(view['it_status'], payload['view']['it_status'])
             self.assertEqual(view['opening'], {'number': 1, 'edition_year': 2024, 'signed_on': None})
             self.assertEqual(view['offering'], {key: payload['offering'][key] for key in ('code', 'title', 'area', 'specialty')})
             self.assertEqual(view['source'], {
@@ -554,6 +556,7 @@ class OfficialReceiverTests(unittest.TestCase):
                 exact = _request(port, f"{_REFERENCES}/{item['offering_id']}", headers=session)
                 self.assertEqual((exact[0], json.loads(exact[1])), (200, item))
                 self.assertIs(item['selection_eligible'], False)
+                self.assertEqual(item['it_status'], 'unresolved')
             second_path = f"{_REFERENCES}?after={first['next_cursor']}&limit=1"
             second = json.loads(_request(port, second_path, headers=session)[1])
             self.assertEqual([item['offering_id'] for item in second['items']], offering_ids[30:])
@@ -691,6 +694,7 @@ class OfficialReceiverTests(unittest.TestCase):
             presented = json.loads(body)
             self.assertIsNone(presented['offering']['area'])
             self.assertIs(presented['selection_eligible'],False)
+            self.assertEqual(presented['it_status'], payload['view']['it_status'])
             status,body,_ = _request(port,_REFERENCES+'?limit=100',headers=session)
             self.assertEqual(status,200)
             self.assertIn(presented,json.loads(body)['items'])

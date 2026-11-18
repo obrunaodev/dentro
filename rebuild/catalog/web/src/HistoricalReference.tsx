@@ -14,6 +14,7 @@ type Source = {published_on: string; source_url: string} & (
 export type Reference = {
   kind: 'historical_reference'; offering_id: string; revision: number;
   selection_eligible: false; synchronized_at: string; source_checked_at: string;
+  it_status?: 'unresolved'; // Older preview APIs can omit this additive field.
   opening: {number: number} & ({signed_on: string; edition_year?: number} | {signed_on: null; edition_year: number});
   offering: {title: string; code: number | null; area: string | null; specialty: string | null};
   source: Source;
@@ -23,6 +24,10 @@ export const formatDay = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleD
 export const formatTime = (instant: string) => new Date(instant).toLocaleString('pt-BR');
 export const sourcePublisher = (source: Source) => 'kind' in source ? publisherNames[source.kind] : publisherNames.diario_oficial_da_uniao;
 const refreshInterval = 60_000;
+
+export function HistoricalItStatus({status}: {status: Reference['it_status']}) {
+  return status === 'unresolved' ? <p>Classificação de TI a confirmar</p> : null;
+}
 
 async function loadReference(offeringId: string, signal: AbortSignal): Promise<Reference | null> {
   const result = await fetch(`/api/catalog/references/${encodeURIComponent(offeringId)}`, {
@@ -97,6 +102,7 @@ function ReferenceDetails({reference}: {reference: Reference}) {
     <p className="eyebrow">Referência histórica · seleção indisponível</p>
     <h2>{offering.title}</h2>
     {role.length > 0 && <p>{role.join(' · ')}</p>}
+    <HistoricalItStatus status={reference.it_status} />
     <dl>
       <dt>Edital de abertura</dt><dd>Nº {opening.number}{opening.edition_year && `/${opening.edition_year}`}
         {opening.signed_on !== null && ` · assinado em ${formatDay(opening.signed_on)}`}</dd>
