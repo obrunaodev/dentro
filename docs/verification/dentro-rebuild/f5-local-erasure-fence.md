@@ -1,0 +1,11 @@
+# F5 local account erasure fence · 2026-11-17
+
+The erasure-intent operation requires the owner's live session and CSRF token. The VPS transaction locks the same owner record used by login, quota, private upload and completion. It disables the account, advances the private authorization revision, revokes all current sessions and inserts one immutable erasure intent. The marker holds only opaque owner, request and canonical command IDs, revisions and the request time. It can survive eventual deletion of the account. [Owner transaction](../../../rebuild/accounts/account_erasure.py) · [Migration](../../../rebuild/migrations/app/0019_account_erasure_intent.sql)
+
+The same authenticated request loses access after the commit and cannot create a second intent. An internal reconciliation read can recover the original intent using its exact owner and request IDs. Attempts with invalid CSRF or an aborted transaction leave the existing account and sessions usable. A stored ordinary readiness acknowledgment remains a historical receipt. It confers no current access after the account has been disabled.
+
+## Isolated verification
+
+The normal PostgreSQL 16 migrator reported `PASS: app migrations applied=19 total=19` and `PASS: app migrations applied=0 total=19` on repeat. Independent database connections competed for the same account and only one erasure request committed. The prior account password, both prior session tokens and all four private-object operations were denied. Another owner's same-scope upload remained authorized. When erasure won first, the old ready message produced a durable `denied` receipt. When readiness won first, replay returned the original acknowledgment, and private downloads still failed after erasure. The final suite printed `Ran 4 tests in 13.561s` and `OK`. [PostgreSQL cases](../../../rebuild/accounts/test_account_erasure.py)
+
+Queuing the account revocation alongside the asynchronous cleanup was the main alternative. That would leave session and upload authority usable until a worker ran. The committed owner transaction closes local access immediately. The implementation has no user-facing account deletion route, data purge, remote erasure dispatch, receipt reconciliation or restore gate. The evidence covers local access revocation and a pending intent. Test data and services were isolated.
