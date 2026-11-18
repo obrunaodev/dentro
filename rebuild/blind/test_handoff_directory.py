@@ -1,7 +1,9 @@
 """Directory navigation, publication-date semantics and organizer isolation regressions."""
+from io import BytesIO
 import json
 from pathlib import Path
 import tempfile
+import time
 import unittest
 from rebuild.blind.handoff import discover
 from rebuild.blind.handoff_capture import retained_fetcher
@@ -273,7 +275,6 @@ class DirectoryTests(unittest.TestCase):
             def close(self):
                 pass
         boundary = scoped_fetcher(POLICY, connection_factory=Connection)
-        import time
         def read():
             return boundary(BANK + 'old', [BANK + 'old'], time.monotonic() + 10, max_bytes=1000)
         routes.update({BANK + 'old': (301, '/final'), BANK + 'final': (200, None)})
@@ -297,6 +298,56 @@ class DirectoryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'hop limit'):
             read()
         self.assertEqual(len(calls), 4)
+
+    def test_navigation_redirects_check_every_destination_and_only_return_html(self):
+        scoped_path = BANK + 'separate/'
+        policy = {**POLICY, 'scopes': [*POLICY['scopes'], {'id': 'separate', 'url': scoped_path, 'kind': 'organizer'}],
+                  'edges': [*POLICY['edges'], ['organizer', 'separate'], ['organizer', 'school']]}
+        initial = BANK + 'old?feed=1'
+        alias = BANK + 'first?feed=1'
+        final = BANK + 'final?feed=1'
+        pages = {initial: (302, '/first?feed=1', 'text/html'), alias: (302, 'final?feed=1', 'text/html'),
+                 final: (200, None, 'text/html')}
+        calls = []
+
+        def hop(url, deadline, *, max_bytes):
+            calls.append(url)
+            status, location, medium = pages[url]
+            response = BytesIO(b'<p>Official</p>')
+            response.length, response.status = 0, status
+            response.getheader = {'Location': location, 'Content-Type': medium}.get
+            return response
+
+        fetch = scoped_fetcher(policy, hop_fetcher=hop)
+        result = fetch(initial, [initial], time.monotonic() + 10, max_bytes=1000, redirects='navigation')
+        self.assertEqual(calls, [initial, alias, final])
+        self.assertEqual((result['requested_url'], result['url']), (initial, final))
+        validate_hops(result, initial, policy, redirects='navigation')
+
+        for denied in (SCHOOL + '?feed=1', scoped_path + '?feed=1', '/final?feed=2',
+                       'http://organizer.org.br/final?feed=1', 'https://127.0.0.1/', '/%2e%2e/other?feed=1'):
+            with self.subTest(denied=denied):
+                calls.clear()
+                pages[alias] = (302, denied, 'text/html')
+                with self.assertRaises(ValueError):
+                    fetch(initial, [initial], time.monotonic() + 10, max_bytes=1000, redirects='navigation')
+                self.assertEqual(calls, [initial, alias])
+
+        calls.clear()
+        with self.assertRaisesRegex(ValueError, 'Direct source receipt required'):
+            fetch(initial, [initial], time.monotonic() + 10, max_bytes=1000, redirects='direct')
+        self.assertEqual(calls, [initial])
+        with self.assertRaisesRegex(ValueError, 'preserve the reviewed source scope and query'):
+            changed_query = {**result, 'url': BANK + 'final?feed=2',
+                             'hops': [*result['hops'][:-1], {'url': BANK + 'final?feed=2', 'status': 200}]}
+            validate_hops(changed_query, initial, policy, redirects='navigation')
+
+        pages[alias] = (302, 'final?feed=1', 'text/html')
+        pages[final] = (200, None, 'application/pdf')
+        with self.assertRaisesRegex(ValueError, 'Redirected navigation requires HTML'):
+            fetch(initial, [initial], time.monotonic() + 10, max_bytes=1000, redirects='navigation')
+        with self.assertRaisesRegex(ValueError, 'Redirected navigation requires HTML'):
+            validate_hops({**result, 'content_type': 'application/pdf'}, initial, policy, redirects='navigation')
 
     def test_retained_official_replay_finds_six_required_identities_without_account_io(self):
         from rebuild.institutions.source import digest

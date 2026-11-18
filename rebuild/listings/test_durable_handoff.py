@@ -113,6 +113,79 @@ class DurableHandoffTests(unittest.TestCase):
         self.assertEqual(calls, [ROOT, EVENT, ROOT + 'a.pdf', ROOT + 'b.pdf'])
         self.assertTrue(result['terminal'])
 
+    def test_navigation_redirect_preserves_requested_and_final_urls_through_resume(self):
+        alias, final = ROOT + 'site/', ROOT + 'site/index'
+        event, document = ROOT + 'site/edicao', ROOT + 'site/a.pdf'
+        root_receipt = receipt(final, '<a href="edicao">Concurso Público 007/2026</a>')
+        root_receipt.update(requested_url=ROOT, hops=[{'url': ROOT, 'status': 302},
+                                                     {'url': alias, 'status': 302},
+                                                     {'url': final, 'status': 200}])
+        pages = {event: '<li>10/11/2026 <a href="a.pdf">Attachment</a></li>', document: b'%PDF-1.4 data'}
+        calls = []
+        remaining = transport(pages, calls)
+
+        def fetch(url, allowed, deadline, *, max_bytes):
+            if url == ROOT:
+                calls.append(url)
+                return root_receipt
+            return remaining(url, allowed, deadline, max_bytes=max_bytes)
+
+        first = self.execute(fetcher=fetch, max_pages=1)
+        self.assertEqual((first['requests'], first['next_page']), (3, 1))
+        completed = self.execute(fetcher=fetch)
+        self.assertEqual(calls, [ROOT, event, document])
+        self.assertEqual((completed['requests'], completed['acquired_documents']), (2, 1))
+        self.assertEqual(self.execute(fetcher=fetch)['requests'], 0)
+        stored = self.connection.execute('''SELECT source_url,body_digest,discovery_evidence
+            FROM public.dentro_iaia_listing_page WHERE scan_id=%s ORDER BY page_number''', (first['scan_id'],)).fetchall()
+        self.assertEqual(stored[0][:2], (ROOT, root_receipt['sha256']))
+        self.assertEqual(stored[0][2]['receipt'], {k: v for k, v in root_receipt.items() if k != 'raw'})
+        event_edge, = [edge for edge in stored[0][2]['edges'] if edge['kind'] == 'event']
+        self.assertEqual((event_edge['parent_url'], event_edge['url']), (final, event))
+        self.assertEqual(stored[1][2]['task']['parent'], final)
+        self.assertEqual(self.versions()[0][1]['attachments'][0]['url'], document)
+
+    def test_redirected_navigation_cache_cannot_authorize_a_selected_event(self):
+        final = ROOT + 'index'
+        root_receipt = receipt(final, f'<a href="{ROOT}">Concurso Público 007/2026</a>')
+        root_receipt.update(requested_url=ROOT, hops=[{'url': ROOT, 'status': 302}, {'url': final, 'status': 200}])
+        calls = []
+
+        def fetch(url, allowed, deadline, *, max_bytes):
+            calls.append(url)
+            return root_receipt
+
+        result = self.execute(fetcher=fetch)
+        self.assertEqual(calls, [ROOT, ROOT])
+        self.assertEqual((result['acquired_documents'], result['deferred_tasks']), (0, 1))
+        failure, body = self.connection.execute('''SELECT discovery_evidence->'failure',body_digest
+            FROM public.dentro_iaia_listing_page WHERE scan_id=%s AND page_number=1''', (result['scan_id'],)).fetchone()
+        self.assertIn('Direct source receipt required', failure['reason'])
+        self.assertIsNone(body)
+
+    def test_navigation_redirect_hops_use_the_invocation_request_budget(self):
+        paths = [ROOT + 'archive-' + str(index) for index in range(6)]
+        listing = ''.join(f'<a href="{path}">Concursos Públicos</a>' for path in paths)
+        calls = []
+
+        def fetch(url, allowed, deadline, *, max_bytes):
+            calls.append(url)
+            if url == ROOT:
+                return receipt(ROOT, listing)
+            final = url + '/final'
+            redirected = receipt(final, '<p>Official archive</p>')
+            hops = [{'url': hop, 'status': 302} for hop in (url, url + '/1', url + '/2')]
+            redirected.update(requested_url=url, hops=[*hops, {'url': final, 'status': 200}])
+            return redirected
+
+        first = self.execute(fetcher=fetch)
+        self.assertEqual(calls, [ROOT, *paths[:5]])
+        self.assertEqual((first['requests'], first['pending_tasks']), (21, 1))
+        resumed = self.execute(fetcher=fetch)
+        self.assertEqual(calls, [ROOT, *paths])
+        self.assertEqual(resumed['requests'], 4)
+        self.assertTrue(resumed['terminal'])
+
     def test_unchanged_overlap_and_backdated_extra_create_only_one_version(self):
         first = self.execute(fetcher=transport(graph(), []))
         self.assertEqual(sum(page['new_versions'] for page in first['pages']), 2)

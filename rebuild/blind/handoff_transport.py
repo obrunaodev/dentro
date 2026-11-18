@@ -2,11 +2,40 @@
 from datetime import datetime, timezone
 from contextlib import ExitStack
 import time
-from urllib.parse import urlsplit
-from rebuild.blind.handoff_trust import canonical_url, edge_allowed
+from urllib.parse import urljoin, urlsplit
+from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES
 from rebuild.evidence.spool import MAX_PUBLIC_PDF_BYTES, spool_pdf, transfer_deadline
-from rebuild.institutions.source import PublicHTTPS, digest
+from rebuild.institutions.source import PublicHTTPS, digest, source_url
+
+
+MAX_HTTP_HOPS = 4
+REDIRECT_STATUSES = (301, 302, 303, 307, 308)
+DIRECT_RECEIPT = 'Direct source receipt required; redirects are unsupported'
+
+
+def _check_redirect(policy, parent, child, redirects):
+    if redirects == 'direct':
+        raise ValueError(DIRECT_RECEIPT)
+    target_scope = edge_allowed(policy, parent, child)
+    if target_scope['kind'] == 'restricted':
+        raise ValueError('Restricted redirect destination is listing-only')
+    if redirects == 'navigation' and (canonical_url(child) != child
+            or target_scope != scope_for(policy, parent) or urlsplit(child).query != urlsplit(parent).query):
+        raise ValueError('Navigation redirects must preserve the reviewed source scope and query')
+
+
+def _redirect_location(policy, url, location, redirects):
+    if not location:
+        raise ValueError('Redirect location missing')
+    if redirects == 'navigation':
+        if any(ord(character) <= 32 or ord(character) == 127 for character in location):
+            raise ValueError('Invalid navigation redirect location')
+        # Validate the literal server location before printed-link normalization can upgrade HTTP.
+        source_url(urljoin(url, location))
+    target = canonical_url(location, url)
+    _check_redirect(policy, url, target, redirects)
+    return target
 
 
 def _response_body(response, deadline, max_bytes):
@@ -35,13 +64,14 @@ def scoped_fetcher(policy, *, connection_factory=PublicHTTPS, hop_fetcher=None):
     validate_policy(policy)
     if not callable(connection_factory) or hop_fetcher is not None and not callable(hop_fetcher):
         raise ValueError('HTTPS connection factory required')
-    def read(url, allowed, deadline, *, max_bytes, stream_pdf=False):
+    def read(url, allowed, deadline, *, max_bytes, stream_pdf=False, redirects='scoped'):
         cap = MAX_PUBLIC_PDF_BYTES if stream_pdf else HTML_BYTES
         if (allowed != [url] or type(max_bytes) is not int or not 1 <= max_bytes <= cap
-                or type(stream_pdf) is not bool or stream_pdf and hop_fetcher is not None):
+                or type(stream_pdf) is not bool or stream_pdf and hop_fetcher is not None
+                or redirects not in ('scoped', 'navigation', 'direct')):
             raise ValueError('Exact initial URL and bounded response required')
         requested, hops, transfer_bytes = url, [], 0
-        for _ in range(4):
+        for _ in range(MAX_HTTP_HOPS):
             if url in [hop['url'] for hop in hops]:
                 raise ValueError('Redirect loop')
             remaining = deadline - time.monotonic()
@@ -64,20 +94,18 @@ def scoped_fetcher(policy, *, connection_factory=PublicHTTPS, hop_fetcher=None):
                 else:
                     response = hop_fetcher(url, deadline, max_bytes=max_bytes - transfer_bytes)
                 hops.append({'url': url, 'status': response.status})
-                if response.status in (301, 302, 303, 307, 308):
+                if response.status in REDIRECT_STATUSES:
                     transfer_bytes += getattr(response, 'transport_bytes', 0)
                     if transfer_bytes >= max_bytes:
                         raise ValueError('Redirect response byte limit exceeded')
-                    location = response.getheader('Location')
-                    if not location:
-                        raise ValueError('Redirect location missing')
-                    target = canonical_url(location, url)
-                    if edge_allowed(policy, url, target)['kind'] == 'restricted':
-                        raise ValueError('Restricted redirect destination is listing-only')
-                    url = target
+                    url = _redirect_location(policy, url, response.getheader('Location'), redirects)
                     continue
                 if response.status != 200:
                     raise ValueError('Official handoff source HTTP ' + str(response.status))
+                if redirects == 'navigation' and len(hops) > 1:
+                    medium = response.getheader('Content-Type', '').split(';')[0].strip().lower()
+                    if medium != 'text/html':
+                        raise ValueError('Redirected navigation requires HTML')
                 receipt = {'requested_url': requested, 'url': url, 'hops': hops}
                 allowance = max_bytes - transfer_bytes
                 if stream_pdf and response.getheader('Content-Type', '').split(';')[0].strip().lower() == 'application/pdf':
@@ -95,20 +123,22 @@ def scoped_fetcher(policy, *, connection_factory=PublicHTTPS, hop_fetcher=None):
     return read
 
 
-def validate_hops(receipt, url, policy):
+def validate_hops(receipt, url, policy, *, redirects='scoped'):
     """Verify a retained redirect chain under the same scope policy as live transport."""
     if not isinstance(receipt, dict):
         raise ValueError('Scoped source receipt required')
     hops = receipt.get('hops')
-    if (receipt.get('requested_url') != url or not isinstance(hops, list) or not 1 <= len(hops) <= 4
+    if (redirects not in ('scoped', 'navigation', 'direct') or receipt.get('requested_url') != url
+            or not isinstance(hops, list) or not 1 <= len(hops) <= MAX_HTTP_HOPS
             or any(not isinstance(hop, dict) or set(hop) != {'url', 'status'}
                    or not isinstance(hop['url'], str) or type(hop['status']) is not int for hop in hops)
             or hops[0]['url'] != url
             or hops[-1] != {'url': receipt.get('url'), 'status': 200}
             or len({hop['url'] for hop in hops}) != len(hops)):
         raise ValueError('Invalid scoped redirect receipt')
+    if redirects == 'navigation' and len(hops) > 1 and receipt.get('content_type') != 'text/html':
+        raise ValueError('Redirected navigation requires HTML')
     for parent, child in zip(hops, hops[1:]):
-        if parent['status'] not in (301, 302, 303, 307, 308):
+        if parent['status'] not in REDIRECT_STATUSES:
             raise ValueError('Invalid redirect status')
-        if edge_allowed(policy, parent['url'], child['url'])['kind'] == 'restricted':
-            raise ValueError('Restricted redirect receipt rejected')
+        _check_redirect(policy, parent['url'], child['url'], redirects)

@@ -10,7 +10,7 @@ import time
 from psycopg.types.json import Jsonb
 from rebuild.blind.handoff import DEFAULT_LIMITS, _initial_state, _validate_inputs, _visit, notice_urls
 from rebuild.blind.handoff_pdf_limits import reserve_task
-from rebuild.blind.handoff_transport import scoped_fetcher
+from rebuild.blind.handoff_transport import MAX_HTTP_HOPS, scoped_fetcher
 from rebuild.evidence.spool import PdfSpool, ResponseLimit, replay_spool
 from rebuild.evidence.storage import PublicStorage, StorageError
 from rebuild.evidence.store import record_body
@@ -87,15 +87,17 @@ def _snapshot(connection, scan):
     return row, documents
 
 
-def _cached(connection, scan, url):
+def _cached(connection, scan, url, *, allow_redirects):
+    # A URL can enter the graph again in a role that requires a direct receipt.
     with connection.transaction():
         row = connection.execute('''SELECT p.discovery_evidence->'receipt',d.raw_body,b.storage_bucket,b.byte_count
             FROM public.dentro_iaia_listing_page p LEFT JOIN public.dentro_iaia_institution_document d
               ON d.document_digest=p.body_digest AND p.public_body_digest IS NULL
             LEFT JOIN public.dentro_iaia_public_document_body b ON b.content_digest=p.public_body_digest
             WHERE p.scan_id=%s AND p.source_url=%s AND p.discovery_evidence IS NOT NULL
+              AND (%s OR jsonb_array_length(p.discovery_evidence->'receipt'->'hops')=1)
               AND (d.document_digest IS NOT NULL OR b.content_digest IS NOT NULL)
-            ORDER BY p.page_number LIMIT 1''', (scan, url)).fetchone()
+            ORDER BY p.page_number LIMIT 1''', (scan, url, allow_redirects)).fetchone()
     if row is None:
         return None, None
     receipt, raw, bucket, size = row
@@ -218,10 +220,10 @@ def _defer(connection, scan, page, task, state, error, now):
     return checkpoint, state['requests'], state['bytes']
 
 
-def _receive(fetcher, streaming, resources, *, configured):
+def _receive(fetcher, streaming, resources, *, configured, redirects):
     def read(url, allowed, deadline, *, max_bytes):
         if configured:
-            result = fetcher(url, allowed, deadline, max_bytes=max_bytes, stream_pdf=streaming)
+            result = fetcher(url, allowed, deadline, max_bytes=max_bytes, stream_pdf=streaming, redirects=redirects)
         else:
             result = fetcher(url, allowed, deadline, max_bytes=max_bytes)
         spool = result.get('pdf_spool') if isinstance(result, dict) else None
@@ -245,24 +247,25 @@ def _persist_pdf(storage, receipt, deadline, allowance, resources):
     return storage.bucket, spool.size
 
 
-def _advance(connection, scan, row, documents, fetcher, deadline, retry_clock, *, storage, plan, configured):
+def _advance(connection, scan, row, documents, fetcher, deadline, retry_clock, *, storage, plan, configured, redirects):
     with ExitStack() as resources:
         allowance, streaming = plan
-        scoped = _receive(fetcher, streaming, resources, configured=configured)
+        scoped = _receive(fetcher, streaming, resources, configured=configured, redirects=redirects)
         return _advance_task(connection, scan, row, documents, scoped, deadline, retry_clock,
-                             storage=storage, plan=plan, resources=resources)
+                             storage=storage, plan=plan, resources=resources, redirects=redirects)
 
 
-def _advance_task(connection, scan, row, documents, fetcher, deadline, retry_clock, *, storage, plan, resources):
+def _advance_task(connection, scan, row, documents, fetcher, deadline, retry_clock, *, storage, plan, resources, redirects):
     config = row[0]['handoff']
     state = _initial_state(config['notice'], config['policy'], tuple(config['window']),
                            dict(DEFAULT_LIMITS), fetcher, False)
     _restore(row[3], state)
     allowance, streaming = plan
-    state.update(durable=True, documents=documents, deadline=deadline, task_allowance=allowance, stream_pdf=streaming)
+    state.update(durable=True, documents=documents, deadline=deadline, task_allowance=allowance,
+                 stream_pdf=streaming, redirects=redirects)
     task = state['queue'].popleft()
     task['attempt_number'] = task.get('retry_attempts', 0) + 1
-    cached, object_body = _cached(connection, scan, task['url'])
+    cached, object_body = _cached(connection, scan, task['url'], allow_redirects=redirects=='navigation')
     if object_body is not None and (storage is None or storage.bucket != object_body[0]
             or cached.get('public_body_bytes') != object_body[1]
             or not storage.verify(cached['sha256'], object_body[1], deadline=deadline)):
@@ -285,6 +288,8 @@ def _advance_task(connection, scan, row, documents, fetcher, deadline, retry_clo
         _restore(decode(stored_frontier), state)
         state['queue'].popleft()
         state['documents'] = {key: decode(value) for key, value in before.items()}
+        if state['requests'] and redirects == 'navigation':
+            state['requests'] = MAX_HTTP_HOPS
         return _defer(connection, scan, row[1], task, state, error, _retry_time(retry_clock))
     changed = [document for key, document in state['documents'].items()
                if before.get(key) != canonical(document)]
@@ -292,7 +297,8 @@ def _advance_task(connection, scan, row, documents, fetcher, deadline, retry_clo
     if object_body is None and streaming and source_receipt['content_type'] == 'application/pdf':
         object_body = _persist_pdf(storage, source_receipt, deadline, allowance, resources)
     receipt = _commit(connection, scan, row[1], task, state, changed, source_receipt, object_body=object_body)
-    return receipt, state['requests'], state['bytes']
+    used_requests = len(source_receipt['hops']) if state['requests'] else 0
+    return receipt, used_requests, state['bytes']
 
 
 def _retry_deferred(connection, scan, now, explicit):
@@ -347,14 +353,20 @@ def run(connection, source, listing, inputs, *, route_generation, max_tasks=10, 
     fetcher = scoped_fetcher(config['policy']) if configured else fetcher
     for _ in range(max_tasks):
         row, documents = _snapshot(connection, scan)
-        if row[2] or time.monotonic() >= deadline or requests >= DEFAULT_LIMITS['requests']:
+        if row[2] or time.monotonic() >= deadline:
             break
-        plan = reserve_task(row[3]['queue'][0], documents, DEFAULT_LIMITS['bytes'] - size,
+        task = row[3]['queue'][0]
+        navigation = not task['event'] and (task['depth'] == 0 or task.get('kind') == 'navigation')
+        request_allowance = MAX_HTTP_HOPS if navigation else 1
+        if requests + request_allowance > DEFAULT_LIMITS['requests']:
+            break
+        plan = reserve_task(task, documents, DEFAULT_LIMITS['bytes'] - size,
                             enabled=public_storage is not None)
         if plan is None:
             break
         receipt, used_requests, used_bytes = _advance(connection, scan, row, documents, fetcher, deadline, retry_clock,
-                                                       storage=public_storage, plan=plan, configured=configured)
+                                                       storage=public_storage, plan=plan, configured=configured,
+                                                       redirects='navigation' if navigation else 'direct')
         receipts.append(receipt)
         requests += used_requests
         size += used_bytes

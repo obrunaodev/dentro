@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from rebuild.blind.handoff_html import ListingHTML, normalized
 from rebuild.blind.handoff_identity import _document_evidence, _event_authority, _redirect_event_urls
 from rebuild.blind.handoff_pdf_limits import HTML_BYTES
+from rebuild.blind.handoff_transport import DIRECT_RECEIPT, validate_hops
 from rebuild.blind.handoff_trust import canonical_url, edge_allowed, scope_for, validate_policy
 from rebuild.evidence.spool import PdfSpool, ResponseLimit
 from rebuild.events.transport import fetch
@@ -84,14 +85,13 @@ def _validate_inputs(notice, policy, window, limits, fetcher, directory=False):
         raise ValueError('Bounded handoff limits and fetcher required')
 
 
-def _validated_size(receipt, url, allowance, policy=None, *, stream_pdf=False):
+def _validated_size(receipt, url, allowance, policy=None, *, stream_pdf=False, redirects='scoped'):
     """Validate acquired bytes before deriving links or recording attachment content."""
     if policy is not None:
-        from rebuild.blind.handoff_transport import validate_hops
-        validate_hops(receipt, url, policy)
+        validate_hops(receipt, url, policy, redirects=redirects)
     if policy is None and (not isinstance(receipt, dict) or receipt.get('requested_url') != url or receipt.get('url') != url
             or receipt.get('hops') != [{'url': url, 'status': 200}]):
-        raise ValueError('Direct source receipt required; redirects are unsupported')
+        raise ValueError(DIRECT_RECEIPT)
     raw = receipt.get('raw')
     spool = receipt.get('pdf_spool')
     if isinstance(raw, bytes):
@@ -299,8 +299,10 @@ def _visit(task, state):
             # Reserve the allowance even on failed/partial I/O, whose bytes are unknown.
             state['bytes'] += allowance
             receipt = state['fetcher'](url, [url], state['deadline'], max_bytes=allowance)
-            size = _validated_size(receipt, url, allowance, state['policy'] if state.get('directory') else None,
-                                   stream_pdf=state.get('stream_pdf') is True)
+            redirects = state.get('redirects', 'scoped')
+            policy = state['policy'] if state['directory'] or redirects == 'navigation' else None
+            size = _validated_size(receipt, url, allowance, policy, stream_pdf=state.get('stream_pdf') is True,
+                                   redirects=redirects)
             if state.get('directory') and task['depth'] == 0 and receipt['sha256'] != state['notice']['sha256']:
                 raise ValueError('Directory root differs from retained seed evidence')
             state['bytes'] -= allowance - receipt.get('transport_bytes', size)
