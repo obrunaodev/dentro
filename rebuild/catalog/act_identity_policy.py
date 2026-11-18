@@ -17,7 +17,7 @@ _REGISTRY_ACRONYM = re.compile(r' \([A-Z][A-Z0-9-]{1,15}\)$')
 _PERSON_WORD = re.compile(r"[^\W\d_]+(?:[-’'][^\W\d_]+)*")
 
 
-def _heading(reader, words):
+def _exact_heading(reader, words):
     assertion = tuple(reader['required_text'][0].split())
     actual = words[:len(assertion)]
     if tuple(word.casefold() for word in actual) != tuple(word.casefold() for word in assertion):
@@ -28,8 +28,13 @@ def _heading(reader, words):
     if (len(actual) < 9 or tuple(word.casefold() for word in actual[-6:]) != written_date
             or ' '.join(actual[:-6]).rstrip(',').casefold() != identifier.casefold()):
         return None
-    number = _NUMBER.match(identifier)
-    return (actual, number[1]) if number is not None else None
+    return actual
+
+
+def _heading(reader, words):
+    actual = _exact_heading(reader,words)
+    number = _NUMBER.match(reader['act_identifier'])
+    return (actual,number[1]) if actual is not None and number is not None else None
 
 
 def _role_matches(issuer, role):

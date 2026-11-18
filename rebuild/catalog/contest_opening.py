@@ -5,7 +5,7 @@ from itertools import groupby
 import re
 
 from rebuild.institutions.source import canonical, digest
-from .act_identity_policy import _heading, _printed_line, _REGISTRY_ACRONYM
+from .act_identity_policy import _exact_heading, _heading, _printed_line, _REGISTRY_ACRONYM
 
 
 _TITLE = re.compile(
@@ -13,6 +13,12 @@ _TITLE = re.compile(
     r' EM CARGOS DE (?P<roles>[^,.:;]{1,120})', re.I)
 _CONFLICTING_PREAMBLE = re.compile(r'\b(?:edital|torna públic[ao]|homologação)\b', re.I)
 _FEDERAL_COURT = 'Tribunal Regional Federal '
+_AUTHORIZED_SUBJECT = ('concurso público para o provimento de vagas e a formação de cadastro de reserva '
+                       'em cargos de ')
+_AUTHORIZED_CAPTION = re.compile(r'EDITAL [A-Z][A-Z0-9-]{1,15} N[º°.] (?P<number>[0-9]{1,9})')
+_ROLE = r'(?P<roles>[^,.:;!?]{1,140})'
+_CONFLICTING_AUTHORIZATION = re.compile(
+    r'\b(?:edital|torna públic[ao]|não|exceto|homologa\w*|retifica\w*|revoga\w*|suspende\w*|anula\w*)\b',re.I)
 
 
 def _declaration(issuer, text, title):
@@ -26,6 +32,42 @@ def _declaration(issuer, text, title):
             or match['roles'].casefold() != title['roles'].casefold()):
         return None
     return {'ordinal':title['ordinal'],'roles':match['roles'],'staff_scope':match['staff']}
+
+
+def _court_opening(reader, issuer, lines):
+    heading = _heading(reader,lines[0])
+    title = _TITLE.fullmatch(' '.join(lines[1]))
+    if heading is None or heading[0] != lines[0] or title is None:
+        return None
+    number = heading[1]
+    serial,_,year = number.partition('/')
+    caption = f'EDITAL Nº {number} - TRF {issuer[len(_FEDERAL_COURT):]}'
+    if (not issuer.casefold().startswith(_FEDERAL_COURT.casefold())
+            or reader['act_identifier'].casefold()!=caption.casefold()
+            or int(serial)==0 or (year and year!=reader['act_date'][:4])):
+        return None
+    subject = _declaration(issuer,' '.join(word for line in lines[2:] for word in line),title)
+    return (number,subject) if subject is not None else None
+
+
+def _authorized_opening(reader, issuer, lines):
+    caption = _AUTHORIZED_CAPTION.fullmatch(reader['act_identifier'])
+    title = re.fullmatch(_AUTHORIZED_SUBJECT+_ROLE,' '.join(lines[1]),re.I)
+    if (caption is None or title is None or int(caption['number'])==0 or _exact_heading(reader,lines[0])!=lines[0]
+            or reader['gazette_name']!='Diário Oficial da União' or reader['section']!='3'):
+        return None
+    body = re.fullmatch(
+        rf'(?:O Secretário-Executivo(?: Adjunto)?|A Secretária-Executiva(?: Adjunta)?) (?:da|do) {re.escape(issuer)}, '
+        r'tendo em vista a autorização por meio da Portaria [A-Z][A-Z0-9-]{1,15} n[º°] '
+        r'(?:[0-9]{1,9}|[0-9]{1,3}(?:\.[0-9]{3}){1,3}), '
+        r'de [0-9]{1,2} de [a-zç]+ de [0-9]{4}(?P<basis>, e o disposto n[oa] [^;!?]{1,1200}?)?, '
+        rf'torna pública a realização de {_AUTHORIZED_SUBJECT}{_ROLE}, '
+        r'mediante as condições estabelecidas neste edital\.',
+        ' '.join(word for line in lines[2:] for word in line),re.I)
+    if (body is None or _CONFLICTING_AUTHORIZATION.search(body['basis'] or '')
+            or body['roles'].casefold()!=title['roles'].casefold()):
+        return None
+    return caption['number'],{'roles':body['roles'],'scope':'vacancies_and_reserve'}
 
 
 def derive_opening(qualification_id, policy, scope):
@@ -45,20 +87,10 @@ def derive_opening(qualification_id, policy, scope):
             or any(not _printed_line([(fragment['page'],word) for word in line]) for _,line in groups)):
         return None
     lines = [tuple(word['text'] for word in line) for _,line in groups]
-    heading = _heading(reader,lines[0])
-    title = _TITLE.fullmatch(' '.join(lines[1]))
-    if heading is None or heading[0] != lines[0] or title is None:
+    result = _court_opening(reader,issuer,lines) or _authorized_opening(reader,issuer,lines)
+    if result is None:
         return None
-    number = heading[1]
-    serial,_,year = number.partition('/')
-    caption = f'EDITAL Nº {number} - TRF {issuer[len(_FEDERAL_COURT):]}'
-    if (not issuer.casefold().startswith(_FEDERAL_COURT.casefold())
-            or reader['act_identifier'].casefold() != caption.casefold()
-            or int(serial) == 0 or (year and year != reader['act_date'][:4])):
-        return None
-    subject = _declaration(issuer,' '.join(word for line in lines[2:] for word in line),title)
-    if subject is None:
-        return None
+    number,subject = result
     publication = {field:reader[field] for field in ('publication_date','gazette_name','section','page','source_url')}
     return {'version':1,'evidence_scope':'opening_declaration','scope_id':scope['scope_id'],
             'qualification_id':qualification_id,'source':source,'publication':publication,
