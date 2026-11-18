@@ -15,6 +15,7 @@ VERSION = '2.2.0'
 _HEADER = {**_ENVELOPE,'schema_version':('enum',VERSION)}
 _LABEL = ('str',1,200,r'[^\x00-\x1f\x7f]+')
 _PAGE = ('int',1,2000)
+_CLOCK = ('str',20,40,r'[0-9T:Z+.-]+')
 _CITATIONS = {'opening','annex','employer','organizer'}
 AMENDMENT_PAGES = frozenset({'previous_row','replacement_marker','replacement_row','seal'})
 _CITATION = {'source_url':('str',1,512,r'[!-~]+'),'document_digest':DIGEST,
@@ -26,7 +27,7 @@ _AMENDMENT = {'ordinal':('str',1,32,r'[a-záéíóúâêôçãõ]+'),'signed_on'
               'sei_document':('str',1,20,r'[0-9]+'),'process':('str',1,60,r'[0-9./-]+')}
 _PROOF = {'proof_id':DIGEST,'contest_id':UUID,'opening_act_id':UUID,'amendment_act_id':UUID,'offering_id':UUID,
           'issuer_name':_LABEL,'opening_number':('str',3,24,r'[0-9]{1,8}/[0-9]{4}'),'opening_signed_on':_DATE,
-          'amendment':_AMENDMENT,'source_checked_at':('str',20,40,r'[0-9T:Z+.-]+'),
+          'amendment':_AMENDMENT,'source_checked_at':_CLOCK,'authority_expires_at':_CLOCK,
           'offering':{'code':('int',1,99999999),'regime':_LABEL,'previous':_ROW,'replacement':_ROW},
           'lifecycle':('enum','verification_pending')}
 _BASE = {'contest_id':UUID,'revision':REV,'effective_scope':_OFFERING_SCOPE}
@@ -62,11 +63,14 @@ def _review(proof):
     check({key:item for key,item in proof.items() if key not in ('selection_eligible','citations')},_PROOF)
     try:
         checked = datetime.fromisoformat(proof['source_checked_at'])
+        expires = datetime.fromisoformat(proof['authority_expires_at'])
         signed = date.fromisoformat(proof['opening_signed_on'])
         revised = tuple(date.fromisoformat(proof['amendment'][key]) for key in ('signed_on','published_on'))
     except ValueError as error:
         raise ContractError('replacement: invalid evidence dates') from error
-    if checked.utcoffset()!=timedelta(0) or not signed<=revised[0]<=revised[1]<=checked.date():
+    if (checked.utcoffset()!=timedelta(0) or expires.utcoffset()!=timedelta(0)
+            or not checked<expires<=checked+timedelta(days=1)
+            or not signed<=revised[0]<=revised[1]<=checked.date()):
         raise ContractError('replacement: evidence dates out of order')
     for row in (proof['offering']['previous'],proof['offering']['replacement']):
         vacancies = row['vacancies']

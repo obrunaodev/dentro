@@ -1,7 +1,7 @@
 """Persist and recheck one reviewed employer/organizer vacancy replacement."""
 
 import argparse
-from datetime import date
+from datetime import date, datetime
 import json
 from pathlib import Path
 import re
@@ -16,7 +16,7 @@ from rebuild.listings.runner import connect
 from rebuild.listings.store import boundary
 from .act_evidence import _native_window_locked
 from .act_scope import _reviewer
-from .handoff_amendment_source import employer_annex, paired_sources
+from .handoff_amendment_source import OBSERVATION_WINDOW, employer_annex, paired_sources
 from .identity import MONTHS
 from .opening_act_store import _observation, _read
 from .organizer_referral import with_organizer_referral
@@ -175,7 +175,10 @@ def _stored(connection, identity):
 
 
 def _result(identity, evidence, act, offering):
-    return {'proof_id':identity,'amendment_act_id':str(act),'offering_id':str(offering),**evidence['result']}
+    sources = evidence['sources']
+    earliest = min(datetime.fromisoformat(sources[key]['event_checked_at']) for key in ('institution','organizer'))
+    return {'proof_id':identity,'amendment_act_id':str(act),'offering_id':str(offering),**evidence['result'],
+            'authority_expires_at':(earliest+OBSERVATION_WINDOW).isoformat()}
 
 
 def record_replacement_row(connection, nomination, reviewer, reason):

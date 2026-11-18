@@ -199,6 +199,20 @@ class OfficialReceiverTests(unittest.TestCase):
             after = json.loads(_request(port,path,headers=auth_headers)[1])['items']
             self.assertFalse(any(item['contest_id']==payload['contest_id'] for item in after))
 
+    def test_expired_replacement_receipt_stays_in_history_and_off_the_browser(self):
+        expired = reviewed_payload(expired=True)
+        current = reviewed_payload()
+        with _running_api(self.directory,self.token,enable=True,reviewed=True) as port:
+            self.assertEqual(_deliver(port,_envelope(expired,self.sequence,'2.2.0'))[0],200)
+            self.assertEqual(_deliver(port,_envelope(current,self.sequence+1,'2.2.0'))[0],200)
+            auth_headers,_ = _login(port)
+            status, raw, _ = _request(port,'/api/catalog/reviewed',headers=auth_headers)
+        self.assertEqual(status,200)
+        displayed = {item['contest_id'] for item in json.loads(raw)['items']}
+        self.assertIn(current['contest_id'],displayed)
+        self.assertNotIn(expired['contest_id'],displayed)
+        self.assertEqual(_history(expired['contest_id']),[expired])
+
     def test_historical_reference_requires_local_enable_and_live_session(self):
         payload = _reference_at(self.contest, 1)
         path = '/api/catalog/references/' + payload['effective_scope']['offering_id']

@@ -10,7 +10,6 @@ from rebuild.blind.handoff_transport import validate_hops
 from rebuild.blind.handoff_trust import edge_allowed, scope_for
 from rebuild.extraction.queue import StaleWork
 from rebuild.institutions.source import digest
-from .handoff_opening_authority import _only
 
 
 _FOLLOW_UP = re.compile(
@@ -21,10 +20,17 @@ _FOLLOW_UP = re.compile(
     r'[-–—] pedidos de reserva de vagas?\b))'
 )
 _CHANGE = re.compile(r'\b(?:aditamento|anulacao|cancelamento|edital|homologacao|retifica\w+|suspensao)\b')
+OBSERVATION_WINDOW = timedelta(days=1)
+
+
+def _current_one(rows, reason):
+    if len(rows)!=1:
+        raise StaleWork(reason)
+    return rows[0]
 
 
 def _page(connection, scan, url, policy, content, redirects, *, number=None):
-    row = _only(connection.execute('''SELECT p.page_number,p.body_digest,p.discovery_evidence,d.raw_body
+    row = _current_one(connection.execute('''SELECT p.page_number,p.body_digest,p.discovery_evidence,d.raw_body
         FROM public.dentro_iaia_listing_page p LEFT JOIN public.dentro_iaia_institution_document d
           ON p.body_digest=d.document_digest AND p.public_body_digest IS NULL
         WHERE p.scan_id=%s AND p.source_url=%s AND jsonb_typeof(p.discovery_evidence->'receipt')='object'
@@ -32,7 +38,10 @@ def _page(connection, scan, url, policy, content, redirects, *, number=None):
         (scan,url,number,number)).fetchall(),'One exact successful handoff receipt is required')
     page,checksum,evidence,raw = row
     receipt,task = evidence['receipt'],evidence['task']
-    validate_hops(receipt,url,policy,redirects=redirects)
+    try:
+        validate_hops(receipt,url,policy,redirects=redirects)
+    except ValueError as error:
+        raise StaleWork('The exact current handoff hops differ from their authority') from error
     if (task['url'] != url or receipt['sha256'] != checksum or receipt['content_type'] != content
             or content=='text/html' and (raw is None or digest(bytes(raw))!=checksum)):
         raise StaleWork('Handoff task differs from its exact source receipt')
@@ -40,7 +49,7 @@ def _page(connection, scan, url, policy, content, redirects, *, number=None):
 
 
 def _edge(parent, target):
-    return _only([edge for edge in parent['edges'] if edge['url']==target['task']['url']
+    return _current_one([edge for edge in parent['edges'] if edge['url']==target['task']['url']
                   and edge['kind']==target['task']['kind'] and edge['date']==target['task']['date']
                   and edge['parent_url']==target['task']['parent']==parent['receipt']['url']
                   and edge['parent_sha256']==parent['receipt']['sha256']], 'One exact dated or selected-event edge is required')
@@ -155,9 +164,9 @@ def paired_sources(connection, employer, organizer, original, opening, referral,
         raise StaleWork('A drained current scan tied to the original official notice is required')
     policy,notice = inputs['handoff']['policy'],inputs['handoff']['notice']
     roots = referral['original_edital_referral']['discovery_roots']
-    issuer_root = _only([root for root in old['pages'] if scope_for(old['handoff']['policy'],root)['kind']=='institution'],
+    issuer_root = _current_one([root for root in old['pages'] if scope_for(old['handoff']['policy'],root)['kind']=='institution'],
                         'One verified issuer root is required')
-    organizer_root = _only([root for root in roots if root!=issuer_root], 'One reviewed organizer referral root is required')
+    organizer_root = _current_one([root for root in roots if root!=issuer_root], 'One reviewed organizer referral root is required')
     if issuer_root not in roots or set(inputs['pages'])!=set(roots):
         raise ValueError('The C roots differ from the two printed original edital referrals')
     sources = {kind:_path(connection,window,policy,notice,root,kind,opening,referral['execution'])
@@ -167,7 +176,7 @@ def paired_sources(connection, employer, organizer, original, opening, referral,
         raise ValueError('Both event rows must identify the same later publication date')
     for item in sources.values():
         observed,received = (datetime.fromisoformat(item[key]) for key in ('event_checked_at','received_at'))
-        if not checked_at-timedelta(days=1)<=observed<=received<=checked_at:
+        if not checked_at-OBSERVATION_WINDOW<=observed<=received<=checked_at:
             raise StaleWork('The daily event check or its PDF receipt is outside the current observation window')
     _require_latest(connection,employer.context,sources)
     return sources

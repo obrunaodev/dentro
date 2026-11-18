@@ -1,6 +1,7 @@
 """Reject malformed replacement packets without weakening the federal catalog codec."""
 
 from copy import deepcopy
+from datetime import datetime, timedelta, timezone
 from unittest import TestCase
 from uuid import uuid4
 
@@ -9,7 +10,7 @@ from .replacement_wire import VERSION,validate_payload
 from .wire import ContractError,digest
 
 
-def reviewed_payload():
+def reviewed_payload(*, expired=False):
     """Build one distinct synthetic replacement evidence packet."""
     contest,opening,amendment,offering = (str(uuid4()) for _ in range(4))
     citation_pages = {'previous_row':2,'replacement_marker':4,'replacement_row':5,'seal':6}
@@ -21,9 +22,11 @@ def reviewed_payload():
                            'pages':citation_pages.copy() if index>2 else {'row':1}}
     row = {'title':'Analista de Sistemas','workplace':'Cidade de teste','weekly_hours':30,
            'salary_brl_cents':430000,'vacancies':{'total':4,'open':3,'pcd':1,'ppp':0}}
+    checked = datetime.now(timezone.utc)-timedelta(days=2 if expired else 0)
     review = {'proof_id':'e'*64,'contest_id':contest,'opening_act_id':opening,'amendment_act_id':amendment,
               'offering_id':offering,'issuer_name':'Órgão de teste','opening_number':'2/2026',
-              'opening_signed_on':'2026-02-01','source_checked_at':'2026-03-04T02:00:00+00:00',
+              'opening_signed_on':'2026-02-01','source_checked_at':checked.isoformat(),
+              'authority_expires_at':(checked+timedelta(hours=12)).isoformat(),
               'amendment':{'ordinal':'terceira','signed_on':'2026-03-01','published_on':'2026-03-02',
                            'sei_document':'7778','process':'13.1/2026-1'},
               'offering':{'code':175,'regime':'CLT','previous':row,'replacement':deepcopy(row)},
@@ -53,7 +56,7 @@ class ReplacementWireTests(TestCase):
             validate_envelope({**message,'schema_version':'2.0.0'})
 
     def test_wrong_scope_same_origin_or_old_row_cannot_substitute(self):
-        for change in ('scope','copy','page','source_url','count','eligible','date'):
+        for change in ('scope','copy','page','source_url','count','eligible','date','expiry'):
             with self.subTest(change=change), self.assertRaises(ContractError):
                 payload = reviewed_payload()
                 proof = payload['replacement']
@@ -70,6 +73,8 @@ class ReplacementWireTests(TestCase):
                     proof['offering']['replacement']['vacancies']['total'] = 5
                 elif change=='eligible':
                     proof['selection_eligible'] = 0
-                else:
+                elif change=='date':
                     proof['source_checked_at'] = '2026-02-04T02:00:00+00:00'
+                else:
+                    proof['authority_expires_at'] = (datetime.now(timezone.utc)+timedelta(days=2)).isoformat()
                 validate_payload(payload)

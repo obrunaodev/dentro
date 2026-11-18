@@ -3,11 +3,26 @@
 from copy import deepcopy
 from unittest import TestCase
 
+from rebuild.extraction.queue import StaleWork
+from .handoff_amendment_source import _edge
 from .replacement_row_policy import _identity, _structure, _values, native_row
 
 
 _OPENING = {'number':'63/2025','act_date':'2025-05-02'}
 _CLAUSE = '2.1. Os empregos públicos constam do Quadro II deste edital.'
+
+
+class CurrentHandoffEvidenceTests(TestCase):
+    def test_missing_or_ambiguous_exact_edge_is_a_stale_proof(self):
+        receipt = {'url':'https://source.gov.br/contest','sha256':'a'*64}
+        target = {'url':'https://source.gov.br/amendment.pdf','date':'2025-08-02',
+                  'kind':'document','parent':receipt['url']}
+        edge = {key:target[key] for key in ('url','date','kind')}
+        edge.update(parent_url=receipt['url'],parent_sha256=receipt['sha256'])
+        self.assertEqual(_edge({'edges':[edge],'receipt':receipt},{'task':target}),edge)
+        for edges in ([],[edge,edge]):
+            with self.subTest(edges=edges),self.assertRaises(StaleWork):
+                _edge({'edges':edges,'receipt':receipt},{'task':target})
 
 
 def _part(page, y, text):

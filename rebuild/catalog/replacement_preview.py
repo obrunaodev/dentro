@@ -25,6 +25,7 @@ LEFT JOIN LATERAL (
     JOIN public.dentro_app_transfer_inbox received ON received.message_id=r.message_id
     WHERE p.withdrawal_revision IS NULL AND r.payload->>'variant'='reviewed_replacement'
       AND received.sequence<=lane.cursor
+      AND (r.payload#>>'{replacement,authority_expires_at}')::timestamptz>statement_timestamp()
     ORDER BY p.offering_id LIMIT 30
 ) AS checked ON TRUE
 """
