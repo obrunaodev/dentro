@@ -73,8 +73,8 @@ def _assertions(scope, window):
             'original_edital_referral':{'urls_as_printed':urls,'discovery_roots':roots}}
 
 
-def read_organizer_referral(connection, opening_proof, issuer_binding, clause_proof):
-    """Read a reviewed opening's printed referrals while withholding downstream route authority."""
+def with_organizer_referral(connection, opening_proof, issuer_binding, clause_proof, operation):
+    """Use the reviewed referral and original contest inside their shared authority transaction."""
     for identity in (opening_proof,issuer_binding,clause_proof):
         _identity(identity)
     scope = read_scope(connection,clause_proof)
@@ -98,13 +98,20 @@ def read_organizer_referral(connection, opening_proof, issuer_binding, clause_pr
         if (opening['source']!=source or opening['native_policy_revision']!=proof['native_policy_revision']
                 or _current_review_locked(connection,clause_proof,proof)['status']!='verified'):
             return _pending(proof_id,'organizer_scope_unavailable')
-        return {'status':'reviewed_referral','contest_id':contest['contest_id'],'opening_proof_id':proof_id,
-                'clause_proof_id':clause_proof,'issuer_binding_id':issuer_binding, 'source':source,
-                'fragments':proof['fragments'],'assertions':assertions,
-                'event_authority':False,'attachment_authority':False}
+        referral = {'status':'reviewed_referral','contest_id':contest['contest_id'],'opening_proof_id':proof_id,
+                    'clause_proof_id':clause_proof,'issuer_binding_id':issuer_binding,'source':source,
+                    'fragments':proof['fragments'],'assertions':assertions,
+                    'event_authority':False,'attachment_authority':False}
+        return operation(connection,referral,opening,observation)
 
     return with_current_contest_opening(connection,opening_proof,read,pending=_pending,
                                         issuer_binding_id=issuer_binding)
+
+
+def read_organizer_referral(connection, opening_proof, issuer_binding, clause_proof):
+    """Read a reviewed opening's printed referrals while withholding downstream route authority."""
+    return with_organizer_referral(connection,opening_proof,issuer_binding,clause_proof,
+                                   lambda _connection,referral,_opening,_observation:referral)
 
 
 def main():
