@@ -1,0 +1,9 @@
+# E3 native policy comparison
+
+The iaia backend helper `read_official_native_freshness` reads the latest stored reference for a contest, its linked withdrawal and the highest committed native policy revision in one PostgreSQL statement. Its `native_policy_matches` status reports equal supported policy revisions. `requires_requalification` reports a revision mismatch. Missing reference, withdrawn reference, missing policy and unsupported policy have distinct statuses. The comparison is diagnostic and independent of historical event delivery, publication and selection. [Iaia helper](../../../rebuild/catalog/official_native_freshness.py)
+
+The real PostgreSQL trial let one session hold an uncommitted native policy advance while another read the existing match. The reader preserved that result after rollback and reported requalification after the normal native queue committed a new revision. A separate stored head on the new revision matched, and a later head superseded the older revision for its own contest. The test retained an actual authority withdrawal from the isolated sender fixture. Synthetic heads reused its foreign-key targets to exercise selection of the stored revision. The verification preserved the lane and compared every original envelope, digest and receipt across the policy and read operations. [Runtime tests](../../../rebuild/catalog/test_official_native_freshness.py)
+
+The catalog image ran `python -B -m unittest rebuild.catalog.test_official_native_freshness -v` against an internal-only PostgreSQL copy. It printed `Ran 3 tests in 0.728s` and `OK`. Test commands and output remain under `/tmp/dentro-e3nativefresh20261117`.
+
+The strongest alternative was reusing the native queue's advisory lock and current-policy lookup. That lock is appropriate when changing extraction authority, but waiting on a policy writer would delay this read. A single statement reads the committed policy and stored head from the same snapshot.
