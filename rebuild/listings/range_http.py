@@ -25,6 +25,7 @@ SENADO_JOURNAL_PDF_LIMIT = 112 * MIB
 MAX_SCOPE_BYTES = 384 * MIB
 MAX_SCOPE_REQUESTS = 95
 MAX_REQUEST_SECONDS = 45
+TRF4_MONTH_FORM = 'https://www.trf4.jus.br/trf4/diario/edicoes_anteriores.php'
 
 
 @dataclass(frozen=True)
@@ -172,6 +173,13 @@ class OfficialFetch:
         if 'authorization' in supplied and parsed.hostname not in self.bearer_hosts:
             raise SourceFailure('unverified_bearer_destination')
         if method == 'POST':
+            if url == TRF4_MONTH_FORM:
+                if (re.fullmatch(r'https://www[.]trf4[.]jus[.]br/trf4/diario/js/js_consulta_diario[.]js\?[a-zA-Z0-9.-]{1,80}',
+                                 parent or '') is None
+                        or supplied != {'content-type': 'application/x-www-form-urlencoded'}
+                        or type(body) is not bytes or re.fullmatch(rb'edAnteriores=20\d\d_(?:[1-9]|1[012])', body) is None):
+                    raise SourceFailure('unverified_trf4_month_form')
+                return supplied
             if (parsed.hostname not in self.bearer_hosts or parsed.path not in self.token_paths or parsed.query
                     or type(body) is not bytes or len(body) > 2048 or 'authorization' in supplied):
                 raise SourceFailure('unverified_token_request')
@@ -180,8 +188,9 @@ class OfficialFetch:
         return supplied
 
     def _record(self, response, parent, method, *, cached=False):
-        # The anonymous portal login response grants a capability and is never an evidence blob.
-        body = retain(self.directory, response.raw) if method == 'GET' and response.raw else None
+        # The anonymous portal login grants a capability. The TRF4 public search returns a chart of editions.
+        public = method == 'GET' or response.url == TRF4_MONTH_FORM
+        body = retain(self.directory, response.raw) if public and response.raw else None
         self.receipts.append({'url': response.url, 'parent': parent, 'status': response.status,
                               'method': method, 'sha256': body, 'bytes': len(response.raw), 'cached': cached,
                               'retrieved_at': datetime.now(timezone.utc).isoformat()})

@@ -53,7 +53,9 @@
       "hosts": ["www.cnj.jus.br"],
       "member_discovery": {
         "official_suffixes": ["jus.br"],
-        "homepage": {"container": "ul.elementor-icon-list-items", "icon": "i.fa-atlas"}
+        "homepage": {"container": "ul.elementor-icon-list-items", "icon": "i.fa-atlas",
+                     "query_urls": ["https://www.trf4.jus.br/trf4/controlador.php?acao=principal"]},
+        "trf4_administrative_editions": true
       },
       "directory": {
         "scope": "CNJ directory of Tribunais Regionais Federais",

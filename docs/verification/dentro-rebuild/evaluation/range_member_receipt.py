@@ -1,15 +1,15 @@
 """Verify member archive attempts against retained official rosters and pages."""
 import argparse
 from collections import Counter
-from datetime import date
+from datetime import date, datetime
 from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
 import unicodedata
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import urlencode, urljoin, urlsplit
 
-from range_receipt import (Bodies, REDIRECTS, canonical, decode, digest, hex_digest, public_url,
+from range_receipt import (Bodies, REDIRECTS, TRF4_MONTH_FORM, canonical, decode, digest, hex_digest, public_url,
                            read_lines, request_evidence, require)
 
 COLLECTION = re.compile(r'(?:todos os |portal de )?(?:concursos?(?: publicos?| e (?:selecoes|editais|estagios))?|'
@@ -373,6 +373,46 @@ def _reviewed_index(html, url, rule, window):
     return proof, [item for item in publications if window[0] <= item['date'] <= window[1]]
 
 
+def _filter_count(html, rule, fields):
+    view, = html.select(rule['view'])
+    require(rule['view_class'] in html.attrs(view).get('class', '').split(), 'Unexpected date-filter view')
+    form, = html.select('form.views-exposed-form', view)
+    attrs = html.attrs(form)
+    dates = [html.attrs(index) for index in html.select('input[type=date]', form)]
+    require(attrs.get('action') == urlsplit(rule['url']).path and attrs.get('method') == 'get'
+            and len(dates) == len(fields) and {item.get('name'): item.get('value') for item in dates} == fields,
+            'Member date-filter form does not acknowledge the window')
+    for index in html.select('select', form):
+        selected, = html.select('option[selected]', index)
+        require(html.attrs(selected).get('value') == 'All', 'Member date-filter has a second restriction')
+    require(not (html.select('a[rel=next]', view) or html.select('ul.pager', view)), 'Unexpected date-filter pagination')
+    rows, empty, footer = (html.select('div.view-' + label, view) for label in ('content', 'empty', 'footer'))
+    if len(empty) == 1 and not rows and not footer and html.text(empty[0]) == 'Não há resultado para a pesquisa.':
+        return 0
+    require(not empty and len(rows) == len(footer) == 1, 'Unexpected date-filter results')
+    links = {_link(html, index, rule['url']) for index in html.select('a[href]', rows[0])}
+    count = re.fullmatch(r'Nº de Publicações: (\d+)', html.text(footer[0]))
+    require(count and int(count[1]) == len(links) and links and all(
+        url and _owned(url, rule['publication_scope']) for url in links), 'Invalid member date-filter results')
+    return len(links)
+
+
+def _verify_filtered_index(claim, home, window, rule, pages, receipts, bodies):
+    url = rule['url']
+    fields = dict(zip(rule['fields'], window, strict=True))
+    query = url + '?' + urlencode(fields)
+    require(url in receipts and query in receipts and receipts[url][0] == home and receipts[query][0] == url
+            and any(_link(pages[home], index, home) == url for index in pages[home].select('a[href]')),
+            'Member date-filter view lacks its exact source route')
+    baseline, result = receipts[url][1], receipts[query][1]
+    rows = _filter_count(MemberHTML(bodies.read(baseline)), rule, dict.fromkeys(fields, ''))
+    count = _filter_count(MemberHTML(bodies.read(result)), rule, fields)
+    require(rows and claim == {'kind': 'member_publication_date_filter', 'state': 'qualified', 'url': url,
+                               'source_url': home, 'sha256': baseline, 'rows': rows,
+                               'query_url': query, 'query_sha256': result, 'query_rows': count},
+            'Member date-filter claim differs from retained rows')
+
+
 def _indexed_publications(pages, rules, window):
     indexes, leads = [], {}
     for url, html in pages.items():
@@ -384,6 +424,65 @@ def _indexed_publications(pages, rules, window):
     return indexes, sorted(leads.values(), key=lambda x: (x['url'], x['date']))
 
 
+def _trf4_index_rows(index, bodies, window):
+    raw = bodies.read(index['sha256'])
+    html = MemberHTML(raw, 'iso-8859-1')
+    heading = html.select('strong.titulo', html.select('div#divConteudo')[0])
+    require(len(heading) == 1 and html.text(heading[0]) == 'Diário Eletrônico - Edições Anteriores',
+            'TRF4 response is not a monthly edition index')
+    month_names = 'janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro'.split()
+    year, month = map(int, index['month'].split('-'))
+    controls = [key for key in html.select('b') if html.text(key).casefold() ==
+                f'{month_names[month - 1]} {year}']
+    labels = [key for key in html.select('b') if html.text(key) == 'Publicações Administrativas']
+    require(len(controls) == len(labels) == 1 and controls[0] < labels[0], 'TRF4 monthly heading has no exact section')
+    parent = html.nodes[labels[0]][2][-1]
+    boundary = next((key for key in html.select('div[align]', parent) if key > labels[0]), len(html.nodes))
+    matches = {}
+    for anchor in html.select('a[href]', parent):
+        if labels[0] < anchor < boundary:
+            label = re.fullmatch(r'(\d\d/\d\d/20\d\d)\s+-\s+Diário Eletrônico(?: Extraordinário)?\s+Nº\s+\d+',
+                                 html.text(anchor))
+            require(label, 'Unverified TRF4 edition caption')
+            day = datetime.strptime(label[1], '%d/%m/%Y').date().isoformat()
+            require(day.startswith(index['month']), 'TRF4 edition belongs to another month')
+            if window[0] <= day <= window[1]:
+                matches.setdefault(day, []).append(_link(html, anchor, TRF4_MONTH_FORM))
+    stated = {entry['date']: entry['edition_urls'] for entry in index['days']}
+    require(len(stated) == len(index['days']) and all(window[0] <= day <= window[1] for day in stated)
+            and {key: urls for key, urls in stated.items() if urls} == matches, 'TRF4 index omits or adds edition URLs')
+    return {url: day for day, values in matches.items() for url in values}
+
+
+def _verify_trf4(row, coverages, receipts, bodies, window):
+    editions = {}
+    for index in coverages:
+        url, key = index['url'], index['sha256']
+        sources = [claim for claim in row['requests'] if claim['url'] == url and claim.get('sha256') == key]
+        require(index['kind'] == 'trf4_administrative_editions' and url == TRF4_MONTH_FORM
+                and index['date_basis'] == 'disclosure_date' and len(sources) == 1
+                and sources[0]['method'] == 'POST' and sources[0]['status'] == 200, 'TRF4 index has no official form response')
+        editions.update(_trf4_index_rows(index, bodies, window))
+    attachments = {attachment['url']: attachment for attachment in row['attachments']}
+    identifiers = {}
+    for edition in row['editions']:
+        pdf = edition['pdf_url']
+        require(pdf in editions and edition['date'] == editions[pdf] and pdf in receipts
+                and receipts[pdf] == (TRF4_MONTH_FORM, edition['pdf_sha256'])
+                and edition['id'] == digest(pdf.encode()), 'TRF4 PDF has no exact dated administrative edition')
+        identifiers[edition['id']] = edition
+    for lead in row['publications']:
+        if lead['kind'] == 'page_lead':
+            edition = identifiers.get(lead['edition_id'])
+            evidence = attachments.get(lead['url'])
+            require(edition and evidence and lead['date'] == edition['date'] and evidence['url'] == edition['pdf_url']
+                    and lead['pdf_sha256'] == evidence['pdf_sha256'] == edition['pdf_sha256']
+                    and lead['page_text_sha256'] == evidence['page_text_sha256'], 'TRF4 page lead has no retained native evidence')
+            pages = bodies.read(evidence['page_text_sha256']).decode().split('\f')
+            require(len(pages) == evidence['pages'] and 1 <= lead['page'] <= len(pages)
+                    and pages[lead['page'] - 1].strip(), 'TRF4 page lead has no corresponding native page')
+
+
 def _verify_member(row, enrolled, window, rule, bodies):
     source = row.get('member_source')
     require(source == enrolled and tuple(row['window']) == window and row['day'] == window[0],
@@ -392,10 +491,10 @@ def _verify_member(row, enrolled, window, rule, bodies):
     require(seed == row['root_url'], 'Member root differs from its directory link')
     receipts, _ = request_evidence(seed, row['requests'], bodies)
     coverage = row.get('archive_coverage', [])
-    require(len(coverage) <= 1 and row['state'] in ('partial', 'blocked') and row['gaps'] and not row['editions'],
-            'Unknown archive was reported complete')
+    require(row['state'] in ('partial', 'blocked') and row['gaps'], 'Unknown archive was reported complete')
     if not coverage or not coverage[0]['pages']:
-        require(row['state'] == 'blocked' and not row['publications'], 'Member absence has no retained proof')
+        require(row['state'] == 'blocked' and not (row['publications'] or row['editions']),
+                'Member absence has no retained proof')
         return 'blocked'
     archive = coverage[0]
     home = public_url(archive['pages'][0]['url'])
@@ -403,6 +502,12 @@ def _verify_member(row, enrolled, window, rule, bodies):
     scope = _homepage(row, seed, home, rule, receipts, bodies)
     require(archive['scope'] == scope and archive['kind'] == 'member_archive_discovery',
             'Claimed member archive owner differs from the official homepage')
+    if len(coverage) > 1:
+        require(rule.get('trf4_administrative_editions')
+                and home == 'https://www.trf4.jus.br/trf4/controlador.php?acao=principal', 'Unexpected member archive protocol')
+        _verify_trf4(row, coverage[1:], receipts, bodies, window)
+    else:
+        require(not row['editions'], 'Member editions have no independently qualified archive')
     pages = {}
     for page in archive['pages']:
         url, key = public_url(page['url']), hex_digest(page['sha256'])
@@ -420,13 +525,20 @@ def _verify_member(row, enrolled, window, rule, bodies):
     collections = {url for url, html in pages.items() if _collection_heading(html)} | (pages.keys() & rules.keys())
     require(row['state'] == 'partial' and collections == set(archive['archive_urls']),
             'Member archive claims differ from verified collection headings')
-    member_leads = [lead for lead in row['publications'] if lead['date_origin'] == 'reviewed_member_index']
+    member_leads = [lead for lead in row['publications'] if lead.get('date_origin') == 'reviewed_member_index']
     require(sorted(member_leads, key=lambda x: (x['url'], x['date'])) == indexed_leads,
             'Member leads differ from the reviewed publication rows')
     for lead in row['publications']:
-        if lead['date_origin'] != 'reviewed_member_index':
+        if lead['kind'] != 'page_lead' or len(coverage) == 1:
+            if lead.get('date_origin') == 'reviewed_member_index':
+                continue
             _lead(lead, pages, scope, window)
-    if indexes:
+    filtered = archive.get('filtered_publication_index')
+    if filtered:
+        filter_rule = rule.get('date_filter_indexes', {}).get(scope)
+        require(filter_rule, 'Member date-filter enrollment unverified')
+        _verify_filtered_index(filtered, home, window, filter_rule, pages, receipts, bodies)
+    if indexes or filtered or len(coverage) > 1:
         return 'dated_index_qualified'
     return 'archive_found' if archive['archive_urls'] else 'homepage_only'
 

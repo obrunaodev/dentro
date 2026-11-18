@@ -23,6 +23,9 @@ ALMG_PAGE_SIZE = 20
 CAMARA_INDEX = 'https://www.camara.leg.br/boletim-administrativo/calendario'
 TCE_ORIGIN = 'https://doc.tce.mg.gov.br'
 TJMG_INDEX = 'https://dje.tjmg.jus.br/diarioJudiciarioMesAno.do'
+TRF4_MONTH_FORM = 'https://www.trf4.jus.br/trf4/diario/edicoes_anteriores.php'
+TRF4_MONTH_SCRIPT = re.compile(
+    r'https://www[.]trf4[.]jus[.]br/trf4/diario/js/js_consulta_diario[.]js\?[a-zA-Z0-9.-]{1,80}')
 
 
 def require(condition, message):
@@ -115,14 +118,17 @@ def request_evidence(root, rows, bodies):
         require(method in ('GET', 'POST') and (status is None or type(status) is int and 100 <= status <= 599)
                 and type(cached) is bool and (size is None or type(size) is int and size >= 0), 'Malformed HTTP receipt')
         require(not cached or (method == 'GET' and status == 200 and key), 'Invalid cached HTTP receipt')
+        public_form = (method == 'POST' and url == TRF4_MONTH_FORM and parent
+                       and TRF4_MONTH_SCRIPT.fullmatch(parent))
         if key is not None:
-            require(method == 'GET' and type(size) is int and size > 0, 'Invalid public body reference')
+            require((method == 'GET' or public_form) and type(size) is int and size > 0, 'Invalid public body reference')
             bodies.check(key, size)
         elif method == 'GET':
             require(not size, 'Public GET bytes have no retained body')
         if status in REDIRECTS and method == 'GET' or status == 200 and (key or method == 'POST'):
             reachable.add(url)
-        if status == 200 and key:
+        # Each month's form shares one URL. The specialized verifier binds its separate body digest.
+        if status == 200 and key and not public_form:
             if url in receipts:
                 require(receipts[url][1] == key, f'Conflicting accepted bytes for {url}')
             receipts[url] = (parent, key)
