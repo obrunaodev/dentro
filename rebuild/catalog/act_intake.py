@@ -38,7 +38,44 @@ def _evidence(payload, checksum, ordinal, directory):
     if protocol == 'court-dspace':
         from rebuild.listings.range_court_dspace import verify_court_act_evidence
         return verify_court_act_evidence(payload, directory)[ordinal]
+    if protocol == 'dated-registration-roster':
+        from rebuild.listings.range_unimontes_active import replay_unimontes
+        return replay_unimontes(payload, directory)[ordinal]
     raise ValueError('No qualified official act verifier for this source')
+
+
+def _item(payload, checksum, ordinal, directory):
+    acts = payload.get('official_acts', [])
+    if ordinal < len(acts):
+        return 'act', _evidence(payload,checksum,ordinal,directory)
+    entries = payload.get('official_act_availability', [])
+    position = ordinal - len(acts)
+    if not 0 <= position < len(entries) or digest(canonical(payload)) != checksum:
+        raise ValueError('Invalid availability offset or checkpoint checksum')
+    from rebuild.listings.pilot_schedule import PROFILES
+    profile = json.loads(PROFILES.read_bytes())['profiles'].get(payload['root']['id'], {})
+    if profile.get('protocol') == 'institution-active-index':
+        from rebuild.listings.range_active_index import verify_active_availability
+        observed = verify_active_availability(payload,directory)
+    elif profile.get('protocol') == 'dated-registration-roster':
+        from rebuild.listings.range_unimontes_active import replay_unimontes
+        observed = replay_unimontes(payload,directory,availability=True)
+    else:
+        raise ValueError('No qualified availability verifier for this source')
+    return 'availability', observed[position]
+
+
+def _publish_item(connection, key, payload, kind, item):
+    from rebuild.listings import active_anchor_store
+    if kind == 'act':
+        outcome = publish_act(connection,item)
+        if outcome['status'] in ('queued','replayed'):
+            active_anchor_store.remember(connection,key,payload,item)
+        return outcome
+    from rebuild.catalog.availability_delivery import publish_availability
+    if item['state'] == 'withheld':
+        active_anchor_store.require_prior(connection,key[1],payload,item)
+    return publish_availability(connection,item)
 
 
 def _claim(connection):
@@ -65,23 +102,26 @@ def process_one(connection, directory):
         return {'state':'idle'}
     key,tries,token,payload,checksum = job
     try:
-        act = _evidence(payload,checksum,key[-1],directory)
+        kind, item = _item(payload,checksum,key[-1],directory)
         reason = None
     except (OSError, ValueError) as error:
         reason = str(error)[:240] or type(error).__name__
+    except (KeyError,IndexError,TypeError):
+        reason = 'Malformed retained checkpoint'
     with connection.transaction():
         current = connection.execute("SELECT 1 FROM public.dentro_iaia_official_act_intake WHERE "+_KEY+
             " AND claim_token=%s AND available_at>clock_timestamp() FOR UPDATE",(*key,token)).fetchone()
         if current is None:
             return {'state':'lease_lost'}
         try:
-            outcome = publish_act(connection,act) if reason is None else {'status':'pending','reason':reason}
+            with connection.transaction():
+                outcome = _publish_item(connection,key,payload,kind,item) if reason is None else {'status':'pending','reason':reason}
         except ValueError as error:
             outcome = {'status':'pending','reason':str(error)[:240]}
         reason = outcome.get('reason')
         if outcome['status'] in ('queued','replayed'):
             state = 'delivered_to_outbox'
-        elif reason == 'unresolved_contest_reference' and tries < 4:
+        elif reason in ('unresolved_contest_reference','unresolved_opening_anchor') and tries < 4:
             state = 'pending'
         else:
             state = 'held'

@@ -69,7 +69,7 @@ def _tasks(roots, window):
         yield (root, url, profile, window[0])
 
 
-def _scan_day(adapter, root, day, window, fetch, profile, deadline):
+def _scan_day(adapter, root, day, window, fetch, profile, deadline, anchors=()):
     if adapter == 'geography':
         result = fetch(root)
         rows = json.loads(result.raw)
@@ -77,7 +77,7 @@ def _scan_day(adapter, root, day, window, fetch, profile, deadline):
             raise ValueError('unsupported_geography_response')
         return {'editions': [], 'publications': [], 'gaps': [], 'registry_rows': len(rows)}
     if adapter == 'portal':
-        return _scan_portal(root, window, fetch, profile, deadline)
+        return _scan_portal(root, window, fetch, profile, deadline, anchors)
     if adapter == 'dou':
         from rebuild.listings.range_dou import scan_day
         from rebuild.listings.range_dou_authorizations import capture_authorizations
@@ -104,11 +104,11 @@ def _portal_root_gaps(root, window, profile, reason):
     return [dict(sample, date=day) for day in days]
 
 
-def _scan_portal(root, window, fetch, profile, deadline):
+def _scan_portal(root, window, fetch, profile, deadline, anchors=()):
     from rebuild.listings.range_registry import scan_registry
 
     try:
-        result = _portal_inventory(root, window, fetch, profile, deadline)
+        result = _portal_inventory(root, window, fetch, profile, deadline, anchors)
     except (ValueError, OSError) as error:
         gaps = (_portal_root_gaps(root, window, profile, str(error)[:240]) if 'archive_receipt_version' in profile
                 else [{'reason': str(error)[:240], 'url': root}])
@@ -137,14 +137,18 @@ def _scan_portal(root, window, fetch, profile, deadline):
     return _extract_editions(result, fetch, deadline, lambda raw, _: raw)
 
 
-def _portal_inventory(root, window, fetch, profile, deadline):
+def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
     if protocol == 'institution-active-index':
         from rebuild.listings.range_active_index import scan_active_index
 
-        return scan_active_index(root, window, fetch, profile, deadline)
+        return scan_active_index(root, window, fetch, profile, deadline, anchors=anchors)
+    if protocol == 'dated-registration-roster':
+        from rebuild.listings.range_unimontes_active import scan_unimontes
+
+        return scan_unimontes(root, window, fetch, profile, deadline)
     if protocol == 'court-dspace':
         from rebuild.listings.range_court_dspace import scan_court_dspace
 
@@ -205,13 +209,16 @@ def _extract_editions(result, fetch, deadline, decoder):
     return result
 
 
-def observe(task, window, directory, cache, deadline, *, fetch_class=OfficialFetch, contexts=None):
+def observe(task, window, directory, cache, deadline, *, fetch_class=OfficialFetch, contexts=None,
+            anchors=(), deferred_anchors=0):
     """Run a current reader and distinguish a verified empty listing from a gap."""
     root, url, profile, day = task
     adapter = profile['adapter']
     fetch = fetch_class(url, profile, directory, deadline, cache=cache, contexts=contexts)
     try:
-        content = _scan_day(adapter, url, day, window, fetch, profile, deadline)
+        content = _scan_day(adapter, url, day, window, fetch, profile, deadline, anchors)
+        if deferred_anchors:
+            content['gaps'].append({'reason':'remaining_prior_openings_scheduled','count':deferred_anchors,'url':url})
         rooted_archive = any(item.get('pages') or item.get('listing_urls') or item.get('sha256')
                              for item in content.get('archive_coverage', ()))
         meaningful = content.get('registry_rows') or content['editions'] or content['publications'] or rooted_archive
@@ -264,7 +271,13 @@ def run(connection, roots, window, observation, work, *, max_tasks, seconds, ret
             retry = (stored is not None and retry_gaps and (not retry_roots or root_id in retry_roots)
                      and stored[0] == 1 and stored[3]['state'] in ('partial', 'blocked'))
             if (stored is None or retry) and new < max_tasks and time.monotonic() < deadline:
-                payload = observer(task, window, directory, cache, min(deadline, time.monotonic() + 105))
+                kwargs = {}
+                if profile.get('active_index_family') == 'pbh':
+                    from rebuild.listings.active_anchor_store import observed_batch
+
+                    anchors, deferred = observed_batch(connection,root_id,window[1])
+                    kwargs = {'anchors':anchors,'deferred_anchors':deferred}
+                payload = observer(task, window, directory, cache, min(deadline, time.monotonic() + 105), **kwargs)
                 stored = commit(connection, identity, root_id, day, 2 if retry else 1, input_digest, payload)
                 new += 1
             if stored is None:
