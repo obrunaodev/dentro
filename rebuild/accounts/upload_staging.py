@@ -1,6 +1,7 @@
 """Pin and attest one immutable iaia quarantine destination per exact upload intent."""
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from datetime import datetime
 import time
 import uuid
 
@@ -14,6 +15,12 @@ _SCOPE = ('str', 3, 63, r'[a-z0-9][a-z0-9-]{1,61}[a-z0-9]')
 _KEY = ('str', 47, 47, r'f43-quarantine/[0-9a-f]{32}')
 _REF = 'owner_id=%s AND object_id=%s AND generation=%s AND authorization_revision=%s'
 _TABLE = 'public.dentro_iaia_upload_stage'
+_PIN = f'{_REF} AND storage_scope=%s AND byte_count=%s AND content_digest=%s AND storage_key=%s'
+_LEASE = 'retry_id IS NOT DISTINCT FROM %s AND retry_expires_at IS NOT DISTINCT FROM %s'
+_RETRYABLE = "state='pending' AND retry_id IS NULL AND claimed_at<=clock_timestamp()-make_interval(secs=>%s)"
+MAX_ATTEMPT_SECONDS = 15
+INITIAL_GRACE_SECONDS = MAX_ATTEMPT_SECONDS
+RETRY_LEASE_SECONDS = MAX_ATTEMPT_SECONDS
 
 
 class StageConflict(Exception):
@@ -31,6 +38,9 @@ class Stage:
     key: str = field(repr=False)
     size: int
     checksum: str = field(repr=False)
+    retry_id: uuid.UUID | None = field(default=None, repr=False)
+    retry_expires_at: datetime | None = field(default=None, repr=False)
+    can_retry: bool = field(default=False, repr=False, compare=False)
 
 
 def _binding(ref, scope, size, checksum):
@@ -42,6 +52,16 @@ def _binding(ref, scope, size, checksum):
     check(size, ('int', 1, MAX_UPLOAD_BYTES))
     check(checksum, DIGEST)
     return (*ref, scope, size, checksum)
+
+
+def _stage_binding(ref, scope, stage):
+    if type(stage) is not Stage or (stage.retry_id is None) != (stage.retry_expires_at is None):
+        raise ValueError('An exact quarantine stage is required')
+    if stage.retry_id is not None and (type(stage.retry_id) is not uuid.UUID or stage.retry_id.version != 4
+            or type(stage.retry_expires_at) is not datetime or stage.retry_expires_at.utcoffset() is None):
+        raise ValueError('An exact quarantine retry lease is required')
+    check(stage.key, _KEY)
+    return (*_binding(ref, scope, stage.size, stage.checksum), stage.key)
 
 
 def _remaining_ms(deadline):
@@ -89,32 +109,69 @@ class DurableStageStore:
                 ON CONFLICT (owner_id,object_id,generation,authorization_revision) DO NOTHING
                 RETURNING storage_key''', (*binding, proposed)).fetchone()
             if inserted is not None:
-                key, initial = inserted[0], True
+                stage, initial = Stage(inserted[0], size, checksum), True
             else:
                 # A new read sees the committed contender after a conflicting insert has waited.
-                existing = connection.execute(f'''SELECT storage_key,storage_scope,byte_count,content_digest
-                    FROM {_TABLE} WHERE {_REF}''', ref).fetchone()
+                existing = connection.execute(f'''SELECT storage_key,storage_scope,byte_count,content_digest,
+                    retry_id,retry_expires_at,({_RETRYABLE})
+                    FROM {_TABLE} WHERE {_REF}''', (INITIAL_GRACE_SECONDS, *ref)).fetchone()
                 if existing is None:
                     raise StageUnavailable('The existing quarantine pin disappeared')
-                key, existing_scope, existing_size, existing_checksum = existing
+                key, existing_scope, existing_size, existing_checksum, retry_id, retry_expires_at, can_retry = existing
                 if (existing_scope, existing_size, existing_checksum) != (scope, size, checksum):
                     raise StageConflict('The quarantine payload or scope conflicts with its pin')
-                initial = False
-        return Stage(key, size, checksum), initial
+                stage, initial = Stage(key, size, checksum, retry_id, retry_expires_at, can_retry), False
+        return stage, initial
 
-    def mark_quarantined(self, ref, scope, stage, deadline):
-        """Commit the exact verified pending pin after the gateway's fresh VPS check."""
-        if type(stage) is not Stage:
-            raise ValueError('An exact quarantine stage is required')
-        binding = _binding(ref, scope, stage.size, stage.checksum)
-        check(stage.key, _KEY)
-        where = f'{_REF} AND storage_scope=%s AND byte_count=%s AND content_digest=%s AND storage_key=%s'
-        params = (*binding, stage.key)
+    def claim_retry(self, ref, scope, stage, deadline):
+        """Consume the sole retry lease for an exact pin after a trusted scoped absence."""
+        params = _stage_binding(ref, scope, stage)
+        if not stage.can_retry:
+            return None
+        token = uuid.uuid4()
         with self._transaction(deadline) as connection:
+            claimed = connection.execute(f'''UPDATE {_TABLE}
+                SET retry_id=%s,retry_expires_at=clock_timestamp()+make_interval(secs=>%s)
+                WHERE {_PIN} AND {_RETRYABLE}
+                RETURNING retry_expires_at''', (token, RETRY_LEASE_SECONDS, *params, INITIAL_GRACE_SECONDS)).fetchone()
+        if claimed is None:
+            return None
+        return replace(stage, retry_id=token, retry_expires_at=claimed[0], can_retry=False)
+
+    def current_retry_deadline(self, ref, scope, stage, deadline):
+        """Check the exact pending lease before sending its only conditional write."""
+        params = (*_stage_binding(ref, scope, stage), stage.retry_id, stage.retry_expires_at)
+        started = time.monotonic()
+        with self._transaction(deadline) as connection:
+            remaining = connection.execute(f'''SELECT EXTRACT(EPOCH FROM retry_expires_at-clock_timestamp())
+                FROM {_TABLE} WHERE {_PIN} AND {_LEASE} AND state='pending'
+                  AND retry_expires_at>clock_timestamp()''', params).fetchone()
+        if remaining is None:
+            raise StageConflict('The quarantine retry lease is no longer current')
+        # Sampling monotonic time before the query gives a conservative cutoff.
+        lease_deadline = started + float(remaining[0])
+        _remaining_ms(min(deadline, lease_deadline))
+        return lease_deadline
+
+    def mark_quarantined(self, ref, scope, stage, deadline, *, retry_holder=False):
+        """Commit verified bytes with the exact current lease and fresh VPS proof."""
+        params = (*_stage_binding(ref, scope, stage), stage.retry_id, stage.retry_expires_at)
+        if retry_holder and stage.retry_id is None:
+            raise StageConflict('The retry lease is missing')
+        holder = 'retry_expires_at>clock_timestamp()'
+        recovery = '(retry_id IS NULL OR retry_expires_at<=clock_timestamp())'
+        guard = holder if retry_holder else recovery
+        completed_guard = holder if retry_holder else 'TRUE'
+        with self._transaction(deadline) as connection:
+            # The lease may expire while waiting for the row even when its fields remain unchanged.
+            locked = connection.execute(f'SELECT 1 FROM {_TABLE} WHERE {_PIN} AND {_LEASE} FOR UPDATE',
+                                        params).fetchone()
+            if locked is None:
+                raise StageConflict('The verified quarantine pin or lease differs from the committed state')
             updated = connection.execute(f'''UPDATE {_TABLE} SET state='quarantined',verified_at=clock_timestamp()
-                WHERE {where} AND state='pending' RETURNING 1''', params).fetchone()
+                WHERE {_PIN} AND {_LEASE} AND {guard} AND state='pending' RETURNING 1''', params).fetchone()
             if updated is None:
                 verified = connection.execute(f'''SELECT 1 FROM {_TABLE}
-                    WHERE {where} AND state='quarantined' ''', params).fetchone()
+                    WHERE {_PIN} AND {_LEASE} AND {completed_guard} AND state='quarantined' ''', params).fetchone()
                 if verified is None:
-                    raise StageConflict('The verified quarantine pin differs from the committed pin')
+                    raise StageConflict('The verified quarantine pin or lease differs from the committed state')

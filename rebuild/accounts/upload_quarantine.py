@@ -20,7 +20,7 @@ from wire import UUID, canonical, check, load_wire
 from . import upload_capability as upload
 from .quarantine_pdf import validate_spooled_pdf
 from .store import Denied
-from .upload_staging import DurableStageStore, Stage, StageConflict
+from .upload_staging import MAX_ATTEMPT_SECONDS, DurableStageStore, Stage, StageConflict
 
 BUCKETS = frozenset({'f42-private-owner-a', 'f42-private-owner-b'})
 MAX_STAGES = 32
@@ -223,12 +223,28 @@ class FixtureQuarantine:
         except (OSError, HTTPException):
             raise QuarantineError('Quarantine re-read could not be completed') from None
 
+    def _verify_stage(self, capability, ref, scope, stage, initial, file, deadline, claim_deadline):
+        try:
+            self._store_and_verify(scope, stage, initial, file, deadline)
+        except QuarantineAbsent:
+            if initial or self._reservations is None or not stage.can_retry:
+                raise
+            lease = self._reservations.claim_retry(ref, scope[0], stage, claim_deadline)
+            if lease is None:
+                raise
+            # Recheck the lease after VPS authorization, which may have used part of its window.
+            write_deadline = self._authorize(capability, deadline)
+            lease_deadline = self._reservations.current_retry_deadline(ref, scope[0], lease, write_deadline)
+            self._store_and_verify(scope, lease, True, file, min(write_deadline, lease_deadline))
+            return lease, min(deadline, lease_deadline)
+        return stage, None
+
     def accept(self, raw_capability, content_type, declared_size, source, *, timeout=12):
         """Take one dedicated body socket and return only an exact quarantine result."""
         if not isinstance(source, socket):
             raise ValueError('A dedicated fixture body socket is required')
         with source:
-            if type(timeout) not in (int, float) or not 0 < timeout <= 15:
+            if type(timeout) not in (int, float) or not 0 < timeout <= MAX_ATTEMPT_SECONDS:
                 raise ValueError('A bounded fixture attempt duration is required')
             deadline = time.monotonic() + timeout
             capability = _checked_capability(raw_capability)
@@ -250,10 +266,13 @@ class FixtureQuarantine:
                 else:
                     stage, fresh = self._reservations.claim(ref, scope[0], declared_size, checksum, claim_deadline)
                     _remaining(claim_deadline)
-                self._store_and_verify(scope, stage, fresh, file, deadline)
-                verified_deadline = self._authorize(capability, deadline)
+                stage, lease_deadline = self._verify_stage(capability, ref, scope, stage, fresh, file,
+                                                           deadline, claim_deadline)
+                completion_deadline = deadline if lease_deadline is None else lease_deadline
+                verified_deadline = self._authorize(capability, completion_deadline)
                 if self._reservations is not None:
-                    self._reservations.mark_quarantined(ref, scope[0], stage, verified_deadline)
+                    self._reservations.mark_quarantined(ref, scope[0], stage, verified_deadline,
+                                                        retry_holder=lease_deadline is not None)
                     _remaining(verified_deadline)
             return {'state': 'quarantined', 'byte_count': stage.size}
 
