@@ -1,0 +1,27 @@
+# EMATER catalog and private PDF browser workflows
+
+## Official acquisition and replacement
+
+The bounded live handoff discovered and stored all 32 dated attachments on the two reviewed EMATER and Fundep routes. Sixteen distinct URLs came from Fundep. The previously blocked 19,329,040-byte Fundep list and 19,308,464-byte employer list were streamed to SeaweedFS, rehashed and promoted through the normal D1 path. The repeat made zero requests. Forty-six other navigation gaps remain explicit, including links outside the enrolled authority and dynamic pages. No dated eligible download was deferred in this scan.
+
+The large PDF budget applies to a previously discovered, dated direct attachment under its current reviewed route. The ordinary response boundary stays at 8 MiB. The broad regression suite printed `Ran 80 tests in 30.810s` and `OK`. The focused same-scan retry suite printed `Ran 4 tests in 10.007s` and `OK`. [Fundep contest source](https://fundep.selecao.net.br/informacoes/71/) · [Employer contest source](https://www.emater.mg.gov.br/portal.do?flagweb=novosite_concurso_publico&grupo=1193)
+
+The reviewed state proof associated the individual amendment SEI document `148694007` with the same contest across the employer's scan and Fundep's document. The opening and annex supplied role 501. Page 2 of the amendment contains the previous row, page 5 begins the replacement, and page 6 contains the operative row. Both readings report **Analista de Sistemas I**, Belo Horizonte, CLT, 40 h/week, R$ 5.516,72 and three vacancies. The three are two AC and one PPP. The isolated withdrawal suite printed `Ran 30 tests in 14.419s` and `OK`. The other proof-bearing candidate printed `Ran 31 tests in 13.289s` and `OK (skipped=1)`, with the withdrawal test separately exercised. [Origin evidence](e2-emater-amendment-verification.md) · [Employer amendment](https://www.emater.mg.gov.br/download.do?id=93753) · [Fundep amendment](https://anexos-r2.selecao.net.br/uploads/590/concursos/71/anexos/926ff5bb-951b-4145-be85-731498c4ab32.pdf)
+
+An independent isolated delivery replayed proof `53c9dbfc057d45919c2f204c7d267ae62dc11fe85164a2ef5968863b599e10cb` as one immutable version 2.2.0 envelope and returned `{'status': 'acknowledged', 'acknowledged_through': 1, 'sequence': 1}`. The unauthenticated browser route returned HTTP 401. In the signed-in browser at port 18127, both the original row and the replacement row were visible, together with separate citations to the official issuer and organizer. The UI displayed “Situação do concurso em verificação” and selection was disabled. The proof establishes the vacancy row. It leaves the whole concurso lifecycle pending.
+
+The state envelope preserves the existing federal wire contract and uses the same ordered signed transfer. Reconciliation can enqueue an exact hold for a stale source proof. The preview also independently hides a row after the earlier of its two source checks crosses the existing daily proof boundary. The final fresh PostgreSQL expiry and replay validation printed `Ran 10 tests in 8.513s` and `OK`. The earlier full receiver and wire regression printed `Ran 28 tests in 66.330s` and `OK`. The release still needs automatic scheduling of source rechecks and hold delivery.
+
+## Private browser upload
+
+A signed-in actor in the isolated upload preview used the browser file chooser to send the harmless one-page `preview-upload.pdf`. The UI showed “Em processamento.” Refreshing the resource list showed “Pronto para baixar.” Downloading through the same-origin link produced byte-identical PDF content. The source and download SHA-256 both read `d3a27bb879a8246a7cce39e4059f645f8927ae32609d36fed77b689e30c672c1`.
+
+The private backend integration suite printed `Ran 5 tests in 86.107s` and `OK`, covering retries, signed receipts, verification and indexing, shared-content isolation, revocation and purge. The separately verified timing correction passed the exact `25 MiB PDF with an 11-second body pause` through the normal signed gateway and into verified SeaweedFS quarantine. Other machine assertions retain their ten-second lifetime. [Private runtime verification](f4-private-upload-runtime.md)
+
+## Updated iaia catalog preview
+
+Revision `380f9ca92d9c78f8c4ee5fbd626c8f0699772f0b` was pushed and deployed as a new, loopback-only Compose project on iaia. The Mac forwards the same port, [18129](http://127.0.0.1:18129/). The deployment applied 23 app migrations to a new app database and upgraded a separate source proof copy from 94 to 99. Both migration replays applied zero changes. The source copy had zero private stage, ingest or document records. The earlier [iaia snapshot](iaia-preview-31aadcd.md) still serves its own separate state.
+
+The fresh publisher used the existing iaia document image because the thin API runtime does not carry Pillow. It verified the final proof's independent-source expiry and replayed the lost ACK through the signed lane. The catalog API returned HTTP 401 without a session. The browser with the synthetic reviewer account rendered the same official before-and-after table and all four provenance links on the final revision. The six checked legacy, Cisca and BH Maps container IDs, PIDs and start times matched.
+
+The private PDF workflow used its own isolated browser and storage configuration on port 18128. That separation keeps the private candidate's signed lane and temporary accounts independent of the official preview. Production cutover remains a later release gate.
