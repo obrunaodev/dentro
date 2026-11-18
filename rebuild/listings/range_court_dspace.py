@@ -283,14 +283,11 @@ def _prove_act(listing, title, url, fetch, profile, window, deadline, screened):
     return act, evidence
 
 
-def scan_court_dspace(root, window, fetch, profile, deadline):
-    """Discover and verify dated recruitment acts from the court's linked DSpace collection."""
-    root, profile = _regional_labor_court(root, fetch, profile)
+def _scan_dspace(root, window, fetch, profile, deadline, result):
     collection, route = _search_route(root, fetch, profile)
     receipt = {'kind': 'court_recruitment_subject_search', 'status': 'partial', 'url': collection.url,
                'listing_urls': [], 'window': [day.isoformat() for day in window]}
-    result = {'editions': [], 'publications': [], 'official_acts': [], 'official_act_evidence': [],
-              'gaps': [], 'archive_coverage': [receipt]}
+    result['archive_coverage'].append(receipt)
     try:
         for listing, title, url, abstract in _browse(collection, route, window, fetch, receipt):
             screened = authorization_kind(abstract)
@@ -306,6 +303,59 @@ def scan_court_dspace(root, window, fetch, profile, deadline):
     except (ValueError, OSError) as error:
         result['gaps'].append({'reason': str(error)[:240], 'url': collection.url, 'kind': 'court_archive_search'})
     result['gaps'].append({'reason': 'court_archive_unindexed_acts_unqualified', 'url': collection.url})
+
+
+def _probe_normative_repository(home, fetch, profile):
+    reader = read_archive_html(home)
+    host = urlsplit(home.url).hostname
+    links = {_link(node, home.url) for node in reader.links
+             if normalized(_text(node)).lstrip('> ') == 'legislacao'}
+    internal = {url for url in links if urlsplit(url).hostname == host and not urlsplit(url).query}
+    if len(internal) != 1:
+        raise SourceFailure('court_normative_portal_unverified')
+    landing = fetch(internal.pop(), parent=home.url)
+    links = {_link(node, landing.url) for node in read_archive_html(landing).links
+             if normalized(_text(node)) == 'atos normativos'}
+    target_host = 'atosnormativos.' + profile['court_key'] + '.jus.br'
+    targets = {url for url in links if urlsplit(url).hostname == target_host}
+    if len(targets) != 1:
+        raise SourceFailure('court_normative_publisher_link_unverified')
+    fetch.hosts = fetch.hosts | {target_host}
+    url = targets.pop()
+    try:
+        fetch(url, parent=landing.url)
+    except (ValueError, OSError) as error:
+        return {'reason': str(error)[:240], 'url': url, 'kind': 'court_normative_repository'}
+    return {'reason': 'court_normative_repository_index_unqualified', 'url': url, 'kind': 'court_normative_repository'}
+
+
+def scan_court_dspace(root, window, fetch, profile, deadline):
+    """Discover court-owned copies and independently qualify the linked DEJT edition index."""
+    home_url, profile = _regional_labor_court(root, fetch, profile)
+    result = {'editions': [], 'publications': [], 'official_acts': [], 'official_act_evidence': [],
+              'gaps': [], 'archive_coverage': []}
+    channel = profile.get('court_repository', 'dspace')
+    if profile.get('dejt_admin_index'):
+        from rebuild.listings.range_dejt_index import scan_dejt
+
+        try:
+            home = fetch(home_url, parent=profile['court_parent'])
+            index = scan_dejt(home, window, fetch, profile['court_key'])
+            result['archive_coverage'].append(index)
+            result['gaps'].append({'reason': 'dejt_admin_edition_body_unqualified', 'url': index['url'],
+                                   'kind': 'edition_body', 'date': index['edition']['disclosed_on']})
+        except (ValueError, OSError) as error:
+            result['gaps'].append({'reason': str(error)[:240], 'url': home_url, 'kind': 'dejt_admin_index'})
+    try:
+        if channel == 'dspace':
+            _scan_dspace(home_url, window, fetch, profile, deadline, result)
+        elif channel == 'normative':
+            home = fetch(home_url, parent=profile['court_parent'])
+            result['gaps'].append(_probe_normative_repository(home, fetch, profile))
+        else:
+            raise SourceFailure('court_repository_protocol_unqualified')
+    except (ValueError, OSError) as error:
+        result['gaps'].append({'reason': str(error)[:240], 'url': home_url, 'kind': 'court_repository'})
     return result
 
 
@@ -341,10 +391,15 @@ def verify_court_act_evidence(result, directory, *, profiles_path=Path(__file__)
     window = tuple(date.fromisoformat(day) for day in result['window'])
     with tempfile.TemporaryDirectory(prefix='dentro-court-replay-') as generated:
         fetch = _RetainedCourtFetch(result['requests'], directory, Path(generated), profile['hosts'])
+        # DSpace copies originate only in the repository. The independent DEJT index cannot qualify an act.
+        profile = dict(profile, dejt_admin_index=False)
         replay = scan_court_dspace(DIRECTORY_ROOT, window, fetch, profile, time.monotonic() + 90)
-        for key in ('official_acts', 'official_act_evidence', 'archive_coverage'):
+        for key in ('official_acts', 'official_act_evidence'):
             if replay[key] != result[key]:
                 raise SourceFailure('court_replay_observation_mismatch')
+        coverage = [row for row in result['archive_coverage'] if row['kind'] == 'court_recruitment_subject_search']
+        if coverage != replay['archive_coverage']:
+            raise SourceFailure('court_replay_observation_mismatch')
         for item in replay['official_act_evidence']:
             _body(directory, item['text_digest'], 16 * MIB)
     return replay['official_acts']

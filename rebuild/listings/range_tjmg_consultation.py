@@ -75,7 +75,7 @@ def _require_day_body(reader, options, stamp, value):
 
 
 def _read_consultation(fetch, journal, url, window, result):
-    expected = {stamp for item in result['archive_coverage'] if item['caderno'] == 'administrativo'
+    expected = {stamp for item in result['archive_coverage'] if item.get('caderno') == 'administrativo'
                 for stamp in item['edition_dates']}
     if not expected:
         return

@@ -130,7 +130,8 @@
     "federal-labor-judiciary-mg": {
       "adapter": "portal",
       "protocol": "court-dspace",
-      "hosts": ["www.cnj.jus.br"],
+      "hosts": ["www.cnj.jus.br", "dejt.jt.jus.br"],
+      "dejt_admin_index": true,
       "directory_block": "elementor-element-288f3748",
       "territory": "MG",
       "jurisdiction_uf": "31"
@@ -138,7 +139,9 @@
     "federal-labor-judiciary-df": {
       "adapter": "portal",
       "protocol": "court-dspace",
-      "hosts": ["www.cnj.jus.br"],
+      "hosts": ["www.cnj.jus.br", "dejt.jt.jus.br"],
+      "dejt_admin_index": true,
+      "court_repository": "normative",
       "directory_block": "elementor-element-288f3748",
       "territory": "DF",
       "jurisdiction_uf": "53"
@@ -146,6 +149,7 @@
     "mg-judiciary": {
       "adapter": "portal",
       "protocol": "tjmg-month-calendar",
+      "recruitment_index": true,
       "hosts": ["www.tjmg.jus.br", "dje.tjmg.jus.br", "www8.tjmg.jus.br"],
       "landing_url": "https://www.tjmg.jus.br/portal-tjmg/",
       "journal_url": "https://www.tjmg.jus.br/portal-tjmg/diarios-de-justica-eletronicos-djen/",

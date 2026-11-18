@@ -126,12 +126,29 @@ def _scan_calendars(fetch, month_url, window, result):
 
 
 def scan_tjmg(root, window, fetch, *, profile):
-    """Check both DJe calendars, public administrative copies and the signed-PDF gap."""
+    """Check DJe dates, available administrative copies and the linked recruitment index."""
     if (not isinstance(window, tuple) or len(window) != 2
             or any(type(day) is not date for day in window) or not 0 <= (window[1] - window[0]).days <= 365
             or not callable(fetch) or not isinstance(profile, dict) or not isinstance(profile.get('hosts'), list)):
         raise SourceFailure('tjmg_invalid_archive_scan')
     result = {'editions': [], 'publications': [], 'gaps': [], 'archive_coverage': []}
+    if profile.get('recruitment_index'):
+        from rebuild.listings.range_tjmg_recruitment import scan_tjmg_recruitment
+
+        try:
+            scan_tjmg_recruitment(canonical_url(root), canonical_url(profile['landing_url']), fetch, result)
+        except (ValueError, OSError) as error:
+            result['gaps'].append({'reason': str(error)[:240], 'url': root, 'kind': 'tjmg_recruitment_index'})
+    try:
+        _scan_tjmg_journal(root, window, fetch, profile, result)
+    except (ValueError, OSError) as error:
+        if not profile.get('recruitment_index'):
+            raise
+        result['gaps'].append({'reason': str(error)[:240], 'url': root, 'kind': 'tjmg_journal'})
+    return result
+
+
+def _scan_tjmg_journal(root, window, fetch, profile, result):
     month_url, day_url, captcha, journal = _discover(canonical_url(root), fetch, profile)
     _scan_calendars(fetch, month_url, window, result)
     reason = 'tjmg_signed_pdf_captcha' if captcha else 'tjmg_signed_pdf_access_unqualified'
@@ -145,4 +162,3 @@ def scan_tjmg(root, window, fetch, *, profile):
             _read_consultation(fetch, journal.url, url, window, result)
         except (ValueError, OSError) as error:
             result['gaps'].append({'reason': str(error)[:240], 'url': journal.url, 'kind': 'html_consultation'})
-    return result
