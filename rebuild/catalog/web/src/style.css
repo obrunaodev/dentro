@@ -152,6 +152,12 @@ nav { display:flex; gap:30px; padding:20px 0; border-bottom:1px solid #bfc3b7; }
 nav span { color:#50564b; font-size:14px; }
 .catalog { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:24px; }
 article { background:#faf9f5; border:1px solid #bfc3b7; padding:30px; max-width:680px; }
+.reviewed-card { max-width:100%; }
+.reviewed-table { overflow-x:auto; }
+.reviewed-table table { width:100%; border-collapse:collapse; text-align:left; }
+.reviewed-table caption { text-align:left; font-weight:700; padding:12px 0; }
+.reviewed-table :is(th,td) { border-top:1px solid #bfc3b7; padding:10px; vertical-align:top; }
+.reviewed-card ul { display:flex; flex-wrap:wrap; gap:8px 20px; list-style:none; padding:0; }
 article .eyebrow { color:#725316; }
 article p,dd { line-height:1.6; }
 dt { font-size:12px; font-weight:700; margin-top:16px; }

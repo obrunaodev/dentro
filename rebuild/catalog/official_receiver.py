@@ -4,8 +4,9 @@ from psycopg.types.json import Jsonb
 
 from official_catalog_wire import validate_envelope
 from official_hold_wire import VERSION as AUTHORITY_HOLD_VERSION, validate_reference_binding
+from replacement_wire import VERSION as REPLACEMENT_VERSION
 from receiver import SequenceGap, commit_in_order
-from wire import UUID, ContractError, check
+from wire import UUID, ContractError, check, digest
 
 
 def receive_official(connection, message, *, fail_before_commit=False):
@@ -30,7 +31,7 @@ def _apply_revision(connection, message):
     contest, revision = payload['contest_id'], payload['revision']
     lock_official_contest(connection, contest)
     fingerprint = message['payload_digest']
-    latest = connection.execute('''SELECT revision FROM dentro_app_official_catalog_revision
+    latest = connection.execute('''SELECT revision,payload FROM dentro_app_official_catalog_revision
         WHERE contest_id=%s ORDER BY revision DESC LIMIT 1''', (contest,)).fetchone()
     current = latest[0] if latest else 0
     if revision <= current:
@@ -42,18 +43,39 @@ def _apply_revision(connection, message):
     if revision != current + 1:
         raise SequenceGap('Official catalog revision gap')
 
+    is_replacement = message['schema_version'] == REPLACEMENT_VERSION
+    if latest is not None:
+        _validate_lineage(payload, latest[1], is_replacement)
+    elif payload['variant'] == 'replacement_hold':
+        raise ContractError('Replacement hold requires its saved reference')
     if message['schema_version'] == AUTHORITY_HOLD_VERSION:
         _validate_authority_hold(connection, payload)
     connection.execute('''INSERT INTO dentro_app_official_catalog_revision
         (contest_id,revision,payload_digest,payload,message_id) VALUES (%s,%s,%s,%s,%s)''',
         (contest, revision, fingerprint, Jsonb(payload), message['message_id']))
     scope = payload['effective_scope']
-    if payload['variant'] == 'reference':
+    if payload['variant'] in ('reference','reviewed_replacement'):
         _bind_opening_act(connection, scope['act_id'], contest)
         _project_reference(connection, contest, scope, revision)
     else:
         _withdraw(connection, contest, scope, revision)
     return 'applied'
+
+
+def _validate_lineage(payload, previous, is_replacement):
+    replacement_variants = ('reviewed_replacement','replacement_hold')
+    if (previous['variant'] in replacement_variants) != is_replacement:
+        raise ContractError('Official revisions cannot change authority family')
+    if not is_replacement:
+        return
+    if payload['effective_scope'] != previous['effective_scope']:
+        raise ContractError('Replacement offering identity cannot be rebound')
+    if payload['variant']=='replacement_hold' and (
+            previous['variant']!='reviewed_replacement'
+            or payload['reference_revision']!=previous['revision']
+            or payload['proof_id']!=previous['replacement']['proof_id']
+            or payload['reference_payload_digest']!=digest(previous)):
+        raise ContractError('Replacement hold must bind the exact reviewed revision')
 
 
 def _validate_authority_hold(connection, payload):

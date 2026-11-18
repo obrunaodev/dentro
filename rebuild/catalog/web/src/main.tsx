@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './style.css';
 import { AccountPanel } from './AccountPanel';
 import { HistoricalReference } from './HistoricalReference';
+import { ReviewedReplacements } from './ReviewedReplacements';
 
 type Item = { id: string; demonstration: string; synchronized_at: string; snapshot: {
   revision: number; source_checked_at: number;
@@ -61,9 +62,9 @@ function App() {
     <header><a href="/" aria-label="Dentro, início">dentro<span>↗</span></a><span>DEMONSTRAÇÃO LOCAL · B2.1</span></header>
     <section className="intro">
       <p className="eyebrow">CONCURSOS PÚBLICOS</p><h1>Catálogo de<br/>concursos.</h1>
-      <p className="description">Um registro simulado percorre a publicação e a sincronização do catálogo.
-        Nenhum concurso real ou documento oficial é apresentado nesta demonstração.</p>
+      <p className="description">Consulte publicações verificadas ao entrar. A seção de demonstração usa registros simulados.</p>
     </section>
+    {signedIn && <ReviewedReplacements />}
     <AccountPanel onSessionChange={setSignedIn} />
     <nav aria-label="Catálogo"><strong>Todos</strong><span>Catálogo compartilhado de demonstração.</span></nav>
     <p role="status" aria-live="polite">{state}</p>
@@ -82,7 +83,7 @@ function App() {
     </section>
     {cursor !== null && <button disabled={busy} onClick={() => void load(cursor)}>Carregar mais</button>}
     {!busy && ready && items.length === 0 && <p>Nenhum registro disponível.</p>}
-    <footer>Ambiente local de verificação · dados SYNTHETIC · sem validade oficial</footer>
+    <footer>Ambiente local de verificação</footer>
   </main>;
 }
 

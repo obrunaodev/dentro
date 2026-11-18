@@ -28,6 +28,7 @@ from rebuild.accounts.store import create_account
 from wire import ContractError, canonical, digest, validate_ack
 
 from .test_official_wire import _authority_hold, _reference, _retraction
+from .test_replacement_wire import hold_payload, reviewed_payload
 
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -68,7 +69,7 @@ def _request(port, path, *, raw=None, headers=None, lose_ack=False):
 
 
 @contextmanager
-def _running_api(directory, token, *, enable, preview=False, mode='local'):
+def _running_api(directory, token, *, enable, preview=False, reviewed=False, mode='local'):
     with socket.socket() as probe:
         probe.bind(('127.0.0.1', 0))
         port = probe.getsockname()[1]
@@ -78,10 +79,13 @@ def _running_api(directory, token, *, enable, preview=False, mode='local'):
                    'PYTHONPATH': f'{runtime}:{_ROOT}', 'TRANSFER_TOKEN_FILE': str(token)}
     environment.pop('ENABLE_OFFICIAL_CATALOG_TRANSFER', None)
     environment.pop('ENABLE_OFFICIAL_REFERENCE_PREVIEW', None)
+    environment.pop('ENABLE_REVIEWED_REPLACEMENT_PREVIEW', None)
     if enable:
         environment['ENABLE_OFFICIAL_CATALOG_TRANSFER'] = '1'
     if preview:
         environment['ENABLE_OFFICIAL_REFERENCE_PREVIEW'] = '1'
+    if reviewed:
+        environment['ENABLE_REVIEWED_REPLACEMENT_PREVIEW'] = '1'
     with (directory / 'uvicorn.log').open('w+') as log:
         process = subprocess.Popen([sys.executable, '-m', 'uvicorn', 'api:app', '--host', '127.0.0.1',
                                     '--port', str(port), '--no-access-log'], cwd=runtime,
@@ -169,6 +173,31 @@ class OfficialReceiverTests(unittest.TestCase):
         self.contest = _id()
         self.before = _lane()
         self.sequence = self.before[0] + 1
+
+    def test_reviewed_replacement_replays_and_exact_hold_hides_only_its_scope(self):
+        payload = reviewed_payload()
+        message = _envelope(payload,self.sequence,'2.2.0')
+        scope = payload['effective_scope']
+        path = '/api/catalog/reviewed'
+        with _running_api(self.directory,self.token,enable=True,preview=True,reviewed=True) as port:
+            self.assertEqual(_request(port,path)[0],401)
+            auth_headers,_ = _login(port)
+            status, ack, _ = _deliver(port,message)
+            self.assertEqual(status,200)
+            self.assertEqual(_deliver(port,message)[:2],(200,ack))
+            status, raw, _ = _request(port,path,headers=auth_headers)
+            self.assertEqual(status,200)
+            matching, = [item for item in json.loads(raw)['items'] if item['contest_id']==payload['contest_id']]
+            self.assertEqual(matching['offering'],payload['replacement']['offering'])
+            wrong_interface = '/api/catalog/references/'+scope['offering_id']
+            self.assertEqual(_request(port,wrong_interface,headers=auth_headers)[0],404)
+            held = hold_payload(payload)
+            wrong = _envelope({**held,'proof_id':'f'*64},self.sequence+1,'2.2.0')
+            self.assertEqual(_deliver(port,wrong)[0],409)
+            self.assertEqual(_lane()[0],self.sequence)
+            self.assertEqual(_deliver(port,_envelope(held,self.sequence+1,'2.2.0'))[0],200)
+            after = json.loads(_request(port,path,headers=auth_headers)[1])['items']
+            self.assertFalse(any(item['contest_id']==payload['contest_id'] for item in after))
 
     def test_historical_reference_requires_local_enable_and_live_session(self):
         payload = _reference_at(self.contest, 1)

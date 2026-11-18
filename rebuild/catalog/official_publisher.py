@@ -73,6 +73,10 @@ def _store(connection, payload, sequence, evidence_digest, dependencies):
 def _enqueue(connection, payload):
     dependencies = _dependencies(connection,payload)
     allocated = _lane(connection)
+    replacement_table, = connection.execute("SELECT to_regclass('public.dentro_iaia_replacement_outbox') IS NOT NULL").fetchone()
+    if replacement_table and connection.execute('''SELECT 1 FROM public.dentro_iaia_replacement_outbox
+            WHERE contest_id=%s LIMIT 1''',(payload['contest_id'],)).fetchone():
+        return {'status':'pending','contest_id':payload['contest_id'],'reason':'official_authority_family_conflict'}
     evidence_digest = digest({key:value for key,value in payload.items() if key!='revision'})
     prior = _replay(connection,payload,evidence_digest,dependencies)
     if prior is not None:

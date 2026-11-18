@@ -8,10 +8,11 @@ from psycopg.types.json import Jsonb
 
 # The existing publisher image loads these same codecs as flat modules.
 if __package__:
-    from . import official_hold_wire, official_wire, wire
+    from . import official_hold_wire, official_wire, replacement_wire, wire
 else:
     import official_hold_wire
     import official_wire
+    import replacement_wire
     import wire
 
 
@@ -19,14 +20,22 @@ _TABLES = {
     wire.VERSION:('dentro_iaia_transfer_outbox',wire.validate_envelope),
     official_wire.VERSION:('dentro_iaia_official_outbox',official_wire.validate_envelope),
     official_hold_wire.VERSION:('dentro_iaia_official_withdrawal',official_hold_wire.validate_envelope),
+    replacement_wire.VERSION:('dentro_iaia_replacement_outbox',replacement_wire.validate_envelope),
 }
 _RECEIPT = {**wire.ACK,'schema_version':('enum',*_TABLES)}
-_ROWS = sql.SQL(' UNION ALL ').join(sql.SQL('''
-    SELECT {},message_id,
-        CASE WHEN octet_length(envelope::text)<=131072 THEN envelope END,envelope_digest,
-        ack IS NOT NULL,CASE WHEN octet_length(ack::text)<=4096 THEN ack END,acknowledged_at IS NOT NULL
-    FROM {} WHERE sequence=%s''').format(sql.Literal(version),sql.Identifier('public',table))
-    for version,(table,_) in _TABLES.items())
+
+
+def _rows_query(versions):
+    return sql.SQL(' UNION ALL ').join(sql.SQL('''
+        SELECT {},message_id,
+            CASE WHEN octet_length(envelope::text)<=131072 THEN envelope END,envelope_digest,
+            ack IS NOT NULL,CASE WHEN octet_length(ack::text)<=4096 THEN ack END,acknowledged_at IS NOT NULL
+        FROM {} WHERE sequence=%s''').format(sql.Literal(version),sql.Identifier('public',_TABLES[version][0]))
+        for version in versions)
+
+
+_ROWS = _rows_query(_TABLES)
+_PRE_REPLACEMENT_ROWS = _rows_query(version for version in _TABLES if version!=replacement_wire.VERSION)
 
 
 class DeliveryHeld(ValueError):
@@ -68,7 +77,9 @@ def _bind_receipt(receipt, entry):
 
 
 def _entry(connection, sequence):
-    rows = connection.execute(_ROWS,(sequence,)*len(_TABLES)).fetchall()
+    present, = connection.execute("SELECT to_regclass('public.dentro_iaia_replacement_outbox') IS NOT NULL").fetchone()
+    query, count = (_ROWS,len(_TABLES)) if present else (_PRE_REPLACEMENT_ROWS,len(_TABLES)-1)
+    rows = connection.execute(query,(sequence,)*count).fetchall()
     if len(rows)!=1:
         raise DeliveryHeld('duplicate_sequence' if rows else 'missing_sequence')
     version,message_id,message,checksum,saved,ack,stamped = rows[0]

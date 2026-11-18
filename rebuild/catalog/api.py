@@ -15,6 +15,7 @@ from official_catalog_wire import validate_envelope as validate_official_envelop
 from official_receiver import receive_official
 from receiver import receive
 from reference_preview import router as reference_router
+from replacement_preview import router as replacement_router
 from wire import MAX_WIRE_BYTES, ContractError, canonical, load_wire, validate_envelope
 from rebuild.accounts.router import router as account_router, verify_startup
 from rebuild.accounts.store import Denied
@@ -43,6 +44,7 @@ async def lifespan(application):
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(account_router)
 app.include_router(reference_router)
+app.include_router(replacement_router)
 
 
 @app.exception_handler(Denied)

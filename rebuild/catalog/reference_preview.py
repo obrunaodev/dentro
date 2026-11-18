@@ -14,7 +14,7 @@ from wire import ContractError, UUID, check, digest
 
 router = APIRouter()
 _LOOKUP = '''SELECT CASE WHEN lane.blocked_through > lane.cursor THEN FALSE
-                        WHEN p.offering_id IS NULL THEN TRUE
+                        WHEN r.message_id IS NULL THEN TRUE
                         ELSE COALESCE(inbox.sequence <= lane.cursor,FALSE) END,
     p.contest_id, p.act_id, p.reference_revision, p.synchronized_at, r.payload_digest, r.payload
 FROM (VALUES (1)) AS singleton
@@ -23,6 +23,7 @@ LEFT JOIN public.dentro_app_official_catalog_projection p
   ON p.offering_id=%s AND p.withdrawal_revision IS NULL
 LEFT JOIN public.dentro_app_official_catalog_revision r
   ON (r.contest_id,r.revision)=(p.contest_id,p.reference_revision)
+ AND r.payload->>'variant'='reference'
 LEFT JOIN public.dentro_app_transfer_inbox inbox ON inbox.message_id=r.message_id'''
 
 
@@ -61,7 +62,7 @@ def historical_reference(request: Request, offering_id: str):
     # The lane and projected row must come from one snapshot, including during receipt commit.
     if not row[0]:
         return response({'error': 'catalog_sync_pending'}, 503)
-    if row[1] is None:
+    if row[1] is None or row[6] is None:
         return response({'error': 'reference_unavailable'}, 404)
     try:
         view = _present(row, offering_id)
