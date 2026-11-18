@@ -14,6 +14,8 @@ _OPEN = re.compile(r'\b(?:torna[m]? public[ao] (?:a abertura das inscricoes|a re
                    r'o edital que rege|a abertura)|informa[m]? que realizara[m]?|abertura das inscricoes)\b')
 _OPEN_TITLE = re.compile(r'^concurso publico(?: de provas(?: e titulos)?)? para o provimento de cargos\b')
 _ROLE = re.compile(r'\b(?:cargo|cargos|emprego|empregos|funcao|codigo|especialidade|area|vaga|vagas)\b')
+_CAREER_VACANCIES = re.compile(r'\bvagas do cargo da carreira de ([A-ZÀ-Ü][A-ZÀ-Üa-zà-ü ]{5,95}) '
+                               r'\([A-Z0-9]{2,16}\), n[ií]vel\b', re.I)
 _MONTHS = ('janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro')
 _REVIEW = {'reviewer','reason','issuer_id','issuer_scope','issuer','opening','declaration','signature','offering','designation'}
 
@@ -84,6 +86,8 @@ def _designation(designation,literal):
         return _label_key(re.sub(r'^(?:[0-9]+[.)]?\s+|(?:cargos?|empregos?|codigo|especialidade|area)\s+)+',
                                  '',normalized(text)))
     qualified = [role_part(part) for part in parts]
+    if career := _CAREER_VACANCIES.search(literal):
+        qualified.append(_label_key(career[1]))
     if (_label_key(designation['title']) not in qualified or not _label_key(designation['title'])
             or (code is None and not _ROLE.search(tokens)
                 and not re.search(r'\b(?:analista|tecnico|assistente|auditor|engenheiro|especialista|desenvolvedor)\b',

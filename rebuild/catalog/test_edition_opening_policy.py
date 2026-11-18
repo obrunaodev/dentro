@@ -79,12 +79,22 @@ class CompleteOpeningTests(TestCase):
         with self.assertRaisesRegex(ValueError,'unresolved printed continuation'):
             textual(source,{'page':1,'word_start':0,'word_end':2})
         textual(source,{'page':1,'word_start':0,'word_end':3})
-        form_text = 'Especialista em Registros\nNome do\ncandidato: Número'
-        form = {'owned_pages':{1:(form_text,0,len(form_text))}}
-        textual(form,{'page':1,'word_start':0,'word_end':3})
         data = review()
         data['designation']['specialty'] = 'Dados'
         with self.assertRaisesRegex(ValueError,'only part'):
+            validate(data,CANDIDATE,MANIFEST,ISSUER,prove)
+
+    def test_vacancy_clause_delimits_one_complete_printed_career(self):
+        data = review()
+        literal = '1 .1 . Vinte vagas do cargo da carreira de Especialista em Registros Públicos (ERP), nível I.'
+        source = literal + '\n1 .2 . Requisitos complementares'
+        textual({'owned_pages':{2:(source,0,len(source))}},
+                {'page':2,'word_start':0,'word_end':len(literal.split())})
+        data['offering'] = {'page':2,'literal':literal}
+        data['designation'] = {'code':None,'title':'Especialista em Registros Públicos','area':None,'specialty':None}
+        self.assertEqual(validate(data,CANDIDATE,MANIFEST,ISSUER,prove)['role'],data['designation'])
+        data['designation']['title'] = 'Especialista em Registros'
+        with self.assertRaisesRegex(ValueError,'complete opening role'):
             validate(data,CANDIDATE,MANIFEST,ISSUER,prove)
 
     def test_overlap_normalizes_transport_context_without_merging_changed_identity(self):
