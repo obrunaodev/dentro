@@ -132,6 +132,23 @@ def _collective_findings(evidence):
             raise ValueError('Collective authority publication date does not support the opening')
 
 
+def _role_homologation(facts):
+    result = facts['role_homologation']
+    _fields(result, 'verified total complete gap_count report_digest')
+    verified,total,gaps = (result[key] for key in ('verified','total','gap_count'))
+    if ('collective_authorizations' not in facts or any(type(n) is not int for n in (verified,total,gaps))
+            or not 0 <= verified <= total <= 5000 or not 0 <= gaps <= 10000
+            or type(result['complete']) is not bool or result['complete'] != (0 < total == verified and gaps == 0)):
+        raise ValueError('Invalid collective role coverage')
+    _pattern(result['report_digest'],HEX)
+
+
+def collective_closure_allowed(acts):
+    """Require complete role reconciliation for every documented collective opening."""
+    return all(act['facts'].get('role_homologation', {}).get('complete') is True
+               for act in acts if 'collective_authorizations' in act['facts'])
+
+
 def validate_evidence(evidence):
     """Validate evidence shape, returning its exact key and sorted explicit reference keys."""
     _fields(evidence, 'identity references beneficiary lifecycle published_on source facts')
@@ -167,6 +184,8 @@ def validate_evidence(evidence):
             raise ValueError('Invalid collective opening authorization evidence')
     if 'collective_authorization_evidence' in facts:
         _collective_findings(evidence)
+    if 'role_homologation' in facts:
+        _role_homologation(facts)
     if 'organizer' in facts and (evidence['lifecycle'] != 'banca_selected' or not refs):
         raise ValueError('Organizer evidence requires an anchored banca selection')
     if 'history_it' in facts:

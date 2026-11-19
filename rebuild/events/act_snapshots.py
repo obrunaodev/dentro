@@ -6,7 +6,7 @@ import psycopg
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
-from rebuild.events.act_snapshots_evidence import LIFECYCLES, act_key, material, validate_evidence
+from rebuild.events.act_snapshots_evidence import LIFECYCLES, act_key, collective_closure_allowed, material, validate_evidence
 from rebuild.events.gazette_correction import supersedes
 from rebuild.institutions.source import canonical, digest
 
@@ -117,7 +117,7 @@ def _write(connection, contest_id, evidence, key, bound):
         current = (prior_act['facts'] if prior_act and
                    prior_act['source']['document_digest'] == evidence['source']['document_digest'] else {})
         # The independent archive may be unavailable during a routine authorization recheck.
-        prior = {name: current[name] for name in ('history_it', 'history_assessment')
+        prior = {name: current[name] for name in ('history_it', 'history_assessment', 'role_homologation')
                  if name in current and name not in evidence['facts']}
         if prior:
             evidence = {**evidence, 'facts': {**evidence['facts'], **prior}}
@@ -142,6 +142,8 @@ def _write(connection, contest_id, evidence, key, bound):
     if acts is None:
         return _pending('conflicting_act_evidence')
     snapshot = _assemble(contest_id, head, acts)
+    if snapshot['lifecycle'] == 'finalized' and not collective_closure_allowed(acts):
+        return _pending('collective_role_coverage_incomplete')
     connection.execute('''INSERT INTO public.dentro_iaia_official_act_snapshot
         (contest_id,revision,evidence_digest,snapshot) VALUES (%s,%s,%s,%s)''',
         (contest_id, snapshot['revision'], checksum, Jsonb(snapshot)))

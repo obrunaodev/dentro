@@ -115,7 +115,8 @@ def scan(root, window, fetch, profile, deadline):
     event = _event(root, read_archive_html(ministry), profile['organizer_host'])
     page = fetch(event,parent=root)
     through = window[1]
-    opening, results = _documents(read_archive_html(page),event,through-timedelta(days=365),through)
+    listing = read_archive_html(page)
+    opening, results = _documents(listing,event,through-timedelta(days=365),through)
     acts = [_opening(fetch,event,opening,profile,deadline)]
     gaps = []
     authority_root = profile.get('authority_root')
@@ -133,8 +134,25 @@ def scan(root, window, fetch, profile, deadline):
             acts.append(_result(fetch,event,doc,profile,deadline,acts[0]))
         except (ValueError,OSError) as error:
             gaps.append({'reason':str(error)[:240], 'url':doc[1]})
+    audit = None
+    if profile.get('role_homologation'):
+        from rebuild.listings.collective_role_sources import read_roles
+        try:
+            if len(acts) < 2:
+                raise SourceFailure('collective_scoped_homologation_evidence_missing')
+            audit = read_roles(listing,event,through,fetch,deadline,opening[1],
+                               [act['source']['url'] for act in acts[1:]])
+            rows = [row for group in audit['organs'].values() for row in group]
+            acts[0]['facts']['role_homologation'] = {
+                'verified':sum(row['homologation'] is not None for row in rows), 'total':len(rows),
+                'complete':audit['parent_finalized'], 'gap_count':len(audit['gaps']),
+                'report_digest':digest(canonical(audit))}
+        except (ValueError,OSError) as error:
+            gaps.append({'url':event,'reason':str(error)[:240],'stage':'role_homologation'})
     return {'editions':[],'publications':[],'official_acts':acts,'gaps':gaps,
             'collective_authority_version': int(bool(authority_root)),
+            'role_homologation_version': int(bool(profile.get('role_homologation'))),
+            'role_homologation_report':audit,
             'archive_coverage':[{'url':event,'sha256':digest(page.raw),'scope':'collective opening and scoped results'}]}
 
 
@@ -145,11 +163,14 @@ def replay(payload, directory, root, profile):
     window = tuple(date.fromisoformat(day) for day in payload['window'])
     if not payload.get('collective_authority_version'):
         profile = {key:value for key,value in profile.items() if key != 'authority_root'}
+    if not payload.get('role_homologation_version'):
+        profile = {key:value for key,value in profile.items() if key != 'role_homologation'}
     with TemporaryDirectory(prefix='dentro-collective-') as scratch:
         fetch = _RetainedCourtFetch(payload['requests'],directory.resolve(),Path(scratch),profile['hosts'],
                                     selected_edges_only=True)
         rebuilt = scan(root,window,fetch,profile,time.monotonic()+80)
         fetch.require_unambiguous_reads()
-    if rebuilt['official_acts'] != payload['official_acts']:
+    if (rebuilt['official_acts'] != payload['official_acts']
+            or rebuilt['role_homologation_report'] != payload.get('role_homologation_report')):
         raise SourceFailure('collective_replay_acts_differ')
     return rebuilt['official_acts']

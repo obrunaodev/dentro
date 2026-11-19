@@ -42,6 +42,18 @@ class ReconcileTests(TestCase):
         self.assertFalse(partial['parent_finalized'])
         self.assertIn('role_homologation_unverified:B1-02-A',partial['gaps'])
 
+    def test_each_scoped_result_must_own_the_code_it_declares(self):
+        third = '(B1-02-B) - Instituto de Pesquisa\nCargo: Analista'
+        allocations = ALLOCATION + third
+        general = GENERAL.replace('B1-02-A.', 'B1-02-A; B1-02-B.')
+        other = SCOPED.replace('B1-02-\nA.','B1-02-B.').replace('(B1-02-A) Técnico','(B1-02-B) Analista')
+        reports = reconcile(OPENING,{1:allocations},general,{1:ANNEX},[SCOPED,other])
+        self.assertTrue(reports['parent_finalized'])
+        misplaced = SCOPED.replace('(B1-02-A) Técnico','(B1-02-B) Técnico')
+        reports = reconcile(OPENING,{1:allocations},general,{1:ANNEX},[misplaced,other])
+        self.assertFalse(reports['parent_finalized'])
+        self.assertIn('role_homologation_unverified:B1-02-A',reports['gaps'])
+
     def test_table_allocations_survive_missing_detail_and_keep_org_boundaries(self):
         table = ("B1-01 – Agência de Dados\nCÓD  CARGOS  ESPECIALIDADE\n"
                  "B1-01- A    Analista    Dados    2  0  2\n"
@@ -52,6 +64,20 @@ class ReconcileTests(TestCase):
         self.assertTrue(outcome['parent_finalized'])
         self.assertEqual(outcome['organs']['Agência de Dados'][0],
                          {'code':'B1-01-A','role':'Analista','homologation':'general'})
+
+    def test_wrong_block_detail_recovers_only_from_two_matching_opening_anchors(self):
+        added = ("B2-01 – Instituto de Pesquisa\nCÓD  CARGOS  ESPECIALIDADE\n"
+                 "B2-01-A    Técnico    Geral    2  0  2\nDETALHAMENTO DE CARGOS, REQUISITOS\n"
+                 "Bloco Temático 2 – (B2-01) – Instituto de Pesquisa\n"
+                 "(B1-01-A) - Instituto de Pesquisa\nCargo: Técnico")
+        opening = OPENING + '\nAnexo II, que contempla o Bloco Temático 2'
+        annex2 = 'ANEXO II DO EDITAL Nº 92, DE 13 DE MARÇO DE 2026\n(B2-01-A) Técnico'
+        report = reconcile(opening,{1:ALLOCATION,2:added},GENERAL,{1:ANNEX,2:annex2},SCOPED)
+        self.assertTrue(report['parent_finalized'])
+        wrong = added.replace('(B2-01) – Instituto de Pesquisa','(B2-02) – Instituto de Pesquisa')
+        report = reconcile(opening,{1:ALLOCATION,2:wrong},GENERAL,{1:ANNEX,2:annex2},SCOPED)
+        self.assertIn('opening_role_ownership_conflict:B1-01-A',report['gaps'])
+        self.assertFalse(report['parent_finalized'])
 
     def test_wrong_heading_missing_annex_and_ambiguous_owner_keep_parent_open(self):
         foreign = reconcile(OPENING,{1:ALLOCATION},GENERAL,{1:ANNEX.replace('Nº 92','Nº 99')},SCOPED)

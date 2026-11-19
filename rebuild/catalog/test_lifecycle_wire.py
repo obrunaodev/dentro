@@ -65,6 +65,26 @@ class LifecycleWireTests(unittest.TestCase):
                 act['facts']['collective_authorization_evidence'] = [finding | changes]
                 lifecycle_wire.public_snapshot(data)
 
+    def test_collective_closure_requires_complete_role_proof(self):
+        data = snapshot()
+        opening = data['acts'][0]
+        opening['identity']['kind'] = 'edital'
+        opening['lifecycle'] = 'edital_published'
+        opening['facts']['collective_authorizations'] = [
+            dict(issuer_id=opening['identity']['issuer_id'],kind='portaria',identifier=str(n),
+                 signed_on='2026-09-01') for n in (21,22)]
+        data['lifecycle'] = 'finalized'
+        data['acts'].append({**opening,'identity':{**opening['identity'],'identifier':'230'},
+                             'lifecycle':'finalized','facts':{}})
+        with self.assertRaisesRegex(wire.ContractError,'coverage is incomplete'):
+            lifecycle_wire.public_snapshot(data)
+        proof = {'verified':2,'total':3,'complete':False,'gap_count':1,'report_digest':'b'*64}
+        opening['facts']['role_homologation'] = proof
+        with self.assertRaisesRegex(wire.ContractError,'coverage is incomplete'):
+            lifecycle_wire.public_snapshot(data)
+        opening['facts']['role_homologation'] = proof | {'verified':3,'complete':True,'gap_count':0}
+        self.assertEqual(lifecycle_wire.public_snapshot(data)['lifecycle'],'finalized')
+
     def test_keeps_typed_history_without_promoting_current_role(self):
         data = snapshot()
         row = historical_it_fixture()

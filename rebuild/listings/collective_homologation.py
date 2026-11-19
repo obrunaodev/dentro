@@ -8,6 +8,8 @@ from rebuild.events.homologation_scope import homologation_scope
 _CODE = r'B[1-9][0-9]*-[0-9]{2,4}-[A-Z]{1,4}'
 _DETAIL = re.compile(rf'^ *\(({_CODE})\) *[-–—] *([^\n]+)', re.M)
 _RESULT = re.compile(rf'^ *\(({_CODE})\) +([^\n]+)', re.M)
+_DETAIL_GROUP = re.compile(r'^ *Bloco Temático +(\d+) *[-–—] *\((B\d+-\d{2,4})\) *[-–—] *(.*)$',
+                           re.I|re.M)
 _TABLE_GROUP = re.compile(r'^ *(B[1-9][0-9]*-[0-9]{2,4}) *[-–—] *(?![A-Z]{1,4}[ \t]{2,})([^\W\d_][^\n]+)', re.M)
 _TABLE_ROW = re.compile(r'^ *(B[1-9][0-9]*-[0-9]{2,4})- *([A-Z]{1,4})[ \t]{2,}[^\n]*'
                         r'(?:[ \t]+[0-9]+){3}[ \t]*$',re.M)
@@ -53,6 +55,7 @@ def opening_inventory(opening, annexes):
     for block, text in sorted(annexes.items()):
         details = list(_DETAIL.finditer(text))
         tables = _allocation_tables(text,block)
+        groups = list(_DETAIL_GROUP.finditer(text))
         missing = (_codes(text)|tables.keys()) - {row[1] for row in details}
         gaps.extend(f'opening_role_detail_unverified:{code}' for code in sorted(missing-tables.keys()))
         for code in sorted(missing & tables.keys()):
@@ -61,7 +64,18 @@ def opening_inventory(opening, annexes):
             gaps.append(f'opening_block_roles_unverified:{block}')
         for position, row in enumerate(details):
             code, institution = row[1], row[2].strip()
-            if _block(code) != block or code in allocations:
+            if _block(code) != block:
+                preceding = next((group for group in reversed(groups) if group.end() <= row.start()), None)
+                corrected = preceding[2] + '-' + code.rsplit('-',1)[1] if preceding is not None else ''
+                if (preceding is None or int(preceding[1]) != block or _block(preceding[2]) != block
+                        or corrected not in tables or normalized(preceding[3]) != normalized(institution)
+                        or normalized(tables[corrected]) != normalized(institution)
+                        or any(detail[1] == corrected for detail in details)
+                        or corrected not in missing or allocations[corrected]['role'] is not None):
+                    gaps.append(f'opening_role_ownership_conflict:{code}')
+                    continue
+                code = corrected
+            elif code in allocations:
                 gaps.append(f'opening_role_ownership_conflict:{code}')
                 continue
             end = details[position+1].start() if position+1 < len(details) else len(text)
@@ -90,14 +104,15 @@ def _reports(opening, general, scoped):
         raise ValueError('Opening reference is unavailable')
     marker = re.compile(r'\bedital\s+' + re.escape(identity[1]) + r'\s*n[º°o.]?\s*'
                         + '/'.join(identity.groups()[1:]) + r'\b')
-    leading = [normalized(text[:4000]) for text in (general,scoped)]
+    leading = [normalized(text[:4000]) for text in (general,*scoped)]
     if not all(marker.search(text) for text in leading):
         raise ValueError('A result does not cite the exact opening')
     if ('fica homologado o resultado definitivo da classificacao final' not in leading[0]
             or not re.search(r'cargos/especialidades que nao possuem fases ou etapa ainda nao concluidas',leading[0])
-            or homologation_scope(re.split(r'(?m)^\s*1\.\s+',scoped,maxsplit=1)[0]) != 'partial'):
+            or any(homologation_scope(re.split(r'(?m)^\s*1\.\s+',text,maxsplit=1)[0]) != 'partial'
+                   for text in scoped)):
         raise ValueError('Operative homologação scope is unverified')
-    return _list_after(general,_DEFERRED), _list_after(scoped,_SCOPED_LIST)
+    return _list_after(general,_DEFERRED), [_list_after(text,_SCOPED_LIST) for text in scoped]
 
 
 def _general_codes(general, annexes):
@@ -123,11 +138,14 @@ def _general_codes(general, annexes):
 def reconcile(opening, opening_annexes, general, general_annexes, scoped):
     """Produce per-role closure evidence and keep the parent open through any unresolved coverage."""
     allocations, gaps = opening_inventory(opening,opening_annexes)
-    deferred, scoped_codes = _reports(opening,general,scoped)
+    scoped = (scoped,) if isinstance(scoped,str) else tuple(scoped)
+    deferred, declared = _reports(opening,general,scoped)
+    scoped_codes = set().union(*declared)
     result_titles, issues = _general_codes(general,general_annexes)
     general_codes = set(result_titles)
     gaps.extend(issues)
-    later = {code for code,_ in _RESULT.findall(scoped)}
+    later = set().union(*(codes & {code for code,_ in _RESULT.findall(text)}
+                          for codes,text in zip(declared,scoped)))
     gaps.extend(f'general_result_block_missing:{block}' for block in sorted(set(opening_annexes)-set(general_annexes)))
     gaps.extend(f'result_without_opening_allocation:{code}' for code in sorted((general_codes|scoped_codes)-allocations.keys()))
     gaps.extend(f'scoped_result_without_deferred_role:{code}' for code in sorted(scoped_codes-deferred))

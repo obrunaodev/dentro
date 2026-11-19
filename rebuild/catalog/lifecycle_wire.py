@@ -1,6 +1,6 @@
 """Validate cited contest lifecycle snapshots on the official transfer lane."""
 
-from rebuild.events.act_snapshots_evidence import IT_STATUSES, LIFECYCLES, UFS, validate_evidence
+from rebuild.events.act_snapshots_evidence import IT_STATUSES, LIFECYCLES, UFS, collective_closure_allowed, validate_evidence
 
 if __package__:
     from .official_wire import _ENVELOPE
@@ -12,7 +12,7 @@ else:
 
 VERSION = '2.5.0'
 _PUBLIC_FACTS = frozenset({'it_status', 'workplace_ufs', 'history_it', 'organizer', 'collective_authorizations',
-                           'collective_authorization_evidence'})
+                           'collective_authorization_evidence', 'role_homologation'})
 _UF = ('enum', *sorted(UFS))
 _BENEFICIARY = {
     'institution_id': ID,
@@ -77,6 +77,8 @@ def _history(payload):
         raise ContractError('lifecycle: invalid cited act') from error
     if (current, combined, it_status, workplace_ufs) != (payload['lifecycle'], beneficiary, payload['it_status'], workplaces):
         raise ContractError('lifecycle: current findings differ from cited acts')
+    if current == 'finalized' and not collective_closure_allowed(acts):
+        raise ContractError('lifecycle: collective role coverage is incomplete')
     return payload
 
 
