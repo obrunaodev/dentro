@@ -1,0 +1,18 @@
+# D04 · Full-cell reconstruction replay
+
+Commit `7306644` detects closed table cells using physical rules in the exact page raster. It replaces an entire contiguous word span only after every line is corroborated and neighboring text order remains valid. The candidate records the original words, rule positions, raster hashes and competing OCR observations. Changed numeric tokens, ambiguous neighboring order, and incomplete ink coverage hold the replacement. PostgreSQL fences the result against the current CPU evidence and previous review receipt. Previously unresolved pages can be replayed in an explicit scope without erasing prior evidence.
+
+## Six-page isolated run
+
+The worker replayed 51 unread regions from six HOB pages on a new isolated iaia database. It found ten physical cell frames. The two page 4 cells that previously clipped text each had seven detected lines. Five lines per cell passed, including both formerly clipped lines. The other four lines had conflicting OCR and kept both cells unresolved. Page 3 had one seven-line frame with five lines corroborated. Page 5 and the two pages of the second retificação also encountered mismatched source word geometry, ink reaching a boundary, or insufficient independent coverage. Individual lines do not make a whole cell searchable.
+
+| Source digest prefix | Pages | Frames | Pages indexed |
+| --- | --- | ---: | ---: |
+| `4cc9a4e60f40` | 3–6 | 4 | 0 |
+| `efe803cfeae4` | 1–2 | 6 | 0 |
+
+A separate CPU experiment found high-confidence agreement on incorrect letters across several cropped readings. The bounded block reading provided useful contradictory evidence, so agreement alone could not certify the cell. The official revised Annex VII also shared long passages with the first retificação but could not be certified as its exact visual counterpart. Page 3 explicitly shows the prior wording. One numeric glyph remains ambiguous between the raster OCR and the revised native copy.
+
+The replay retained the original 1,202 index rows verbatim, with 1,145 matches for `concurso` through the Portuguese text index. Total coverage stayed at 1,208 units in 33 files. The isolated regression suite returned `Ran 56 tests in 36.961s` and `OK`. It checked positive indexing from a fully certified lossless cell, plus rejection for invalid geometry, changed numeric content, wrong neighbor order and stale receipts.
+
+No GPU calls or production deployment occurred. The exact replay is retained on iaia in `dentro_d04_cells_final_qa` and `/home/iaia/dentro-root-audit.mEY79fIt/d04-cells-run/final-worker.log`.
