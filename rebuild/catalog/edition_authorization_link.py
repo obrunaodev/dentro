@@ -24,6 +24,12 @@ _ACT_CITATION = (
 _LINK = re.compile(r'\b(?:(?:em cumprimento|em atendimento) (?:a|da) (?:autorizacao concedida pel[ao] )?|'
                    r'tendo em vista a autorizacao por meio d[ae] )'
                    + _ACT_CITATION + r', de (?P<date>\d{1,2} de [a-z]+ de \d{4})')
+_COLLECTIVE_INTRO = re.compile(r'\btendo em vista as autorizacoes concedidas por meio d[ae] ')
+_DATED_CITATION = re.compile(_ACT_CITATION + r', de (?P<date>\d{1,2} de [a-z]+ de \d{4})')
+_CITATION_SEPARATOR = re.compile(r'(?:, e |, |; | e )')
+_COLLECTIVE_OPENING = re.compile(
+    r'\bresolve (?:divulgar|tornar publica) a abertura das inscricoes\b.{0,350}\bconcurso publico\b'
+)
 _NUMBERED = re.compile(r'\b' + _ACT_CITATION)
 _AUTHORIZATION_CONTEXT = re.compile(r'\b(?:autoriza\w+|em cumprimento|em atendimento)\b')
 _ALL = re.compile(r'^,? para (?:a realizacao deste concurso publico e )?o provimento d[ae] '
@@ -64,9 +70,49 @@ def cited_authorization(article_text):
         return None
 
 
+def collective_authorizations(article_text):
+    """Read a complete explicit list of MGI authorizations from an opening preamble."""
+    text = normalized(article_text[:_SCAN_LIMIT])
+    introductions = list(_COLLECTIVE_INTRO.finditer(text))
+    if len(introductions) != 1:
+        return None
+    start = offset = introductions[0].end()
+    identities = []
+    while cite := _DATED_CITATION.match(text, offset):
+        try:
+            identity = _source_identity(cite, _citation(cite))
+        except ValueError:
+            return None
+        if identity is None or identity in identities or len(identities) == 16:
+            return None
+        identities.append(identity)
+        offset = cite.end()
+        separator = _CITATION_SEPARATOR.match(text, offset)
+        if separator is None or not _DATED_CITATION.match(text, separator.end()):
+            break
+        offset = separator.end()
+    # A malformed trailing citation must not turn part of the list into a complete proof.
+    remainder = text[offset:offset + 1500]
+    declaration = _COLLECTIVE_OPENING.search(remainder)
+    preamble_tail = remainder[:declaration.start()] if declaration is not None else ''
+    if (len(identities) < 2 or declaration is None
+            or re.search(r'\bportaria\b', preamble_tail)):
+        return None
+    return identities, text[start:offset]
+
+
 def derive(article_text, prove, *, reviewed_role=None, citation_page=1):
     """Prove an explicit authorization fulfillment using owned printed words."""
     text = normalized(article_text[:_SCAN_LIMIT])
+    if collective := collective_authorizations(article_text):
+        identities, literal = collective
+        try:
+            proof = prove(literal, citation_page, role=False)
+        except ValueError:
+            return {'status': 'held', 'reason': 'authorization_reference_unverified'}
+        # The current writer owns one authorization and beneficiary per opening.
+        return {'status': 'held', 'reason': 'collective_authorization_requires_reconciliation',
+                'identities': identities, 'literal': literal, 'proof': proof}
     indications = list(_LINK.finditer(text))
     contextual = [ref for ref in _NUMBERED.finditer(text)
                   if _AUTHORIZATION_CONTEXT.search(text[max(0, ref.start() - 90):ref.start()])]

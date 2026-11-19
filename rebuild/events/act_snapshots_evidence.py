@@ -4,6 +4,7 @@ from datetime import date
 import re
 
 from rebuild.events.historical_it_evidence import validate_history_it
+from rebuild.events.homologation_scope import homologation_scope
 from rebuild.institutions.source import canonical, digest, source_url
 
 LIFECYCLES = (
@@ -122,6 +123,10 @@ def validate_evidence(evidence):
     _pattern(source['proof_id'], HEX)
     facts = evidence['facts']
     _facts(facts)
+    clause = facts.get('official_clause')
+    if (evidence['lifecycle'] == 'finalized' and isinstance(clause, str)
+            and homologation_scope(clause) == 'partial'):
+        raise ValueError('A scoped homologation cannot close the entire concurso')
     if 'organizer' in facts and (evidence['lifecycle'] != 'banca_selected' or not refs):
         raise ValueError('Organizer evidence requires an anchored banca selection')
     if 'history_it' in facts:

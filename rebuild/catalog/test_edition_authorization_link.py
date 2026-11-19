@@ -47,6 +47,19 @@ class AuthorizationCitationTests(TestCase):
 
         self.assertEqual(derive(FULL, unverified)['reason'], 'authorization_reference_unverified')
 
+    def test_collective_preamble_retains_all_exact_identities_but_requires_reconciliation(self):
+        text = ('Tendo em vista as autorizações concedidas por meio da Portaria MGI nº 1.234, de 7 de maio de 2025, '
+                'e Portaria MGI nº 1.365, de 14 de maio de 2025, e o disposto no Decreto nº 13.002, '
+                'de 1 de abril de 2025, resolve divulgar a abertura das inscrições deste concurso público.')
+        link = derive(text, prove)
+        self.assertEqual(link['reason'], 'collective_authorization_requires_reconciliation')
+        self.assertEqual([act['identifier'] for act in link['identities']], ['1234', '1365'])
+        self.assertNotIn('decreto', link['literal'])
+        for invalid in (text.replace('1.365', '1.234').replace('14 de maio', '7 de maio'),
+                        text.replace('resolve divulgar a abertura das inscrições', 'homologa o resultado'),
+                        text.replace('1.365, de 14 de maio de 2025', '1.365')):
+            self.assertNotIn('identities', derive(invalid, prove) or {})
+
     def test_link_can_use_original_printed_word_scope(self):
         text = ('A autoridade aprova os requisitos gerais e torna pública a realização do concurso. '
                 + FULL + ', comunica a abertura das inscrições nas datas fixadas no calendário do edital.')
