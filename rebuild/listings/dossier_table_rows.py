@@ -26,7 +26,7 @@ def _detached_mark_gap(rows, start, end, body_start, body_end):
     return mark <= body
 
 
-def _ink_bands(image, *, min_bands=2, max_bands=4, ink_threshold=160, detached_marks=False):
+def _ink_bands(image, *, min_bands=2, max_bands=4, ink_threshold=160, detached_marks=False, min_gap=3):
     width, height = image.size
     pixels = image.load()
     rows = [tuple(x for x in range(width) if pixels[x, y] < ink_threshold) for y in range(height)]
@@ -46,7 +46,7 @@ def _ink_bands(image, *, min_bands=2, max_bands=4, ink_threshold=160, detached_m
         offset, end = run[0], run[-1] + 1
         if is_separator:
             if bands and end < height:
-                if end - offset < 3 and not any(rules[offset:end]):
+                if end - offset < min_gap and not any(rules[offset:end]):
                     return None
                 separators.append((offset, end, 'ruling' if any(rules[offset:end]) else 'whitespace'))
         else:

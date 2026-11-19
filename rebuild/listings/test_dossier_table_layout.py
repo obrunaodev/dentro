@@ -121,6 +121,21 @@ class TableLayoutTests(unittest.TestCase):
         self.ink.point((65, 117), fill=(218, 218, 218))
         self.assertEqual(self._certify([word])['issue'], 'layout_cell_lines_not_separated')
 
+    def test_uniform_vertical_rule_blend_is_separate_from_heading(self):
+        self.ink.line((125, 22, 125, 117), fill=(196, 196, 196))
+        word = _word(0, (37, 35, 64, 54))
+        receipt = self._certify([word], ('FIRST', 'SECOND'))
+        self.assertEqual(receipt['cells'][0]['vertical_rule_shoulders'], ((125, 196),))
+        self.ink.point((125, 41), fill='black')
+        self.assertEqual(self._certify([word])['issue'], 'layout_cell_ink_touches_rule')
+
+    def test_complete_one_pixel_separator_keeps_both_lines(self):
+        self.ink.rectangle((40, 38, 60, 81), fill='black')
+        self.ink.line((40, 60, 60, 60), fill='white')
+        word = _word(0, (37, 35, 64, 85))
+        receipt = self._certify([word], ('FIRST', 'SECOND'))
+        self.assertEqual(receipt['literal'], 'FIRST\nSECOND')
+
     def test_detached_mark_above_a_line_is_included_in_its_crop(self):
         self.ink.rectangle((45, 33, 48, 36), fill='black')
         words = [_word(0, (37, 33, 64, 54)), _word(1, (40, 69, 61, 82))]

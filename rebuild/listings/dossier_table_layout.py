@@ -129,6 +129,23 @@ def _horizontal_rule_shoulders(gray, inner):
     return tuple(shoulders)
 
 
+def _vertical_rule_shoulders(gray, inner):
+    left, top, right, bottom = inner
+    if bottom - top < 12:
+        return ()
+    pixels = gray.load()
+    shoulders = []
+    for x, rule, neighbor in ((left, left - 1, left + 1), (right - 1, right, right - 2)):
+        shade = pixels[x, top]
+        # A blended rule occupies a whole uniform track. Require a dark
+        # supporting rule and a brighter track toward the cell's text.
+        if (_RULE_DARK <= shade < 255 and all(
+                pixels[x, y] == shade and pixels[rule, y] < _RULE_DARK
+                and pixels[neighbor, y] > shade for y in range(top, bottom))):
+            shoulders.append((x, shade))
+    return tuple(shoulders)
+
+
 def _recognize_cell(raster, frame, affected):
     physical = inner = _interior(frame)
     shoulders = _horizontal_rule_shoulders(raster.gray, physical)
@@ -136,16 +153,24 @@ def _recognize_cell(raster, frame, affected):
         x0, y0, x1, y1 = physical
         ruled_rows = {row for row, _ in shoulders}
         inner = x0, y0 + (y0 in ruled_rows), x1, y1 - (y1 - 1 in ruled_rows)
+    vertical = _vertical_rule_shoulders(raster.gray, inner)
+    if vertical:
+        x0, y0, x1, y1 = inner
+        ruled_columns = {column for column, _ in vertical}
+        inner = x0 + (x0 in ruled_columns), y0, x1 - (x1 - 1 in ruled_columns), y1
     rgb = raster.image.crop(inner)
     with io.BytesIO() as output:
         rgb.save(output, format='PNG')
         receipt = {'rules_pixels': frame, 'interior_pixels': inner, 'render_sha256': digest(output.getvalue())}
     if shoulders:
         receipt |= {'physical_interior_pixels': physical, 'horizontal_rule_shoulders': shoulders}
+    if vertical:
+        receipt |= {'physical_interior_pixels': physical, 'vertical_rule_shoulders': vertical}
     gray = rgb.convert('L')
     if all(low == 255 for low, _ in rgb.getextrema()):
         return receipt | {'blank': True}, set()
-    result = _ink_bands(gray, min_bands=1, max_bands=12, ink_threshold=_INK_THRESHOLD, detached_marks=True)
+    result = _ink_bands(gray, min_bands=1, max_bands=12, ink_threshold=_INK_THRESHOLD,
+                        detached_marks=True, min_gap=1)
     if result is None:
         return receipt | {'issue': 'layout_cell_lines_not_separated'}, set()
     rows, bands, separators = result
