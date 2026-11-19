@@ -34,3 +34,14 @@ The final isolated six-page run admitted only page 4 of the first HOB retificaç
 The pinned suite returned `Ran 66 tests in 45.334s` and `OK`. The exact row is in `dentro_d04_glyph_final_qa`. The execution receipt is `/home/iaia/dentro-root-audit.mEY79fIt/d04-cells-run/glyph-final.log`. No new Qwen calls, service changes or production deployment occurred.
 
 Independent review found that an unfinished PDF path can cross a balanced `q`/`Q` pair and alter an image's later clipping rectangle. Commit `3ac9ae3` rejects this case and inherited text clipping. A Poppler fixture verified the visible clipping hole. The original HOB page still qualified. The final pinned suite returned `Ran 68 tests in 43.926s` and `OK`, and the six-page rerun retained exactly the same sole admission and index counts. This follow-up receipt is `/home/iaia/dentro-root-audit.mEY79fIt/d04-cells-run/glyph-checked.log` alongside the isolated `dentro_d04_glyph_checked_qa` database.
+
+## Official counterpart evidence for held pages
+
+Two supplemental employer PDFs were retrieved from the official PBH site on iaia with HTTP 200. They are retained outside the 33-file extraction cohort.
+
+| Official PDF | SHA-256 | Scope |
+| --- | --- | --- |
+| [Original Annex VII](https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/hospital-municipal-odilon-behrens/anexo-vii-criterios-para-prova-de-titulos.pdf) | `db15de4342db853d4fe3ed327d57c37d936a467ef7eae6e310ea6689c47f6a2c` | Page 1 confirms all seven lines of the old Doutorado cell reproduced on page 3 of the first retificação. The last scan line touches the table rule. A byte-identical prefix in two other scan cells ends before a ninth row of glyph ink that the rule obscures. |
+| [Original Annex I](https://prefeitura.pbh.gov.br/sites/default/files/estrutura-de-governo/hospital-municipal-odilon-behrens/anexo-i-requisitos.pdf) | `ecbe92304702f3bc409cc648502621ab5e51810c6a12eb51b40645c983bf1200` | Page 8 supports the old rows in the second retificação, page 1. Its amended counterparts are in page 14 of the [official IBGP amended Annex I](https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/23143/?file=site/anexos/708/01%20-%20ANEXO%20I%20%E2%80%93%20REQUISITOS_Retifica%C3%A7%C3%A3o%202.pdf), in the original cohort. |
+
+The amended Annex I confirms the `01` PcD field for role 632. Its qualification text differs from the original annex. Native copies corroborate the corresponding table version and provide review evidence. This run applied no cross-document substitution and recorded no additional index admission. The two supplemental PDFs remain in the same iaia evidence directory.
