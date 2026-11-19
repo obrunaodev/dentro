@@ -19,9 +19,10 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject, Num
 from backend.runtime.gpu_lock import GPUBusy, gpu_lease
 from rebuild.institutions.source import digest
 from rebuild.listings import dossier_extraction_store as store
+from rebuild.listings.dossier_counterparts import PageSpan, audit_counterpart
 from rebuild.listings.dossier_extraction import Worker
 from rebuild.listings.dossier_extraction_page import Evidence, extract_html, extract_pdf_page, image_inventory
-from rebuild.listings.dossier_extraction_regions import _same_word_area, inspect_region
+from rebuild.listings.dossier_extraction_regions import _same_word_area, inspect_region, page_regions
 from rebuild.listings.dossier_table_cells import _horizontal_crosses_rule, _line_raster, _order_evidence, _ruled_cell
 from rebuild.native.adapter import NativeExtractionError, _run, open_document
 from rebuild.native.ocr import FIELDS
@@ -363,6 +364,52 @@ class DossierVisionTests(_DossierDatabase):
         cell = candidate['table_cells'][0]['evidence']
         self.assertEqual(cell['issue'], 'cell_numeric_tokens_changed')
         self.assertEqual(cell['proposed_literal'], 'CONCURSO\nEDITAL')
+        self.assertEqual(self._search(checksum, 'concurso'), [])
+
+    def test_counterpart_preserves_version_conflict_and_does_not_admit_page(self):
+        worker, checksum = self._table_worker(_CELL)
+        scope = [(checksum, 1)]
+        tsv = _CELL_TSV.replace(b'previous', b'20')
+        revised = _pdf(_CELL.replace(b'CONCURSO', b'CONCURSO 21'))
+        original = _pdf(_CELL.replace(b'CONCURSO', b'CONCURSO 20'))
+        box = (30, 70, 145, 116)
+        target = PageSpan(checksum, 1, box)
+        source = PageSpan(digest(revised), 1, box)
+        options = {'source_url': 'https://example.org/annex.pdf', 'deadline': time.monotonic() + 45}
+        with patch('rebuild.native.ocr._recognize', return_value=tsv):
+            self.assertEqual(worker.run(self.connection, limit=2), {'ready': 1, 'vision_pending': 1})
+            task = store.claim_unit(self.connection, vision=True, scope=scope)
+            evidence = store.vision_cpu_evidence(self.connection, task)
+            regions = page_regions(worker, task, evidence)
+            receipts = [{'order': word['order'], 'bbox': word['bbox'], 'validation': {'state': 'unresolved'}}
+                        for word in regions['unread']]
+            previous = {'policy_revision': 6, 'method': 'table-cell-replay', 'state': 'unresolved',
+                        'all_unread_regions_validated': False, 'region_count': len(receipts), 'regions': receipts,
+                        'source_ocr_sha256': evidence[0]['ocr_candidate_sha256']}
+            self.assertEqual(store.save_vision(self.connection, task, previous, attempted=False,
+                                               evidence=evidence), 'unresolved')
+            with self.assertRaisesRegex(NativeExtractionError, 'recorded PDF digest'):
+                audit_counterpart(worker, task, evidence, previous, target, source, original, **options)
+            partial = PageSpan(source.sha256, 1, (30, 70, 90, 116))
+            with self.assertRaisesRegex(NativeExtractionError, 'partial, missing or excessive words'):
+                audit_counterpart(worker, task, evidence, previous, target, partial, revised, **options)
+            stale = previous | {'regions': [receipts[0] | {'bbox': [1, 1, 2, 2]}]}
+            with self.assertRaisesRegex(NativeExtractionError, 'exact unread region plan'):
+                audit_counterpart(worker, task, evidence, stale, target, source, revised, **options)
+            conflict = audit_counterpart(worker, task, evidence, previous, target, source, revised, **options)
+            original_source = PageSpan(digest(original), 1, box)
+            support = audit_counterpart(worker, task, evidence, previous, target, original_source, original, **options)
+        self.assertEqual(conflict['state'], 'supporting_evidence')
+        self.assertFalse(conflict['authority_verified'])
+        self.assertFalse(conflict['page_approval'])
+        self.assertEqual(conflict['counterpart']['literal'], 'CONCURSO 21 EDITAL')
+        self.assertEqual(conflict['held_orders_in_span'], [0])
+        self.assertFalse(conflict['numeric_tokens_match'])
+        self.assertFalse(support['literal_matches'])
+        self.assertTrue(support['numeric_tokens_match'])
+        row = self.connection.execute(f'SELECT state,vision_candidate FROM {store._UNIT} WHERE content_digest=%s',
+                                      (checksum,)).fetchone()
+        self.assertEqual(row, ('unresolved', previous))
         self.assertEqual(self._search(checksum, 'concurso'), [])
 
     @unittest.skipUnless(os.environ.get('DENTRO_TEST_PACKAGED_RAPIDOCR') == '1', 'pinned document image required')

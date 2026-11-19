@@ -244,9 +244,10 @@ def ocr_document_page(document, page, crop=None, *, focused=False, raw_line=Fals
                     crop, tools, versions, deadline, focused=focused, raw_line=raw_line)
 
 
-def render_ocr_region(document, page, crop):
+def render_ocr_region(document, page, crop, *, deadline=None):
     """Render a bounded region with the same grid as the page OCR checkpoint."""
-    deadline = time.monotonic() + SECONDS
+    tool_deadline = time.monotonic() + SECONDS
+    deadline = tool_deadline if deadline is None else min(deadline, tool_deadline)
     dimensions = page_dimensions(document, page, deadline=deadline)
     requested = _crop(crop, *dimensions)
     tool = shutil.which('pdftoppm')
