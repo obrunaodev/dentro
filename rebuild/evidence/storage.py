@@ -13,6 +13,7 @@ from rebuild.institutions.source import decode
 from .spool import MAX_PUBLIC_PDF_BYTES, MAX_REVIEWED_PDF_BYTES, PdfSpool, transfer_deadline, verify_stream
 
 MAX_OBJECT = MAX_REVIEWED_PDF_BYTES
+MAX_PUBLIC_HTML_BYTES = 2 * 1024 * 1024
 
 
 class StorageError(Exception):
@@ -48,12 +49,12 @@ class PublicStorage:
         """Expose the configured bucket without permitting per-request namespace changes."""
         return self._bucket
 
-    def _request(self, method, checksum, raw=b'', *, spool=None, expected_size=None, deadline=None):
+    def _request(self, method, checksum, raw=b'', *, spool=None, expected_size=None, deadline=None, stored_media=None):
         path = f'/{self.bucket}/sha256/{checksum}'
         stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
         size = spool.size if spool is not None else len(raw)
         payload = spool.content_digest if spool is not None else hashlib.sha256(raw).hexdigest()
-        extra = {'content-length': str(size), 'content-type': 'application/pdf'} if method == 'PUT' else None
+        extra = {'content-length': str(size), 'content-type': stored_media or 'application/pdf'} if method == 'PUT' else None
         headers = s3_auth.signature_for_digest(method, path, '', payload, self._credential, stamp, extra,
                                                authority=self._endpoint.netloc)
         transport = http.client.HTTPSConnection if self._endpoint.scheme == 'https' else http.client.HTTPConnection
@@ -134,6 +135,19 @@ class PublicStorage:
         if status not in (200, 201, 204) or self.read(checksum) != raw:
             raise StorageError('Public upload did not become a complete verified object')
         return {'content_digest': checksum, 'object_key': 'sha256/' + checksum, 'created': True}
+
+    def ensure_html(self, raw):
+        """Retain inert official HTML bytes and verify the content-addressed readback."""
+        if (not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_PUBLIC_HTML_BYTES
+                or re.match(rb'\s*(?:<!doctype\s+html\b|<html[\s>])', raw.removeprefix(b'\xef\xbb\xbf'), re.I) is None):
+            raise ValueError('Bounded acquired HTML bytes required')
+        checksum = hashlib.sha256(raw).hexdigest()
+        if self.read(checksum) is None:
+            # Public evidence remains an opaque object even when its source is an HTML file.
+            status, _ = self._request('PUT', checksum, raw, stored_media='application/octet-stream')
+            if status not in (200, 201, 204) or self.read(checksum) != raw:
+                raise StorageError('Public HTML upload did not become a complete verified object')
+        return checksum
 
     def verify(self, checksum, size, *, deadline=None):
         """Stream-check an exact configured public object; return false only if it is absent."""
