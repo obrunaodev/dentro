@@ -140,49 +140,27 @@ code { overflow-wrap: anywhere; font-family: var(--mono); }
   .colophon > span { font-size: 10px; }
 }
 
-/* Shared catalog palette and reading surfaces. */
+/* Minimal uses a warm canvas, semantic accents and a 4px spacing grid. */
 :root {
-  --paper: #f4f6f2;
+  --paper: #f4f4f1;
   --surface: #fff;
-  --ink: #192820;
-  --muted: #515f56;
-  --rule: #d5ded5;
-  --accent: #216143;
-  --control: #e8f2e9;
-  --serif: Georgia, "Times New Roman", serif;
-  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
-  color: var(--ink);
-  background: var(--paper);
+  --ink: #0c0c09;
+  --muted: #575752;
+  --rule: #deded7;
+  --accent: #312c85;
+  --control: #eeedf7;
+  font-family: "Open Sans", system-ui, sans-serif;
 }
-.publication { width: min(calc(100% - 72px), 1280px); }
-.masthead { min-height: 72px; border-bottom: 1px solid var(--rule); }
-.wordmark { font-size: 38px; }
-.page-heading {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  margin: 24px 0;
-  padding: clamp(24px, 4vw, 54px);
-  border: 0;
-  border-radius: 4px;
-  color: #fafdf9;
-  background: #18372a;
-}
-.page-heading::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -65% -10% -85% 69%;
-  transform: rotate(-21deg);
-  border-inline: 1px solid #638372;
-  background: repeating-linear-gradient(90deg, transparent 0 27px, #638372 27px 28px);
-  opacity: .35;
-}
-.page-section { margin-bottom: 12px; color: #c0dbc9; }
-.page-heading h1 { font-size: clamp(34px, 5.1vw, 70px); letter-spacing: -.052em; line-height: 1.04; }
-.deck { max-width: 53ch; margin-top: 12px; line-height: 1.5; font-family: inherit; font-size: 16px; color: #dbe8de; }
-.coverage-note { margin-top: 16px; border-color: #a3c5ac; color: #dbe8de; }
-.coverage-note strong { color: #fff; }
+.publication { width: min(calc(100% - 64px), 1200px); }
+.masthead { min-height: 64px; border-bottom: 1px solid var(--rule); }
+.wordmark { font-size: 32px; }
+.page-heading { margin-bottom: 24px; padding: 32px 0 24px; border-bottom: 1px solid var(--rule); }
+.page-section { display: none; }
+.page-heading h1, .institution-heading h2, .row-content h4 { font-family: Inter, system-ui, sans-serif; }
+.page-heading h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.08; }
+.deck { max-width: 60ch; margin-top: 8px; font: inherit; color: var(--muted); }
+.coverage-note { margin-top: 12px; border-color: #9b6a22; font-size: 13px; }
+.coverage-note strong { color: #704811; }
 .catalog-layout { grid-template-columns: minmax(220px, 250px) minmax(0, 1fr); gap: 24px; }
 .catalog-scope, .catalog-main { grid-column: auto; padding: 0; border: 0; }
 .catalog-scope { border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); }
@@ -226,3 +204,22 @@ code { overflow-wrap: anywhere; font-family: var(--mono); }
 .institution-group .contest-row { border: 0; border-radius: 0; margin: 0; }
 .institution-group .contest-row + .contest-row { border-top: 1px solid var(--rule); }
 .institution-group h4 { margin: 0; font-size: 19px; overflow-wrap: anywhere; }
+
+.institution-heading { background: var(--surface); padding: 16px; gap: 4px 12px; }
+.institution-heading h2 { font-size: clamp(16px, 2vw, 21px); }
+.institution-group .contest-row { display: flex; flex-direction: row-reverse; align-items: flex-start; justify-content: space-between; padding: 12px 16px; }
+.institution-group .row-meta { justify-content: flex-end; }
+.institution-group h4 { font-size: 16px; }
+.institution-group .publication-date { margin-top: 4px; color: var(--muted); font-size: 12px; }
+.institution-group .row-content details { margin-top: 8px; }
+.institution-more { border-top: 1px solid var(--rule); }
+.institution-more > summary { padding: 12px 16px; color: var(--accent); font-size: 13px; font-weight: 700; }
+.institution-more > article:first-of-type { border-top: 1px solid var(--rule); }
+.institution-more .when-open, .institution-more[open] .when-closed { display: none; }
+.institution-more[open] .when-open { display: inline; }
+@media (max-width: 720px) {
+  .page-heading { padding: 24px 0; }
+  .catalog-filters select { font-size: 12px; }
+  .institution-group .contest-row { flex-direction: column; gap: 8px; }
+  .institution-group .row-meta { justify-content: flex-start; }
+}

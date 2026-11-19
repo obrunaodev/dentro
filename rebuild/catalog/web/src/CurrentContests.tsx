@@ -42,6 +42,7 @@ function ActLinks({acts}: {acts: Act[]}) {
 
 function ContestCard({contest}: {contest: Contest}) {
   const lead = contest.acts.find(act => act.stage === 'edital_published') ?? contest.acts[0];
+  const lastPublished = latest(contest);
   return <article className="contest-row">
     <div className="row-meta">
       <p className="stage" data-stage={contest.lifecycle}>{stages[contest.lifecycle]}</p>
@@ -49,6 +50,9 @@ function ContestCard({contest}: {contest: Contest}) {
     </div>
     <div className="row-content">
       <h4>{lead ? `${actKinds[lead.kind.toLowerCase()] ?? "Ato oficial"} ${lead.identifier}` : "Publicação oficial"}</h4>
+      {lastPublished && <p className="publication-date">
+        Última publicação <time dateTime={lastPublished}>{formatDay(lastPublished)}</time>
+      </p>}
       {contest.availability && <p className="availability-note">
         Em andamento · verificado em <time dateTime={contest.availability.observed_on}>{formatDay(contest.availability.observed_on)}</time>
         {' · '}<a href={contest.availability.source_url}>Fonte do status</a>
@@ -103,6 +107,25 @@ function matching(items: Contest[], filters: Filters) {
   if (filters.ordem === 'recentes') rows.sort((a, b) => latest(b).localeCompare(latest(a)));
   if (filters.ordem === 'orgao') rows.sort((a, b) => a.institution.localeCompare(b.institution, 'pt-BR'));
   return rows;
+}
+
+function InstitutionGroup({name, entries, index}: {name: string; entries: Contest[]; index: number}) {
+  const preview = entries.slice(0, 2);
+  const remaining = entries.slice(preview.length);
+  const confirmed = entries.filter(item => item.it_status === 'eligible').length;
+  return <section className="institution-group" aria-labelledby={`institution-${index}`}>
+    <header className="institution-heading">
+      <h2 id={`institution-${index}`}>{name}</h2>
+      <span>{entries.length} {entries.length === 1 ? 'concurso' : 'concursos'}
+        {confirmed > 0 && ` · ${confirmed} com TI confirmado`}</span>
+    </header>
+    {preview.map(contest => <ContestCard key={contest.contest_id} contest={contest} />)}
+    {remaining.length > 0 && <details className="institution-more">
+      <summary><span className="when-closed">Mostrar mais {remaining.length} {remaining.length === 1 ? 'concurso' : 'concursos'}</span>
+        <span className="when-open">Recolher concursos</span></summary>
+      {remaining.map(contest => <ContestCard key={contest.contest_id} contest={contest} />)}
+    </details>}
+  </section>;
 }
 
 function byInstitution(rows: Contest[]) {
@@ -201,14 +224,8 @@ export function CurrentContests({history, allAreas, pilotScope}: {
         {rows.length} {rows.length === 1 ? 'concurso' : 'concursos'} · {groups.length} {groups.length === 1 ? 'órgão' : 'órgãos'}
       </p>}
       {page && !rows.length && <p className="catalog-message">Nenhum concurso encontrado. Ajuste os filtros ou altere a área da consulta.</p>}
-      {groups.map(([name, entries], index) => <section className="institution-group" key={name}
-        aria-labelledby={`institution-${index}`}>
-        <header className="institution-heading">
-          <h2 id={`institution-${index}`}>{name}</h2>
-          <span>{entries.length} {entries.length === 1 ? 'concurso' : 'concursos'}</span>
-        </header>
-        {entries.map(contest => <ContestCard key={contest.contest_id} contest={contest} />)}
-      </section>)}
+      {groups.map(([name, entries], index) =>
+        <InstitutionGroup key={name} name={name} entries={entries} index={index} />)}
     </div>
   </div>;
 }
