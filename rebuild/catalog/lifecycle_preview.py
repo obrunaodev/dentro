@@ -69,6 +69,8 @@ def _present(row, preferences, territories, *, all_areas):
                 'stage': act['lifecycle'], 'published_on': act['published_on'], 'source_url': act['source']['url']}
                for act in sorted(payload['acts'], key=lambda act: act['published_on'], reverse=True)]
     availability = None
+    organizer = next((act['facts']['organizer'] | {'source_url': act['source']['url']}
+                      for act in reversed(payload['acts']) if 'organizer' in act['facts']), None)
     if observation is not None and validate_availability(observation)['state'] == 'ongoing' and any(
             matches_opening(act, observation) for act in payload['acts']):
         availability = {'observed_on': observation['observed_on'],
@@ -76,7 +78,7 @@ def _present(row, preferences, territories, *, all_areas):
     return {'contest_id': str(contest), 'revision': revision, 'institution': payload['beneficiary']['name'],
             'lifecycle': payload['lifecycle'], 'acts': history, 'pending': pending, 'match': match,
             'selection_eligible': False, 'availability': availability,
-            'history_it': _historical_it(payload['acts']), 'it_status': payload['it_status'],
+            'history_it': _historical_it(payload['acts']), 'it_status': payload['it_status'], 'organizer': organizer,
             'synchronized_at': synchronized.isoformat(), 'offering_id': str(offering) if offering else None}
 
 

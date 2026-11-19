@@ -1,6 +1,13 @@
 {
   "roots": [
     {
+      "id": "federal-data-protection-news",
+      "url": "https://www.gov.br/anpd/pt-br/search?SearchableText=concurso",
+      "kind": "institution_portal",
+      "scope": "federal",
+      "branch": "executive"
+    },
+    {
       "id": "federal-authorization-directory",
       "url": "https://www.gov.br/gestao/pt-br/acesso-a-informacao/institucional/atos-normativos",
       "kind": "institution_directory",

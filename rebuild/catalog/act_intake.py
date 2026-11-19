@@ -54,8 +54,20 @@ def _item(payload, checksum, ordinal, directory):
         raise ValueError('Invalid official item offset or checkpoint checksum')
     if position >= len(entries):
         index = position - len(entries)
-        if not 0 <= index < len(payload.get('official_joint_openings', [])):
-            raise ValueError('Joint opening missing from the checkpoint')
+        joint = len(payload.get('official_joint_openings', []))
+        if index >= joint:
+            from rebuild.listings.date_range import roots_and_profiles
+            from rebuild.listings.pilot_schedule import PROFILES, ROOTS
+            from rebuild.listings.range_organizer import replay
+            candidates = payload.get('official_organizer_updates', [])
+            if not 0 <= index-joint < len(candidates):
+                raise ValueError('Official reference missing from the checkpoint')
+            (root, url, profile), = roots_and_profiles(ROOTS, PROFILES, [payload['root']['id']])
+            if (profile.get('protocol') != 'official-organizer-news'
+                    or payload['root_url'] != url or payload['root'] != root):
+                raise ValueError('No reviewed organizer reader for this checkpoint')
+            item = candidates[index-joint]
+            return 'organizer', replay(payload, item, directory, profile['news_scope'])
         from rebuild.listings.range_active_index import verify_joint_openings
         return 'joint_reference', verify_joint_openings(payload, directory)[index]
     from rebuild.listings.pilot_schedule import PROFILES
@@ -72,6 +84,9 @@ def _item(payload, checksum, ordinal, directory):
 
 
 def _publish_item(connection, key, payload, kind, item):
+    if kind == 'organizer':
+        from rebuild.catalog.organizer_update import publish_organizer
+        return publish_organizer(connection, item)
     if kind == 'joint_reference':
         from rebuild.catalog.joint_reference_delivery import publish_joint_reference
         return publish_joint_reference(connection, item)

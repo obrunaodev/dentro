@@ -21,6 +21,31 @@ class ActDeliveryTests(unittest.TestCase):
         self.addCleanup(self.connection.close)
         self.enterContext(self.connection.transaction(force_rollback=True))
 
+    def test_organizer_reuses_a_corrected_authorization_and_deduplicates_capture(self):
+        from rebuild.catalog.organizer_update import publish_organizer
+
+        old = evidence(uuid4().hex, facts={'official_locator': {'page': '20'}, 'official_section': 'DO1'})
+        slug = uuid4().hex
+        old['source']['url'] = f'https://www.in.gov.br/web/dou/-/old-{slug}'
+        new = deepcopy(old)
+        new['published_on'] = '2026-07-02'
+        new['source'].update(url=f'https://www.in.gov.br/web/dou/-/new-{slug}', document_digest='e' * 64)
+        new['facts']['corrects_dou_locator'] = {'day': old['published_on'], 'section': 'DO1', 'page': '20'}
+        first = publish_act(self.connection, old)
+        publish_act(self.connection, new)
+        item = {'authorization_urls': [old['source']['url']], 'organizer': 'Instituto Azul',
+                'published_on': '2026-11-16', 'sha256': '4' * 64, 'stage': 'organizer_selected',
+                'url': f'https://www.gov.br/example/noticias/seleciona-concurso-{slug}'}
+        updated = publish_organizer(self.connection, item)
+        self.assertEqual((updated['contest_id'], updated['revision']), (first['contest_id'], 3))
+        self.assertEqual(publish_organizer(self.connection, item | {'sha256': '5' * 64}),
+                         updated | {'status': 'replayed'})
+        self.assertEqual(publish_organizer(self.connection, item | {'authorization_urls': ['https://www.in.gov.br/no-match']}),
+                         {'status': 'pending', 'reason': 'unresolved_contest_reference'})
+        envelope = _entry(self.connection, updated['sequence']).message
+        self.assertEqual(envelope['payload']['acts'][-1]['facts']['organizer'],
+                         {'name': 'Instituto Azul', 'stage': 'organizer_selected'})
+
     def test_replay_and_cited_change_share_one_id_and_two_sequences(self):
         first = evidence(uuid4().hex)
         first['facts'] = {'private_extraction_detail':'local'}

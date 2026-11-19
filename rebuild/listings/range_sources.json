@@ -1,6 +1,12 @@
 {
   "version": 1,
   "profiles": {
+    "federal-data-protection-news": {
+      "adapter": "portal",
+      "protocol": "official-organizer-news",
+      "hosts": ["www.gov.br"],
+      "news_scope": "https://www.gov.br/anpd/pt-br"
+    },
     "federal-authorization-directory": {
       "adapter": "portal",
       "protocol": "annual-official-authorizations",

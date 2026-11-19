@@ -71,6 +71,12 @@ def _facts(value):
         raise ValueError('Expected official act facts object')
     if value.get('it_status', 'unresolved') not in IT_STATUSES:
         raise ValueError('Unknown IT status')
+    if 'organizer' in value:
+        organizer = value['organizer']
+        _fields(organizer, 'name stage')
+        _text(organizer['name'], 200)
+        if organizer['stage'] not in ('organizer_selected', 'contract_signed'):
+            raise ValueError('Unknown organizer evidence stage')
     ufs = value.get('workplace_ufs')
     if ufs is not None and (not isinstance(ufs, list) or not 1 <= len(ufs) <= len(UFS)
                             or any(not isinstance(uf, str) or uf not in UFS for uf in ufs)
@@ -99,6 +105,8 @@ def validate_evidence(evidence):
     _pattern(source['proof_id'], HEX)
     facts = evidence['facts']
     _facts(facts)
+    if 'organizer' in facts and (evidence['lifecycle'] != 'banca_selected' or not refs):
+        raise ValueError('Organizer evidence requires an anchored banca selection')
     if 'history_it' in facts:
         authorized_year = int(evidence['published_on'][:4])
         rows = validate_history_it(facts['history_it'])

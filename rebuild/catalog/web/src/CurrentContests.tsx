@@ -20,6 +20,7 @@ const itLabels = {eligible: 'Cargo de TI confirmado', ineligible: 'Sem cargo de 
 const actKinds: Record<string, string> = {
   portaria: 'Portaria', resolucao: 'Resolução', resolucao_administrativa: 'Resolução administrativa',
   decreto: 'Decreto', edital: 'Edital', edital_abertura: 'Edital', retificacao: 'Retificação',
+  organizer_selection: 'Publicação da banca',
 };
 
 type Act = {act_id: string; kind: string; identifier: string; stage: keyof typeof stages | null; published_on: string; source_url: string};
@@ -27,6 +28,7 @@ type Contest = {
   contest_id: string; institution: string; lifecycle: keyof typeof stages; acts: Act[];
   history_it?: {role_title: string; exam_year: number; source_url: string}[];
   it_status?: 'eligible' | 'ineligible' | 'unresolved';
+  organizer?: {name: string; stage: 'organizer_selected' | 'contract_signed'; source_url: string} | null;
   availability: {observed_on: string; source_url: string} | null;
   selection_eligible: false; match: 'confirmed' | 'unresolved'; pending: (keyof typeof pendingLabels)[]; offering_id: string | null;
 };
@@ -35,13 +37,14 @@ export type ScopeEntry = {label: string; value: string; powers?: string[]};
 
 function ActLinks({acts}: {acts: Act[]}) {
   return <ul className="act-links">{acts.map(act => <li key={act.act_id}>
-    <a href={act.source_url}>{actKinds[act.kind.toLowerCase()] ?? 'Ato oficial'} {act.identifier}</a>
+    <a href={act.source_url}>{actKinds[act.kind.toLowerCase()] ?? 'Ato oficial'} {act.kind !== 'organizer_selection' && act.identifier}</a>
     <time dateTime={act.published_on}>{formatDay(act.published_on)}</time>
   </li>)}</ul>;
 }
 
 function ContestCard({contest}: {contest: Contest}) {
-  const lead = contest.acts.find(act => act.stage === 'edital_published') ?? contest.acts[0];
+  const lead = contest.acts.find(act => act.stage === 'edital_published')
+    ?? contest.acts.find(act => act.kind !== 'organizer_selection');
   const lastPublished = latest(contest);
   return <article className="contest-row">
     <div className="row-meta">
@@ -50,6 +53,7 @@ function ContestCard({contest}: {contest: Contest}) {
     </div>
     <div className="row-content">
       <h4>{lead ? `${actKinds[lead.kind.toLowerCase()] ?? "Ato oficial"} ${lead.identifier}` : "Publicação oficial"}</h4>
+      {contest.organizer && <p>Banca <a href={contest.organizer.source_url}>{contest.organizer.name}</a></p>}
       {lastPublished && <p className="publication-date">
         Última publicação <time dateTime={lastPublished}>{formatDay(lastPublished)}</time>
       </p>}

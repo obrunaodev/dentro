@@ -143,6 +143,9 @@ def _portal_inventory(root, window, fetch, profile, deadline, anchors=()):
     from rebuild.listings.range_archive import inspect_archive
 
     protocol = profile.get('protocol')
+    if protocol == 'official-organizer-news':
+        from rebuild.listings.range_organizer import scan
+        return scan(root, window, fetch, profile)
     if protocol == 'annual-official-authorizations':
         from rebuild.listings.range_authority_index import scan_index
         return scan_index(root, window, fetch, profile)
