@@ -49,6 +49,7 @@ class TableLayoutTests(unittest.TestCase):
         self.assertEqual(receipt['literal'], 'FIRST\nSECOND\nTHIRD\nFOURTH')
         self.assertEqual([cell['interior_pixels'] for cell in receipt['cells']],
                          [(20, 22, 126, 118), (128, 22, 238, 118)])
+        self.assertEqual([cell['source_word_orders'] for cell in receipt['cells']], [[0, 2], [0, 1]])
 
     def test_interleaved_contained_boxes_expand_to_the_adjacent_cell(self):
         words = [_word(0, (37, 35, 64, 54)), _word(1, (148, 67, 173, 85)),
@@ -74,6 +75,14 @@ class TableLayoutTests(unittest.TestCase):
         self.assertEqual([cell['interior_pixels'] for cell in receipt['cells']],
                          [(20, 22, 126, 59), (128, 22, 238, 118), (20, 61, 126, 118)])
 
+    def test_full_and_local_row_rules_share_one_enclosure(self):
+        self.ink.rectangle((18, 59, 239, 60), fill='black')
+        self.ink.rectangle((18, 91, 127, 92), fill='black')
+        words = [_word(0, (37, 35, 174, 85))]
+        receipt = self._certify(words, ('A',), ('B',), ('C',), ('D',))
+        self.assertEqual(receipt['literal'], 'A\nB\nC\nD')
+        self.assertEqual(len(receipt['cells']), 5)
+
     def test_interleaved_rows_expand_only_to_a_closed_enclosure(self):
         self.ink.rectangle((18, 59, 239, 60), fill='black')
         words = [_word(0, (37, 35, 51, 54)), _word(1, (148, 67, 173, 85)),
@@ -87,13 +96,13 @@ class TableLayoutTests(unittest.TestCase):
         self.assertIn('issue', self._certify(words))
 
     def test_tall_merged_cell_uses_the_layout_budget(self):
-        self.image = Image.new('RGB', (280, 500), 'white')
+        self.image = Image.new('RGB', (280, 690), 'white')
         self.ink = ImageDraw.Draw(self.image)
-        self.ink.rectangle((18, 20, 239, 470), outline='black', width=2)
-        self.ink.rectangle((45, 220, 65, 231), fill='black')
-        receipt = self._certify([_word(0, (43, 218, 68, 235))], ('MERGED',))
+        self.ink.rectangle((18, 20, 239, 660), outline='black', width=2)
+        self.ink.rectangle((45, 330, 65, 341), fill='black')
+        receipt = self._certify([_word(0, (43, 328, 68, 345))], ('MERGED',))
         self.assertEqual(receipt['literal'], 'MERGED')
-        self.assertEqual(receipt['cells'][0]['interior_pixels'], (20, 22, 238, 469))
+        self.assertEqual(receipt['cells'][0]['interior_pixels'], (20, 22, 238, 659))
 
     def test_small_empty_ocr_overhang_does_not_clip_the_full_cell(self):
         words = [_word(0, (37, 17, 64, 54)), _word(1, (37, 67, 64, 85))]
@@ -128,6 +137,14 @@ class TableLayoutTests(unittest.TestCase):
         self.assertEqual(receipt['literal'], 'FIRST\nSECOND')
         self.ink.point((65, 117), fill=(218, 218, 218))
         self.assertEqual(self._certify([word])['issue'], 'layout_cell_lines_not_separated')
+
+    def test_darker_uniform_rule_blend_keeps_nonuniform_glyph_ink(self):
+        self.ink.line((20, 117, 125, 117), fill=(167, 167, 167))
+        word = _word(0, (37, 35, 64, 54))
+        receipt = self._certify([word], ('FIRST', 'SECOND'))
+        self.assertEqual(receipt['cells'][0]['horizontal_rule_shoulders'], ((117, 167),))
+        self.ink.point((65, 117), fill=(100, 100, 100))
+        self.assertIn('issue', self._certify([word]))
 
     def test_uniform_vertical_rule_blend_is_separate_from_heading(self):
         self.ink.line((125, 22, 125, 117), fill=(196, 196, 196))

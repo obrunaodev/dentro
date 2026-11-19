@@ -5,14 +5,15 @@ from itertools import groupby
 from rebuild.institutions.source import digest
 from rebuild.listings.dossier_extraction_page import _overlap
 from rebuild.listings.dossier_table_cells import (
-    _MAX_CELL_WORDS, _MAX_RULE_WIDTH, _RULE_DARK, _closed_frame, _contains, _horizontal_crosses_rule,
+    _MAX_RULE_WIDTH, _RULE_DARK, _closed_frame, _contains, _horizontal_crosses_rule,
     _interior, _numeric_tokens, _order_evidence, _outer_frame, _pixel_box, _ruled_cell, _word_ink,
 )
 from rebuild.listings.dossier_table_rows import _SCALE, _ink_bands
 from rebuild.native.adapter import NativeExtractionError
 
 _MAX_LAYOUT_WIDTH = 1440
-_MAX_LAYOUT_HEIGHT = 512
+_MAX_LAYOUT_HEIGHT = 720
+_MAX_LAYOUT_WORDS = 160
 _MAX_LAYOUT_CELLS = 6
 _MAX_LAYOUT_EXPANSIONS = 3
 _MAX_OCR_OVERHANG = 4
@@ -36,7 +37,7 @@ def _source_span(regions, gray, frame, target):
     inner, outer = _interior(frame), _outer_frame(frame)
     words = regions['words']
     indices = [i for i, word in enumerate(words) if _overlap(inner, _pixel_box(word['bbox']))]
-    if (not indices or indices[-1] - indices[0] + 1 != len(indices) or len(indices) > _MAX_CELL_WORDS
+    if (not indices or indices[-1] - indices[0] + 1 != len(indices) or len(indices) > _MAX_LAYOUT_WORDS
             or any(_overlap(outer, _pixel_box(word['bbox'])) for word in regions['native'])):
         return None
     affected = words[indices[0]:indices[-1] + 1]
@@ -86,7 +87,7 @@ def _split_columns(gray, frame):
     return cells
 
 
-def _row_cells(gray, frame):
+def _row_cells(gray, frame, *, local=True):
     west, north, east, south = frame
     left, top, right, bottom = _interior(frame)
     pixels = gray.load()
@@ -104,7 +105,14 @@ def _row_cells(gray, frame):
     cells = []
     for above, below in zip(rules, rules[1:]):
         row = _split_columns(gray, (west, above, east, below))
-        if not row or below[0] - above[1] < 12 or len(cells) + len(row) > _MAX_LAYOUT_CELLS:
+        if not row or below[0] - above[1] < 12:
+            return None
+        if local and len(row) > 1:
+            refined = [_row_cells(gray, cell, local=False) for cell in row]
+            if any(part is None for part in refined):
+                return None
+            row = sorted((cell for part in refined for cell in part), key=lambda cell: (cell[1][0], cell[0][0]))
+        if len(cells) + len(row) > _MAX_LAYOUT_CELLS:
             return None
         cells.extend(row)
     return cells
@@ -138,7 +146,7 @@ def _horizontal_rule_shoulders(gray, inner):
         shade = pixels[left + 1, y]
         # The rule's antialiasing has one constant shade along its middle.
         # Adjacent vertical rules can darken only its two junction pixels.
-        if (220 <= shade < 255
+        if (_RULE_DARK <= shade < 255
                 and all(pixels[x, y] == shade for x in range(left + 1, right - 1))
                 and all(shade - 24 <= pixels[x, y] <= shade for x in (left, right - 1))
                 and all(pixels[x, rule_y] < _RULE_DARK and pixels[x, next_y] >= 220
@@ -234,7 +242,7 @@ def _layout_frame(raster, bbox, target):
             affected = words[indices[0]:indices[-1] + 1] if indices else []
         # Expanding is legal only into a larger closed frame. The next
         # iteration verifies every intervening OCR word against that frame.
-        if expansion == _MAX_LAYOUT_EXPANSIONS or not 0 < len(affected) <= _MAX_CELL_WORDS:
+        if expansion == _MAX_LAYOUT_EXPANSIONS or not 0 < len(affected) <= _MAX_LAYOUT_WORDS:
             break
         expanded = _neighbor_frame(raster, frame, affected, conflicts)
         if expanded is None:
@@ -322,7 +330,9 @@ def _recognize_layout(raster, cells, affected, receipt):
                 'method': 'bounded-table-layout'}
     covered = set()
     for cell in cells:
-        reading, orders = _recognize_cell(raster, cell, affected)
+        members = _cell_members(raster.gray, cell, affected)
+        reading, orders = _recognize_cell(raster, cell, members)
+        reading['source_word_orders'] = [word['order'] for word in members]
         receipt['cells'].append(reading)
         covered.update(orders)
         if 'issue' in reading:
@@ -337,3 +347,14 @@ def _recognize_layout(raster, cells, affected, receipt):
     else:
         receipt['literal'] = literal
     return receipt
+
+
+def _cell_members(gray, cell, words):
+    left, top, right, bottom = _interior(cell)
+    members = []
+    for word in words:
+        x0, y0, x1, y1 = _pixel_box(word['bbox'])
+        box = max(left, x0), max(top, y0), min(right, x1), min(bottom, y1)
+        if box[0] < box[2] and box[1] < box[3] and gray.crop(box).getextrema()[0] < _INK_THRESHOLD:
+            members.append(word)
+    return members
