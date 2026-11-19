@@ -1,0 +1,142 @@
+"""Discover and replay a ministry-linked collective concurso opening and scoped results."""
+from datetime import date, timedelta
+from pathlib import Path
+import re
+from tempfile import TemporaryDirectory
+import time
+from urllib.parse import urljoin, urlsplit
+
+from rebuild.blind.handoff_html import dates, normalized
+from rebuild.blind.handoff_trust import canonical_url
+from rebuild.catalog.edition_authorization_link import collective_authorizations
+from rebuild.events.act_snapshots_evidence import validate_evidence
+from rebuild.events.homologation_scope import homologation_scope
+from rebuild.institutions.directory_html import identity
+from rebuild.institutions.source import canonical, digest
+from rebuild.listings.range_archive import read_archive_html
+from rebuild.listings.range_content import _pdf_text
+from rebuild.listings.range_court_dspace import _RetainedCourtFetch
+from rebuild.listings.range_http import MIB, SourceFailure
+
+_SCOPED = ('resultado definitivo da classificacao final apos a realizacao da fase', 'homologacao parcial')
+
+
+def _event(root, page, host):
+    candidates = set()
+    for link in page.links:
+        href = urljoin(root, link['attrs']['href'])
+        parts = urlsplit(href)
+        if parts.scheme == 'https' and parts.hostname == host and not parts.query:
+            candidates.add(canonical_url(href))
+    if len(candidates) != 1:
+        raise SourceFailure('collective_event_route_unverified')
+    return candidates.pop()
+
+
+def _documents(page, event, earliest, through):
+    opening, results = set(), set()
+    for row in page.rows(event):
+        label = normalized(row['caption'])
+        is_opening = 'edital de abertura' in label
+        if row['chrome'] or not (is_opening or label.startswith(_SCOPED)):
+            continue
+        url = canonical_url(row['href'], event)
+        if urlsplit(url).hostname != urlsplit(event).hostname or not urlsplit(url).path.endswith('.pdf'):
+            continue
+        if row['date_origin'] != 'component_publication_time' or not row['date']:
+            raise SourceFailure('collective_document_date_unverified')
+        day = date.fromisoformat(row['date'])
+        if day <= through and (is_opening or day >= earliest):
+            (opening if is_opening else results).add((day,url))
+    if len(opening) != 1 or len(results) > 8:
+        raise SourceFailure('collective_dossier_document_scope_unverified')
+    return opening.pop(), sorted(results)
+
+
+def _heading(text, issuer_label):
+    prefix = r'edital\s+' + re.escape(issuer_label) + r'\s*n[º°o.]?\s*'
+    headings = [line for line in text.splitlines() if re.match(prefix, normalized(line))]
+    if len(headings) != 1:
+        raise SourceFailure('collective_printed_heading_unverified')
+    line = normalized(headings[0])
+    number = re.match(prefix + r'(\d{1,8})\b', line)
+    stamps = dates(line)
+    if number is None or len(stamps) != 1:
+        raise SourceFailure('collective_printed_identity_unverified')
+    return number[1], stamps.pop(), prefix
+
+
+def _first_page(fetch, event, url, deadline):
+    file = fetch(url, parent=event, limit=12*MIB)
+    if file.status != 200 or file.url != url:
+        raise SourceFailure('collective_pdf_route_unverified')
+    return _pdf_text(file.raw, deadline)[0], digest(file.raw)
+
+
+def _act(profile, number, signed, day, url, content, facts, lifecycle, references):
+    issuer = identity('siorg', profile['institution_siorg'])
+    value = {'identity': {'issuer_id':issuer, 'kind':'edital', 'identifier':number, 'signed_on':signed},
+             'beneficiary': {'institution_id':issuer,'name':profile['institution_name'],'level':'federal',
+                             'power':'executive','jurisdiction_uf':None,'jurisdiction_city':None},
+             'published_on':day.isoformat(), 'lifecycle':lifecycle, 'references':references, 'facts':facts,
+             'source': {'url':url,'document_digest':content,'proof_id':digest(canonical([url,content,facts]))}}
+    validate_evidence(value)
+    return value
+
+
+def _opening(fetch, event, document, profile, deadline):
+    day, url = document
+    text, content = _first_page(fetch,event,url,deadline)
+    number,signed,_ = _heading(text,profile['issuer_label'])
+    citations = collective_authorizations(text)
+    if citations is None:
+        raise SourceFailure('collective_opening_citations_unverified')
+    refs, _ = citations
+    return _act(profile,number,signed,day,url,content,{'collective_authorizations':refs},'edital_published',[])
+
+
+def _result(fetch, event, document, profile, deadline, opening):
+    day,url = document
+    text, content = _first_page(fetch,event,url,deadline)
+    number,signed,prefix = _heading(text,profile['issuer_label'])
+    owned = re.split(r'(?m)^\s*1\.\s+', text, maxsplit=1)[0]
+    source = opening['identity']
+    expected = re.escape(source['identifier']) + '/' + source['signed_on'][:4]
+    if (date.fromisoformat(signed) <= date.fromisoformat(source['signed_on'])
+            or not re.search(r'\b' + prefix + expected + r'\b', normalized(owned))
+            or homologation_scope(owned) != 'partial'):
+        raise SourceFailure('collective_scoped_result_unverified')
+    return _act(profile,number,signed,day,url,content,{'official_clause':normalized(owned)},None,[source])
+
+
+def scan(root, window, fetch, profile, deadline):
+    """Read a bounded dossier from its reviewed ministry root and retain exact publisher originals."""
+    ministry = fetch(root)
+    event = _event(root, read_archive_html(ministry), profile['organizer_host'])
+    page = fetch(event,parent=root)
+    through = window[1]
+    opening, results = _documents(read_archive_html(page),event,through-timedelta(days=365),through)
+    acts = [_opening(fetch,event,opening,profile,deadline)]
+    gaps = []
+    for doc in results:
+        try:
+            acts.append(_result(fetch,event,doc,profile,deadline,acts[0]))
+        except (ValueError,OSError) as error:
+            gaps.append({'reason':str(error)[:240], 'url':doc[1]})
+    return {'editions':[],'publications':[],'official_acts':acts,'gaps':gaps,
+            'archive_coverage':[{'url':event,'sha256':digest(page.raw),'scope':'collective opening and scoped results'}]}
+
+
+def replay(payload, directory, root, profile):
+    """Rebuild the acts from retained publisher bytes before allowing catalog publication."""
+    if payload['root_url'] != root:
+        raise SourceFailure('collective_replay_root_unverified')
+    window = tuple(date.fromisoformat(day) for day in payload['window'])
+    with TemporaryDirectory(prefix='dentro-collective-') as scratch:
+        fetch = _RetainedCourtFetch(payload['requests'],directory.resolve(),Path(scratch),profile['hosts'],
+                                    selected_edges_only=True)
+        rebuilt = scan(root,window,fetch,profile,time.monotonic()+80)
+        fetch.require_unambiguous_reads()
+    if rebuilt['official_acts'] != payload['official_acts']:
+        raise SourceFailure('collective_replay_acts_differ')
+    return rebuilt['official_acts']

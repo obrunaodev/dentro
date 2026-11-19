@@ -32,6 +32,15 @@ def _evidence(payload, checksum, ordinal, directory):
     from rebuild.listings.pilot_schedule import PROFILES
     profiles = json.loads(PROFILES.read_bytes())['profiles']
     protocol = profiles.get(payload['root']['id'], {}).get('protocol')
+    if protocol == 'collective-official-dossier':
+        from rebuild.listings.date_range import roots_and_profiles
+        from rebuild.listings.pilot_schedule import ROOTS
+        from rebuild.listings.range_collective_dossier import replay
+
+        (root, url, profile), = roots_and_profiles(ROOTS, PROFILES, [payload['root']['id']])
+        if payload['root'] != root:
+            raise ValueError('Collective dossier root identity differs')
+        return replay(payload, directory, url, profile)[ordinal]
     if protocol == 'institution-active-index':
         from rebuild.listings.range_active_index import verify_active_index_evidence
         return verify_active_index_evidence(payload, directory)[ordinal]
@@ -99,7 +108,11 @@ def _publish_item(connection, key, payload, kind, item):
         from rebuild.catalog.edition_catalog import reconcile_authorization
         outcome = reconcile_authorization(connection,item)
         if outcome is None:
-            outcome = publish_act(connection,item)
+            if 'collective_authorizations' in item['facts']:
+                from rebuild.catalog.edition_authorization_link import publish_collective
+                outcome = publish_collective(connection,item)
+            else:
+                outcome = publish_act(connection,item)
         if outcome['status'] in ('queued','replayed'):
             active_anchor_store.remember(connection,key,payload,item)
         return outcome

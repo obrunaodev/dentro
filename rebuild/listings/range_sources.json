@@ -13,6 +13,15 @@
       "hosts": ["www.gov.br"],
       "news_scope": "https://www.gov.br/anpd/pt-br"
     },
+    "federal-unified-competition-dossier": {
+      "adapter": "portal",
+      "protocol": "collective-official-dossier",
+      "hosts": ["www.gov.br", "conhecimento.fgv.br"],
+      "organizer_host": "conhecimento.fgv.br",
+      "issuer_label": "enap",
+      "institution_name": "Fundação Escola Nacional de Administração Pública",
+      "institution_siorg": "https://estruturaorganizacional.dados.gov.br/id/unidade-organizacional/956"
+    },
     "federal-authorization-directory": {
       "adapter": "portal",
       "protocol": "annual-official-authorizations",

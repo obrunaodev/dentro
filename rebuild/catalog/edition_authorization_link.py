@@ -258,15 +258,6 @@ def _link_collective(connection, work, decision, issuer_name, existing_contest):
     if work['source'] != 'dou' or signed is None:
         return 'collective_opening_identity_unverified', existing_contest
     binding = {'issuer_id': identity, 'kind': 'edital', 'identifier': str(decision['number']), 'signed_on': signed}
-    opening = act_key(binding)
-    members = sorted(map(act_key, link['identities']))
-    # Lock in act order before publishing so conflicting openings cannot both allocate outbox events.
-    for member in members:
-        connection.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,1313121))', (member,))
-        ownership = connection.execute('''SELECT opening_key FROM public.dentro_iaia_collective_authorization
-            WHERE act_key=%s''', (member,)).fetchone()
-        if ownership is not None and ownership[0] != opening:
-            return 'collective_authorization_conflicting_opening', existing_contest
     evidence = dict(identity=binding, references=[], lifecycle='edital_published',
                     published_on=work['candidate']['date'],
                     beneficiary={'institution_id': identity, 'name': issuer_name, 'level': 'federal',
@@ -275,12 +266,26 @@ def _link_collective(connection, work, decision, issuer_name, existing_contest):
                             'document_digest': work['manifest']['document_digest'],
                             'proof_id': digest(canonical([decision['review_digest'], link]))},
                     facts={'collective_authorizations': link['identities']})
-    result = publish_act(connection, evidence, contest_id=existing_contest)
-    if result['status'] == 'pending':
-        return result['reason'], existing_contest
-    connection.execute('''INSERT INTO public.dentro_iaia_collective_authorization (act_key,opening_key)
-        SELECT unnest(%s::text[]),%s ON CONFLICT DO NOTHING''', (members, opening))
-    return None, result['contest_id']
+    result = publish_collective(connection, evidence, contest_id=existing_contest)
+    return (result['reason'], existing_contest) if result['status'] == 'pending' else (None, result['contest_id'])
+
+
+def publish_collective(connection, evidence, *, contest_id=None):
+    """Claim every exact authorization in the caller's publishing transaction."""
+    opening = act_key(evidence['identity'])
+    members = sorted(map(act_key, evidence['facts']['collective_authorizations']))
+    # Lock in act order before publishing so conflicting openings cannot both allocate outbox events.
+    for member in members:
+        connection.execute('SELECT pg_advisory_xact_lock(hashtextextended(%s,1313121))', (member,))
+        ownership = connection.execute('''SELECT opening_key FROM public.dentro_iaia_collective_authorization
+            WHERE act_key=%s''', (member,)).fetchone()
+        if ownership is not None and ownership[0] != opening:
+            return {'status': 'pending', 'reason': 'collective_authorization_conflicting_opening'}
+    result = publish_act(connection, evidence, contest_id=contest_id)
+    if result['status'] != 'pending':
+        connection.execute('''INSERT INTO public.dentro_iaia_collective_authorization (act_key,opening_key)
+            SELECT unnest(%s::text[]),%s ON CONFLICT DO NOTHING''', (members, opening))
+    return result
 
 
 def link_opening(connection, work, decision, issuer_name, existing_contest):
