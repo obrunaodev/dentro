@@ -1,0 +1,109 @@
+{
+  "scope": "isolated_iaia",
+  "originals": 33,
+  "coverage": {
+    "indexed": 1202,
+    "unresolved": 6
+  },
+  "exact_scope": 6,
+  "search_matches": 1145,
+  "search_index": "dentro_iaia_dossier_extraction_search",
+  "pages": [
+    {
+      "digest": "4cc9a4e60f4051968362d3859169ff5328c0568b469fd81b2694227982e9ac27",
+      "page": 3,
+      "index_state": "unresolved",
+      "attempts": 1,
+      "vision_outcome": "transcribed",
+      "request_id": "d5ebae08658195ad11f1cb737c4d901d5f30390425d75bbc2cc9743874beccbd",
+      "profile_digest": "48d4720e002164d25c591319ef2047d18a5a07d8636dfccf1919689b235c4d40",
+      "transcript_sha256": "b6a978d0b2397ec43a2b518fd332d1e4bf1275545bd205c264fa90e9effcb8d1",
+      "selection": {
+        "scope": "one_low_confidence_ocr_word",
+        "word_order": 319,
+        "eligible_words": 4,
+        "engine_confidence": 1.900177
+      }
+    },
+    {
+      "digest": "4cc9a4e60f4051968362d3859169ff5328c0568b469fd81b2694227982e9ac27",
+      "page": 4,
+      "index_state": "unresolved",
+      "attempts": 1,
+      "vision_outcome": "transcribed",
+      "request_id": "107270d98010a77c6f2896fde30a5cac5f56b13d0660efc01aff4b760ab072e2",
+      "profile_digest": "48d4720e002164d25c591319ef2047d18a5a07d8636dfccf1919689b235c4d40",
+      "transcript_sha256": "0187fc4fbf8b598b7de23f42ad6c395ad4fd781802c6ec248bff59e63ef767bd",
+      "selection": {
+        "scope": "one_low_confidence_ocr_word",
+        "word_order": 99,
+        "eligible_words": 4,
+        "engine_confidence": 4.463089
+      }
+    },
+    {
+      "digest": "4cc9a4e60f4051968362d3859169ff5328c0568b469fd81b2694227982e9ac27",
+      "page": 5,
+      "index_state": "unresolved",
+      "attempts": 1,
+      "vision_outcome": "transcribed",
+      "request_id": "e59ba9ed977904e92a99adc9499dc933ce661f93b6adf9761a50e300dfcdafba",
+      "profile_digest": "48d4720e002164d25c591319ef2047d18a5a07d8636dfccf1919689b235c4d40",
+      "transcript_sha256": "0f7680052fdf3f4e443efec15d615966e48b4ebd57e7290b87c8a1d7b61bd8cc",
+      "selection": {
+        "scope": "one_low_confidence_ocr_word",
+        "word_order": 95,
+        "eligible_words": 7,
+        "engine_confidence": 11.555595
+      }
+    },
+    {
+      "digest": "4cc9a4e60f4051968362d3859169ff5328c0568b469fd81b2694227982e9ac27",
+      "page": 6,
+      "index_state": "unresolved",
+      "attempts": 1,
+      "vision_outcome": "unresolved",
+      "request_id": "150f63a098c2998fa002160af1b8e82355306dbb13a13bcb515f641f30925feb",
+      "profile_digest": "48d4720e002164d25c591319ef2047d18a5a07d8636dfccf1919689b235c4d40",
+      "transcript_sha256": null,
+      "selection": {
+        "scope": "one_low_confidence_ocr_word",
+        "word_order": 144,
+        "eligible_words": 27,
+        "engine_confidence": 0.0
+      }
+    },
+    {
+      "digest": "efe803cfeae48d3a564b571b2dd5b8bea9b6fee73445c6164fee847e1e5b21aa",
+      "page": 1,
+      "index_state": "unresolved",
+      "attempts": 1,
+      "vision_outcome": "transcribed",
+      "request_id": "8eea053210780d83baab25e25c4a6fbf18072e345cd0c9ad063f721cf03cd2b6",
+      "profile_digest": "48d4720e002164d25c591319ef2047d18a5a07d8636dfccf1919689b235c4d40",
+      "transcript_sha256": "c87017a365c9828d4cd3c0ebd677bc76e97a528411d912f3201257d4c5cddd4a",
+      "selection": {
+        "scope": "one_low_confidence_ocr_word",
+        "word_order": 2,
+        "eligible_words": 4,
+        "engine_confidence": 11.128372
+      }
+    },
+    {
+      "digest": "efe803cfeae48d3a564b571b2dd5b8bea9b6fee73445c6164fee847e1e5b21aa",
+      "page": 2,
+      "index_state": "unresolved",
+      "attempts": 1,
+      "vision_outcome": "transcribed",
+      "request_id": "9bca185f4399264df92a431e26dc040de18aefb9f365abe2ac19fed6ceda7e4d",
+      "profile_digest": "48d4720e002164d25c591319ef2047d18a5a07d8636dfccf1919689b235c4d40",
+      "transcript_sha256": "c87017a365c9828d4cd3c0ebd677bc76e97a528411d912f3201257d4c5cddd4a",
+      "selection": {
+        "scope": "one_low_confidence_ocr_word",
+        "word_order": 2,
+        "eligible_words": 5,
+        "engine_confidence": 16.553947
+      }
+    }
+  ]
+}
