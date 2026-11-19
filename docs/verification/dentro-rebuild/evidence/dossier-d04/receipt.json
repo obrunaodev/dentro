@@ -1,0 +1,738 @@
+{
+  "method": "Isolated D03 recorded HTTP replay, independently matched S3 objects and strict PDF page counts",
+  "summary": {
+    "documents": 33,
+    "pdf_pages": 1203,
+    "html_units": 5,
+    "indexed_units": 1202,
+    "vision_pending_units": 6,
+    "live_vision_attempts": 0,
+    "cpu_claims_per_unit": 1
+  },
+  "search_plan_with_sequential_scan_disabled": [
+    "Aggregate  (cost=510.23..510.24 rows=1 width=8)",
+    "  ->  Bitmap Heap Scan on dentro_iaia_dossier_extraction_unit  (cost=505.96..510.22 rows=1 width=0)",
+    "        Recheck Cond: ((to_tsvector('portuguese'::regconfig, text_content) @@ '''concurs'''::tsquery) AND (state = 'indexed'::text))",
+    "        ->  Bitmap Index Scan on dentro_iaia_dossier_extraction_search  (cost=0.00..505.96 rows=1 width=0)",
+    "              Index Cond: (to_tsvector('portuguese'::regconfig, text_content) @@ '''concurs'''::tsquery)"
+  ],
+  "cases": [
+    {
+      "organizer": "ibgp",
+      "contest_id": "819e09a4-89d7-4db9-b69b-3ccbcddddd81",
+      "documents": [
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/23142/?file=site/anexos/708/00%20-%20EDITAL%2001-2026%20CONCURSO%20HOB_Retifica%C3%A7%C3%A3o%201.pdf",
+          "sha256": "a2eb73ebbee9980c5884768c3a1089fb15c5488b7f209e871a4f9b987e812b4e",
+          "bytes": 764097,
+          "format": "pdf",
+          "unit_count": 53,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              53
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/23143/?file=site/anexos/708/01%20-%20ANEXO%20I%20%E2%80%93%20REQUISITOS_Retifica%C3%A7%C3%A3o%202.pdf",
+          "sha256": "7b763eeb2104b1ca72425fb7e94d2ccb0a332273c2c4d95a7203b88b114ae6de",
+          "bytes": 334213,
+          "format": "pdf",
+          "unit_count": 17,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              17
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/23144/?file=site/anexos/708/02%20-%20ANEXO%20II%20-%20DESCRI%C3%87%C3%83O%20E%20ATRIBUI%C3%87%C3%95ES%20DOS%20CARGOS_.pdf",
+          "sha256": "3869a2e98a78b5320cc07a0e948193e34df17a0d3de65f71fa832fe23cbe9530",
+          "bytes": 681833,
+          "format": "pdf",
+          "unit_count": 53,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              53
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/23145/?file=site/anexos/708/03-%20ANEXO%20III%20%E2%80%93%20QUADRO%20DE%20PROVAS__.pdf",
+          "sha256": "75be1eff89c6eb3c2392af4483d4a3353adc43bd5ee37329ad174efbcc4afaea",
+          "bytes": 216337,
+          "format": "pdf",
+          "unit_count": 4,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              4
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/23146/?file=site/anexos/708/04-%20ANEXO%20IV%20-%20CONTEUDOS%20PROGRAM%C3%81TICOS__.pdf",
+          "sha256": "a7005bd9493ce4042fc89b05d92edb31f6a686d4f6079afea4e4bf882779c53e",
+          "bytes": 430982,
+          "format": "pdf",
+          "unit_count": 32,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              32
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/23147/?file=site/anexos/708/05-%20ANEXO%20V%20-%20Declara%C3%A7%C3%A3o%20Solicita%C3%A7%C3%A3o%20de%20Isen%C3%A7%C3%A3o.pdf",
+          "sha256": "af38efe64de8ffbf41f865e7f291f0dbc5aaf8b4f0e1b8c617d24ac51aca75ec",
+          "bytes": 188406,
+          "format": "pdf",
+          "unit_count": 1,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              1
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/23148/?file=site/anexos/708/06%20-%20ANEXO%20VI%20-%20Modelo%20de%20Atestado%20M%C3%A9dico%20para%20vaga%20de%20PcD.pdf",
+          "sha256": "79e7a7a8f9c24c1d8299362c11600f2d579be762a5b0ed60d2bb63e3cf74c81e",
+          "bytes": 234933,
+          "format": "pdf",
+          "unit_count": 2,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              2
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/23149/?file=site/anexos/708/07%20-%20ANEXO%20VII%20-%20CRIT%C3%89RIOS%20PARA%20PROVA%20DE%20T%C3%8DTULOS_Retifica%C3%A7%C3%A3o%201.pdf",
+          "sha256": "b809c59983f69331e82ab1058ce6a443e4810250609ae153e9ad3550d95ad577",
+          "bytes": 244485,
+          "format": "pdf",
+          "unit_count": 5,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              5
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/23975/?file=site/anexos/708/Retifica%C3%A7%C3%A3o%20n%C2%BA%2001_Concurso%20HOB.pdf",
+          "sha256": "4cc9a4e60f4051968362d3859169ff5328c0568b469fd81b2694227982e9ac27",
+          "bytes": 787780,
+          "format": "pdf",
+          "unit_count": 6,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              2
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": [
+            {
+              "unit": 3,
+              "state": "vision_pending",
+              "native_text_bytes": 317,
+              "issue": "ocr_low_confidence_or_encoding",
+              "ocr_words": 565,
+              "ocr_issues": [],
+              "native_words": 28,
+              "render_sha256": "efd209ca10a67883b4f1a4b93848242e011431f963c2c48c55b9faaaa3b135fa",
+              "tool_versions": {
+                "pillow": "13.0.0",
+                "pdfinfo": "25.03.0",
+                "pdftoppm": "25.03.0",
+                "tesseract": "5.5.0"
+              },
+              "poppler_version": "25.03.0",
+              "literal_verified": false,
+              "ocr_configuration": {
+                "dpi": 200,
+                "psm": 3,
+                "languages": "por+eng",
+                "crop_rounding": "floor-ceil",
+                "policy_version": 1,
+                "coordinate_decimal_places": 6
+              },
+              "low_confidence_words": 4,
+              "ocr_candidate_sha256": "461d914c915a0828ab046988b35e17aa8c3066e68403de3717f82f131f973b06",
+              "nonoverlapping_ocr_words": 537,
+              "minimum_engine_confidence": 1.900177
+            },
+            {
+              "unit": 4,
+              "state": "vision_pending",
+              "native_text_bytes": 201,
+              "issue": "ocr_low_confidence_or_encoding",
+              "ocr_words": 137,
+              "ocr_issues": [],
+              "native_words": 16,
+              "render_sha256": "e80498b24391f5076f111006149e7fe94626eff5fba9ea55210f8e0112742888",
+              "tool_versions": {
+                "pillow": "13.0.0",
+                "pdfinfo": "25.03.0",
+                "pdftoppm": "25.03.0",
+                "tesseract": "5.5.0"
+              },
+              "poppler_version": "25.03.0",
+              "literal_verified": false,
+              "ocr_configuration": {
+                "dpi": 200,
+                "psm": 3,
+                "languages": "por+eng",
+                "crop_rounding": "floor-ceil",
+                "policy_version": 1,
+                "coordinate_decimal_places": 6
+              },
+              "low_confidence_words": 4,
+              "ocr_candidate_sha256": "f749d1d4e2d5a84fc182e2feada79530efbe5242ad9f66a7b9c0c43b5db41a73",
+              "nonoverlapping_ocr_words": 122,
+              "minimum_engine_confidence": 4.463089
+            },
+            {
+              "unit": 5,
+              "state": "vision_pending",
+              "native_text_bytes": 136,
+              "issue": "ocr_low_confidence_or_encoding",
+              "ocr_words": 229,
+              "ocr_issues": [],
+              "native_words": 14,
+              "render_sha256": "96f7bdd3ed90fc0bb38239038fcedec77c3550b2717338d8099a06af484d3e2a",
+              "tool_versions": {
+                "pillow": "13.0.0",
+                "pdfinfo": "25.03.0",
+                "pdftoppm": "25.03.0",
+                "tesseract": "5.5.0"
+              },
+              "poppler_version": "25.03.0",
+              "literal_verified": false,
+              "ocr_configuration": {
+                "dpi": 200,
+                "psm": 3,
+                "languages": "por+eng",
+                "crop_rounding": "floor-ceil",
+                "policy_version": 1,
+                "coordinate_decimal_places": 6
+              },
+              "low_confidence_words": 7,
+              "ocr_candidate_sha256": "a595d820be3efd4ca10b515023a55c5a1b866f1830d326f4204a137a98674cdf",
+              "nonoverlapping_ocr_words": 215,
+              "minimum_engine_confidence": 11.555595
+            },
+            {
+              "unit": 6,
+              "state": "vision_pending",
+              "native_text_bytes": 513,
+              "issue": "ocr_low_confidence_or_encoding",
+              "ocr_words": 302,
+              "ocr_issues": [],
+              "native_words": 39,
+              "render_sha256": "60a49626d3f2eab1c484d775469669d83104bee81d835255d555c761bdd2df74",
+              "tool_versions": {
+                "pillow": "13.0.0",
+                "pdfinfo": "25.03.0",
+                "pdftoppm": "25.03.0",
+                "tesseract": "5.5.0"
+              },
+              "poppler_version": "25.03.0",
+              "literal_verified": false,
+              "ocr_configuration": {
+                "dpi": 200,
+                "psm": 3,
+                "languages": "por+eng",
+                "crop_rounding": "floor-ceil",
+                "policy_version": 1,
+                "coordinate_decimal_places": 6
+              },
+              "low_confidence_words": 27,
+              "ocr_candidate_sha256": "1bcd6c304e5842ca6b0f17efe3c77729a51000e2afafb5a7f655331d38b5e440",
+              "nonoverlapping_ocr_words": 263,
+              "minimum_engine_confidence": 0.0
+            }
+          ]
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/23976/?file=site/anexos/708/CRONOGRAMA%20CONCURSO%20HOB_SITE.pdf",
+          "sha256": "7eb3d9cdabf31b4f1208b3ad6f777bb31dee7ea1d2f6f3ce6f09b45444e336ad",
+          "bytes": 162860,
+          "format": "pdf",
+          "unit_count": 1,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              1
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24276/?file=site/anexos/708/RESULTADO%20PRELIMINAR%20DA%20ISEN%C3%87%C3%83O%20-%20ODILON.pdf",
+          "sha256": "c1a2d4ca37edb24e152456d10a0f99020bcc20fe37ff65b88fde8603fbe77c84",
+          "bytes": 1243695,
+          "format": "pdf",
+          "unit_count": 18,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              18
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24396/?file=site/anexos/708/RESULTADO%20AP%C3%93S%20RECURSO%20DA%20ISEN%C3%87%C3%83O%20-%20ODILON.pdf",
+          "sha256": "84c8092b28dc264505eb63ed21aac80efab15523c71782ec6f8b5e4205558956",
+          "bytes": 1225328,
+          "format": "pdf",
+          "unit_count": 18,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              18
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24459/?file=site/anexos/708/Retifica%C3%A7%C3%A3o%20n%C2%BA%2002_Concurso%20HOB.pdf",
+          "sha256": "efe803cfeae48d3a564b571b2dd5b8bea9b6fee73445c6164fee847e1e5b21aa",
+          "bytes": 372399,
+          "format": "pdf",
+          "unit_count": 2,
+          "indexed_unit_ranges_inclusive": [],
+          "indexed_method": null,
+          "indexed_method_version": null,
+          "pending_units": [
+            {
+              "unit": 1,
+              "state": "vision_pending",
+              "native_text_bytes": 918,
+              "issue": "ocr_low_confidence_or_encoding",
+              "ocr_words": 339,
+              "ocr_issues": [],
+              "native_words": 98,
+              "render_sha256": "1e92bdfd73d4008e3dcd7b32da9f586e849a002e9cae4a445afe14780320df19",
+              "tool_versions": {
+                "pillow": "13.0.0",
+                "pdfinfo": "25.03.0",
+                "pdftoppm": "25.03.0",
+                "tesseract": "5.5.0"
+              },
+              "poppler_version": "25.03.0",
+              "literal_verified": false,
+              "ocr_configuration": {
+                "dpi": 200,
+                "psm": 3,
+                "languages": "por+eng",
+                "crop_rounding": "floor-ceil",
+                "policy_version": 1,
+                "coordinate_decimal_places": 6
+              },
+              "low_confidence_words": 4,
+              "ocr_candidate_sha256": "4175c32704e073ef8a07ddaefcea3e0aad0dda6a86cf5cb2064dcf7cece72ad7",
+              "nonoverlapping_ocr_words": 242,
+              "minimum_engine_confidence": 11.128372
+            },
+            {
+              "unit": 2,
+              "state": "vision_pending",
+              "native_text_bytes": 544,
+              "issue": "ocr_low_confidence_or_encoding",
+              "ocr_words": 289,
+              "ocr_issues": [],
+              "native_words": 41,
+              "render_sha256": "a732450d8f8ad8883e8ec0785fab8f0e83be8c5eed98ab525f1e130aed3f1939",
+              "tool_versions": {
+                "pillow": "13.0.0",
+                "pdfinfo": "25.03.0",
+                "pdftoppm": "25.03.0",
+                "tesseract": "5.5.0"
+              },
+              "poppler_version": "25.03.0",
+              "literal_verified": false,
+              "ocr_configuration": {
+                "dpi": 200,
+                "psm": 3,
+                "languages": "por+eng",
+                "crop_rounding": "floor-ceil",
+                "policy_version": 1,
+                "coordinate_decimal_places": 6
+              },
+              "low_confidence_words": 5,
+              "ocr_candidate_sha256": "2ed88690e3d5754f657810ab7b5e179a78691a97cd04d448839af24a202aafcc",
+              "nonoverlapping_ocr_words": 248,
+              "minimum_engine_confidence": 16.553947
+            }
+          ]
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24797/?file=site/anexos/708/RESULTADO_CONCURSO%20P%C3%9ABLICO%20DO%20HOSPITAL%20METROPOLITANO%20ODILON%20-%20AMPLA.pdf",
+          "sha256": "98fa1831dfd18c5cfd6fb2d36d223552f2f81ab5814c160ed88dad69ba839a26",
+          "bytes": 8403008,
+          "format": "pdf",
+          "unit_count": 361,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              361
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24798/?file=site/anexos/708/RESULTADO_CONCURSO%20P%C3%9ABLICO%20DO%20HOSPITAL%20METROPOLITANO%20ODILON%20-%20PCD.pdf",
+          "sha256": "d9a5d3a0297014e140ec42d958d0aa7cebe81ccc4299afe3ca7434d522cd5326",
+          "bytes": 253521,
+          "format": "pdf",
+          "unit_count": 3,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              3
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24799/?file=site/anexos/708/RESULTADO_CONCURSO%20P%C3%9ABLICO%20DO%20HOSPITAL%20METROPOLITANO%20ODILON%20-%20PNP.pdf",
+          "sha256": "22e239286e53463ef8a18c3da24dd078bda9c75cf4ae536db05c97e9e6fc2c00",
+          "bytes": 1656474,
+          "format": "pdf",
+          "unit_count": 58,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              58
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24800/?file=site/anexos/708/RESULTADO_CONCURSO%20P%C3%9ABLICO%20DO%20HOSPITAL%20METROPOLITANO%20ODILON%20-%20COND%20ESPECIAL.pdf",
+          "sha256": "d85534a7596fa76ab0a737aa0bb966cae5e8dea4dcc28f301b267e59b7489199",
+          "bytes": 261294,
+          "format": "pdf",
+          "unit_count": 2,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              2
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24801/?file=site/anexos/708/RESULTADO_CONCURSO%20P%C3%9ABLICO%20DO%20HOSPITAL%20METROPOLITANO%20ODILON%20-%20JURADO.pdf",
+          "sha256": "59d36224a15b39d4d3399e974f09074b5b3198d331e6f51246c439509439082b",
+          "bytes": 176227,
+          "format": "pdf",
+          "unit_count": 1,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              1
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24918/?file=site/anexos/708/RESULTADO_AP%C3%93S%20RECURSO%20DAS%20INSCRI%C3%87%C3%95ES-%20AMPLA-%20ODILON.pdf",
+          "sha256": "68fe3245115dd949fe441c7fb4f6730b1c5781e8974dfd5b0cb38d0e083f4831",
+          "bytes": 8415438,
+          "format": "pdf",
+          "unit_count": 361,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              361
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24919/?file=site/anexos/708/RESULTADO_AP%C3%93S%20RECURSO%20DAS%20INSCRI%C3%87%C3%95ES-%20PCD-%20ODILON.pdf",
+          "sha256": "a1b309bf3370e0408887e91b2dbb8da5e9f92b09191dd8949d41aa8c7bc3525d",
+          "bytes": 252891,
+          "format": "pdf",
+          "unit_count": 3,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              3
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24920/?file=site/anexos/708/RESULTADO_AP%C3%93S%20RECURSO%20DAS%20INSCRI%C3%87%C3%95ES-%20PNP-%20ODILON.pdf",
+          "sha256": "667eba430ecbd679f11358dd0a40b25e0675f846af5f4598c7e34e355c1252e2",
+          "bytes": 1670476,
+          "format": "pdf",
+          "unit_count": 58,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              58
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24921/?file=site/anexos/708/RESULTADO_AP%C3%93S%20RECURSO%20DAS%20INSCRI%C3%87%C3%95ES-%20COND%20ESPECIAL-%20ODILON.pdf",
+          "sha256": "624e6a0f04eabdcb2166fb9ee9604769074e377d3d6a22f6414609e5aa2a6f74",
+          "bytes": 261358,
+          "format": "pdf",
+          "unit_count": 2,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              2
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://novo.ibgpconcursos.com.br/rest/concurso/download/edital/24922/?file=site/anexos/708/RESULTADO_AP%C3%93S%20RECURSO%20DAS%20INSCRI%C3%87%C3%95ES-%20JURADO-%20ODILON.pdf",
+          "sha256": "0b600f6608fdc495232cea3d688ec6559949253ba5fa22193f2ade5304bb1aa5",
+          "bytes": 176271,
+          "format": "pdf",
+          "unit_count": 1,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              1
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        }
+      ]
+    },
+    {
+      "organizer": "cebraspe",
+      "contest_id": "ecab1be6-4e77-47ee-b415-adb2e423ce93",
+      "documents": [
+        {
+          "source_url": "https://cdn.cebraspe.org.br/concursos/CGU_26_AFFC/arquivos/69D6728EE9B06887FB122744A06DCE462200FFE98B37E0E180EBB255ABEC4CD9.html",
+          "sha256": "2ebed3aefb53e1ab1d31c87b11c29dbcfa32be8255a247cc745261aafd6ca54a",
+          "bytes": 7484,
+          "format": "html",
+          "unit_count": 1,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              1
+            ]
+          ],
+          "indexed_method": "htmlparser",
+          "indexed_method_version": "1",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://cdn.cebraspe.org.br/concursos/CGU_26_AFFC/arquivos/73234D1D0E80CD1BBF1DCDDF568C6DE78C7CE7E6FDD42386520B685E49290810.pdf",
+          "sha256": "2ff2932dd973b38aae8a22a9fb446db5d108afc87663585534869c7da257a594",
+          "bytes": 116395,
+          "format": "pdf",
+          "unit_count": 1,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              1
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://cdn.cebraspe.org.br/concursos/CGU_26_AFFC/arquivos/77C7C15E437A506F234DFFF162E3FEF494E6ABC4D999EF713D352036F5AB53CF.html",
+          "sha256": "559483fc3afbc1eb0d7fa37e9143e775e8d48bd5490b43aa1f5f0aa354a256d5",
+          "bytes": 289615,
+          "format": "html",
+          "unit_count": 1,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              1
+            ]
+          ],
+          "indexed_method": "htmlparser",
+          "indexed_method_version": "1",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://cdn.cebraspe.org.br/concursos/CGU_26_AFFC/arquivos/80164BD8886F323773DE1F79AD554307DC02A06A6F97011F2E9897AB45FF8744.html",
+          "sha256": "7395863b9374e63f7188f521675b6941e91dd7e72af23ac9a3dfeb2f44574c00",
+          "bytes": 8161,
+          "format": "html",
+          "unit_count": 1,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              1
+            ]
+          ],
+          "indexed_method": "htmlparser",
+          "indexed_method_version": "1",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://cdn.cebraspe.org.br/concursos/CGU_26_AFFC/arquivos/8CC969EF9F81DD9088CC93655FE2734C95419BE8A9285A887D96D915605D867C.pdf",
+          "sha256": "60b757ea292e19ba1bdbb7da06f9deed6d2c6d7db5abc607342b49ab7b98da77",
+          "bytes": 207465,
+          "format": "pdf",
+          "unit_count": 1,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              1
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://cdn.cebraspe.org.br/concursos/CGU_26_AFFC/arquivos/90B861E07F72AFB1ECB1B3AE8974443779FFF17388907D1F7F5FDB621761295F.html",
+          "sha256": "e2692740cce9b811a28076adc560bc1f8c2bcdfb3cb3d48552c2130175ebbb0d",
+          "bytes": 288535,
+          "format": "html",
+          "unit_count": 1,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              1
+            ]
+          ],
+          "indexed_method": "htmlparser",
+          "indexed_method_version": "1",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://cdn.cebraspe.org.br/concursos/CGU_26_AFFC/arquivos/9F208573B5EE30224B402D22562A44BD2F387D5E7FBD78CA8A15212F1DE98E7D.pdf",
+          "sha256": "41dde6ac2e23de65414386004cfd0b477d7fa68f71b05be1da3c399b09e777f0",
+          "bytes": 770927,
+          "format": "pdf",
+          "unit_count": 69,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              69
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://cdn.cebraspe.org.br/concursos/CGU_26_AFFC/arquivos/A26FBD902F8715F8D919268DB45102EEEED3469F579C9648BE65D97AE4CAE800.pdf",
+          "sha256": "88ae1068d41aa4bf8fd64eb35404836920ac4a3b5b675f5b8d0d89b9f20b82a1",
+          "bytes": 215586,
+          "format": "pdf",
+          "unit_count": 1,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              1
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://cdn.cebraspe.org.br/concursos/CGU_26_AFFC/arquivos/B876E5E57A0B3D9DDF62ED42FED8D2D2D98737A108723D8353C9191ABA31DAE5.html",
+          "sha256": "fdbe384ed4ae2901671c15daaf3fe84f044acd5bf5805eb86818b6e0b91668d0",
+          "bytes": 9000,
+          "format": "html",
+          "unit_count": 1,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              1
+            ]
+          ],
+          "indexed_method": "htmlparser",
+          "indexed_method_version": "1",
+          "pending_units": []
+        },
+        {
+          "source_url": "https://cdn.cebraspe.org.br/concursos/CGU_26_AFFC/arquivos/C7A60D15CB0DDDFA92233056D728C555505D6B935D7048646D49445EB346F825.pdf",
+          "sha256": "d4ccc50d4fdff5345ce197658eb60ba0afa85bc841d9aef1b265900c71653985",
+          "bytes": 761571,
+          "format": "pdf",
+          "unit_count": 69,
+          "indexed_unit_ranges_inclusive": [
+            [
+              1,
+              69
+            ]
+          ],
+          "indexed_method": "poppler-layout",
+          "indexed_method_version": "25.03.0",
+          "pending_units": []
+        }
+      ]
+    }
+  ]
+}

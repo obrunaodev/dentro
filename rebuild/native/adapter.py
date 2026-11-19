@@ -170,9 +170,9 @@ class NativeDocument:
 
 
 @contextmanager
-def open_document(raw_pdf, *, deadline):
+def open_document(raw_pdf, *, deadline, max_pdf_bytes=MAX_PDF_BYTES):
     """Stage and inspect one immutable bounded document in private temporary storage."""
-    if not isinstance(raw_pdf, bytes) or not 0 < len(raw_pdf) <= MAX_PDF_BYTES:
+    if not isinstance(raw_pdf, bytes) or not 0 < len(raw_pdf) <= max_pdf_bytes:
         raise NativeExtractionError('Bounded PDF bytes required')
     if not raw_pdf.startswith(b'%PDF-') or b'%%EOF' not in raw_pdf[-1024:]:
         raise NativeExtractionError('Complete PDF envelope required')

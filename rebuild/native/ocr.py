@@ -228,16 +228,42 @@ def ocr_page(raw_pdf, one_based_page, crop=None):
         count = _page_count(path, tools['pdfinfo'], deadline)
         if one_based_page > count:
             raise NativeExtractionError('Requested page exceeds document page count')
-        width, height = _geometry(path, one_based_page, tools['pdfinfo'], deadline)
-        requested = _crop(crop, width, height)
-        png, rendering, sx, sy = _render(path, one_based_page, (width, height), requested, tools, deadline)
+        return _observe(path, hashlib.sha256(raw_pdf).hexdigest(), count, one_based_page,
+                        crop, tools, versions, deadline)
+
+
+def ocr_document_page(document, page, crop=None):
+    """OCR a page of an already staged and verified NativeDocument."""
+    if type(page) is not int or not 1 <= page <= document.page_count:
+        raise NativeExtractionError('Requested page exceeds document page count')
+    deadline = time.monotonic() + SECONDS
+    tools, versions = _tools(deadline)
+    return _observe(document.path, document.document_sha256, document.page_count, page,
+                    crop, tools, versions, deadline)
+
+
+def page_dimensions(document, page, *, deadline):
+    """Read independent PDF page geometry for render-based recovery."""
+    if type(page) is not int or not 1 <= page <= document.page_count:
+        raise NativeExtractionError('Requested page exceeds document page count')
+    tool = shutil.which('pdfinfo')
+    if tool is None:
+        raise NativeExtractionError('Installed pdfinfo required')
+    return _geometry(document.path, page, tool, deadline)
+
+
+def _observe(path, checksum, count, one_based_page, crop, tools, versions, deadline):
+    width, height = _geometry(path, one_based_page, tools['pdfinfo'], deadline)
+    requested = _crop(crop, width, height)
+    png, rendering, sx, sy = _render(path, one_based_page, (width, height), requested, tools, deadline)
+    with tempfile.TemporaryDirectory(prefix='dentro-ocr-raster-') as folder:
         raster = Path(folder) / 'render.png'
         raster.write_bytes(png)
         raw = _recognize(tools['tesseract'], raster, deadline, MAX_TSV_BYTES)
         words, issues = _words(raw, rendering, sx, sy)
     if any(word['bbox'][0] < 0 or word['bbox'][1] < 0 or word['bbox'][2] > width or word['bbox'][3] > height for word in words):
         issues.append({'code': 'ocr_word_bbox_outside_page'})
-    candidate = {'format_version': 1, 'document_sha256': hashlib.sha256(raw_pdf).hexdigest(),
+    candidate = {'format_version': 1, 'document_sha256': checksum,
             'page': one_based_page, 'page_count': count, 'width': width, 'height': height, 'units': 'pt',
             'render_sha256': hashlib.sha256(png).hexdigest(), 'rendering': rendering, 'requested_crop': requested,
             'configuration': dict(CONFIGURATION), 'tool_versions': versions,
