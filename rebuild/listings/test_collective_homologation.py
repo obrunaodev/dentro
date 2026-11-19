@@ -18,7 +18,8 @@ cargos/especialidades que não possuem fases ou etapa ainda não concluídas.
 a) Fase 2: B1-02-A.
 4. Este Edital entra em vigor.
 '''
-ANNEX = '''ANEXO I DO EDITAL Nº 92, DE 13 DE MARÇO DE 2026
+ANNEX = '''RESULTADO DEFINITIVO DA CLASSIFICAÇÃO FINAL
+ANEXO I DO EDITAL Nº 92, DE 13 DE MARÇO DE 2026
 (B1-01-A) Analista
 (B1-02-A) Técnico
 '''
@@ -71,13 +72,30 @@ class ReconcileTests(TestCase):
                  "Bloco Temático 2 – (B2-01) – Instituto de Pesquisa\n"
                  "(B1-01-A) - Instituto de Pesquisa\nCargo: Técnico")
         opening = OPENING + '\nAnexo II, que contempla o Bloco Temático 2'
-        annex2 = 'ANEXO II DO EDITAL Nº 92, DE 13 DE MARÇO DE 2026\n(B2-01-A) Técnico'
+        annex2 = 'RESULTADO DEFINITIVO DA CLASSIFICAÇÃO FINAL\nANEXO II DO EDITAL Nº 92, DE 13 DE MARÇO DE 2026\n(B2-01-A) Técnico'
         report = reconcile(opening,{1:ALLOCATION,2:added},GENERAL,{1:ANNEX,2:annex2},SCOPED)
         self.assertTrue(report['parent_finalized'])
         wrong = added.replace('(B2-01) – Instituto de Pesquisa','(B2-02) – Instituto de Pesquisa')
         report = reconcile(opening,{1:ALLOCATION,2:wrong},GENERAL,{1:ANNEX,2:annex2},SCOPED)
         self.assertIn('opening_role_ownership_conflict:B1-01-A',report['gaps'])
         self.assertFalse(report['parent_finalized'])
+
+    def test_parent_remains_open_after_only_one_of_two_missing_allocations_is_verified(self):
+        opening = ALLOCATION + '(B1-02-B) - Instituto de Pesquisa\nCargo: Analista'
+        latest = 'RESULTADO DEFINITIVO DA CLASSIFICAÇÃO FINAL\nANEXO I DO EDITAL Nº 92, DE 13 DE MARÇO DE 2026'
+        pending = reconcile(OPENING,{1:opening},GENERAL,{1:latest+'\n(B1-01-A) Analista'},SCOPED)
+        self.assertFalse(pending['parent_finalized'])
+        self.assertEqual(pending['gaps'],['role_homologation_unverified:B1-02-B'])
+        complete = reconcile(OPENING,{1:opening},GENERAL,{1:ANNEX+'(B1-02-B) Analista\n'},SCOPED)
+        self.assertTrue(complete['parent_finalized'])
+
+    def test_preliminary_annex_with_a_matching_role_and_number_is_not_final_evidence(self):
+        for caption in ('RESULTADO PRELIMINAR DA CLASSIFICAÇÃO FINAL', 'NOMEAÇÃO DE CANDIDATOS'):
+            annex = ANNEX.replace('RESULTADO DEFINITIVO DA CLASSIFICAÇÃO FINAL',caption)
+            result = reconcile(OPENING,{1:ALLOCATION},GENERAL,{1:annex},SCOPED)
+            self.assertFalse(result['parent_finalized'])
+            self.assertIn('general_result_annex_final_status_unverified:1',result['gaps'])
+            self.assertIsNone(result['organs']['Agência de Dados'][0]['homologation'])
 
     def test_wrong_heading_missing_annex_and_ambiguous_owner_keep_parent_open(self):
         foreign = reconcile(OPENING,{1:ALLOCATION},GENERAL,{1:ANNEX.replace('Nº 92','Nº 99')},SCOPED)

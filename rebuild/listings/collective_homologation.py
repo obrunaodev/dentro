@@ -14,6 +14,8 @@ _TABLE_GROUP = re.compile(r'^ *(B[1-9][0-9]*-[0-9]{2,4}) *[-–—] *(?![A-Z]{1,
 _TABLE_ROW = re.compile(r'^ *(B[1-9][0-9]*-[0-9]{2,4})- *([A-Z]{1,4})[ \t]{2,}[^\n]*'
                         r'(?:[ \t]+[0-9]+){3}[ \t]*$',re.M)
 _BLOCK = re.compile(r'anexo [ivxlcdm]+, que contempla o bloco tematico ([1-9][0-9]*)')
+_RESULT_HEADING = re.compile(r'^ *RESULTADO (?:DEFINITIVO|PRELIMINAR) DA CLASSIFICAÇÃO FINAL\b[^\n]*',
+                             re.M|re.I)
 _DEFERRED = re.compile(r'serao homologados apos a conclusao.{0,150}os seguintes cargos, indicados por seus respectivos codigos:')
 _GENERAL_HEADING = re.compile(r'^ *EDITAL\s+(?:[A-Z]+\s+)?N[º°o.]?\s*(\d+),\s+DE\s+([^\n]+)', re.I|re.M)
 _SCOPED_LIST = re.compile(r'sao submetidos as referidas fases e etapa, os seguintes cargos:')
@@ -126,12 +128,17 @@ def _general_codes(general, annexes):
         if not reference.search(normalized(text[:8500])):
             gaps.append(f'general_result_annex_identity_unverified:{block}')
             continue
-        observed = _RESULT.findall(text)
-        if not observed or any(_block(code)!=block for code,_ in observed):
+        observed = list(_RESULT.finditer(text))
+        header = text[:min(observed[0].start(),8500)] if observed else ''
+        labels = [normalized(match[0]) for match in _RESULT_HEADING.finditer(header)]
+        if not labels or any(not label.startswith('resultado definitivo ') for label in labels):
+            gaps.append(f'general_result_annex_final_status_unverified:{block}')
+            continue
+        if any(_block(row[1])!=block for row in observed):
             gaps.append(f'general_result_annex_scope_unverified:{block}')
             continue
-        for code,title in observed:
-            codes[code].add(title.strip())
+        for row in observed:
+            codes[row[1]].add(row[2].strip())
     return codes, gaps
 
 
