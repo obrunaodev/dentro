@@ -1,0 +1,15 @@
+{
+  "directories": [
+    {
+      "issuer": "Controladoria-Geral da União - CGU",
+      "root": "https://www.gov.br/cgu/pt-br/acesso-a-informacao/concursos/concursos-publicos/",
+      "scope": "https://www.gov.br/cgu/pt-br/acesso-a-informacao/concursos/"
+    },
+    {
+      "issuer": "Hospital Metropolitano Odilon Behrens",
+      "root": "https://prefeitura.pbh.gov.br/",
+      "scope": "https://prefeitura.pbh.gov.br/hospital-metropolitano-odilon-behrens/oportunidades-de-trabalho/",
+      "reader": "pbh"
+    }
+  ]
+}

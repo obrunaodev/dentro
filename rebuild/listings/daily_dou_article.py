@@ -28,6 +28,7 @@ class _Article(HTMLParser):
         self.in_article = False
         self.finished = False
         self.certified_links = []
+        self.hrefs = []
         self.parts = []
         self.current = None
         self.depth = 0
@@ -47,6 +48,8 @@ class _Article(HTMLParser):
             if tag in ('script', 'style', 'iframe', 'object', 'article') or 'hidden' in values:
                 raise ValueError('Unexpected markup inside the official DOU article')
             self.depth += int(tag == 'div')
+            if tag == 'a' and self.parts[-1][0] == 'texto-dou' and values.get('href'):
+                self.hrefs.append(values['href'])
             if tag in _BLOCKS:
                 self.current.append('\n')
         elif tag == 'div':
@@ -88,6 +91,13 @@ class _Article(HTMLParser):
         if locator is None or label != _LABEL or not body:
             raise ValueError('Official DOU article detail, content or closure is unavailable')
         return locator.groups(), body, self.certified_links[0]
+
+
+def article_hrefs(raw):
+    """Read link attributes from the validated publication body, excluding page navigation."""
+    article = _Article(raw)
+    article.read()
+    return article.hrefs
 
 
 def _validate_link(link, day, page, section):

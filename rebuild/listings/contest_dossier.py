@@ -180,16 +180,16 @@ def run_one(connection, artifacts, storage, policy):
 
 
 def main():
-    """Run one dossier claim or poll the existing PostgreSQL queue."""
+    """Resolve one dossier event or poll the existing PostgreSQL queue."""
     import argparse
     import json
     from pathlib import Path
-    from rebuild.blind.handoff_trust import validate_policy
+    from rebuild.listings import dossier_events
     from rebuild.listings import runner
 
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description='Resolve official events for approved concurso dossiers.')
     parser.add_argument('--artifacts',type=Path)
-    parser.add_argument('--policy',type=Path)
+    parser.add_argument('--directories',type=Path,help='Reviewed institution directory configuration')
     parser.add_argument('--enroll-history',type=int,metavar='LIMIT')
     parser.add_argument('--interval',type=int)
     args = parser.parse_args()
@@ -201,16 +201,13 @@ def main():
         with runner.connect() as connection:
             print(json.dumps(replay(connection,limit=args.enroll_history)),flush=True)
         return
-    if args.artifacts is None or args.policy is None:
-        parser.error('Dossier collection requires artifacts and a policy')
-    if not 0 < args.policy.stat().st_size <= 65536 or args.interval is not None and not 5 <= args.interval <= 300:
-        parser.error('Bounded policy and polling interval required')
-    policy = json.loads(args.policy.read_bytes())
-    validate_policy(policy)
+    if args.artifacts is None or args.interval is not None and not 5 <= args.interval <= 300:
+        parser.error('Artifact directory and bounded polling interval required')
+    directories = dossier_events.read_directories(args.directories)
     storage = runner.configured_public_storage()
     while True:
         with runner.connect() as connection:
-            print(json.dumps(run_one(connection,args.artifacts,storage,policy)),flush=True)
+            print(json.dumps(dossier_events.run_one(connection,args.artifacts,storage,directories)),flush=True)
         if args.interval is None:
             break
         time.sleep(args.interval)

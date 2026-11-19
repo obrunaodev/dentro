@@ -54,6 +54,21 @@ def _status_route(listings, method, endpoint, fetch):
     return _read(fetch, CURRENT + 'rest/concurso/' + endpoint, listings.url)
 
 
+def read_event_detail(fetch, page, script, identity):
+    """Read the detail endpoint exposed by the same public concurso script."""
+    if (type(identity) is not int or identity <= 0 or not re.search(
+            rb'this[.]get\s*=\s*function\(id,[^{}]+\{\s*this[.]getRest\(this[.]path\s*\+\s*id,',
+            script.raw)):
+        raise SourceFailure('active_ibgp_detail_route_unverified')
+    rest = _script(page, 'RestCandidato.js', fetch)
+    if not re.search(rb'this[.]url\s*=\s*["\']rest/["\']', rest.raw):
+        raise SourceFailure('active_ibgp_detail_route_unverified')
+    response = _read(fetch, CURRENT + f'rest/concurso/{identity}', script.url)
+    if response.headers.get('content-type', '').split(';', 1)[0] != 'application/json':
+        raise SourceFailure('active_ibgp_detail_media_unverified')
+    return response
+
+
 def _matches(response, institution, identity):
     rows = json.loads(response.raw)
     if not isinstance(rows, list) or len(rows) > 1500:

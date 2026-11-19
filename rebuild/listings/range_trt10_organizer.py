@@ -45,28 +45,36 @@ def _official(fetch, url, parent, *media):
     return response
 
 
-def _event_json(fetch, url, parent):
+def _event_json(fetch, url, parent, *, allow_alias=False):
     route = urlsplit(url)
     slug = EVENT.fullmatch(route.path)
     if route.hostname != EVENT_HOST or slug is None or route.query:
         raise SourceFailure('trt10_organizer_event_link_unverified')
     fetch.hosts = fetch.hosts | {EVENT_HOST}
-    page = _official(fetch, url, parent, 'text/html')
+    page = fetch(url, parent=parent) if allow_alias else _official(fetch, url, parent, 'text/html')
+    final = urlsplit(page.url)
+    final_slug = EVENT.fullmatch(final.path)
+    if (page.status != 200 or page.headers.get('content-type', '').partition(';')[0].lower() != 'text/html'
+            or final.hostname != EVENT_HOST or final.query or final_slug is None
+            or final_slug[1].casefold() != slug[1].casefold()):
+        raise SourceFailure('trt10_organizer_event_redirect_unverified')
     scripts = _EntryScript()
     scripts.feed(page.raw.decode('utf-8'))
     scripts.close()
     if len(scripts.paths) != 1:
         raise SourceFailure('trt10_organizer_main_script_unverified')
-    script_url = canonical_url(scripts.paths.pop(), url)
-    script = _official(fetch, script_url, url, 'application/javascript', 'text/javascript')
+    script_url = canonical_url(scripts.paths.pop(), page.url)
+    script = _official(fetch, script_url, page.url, 'application/javascript', 'text/javascript')
     source = script.raw.decode('utf-8')
     if any(marker not in source for marker in SCRIPT_MARKERS):
         raise SourceFailure('trt10_organizer_public_protocol_unverified')
-    endpoint = API + '/' + slug[1]
+    endpoint = API + '/' + final_slug[1]
     fetch.hosts = fetch.hosts | {urlsplit(API).hostname, urlsplit(CDN).hostname}
     response = _official(fetch, endpoint, script.url, 'application/json')
     event = decode(response.raw)
-    if (not isinstance(event, dict) or event.get('eventoURL') != slug[1] or event.get('eventoTipo') != 'concursos'
+    if (not isinstance(event, dict) or not isinstance(event.get('eventoURL'), str)
+            or (event['eventoURL'].casefold() != slug[1].casefold() if allow_alias else event['eventoURL'] != slug[1])
+            or event.get('eventoTipo') != 'concursos'
             or not isinstance(event.get('eventoNomeCompleto'), str)):
         raise SourceFailure('trt10_organizer_event_identity_unverified')
     pages = [{'url': item.url, 'sha256': digest(item.raw)} for item in (page, script, response)]
