@@ -122,6 +122,8 @@ def _finish(connection, identity, state, issue=None):
 
 def enqueue(connection, work, decision):
     """Fence the settled receipt, exact approval and canonical contest before allocating a sequence."""
+    from rebuild.listings.contest_dossier import enqueue as enqueue_dossier
+
     saved = work['approval']
     reviewed = saved['review']
     identity, serial, year = reviewed['issuer_id'],decision['number'],decision['edition_year']
@@ -143,11 +145,15 @@ def enqueue(connection, work, decision):
             state,sequence,contest = prior
             _finish(connection,work['id'],state,'canonical_opening_requires_reconciliation' if state=='held'
                     else 'official_opening_already_published')
+            if state == 'existing':
+                enqueue_dossier(connection,work['id'],contest,work['manifest'])
             return {'state':state,'sequence':sequence,'contest_id':str(contest)}
         state,contest,act = _legacy(connection,identity,serial,year,work,decision)
         if state:
             _finish(connection,work['id'],state,'legacy_opening_requires_reconciliation' if state=='held'
                     else 'official_opening_already_published')
+            if state == 'existing':
+                enqueue_dossier(connection,work['id'],contest,work['manifest'])
             return {'state':state,'contest_id':str(contest)}
         if work['source'] == 'bh':
             _lane(connection)
@@ -173,6 +179,7 @@ def enqueue(connection, work, decision):
             (sequence,envelope['message_id'],work['id'],identity,serial,year,contest,Jsonb(envelope),digest(envelope)))
         connection.execute("UPDATE public.dentro_iaia_transfer_lane SET allocated=%s WHERE stream='iaia-events'",(sequence,))
         _finish(connection,work['id'],'queued')
+        enqueue_dossier(connection,work['id'],contest,work['manifest'])
     return {'state':'queued','sequence':sequence,'contest_id':contest}
 
 
