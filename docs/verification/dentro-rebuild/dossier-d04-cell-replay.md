@@ -16,3 +16,11 @@ A separate CPU experiment found high-confidence agreement on incorrect letters a
 The replay retained the original 1,202 index rows verbatim, with 1,145 matches for `concurso` through the Portuguese text index. Total coverage stayed at 1,208 units in 33 files. The isolated regression suite returned `Ran 56 tests in 36.961s` and `OK`. It checked positive indexing from a fully certified lossless cell, plus rejection for invalid geometry, changed numeric content, wrong neighbor order and stale receipts.
 
 No GPU calls or production deployment occurred. The exact replay is retained on iaia in `dentro_d04_cells_final_qa` and `/home/iaia/dentro-root-audit.mEY79fIt/d04-cells-run/final-worker.log`.
+
+## Independent CPU corroboration
+
+Commit `cf037f1` adds an explicit isolated replay with the recognizer already present in the extraction image. It runs offline on the CPU through OpenCV DNN. It corroborates a line only when the literal reading is stable across distinct image preparations and matches a word layout that accounts for the source ink. It retains structural and numeric guards. The final regression suite returned `Ran 62 tests in 43.090s` and `OK`.
+
+The six-page replay corroborated all four disputed lines on page 4. The Mestrado cell fully validated, resolving two regions on that page. The Doutorado cell remained held because the original OCR used `0` where the new reading used `o`. Page 3 has one line where engines agree on the text but cannot independently separate all glyph pixels from the physical table rule. Page 5 has OCR boxes that span a visible border and an interleaved sequence of two columns. Those failures require different source evidence and cannot safely be fixed by widening the crop. The other held pages also include graphics and form marks beyond the cell-reconstruction path. All six pages remained outside search at this checkpoint.
+
+Isolated evidence is in `dentro_d04_independent_qa` and `/home/iaia/dentro-root-audit.mEY79fIt/d04-cells-run/independent-worker.log`.
