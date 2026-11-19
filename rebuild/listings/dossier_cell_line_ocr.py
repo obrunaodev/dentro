@@ -66,7 +66,7 @@ class CellLineOCR:
             tokens = _line_tokens(variant['words']) if not variant['issues'] else None
             if tokens is None:
                 variant['issue'] = 'cell_line_tokens_unresolved'
-            elif not _covers_line(variant['words'], rows, band, bounds):
+            elif not _covers_line(variant['words'], rows, band, bounds, pixel_edges=True):
                 variant['issue'] = 'cell_line_geometry_or_coverage_unresolved'
             else:
                 variant['literal'] = ' '.join(tokens)
@@ -123,22 +123,36 @@ def _pixels(word):
     return tuple(round(edge / _SCALE, 4) for edge in word['bbox'])
 
 
-def _covers_line(words, rows, band, bounds):
+def _edge_owner(x, y, boxes, owned):
+    # Rescaled OCR may place an edge inside a source pixel. Admit only
+    # intersecting pixels attached to ink already owned by the same word.
+    candidates = [index for index, (left, top, right, bottom) in enumerate(boxes)
+                  if left < x + 1 and x < right and top < y + 1 and y < bottom]
+    if len(candidates) != 1:
+        return False
+    return any(owned.get((x + dx, y + dy)) == candidates[0]
+               for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)))
+
+
+def _covers_line(words, rows, band, bounds, *, pixel_edges=False):
     left, first, right, end = bounds
     boxes = [_pixels(word) for word in words]
     if (any(not (left <= x0 < x1 <= right and first <= y0 < y1 <= end) for x0, y0, x1, y1 in boxes)
             or any(a[2] > b[0] for a, b in zip(boxes, boxes[1:]))):
         return False
     # Map source-pixel centers to the unscaled rectangles returned by the OCR.
-    found = set()
+    owned, fringe = {}, []
     for y in range(*band):
-        py = first + y - band[0] + .5
+        py = first + y - band[0]
         for x in rows[y]:
-            px = left + x + .5
+            px = left + x
             for i, (x0, y0, x1, y1) in enumerate(boxes):
-                if x0 <= px < x1 and y0 <= py < y1:
-                    found.add(i)
+                if x0 <= px + .5 < x1 and y0 <= py + .5 < y1:
+                    owned[px, py] = i
                     break
             else:
-                return False
-    return len(found) == len(words)
+                if not pixel_edges:
+                    return False
+                fringe.append((px, py))
+    return len(set(owned.values())) == len(words) and all(
+        _edge_owner(x, y, boxes, owned) for x, y in fringe)

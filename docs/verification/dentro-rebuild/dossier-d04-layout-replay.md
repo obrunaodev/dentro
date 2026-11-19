@@ -49,3 +49,11 @@ The six-page replay reverified the previously indexed Retificação 01 page 4 ag
 | 02 | 2 | 0 | Newly indexed |
 
 The isolated PostgreSQL replay accounts for 1,208 units across 33 files. It indexed 1,205 units and returned 1,148 matches for `concurso`. The worker preserved each previous receipt and the replay checked that all previously indexed rows stayed identical. The pinned regression suite returned `Ran 94 tests in 48.985s` and `OK`. Receipts are in `/home/iaia/dentro-root-audit.mEY79fIt/d04-logo-run/`. The replay used CPU only. No live deployment was made.
+
+## Fractional OCR boundaries
+
+Rescaling can make an OCR word boundary cross a source pixel without enclosing its center. The line validator now accounts for that pixel only if its area intersects one word box and it directly touches ink already assigned to that word. Fully uncovered, disconnected or ambiguously assigned ink still fails, and each word still needs center-covered ink. This check does not widen word boxes or relax whole-cell or numeric agreement.
+
+The six-page replay on `dentro_d04_edges_qa` verified one more region on Retificação 02 page 1, reducing its held regions from three to two. Those remaining regions include a quota heading with ink touching a rule and a cell whose OCR order conflicts with its neighbors. Retificação 01 page 3 still has three held regions and page 5 has seven. All three pages stayed outside search. Retificação 01 page 4 remained byte-identical and pages 6 and Retificação 02 page 2 qualified on the fresh copy. Totals remained 1,205 indexed units of 1,208, with 1,148 search matches for `concurso`. The CPU replay receipt is `d04-logo-run/edges.log` under the same iaia scratch directory.
+
+The pinned regression suite returned `Ran 96 tests in 46.907s` and `OK`. There were no deployments or GPU calls.

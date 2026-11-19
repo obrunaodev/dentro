@@ -6,6 +6,8 @@ import unittest
 from PIL import Image, ImageDraw
 
 from rebuild.listings.dossier_cell_independent import independent_agreement
+from rebuild.listings.dossier_cell_line_ocr import _covers_line
+from rebuild.listings.dossier_table_rows import _SCALE
 from rebuild.native.rapid_line import observe_line
 
 
@@ -15,6 +17,21 @@ def _observations(text, scores=None):
 
 
 class IndependentCellTests(unittest.TestCase):
+    def test_rescaled_word_can_cover_attached_subpixel_ink(self):
+        rows = [(), (3, 4, 5), (3, 4, 5), ()]
+        word = {'bbox': [edge * _SCALE for edge in (3, 1, 5.25, 3)]}
+        self.assertFalse(_covers_line([word], rows, (0, 4), (0, 0, 8, 4)))
+        self.assertTrue(_covers_line([word], rows, (0, 4), (0, 0, 8, 4), pixel_edges=True))
+
+    def test_unowned_and_ambiguous_edge_ink_remains_held(self):
+        word = {'bbox': [edge * _SCALE for edge in (3, 1, 5.25, 3)]}
+        neighbor = {'bbox': [edge * _SCALE for edge in (5.8, 1, 7, 3)]}
+        for words, rows in (([word], [(), (3, 5), (3,), ()]),
+                            ([word], [(), (3, 4, 5, 6), (3, 4, 5), ()]),
+                            ([word, neighbor], [(), (3, 4, 5, 6), (3, 4, 5, 6), ()])):
+            with self.subTest(words=words, rows=rows):
+                self.assertFalse(_covers_line(words, rows, (0, 4), (0, 0, 8, 4), pixel_edges=True))
+
     def test_disputed_letter_uses_its_own_score_in_all_profiles(self):
         text = 'na área'
         observations = _observations(text, [1., 1., .6, .999, 1., 1., 1.])
