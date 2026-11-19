@@ -26,6 +26,7 @@ const actKinds: Record<string, string> = {
 type Act = {act_id: string; kind: string; identifier: string; stage: keyof typeof stages | null; published_on: string; source_url: string};
 type Contest = {
   contest_id: string; institution: string; lifecycle: keyof typeof stages; acts: Act[];
+  role_homologation?: {verified: number; total: number; complete: boolean} | null;
   authorization_members?: {authorization: {issuer_id: string; identifier: string; signed_on: string};
     beneficiary: {name: string} | null; lifecycle: keyof typeof stages | null;
     evidence?: {scope: 'employer' | 'multiple' | 'responsible'; organs: string[]; url: string} | null}[];
@@ -79,6 +80,9 @@ function ContestCard({contest}: {contest: Contest}) {
         {contest.it_status === 'unresolved' && <p>Vagas atuais de TI a confirmar.</p>}
       </section>}
       {contest.offering_id && <p><a href={`/?referencia=${encodeURIComponent(contest.offering_id)}`}>Consultar edital e cargo</a></p>}
+      {contest.role_homologation && <p>
+        Homologação por cargo · {contest.role_homologation.verified} de {contest.role_homologation.total} alocações verificadas
+      </p>}
       {!!contest.authorization_members?.length && <details>
         <summary>Autorizações vinculadas</summary>
         <ul className="act-links">{contest.authorization_members.map(member => <li
