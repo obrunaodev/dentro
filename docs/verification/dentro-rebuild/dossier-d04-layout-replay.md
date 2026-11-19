@@ -32,3 +32,20 @@ The worker also certified the isolated `ULTRASSONOGRAFISTA` line on Retificaçã
 The latest replay database is `dentro_d04_remaining_checked_qa` and the execution receipt is `/home/iaia/dentro-root-audit.mEY79fIt/d04-remaining-run/checked.log`. There were no GPU calls or production changes. BH Maps retained the process recorded at the start of the run.
 
 The final pinned regression suite returned `Ran 87 tests in 46.436s` and `OK`. It covered contextual field punctuation, shared ink, exact line membership, and the publication gate for a page with an additional held region.
+
+## Publisher-marked artwork and original cell samples
+
+The next bounded CPU stage uses the source PDF's own pagination-header tag to identify a logo. Poppler renders a comparison with only the tagged image draws suppressed. The worker accepts the exclusion when the affected areas have a white underlying background, all pixels outside those areas are identical and the affected OCR words belong entirely to the tagged images. The source PDF and native issuer title are retained. For a closed table cell with a misread two-digit token, the worker accounts for all original embedded-image ink and requires matching Tesseract and RapidOCR readings. It also retains detached marks when grouping an isolated table line.
+
+The six-page replay reverified the previously indexed Retificação 01 page 4 against its original extraction and admitted two additional pages. Retificação 01 page 6 passed all 27 targeted regions, including its form marks. Retificação 02 page 2 passed all five, including the full `INFANTIL` line and the vacancy count `01`. The other three pages stayed outside search.
+
+| Retificação | Page | Held regions | Result |
+| --- | ---: | ---: | --- |
+| 01 | 3 | 3 | Held |
+| 01 | 4 | 0 | Previously indexed text reproduced exactly |
+| 01 | 5 | 7 | Held |
+| 01 | 6 | 0 | Newly indexed |
+| 02 | 1 | 3 | Held |
+| 02 | 2 | 0 | Newly indexed |
+
+The isolated PostgreSQL replay accounts for 1,208 units across 33 files. It indexed 1,205 units and returned 1,148 matches for `concurso`. The worker preserved each previous receipt and the replay checked that all previously indexed rows stayed identical. The pinned regression suite returned `Ran 94 tests in 48.985s` and `OK`. Receipts are in `/home/iaia/dentro-root-audit.mEY79fIt/d04-logo-run/`. The replay used CPU only. No live deployment was made.

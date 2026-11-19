@@ -368,7 +368,7 @@ class DossierVisionTests(_DossierDatabase):
                          'unresolved')
         return receipt
 
-    def test_remaining_replay_indexes_only_complete_source_replacement(self):
+    def test_header_replay_indexes_only_complete_source_replacement(self):
         lines = b'0.36 w 90 648 m 104.4 648 l 90 630 m 104.4 630 l 90 612 m 104.4 612 l S'
         pdf = b'BT /F1 14 Tf 40 710 Td (CONCURSO) Tj ET ' + lines
         complete = '\t'.join(FIELDS).encode() + (
@@ -382,16 +382,16 @@ class DossierVisionTests(_DossierDatabase):
                 worker, checksum = self._table_worker(pdf)
                 scope = [(checksum, 1)]
                 with TemporaryDirectory() as directory, patch('rebuild.native.ocr._recognize', return_value=tsv):
-                    prior = self._hold_for_layout_review(worker, checksum, through=7)
-                    self.assertEqual(store.resume_table_cells(self.connection, scope, remaining=True), 1)
-                    self.assertEqual(store.resume_table_cells(self.connection, scope, remaining=True), 0)
+                    prior = self._hold_for_layout_review(worker, checksum, through=8)
+                    self.assertEqual(store.resume_table_cells(self.connection, scope, headers=True), 1)
+                    self.assertEqual(store.resume_table_cells(self.connection, scope, headers=True), 0)
                     self.assertEqual(self._search(checksum, 'concurso'), [])
                     outcome = worker.run_vision(self.connection, None, PINS, lock_root=directory, scope=scope)
                 candidate = self.connection.execute(f'SELECT vision_candidate FROM {store._UNIT} WHERE content_digest=%s',
                                                     (checksum,)).fetchone()[0]
                 self.assertEqual(outcome, {expected: 1}, candidate)
                 self.assertEqual(candidate['prior_region_run'], prior)
-                self.assertEqual(candidate['policy_revision'], 8)
+                self.assertEqual(candidate['policy_revision'], 9)
                 self.assertEqual(candidate['all_unread_regions_validated'], expected == 'indexed')
                 self.assertEqual(self._search(checksum, 'concurso'), [(1,)] if expected == 'indexed' else [])
 

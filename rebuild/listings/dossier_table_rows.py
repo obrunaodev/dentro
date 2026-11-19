@@ -14,18 +14,37 @@ from rebuild.repair.scan_policy import decide as observe_ocr
 _SCALE = 72 / DPI
 
 
-def _ink_bands(image, *, min_bands=2, max_bands=4, ink_threshold=160):
+def _detached_mark_gap(rows, start, end, body_start, body_end):
+    if not (1 <= end - start <= 4 and 1 <= body_start - end <= 2 and body_end - body_start >= 8):
+        return False
+    mark = {x for row in rows[start:end] for x in row}
+    if max(mark) - min(mark) + 1 > 2 * (end - start):
+        return False
+    # A detached accent belongs in the same crop only when the letter
+    # directly underneath supplies ink at its horizontal position.
+    body = {x for row in rows[body_start:body_start + 4] for x in row}
+    return mark <= body
+
+
+def _ink_bands(image, *, min_bands=2, max_bands=4, ink_threshold=160, detached_marks=False):
     width, height = image.size
     pixels = image.load()
     rows = [tuple(x for x in range(width) if pixels[x, y] < ink_threshold) for y in range(height)]
     rules = [len(row) == width and width >= 24 for row in rows]
     if any(sum(group) > 3 for is_rule, group in groupby(rules) if is_rule):
         return None
-    offset = 0
+    separated = [not row or rule for row, rule in zip(rows, rules)]
+    if detached_marks:
+        runs = [tuple(group) for _, group in groupby(range(height), key=separated.__getitem__)]
+        for mark, gap, body in zip(runs, runs[1:], runs[2:]):
+            if (not separated[mark[0]] and not any(rules[y] for y in gap)
+                    and _detached_mark_gap(rows, mark[0], gap[0], body[0], body[-1] + 1)):
+                separated[gap[0]:body[0]] = [False] * len(gap)
     bands, separators = [], []
-    for separated, group in groupby(range(height), key=lambda y: not rows[y] or rules[y]):
-        end = offset + sum(1 for _ in group)
-        if separated:
+    for is_separator, group in groupby(range(height), key=separated.__getitem__):
+        run = tuple(group)
+        offset, end = run[0], run[-1] + 1
+        if is_separator:
             if bands and end < height:
                 if end - offset < 3 and not any(rules[offset:end]):
                     return None
@@ -34,7 +53,6 @@ def _ink_bands(image, *, min_bands=2, max_bands=4, ink_threshold=160):
             if end - offset < 8:
                 return None
             bands.append((offset, end))
-        offset = end
     return (rows, bands, separators) if min_bands <= len(bands) <= max_bands else None
 
 

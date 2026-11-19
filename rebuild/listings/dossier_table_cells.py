@@ -175,7 +175,7 @@ class TableCellRaster:
     """Prepare one raster and reuse its candidate cells across one page replay."""
 
     def __init__(self, document, page, regions, source_render_sha256, *,
-                 deadline=None, independent=False, exact_glyphs=False):
+                 deadline=None, independent=False, exact_glyphs=False, raw_numbers=False):
         self.regions = regions
         self.deadline = min(time.monotonic() + 75, deadline) if deadline is not None else time.monotonic() + 75
         png, _ = render_ocr_region(document, page, None)
@@ -191,6 +191,7 @@ class TableCellRaster:
         self.independent = independent
         self.glyph_source = (document, page) if exact_glyphs else None
         self.glyph_probe = None
+        self.raw_number_source = (document, page) if raw_numbers else None
 
     def certify(self, word):
         """Return a source-bound cell observation containing the original word."""

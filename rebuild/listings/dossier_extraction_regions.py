@@ -164,9 +164,9 @@ def audit_table_cells(worker, task, evidence, previous, *, deadline):
     targets = [word for word, receipt in zip(regions['unread'], receipts)
                if receipt['validation']['state'] == 'unresolved']
     cells = []
-    if revision in (7, 8):
+    if revision in (7, 8, 9):
         cells = _layout_repairs(worker.document, task[1], regions, evidence[0]['render_sha256'],
-                                original, deadline=deadline)
+                                original, deadline=deadline, headers=revision == 9)
     elif targets:
         raster = TableCellRaster(worker.document, task[1], regions, evidence[0]['render_sha256'],
                                  deadline=deadline, independent=revision >= 5, exact_glyphs=revision == 6)
@@ -195,7 +195,7 @@ def audit_table_cells(worker, task, evidence, previous, *, deadline):
     return result, text
 
 
-def _layout_repairs(document, page, regions, render_sha256, original, *, deadline):
+def _layout_repairs(document, page, regions, render_sha256, original, *, deadline, headers=False):
     from rebuild.listings.dossier_form_marks import certify_page_marks
 
     if [(item['order'], item['bbox']) for item in original['regions']] != [
@@ -207,15 +207,29 @@ def _layout_repairs(document, page, regions, render_sha256, original, *, deadlin
     held = {item['order'] for item in original['regions'] if item['validation']['state'] == 'unresolved'}
     words = [word for word in regions['unread'] if word['order'] in held]
     marks = certify_page_marks(document, page, regions, render_sha256, deadline=deadline)
+    if headers:
+        from rebuild.listings.dossier_header_artifacts import certify_header_artifacts
+
+        artifacts = certify_header_artifacts(document, page, regions, render_sha256, deadline=deadline)
+        for group in artifacts:
+            orders = {member['order'] for member in group['evidence']['source_words']}
+            if orders & held and not orders & covered:
+                repairs.append(group)
+                covered.update(orders)
     for word in words:
         order = word['order']
         if order in marks and order not in covered:
-            repairs.append({'target_orders': [order], 'evidence': marks[order] | {'source_words': [word]}})
-            covered.add(order)
+            proof = marks[order]
+            members = proof.get('source_words', [word])
+            orders = {member['order'] for member in members}
+            if order in orders and not orders & covered:
+                repairs.append({'target_orders': [order], 'evidence': proof | {'source_words': members}})
+                covered.update(orders)
     remaining = [word for word in words if word['order'] not in covered]
     if not remaining:
         return repairs
-    raster = TableCellRaster(document, page, regions, render_sha256, deadline=deadline, independent=True)
+    raster = TableCellRaster(document, page, regions, render_sha256, deadline=deadline, independent=True,
+                             raw_numbers=headers)
     for word in remaining:
         if word['order'] in covered:
             continue

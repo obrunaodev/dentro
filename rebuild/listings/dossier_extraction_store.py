@@ -157,12 +157,12 @@ def resume_table_rows(connection, scope):
 
 
 def resume_table_cells(connection, scope, *, clipped_only=False, independent=False, exact_glyphs=False,
-                       layout=False, remaining=False):
+                       layout=False, remaining=False, headers=False):
     """Queue a scoped CPU cell replay, optionally applying one additional proof stage."""
-    if not scope or len(scope) > 100 or sum((clipped_only, independent, exact_glyphs, layout, remaining)) > 1:
+    if not scope or len(scope) > 100 or sum((clipped_only, independent, exact_glyphs, layout, remaining, headers)) > 1:
         raise ValueError('Explicit table cell page scope required')
     clause, scoped = _scope(scope)
-    prior_version = 7 if remaining else 6 if layout else 5 if exact_glyphs else 4 if independent else 3
+    prior_version = 8 if headers else 7 if remaining else 6 if layout else 5 if exact_glyphs else 4 if independent else 3
     prior_method = 'qwen-pixel' if prior_version == 3 else 'table-cell-replay'
     return connection.execute(f"""UPDATE {_UNIT} SET state='vision_pending',vision_attempts=0,
         vision_candidate=jsonb_build_object('policy_revision',%s::integer,'prior_region_run',vision_candidate,
@@ -219,7 +219,7 @@ def save_vision(connection, task, candidate, *, attempted, evidence, complete=Tr
     checksum, unit, _, _, _, token = task
     state = 'indexed' if text is not None else 'unresolved' if complete else 'vision_pending'
     revision = candidate.get('policy_revision')
-    version = str(revision) if revision in (4, 5, 6, 7, 8) else '2'
+    version = str(revision) if revision in (4, 5, 6, 7, 8, 9) else '2'
     row = connection.execute(f"""UPDATE {_UNIT} SET vision_candidate=%s, state=%s,
         vision_attempts=CASE WHEN %s THEN vision_attempts ELSE 0 END,
         text_content=coalesce(%s,text_content),

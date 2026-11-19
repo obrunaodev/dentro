@@ -81,6 +81,30 @@ class TableLayoutTests(unittest.TestCase):
         receipt = self._certify([word], ('FIRST', 'SECOND'))
         self.assertEqual(receipt['issue'], 'layout_cell_lines_not_separated')
 
+    def test_contiguous_antialiasing_on_rule_is_not_a_text_line(self):
+        self.ink.line((20, 117, 125, 117), fill=(229, 229, 229))
+        self.ink.point((20, 117), fill=(211, 211, 211))
+        word = _word(0, (37, 35, 64, 54))
+        receipt = self._certify([word], ('FIRST', 'SECOND'))
+        self.assertEqual(receipt['cells'][0]['horizontal_rule_shoulders'], ((117, 229),))
+        self.assertEqual(receipt['literal'], 'FIRST\nSECOND')
+        self.ink.point((65, 117), fill=(218, 218, 218))
+        self.assertEqual(self._certify([word])['issue'], 'layout_cell_lines_not_separated')
+
+    def test_detached_mark_above_a_line_is_included_in_its_crop(self):
+        self.ink.rectangle((45, 33, 48, 36), fill='black')
+        words = [_word(0, (37, 33, 64, 54)), _word(1, (40, 69, 61, 82))]
+        lines = ({'issue': 'cell_line_lacks_independent_coverage'},
+                 {'literal': 'SECOND', 'source_band_pixels': (20, 69, 126, 82)})
+        receipt = self._certify(words, lines, target_index=1)
+        self.assertEqual(receipt['method'], 'bounded-table-cell-line')
+        self.assertEqual(receipt['source_words'], words[1:])
+        self.assertEqual(receipt['literal'], 'SECOND')
+        self.ink.rectangle((45, 33, 48, 36), fill='white')
+        self.ink.rectangle((65, 33, 68, 36), fill='black')
+        receipt = self._certify(words, lines, target_index=1)
+        self.assertEqual(receipt['issue'], 'layout_cell_lines_not_separated')
+
     def test_native_overlap_and_changed_numeric_text_stay_held(self):
         word = _word(0, (37, 35, 174, 54), '01')
         native = _word(1, (148, 67, 173, 85))

@@ -11,7 +11,8 @@ import zlib
 
 from PIL import Image
 
-_MAX_PIXELS = 1_000_000
+_MAX_PIXELS = 1024 ** 2
+_MAX_RESULT_BYTES = _MAX_PIXELS * 4 + 5000
 _MAX_PDF_BYTES = 8 * 1024 * 1024
 _PATH_CONSTRUCTION = {b'm', b'l', b'c', b'v', b'y', b'h', b're'}
 _PATH_END = {b'S', b's', b'f', b'F', b'f*', b'B', b'B*', b'b', b'b*', b'n'}
@@ -23,7 +24,7 @@ def read_glyph_asset(document, page, *, deadline):
     from rebuild.native.adapter import _run
 
     raw, _ = _run([sys.executable, __file__, str(document.path), str(page), document.document_sha256],
-                  min(time.monotonic() + 12, deadline), 4_005_000, serial_omp=True)
+                  min(time.monotonic() + 12, deadline), _MAX_RESULT_BYTES, serial_omp=True)
     result = json.loads(raw)
     pixels = base64.b64decode(result.pop('pixels'), validate=True)
     width, height = result['size']

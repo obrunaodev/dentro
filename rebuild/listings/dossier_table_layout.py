@@ -83,16 +83,42 @@ def _split_columns(gray, frame):
     return cells
 
 
+def _horizontal_rule_shoulders(gray, inner):
+    left, top, right, bottom = inner
+    if right - left < 32:
+        return ()
+    pixels = gray.load()
+    shoulders = []
+    for y, rule_y, next_y in ((top, top - 1, top + 1), (bottom - 1, bottom, bottom - 2)):
+        shade = pixels[left + 1, y]
+        # The rule's antialiasing has one constant shade along its middle.
+        # Adjacent vertical rules can darken only its two junction pixels.
+        if (220 <= shade < 255
+                and all(pixels[x, y] == shade for x in range(left + 1, right - 1))
+                and all(shade - 24 <= pixels[x, y] <= shade for x in (left, right - 1))
+                and all(pixels[x, rule_y] < _RULE_DARK and pixels[x, next_y] >= 220
+                        for x in range(left, right))):
+            shoulders.append((y, shade))
+    return tuple(shoulders)
+
+
 def _recognize_cell(raster, frame, affected):
-    inner = _interior(frame)
+    physical = inner = _interior(frame)
+    shoulders = _horizontal_rule_shoulders(raster.gray, physical)
+    if shoulders:
+        x0, y0, x1, y1 = physical
+        ruled_rows = {row for row, _ in shoulders}
+        inner = x0, y0 + (y0 in ruled_rows), x1, y1 - (y1 - 1 in ruled_rows)
     rgb = raster.image.crop(inner)
     with io.BytesIO() as output:
         rgb.save(output, format='PNG')
         receipt = {'rules_pixels': frame, 'interior_pixels': inner, 'render_sha256': digest(output.getvalue())}
+    if shoulders:
+        receipt |= {'physical_interior_pixels': physical, 'horizontal_rule_shoulders': shoulders}
     gray = rgb.convert('L')
     if all(low == 255 for low, _ in rgb.getextrema()):
         return receipt | {'blank': True}, set()
-    result = _ink_bands(gray, min_bands=1, max_bands=12, ink_threshold=_INK_THRESHOLD)
+    result = _ink_bands(gray, min_bands=1, max_bands=12, ink_threshold=_INK_THRESHOLD, detached_marks=True)
     if result is None:
         return receipt | {'issue': 'layout_cell_lines_not_separated'}, set()
     rows, bands, separators = result
@@ -184,6 +210,27 @@ def _line_replacement(gray, whole, target):
     return whole
 
 
+def _embedded_number_replacement(raster, whole, target):
+    if (raster.raw_number_source is None or whole.get('issue') != 'layout_cell_literal_unresolved'
+            or len(whole['cells']) != 1 or whole['source_words'] != [target]):
+        return whole
+    cell = whole['cells'][0]
+    if len(cell['lines']) != 1 or cell['lines'][0]['issue'] != 'cell_line_lacks_independent_coverage':
+        return whole
+    from rebuild.listings.dossier_embedded_number import certify_embedded_number
+
+    try:
+        proof = certify_embedded_number(*raster.raw_number_source, raster.ocr, target,
+                                        cell.get('physical_interior_pixels', cell['interior_pixels']), cell['rules_pixels'])
+    except (NativeExtractionError, OSError, ValueError) as error:
+        return whole | {'embedded_number_issue': str(error)[:240]}
+    if proof is None:
+        return whole
+    return {'source_render_sha256': whole['source_render_sha256'], 'rules_pixels': whole['rules_pixels'],
+            'source_words': [target], 'method': 'bounded-table-embedded-number', 'literal': proof['literal'],
+            'cell_observation': whole, 'embedded_number': proof}
+
+
 def certify_layout(raster, target):
     """Return the source-bound replacement for a row span or the reason it remains held."""
     frame, affected, issue = _layout_frame(raster, target['bbox'], target)
@@ -197,7 +244,8 @@ def certify_layout(raster, target):
         if len(raster.layouts) >= _MAX_LAYOUT_CELLS:
             return receipt | {'issue': 'layout_candidate_budget_reached'}
         raster.layouts[frame] = _recognize_layout(raster, cells, affected, receipt)
-    return _line_replacement(raster.gray, raster.layouts[frame], target)
+    reading = _line_replacement(raster.gray, raster.layouts[frame], target)
+    return _embedded_number_replacement(raster, reading, target)
 
 
 def _recognize_layout(raster, cells, affected, receipt):
