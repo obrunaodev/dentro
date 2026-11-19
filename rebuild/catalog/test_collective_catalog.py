@@ -1,4 +1,5 @@
 """Verify collective projection and retained member status in isolated PostgreSQL."""
+from copy import deepcopy
 import os
 from unittest import TestCase, skipUnless
 
@@ -13,6 +14,33 @@ from .lifecycle_wire import VERSION
 
 @skipUnless(os.environ.get('DENTRO_TEST_COLLECTIVE_VPS') == '1', 'Dedicated collective VPS candidate required')
 class CollectiveCatalogTests(TestCase):
+    def test_role_coverage_moves_one_catalog_entry_to_history_only_when_complete(self):
+        item = snapshot(contest_id=_id())
+        opening = item['acts'][0]
+        opening['identity'].update(kind='edital', identifier=item['contest_id'])
+        opening['lifecycle'] = 'edital_published'
+        opening['facts']['collective_authorizations'] = [
+            {**opening['identity'], 'kind':'portaria', 'identifier':_id(), 'signed_on':'2026-10-01'}
+            for _ in range(2)]
+        sequence = _lane()[0] + 1
+        with connect('vps') as db:
+            db.autocommit = True
+            for revision in (1, 2, 3):
+                current = deepcopy(item)
+                complete = revision == 3
+                current.update(revision=revision, lifecycle='finalized' if complete else 'edital_published')
+                current['acts'][0]['facts']['role_homologation'] = {
+                    'verified':revision, 'total':3, 'complete':complete, 'gap_count':3-revision,
+                    'report_digest':str(revision)*64,
+                }
+                envelope = _envelope(current, sequence+revision-1, VERSION)
+                ack = receive_official(db,envelope)
+                self.assertEqual(ack, receive_official(db,envelope))
+                for history in (False, True):
+                    rows = db.execute(_PAGE, ('00000000-0000-0000-0000-000000000000', history, 100)).fetchall()
+                    self.assertEqual([row[2] for row in rows if str(row[1]) == item['contest_id']],
+                                     [revision] if history == complete else [])
+
     def test_collective_replay_projects_one_parent_with_distinct_member_statuses(self):
         children = [snapshot(contest_id=_id()) for _ in range(2)]
         for number, child in enumerate(children, 1):

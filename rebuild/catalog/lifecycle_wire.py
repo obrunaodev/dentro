@@ -1,6 +1,8 @@
 """Validate cited contest lifecycle snapshots on the official transfer lane."""
 
-from rebuild.events.act_snapshots_evidence import IT_STATUSES, LIFECYCLES, UFS, collective_closure_allowed, validate_evidence
+from rebuild.events.act_snapshots_evidence import (
+    IT_STATUSES, LIFECYCLES, UFS, collective_closure_allowed, collective_lifecycle, validate_evidence,
+)
 
 if __package__:
     from .official_wire import _ENVELOPE
@@ -75,6 +77,7 @@ def _history(payload):
             workplace_ufs = facts.get('workplace_ufs', workplace_ufs)
     except (ValueError, UnicodeError) as error:
         raise ContractError('lifecycle: invalid cited act') from error
+    current = collective_lifecycle(current, acts)
     if (current, combined, it_status, workplace_ufs) != (payload['lifecycle'], beneficiary, payload['it_status'], workplaces):
         raise ContractError('lifecycle: current findings differ from cited acts')
     if current == 'finalized' and not collective_closure_allowed(acts):

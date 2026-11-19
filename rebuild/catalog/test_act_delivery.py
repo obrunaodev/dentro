@@ -21,6 +21,41 @@ class ActDeliveryTests(unittest.TestCase):
         self.addCleanup(self.connection.close)
         self.enterContext(self.connection.transaction(force_rollback=True))
 
+    def test_collective_role_rechecks_advance_one_contest_and_replay_safely(self):
+        from rebuild.catalog.edition_authorization_link import publish_collective
+        from rebuild.listings.collective_homologation import reconcile
+        from rebuild.listings.test_collective_homologation import ALLOCATION, ANNEX, GENERAL, OPENING, SCOPED
+        from rebuild.institutions.source import canonical, digest
+
+        opening = evidence(uuid4().hex, stage='edital_published')
+        opening['identity']['kind'] = 'edital'
+        opening['facts']['collective_authorizations'] = [evidence(uuid4().hex)['identity'] for _ in range(2)]
+        allocations = ALLOCATION + '(B1-02-B) - Instituto de Pesquisa\nCargo: Analista'
+        general = GENERAL.replace('B1-02-A.', 'B1-02-A; B1-02-B.')
+        second = SCOPED.replace('B1-02-\nA.', 'B1-02-B.').replace('(B1-02-A) Técnico', '(B1-02-B) Analista')
+        observations = []
+        for scoped, count, stage in (([], 1, 'edital_published'), ([SCOPED], 2, 'edital_published'),
+                                     ([SCOPED, second], 3, 'finalized')):
+            audit = reconcile(OPENING, {1: allocations}, general, {1: ANNEX}, scoped)
+            verified = sum(row['homologation'] is not None
+                           for group in audit['organs'].values() for row in group)
+            self.assertEqual(verified, count)
+            observed = deepcopy(opening)
+            observed['facts']['role_homologation'] = {
+                'verified': verified, 'total': 3, 'complete': audit['parent_finalized'],
+                'gap_count': len(audit['gaps']), 'report_digest': digest(canonical(audit)),
+            }
+            result = publish_collective(self.connection, observed)
+            self.assertEqual(result['status'], 'queued')
+            payload = _entry(self.connection, result['sequence']).message['payload']
+            self.assertEqual((payload['revision'], payload['lifecycle']), (count, stage))
+            self.assertEqual(payload['acts'][0]['lifecycle'], 'edital_published')
+            observations.append((observed, result))
+        self.assertEqual(len({result['contest_id'] for _, result in observations}), 1)
+        for observed, _ in observations:
+            self.assertEqual(publish_collective(self.connection, observed),
+                             observations[-1][1] | {'status': 'replayed'})
+
     def test_organizer_reuses_a_corrected_authorization_and_deduplicates_capture(self):
         from rebuild.catalog.organizer_update import publish_organizer
 

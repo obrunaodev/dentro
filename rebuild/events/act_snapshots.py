@@ -6,7 +6,9 @@ import psycopg
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
-from rebuild.events.act_snapshots_evidence import LIFECYCLES, act_key, collective_closure_allowed, material, validate_evidence
+from rebuild.events.act_snapshots_evidence import (
+    LIFECYCLES, act_key, collective_closure_allowed, collective_lifecycle, material, validate_evidence,
+)
 from rebuild.events.gazette_correction import supersedes
 from rebuild.institutions.source import canonical, digest
 
@@ -80,7 +82,7 @@ def _assemble(contest_id, head, acts):
         it_status = facts.get('it_status', it_status)
         workplace = facts.get('workplace_ufs', workplace)
     return {'contest_id': str(contest_id), 'revision': head['revision'] + 1 if head else 1,
-            'beneficiary': beneficiary, 'lifecycle': lifecycle, 'acts': acts,
+            'beneficiary': beneficiary, 'lifecycle': collective_lifecycle(lifecycle, acts), 'acts': acts,
             'it_status': it_status, 'workplace_ufs': workplace}
 
 

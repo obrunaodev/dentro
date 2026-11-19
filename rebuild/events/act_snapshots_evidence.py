@@ -149,6 +149,15 @@ def collective_closure_allowed(acts):
                for act in acts if 'collective_authorizations' in act['facts'])
 
 
+def collective_lifecycle(stage, acts):
+    """Close a collective opening once its verified allocation inventory is complete."""
+    if (stage in ('edital_published', 'registration_open', 'registration_closed')
+            and any('collective_authorizations' in act['facts'] for act in acts)
+            and collective_closure_allowed(acts)):
+        return 'finalized'
+    return stage
+
+
 def validate_evidence(evidence):
     """Validate evidence shape, returning its exact key and sorted explicit reference keys."""
     _fields(evidence, 'identity references beneficiary lifecycle published_on source facts')

@@ -116,7 +116,9 @@ def scan(root, window, fetch, profile, deadline):
     page = fetch(event,parent=root)
     through = window[1]
     listing = read_archive_html(page)
-    opening, results = _documents(listing,event,through-timedelta(days=365),through)
+    # An older partial result still contributes role coverage while the dossier is active.
+    earliest = date.min if profile.get('role_homologation') else through-timedelta(days=365)
+    opening, results = _documents(listing,event,earliest,through)
     acts = [_opening(fetch,event,opening,profile,deadline)]
     gaps = []
     authority_root = profile.get('authority_root')
@@ -138,8 +140,6 @@ def scan(root, window, fetch, profile, deadline):
     if profile.get('role_homologation'):
         from rebuild.listings.collective_role_sources import read_roles
         try:
-            if len(acts) < 2:
-                raise SourceFailure('collective_scoped_homologation_evidence_missing')
             audit = read_roles(listing,event,through,fetch,deadline,opening[1],
                                [act['source']['url'] for act in acts[1:]])
             rows = [row for group in audit['organs'].values() for row in group]
