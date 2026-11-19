@@ -351,6 +351,48 @@ class DossierVisionTests(_DossierDatabase):
                                                text='unexpected', previous=previous), 'held')
         self.assertEqual(self._search(checksum, 'unexpected'), [])
 
+    def _hold_for_layout_review(self, worker, checksum):
+        self.assertEqual(worker.run(self.connection, limit=2), {'ready': 1, 'vision_pending': 1})
+        task = store.claim_unit(self.connection, vision=True, scope=[(checksum, 1)])
+        evidence = store.vision_cpu_evidence(self.connection, task)
+        source = page_regions(worker, task, evidence)
+        regions = [{'order': word['order'], 'bbox': word['bbox'], 'validation': {'state': 'unresolved'}}
+                   for word in source['unread']]
+        receipt = {'policy_revision': 3, 'method': 'qwen-pixel', 'regions': regions,
+                   'region_count': len(regions), 'state': 'unresolved', 'all_unread_regions_validated': False,
+                   'source_ocr_sha256': evidence[0]['ocr_candidate_sha256']}
+        for revision in (4, 5, 6):
+            receipt = receipt | {'policy_revision': revision, 'method': 'table-cell-replay',
+                                 'prior_region_run': receipt, 'table_cells': []}
+        self.assertEqual(store.save_vision(self.connection, task, receipt, attempted=False, evidence=evidence),
+                         'unresolved')
+        return receipt
+
+    def test_layout_replay_indexes_only_complete_source_replacement(self):
+        lines = b'0.36 w 90 648 m 104.4 648 l 90 630 m 104.4 630 l 90 612 m 104.4 612 l S'
+        pdf = b'BT /F1 14 Tf 40 710 Td (CONCURSO) Tj ET ' + lines
+        complete = '\t'.join(FIELDS).encode() + (
+            b'\n5\t1\t1\t1\t1\t1\t110\t195\t200\t40\t95\tCONCURSO'
+            b'\n5\t1\t1\t1\t1\t2\t264\t398\t9\t4\t25\t_'
+            b'\n5\t1\t1\t1\t1\t3\t264\t448\t9\t4\t25\t_'
+            b'\n5\t1\t1\t1\t1\t4\t264\t498\t9\t4\t25\t_\n')
+        incomplete = complete + b'5\t1\t1\t1\t1\t5\t420\t650\t60\t20\t25\tuncertain\n'
+        for tsv, expected in ((complete, 'indexed'), (incomplete, 'unresolved')):
+            with self.subTest(expected=expected):
+                worker, checksum = self._table_worker(pdf)
+                scope = [(checksum, 1)]
+                with TemporaryDirectory() as directory, patch('rebuild.native.ocr._recognize', return_value=tsv):
+                    prior = self._hold_for_layout_review(worker, checksum)
+                    self.assertEqual(store.resume_table_cells(self.connection, scope, layout=True), 1)
+                    self.assertEqual(self._search(checksum, 'concurso'), [])
+                    outcome = worker.run_vision(self.connection, None, PINS, lock_root=directory, scope=scope)
+                candidate = self.connection.execute(f'SELECT vision_candidate FROM {store._UNIT} WHERE content_digest=%s',
+                                                    (checksum,)).fetchone()[0]
+                self.assertEqual(outcome, {expected: 1}, candidate)
+                self.assertEqual(candidate['prior_region_run'], prior)
+                self.assertEqual(candidate['all_unread_regions_validated'], expected == 'indexed')
+                self.assertEqual(self._search(checksum, 'concurso'), [(1,)] if expected == 'indexed' else [])
+
     def test_v4_preserves_numeric_ocr_disagreement_as_unresolved(self):
         worker, checksum = self._table_worker(_CELL)
         scope = [(checksum, 1)]

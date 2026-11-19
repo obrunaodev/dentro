@@ -14,10 +14,10 @@ from rebuild.repair.scan_policy import decide as observe_ocr
 _SCALE = 72 / DPI
 
 
-def _ink_bands(image, *, max_bands=4):
+def _ink_bands(image, *, min_bands=2, max_bands=4, ink_threshold=160):
     width, height = image.size
     pixels = image.load()
-    rows = [tuple(x for x in range(width) if pixels[x, y] < 160) for y in range(height)]
+    rows = [tuple(x for x in range(width) if pixels[x, y] < ink_threshold) for y in range(height)]
     rules = [len(row) == width and width >= 24 for row in rows]
     if any(sum(group) > 3 for is_rule, group in groupby(rules) if is_rule):
         return None
@@ -35,7 +35,7 @@ def _ink_bands(image, *, max_bands=4):
                 return None
             bands.append((offset, end))
         offset = end
-    return (rows, bands, separators) if 2 <= len(bands) <= max_bands else None
+    return (rows, bands, separators) if min_bands <= len(bands) <= max_bands else None
 
 
 def _recognize_line(document, page, crop, dimensions, *, raw_line):

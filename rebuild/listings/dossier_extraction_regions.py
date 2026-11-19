@@ -164,7 +164,10 @@ def audit_table_cells(worker, task, evidence, previous, *, deadline):
     targets = [word for word, receipt in zip(regions['unread'], receipts)
                if receipt['validation']['state'] == 'unresolved']
     cells = []
-    if targets:
+    if revision == 7:
+        cells = _layout_repairs(worker.document, task[1], regions, evidence[0]['render_sha256'],
+                                original, deadline=deadline)
+    elif targets:
         raster = TableCellRaster(worker.document, task[1], regions, evidence[0]['render_sha256'],
                                  deadline=deadline, independent=revision >= 5, exact_glyphs=revision == 6)
         for word in targets:
@@ -190,6 +193,45 @@ def audit_table_cells(worker, task, evidence, previous, *, deadline):
     if issue:
         result['issue'] = issue
     return result, text
+
+
+def _layout_repairs(document, page, regions, render_sha256, original, *, deadline):
+    from rebuild.listings.dossier_form_marks import certify_page_marks
+
+    if [(item['order'], item['bbox']) for item in original['regions']] != [
+            (word['order'], word['bbox']) for word in regions['unread']]:
+        raise NativeExtractionError('Saved layout replay differs from the exact region plan')
+    # Reuse earlier whole-cell proofs only within the unchanged OCR checkpoint.
+    repairs = [group for group in original['table_cells'] if 'literal' in group['evidence']]
+    covered = {word['order'] for group in repairs for word in group['evidence']['source_words']}
+    held = {item['order'] for item in original['regions'] if item['validation']['state'] == 'unresolved'}
+    words = [word for word in regions['unread'] if word['order'] in held]
+    marks = certify_page_marks(document, page, regions, render_sha256, deadline=deadline)
+    for word in words:
+        order = word['order']
+        if order in marks and order not in covered:
+            repairs.append({'target_orders': [order], 'evidence': marks[order] | {'source_words': [word]}})
+            covered.add(order)
+    remaining = [word for word in words if word['order'] not in covered]
+    if not remaining:
+        return repairs
+    raster = TableCellRaster(document, page, regions, render_sha256, deadline=deadline, independent=True)
+    for word in remaining:
+        if word['order'] in covered:
+            continue
+        attempt = raster.certify_layout(word)
+        cached = next((group for group in repairs if group['evidence'] is attempt), None)
+        if cached is not None:
+            cached['target_orders'].append(word['order'])
+            continue
+        if 'literal' in attempt:
+            orders = {item['order'] for item in attempt['source_words']}
+            if orders & covered:
+                attempt = {'issue': 'layout_replacement_overlaps_a_prior_proof'}
+            else:
+                covered.update(orders)
+        repairs.append({'target_orders': [word['order']], 'evidence': attempt})
+    return repairs
 
 
 def _cell_source_receipts(original, source_sha256, unread):
@@ -227,8 +269,10 @@ def _cell_replacements(receipts, cells):
     for receipt in receipts:
         order = receipt['order']
         if order in repaired:
-            results.append(receipt | {'table_cell': repaired[order], 'validation': {
-                'state': 'validated', 'method': 'bounded-table-cell'}})
+            index = repaired[order]
+            method = cells[index]['evidence'].get('method', 'bounded-table-cell')
+            results.append(receipt | {'table_cell': index, 'validation': {
+                'state': 'validated', 'method': method}})
         else:
             results.append(receipt)
             if receipt['validation']['state'] == 'validated':

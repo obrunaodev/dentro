@@ -48,15 +48,15 @@ def _rule_candidates(pixels, length, box, radius, *, vertical):
     return before[-6:], after[:6]
 
 
-def _ruled_cell(image, bbox):
+def _ruled_cell(image, bbox, *, max_width=_MAX_CELL_WIDTH):
     pixels = image.load()
     x0, y0, x1, y1 = _pixel_box(bbox)
-    left, right = _rule_candidates(pixels, image.width, (x0, y0, x1, y1), _MAX_CELL_WIDTH, vertical=True)
+    left, right = _rule_candidates(pixels, image.width, (x0, y0, x1, y1), max_width, vertical=True)
     top, bottom = _rule_candidates(pixels, image.height, (y0, x0, y1, x1), _MAX_CELL_HEIGHT, vertical=False)
     frames = []
     for west in left:
         for east in right:
-            if not 32 <= east[0] - west[1] <= _MAX_CELL_WIDTH:
+            if not 32 <= east[0] - west[1] <= max_width:
                 continue
             for north in top:
                 for south in bottom:
@@ -186,6 +186,7 @@ class TableCellRaster:
             self.image = image.convert('RGB')
         self.gray = self.image.convert('L')
         self.cells = {}
+        self.layouts = {}
         self.ocr = None
         self.independent = independent
         self.glyph_source = (document, page) if exact_glyphs else None
@@ -201,6 +202,17 @@ class TableCellRaster:
                 return {'issue': 'cell_candidate_budget_reached', 'source_render_sha256': self.render_sha256}
             self.cells[frame] = self._certify_frame(frame, word)
         return self.cells[frame]
+
+    def certify_layout(self, word):
+        """Reconstruct a bounded span of cells from exact page pixels and source order."""
+        from rebuild.listings.dossier_table_layout import certify_layout
+
+        return certify_layout(self, word)
+
+    def _recognize(self, rgb, rows, bands, inner):
+        if self.ocr is None:
+            self.ocr = CellLineOCR(self.deadline, independent=self.independent)
+        return self.ocr.certify(rgb, rows, bands, origin=inner[:2])
 
     def _certify_frame(self, frame, target):
         inner = _interior(frame)
@@ -225,9 +237,7 @@ class TableCellRaster:
         if neighbors['conflicts']:
             return receipt | {'issue': 'cell_neighbors_require_reading_order_revalidation'}
         try:
-            if self.ocr is None:
-                self.ocr = CellLineOCR(self.deadline, independent=self.independent)
-            receipt |= self.ocr.certify(rgb, rows, bands, origin=inner[:2])
+            receipt |= self._recognize(rgb, rows, bands, inner)
         except (NativeExtractionError, OSError) as error:
             return receipt | {'issue': 'cell_ocr_observation_unavailable', 'detail': str(error)[:240]}
         lines = receipt['lines']

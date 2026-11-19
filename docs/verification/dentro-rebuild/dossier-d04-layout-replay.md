@@ -1,0 +1,22 @@
+# D04 · Layout, form marks and header validation
+
+The scoped CPU replay starts from a completed held cell review. It preserves that review, reproduces the exact OCR word positions and uses the existing lease and search publication transaction. It can expand a clipped OCR box to closed physical rules only when the exterior is white. For interleaved columns, every intervening OCR word must belong to the same bounded row. The worker rebuilds the cells in physical left-to-right order and holds a replacement with clipped or unexplained ink, missing words or changed numeric tokens.
+
+The mark validator retains literal underscores and slashes. It requires isolated source ink and two distinct aligned peers. A header must have a complete, isolated crop with byte-identical pixels on another page of the same PDF and matching qualified native text. Repetition alone supplies no literal proof. Wider word crops were considered. They can duplicate adjacent text or hide which column each word belongs to.
+
+## Isolated six-page result
+
+The iaia database `dentro_d04_layout_qa` replayed all six HOB pages. The exact-glyph gate again admitted Retificação 01 page 4. The additional CPU replay verified eight previously held date-field slashes on page 6 and retained them as `/`. It found no additional full page eligible for search. All 1,203 previously indexed rows remained identical across the layout replay.
+
+| Retificação | Page | Held after replay | Main remaining evidence gap |
+| --- | ---: | ---: | --- |
+| 01 | 3 | 4 | Unseparated table lines and incomplete header proof |
+| 01 | 4 | 0 | Indexed through the established exact-glyph gate |
+| 01 | 5 | 7 | The contiguous OCR span still crosses the verified physical layout |
+| 01 | 6 | 12 | Remaining form-field marks and one header without sufficient proof |
+| 02 | 1 | 4 | Unseparated ink, literal coverage and neighboring layout |
+| 02 | 2 | 5 | Unseparated ink, uncovered cell text and incomplete header proof |
+
+The Portuguese index retained 1,203 of 1,208 units in 33 files and returned 1,146 matches for `concurso`. SQL confirmed zero v7 pages with unresolved evidence in the index. Prior receipts, layout receipts and test output are in `/home/iaia/dentro-root-audit.mEY79fIt/d04-layout-run/`. No production deployment or GPU calls occurred. BH Maps kept its original PID and start time.
+
+The pinned CPU and PostgreSQL regression suite returned `Ran 83 tests in 43.444s` and `OK`. It verified that a synthetic page becomes searchable after all remaining form marks validate and stays held when an extra unresolved region remains. The table tests exercise closed rules, clipped source ink, column ordering and faint nonblank content. The header tests hold visually repeated marks when a native literal is missing.

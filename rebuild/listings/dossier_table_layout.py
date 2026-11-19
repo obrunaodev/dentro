@@ -1,0 +1,185 @@
+"""Rebuild contiguous OCR spans using the original table rules and cell ink."""
+import io
+from itertools import groupby
+
+from rebuild.institutions.source import digest
+from rebuild.listings.dossier_extraction_page import _overlap
+from rebuild.listings.dossier_table_cells import (
+    _MAX_CELL_WORDS, _MAX_RULE_WIDTH, _RULE_DARK, _closed_frame, _contains, _horizontal_crosses_rule,
+    _interior, _numeric_tokens, _order_evidence, _outer_frame, _pixel_box, _ruled_cell, _word_ink,
+)
+from rebuild.listings.dossier_table_rows import _SCALE, _ink_bands
+from rebuild.native.adapter import NativeExtractionError
+
+_MAX_LAYOUT_WIDTH = 1440
+_MAX_LAYOUT_CELLS = 6
+_MAX_OCR_OVERHANG = 4
+_INK_THRESHOLD = 220
+
+
+def _covering_frame(gray, bbox):
+    frame = _ruled_cell(gray, bbox, max_width=_MAX_LAYOUT_WIDTH)
+    if frame is not None:
+        return frame
+    x0, y0, x1, y1 = _pixel_box(bbox)
+    pad = _MAX_OCR_OVERHANG
+    inset = (x0 + pad, y0 + pad, x1 - pad, y1 - pad)
+    if inset[0] < inset[2] and inset[1] < inset[3]:
+        return _ruled_cell(gray, tuple(edge * _SCALE for edge in inset), max_width=_MAX_LAYOUT_WIDTH)
+    return None
+
+
+def _source_span(regions, gray, frame, target):
+    inner, outer = _interior(frame), _outer_frame(frame)
+    words = regions['words']
+    indices = [i for i, word in enumerate(words) if _overlap(inner, _pixel_box(word['bbox']))]
+    if (not indices or indices[-1] - indices[0] + 1 != len(indices) or len(indices) > _MAX_CELL_WORDS
+            or any(_overlap(outer, _pixel_box(word['bbox'])) for word in regions['native'])):
+        return None
+    affected = words[indices[0]:indices[-1] + 1]
+    if target['order'] not in {word['order'] for word in affected}:
+        return None
+    pixels = gray.load()
+    left, top, right, bottom = outer
+    padded = (max(0, left - _MAX_OCR_OVERHANG), max(0, top - _MAX_OCR_OVERHANG),
+              min(gray.width, right + _MAX_OCR_OVERHANG), min(gray.height, bottom + _MAX_OCR_OVERHANG))
+    for word in affected:
+        box = _pixel_box(word['bbox'])
+        if not _contains(padded, box):
+            return None
+        if not _contains(outer, box):
+            x0, y0, x1, y1 = box
+            # A loose OCR rectangle can cross a rule. Its exterior must account
+            # for neither a neighboring glyph nor any visible clipped fragment.
+            if any(pixels[x, y] != 255 for y in range(y0, y1) for x in range(x0, x1)
+                   if not (left <= x < right and top <= y < bottom)):
+                return None
+    return affected
+
+
+def _split_columns(gray, frame):
+    west, north, east, south = frame
+    x0, y0, x1, y1 = _interior(frame)
+    pixels = gray.load()
+    def uninterrupted(x):
+        return all(pixels[x, y] < _RULE_DARK for y in range(y0, y1))
+
+    rules = [west]
+    for dark, group in groupby(range(x0, x1), key=uninterrupted):
+        if not dark:
+            continue
+        run = list(group)
+        if len(run) > _MAX_RULE_WIDTH:
+            return None
+        rules.append((run[0], run[-1] + 1))
+    rules.append(east)
+    if len(rules) - 1 > _MAX_LAYOUT_CELLS:
+        return None
+    pairs = list(zip(rules, rules[1:]))
+    cells = [(left, north, right, south) for left, right in pairs]
+    if any(right[0] - left[1] < 12 for left, right in pairs) or any(
+            not _closed_frame(pixels, cell) for cell in cells):
+        return None
+    return cells
+
+
+def _recognize_cell(raster, frame, affected):
+    inner = _interior(frame)
+    rgb = raster.image.crop(inner)
+    with io.BytesIO() as output:
+        rgb.save(output, format='PNG')
+        receipt = {'rules_pixels': frame, 'interior_pixels': inner, 'render_sha256': digest(output.getvalue())}
+    gray = rgb.convert('L')
+    if all(low == 255 for low, _ in rgb.getextrema()):
+        return receipt | {'blank': True}, set()
+    result = _ink_bands(gray, min_bands=1, max_bands=12, ink_threshold=_INK_THRESHOLD)
+    if result is None:
+        return receipt | {'issue': 'layout_cell_lines_not_separated'}, set()
+    rows, bands, separators = result
+    if (rows[0] or rows[-1] or any(0 in row or rgb.width - 1 in row for row in rows)
+            or any(kind != 'whitespace' for _, _, kind in separators)
+            or _horizontal_crosses_rule(raster.image, frame, rows)):
+        return receipt | {'issue': 'layout_cell_ink_touches_rule'}, set()
+    covered = {word['order'] for word in affected if _word_ink(rows, inner[:2], [word])}
+    try:
+        receipt |= raster._recognize(rgb, rows, bands, inner)
+    except (NativeExtractionError, OSError) as error:
+        return receipt | {'issue': 'layout_cell_ocr_unavailable', 'detail': str(error)[:240]}, covered
+    if len(receipt['lines']) != len(bands) or any('literal' not in line for line in receipt['lines']):
+        return receipt | {'issue': 'layout_cell_literal_unresolved'}, covered
+    return receipt | {'literal': '\n'.join(line['literal'] for line in receipt['lines'])}, covered
+
+
+def _neighbor_frame(raster, frame, affected, conflicts):
+    inner = _interior(frame)
+    boxes = [_pixel_box(word['bbox']) for word in affected + conflicts]
+    if any(box[1] < inner[1] or box[3] > inner[3] for box in boxes):
+        return None
+    bounds = (min(box[0] for box in boxes), min(box[1] for box in boxes),
+              max(box[2] for box in boxes), max(box[3] for box in boxes))
+    expanded = _covering_frame(raster.gray, tuple(edge * _SCALE for edge in bounds))
+    if expanded and expanded != frame and expanded[1::2] == frame[1::2]:
+        return expanded
+    return None
+
+
+def _layout_frame(raster, bbox, target):
+    frame = _covering_frame(raster.gray, bbox)
+    if frame is None:
+        return None, None, 'layout_enclosing_table_rules_unresolved'
+    words = raster.regions['words']
+    affected = _source_span(raster.regions, raster.gray, frame, target)
+    conflicts = _order_evidence(words, affected, frame)['conflicts'] if affected else []
+    if affected and not conflicts:
+        return frame, affected, None
+    if not affected:
+        # Replacing noncontiguous orders requires recovering every intervening
+        # word in the same ruled row. Words in another row cannot be moved.
+        bounds = _interior(frame)
+        indices = [i for i, word in enumerate(words) if _overlap(bounds, _pixel_box(word['bbox']))]
+        if not indices:
+            return frame, None, 'layout_source_span_unresolved'
+        affected = words[indices[0]:indices[-1] + 1]
+    expanded = _neighbor_frame(raster, frame, affected, conflicts)
+    if expanded is not None:
+        included = _source_span(raster.regions, raster.gray, expanded, target)
+        if included and not _order_evidence(raster.regions['words'], included, expanded)['conflicts']:
+            return expanded, included, None
+    issue = 'layout_external_order_unresolved' if conflicts else 'layout_source_span_unresolved'
+    return frame, affected, issue
+
+
+def certify_layout(raster, target):
+    """Return the source-bound replacement for a row span or the reason it remains held."""
+    frame, affected, issue = _layout_frame(raster, target['bbox'], target)
+    receipt = {'source_render_sha256': raster.render_sha256, 'rules_pixels': frame}
+    if issue:
+        return receipt | {'issue': issue}
+    cells = _split_columns(raster.gray, frame)
+    if cells is None:
+        return receipt | {'issue': 'layout_column_rules_unresolved'}
+    if frame in raster.layouts:
+        return raster.layouts[frame]
+    if len(raster.layouts) >= _MAX_LAYOUT_CELLS:
+        return receipt | {'issue': 'layout_candidate_budget_reached'}
+    receipt |= {'source_words': affected, 'cells': [], 'reading_order': 'left-to-right-cells',
+                'ink_threshold': _INK_THRESHOLD,
+                'method': 'bounded-table-layout'}
+    raster.layouts[frame] = receipt
+    covered = set()
+    for cell in cells:
+        reading, orders = _recognize_cell(raster, cell, affected)
+        receipt['cells'].append(reading)
+        covered.update(orders)
+        if 'issue' in reading:
+            receipt['issue'] = reading['issue']
+            return receipt
+    if covered != {word['order'] for word in affected}:
+        receipt['issue'] = 'layout_source_word_has_no_ink'
+        return receipt
+    literal = '\n'.join(cell['literal'] for cell in receipt['cells'] if 'literal' in cell)
+    if _numeric_tokens(word['text'] for word in affected) != _numeric_tokens(literal.split()):
+        receipt['issue'] = 'layout_numeric_tokens_changed'
+    else:
+        receipt['literal'] = literal
+    return receipt
